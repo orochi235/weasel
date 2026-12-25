@@ -1,0 +1,664 @@
+{
+ "area": "labkit.lab.presentation",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/labkit/src/lab/openLab.ts",
+  "packages/labkit/src/lab/owningTrial.ts",
+  "packages/labkit/src/lab/panelHost.ts",
+  "packages/labkit/src/lab/presentation.less",
+  "packages/labkit/src/lab/presentation.tsx",
+  "packages/labkit/src/lab/presentationMessages.ts",
+  "packages/labkit/src/lab/registerActions.ts",
+  "packages/labkit/src/lab/snapshotCommands.ts",
+  "packages/labkit/src/lab/still.ts",
+  "packages/labkit/src/lab/storeCommands.ts",
+  "packages/labkit/src/lab/tileChrome.tsx",
+  "packages/labkit/src/lab/trialless.ts",
+  "packages/labkit/src/lab/useFocusPick.ts",
+  "packages/labkit/src/lab/workspaceStore.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.14255720000000002,
+   "minutes": 0.09135,
+   "at": "2026-12-23T23:43:24.605Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3456046,
+   "minutes": 1.3621666666666665,
+   "at": "2026-12-23T23:44:51.373Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.40161410000000003,
+   "minutes": 1.9143666666666665,
+   "at": "2026-12-23T23:46:51.154Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.40151040000000005,
+   "minutes": 1.7673666666666668,
+   "at": "2026-12-23T23:48:41.120Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4491227,
+   "minutes": 2.1694666666666667,
+   "at": "2026-12-23T23:50:54.710Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.42503630000000003,
+   "minutes": 1.8789500000000001,
+   "at": "2026-12-23T23:52:49.170Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Presentation posts clock:false and ignores clock commands before a function-declared clock registers, because readiness treats function-valued clock declarations as unclocked",
+   "where": "packages/labkit/src/lab/presentation.tsx:124",
+   "severity": "medium",
+   "scenario": "A lab declares its clock as a function that returns a clock under the current config; presentation messaging attaches before the clock registers, posts clock:false at once, and drops clock commands until registration",
+   "fix": [
+    "packages/labkit/src/lab/presentation.tsx"
+   ],
+   "size": "line",
+   "cause": "function-valued clock declarations not evaluated for readiness",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.lab.part2",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A still can report readiness before a late-registering clock has painted the requested frame, because clock registrations neither restart the single readiness countdown nor clear the ready state",
+   "where": "packages/labkit/src/lab/still.ts:104",
+   "severity": "medium",
+   "scenario": "A trial registers its clock late, after the readiness countdown has started or finished; a poster capture waiting on the ready class runs before the trial has rendered the requested time",
+   "cause": "readiness countdown runs once after fonts load and ignores later clock registrations",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     1,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/lab/presentation.tsx"
+   ],
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D3",
+   "claim": "Presenting with an empty opening list tries to open an unnamed instrument",
+   "where": "packages/labkit/src/lab/openLab.ts:68 (seedPresentedTrial)",
+   "severity": "medium",
+   "scenario": "Mount a presented Lab with instruments and an explicit empty opening list, without a seed instrument. The empty-string fallback reaches addTrialOp, which throws Unknown instrument. An empty opening list normally opens no trials.",
+   "size": "design",
+   "cause": "missing opening treated as instrument name",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/lab/labProps.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "Outer presentation styles collapse the workspace of a nested presenting lab",
+   "where": "packages/labkit/src/lab/presentation.less:35 (presentation selectors)",
+   "severity": "medium",
+   "scenario": "Present an outer trial whose stage contains a nested lab, then present a trial in that nested lab. The outer body's descendant selector matches the outer presented trial and its stage wrappers because they contain the inner presented trial. It turns those boxes into display contents and hides branches of the outer stage unrelated to the inner trial.",
+   "size": "design",
+   "cause": "descendant selectors cross lab boundaries",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Presentation can wait forever for a clock the trial deliberately leaves off",
+   "where": "packages/labkit/src/lab/presentation.tsx:137 (useLabPresentation)",
+   "severity": "medium",
+   "scenario": "Give an instrument a clock declaration that returns null when a config switch is off. Leave the switch on Auto with its pinned value true and its resolved value false. The trial declares no clock from the resolved config, but presentation expects one from the record's pinned config. Even a host query gets no clockless state because the message listener never starts. With the values reversed the host can instead get a premature clockless state.",
+   "fix": [
+    "packages/labkit/src/lab/presentationMessages.ts",
+    "packages/labkit/src/clock/useTrialClockSetup.ts"
+   ],
+   "size": "design",
+   "cause": "clock readiness calculated from unresolved config",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A stored lab leaks its open registration if seeding throws",
+   "where": "packages/labkit/src/lab/openLab.ts:153 (openStoredLab)",
+   "severity": "medium",
+   "scenario": "Open a stored presentation whose seed still names an instrument removed from the lab. openLabStore binds the storage records, heldOpen retains the cache, then addTrialOp throws for the missing name. The rejected open never delivers its close callback, so the cache stays registered and subsequent opens keep flushing it.",
+   "size": "function",
+   "cause": "failure after acquiring storage ownership skips close",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A late storage read can replace a newly selected presentation seed with an old trial",
+   "where": "packages/labkit/src/lab/openLab.ts:153 (openStoredLab)",
+   "severity": "medium",
+   "scenario": "Reopen a stored embed with a changed seed while its storage read is delayed past the cache's initial wait. The presentation seeds the temporary empty store. When the read lands, mergeLate puts the stored trials ahead of the temporary trial, and the default focus now presents the old seed. The seed replacement check already ran and never sees the late records.",
+   "fix": [
+    "packages/labkit/src/state/openLabStore.ts"
+   ],
+   "size": "design",
+   "cause": "seed reconciliation runs before late hydration",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Overlapping message origins emit duplicate state updates",
+   "where": "packages/labkit/src/lab/presentationMessages.ts:160 (usePresentationMessages)",
+   "severity": "low",
+   "scenario": "For an inline lab or a same-origin iframe, set origins to both '/' and its explicit origin URL. Each query and clock update posts identical state twice to the same host because both targets match the same destination.",
+   "size": "function",
+   "cause": "equivalent target origins survive normalization",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Still readiness can precede a suspended instrument's first paint",
+   "where": "packages/labkit/src/lab/still.ts:104 (useStill)",
+   "severity": "medium",
+   "scenario": "A presented instrument suspends under a Suspense boundary in its content while a lazy renderer or asset loads. The lab body exists and fonts and three frames can settle while the boundary still shows its fallback. A poster client reading lk-lab--still-ready can capture the fallback since readiness never waits for the instrument to paint.",
+   "size": "design",
+   "cause": "readiness driven by frame count without content readiness",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/lab/presentation.tsx"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "Snapshot loading leaves a nonseekable trial at its current time",
+   "where": "packages/labkit/src/lab/snapshotCommands.ts:60 (snapshotCommands.loadSnapshot)",
+   "severity": "medium",
+   "scenario": "Save a snapshot of an instrument with a nonseekable stepped clock, let the clock advance, then load the snapshot. The state payload returns to the saved state while holdPosition immediately gives up and the live clock continues from the later elapsed time. Loading should restore the matching time or reject a clock restoration it cannot perform.",
+   "fix": [
+    "packages/labkit/src/clock/useTrialClockSetup.ts",
+    "packages/labkit/src/clock/runTo.ts"
+   ],
+   "size": "design",
+   "cause": "loading delegates all live clock restoration to a seek-only hold",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Loading a snapshot without a clock leaves the previous clock position in the trial",
+   "where": "packages/labkit/src/lab/snapshotCommands.ts:60 (snapshotCommands.loadSnapshot)",
+   "severity": "medium",
+   "scenario": "Save while a config-dependent clock is disabled, enable it and let it play, and load the first snapshot. The config disables and drops the clock, but loadedFrom preserves its recorded position because the snapshot has no clock. The loaded trial remains associated with the later position, which can be captured by another clockless snapshot or used on reopening with a clock.",
+   "fix": [
+    "packages/labkit/src/state/snapshots.ts"
+   ],
+   "size": "line",
+   "cause": "absent snapshot clock leaves the destination field intact",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A pending snapshot hold stays attached to the clock replaced by the load",
+   "where": "packages/labkit/src/lab/snapshotCommands.ts:56 (snapshotCommands.loadSnapshot)",
+   "severity": "medium",
+   "scenario": "Load a snapshot whose config changes an opening-only clock setting such as `step`, with the saved time beyond the current duration. The hold seeks the old clock to its end and waits there. The config change then replaces the handle, and its setup carries the old clock's clamped position. When the new clock's span grows, the hold on the discarded clock cannot move it to the saved time.",
+   "fix": [
+    "packages/labkit/src/clock/useTrialClockSetup.ts",
+    "packages/labkit/src/lab/snapshotCommands.ts"
+   ],
+   "size": "design",
+   "cause": "position hold is bound to the handle before new config commits",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "One lab can pick the focused trial of another lab on window blur",
+   "where": "packages/labkit/src/lab/useFocusPick.ts:27 (useFocusPick)",
+   "severity": "low",
+   "scenario": "Mount two labs against the same populated storage key so both read the same trial ids. With different trials focused in the two labs, move focus into an iframe in the first. Both window blur listeners walk the same active iframe, and the second lab accepts the first lab's trial id and changes its own focus. The deferred focus pick should honor the same lab-body boundary as pointerdown and focusin.",
+   "size": "line",
+   "cause": "document-wide blur lookup is filtered by id alone",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Undocked panel extents can overwrite trial extents",
+   "where": "packages/labkit/src/lab/workspaceStore.ts:25 (layoutKeyOf)",
+   "severity": "medium",
+   "scenario": "Give a Workspace trial the caller id `lk-panel-controls` and undock a panel with key `controls`. Their grid node ids are distinct, but the layout reporter stores both under `lk-panel-controls`. A later registration restores the same extent to both tiles.",
+   "fix": [
+    "packages/labkit/src/lab/storeCommands.ts",
+    "packages/labkit/src/lab/workspaceStore.ts"
+   ],
+   "size": "design",
+   "cause": "persistence drops the trial node namespace",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Presentation messages reject seeks on seekable endless clocks",
+   "where": "packages/labkit/src/lab/presentationMessages.ts:103 (presentationState)",
+   "severity": "medium",
+   "scenario": "Present a seekable clock with no end. The host sees `seekable: false`, and posting a seek to 500 ms leaves the clock where it was. The command promises seeking on a seekable clock, and the clock's seekInPass helper supports its unbounded span. The message path instead uses the transport's finite-scrubber eligibility for both the reply and the command.",
+   "fix": [
+    "packages/labkit/src/clock/transportControl.ts"
+   ],
+   "size": "function",
+   "cause": "scrubber visibility criteria used as message capability",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Omitting a seed override and explicitly supplying undefined share a fingerprint",
+   "where": "packages/labkit/src/lab/openLab.ts:69 (seedPresentedTrial)",
+   "severity": "low",
+   "scenario": "First open a stored presentation with a non-undefined instrument initial state and an empty seed, then reopen with `seed={{ state: undefined }}` for an instrument that accepts undefined state. Cold opening with that seed overrides the state, but reopening keeps the prior state because stableStringify omits undefined members while seed application checks property presence. Both paths should interpret the seed the same way.",
+   "size": "line",
+   "cause": "fingerprint loses override presence",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "An unsupported remote seek disables automatic replay",
+   "where": "packages/labkit/src/lab/presentationMessages.ts:125 (run)",
+   "severity": "low",
+   "scenario": "A host sends a seek to a presented nonseekable trial. The transport rejects the seek, but the bridge has already marked the clock touched. The presented transport now skips automatic replay on that clock even though the command did not move it.",
+   "size": "line",
+   "cause": "touch recorded before checking command applicability",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Swapping a trial immediately after focusing it loses the requested focus",
+   "where": "packages/labkit/src/lab/storeCommands.ts:90 (useStoreCommands)",
+   "severity": "medium",
+   "scenario": "With the first trial focused, a lab control calls focusTrial on the second trial and swaps that trial in the same event handler. The focus update is pending, so swapTrial reads the previous render's first-trial focus and does not focus the replacement. The pending id names a departed trial, and focus falls back to the first trial.",
+   "fix": [
+    "packages/labkit/src/lab/useFocusPick.ts",
+    "packages/labkit/src/lab/storeCommands.ts"
+   ],
+   "size": "design",
+   "cause": "swap consults render-time focus instead of pending focus",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Inline commands in a framed page send their state to the wrong window",
+   "where": "packages/labkit/src/lab/presentationMessages.ts:157 (usePresentationMessages)",
+   "severity": "medium",
+   "scenario": "An application running in an iframe mounts a Lab inline and uses the documented window.postMessage query. The lab accepts the same-window command, then sends its answer only to the parent. The application listening on its own window never receives the reply.",
+   "size": "function",
+   "cause": "command source is ignored when choosing the reply destination",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Presentation readiness checks a different config than clock registration",
+   "where": "packages/labkit/src/lab/presentation.tsx:131 (useLabPresentation)",
+   "severity": "medium",
+   "scenario": "An instrument's clock factory returns a clock only when an auto-resolved config flag is enabled. If the stored value is true and the schema now resolves it to false, Trial passes false to the factory and registers no clock, while the presentation checks the stored true. The host waits forever for the opening state instead of receiving clock:false.",
+   "fix": [
+    "packages/labkit/src/clock/useTrialClockSetup.ts"
+   ],
+   "size": "design",
+   "cause": "independent clock detection uses unresolved config",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Snapshot save can persist an automatic duration as a manual clock override",
+   "where": "packages/labkit/src/lab/snapshotCommands.ts:43 (snapshotCommands.saveSnapshot)",
+   "severity": "medium",
+   "scenario": "An instrument declares its duration from a schema-resolved auto config field whose stored value differs. Saving uses the declaration under the stored value and records the live duration as an override, whereas the clock's ordinary writer uses its resolved declaration. On a later reopen with a new auto duration, the saved override can keep the old duration.",
+   "fix": [
+    "packages/labkit/src/clock/useTrialClockSetup.ts",
+    "packages/labkit/src/lab/snapshotCommands.ts"
+   ],
+   "size": "design",
+   "cause": "snapshot and ordinary clock persistence use different declarations",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Reopening a stored lab can race its predecessor's final writes",
+   "where": "packages/labkit/src/lab/openLab.ts:119 (heldOpen)",
+   "severity": "medium",
+   "scenario": "Edit a trial backed by an asynchronous storage adapter, unmount it, and reopen the same key while the close write is pending. The old cache is removed from openLabs before its close has finished. flushOpen therefore finds nothing to await and the new lab can read the earlier state. This also applies to presentation seeds on the presentation key.",
+   "size": "function",
+   "cause": "registry drops closing caches before their writes finish",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "labkit.lab.part2",
+ "carried": {
+  "area": "labkit.lab.part2",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1622384,
+    "minutes": 0.1192,
+    "at": "2026-11-26T05:10:13.022Z",
+    "findings": 1
+   }
+  ],
+  "lines": 2612
+ },
+ "firstArea": "labkit.lab.part2_2",
+ "reviewAt": "ed77b2a108741fd89e05b96c658246f94df473c8",
+ "fixMoves": [
+  {
+   "run": 694,
+   "after": 0,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "570be4f1ee88d856564dea2b9afabcf02dbcb36d",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 0,
+   "from": "570be4f1ee88d856564dea2b9afabcf02dbcb36d",
+   "to": "ed77b2a108741fd89e05b96c658246f94df473c8",
+   "kept": 0.984,
+   "gained": 1
+  }
+ ],
+ "lines": 1429
+}
