@@ -12,6 +12,7 @@ import { FitLabel, labelForms } from '../FitLabel/FitLabel';
 import type { PropertyBooleanFieldProps } from '../Properties/PropertyField';
 import { SegmentedBar } from '../Segmented';
 import { perNodeState } from '../Prefs/leafField';
+import { hiddenAttrs } from '../Prefs/hidden';
 import { leafRendererOf, type LeafPlace } from '../PrefsSource/rendererOf';
 import type { LeafContext, LeafRenderer } from './renderContext';
 import s from './PanelCells.module.css';
@@ -155,6 +156,9 @@ function FlagBar({ run, ariaLabel }: { run: readonly LeafCell[]; ariaLabel: stri
     return { cell: c, field };
   });
   const on = flags.filter((f) => !f.field.mixed && f.field.value === true).map((f) => f.cell.key);
+  // A run hidden whole carries one mark, on its cell or the row around it; a flag a `showIf` hides beside one it
+  // shows carries its own, on its segment.
+  const hiddenOf = (cell: LeafCell): boolean => cell.ctx.hidden === true && !run.every((c) => c.ctx.hidden === true);
   return (
     <SegmentedBar<string>
       mode="multiple"
@@ -163,13 +167,18 @@ function FlagBar({ run, ariaLabel }: { run: readonly LeafCell[]; ariaLabel: stri
       className={s.flagToggle}
       aria-label={ariaLabel}
       sweep
-      items={flags.map(({ cell, field }) => ({
-        value: cell.key,
-        label: field.glyph ?? <FitLabel forms={labelForms(cell.leaf.name, field.short)} />,
-        ariaLabel: cell.ariaLabel,
-        tooltip: field.glyph === undefined ? undefined : cell.leaf.name,
-        disabled: field.disabled,
-      }))}
+      items={flags.map(({ cell, field }) => {
+        const label = field.glyph ?? <FitLabel forms={labelForms(cell.leaf.name, field.short)} />;
+        const hidden = hiddenOf(cell);
+        return {
+          value: cell.key,
+          label: hidden ? <span {...hiddenAttrs(true)}>{label}</span> : label,
+          ariaLabel: cell.ariaLabel,
+          tooltip: hidden ? `${cell.leaf.name} (hidden)` : field.glyph === undefined ? undefined : cell.leaf.name,
+          disabled: field.disabled,
+          ...(field.disabledReason !== undefined ? { disabledReason: field.disabledReason } : {}),
+        };
+      })}
       value={on}
       // Each flag owns its own path, so only the segment that moved is
       // written — committing the run would write two fields nobody touched,
