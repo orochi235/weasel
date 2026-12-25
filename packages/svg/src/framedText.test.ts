@@ -94,7 +94,7 @@ describe('svgLeafFromKit on a text node with a shadow and an edge', () => {
 });
 
 describe('svgNodesToKitDrafts on a framed text group something has edited', () => {
-  const SHADOWED: SvgKitLeafData = { text: 'hello', background: { paint: solid('#fff1a6') }, shadow: { x: 0, y: 2, blur: 0, alpha: 0.5 } };
+  const SHADOWED: SvgKitLeafData = { text: 'hello', fill: { paint: solid('#202020') }, background: { paint: solid('#fff1a6') }, shadow: { x: 0, y: 2, blur: 0, alpha: 0.5 } };
   const ICON: SvgNode = { kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 4, height: 4 }, fill: { kind: 'solid', color: '#00ff00' } };
   /** `data` written as a leaf, changed by `edit`, then through a file and drafted. */
   const draftsOf = (data: SvgKitLeafData, edit: (g: SvgGroupNode) => void) => {
@@ -118,16 +118,16 @@ describe('svgNodesToKitDrafts on a framed text group something has edited', () =
   });
 
   it('applies an opacity set on the text, or on the box, to that part alone', () => {
-    const text = draftsOf({ text: 'hello', background: { paint: solid('#fff1a6') } }, (g) => { g.children[1]!.opacity = 0.5; });
+    const text = draftsOf({ text: 'hello', fill: { paint: solid('#202020') }, background: { paint: solid('#fff1a6') } }, (g) => { g.children[1]!.opacity = 0.5; });
     expect(text.length).toBeGreaterThan(1);
     expect(fillOpacity(textOf(text))).toBeCloseTo(0.5);
-    const box = draftsOf({ text: 'hello', background: { paint: solid('#fff1a6') } }, (g) => { g.children[0]!.opacity = 0.5; });
+    const box = draftsOf({ text: 'hello', fill: { paint: solid('#202020') }, background: { paint: solid('#fff1a6') } }, (g) => { g.children[0]!.opacity = 0.5; });
     expect(box.length).toBeGreaterThan(1);
     expect(fillOpacity(textOf(box))).toBeUndefined();
   });
 
   it('keeps icons added before the inner group', () => {
-    const drafts = draftsOf({ text: 'hello', background: { paint: solid('#fff1a6') } }, (g) => {
+    const drafts = draftsOf({ text: 'hello', fill: { paint: solid('#202020') }, background: { paint: solid('#fff1a6') } }, (g) => {
       const framed: SvgGroupNode = { kind: 'group', children: g.children };
       g.children = [{ kind: 'group', children: [ICON] }, framed];
     });
