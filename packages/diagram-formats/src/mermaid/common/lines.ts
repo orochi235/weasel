@@ -34,9 +34,15 @@ export interface MermaidSource {
 
 const widthOf = (lead: string): number => [...lead].reduce((n, c) => n + (c === '\t' ? 4 : 1), 0);
 
-/** Splits `text` into statements. Throws, naming the line, on an `accDescr { … }` or a `%%{ … }%%` never closed, or a
- *  diagram with no header. */
-export function statementsOf(text: string): MermaidSource {
+/** A kind's claim on the raw lines from index `k` (`line` is its line number) as one statement of its own grammar, tried
+ *  before {@link statementsOf} reads a line as accessibility text: the statement's text, trimmed, and the index of the
+ *  last raw line it takes, or `undefined` to leave the line to statementsOf. It is asked about every line past front
+ *  matter that is not blank, a `%%` comment, or a directive, in order, the header's among them. */
+export type LineClaim = (raw: readonly string[], k: number, line: number) => { text: string; last: number } | undefined;
+
+/** Splits `text` into statements. `claim` lets a kind take lines as its own statements first. Throws, naming the line,
+ *  on an `accDescr { … }` or a `%%{ … }%%` never closed, or a diagram with no header. */
+export function statementsOf(text: string, claim?: LineClaim): MermaidSource {
   const source = text.replace(/\r\n?/g, '\n');
   const front = frontMatter(source);
   const raw = source.slice(front.length).split('\n');
@@ -59,6 +65,12 @@ export function statementsOf(text: string): MermaidSource {
       continue;
     }
     if (trimmed === '' || trimmed.startsWith('%%')) continue;
+    const claimed = claim?.(raw, k, line);
+    if (claimed !== undefined) {
+      out.push({ text: claimed.text, line, indent: widthOf(/^\s*/.exec(full)![0]) });
+      k = claimed.last;
+      continue;
+    }
     const acc = /^acc(Title|Descr)\s*(?::\s*(.*)|\{\s*(.*))$/s.exec(trimmed);
     if (acc !== null && acc[1] === 'Title' && acc[3] !== undefined) throw lineError('Mermaid', line, 'accTitle takes one line after a colon; only accDescr opens a block');
     if (acc !== null && acc[3] === undefined) {
@@ -117,6 +129,12 @@ export function readPageName(
   }
   if (title !== undefined && src.accTitle !== undefined) warnings.add('Mermaid accessible titles were dropped; the page is named by the title.');
   return title ?? src.accTitle;
+}
+
+/** A chart's own title: `own` (a title statement's text), else the front matter's title, whichever first is not empty.
+ *  An empty one titles nothing, so it never stands over the page name {@link readPageName} gives. */
+export function chartTitle(src: Pick<MermaidSource, 'title'>, own?: string): string | undefined {
+  return [own, src.title].find((t) => t !== undefined && t !== '');
 }
 
 /** The front matter naming a page, as lines to start a diagram with. */

@@ -69,13 +69,16 @@ function curvesOf(rest: string, line: number): PendingCurve[] {
   }
 }
 
-/** A curve's values in axis order. Throws, naming its line, on a count that does not match or an axis left out. */
+/** A curve's values in axis order. Throws, naming its line, on a count that does not match, an axis left out, or values
+ *  named by axis where an axis id is declared twice, which leaves the name meaning either. */
 function resolve(p: PendingCurve, axes: readonly RadarAxis[]): RadarCurve {
   const { curve, entries, line } = p;
   if (entries.every((e) => e.axis === undefined)) {
     if (entries.length !== axes.length) throw lineError(FORMAT, line, `curve "${curve.id}" has ${entries.length} value(s) for ${axes.length} axes`);
     return { ...curve, values: entries.map((e) => e.value) };
   }
+  const twice = axes.find((a, i) => axes.findIndex((b) => b.id === a.id) !== i);
+  if (twice !== undefined) throw lineError(FORMAT, line, `curve "${curve.id}" names its values by axis, and axis "${twice.id}" is declared twice`);
   const named = new Set<string | undefined>();
   for (const e of entries) {
     if (!axes.some((a) => a.id === e.axis)) throw lineError(FORMAT, line, `curve "${curve.id}" names no axis "${e.axis}"`);

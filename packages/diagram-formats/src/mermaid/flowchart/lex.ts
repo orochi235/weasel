@@ -2,50 +2,15 @@
 import { lineError } from '../../lineError';
 import { frontMatter } from '../common/header';
 import { metaEnd } from '../common/meta';
+import {
+  REST_KEYWORDS, STYLE_KEYWORDS, SHAPES, WORD_PATTERN, type LinkHead, type MermaidLex, type MermaidShape, type MermaidToken,
+} from './syntax';
 
-/** A node shape's syntax, by the brackets around its text. */
-export type MermaidShape =
-  | 'rect' | 'rounded' | 'stadium' | 'subroutine' | 'cylinder' | 'circle' | 'double-circle' | 'asymmetric'
-  | 'diamond' | 'hexagon' | 'lean-right' | 'lean-left' | 'trapezoid' | 'inv-trapezoid';
+export { REST_KEYWORDS, SHAPES, WORD_PATTERN, type LinkHead, type MermaidLex, type MermaidShape, type MermaidToken };
 
-/** A link end: an arrow, a circle, or a cross. */
-export type LinkHead = '<' | '>' | 'o' | 'x';
-
-export type MermaidToken = { line: number } & (
-  | { kind: 'word' | 'rest' | 'pipe' | 'class' | 'meta' | 'amp' | 'edge-id'; value: string }
-  | { kind: 'shape'; shape: MermaidShape; text: string }
-  | { kind: 'link'; stroke: 'normal' | 'thick' | 'dotted' | 'invisible'; start?: LinkHead; end?: LinkHead; text?: string }
-  | { kind: 'sep' }
-);
-
-/** A flowchart's tokens, and what came before them. */
-export interface MermaidLex {
-  tokens: MermaidToken[];
-  /** The front matter's `title`. */
-  title?: string;
-  /** The front matter's lines other than its title. */
-  frontConfig?: string;
-  /** How many `%%{…}%%` directives there were. */
-  directives: number;
-}
-
-/** Keywords whose line runs to its end as one `rest` token. */
-export const REST_KEYWORDS: ReadonlySet<string> = new Set([
-  'flowchart', 'graph', 'flowchart-elk', 'subgraph', 'style', 'classDef', 'class', 'linkStyle', 'click', 'direction',
-  'accTitle', 'accDescr',
-]);
-
-/** Each shape's openers, longest first, and the closers each may end with. */
-export const SHAPES: readonly (readonly [string, readonly (readonly [string, MermaidShape])[]])[] = [
-  ['(((', [[')))', 'double-circle']]], ['([', [['])', 'stadium']]], ['((', [['))', 'circle']]], ['(', [[')', 'rounded']]],
-  ['[[', [[']]', 'subroutine']]], ['[(', [[')]', 'cylinder']]],
-  ['[/', [['/]', 'lean-right'], ['\\]', 'trapezoid']]], ['[\\', [['\\]', 'lean-left'], ['/]', 'inv-trapezoid']]],
-  ['[', [[']', 'rect']]], ['{{', [['}}', 'hexagon']]], ['{', [['}', 'diamond']]], ['>', [[']', 'asymmetric']]],
-];
-
-const WORD = /[\p{L}\p{N}_](?:[\p{L}\p{N}_]|[-.](?=[\p{L}\p{N}_]))*/uy;
+const WORD = new RegExp(WORD_PATTERN, 'uy');
 const LINK = /([<ox])?(-{2,}|={2,}|-\.+-?|~{3,})([>ox])?/uy;
-const CLOSERS: Readonly<Record<'-' | '=' | '.', RegExp>> = { '-': /\s*(--+[>ox]|---+)/y, '=': /\s*(==+[>ox]|===+)/y, '.': /\s*(\.-+[>ox]?)/y };
+const CLOSERS: Readonly<Record<'-' | '=' | '.', RegExp>> = { '-': /[ \t]*(--+[>ox]|---+)/y, '=': /[ \t]*(==+[>ox]|===+)/y, '.': /[ \t]*(\.+-+[>ox]?)/y };
 
 const fail = (line: number, message: string) => lineError('Mermaid', line, message);
 
@@ -118,6 +83,7 @@ class MermaidLexer {
       ...(this.title !== undefined ? { title: this.title } : {}),
       ...(this.frontConfig !== undefined ? { frontConfig: this.frontConfig } : {}),
       directives: this.directives,
+      lastLine: this.line,
     };
   }
 
@@ -161,6 +127,7 @@ class MermaidLexer {
     const word = this.sticky(WORD);
     if (word === null) throw fail(this.line, `cannot read "${c}"`);
     const start = this.atStart();
+    const header = this.tokens.length === 0;
     this.i += word[0].length;
     if (this.text[this.i] === '@' && this.linkAt(this.i + 1)) {
       this.i++;
@@ -172,26 +139,98 @@ class MermaidLexer {
       this.descrBlock();
       return;
     }
-    if (start && REST_KEYWORDS.has(word[0]) && /^(?:[ \t:]|$|\n)/.test(this.text.slice(this.i, this.i + 1))) {
-      const stop = this.statementEnd();
-      const rest = this.text.slice(this.i, stop).replace(/^[ \t]*:?/, '').trim();
-      if (rest !== '') this.push({ kind: 'rest', value: rest, line: this.line });
-      this.i = stop;
+    const keyword = start && REST_KEYWORDS.has(word[0]) && /^(?:[ \t:]|$|\n)/.test(this.text.slice(this.i, this.i + 1));
+    if (keyword && (header || !this.namesNode())) {
+      if (word[0] === 'subgraph') this.subgraph();
+      else this.rest(word[0], header);
       return;
     }
     this.shape();
   }
 
-  /** Where the statement from here ends: the line's end, or a `;` outside a quoted string. */
-  statementEnd(): number {
-    const end = this.lineEnd();
+  /** Whether what follows the blanks from here, a link, an edge id and its link, or `&`, makes the word before a node id. */
+  namesNode(): boolean {
+    const { text } = this;
+    const k = this.blanks(this.i);
+    if (text[k] === '&' || this.linkAt(k)) return true;
+    WORD.lastIndex = k;
+    const id = WORD.exec(text);
+    return id !== null && text[k + id[0].length] === '@' && this.linkAt(k + id[0].length + 1);
+  }
+
+  /**
+   * The rest of a keyword's statement as one `rest` token: to the line's end or a `;` outside quotes. A `%%{ … }%%`
+   * directive in it is counted as anywhere else and left out of the text, and neither a `;` nor a line break inside
+   * one ends the statement. The `;` closing a `#59;` or `#quot;` reference ends nothing either, but in a style, a
+   * `classDef` or a `linkStyle`, where `fill:#f00;` is a color then a separator. On the header, a `%%` comment ends it.
+   */
+  rest(keyword: string, header: boolean): void {
+    const { text } = this;
+    const line = this.line;
+    const references = !STYLE_KEYWORDS.has(keyword);
+    let out = '';
+    let from = this.i;
+    let k = this.i;
     let quoted = false;
-    for (let k = this.i; k < end; k++) {
-      const c = this.text[k];
-      if (c === '"') quoted = !quoted;
-      else if (c === ';' && !quoted) return k;
+    let stop: number | undefined;
+    while (k < text.length && text[k] !== '\n') {
+      const c = text[k];
+      if (c === '"') {
+        quoted = !quoted;
+      } else if (!quoted && text.startsWith('%%{', k)) {
+        out += text.slice(from, k);
+        this.i = k;
+        this.directive();
+        from = k = this.i;
+        continue;
+      } else if (!quoted && header && text.startsWith('%%', k)) {
+        const eol = text.indexOf('\n', k);
+        stop = eol < 0 ? text.length : eol;
+        break;
+      } else if (!quoted && c === ';' && !(references && /#[\p{L}\p{N}]+$/u.test(text.slice(from, k)))) {
+        break;
+      }
+      k++;
     }
-    return end;
+    out += text.slice(from, k);
+    const rest = out.replace(/^[ \t]*:?/, '').trim();
+    if (rest !== '') this.push({ kind: 'rest', value: rest, line });
+    this.i = stop ?? k;
+  }
+
+  /**
+   * A subgraph's declaration: its id alone, its id then a title in brackets, or else its title alone (quoted or not)
+   * as a `rest` token. A `;` inside the brackets is text, and anything after them but the end of the statement is an
+   * error.
+   */
+  subgraph(): void {
+    const { text } = this;
+    const line = this.line;
+    const k = this.blanks(this.i);
+    WORD.lastIndex = k;
+    const id = text[k] === '"' ? null : WORD.exec(text);
+    if (id !== null) {
+      const after = this.blanks(k + id[0].length);
+      if (text[after] === '[') {
+        this.push({ kind: 'word', value: id[0], line });
+        this.i = after;
+        this.push({ kind: 'shape', shape: 'rect', text: this.delimited('[', ']'), line });
+        const end = this.blanks(this.i);
+        if (!this.endsStatement(end)) throw fail(this.line, `expected the end of the subgraph declaration, found "${text[end]}"`);
+        return;
+      }
+      if (this.endsStatement(after)) {
+        this.push({ kind: 'word', value: id[0], line });
+        this.i = after;
+        return;
+      }
+    }
+    this.rest('subgraph', false);
+  }
+
+  /** Whether a statement ends at `k`: the text's end, a line break, a `;`, or a comment or directive. */
+  endsStatement(k: number): boolean {
+    return k >= this.text.length || this.text[k] === '\n' || this.text[k] === ';' || this.text.startsWith('%%', k);
   }
 
   /** An `accDescr { … }` block's text, which may run over several lines, as one `rest` token. */
@@ -207,23 +246,50 @@ class MermaidLexer {
     this.i = close + 1;
   }
 
-  /** Text up to `close`, or a quoted string then `close`. */
+  /** Where the spaces and tabs from `k` end. */
+  blanks(k: number): number {
+    while (this.text[k] === ' ' || this.text[k] === '\t') k++;
+    return k;
+  }
+
+  /**
+   * The quoted string whose opening quote is at `k`, which may run over several lines as Mermaid's quoted and Markdown
+   * strings do, and where its closing quote ends. Throws, naming the line it opened on, when it never closes.
+   */
+  quoted(k: number): { value: string; next: number } {
+    const end = this.text.indexOf('"', k + 1);
+    if (end < 0) throw fail(this.lineAt(k), 'a quoted string is never closed');
+    return { value: this.text.slice(k + 1, end), next: end + 1 };
+  }
+
+  /** The line `k` is on, `k` at or past the lexer's place. */
+  lineAt(k: number): number {
+    let line = this.line;
+    for (let at = this.i; at < k; at++) if (this.text[at] === '\n') line++;
+    return line;
+  }
+
+  /** Moves to `k`, counting the lines passed. */
+  advance(k: number): void {
+    this.line = this.lineAt(k);
+    this.i = k;
+  }
+
+  /** Text up to `close` on this line, or a quoted string then, past blanks, `close`. */
   delimited(open: string, close: string): string {
     const { text, line } = this;
-    this.i += open.length;
-    while (text[this.i] === ' ') this.i++;
+    const from = this.blanks(this.i + open.length);
     let out: string;
-    if (text[this.i] === '"') {
-      const end = text.indexOf('"', this.i + 1);
-      if (end < 0 || text.slice(this.i, end).includes('\n')) throw fail(line, 'a quoted string is never closed');
-      out = text.slice(this.i + 1, end);
-      this.i = end + 1;
-      while (text[this.i] === ' ') this.i++;
-      if (!text.startsWith(close, this.i)) throw fail(line, `expected "${close}" after a quoted string`);
+    if (text[from] === '"') {
+      const q = this.quoted(from);
+      out = q.value;
+      const at = this.blanks(q.next);
+      if (!text.startsWith(close, at)) throw fail(this.lineAt(q.next), `expected "${close}" after a quoted string`);
+      this.advance(at);
     } else {
-      const end = text.indexOf(close, this.i);
-      if (end < 0 || text.slice(this.i, end).includes('\n')) throw fail(line, `text opened with "${open}" is never closed`);
-      out = text.slice(this.i, end).trim();
+      const end = text.indexOf(close, from);
+      if (end < 0 || text.slice(from, end).includes('\n')) throw fail(line, `text opened with "${open}" is never closed`);
+      out = text.slice(from, end).trim();
       this.i = end;
     }
     this.i += close.length;
@@ -239,19 +305,19 @@ class MermaidLexer {
         .filter((f) => f.at >= 0)
         .sort((a, b) => a.at - b.at)[0];
       if (found === undefined) throw fail(this.line, `a shape opened with "${open}" is never closed`);
-      this.push({ kind: 'shape', shape: found.kind, text: this.delimited(open, found.close), line: this.line });
+      const line = this.line;
+      this.push({ kind: 'shape', shape: found.kind, text: this.delimited(open, found.close), line });
       return;
     }
   }
 
-  /** Where `close` ends text starting at `from`, past a quoted string; -1 when not on this line. */
+  /** Where `close` starts: past blanks after a quoted string, else on this line; -1 when it is not there. */
   closeAt(from: number, close: string): number {
     const { text } = this;
-    let k = from;
-    while (text[k] === ' ') k++;
+    const k = this.blanks(from);
     if (text[k] === '"') {
-      const end = text.indexOf('"', k + 1);
-      if (end >= 0) k = end + 1;
+      const at = this.blanks(this.quoted(k).next);
+      return text.startsWith(close, at) ? at : -1;
     }
     const at = text.indexOf(close, k);
     const eol = text.indexOf('\n', from);
@@ -279,39 +345,42 @@ class MermaidLexer {
     const closed = this.linkText(body, this.i + whole.length);
     if (circleOrCross && closed?.end !== lead) return false;
     if (closed === undefined) throw fail(this.line, `a link's text after "${body}" is never closed`);
-    this.i = closed.next;
+    const line = this.line;
+    this.advance(closed.next);
     const { label, end } = closed;
-    this.push({ kind: 'link', stroke, ...(lead ? { start: lead } : {}), ...(end ? { end } : {}), text: label, line: this.line });
+    this.push({ kind: 'link', stroke, ...(lead ? { start: lead } : {}), ...(end ? { end } : {}), text: label, line });
     return true;
   }
 
   /**
    * The text of a link opened with `body` whose text starts at `from`, the head its closing arrow ends in, and
-   * where that arrow ends; undefined when nothing closes it on this line.
+   * where that arrow ends; undefined when nothing closes unquoted text on its line. Quoted text may run over lines,
+   * and its closing arrow must follow its closing quote, past blanks: one that does not is an error, never text.
    */
   linkText(body: string, from: number): { label: string; end: LinkHead | undefined; next: number } | undefined {
     const { text } = this;
     const closer = CLOSERS[body.includes('.') ? '.' : body[0] as '-' | '='];
-    let k = from;
-    while (text[k] === ' ' || text[k] === '\t') k++;
-    if (text[k] === '"') {
-      const quote = text.indexOf('"', k + 1);
-      if (quote >= 0 && !text.slice(k, quote).includes('\n')) k = quote + 1;
-    }
-    for (; k < text.length && text[k] !== '\n'; k++) {
+    const start = this.blanks(from);
+    let label: string;
+    let k: number;
+    if (text[start] === '"') {
+      const q = this.quoted(start);
+      label = q.value;
+      k = q.next;
       closer.lastIndex = k;
-      if (closer.test(text)) break;
+      if (!closer.test(text)) throw fail(this.lineAt(k), `expected a closing "${body}" link after a quoted string`);
+    } else {
+      for (k = start; k < text.length && text[k] !== '\n'; k++) {
+        closer.lastIndex = k;
+        if (closer.test(text)) break;
+      }
+      if (k >= text.length || text[k] === '\n') return undefined;
+      label = text.slice(start, k).trim();
     }
-    if (k >= text.length || text[k] === '\n') return undefined;
-    const label = text.slice(from, k).trim();
     closer.lastIndex = k;
     const close = closer.exec(text)!;
     const head = close[1]!.slice(-1);
-    return {
-      label: /^".*"$/.test(label) ? label.slice(1, -1) : label,
-      end: '>ox'.includes(head) ? head as LinkHead : undefined,
-      next: k + close[0].length,
-    };
+    return { label, end: '>ox'.includes(head) ? head as LinkHead : undefined, next: k + close[0].length };
   }
 }
 

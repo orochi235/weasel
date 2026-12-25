@@ -3,7 +3,7 @@ import { quadrantClassesOf, type QuadrantAxis, type QuadrantData, type QuadrantP
 import type { ImportResult, PlotPage } from '../../document';
 import { Warnings } from '@weasel-js/registry';
 import { lineError } from '../../lineError';
-import { readPageName, statementsOf } from '../common/lines';
+import { chartTitle, readPageName, statementsOf } from '../common/lines';
 import { axisOf, pointOf, styleOf, textOf } from './parse';
 
 /** The page a quadrant chart is read onto. */
@@ -14,7 +14,7 @@ export function readMermaidQuadrant(text: string): ImportResult {
   const src = statementsOf(text);
   if (src.header.text !== 'quadrantChart') throw lineError('Mermaid', src.header.line, `"${src.header.text}" is not a quadrantChart header`);
   const warnings = new Warnings();
-  let title: string | undefined;
+  let own: string | undefined;
   const axes: { x?: QuadrantAxis; y?: QuadrantAxis } = {};
   const quadrants: [string?, string?, string?, string?] = [undefined, undefined, undefined, undefined];
   const points: QuadrantPoint[] = [];
@@ -24,7 +24,7 @@ export function readMermaidQuadrant(text: string): ImportResult {
     const keyword = m[1]!;
     const rest = m[2] ?? '';
     const quadrant = /^quadrant-([1-4])$/.exec(keyword);
-    if (keyword === 'title') title = rest.trim() || undefined;
+    if (keyword === 'title') own = rest.trim() || undefined;
     else if (keyword === 'x-axis' || keyword === 'y-axis') axes[keyword[0] as 'x' | 'y'] = axisOf(rest);
     else if (quadrant !== null) quadrants[(Number(quadrant[1]) - 1) as 0 | 1 | 2 | 3] = textOf(rest) || undefined;
     else if (keyword === 'classDef') {
@@ -37,8 +37,8 @@ export function readMermaidQuadrant(text: string): ImportResult {
       points.push(point);
     }
   }
-  const named = readPageName(src, warnings, title);
-  title ??= src.title;
+  const name = readPageName(src, warnings, own);
+  const title = chartTitle(src, own);
   while (quadrants.length > 0 && quadrants[quadrants.length - 1] === undefined) quadrants.pop();
   const axis = (a: QuadrantAxis | undefined) => (a !== undefined && Object.keys(a).length > 0 ? a : undefined);
   const x = axis(axes.x);
@@ -52,7 +52,6 @@ export function readMermaidQuadrant(text: string): ImportResult {
     points,
     ...quadrantClassesOf([...classes]),
   };
-  const name = title ?? named;
   const page: PlotPage = { kind: 'plot', id: 'page-1', ...(name !== undefined ? { name } : {}), ...QUADRANT_PAGE, data };
   return { document: { pages: [page] }, warnings: warnings.all() };
 }

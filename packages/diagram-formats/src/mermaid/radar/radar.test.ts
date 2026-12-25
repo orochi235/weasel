@@ -74,6 +74,10 @@ describe('reading a Mermaid radar', () => {
     expect(() => readMermaidRadar('radar-beta\n  axis a, b\n\n  curve c{a: 1}')).toThrow('Mermaid, line 4: curve "c" has no value for axis "b"');
     expect(() => readMermaidRadar('radar-beta\n  axis a\n  curve c{z: 1}')).toThrow('Mermaid, line 3: curve "c" names no axis "z"');
     expect(() => readMermaidRadar('radar-beta\n  axis a, b\n  curve c{a: 1, a: 2, b: 3}')).toThrow('Mermaid, line 3: curve "c" has two values for axis "a"');
+    expect(() => readMermaidRadar('radar-beta\n  axis cost["Fixed"], cost["Variable"]\n  curve budget{cost: 4}'))
+      .toThrow('Mermaid, line 3: curve "budget" names its values by axis, and axis "cost" is declared twice');
+    const positional = readMermaidRadar('radar-beta\n  axis cost["Fixed"], cost["Variable"]\n  curve budget{4, 5}').document.pages[0] as PlotPage;
+    expect(positional.data.kind === 'radar' && positional.data.curves[0]!.values).toEqual([4, 5]);
     expect(() => readMermaidRadar('radar-beta\n  axis a\n  curve c{x}')).toThrow('Mermaid, line 3: "x" is not a number');
     expect(() => readMermaidRadar('radar-beta\n  axis a, 9')).toThrow('Mermaid, line 2: "9" is not an axis');
     expect(() => readMermaidRadar('radar-beta\n  graticule square')).toThrow(/line 2: "square" is not a graticule/);

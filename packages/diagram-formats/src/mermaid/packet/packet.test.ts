@@ -120,6 +120,14 @@ describe('writing a Mermaid packet diagram', () => {
     expect((back.document.pages[0] as PlotPage).data).toEqual(data);
   });
 
+  it('keeps a field with no label, ranged or relative, apart from a gap beside it', () => {
+    const data = { kind: 'packet' as const, fields: [{ start: 0, end: 3, label: '' }, { start: 8, end: 11, label: '', relative: true }, { start: 12, end: 15, label: 'x' }] };
+    const { text, warnings } = writeMermaidPacket({ kind: 'plot', id: 'p', width: 1, height: 1, data });
+    expect(text).toBe('packet-beta\n  0-3: " "\n  4-7: ""\n  +4: " "\n  12-15: "x"\n');
+    expect(warnings).toEqual([]);
+    expect(plotOf(text).data).toEqual(data);
+  });
+
   it('warns on what Mermaid cannot hold, and throws on another kind of chart', () => {
     const page: PlotPage = {
       kind: 'plot', id: 'p', width: 1, height: 1,
