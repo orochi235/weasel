@@ -14,11 +14,26 @@ export interface AnchorListProps {
 }
 
 /**
+ * Each anchor's row identity: its name, which the pin panel keeps unique, and among anchors sharing a name (a loaded
+ * definition may repeat one) how many came before it. Not its position, which an earlier removal shifts, remounting
+ * every later row and losing a control's state mid-edit.
+ */
+function rowKeys(anchors: readonly Anchor[]): string[] {
+  const seen = new Map<string, number>();
+  return anchors.map((a) => {
+    const n = seen.get(a.name) ?? 0;
+    seen.set(a.name, n + 1);
+    return n === 0 ? a.name : `${a.name}#${n}`;
+  });
+}
+
+/**
  * Pinned hues. A pinned color keeps its own lightness — that is the point of
  * pinning, since a color gets pinned precisely when the lightness law would
  * have excluded it. Yellow is the sharpest case, not a special one.
  */
 export function AnchorList({ anchors, onChange, pickFrom }: AnchorListProps) {
+  const keys = rowKeys(anchors);
   const replace = (i: number, next: Partial<Anchor>) =>
     onChange(anchors.map((a, j) => (j === i ? { ...a, ...next } : a)));
   const remove = (i: number) => onChange(anchors.filter((_, j) => j !== i));
@@ -38,7 +53,7 @@ export function AnchorList({ anchors, onChange, pickFrom }: AnchorListProps) {
       )}
 
       {anchors.map((a, i) => (
-        <div key={`${a.name}-${i}`} className={styles.anchorRow}>
+        <div key={keys[i]} className={styles.anchorRow}>
           <ColorField
             value={toHexPreview(a)}
             onInput={(hex) => recolor(i, hex)}

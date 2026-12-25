@@ -53,6 +53,14 @@ describe('<AnchorList>', () => {
     expect(onChange).toHaveBeenCalledWith([{ ...RED, name: 'blue' }]);
   });
 
+  it('keeps a later row mounted when an earlier one is removed', () => {
+    const blue = { ...RED, name: 'blue', hue: 250 };
+    const { rerender } = renderWithIcons(<AnchorList anchors={[RED, blue]} onChange={vi.fn()} />);
+    const field = screen.getByRole('textbox', { name: /blue hue/ });
+    rerender(<AnchorList anchors={[blue]} onChange={vi.fn()} />);
+    expect(screen.getByRole('textbox', { name: /blue hue/ })).toBe(field);
+  });
+
   it('points at a color picker only where the host offers one', () => {
     const { unmount } = renderWithIcons(<AnchorList anchors={[RED]} onChange={vi.fn()} />);
     expect(screen.getByText('Pinned colors keep their own lightness.')).toBeInTheDocument();
