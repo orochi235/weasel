@@ -32,6 +32,7 @@ afterEach(() => {
 
 type At = { x: number; y: number };
 type Box = At & { width: number; height: number };
+type Mods = { shiftKey?: boolean; altKey?: boolean; ctrlKey?: boolean; metaKey?: boolean };
 
 /** Held on a click of a list row to add it to the selection: Cmd on Apple platforms, Ctrl elsewhere. */
 const EXTEND = { metaKey: true, ctrlKey: true };
@@ -126,25 +127,25 @@ async function atHome() {
     const rect = canvas.getBoundingClientRect();
     return { x: rect.left + at.x, y: rect.top + at.y };
   };
-  const pointer = (type: string, at: At) => {
+  const pointer = (type: string, at: At, mods: Mods = {}) => {
     const { x, y } = client(at);
     canvas.dispatchEvent(new PointerEvent(type, {
-      bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', isPrimary: true,
+      bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', isPrimary: true, ...mods,
       button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y,
     }));
   };
   /** Presses at `from`, moves in steps to `to`, and lets go there. */
-  const drag = (from: At, to: At) => {
-    pointer('pointerdown', from);
+  const drag = (from: At, to: At, mods: Mods = {}) => {
+    pointer('pointerdown', from, mods);
     for (let i = 1; i <= 10; i++) {
-      pointer('pointermove', { x: from.x + ((to.x - from.x) * i) / 10, y: from.y + ((to.y - from.y) * i) / 10 });
+      pointer('pointermove', { x: from.x + ((to.x - from.x) * i) / 10, y: from.y + ((to.y - from.y) * i) / 10 }, mods);
     }
-    pointer('pointerup', to);
+    pointer('pointerup', to, mods);
   };
   /** A press and release at one point. */
-  const click = (at: At) => {
-    pointer('pointerdown', at);
-    pointer('pointerup', at);
+  const click = (at: At, mods: Mods = {}) => {
+    pointer('pointerdown', at, mods);
+    pointer('pointerup', at, mods);
   };
   /** Keys and pastes go to the canvas last pressed. A middle press, let go where it went down, starts no gesture. */
   const takeKeys = () => {
@@ -414,4 +415,21 @@ it.each([
   await expect.poll(captions).toEqual(left);
   fireEvent.click(button('Undo'));
   await expect.poll(captions).toEqual(['Page 1', 'Page 2']);
+});
+
+it.each<[string, Mods]>([
+  ['Shift', { shiftKey: true }], ['Alt', { altKey: true }], ['Ctrl', { ctrlKey: true }], ['Meta', { metaKey: true }],
+])('takes a press on a connection handle with %s held: a click links nothing, and a drag links', async (_key, mods) => {
+  const warn = vi.spyOn(console, 'warn');
+  const { view, canvas, click, drag, entries, rows } = await atHome();
+  fireEvent.click(rows('Start')[0]);
+  await expect.poll(() => colorAt(canvas, ON_HANDLE)).toBe(HANDLE);
+  const before = entries();
+  click(ON_HANDLE, mods);
+  const log = view.getByRole('list', { name: 'Dispatches from the active canvas' });
+  await expect.poll(() => log.textContent).toContain('stoat.connect.grab');
+  expect(entries()).toEqual(before);
+  drag(ON_HANDLE, centerOf(WORK_POSE), mods);
+  await expect.poll(entries).toEqual([...before, 'Connect']);
+  expect(warn.mock.calls.flat().filter((text) => String(text).includes('exclusive claim'))).toEqual([]);
 });
