@@ -69,12 +69,13 @@ export interface EndSites {
   to?: number;
 }
 
-/** Each drawn edge once, in graph order, naming only the ports its node ends
- *  declare: a cluster has none, and a port a node does not declare is no port. */
+/** Each drawn edge once, in graph order, naming only the ports its ends declare: a node's, or a cluster box's, whose
+ *  port the edge as drawn carries on its `origin`. A port an end does not declare is no port. */
 export function drawnEdges(graph: Graph): DrawnEdge[] {
+  const clusters = new Map((graph.clusters ?? []).map((g) => [g.id, g]));
   const declares = (id: string, port: string | undefined) => {
-    const node = graph.node(id);
-    return port !== undefined && node !== undefined && (node.ports ?? DEFAULT_PORTS).some((p) => p.id === port);
+    const end = graph.node(id) ?? clusters.get(id);
+    return port !== undefined && end !== undefined && (end.ports ?? DEFAULT_PORTS).some((p) => p.id === port);
   };
   const seen = new Map<string, DrawnEdge>();
   for (const e of graph.edges) {
@@ -82,12 +83,15 @@ export function drawnEdges(graph: Graph): DrawnEdge[] {
     if (seen.has(id)) continue;
     const from = e.origin?.from ?? e.from;
     const to = e.origin?.to ?? e.to;
+    // A stand-in's own ports are its node ends'; a cluster end's is on its origin.
+    const fromPort = from === e.from ? e.fromPort : e.origin?.fromPort;
+    const toPort = to === e.to ? e.toPort : e.origin?.toPort;
     seen.set(id, {
       id,
       from,
       to,
-      ...(declares(from, e.fromPort) ? { fromPort: e.fromPort } : {}),
-      ...(declares(to, e.toPort) ? { toPort: e.toPort } : {}),
+      ...(declares(from, fromPort) ? { fromPort } : {}),
+      ...(declares(to, toPort) ? { toPort } : {}),
       ...(e.label !== undefined ? { label: e.label } : {}),
       authored: e.authored === true,
     });
@@ -128,7 +132,8 @@ export function toElk(
   const endOf = (e: DrawnEdge, side: 'from' | 'to'): string => {
     const [id, port] = side === 'from' ? [e.from, e.fromPort] : [e.to, e.toPort];
     const site = hasSites(graph.node(id), port) ? sites.get(e.id)?.[side] : 0;
-    if (port === undefined || site === undefined) return elkIdOf.get(id)!;
+    // ELK meets a cluster's compound node anywhere: its ports are the diagram's box's, settled onto after layout.
+    if (port === undefined || site === undefined || graph.node(id) === undefined) return elkIdOf.get(id)!;
     const elkPort = portId(elkIdOf.get(id)!, port, site);
     let ports = named.get(id);
     if (ports === undefined) named.set(id, (ports = new Map()));

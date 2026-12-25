@@ -65,6 +65,15 @@ describe('buildGraph', () => {
     expect(graph.edges).toEqual([{ id: 'e1', from: 'a', to: 'b', toPort: 'in' }]);
   });
 
+  it('reads the ports and outline a cluster box declares', () => {
+    const ports = [{ id: 'top', at: { u: 0.5, v: 0 } }];
+    const graph = buildGraph(source([
+      { node: participant('a'), pose: box(0, 0) },
+      { node: { ...participant('G', { diagram: { cluster: {}, ports, outline: 'ellipse' } }), dependsOn: ['a'] }, pose: box(0, 0) },
+    ]));
+    expect(graph.clusters).toEqual([{ id: 'G', members: ['a'], inset: expect.anything(), ports, outline: 'ellipse' }]);
+  });
+
   it('is not fooled into treating an edge as a participant', () => {
     const graph = buildGraph(source([
       { node: participant('a'), pose: box(0, 0) },

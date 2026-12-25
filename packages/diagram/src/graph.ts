@@ -18,7 +18,7 @@ import { frameFor, type FrameOptions } from './layoutFrame';
 import type { Bounds, Outline } from './outline';
 import { portsAt } from './recordedLayout';
 import { diagramNodeOf, type DiagramNodeLike, type DiagramNodeReader } from './trait';
-import type { PortSpec } from './types';
+import type { DiagramNode, PortSpec } from './types';
 
 /** A scene node as the graph reads it. `dependsOn` is what an edge's two
  *  endpoints are: the edge trait names *ports*, and the nodes those ports are
@@ -76,6 +76,11 @@ export interface GraphCluster {
   /** Its direct members, nodes and clusters, in the order a layered layout
    *  keeps them across every rank: set for a cluster that reorders. */
   ordered?: readonly string[];
+  /** Where its box's ports sit, as a participant's do. Absent, the four
+   *  compass midpoints (`DEFAULT_PORTS`). */
+  ports?: readonly PortSpec[];
+  /** The shape its box's ports are cast onto. Absent, its box. */
+  outline?: Outline;
 }
 
 /** One connection. `id` is the edge node's own id, so a caller can go back to
@@ -104,8 +109,9 @@ export interface GraphEdge {
    *  in the ranks it crosses. */
   authored?: boolean;
   /** The edge as drawn, when this one stands in for an edge to or from a
-   *  cluster (see `expandClusterEdges`). */
-  origin?: { id: string; from: string; to: string };
+   *  cluster (see `expandClusterEdges`), with the port it names at a cluster
+   *  end. */
+  origin?: { id: string; from: string; to: string; fromPort?: string; toPort?: string };
 }
 
 /** The room a {@link GraphEdge}'s label takes, in world units. */
@@ -163,7 +169,9 @@ export function buildGraph<TPose>(
   const nodes: GraphNode[] = [];
   const byId = new Map<string, GraphNode>();
   const candidates: GraphEdge[] = [];
-  const clusterNodes: { id: string; members: readonly string[]; inset: ClusterInset; minWidth?: number; reorders?: boolean }[] = [];
+  const clusterNodes: {
+    id: string; members: readonly string[]; inset: ClusterInset; minWidth?: number; reorders?: boolean; ports?: readonly PortSpec[]; outline?: Outline;
+  }[] = [];
   const routed = new Set<string>();
   const wanting = new Map<string, { id: string; at: DiagramLabel['at']; room: EdgeLabelRoom; hidden?: boolean; locked?: boolean }[]>();
   const items = [...source()];
@@ -213,7 +221,7 @@ export function buildGraph<TPose>(
     if (trait === null || outer.has(node.id)) continue;
     const region = diagramContainerOf(node);
     if (region !== null && isFittedContainer(region)) {
-      clusterNodes.push({ id: node.id, members: childrenOf.get(node.id) ?? [], inset: fittedInsetOf(region) });
+      clusterNodes.push({ id: node.id, members: childrenOf.get(node.id) ?? [], inset: fittedInsetOf(region), ...boxPortsOf(trait) });
       continue;
     }
     if (trait.cluster !== undefined) {
@@ -224,6 +232,7 @@ export function buildGraph<TPose>(
         inset: insetOf(trait.cluster.inset),
         ...(trait.cluster.minWidth !== undefined ? { minWidth: trait.cluster.minWidth } : {}),
         ...(trait.cluster.reorder !== undefined ? { reorders: true } : {}),
+        ...boxPortsOf(trait),
       });
       continue;
     }
@@ -255,6 +264,8 @@ export function buildGraph<TPose>(
       ...(declared.get(g.id)!.minWidth !== undefined ? { minWidth: declared.get(g.id)!.minWidth } : {}),
       ...(g.parent !== undefined ? { parent: g.parent } : {}),
       ...(declared.get(g.id)!.reorders === true ? { ordered: g.direct } : {}),
+      ...(declared.get(g.id)!.ports !== undefined ? { ports: declared.get(g.id)!.ports } : {}),
+      ...(declared.get(g.id)!.outline !== undefined ? { outline: declared.get(g.id)!.outline } : {}),
     };
   });
   const known = (id: string) => byId.has(id) || live.some((g) => g.id === id);
@@ -265,6 +276,11 @@ export function buildGraph<TPose>(
     return room !== undefined ? { ...e, label: room.room, labelId: room.id } : e;
   });
   return graphOf(nodes, expandClusterEdges(roomed.filter((e) => known(e.from) && known(e.to)), live), live);
+}
+
+/** A cluster box's own ports and outline, which its edges are drawn to. */
+function boxPortsOf(trait: DiagramNode): { ports?: readonly PortSpec[]; outline?: Outline } {
+  return { ...(trait.ports !== undefined ? { ports: trait.ports } : {}), ...(trait.outline !== undefined ? { outline: trait.outline } : {}) };
 }
 
 /** For each node inside a boxed container or a pool, the outermost one holding

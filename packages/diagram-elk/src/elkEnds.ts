@@ -6,7 +6,7 @@ import type { Vec2 } from '@weasel-js/core/math';
 import type { Bounds, Port } from '@weasel-js/diagram/layout';
 import { dedupe } from './fromElk';
 
-/** One node end of a route: the box it is drawn at, and the ports it may take there. */
+/** One end of a route: the box it is drawn at, a node's or a cluster's, and the ports it may take there. */
 export interface RouteEnd {
   box: Bounds;
   ports: readonly Port[];
@@ -39,8 +39,8 @@ export function sidesOf(port: Pick<Port, 'normal'>): Face[] {
 /** How far a route keeps off each face of a box where it is brought onto a port or taken around the box. */
 export type Room = Readonly<Record<Face, number>>;
 
-/** `route` with each node end settled onto a port, both chosen from the route as ELK laid it: an end with no
- *  {@link RouteEnd}, a cluster's, stays where ELK put it. `room` is how far each end may keep off a face of its box,
+/** `route` with each end settled onto a port, both chosen from the route as ELK laid it: an end with no
+ *  {@link RouteEnd} stays where ELK put it. `room` is how far each end may keep off a face of its box,
  *  and `obstacles` the boxes of every node, which a bend slid onto a port must not run through. */
 export function settledRoute(
   route: readonly Vec2[],

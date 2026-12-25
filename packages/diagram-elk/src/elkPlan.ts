@@ -10,6 +10,7 @@
 import type { Vec2 } from '@weasel-js/core/math';
 import {
   anchorOffset,
+  boxAround,
   DEFAULT_NODE_GAP,
   DEFAULT_RANK_GAP,
   pinnedSet,
@@ -24,6 +25,7 @@ import {
   type LayoutPlan,
   type LayoutPlanner,
   type LayoutPorts,
+  type GraphNode,
   type LayoutResult,
   type Port,
 } from '@weasel-js/diagram/layout';
@@ -57,8 +59,9 @@ export interface ElkPlan extends LayoutPlan {
    *  its members, so nothing writes these; they are what ELK left room for. */
   clusters: ReadonlyMap<string, Bounds>;
   /** Each routed edge end to end, keyed by the edge as drawn: ELK's route
-   *  with each node end brought onto the port in `ports`, at the box `moves`
-   *  leaves the node at, so it is the line the applied plan draws.
+   *  with each end brought onto the port in `ports`, at the box `moves`
+   *  leaves the node at, or the box a cluster derives around its members
+   *  there, so it is the line the applied plan draws.
    *  `waypoints` is the same route without its two ends. */
   routes: ReadonlyMap<string, readonly Vec2[]>;
   /** Pinned nodes ELK put somewhere else. Only the first pin holds: the
@@ -202,9 +205,10 @@ function planFrom(graph: Graph, placed: ElkPlacement, opts: ElkLayoutOptions, re
   for (const g of graph.clusters ?? []) if (g.members.some((m) => unheld.has(m))) displaced.add(g.id);
 
   const boxOf = drawnBoxes(graph, real, moves);
-  const endAt = drawnEnds(real, boxOf);
+  const shapeOf = drawnShapes(real, boxOf);
+  const endAt = drawnEnds(shapeOf);
   const obstacles = graph.nodes.flatMap((n) => boxOf(n.id) ?? []);
-  const ruleAt = endRules(real, boxOf);
+  const ruleAt = endRules(shapeOf);
   const routes = new Map<string, Vec2[]>();
   const waypoints = new Map<string, Vec2[]>();
   const labels = new Map<string, Vec2>();
@@ -251,15 +255,60 @@ function drawnBoxes(graph: Graph, real: Graph, moves: LayoutResult): (id: string
   };
 }
 
-/** Each node end as the applied plan draws it: the node's own box, and the ports there it may take, the one an edge
- *  names or else every place of every port. A cluster end has none. */
-function drawnEnds(real: Graph, boxOf: (id: string) => Bounds | undefined): (id: string, port: string | undefined) => RouteEnd | undefined {
-  return (id, port) => {
+/** What an edge end is drawn to once the plan is applied: a node's own box, or a cluster's as the diagram derives it
+ *  from its members (the union of each direct member's footprint, nested clusters' derived boxes among them, around
+ *  which `boxAround` takes the cluster's inset and `minWidth`), each with the ports it declares. */
+function drawnShapes(real: Graph, nodeBox: (id: string) => Bounds | undefined): (id: string) => GraphNode | undefined {
+  const clusters = new Map((real.clusters ?? []).map((g) => [g.id, g]));
+  const derived = new Map<string, Bounds | undefined>();
+  const clusterBox = (id: string): Bounds | undefined => {
+    if (derived.has(id)) return derived.get(id);
+    derived.set(id, undefined); // a cluster nested in itself derives nothing from itself
+    const g = clusters.get(id)!;
+    const boxes = [
+      ...real.nodes.filter((n) => n.cluster === id).map((n) => footprintOf(nodeBox(n.id), n.margin)),
+      ...(real.clusters ?? []).filter((c) => c.parent === id).map((c) => clusterBox(c.id)),
+    ].filter((b): b is Bounds => b !== undefined);
+    const union = unionOf(boxes);
+    const box = union === undefined ? undefined : boxAround(union, g);
+    derived.set(id, box);
+    return box;
+  };
+  return (id) => {
     const node = real.node(id);
-    const box = boxOf(id);
-    if (node === undefined || box === undefined) return undefined;
-    const ports = port === undefined ? portPlaces(node, box) : portSites(node, box, port);
-    return { box, ports };
+    if (node !== undefined) {
+      const box = nodeBox(id);
+      return box === undefined ? undefined : { ...node, bounds: box };
+    }
+    const g = clusters.get(id);
+    const box = g === undefined ? undefined : clusterBox(id);
+    if (g === undefined || box === undefined) return undefined;
+    return { id, bounds: box, pinned: false, ...(g.ports !== undefined ? { ports: g.ports } : {}), ...(g.outline !== undefined ? { outline: g.outline } : {}) };
+  };
+}
+
+function footprintOf(box: Bounds | undefined, m: GraphNode['margin']): Bounds | undefined {
+  if (box === undefined || m === undefined) return box;
+  return { x: box.x - m.left, y: box.y - m.top, width: box.width + m.left + m.right, height: box.height + m.top + m.bottom };
+}
+
+function unionOf(boxes: readonly Bounds[]): Bounds | undefined {
+  if (boxes.length === 0) return undefined;
+  const x0 = Math.min(...boxes.map((b) => b.x));
+  const y0 = Math.min(...boxes.map((b) => b.y));
+  const x1 = Math.max(...boxes.map((b) => b.x + b.width));
+  const y1 = Math.max(...boxes.map((b) => b.y + b.height));
+  return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
+}
+
+/** Each end as the applied plan draws it: its box, and the ports there it may take, the one an edge names or else every
+ *  place of every port. */
+function drawnEnds(shapeOf: (id: string) => GraphNode | undefined): (id: string, port: string | undefined) => RouteEnd | undefined {
+  return (id, port) => {
+    const shape = shapeOf(id);
+    if (shape === undefined) return undefined;
+    const ports = port === undefined ? portPlaces(shape, shape.bounds) : portSites(shape, shape.bounds, port);
+    return { box: shape.bounds, ports };
   };
 }
 
@@ -270,12 +319,12 @@ interface EndRule {
   center: Vec2;
 }
 
-function endRules(real: Graph, boxOf: (id: string) => Bounds | undefined): (id: string, port: string | undefined) => EndRule | undefined {
+function endRules(shapeOf: (id: string) => GraphNode | undefined): (id: string, port: string | undefined) => EndRule | undefined {
   return (id, port) => {
-    const node = real.node(id);
-    const box = boxOf(id);
-    if (node === undefined || box === undefined || port === undefined) return undefined;
-    return { sites: portSites(node, box, port), center: { x: box.x + box.width / 2, y: box.y + box.height / 2 } };
+    const shape = shapeOf(id);
+    if (shape === undefined || port === undefined) return undefined;
+    const box = shape.bounds;
+    return { sites: portSites(shape, box, port), center: { x: box.x + box.width / 2, y: box.y + box.height / 2 } };
   };
 }
 

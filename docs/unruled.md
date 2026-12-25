@@ -9143,3 +9143,8 @@ Calls the lanes made without a ruling:
   port than the route ends on (it aims a waypoint-less edge at the other node's center), the plan keeps a waypoint at
   the middle of the route's own line, so each end aims along it and `routes` stays the line drawn. Moving the end to
   the place the diagram would pick, which slants the wire off the line ELK routed clear, was the alternative.
+- 2026-12-25 (the ruling's direction): an ELK route to or from a cluster is settled onto a port of the cluster's box as
+  the diagram derives it after `moves` (its direct members' footprints, nested clusters' derived boxes among them,
+  through `boxAround`), not ELK's box, and `ports` names that port, so `routes` is the line drawn. `GraphCluster` gains
+  optional `ports` and `outline`, and a port an edge names at a cluster end rides on `GraphEdge.origin`. Narrowing the
+  `routes` promise to node ends was the alternative.
