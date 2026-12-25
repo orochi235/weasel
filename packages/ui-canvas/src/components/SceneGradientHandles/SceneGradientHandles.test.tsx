@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { ActionsProvider, useActionsRegistry } from '@weasel-js/routing/react';
+import { ActionsProvider, ActionsScope, useActionsRegistry } from '@weasel-js/routing/react';
 import { createDispatcher, type Action } from '@weasel-js/routing';
 import type { Paint, GradientPaint, Stroke, Fill } from '@weasel-js/paint';
 import { seedMeshPatch, type MeshGradientPaint } from '@weasel-js/renderer/mesh';
@@ -219,6 +219,39 @@ describe('SceneGradientHandles', () => {
     expect(ends).toEqual(['cancel']);
     expect(seen.map(({ ids }) => ids)).toEqual([['a']]);
     expectAt('Gradient end', 200, 0);
+  });
+
+  it('cancels an open drag when the scene and actions registry are replaced under the same node id', () => {
+    const ends: string[] = [];
+    const seen: Record<string, unknown>[] = [];
+    const first = sceneWith(BOX, { fill: { paint: BOUNDS_RAMP } });
+    const second = sceneWith(BOX, { fill: { paint: BOUNDS_RAMP } });
+    function Swap(props: { scene: typeof first; isolate: boolean }): ReactElement {
+      const ref = useRef<HTMLDivElement>(null);
+      return (
+        <ActionsProvider>
+          <div ref={ref}>
+            <ActionsScope isolate={props.isolate}>
+              <Harness seen={seen} ends={ends}>
+                <SceneGradientHandles scene={props.scene} containerRef={ref} nodeId="a" slot="fill" />
+              </Harness>
+            </ActionsScope>
+          </div>
+        </ActionsProvider>
+      );
+    }
+    const { rerender } = render(<Swap scene={first} isolate={false} />);
+    const oldEnd = screen.getByLabelText('Gradient end');
+    fireEvent.pointerDown(oldEnd, { clientX: 200, clientY: 0, pointerId: 1 });
+    fireEvent.pointerMove(oldEnd, { clientX: 100, clientY: 50, pointerId: 1 });
+    const written = seen.length;
+
+    rerender(<Swap scene={second} isolate />);
+    const newEnd = screen.getByLabelText('Gradient end');
+    fireEvent.pointerMove(newEnd, { clientX: 80, clientY: 50, pointerId: 1 });
+    fireEvent.pointerUp(newEnd, { clientX: 80, clientY: 50, pointerId: 1 });
+    expect(ends).toEqual(['cancel']);
+    expect(seen).toHaveLength(written);
   });
 
   it('commits through setStroke when the slot is the stroke', () => {

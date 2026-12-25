@@ -1,7 +1,7 @@
-import { useLayoutEffect, useRef, type ReactElement, type RefObject } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactElement, type RefObject } from 'react';
 import { paintToLocalUnits, paintToBoundsUnits } from '@weasel-js/renderer';
 import { isGradientPaint, resolveFill, resolveStroke, type Paint, type GradientPaint, type Stroke, type Fill, type Inherit } from '@weasel-js/paint';
-import { useOngoingAction } from '@weasel-js/routing/react';
+import { useActionsRegistry, useOngoingAction } from '@weasel-js/routing/react';
 import type { View } from '@weasel-js/geom';
 import { isMeshGradientPaint, type MeshGradientPaint } from '@weasel-js/renderer/mesh';
 import {
@@ -58,7 +58,16 @@ export function SceneGradientHandles<
   TLayer extends string,
   TPose extends RectPose,
 >(props: SceneGradientHandlesProps<TData, TLayer, TPose>): ReactElement | null {
-  return <TargetGradientHandles key={JSON.stringify([props.nodeId, props.slot])} {...props} />;
+  // The target is the node and slot in this scene, edited through this actions registry: a new scene or registry
+  // is another target even under the same id, so it remounts the handles and a held drag is canceled.
+  const registry = useActionsRegistry();
+  const [owner, setOwner] = useState({ scene: props.scene as object, registry, generation: 0 });
+  let generation = owner.generation;
+  if (owner.scene !== props.scene || owner.registry !== registry) {
+    generation += 1;
+    setOwner({ scene: props.scene, registry, generation });
+  }
+  return <TargetGradientHandles key={JSON.stringify([generation, props.nodeId, props.slot])} {...props} />;
 }
 
 function TargetGradientHandles<
