@@ -159,6 +159,14 @@ describe('a palette on the context', () => {
     const entries = [{ name: 'a', color: { ref: 'b' } }, { name: 'b', color: { ref: 'a' } }];
     expect(colorSourceCss({ ref: 'a' }, at('dark', { palette: { entries } }))).toBeNull();
   });
+
+  it('answers null for entries holding functions that return each other', () => {
+    const ping: ColorSource = () => pong;
+    const pong: ColorSource = () => ping;
+    const palette = { entries: [{ name: 'ping', color: ping }, { name: 'pong', color: pong }] };
+    expect(colorSourceCss({ ref: 'ping' }, at('dark', { palette }))).toBeNull();
+    expect(colorSourceLiteral(ping, at('dark', { palette }))).toBeNull();
+  });
 });
 
 it('resolves against the built-in theme with no context', () => {

@@ -113,7 +113,8 @@ function themeRefCss(ref: ColorRef, ctx: ColorSourceContext): string | null {
  */
 function namedThemeRef(source: ColorSource, ctx: ColorSourceContext): ColorRef | null {
   const entries = ctx.palette?.entries ?? [];
-  const seen = new Set<string>();
+  // What has been followed: each ref by its key, each function by itself, so a chain that comes back to either ends.
+  const seen = new Set<unknown>();
   let read = false;
   const fnCtx: ColorFnContext = {
     resolve: (s) => {
@@ -124,6 +125,8 @@ function namedThemeRef(source: ColorSource, ctx: ColorSourceContext): ColorRef |
   let at: ColorSource | null | undefined = source;
   while (at != null && !read) {
     if (typeof at === 'function') {
+      if (seen.has(at)) return null;
+      seen.add(at);
       at = at(fnCtx);
       continue;
     }
