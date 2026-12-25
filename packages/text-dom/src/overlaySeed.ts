@@ -31,8 +31,9 @@ export interface CaretHolder {
   wrote(overlay: HTMLElement, caret: number | null): void;
   /** `runs` as read from the overlay, without the holder. */
   trim(runs: StyledRun[]): StyledRun[];
-  /** Call before the overlay is put back to runs read through `trim`: it has no holder to keep. */
-  reseed(): void;
+  /** Call before the overlay is put back to runs read through `trim`, saying whether the overlay they were read from
+   *  held a holder, which the rewrite's `wrote` then puts back. */
+  reseed(holds: boolean): void;
 }
 
 /**
@@ -72,7 +73,7 @@ export function seedOverlay(
       record.set(holds ? `${shown}\n` : shown, holds);
     },
     trim: (read) => (record.endsIn(read.map((r) => r.text).join('')) ? trimCaretHolder(read) : read),
-    reseed() { record.set('', false); },
+    reseed(holds) { record.set('', holds); },
   };
 }
 

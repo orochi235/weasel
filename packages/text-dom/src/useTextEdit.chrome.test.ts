@@ -225,3 +225,44 @@ describe('useTextEdit — editing chrome', () => {
     ]);
   });
 });
+
+/** Focus moving by keyboard: the edit ends when focus lands anywhere but the overlay or its chrome. */
+describe('useTextEdit — focus leaving editing chrome', () => {
+  beforeEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  function tabbing() {
+    const h = makeRichHarness({ a: { text: 'abcd', runs: [{ text: 'abcd' }] } });
+    const chrome = document.createElement('div');
+    const size = document.createElement('input');
+    const color = document.createElement('input');
+    chrome.append(size, color);
+    const elsewhere = document.createElement('input');
+    document.body.append(chrome, elsewhere);
+    const { result } = renderHook(() => useTextEdit({ ...h.opts, isEditorChrome: (el: Element) => chrome.contains(el) }));
+    act(() => result.current.startEdit('a'));
+    const overlay = getOverlay(h.container)!;
+    act(() => overlay.focus());
+    return { h, result, overlay, size, color, elsewhere };
+  }
+
+  it('commits when focus moves from chrome to an unrelated field, and leaves the field focused', () => {
+    const { h, result, size, elsewhere } = tabbing();
+    act(() => size.focus());
+    expect(result.current.editingId).toBe('a');
+    act(() => { getOverlay(h.container)!.textContent = 'abcde'; });
+    act(() => elsewhere.focus());
+    expect(result.current.editingId).toBeNull();
+    expect(h.textCommits).toEqual([{ id: 'a', text: 'abcde' }]);
+    expect(document.activeElement).toBe(elsewhere);
+  });
+
+  it('keeps the edit through focus moving from chrome to chrome, and back to the overlay', () => {
+    const { result, overlay, size, color } = tabbing();
+    act(() => size.focus());
+    act(() => color.focus());
+    act(() => overlay.focus());
+    expect(result.current.editingId).toBe('a');
+  });
+});

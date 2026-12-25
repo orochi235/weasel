@@ -8065,3 +8065,10 @@ Calls the lanes made without a ruling:
   span that carries keyboard focus across a move between the heading's ends (a new `twistyAt`), since every motif
   draws the two ends as different elements. Only focus is carried; the fold state stays the caller's. A key per
   motif was the alternative, and titlebar's two ends have different parents.
+## Audit scour fix 1715 (2026-12-24): the text edit overlay
+
+- 2026-12-24 (the ruling's direction, scour fix 1715): a text edit ends when focus lands, by `focusin`, on anything
+  outside its overlay and its editor chrome, as a blur from the overlay and a press outside already did, so tabbing from
+  a toolbar field to an unrelated field commits. A focused control unmounting or the window losing focus sends no
+  `focusin` and leaves the edit open. Leaving the edit open until a press or a blur from the overlay was the
+  alternative (text-dom.overlay D12).
