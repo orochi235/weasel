@@ -176,4 +176,18 @@ describe('naming a Mermaid sequence page', () => {
     expect(pageOf('sequenceDiagram\ntitle ->>API\nA->>B: x').name).toBe('->>API');
     expect(pageOf('sequenceDiagram\ntitle: Pay\nA->>B: x').name).toBe('Pay');
   });
+
+  it('splits a message at the leftmost arrow that leaves no < or > in either end, so a hyphenated id keeps its x', () => {
+    const ends = (text: string) => {
+      const m = dataOf(`sequenceDiagram\n${text}`).steps[0] as SeqMessage;
+      return [m.from, m.to, m.head, m.both ?? false];
+    };
+    expect(ends('api-xray->>DB: Query')).toEqual(['api-xray', 'DB', 'arrow', false]);
+    expect(ends('api-x->>B')).toEqual(['api-x', 'B', 'arrow', false]);
+    expect(ends('A->B-xray')).toEqual(['A', 'B-xray', 'none', false]);
+    expect(ends('A-xB')).toEqual(['A', 'B', 'cross', false]);
+    expect(ends('api-x<<->>B')).toEqual(['api-x', 'B', 'arrow', true]);
+    expect(ends('A<<-->>B-x: y')).toEqual(['A', 'B-x', 'arrow', true]);
+    expect(() => dataOf('sequenceDiagram\nA->>B>C')).toThrow('is not a sequence diagram statement');
+  });
 });

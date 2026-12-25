@@ -39,8 +39,8 @@ export interface ParsedSequence {
 /** The fields of a participant's `@{ … }` metadata a diagram is read from. */
 export const PARTICIPANT_KEYS = vocabulary({ type: 'read', alias: 'read' });
 
-const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const MESSAGE = new RegExp(`^(.+?)\\s*(${ARROWS.map(([a]) => escape(a)).join('|')})\\s*([+-]?)\\s*([^:]+?)\\s*(?::(.*))?$`, 's');
+/** What follows a message's arrow: an activation mark, the recipient, and the text after a colon. */
+const RECIPIENT = /^\s*([+-]?)\s*([^:]+?)\s*(?::(.*))?$/s;
 const NOTE = /^note\s+(left of|right of|over)\s+([^:]+?)\s*:(.*)$/is;
 const DECLARE = /^(create\s+)?(participant|actor)\s+(.+)$/is;
 
@@ -96,12 +96,27 @@ function readStatement(text: string, line: number, warnings: Warnings): SeqStmt 
     const over = note[2]!.split(',').map((s) => s.trim()).filter((s) => s !== '').map((s) => idAt(s, line));
     return { kind: 'note', place: note[1]!.toLowerCase() as 'over', over, text: note[3]!, line };
   }
-  const msg = MESSAGE.exec(t);
-  if (msg) {
-    const arrow = ARROWS.find(([a]) => a === msg[2])![1];
-    return { kind: 'message', from: idAt(msg[1]!.trim(), line), to: idAt(msg[4]!.trim(), line), arrow, mark: msg[3] as '+' | '-' | '', text: msg[5] ?? '', line };
-  }
+  const msg = message(t, line);
+  if (msg !== null) return msg;
   throw lineError('Mermaid', line, `"${t}" is not a sequence diagram statement`);
+}
+
+/** `t` as a message, or `null`. Its arrow is the leftmost before the colon that leaves a `<` or a `>`, which no
+ *  participant id holds, in neither end, so `api-xray->>DB` is sent by `api-xray` and `A->B-xray` goes to `B-xray`. */
+function message(t: string, line: number): SeqStmt | null {
+  const colon = t.indexOf(':');
+  const head = colon < 0 ? t.length : colon;
+  for (let i = 1; i < head; i++) {
+    const from = t.slice(0, i).trim();
+    if (from === '' || /[<>]/.test(from)) continue;
+    for (const [written, arrow] of ARROWS) {
+      if (!t.startsWith(written, i)) continue;
+      const rest = RECIPIENT.exec(t.slice(i + written.length));
+      if (rest === null || /[<>]/.test(rest[2]!)) continue;
+      return { kind: 'message', from: idAt(from, line), to: idAt(rest[2]!, line), arrow, mark: rest[1] as '+' | '-' | '', text: rest[3] ?? '', line };
+    }
+  }
+  return null;
 }
 
 /** The lines of `text` after its front matter, numbered from the file's first line, and the front matter's title. */
