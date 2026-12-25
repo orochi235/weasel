@@ -80,6 +80,8 @@ it.each([
   ['notch', notch()],
   ['rule', rule()],
   ['divider', divider()],
+  ['stereo left', stereo({ side: 'left' })],
+  ['stereo right', stereo({ side: 'right' })],
 ] as const)('shows a panel\'s hidden twisty inside its own %s header under keyboard focus', (_, motif) => {
   // A tall positioned ancestor: a twisty anchored to it rather than to its header shows far below the panel.
   render(
@@ -107,4 +109,22 @@ it.each([
   const twisty = getComputedStyle(screen.getByRole('button'));
   expect(twisty.opacity).toBe('1');
   expect(twisty.pointerEvents).not.toBe('none');
+});
+
+it.each(['left', 'right'] as const)('shows a panel\'s hidden twisty at the inline end of a %s stereo bar, across the bar', (side) => {
+  render(
+    <PropertyPanel title="Fill" motif={stereo({ side })} twisty="folded" collapsible>
+      <div style={{ height: 200 }} />
+    </PropertyPanel>,
+  );
+  const twisty = screen.getByRole('button', { name: /Fill/ });
+  twisty.focus({ focusVisible: true } as FocusOptions);
+  const shown = twisty.getBoundingClientRect();
+  const bar = screen.getByText('Fill').closest('[data-motif] > *')!.getBoundingClientRect();
+  // A left bar reads bottom to top, so its inline end is its top; a right bar's is its bottom.
+  if (side === 'left') expect(shown.top - bar.top).toBeLessThan(2);
+  else expect(bar.bottom - shown.bottom).toBeLessThan(2);
+  // Across the bar it stands on the bar, not beside it.
+  expect(shown.left).toBeLessThan(bar.right);
+  expect(shown.right).toBeGreaterThan(bar.left);
 });
