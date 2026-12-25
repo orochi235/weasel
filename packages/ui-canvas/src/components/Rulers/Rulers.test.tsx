@@ -42,6 +42,26 @@ describe('Rulers', () => {
     expect(labels(corner!)).toEqual(['ft']);
   });
 
+  it('names both units in the corner when a stretched view reads its axes in different ones', () => {
+    const { rulers, paint } = painted();
+    paint({ x: 0, y: 0, scale: { x: 10, y: 200 } });
+    const { top, left } = rulers.layout()!;
+    expect(top.unit).not.toBe(left.unit);
+    const { container } = render(<Rulers rulers={rulers} />);
+    const root = container.firstElementChild!;
+    expect(root.getAttribute('data-unit')).toBe(top.unit);
+    expect(root.getAttribute('data-left-unit')).toBe(left.unit);
+    expect(labels(container.querySelectorAll('svg')[2]!)).toEqual([top.unit, left.unit]);
+  });
+
+  it('names one unit in the corner when both rulers read in it', () => {
+    const { rulers, paint } = painted();
+    paint(VIEW);
+    const { container } = render(<Rulers rulers={rulers} />);
+    expect(container.firstElementChild!.getAttribute('data-left-unit')).toBe('ft');
+    expect(labels(container.querySelectorAll('svg')[2]!)).toEqual(['ft']);
+  });
+
   it('follows the view as it pans and the pointer as it moves', () => {
     const { rulers, paint, hover } = painted();
     paint(VIEW);

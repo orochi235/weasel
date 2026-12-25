@@ -48,3 +48,18 @@
   text-anchor: middle;
   dominant-baseline: central;
 }
+
+/* Two units in the corner, when the axes read in different ones: each drawn toward its own ruler, small enough
+   that both fit the box. */
+.unitTop,
+.unitLeft {
+  font-size: min(var(--wzl-font-size-2xs), calc(var(--rulers-corner) * 0.4));
+}
+
+.unitTop {
+  text-anchor: end;
+}
+
+.unitLeft {
+  text-anchor: start;
+}
