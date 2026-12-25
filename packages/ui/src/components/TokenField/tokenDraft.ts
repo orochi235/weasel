@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { activeNear } from '../../focusNear';
 
 /** What {@link useTokenDraft} reads. */
 export interface TokenDraftArgs<T> {
@@ -50,7 +51,8 @@ export function useTokenDraft<T>({ value, append, create, maxItems, maxLength = 
   useLayoutEffect(() => {
     const at = caret.current;
     caret.current = null;
-    if (at !== null && input.current === document.activeElement) input.current?.setSelectionRange(at, at);
+    const el = input.current;
+    if (at !== null && el && activeNear(el) === el) el.setSelectionRange(at, at);
   });
 
   /** For each text, `null` once it is a token or empty, else the trimmed text kept in the field: a token is made for
