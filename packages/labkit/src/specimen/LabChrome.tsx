@@ -35,21 +35,43 @@ function useSpecimenJob(): JobHandle {
   );
 }
 
+interface TrialEdits {
+  /** Edits Undo can take back; one to start, so Undo has something to do and Redo nothing. */
+  done: number;
+  undone: number;
+  saved: boolean;
+}
+
+/** The My Trial bar's document: a count of edits that Undo and Redo step, and whether Save has stored the latest. */
+function useTrialEdits() {
+  const [edits, setEdits] = useState<TrialEdits>({ done: 1, undone: 0, saved: false });
+  return {
+    ...edits,
+    undo: () => setEdits((e) => (e.done > 0 ? { done: e.done - 1, undone: e.undone + 1, saved: false } : e)),
+    redo: () => setEdits((e) => (e.undone > 0 ? { done: e.done + 1, undone: e.undone - 1, saved: false } : e)),
+    save: () => setEdits((e) => ({ ...e, saved: true })),
+  };
+}
+
 export function LabChrome() {
   const [zoom, setZoom] = useState(1);
   const job = useSpecimenJob();
+  const trial = useTrialEdits();
   return (
     <Section title="Lab chrome">
       <Cell label="Bar" wide>
         <Bar label="My Trial" lead="label" roving size="sm" framed="band">
           <Bar.Group>
-            <ActionButton label="Undo" onPress={() => {}} />
-            <ActionButton label="Redo" onPress={() => {}} disabled />
+            <ActionButton label="Undo" onPress={trial.undo} disabled={trial.done === 0} />
+            <ActionButton label="Redo" onPress={trial.redo} disabled={trial.undone === 0} />
           </Bar.Group>
           <Bar.Group end>
-            <ActionButton label="Save" onPress={() => {}} />
+            <ActionButton label="Save" onPress={trial.save} disabled={trial.saved} />
           </Bar.Group>
         </Bar>
+        <span className="lk-specimen__label">
+          {trial.done} {trial.done === 1 ? 'edit' : 'edits'}, {trial.saved ? 'saved' : 'unsaved'}
+        </span>
       </Cell>
       <Cell label="Legend, JobProgress">
         <Legend entries={LEGEND} />

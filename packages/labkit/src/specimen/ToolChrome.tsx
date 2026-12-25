@@ -10,6 +10,8 @@ import { Section } from './Section';
 
 export function ToolChrome() {
   const [tool, setTool] = useState('select');
+  const [bold, setBold] = useState(false);
+  const [italic, setItalic] = useState(false);
   const [paneWidth, setPaneWidth] = useState(160);
   return (
     <Section title="Tool chrome">
@@ -29,10 +31,22 @@ export function ToolChrome() {
       </Cell>
       <Cell label="ToolOptionsBar">
         <ToolOptionsBar label="Text" size="sm">
-          <Button variant="ghost" iconOnly aria-label="Bold">
+          <Button
+            variant="ghost"
+            iconOnly
+            aria-label="Bold"
+            pressed={bold}
+            onClick={() => setBold((b) => !b)}
+          >
             B
           </Button>
-          <Button variant="ghost" iconOnly aria-label="Italic">
+          <Button
+            variant="ghost"
+            iconOnly
+            aria-label="Italic"
+            pressed={italic}
+            onClick={() => setItalic((i) => !i)}
+          >
             I
           </Button>
         </ToolOptionsBar>
