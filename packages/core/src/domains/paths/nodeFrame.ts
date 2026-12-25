@@ -10,6 +10,7 @@ import { scenePoseAdapter } from 'core/scene/scenePoseAdapter';
 import { viewPoseAdapter } from 'core/scene/scrollOffsets';
 import { poseFrame, scenePoseFrame, type PoseReading } from 'interactions/actions/poseFrame';
 import { documentPose, effectivePose, type PosedNode, type PoseSource } from 'core/scene/effectivePose';
+import { nodeAsShown } from 'core/scene/nodeAsShown';
 
 /** The two directions between a node's stored pose and its world pose. */
 export interface NodeFrame {
@@ -118,14 +119,17 @@ export function drawnNodeOf<S extends FramedNode>(
   return pose === node.pose ? node : { ...node, pose };
 }
 
-/** Node `id` of `scene` at the pose `reading` sees, in world, or undefined when missing. */
+/** Node `id` of `scene` at the pose `reading` sees, in world, or undefined when missing. Read `'shown'`, its data is
+ *  the shown data too, an override's included (`nodeAsShown`), as painting and picking read it; `'document'` reads
+ *  the stored data. Never commit what a `'shown'` read gives. */
 export function shownNodeOf(
   scene: Scene<unknown, string, unknown>,
   id: string,
   reading: PoseReading = 'shown',
 ): ReturnType<Scene<unknown, string, unknown>['get']> {
-  const node = scene.get(id as NodeId);
-  if (!node) return undefined;
+  const stored = scene.get(id as NodeId);
+  if (!stored) return undefined;
+  const node = reading === 'shown' ? nodeAsShown(scene.overrides, stored) : stored;
   const shown = drawnNodeOf(scene, node, reading);
   const frame = reading === 'shown' ? nodeFrameOf(scene, node) : documentFramesOf(scene)(node);
   return shownIn(frame, shown);

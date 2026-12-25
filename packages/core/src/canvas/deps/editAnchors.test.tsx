@@ -6,6 +6,9 @@ import { useEditAnchorsDepSource } from './editAnchors';
 import type { Scene, NodeId } from 'core/scene/types';
 import type { SelectionApi } from '@weasel-js/routing';
 import { createPathEditState } from 'domains/paths/pathEditState';
+import { createScene } from 'core/scene/scene';
+import type { RectPose } from 'core/scene/types';
+import { PathBuilder } from '@weasel-js/geom';
 
 function Capture({ onR }: { onR: (r: DepRegistry) => void }) {
   const r = useDepRegistry();
@@ -314,4 +317,30 @@ describe('useEditAnchorsDepSource', () => {
     for (const op of undo.map((o) => o.invert()).reverse()) op.apply(adapter);
     expect([...state.getSelectedAnchors()]).toEqual([1]);
   });
+
+  it('outlines the path a data override shows, and hands edits the stored data', () => {
+    const stored = new PathBuilder().moveTo(0, 0).lineTo(10, 10).build();
+    const shown = new PathBuilder().moveTo(0, 10).lineTo(10, 0).build();
+    const scene = createScene<{ path: typeof stored }, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const id = scene.add({ kind: 'mark', layer: 'main', data: { path: stored }, pose: { x: 0, y: 0, width: 10, height: 10 } });
+    scene.overrides.set(id, { data: (d) => ({ ...d, path: shown }) });
+    scene.overrides.commit();
+    const sel = { current: [id] as NodeId[], set: () => {} } as unknown as SelectionApi;
+    let reg!: DepRegistry;
+    function Wire() {
+      useEditAnchorsDepSource(scene as unknown as Scene<unknown, string, unknown>, sel, { applyOps: vi.fn() });
+      return null;
+    }
+    render(
+      <DepRegistryProvider>
+        <Wire />
+        <Capture onR={(r) => { reg = r; }} />
+      </DepRegistryProvider>,
+    );
+    const dep = (reg.get as any)('editAnchors');
+    expect(Array.from(dep.getOutlinePath(id).coords)).toEqual([0, 10, 10, 0]);
+    expect(dep.getNodeShape(id).data).toBe(scene.get(id)!.data);
+    expect(Array.from(dep.getEditablePath(id).coords)).toEqual([0, 0, 10, 10]);
+  });
 });
+

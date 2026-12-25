@@ -234,7 +234,8 @@ function pathAccess(
     getNodeShape(id: string): { pose: unknown; data: unknown } | null {
       const node = shownNodeOf(sc, id);
       if (!node) return null;
-      return { pose: node.pose, data: node.data };
+      // The shown pose with the stored data: an edit made from it commits, and an override must not be written.
+      return { pose: node.pose, data: sc.get(id as NodeId)!.data };
     },
     storedPose(id: string, worldPose: unknown): unknown {
       // The frame the commit stores through (`reshapeOps`), so the preview is the commit.
