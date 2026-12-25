@@ -26,6 +26,14 @@ describe('packet structure', () => {
     expect(bits(removePacketField(P, 0))).toEqual(['b:0-7', 'c:12-15']);
   });
 
+  it('keeps the gap after the insertion point, so removing the inserted field gives the packet back', () => {
+    const G: PacketData = { kind: 'packet', fields: [{ start: 0, end: 7, label: 'a' }, { start: 16, end: 23, label: 'b' }] };
+    const added = insertPacketField(G, 1);
+    expect(bits(added)).toEqual(['a:0-7', 'Field 3:8-15', 'b:24-31']);
+    expect(removePacketField(added, 1)).toEqual(G);
+    expect(bits(insertPacketField(G, 1, { start: 20, end: 21, label: 'x' }))).toEqual(['a:0-7', 'x:20-21', 'b:22-29']);
+  });
+
   it('lays fields again in their new order, each keeping its width, each place its gap', () => {
     expect(bits(movePacketField(P, 2, 0))).toEqual(['c:0-3', 'a:4-11', 'b:16-23']);
     expect(() => movePacketField(P, 0, 3)).toThrow(/cannot move to 3/);

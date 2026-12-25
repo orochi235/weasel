@@ -8323,3 +8323,10 @@ Calls the lanes made without a ruling:
   step apart, and a region keeps its span; the start where none is. No emitted value ever lies in a stretch a bound
   forbids, and a request beyond such a stretch may land beyond it, as strict drags already do (ui.components.Slider.geometry
   D25, D42, D35, D39, D40, D37, D28).
+
+## Audit scour fix 1768 (2026-12-25): plot's marks, packet, pie, journey and gantt
+
+- 2026-12-25 (the ruling's direction, scour fix 1768): `insertPacketField` moves the fields after the insertion point
+  by the new field's width, or further only where a field given to it starts in the gap and would still overlap them,
+  so a gap after the insertion point is kept and removing the field gives the packet back. Insertion used to fill the
+  gap, which the removal it pairs with does not reopen (plot.marks D30, D22).
