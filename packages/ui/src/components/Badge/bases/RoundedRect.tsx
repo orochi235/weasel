@@ -239,6 +239,7 @@ const RoundedRect: BaseModule<BadgeRoundedRectBaseParams> = {
   },
   defaults: DEFAULTS,
   insets: { top: 0, right: 4, bottom: 0, left: 4 },
+  fitsContent: true,
 };
 
 export default RoundedRect;

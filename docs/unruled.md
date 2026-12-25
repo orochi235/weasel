@@ -4178,6 +4178,12 @@ Calls the lanes made without a ruling:
   step that does, rather than every tick of the last step. Skipping bad steps was the alternative.
 ## Audit round sixty (2026-11-20): badge bases
 
+- 2026-12-24 (the ruling's direction, scour fix 1721): every badge base fits its padding to the measured content, not
+  only the four whose outlines scale with the box. `chamfered-rect`, `rounded-rect`, `polygon`, `ribbon` and
+  `powerline` (and the shapes composed from them) pad further where a chamfer, radius, pinch, taper, notch or cap
+  would cut into the content, read from the outline built at the badge's own size. Declared insets stay the floor, so
+  a badge whose content already clears keeps its padding; a polygon that leaves out the center keeps its declared
+  insets. The fit also moves content back inside a silhouette it sat wholly outside of.
 - 2026-12-24 (the ruling's direction, scour fix 1721): a `rounded-rect` badge's `pinch` squeezes only the straight
   part of each end, `50 - ry` of a point's height, rather than the whole height times `1 - erosion`. A pinch of 1
   now collapses the ends to the centerline at any erosion, so eroded, pinched badges (the default erosion included)

@@ -97,6 +97,28 @@ describe('fitInsets', () => {
     });
   });
 
+  const circle = (r: number) => outlinePoints(BASES['octant-spline'].build({ r0: r, r1: r, r2: r, r3: r, r4: r }, 100, 100));
+  const cornersWithin = (rect: ReturnType<typeof held>, r: number) =>
+    [[rect.left, rect.top], [rect.right, rect.top], [rect.right, rect.bottom], [rect.left, rect.bottom]]
+      .every(([x, y]) => Math.hypot(x! - 50, y! - 50) <= r + 0.5);
+
+  it('fits content into a small silhouette that only a long box clears', () => {
+    const content = { width: 40, height: 20 };
+    const floor = { top: 10, right: 14, bottom: 10, left: 14 };
+    const insets = fitInsets(circle(2), content, floor);
+    expect(insets).not.toBe(floor);
+    expect(cornersWithin(held(content, insets), 2)).toBe(true);
+  });
+
+  it('moves content that sits wholly outside the silhouette back inside it', () => {
+    const content = { width: 10, height: 10 };
+    const floor = { top: 10, right: 14, bottom: 10, left: 214 };
+    const insets = fitInsets(circle(20), content, floor);
+    expect(insets).not.toBe(floor);
+    expect(insets.left).toBeGreaterThanOrEqual(214);
+    expect(cornersWithin(held(content, insets), 20)).toBe(true);
+  });
+
   it.each(['quatrefoil', 'octant-spline', 'octant-bspline', 'puzzle'] as const)('clears the %s outline at any content length', (key) => {
     const base = BASES[key];
     const points = outlinePoints(base.build(base.defaults, 100, 100));

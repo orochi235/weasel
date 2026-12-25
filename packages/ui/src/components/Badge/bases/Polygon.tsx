@@ -18,6 +18,7 @@ const Polygon: BaseModule<BadgePolygonBaseParams> = {
   },
   defaults: { vertices: DEFAULT_VERTS },
   insets: { top: 0, right: 4, bottom: 0, left: 4 },
+  fitsContent: true,
 };
 
 export default Polygon;
