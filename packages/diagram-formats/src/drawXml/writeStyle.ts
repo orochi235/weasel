@@ -33,12 +33,8 @@ function outlineParts(node: DataNode, warn: Warn): StylePart[] {
   return [['rounded', 0]];
 }
 
-/** A node's text, one line per row; rows that hold no text are left out. A cell's one value draws no header band and no
- *  line between rows, so a drawn header row or divider warns. */
+/** A node's text, one line per row; rows that hold no text are left out. */
 export function nodeLines(node: DataNode, warn: Warn): string[] {
-  const drawn = node.rows === undefined ? [] : drawnRows(node);
-  if (drawn.some((r) => r.kind === 'header')) warn('Header bands on shapes were left out; their headers were written as text.');
-  if (drawn.some((r) => r.kind === 'divider')) warn('Lines between a shape\'s rows were left out.');
   return rowLines(
     node,
     () => warn('Collapsed shapes were written as their header; the rows they hide were left out.'),

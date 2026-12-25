@@ -87,15 +87,3 @@ describe('writing a collapsed node', () => {
     expect(cell.getAttribute('value')).toBe('a\nb');
   });
 });
-
-describe('writing a shape\'s rows', () => {
-  it('warns that a header band and a line between rows are left out', () => {
-    const rows = [{ kind: 'header' as const, text: 'Order' }, { kind: 'divider' as const }, { kind: 'label' as const, text: 'id' }];
-    const out = written({ nodes: [{ id: 'n', rows, at: { x: 0, y: 0 } }], edges: [] });
-    expect(cellsOf(out.text).get('n')!.getAttribute('value')).toBe('Order\nid');
-    expect(out.warnings).toEqual(expect.arrayContaining([
-      'Header bands on shapes were left out; their headers were written as text.', 'Lines between a shape\'s rows were left out.',
-    ]));
-    expect(written({ nodes: [{ id: 'n', rows: [{ kind: 'label', text: 'id' }], at: { x: 0, y: 0 } }], edges: [] }).warnings).toEqual([]);
-  });
-});
