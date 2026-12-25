@@ -124,16 +124,6 @@ function sameValues<V>(a: readonly V[], b: readonly V[]): boolean {
   return a.length === b.length && a.every((v, i) => Object.is(v, b[i]));
 }
 
-/** Sets each segment of the bar `now` draws whose value `was` holds back to on or off as `was` says. */
-function revertByValue<V>(was: ReadonlyMap<V, boolean>, now: { values: readonly V[]; model: SelectionModel }): void {
-  const changes = new Map<number, boolean>();
-  now.values.forEach((v, i) => {
-    const on = was.get(v);
-    if (on !== undefined && (now.model.stateOf(i) === 'on') !== on) changes.set(i, on);
-  });
-  if (changes.size > 0) now.model.edit().apply(changes);
-}
-
 /** The pointer that last pressed in `root`, which is the one a sweep starting there runs on, and whether it is still
  *  down. Its release is heard from mount on, ahead of the pointer session a press opens, so a cancel that session
  *  reports for a lifted pointer finds it already gone. */
@@ -182,12 +172,10 @@ export function SegmentSweeper<V>(props: SegmentSweeperProps<V>): null {
       const run = ctx.modifiers.alt
         ? soloSweepFrom(model, key, p.values.length, sweepable)
         : sweepFrom(model, key);
-      // The run counts segments by their place at the press. Once the bar's values move, it reaches no more, and a
-      // cancel puts each segment back by its value.
+      // The run counts segments by their place at the press, so once the bar's values move it reaches no more. A
+      // cancel puts each segment back by its value, as the bar's models know their items by value.
       const pressed = p.values;
-      const was = new Map(pressed.map((v, i) => [v, p.model.stateOf(i) === 'on']));
       const moved = (): boolean => !sameValues(latest.current.values, pressed);
-      const undo = (): void => (moved() ? revertByValue(was, latest.current) : run.revert());
       const by = pointer.current.id;
       // The consumer's edit, begun at the sweep's first step, since a press that never travels opens no sweep and
       // ends none, and ended by the same one however the bar re-renders meanwhile.
@@ -198,7 +186,7 @@ export function SegmentSweeper<V>(props: SegmentSweeperProps<V>): null {
         const how: SweepEnd = end === 'cancel' && !pointer.current.down ? 'lost' : end;
         latest.current.swept(how, by);
         if (how !== 'commit') {
-          if (!edit) undo();
+          if (!edit) run.revert();
           else if (begun) edit.cancel();
           return;
         }

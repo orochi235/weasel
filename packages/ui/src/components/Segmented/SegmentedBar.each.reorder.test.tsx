@@ -50,6 +50,17 @@ describe('SegmentedBar each-mode sweep over items that change mid-drag', () => {
     expect(calls).toEqual(['a:true', 'c:true', 'c:false', 'a:false']);
   });
 
+  it("restores no removed segment's state onto the segment that takes its place", () => {
+    const calls: string[] = [];
+    const { utils, fire, pressEscape } = setup(calls);
+    fire('pointerdown', 25);
+    fire('pointermove', 26);
+    expect(calls).toEqual(['c:true']);
+    utils.rerender(<Bar order={['c', 'a']} calls={calls} />);
+    pressEscape();
+    expect(calls).toEqual(['c:true', 'c:false']);
+  });
+
   it('reaches nothing more once an item is removed, and puts back what it changed', () => {
     const calls: string[] = [];
     const { utils, fire, pressEscape } = setup(calls);

@@ -89,6 +89,27 @@ describe('createEachSelectionModel', () => {
     expect(calls).toEqual(['a:true', 'c:true', 'c:false', 'a:false']);
   });
 
+  it('puts each item back by its key when an edit goes on in a model whose items moved', () => {
+    const calls: string[] = [];
+    const own = (name: string, selected: boolean): OwnSelection => ({ selected, onChange: (on) => calls.push(`${name}:${on}`) });
+    const edit = createEachSelectionModel([own('a', true), own('b', false)], ['a', 'b']).edit();
+    edit.set(1, false);
+    // A is gone, so B is first; an item new since the press is left alone.
+    const later = createEachSelectionModel([own('b', false), own('n', true)], ['b', 'n']).edit(edit);
+    later.revert();
+    expect(calls).toEqual([]);
+    const moved = createEachSelectionModel([own('b', true), own('a', false)], ['b', 'a']).edit(edit);
+    moved.revert();
+    expect(calls).toEqual(['b:false', 'a:true']);
+  });
+
+  it('matches items by index without keys', () => {
+    const calls: string[] = [];
+    const edit = createEachSelectionModel([{ selected: true, onChange: () => {} }, { selected: false, onChange: () => {} }]).edit();
+    createEachSelectionModel([{ selected: false, onChange: (on) => calls.push(`0:${on}`) }]).edit(edit).revert();
+    expect(calls).toEqual(['0:true']);
+  });
+
   it('leaves alone an index past the list, as an item gone since the edit began is', () => {
     const calls: string[] = [];
     const m = createEachSelectionModel([{ selected: false, onChange: (on) => calls.push(`a:${on}`) }]);
