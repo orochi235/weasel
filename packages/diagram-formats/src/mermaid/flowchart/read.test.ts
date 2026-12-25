@@ -230,6 +230,29 @@ describe('subgraphs declared by the same title', () => {
   });
 });
 
+describe('a node and a subgraph of one id', () => {
+  it('tells them apart by how each reference is written, edges, inline classes, and metadata alike', () => {
+    const read = readFlowchart([
+      'flowchart TD', 'A e1@--> B', 'subgraph O', '  subgraph S', '    X', '  end', 'end', 'S[Separate node]:::alert --> C', 'S --> D',
+      'S:::calm', 'e1@{ label: "Retry" } --> E', 'classDef alert fill:#f00', 'classDef calm fill:#0f0', 'class S bold',
+      'classDef bold stroke:#00f', 'style S color:#fff',
+    ].join('\n'));
+    const data = asGraph(read.document.pages[0]!).data;
+    expect(data.containers?.map((c) => [c.id, c.members, c.colors])).toEqual([
+      ['O', ['S-1'], undefined], ['S-1', ['X'], { fill: '#0f0', stroke: '#00f', text: '#fff' }],
+    ]);
+    expect(node(data, 'S').colors).toEqual({ fill: '#f00', stroke: '#00f', text: '#fff' });
+    expect(data.edges.map((e) => [e.from, e.to])).toEqual([['A', 'B'], ['S', 'C'], ['S-1', 'D'], ['e1', 'E']]);
+    expect(node(data, 'e1').lines).toEqual(['Retry']);
+    expect(read.warnings).not.toContain('Mermaid edge metadata was dropped.');
+    expect(() => documentSpecs(read.document)).not.toThrow();
+  });
+
+  it('still drops a link\'s metadata written in a statement of its own, with a warning', () => {
+    expect(readFlowchart('flowchart TD\nA e1@--> B\ne1@{ curve: basis }').warnings).toContain('Mermaid edge metadata was dropped.');
+  });
+});
+
 describe('reading a linkStyle curve', () => {
   it('keeps the styles after "interpolate <curve>", and warns that the curve was dropped', () => {
     const { document, warnings } = readFlowchart('flowchart TD\nA-->B\nlinkStyle 0 interpolate basis stroke:#f00,stroke-width:4px');

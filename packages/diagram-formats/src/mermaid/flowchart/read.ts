@@ -50,7 +50,12 @@ export function warnMirrored(name: string, warnings: Warnings): void {
 export const DOTTED_DASH = MERMAID_DASH;
 
 interface NodeDraft { lines: string[]; outline: Outline; classes: string[] }
-interface EdgeDraft { edge: DataEdge; index: number }
+/** What a reference resolved to: a node, or a subgraph (`container`), by its id in the file. */
+interface Item { id: string; container: boolean }
+interface EdgeDraft { edge: DataEdge; index: number; from: Item; to: Item }
+
+/** The style key of a subgraph's container, apart from a node of its id; no id holds a line break. */
+const containerKey = (id: string) => `${id}\n`;
 
 
 class MermaidReader {
@@ -71,14 +76,19 @@ class MermaidReader {
     readonly anonymous: ReadonlyMap<MermaidStmt, string>,
   ) {}
 
-  mention(ref: MermaidNodeRef, cluster: string | null): void {
-    if (this.edgeIds.has(ref.id) && ref.shape === undefined && ref.meta !== undefined) {
+  /**
+   * Reads a reference and answers what it names: a subgraph where it is a plain reference to a subgraph's id, else a
+   * node, which a shape or metadata always makes it. `id@{ … }` names a link's metadata, and nothing, only in a
+   * statement with no links (`endpoint` false); as a link's end it is a node. An inline class goes to that item alone.
+   */
+  mention(ref: MermaidNodeRef, cluster: string | null, endpoint: boolean): Item | null {
+    if (!endpoint && this.edgeIds.has(ref.id) && ref.shape === undefined && ref.meta !== undefined) {
       this.warnings.add('Mermaid edge metadata was dropped.');
-      return;
+      return null;
     }
     if (this.subgraphIds.has(ref.id) && ref.shape === undefined && ref.meta === undefined) {
-      for (const c of ref.classes) this.addClass(ref.id, c);
-      return;
+      for (const c of ref.classes) this.styles.assign(containerKey(ref.id), c);
+      return { id: ref.id, container: true };
     }
     let draft = this.nodes.get(ref.id);
     if (draft === undefined) {
@@ -92,7 +102,8 @@ class MermaidReader {
       warnMirrored(ref.shape, this.warnings);
     }
     if (ref.meta !== undefined) this.meta(ref.meta, draft);
-    for (const c of ref.classes) this.addClass(ref.id, c);
+    for (const c of ref.classes) this.styles.assign(ref.id, c);
+    return { id: ref.id, container: false };
   }
 
   meta(pairs: Readonly<Record<string, string>>, draft: NodeDraft): void {
@@ -112,8 +123,10 @@ class MermaidReader {
     return 'rect';
   }
 
+  /** A `class` statement's: it names an id, so it applies to a node and a subgraph of that id alike. */
   addClass(id: string, name: string): void {
     this.styles.assign(id, name);
+    this.styles.assign(containerKey(id), name);
   }
 
   marker(head: LinkHead | undefined): MarkerRef | null {
@@ -124,7 +137,7 @@ class MermaidReader {
   }
 
   /** `id` is the link's own, for the first edge it makes. */
-  link(link: MermaidLink, from: string, to: string, id?: string): void {
+  link(link: MermaidLink, from: Item, to: Item, id?: string): void {
     const index = this.links++;
     if (link.stroke === 'invisible') {
       this.warnings.add('Mermaid invisible links were dropped.');
@@ -141,22 +154,23 @@ class MermaidReader {
     const label = link.text === undefined ? [] : labelLines(link.text);
     this.edges.push({
       edge: {
-        ...(id !== undefined ? { id } : {}), from, to,
+        ...(id !== undefined ? { id } : {}), from: from.id, to: to.id,
         ...(label.length > 0 ? { label: label.join('\n') } : {}), ...(Object.keys(colors).length > 0 ? { colors } : {}),
       },
-      index,
+      index, from, to,
     });
   }
 
   walk(stmts: readonly MermaidStmt[], cluster: string | null): void {
     for (const s of stmts) {
       if (s.kind === 'chain') {
-        for (const g of s.groups) for (const ref of g) this.mention(ref, cluster);
+        const endpoint = s.links.length > 0;
+        const items = s.groups.map((g) => g.flatMap((ref) => this.mention(ref, cluster, endpoint) ?? []));
         s.links.forEach((link, k) => {
           let id = link.id;
-          for (const from of s.groups[k]!) {
-            for (const to of s.groups[k + 1]!) {
-              this.link(link, from.id, to.id, id);
+          for (const from of items[k]!) {
+            for (const to of items[k + 1]!) {
+              this.link(link, from, to, id);
               id = undefined;
             }
           }
@@ -175,6 +189,7 @@ class MermaidReader {
         for (const id of s.ids) this.addClass(id, s.className);
       } else if (s.kind === 'style') {
         this.styles.style(s.id, s.props);
+        this.styles.style(containerKey(s.id), s.props);
       } else if (s.kind === 'linkStyle') {
         if (s.curve !== undefined) this.warnings.add('Mermaid link curves (linkStyle … interpolate) were dropped.');
         styleBag([s.props], this.warnings);
@@ -276,17 +291,19 @@ export function readFlowchart(text: string): ImportResult {
     const colors = r.styles.colorsOf(id);
     return { id, lines: d.lines, outline: d.outline, ...(colors !== undefined ? { colors } : {}) };
   });
-  const edges = r.edges.map(({ edge, index }) => {
+  const containerIds = subgraphContainerIds([...r.subgraphs.keys()], r.nodes);
+  const end = (item: Item) => (item.container ? containerIds.get(item.id) ?? item.id : item.id);
+  const edges = r.edges.map(({ edge, index, from, to }) => {
     const classes = edge.id !== undefined ? r.styles.classPropsOf(edge.id) : [];
     const props = [...classes, ...(r.linkStyles.get('default') ?? []), ...(r.linkStyles.get(index) ?? [])];
     const colors = edgeColors(edge.colors, props, r.warnings);
-    const { colors: _c, ...rest } = edge;
+    const { colors: _c, ...own } = edge;
+    const rest = { ...own, from: end(from), to: end(to) };
     return colors !== undefined ? { ...rest, colors } : rest;
   });
-  const containerIds = subgraphContainerIds([...r.subgraphs.keys()], r.nodes);
   const containers: DataContainer[] = [...r.subgraphs].map(([id, title]) => {
     const members = r.membership.members(id, containerIds);
-    const colors = r.styles.colorsOf(id, false);
+    const colors = r.styles.colorsOf(containerKey(id), false);
     return {
       id: containerIds.get(id)!, role: 'container', label: title !== undefined ? labelLines(title).join('\n') : id,
       ...(members.length > 0 ? { members } : {}),
