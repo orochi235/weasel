@@ -1,46 +1,53 @@
 import { isDev } from '@weasel-js/react';
-import { after, createKeyedEmitter, getOwn, setOwn } from '@weasel-js/registry';
+import { after, createKeyedEmitter, createPart, getOwn, setOwn } from '@weasel-js/registry';
 
 type Hook = EventTarget;
 type Global = { __THREE_DEVTOOLS__?: Hook; [ctor: string]: unknown };
 
 /** Keyed by a trial's own element: two labs can hold trials with one id. */
-const byTrial = createKeyedEmitter<Element, [how: string]>();
+const byTrial = createKeyedEmitter<Element, [canvas: Element, how: string]>();
 
 /** How long a renderer's canvas has to join a trial, for one created by three and appended after the
  *  constructor returns, or built into a host that joins the trial later. */
 const RETRIES_MS = [0, 50, 250, 1000];
 
-/** Reports `canvas` to its trial, waiting for it to join one; `done` hears whether it found one. */
-function findTrial(
-  canvas: Element,
-  how: string,
-  attempt = 0,
-  done?: (found: boolean) => void,
-): void {
-  const trial = canvas.isConnected ? canvas.closest('[data-trial-id]') : null;
-  if (trial) {
-    byTrial.emit(trial, how);
-    done?.(true);
+/** What is known of a canvas, apart from who has been told of it. */
+interface Known {
+  /** How it draws 3D; null until it is seen to. */
+  how: string | null;
+  /** The trial it was last offered to. A watch there subscribing later hears of it from {@link watch3d}'s scan. */
+  offeredTo: Element | null;
+  /** Whether a search for its trial is under way. */
+  searching: boolean;
+}
+
+const knownOf = createPart(
+  (_canvas: Element): Known => ({ how: null, offeredTo: null, searching: false }),
+);
+
+/** The trial whose own DOM holds `canvas`, and no trial inside it. */
+const trialOf = (canvas: Element): Element | null =>
+  canvas.isConnected ? canvas.closest('[data-trial-id]') : null;
+
+/** Offers `canvas` to its trial's watches, waiting for it to join a trial. */
+function offer(canvas: Element, known: Known, attempt = 0): void {
+  const trial = trialOf(canvas);
+  if (trial && known.how !== null) {
+    known.searching = false;
+    known.offeredTo = trial;
+    byTrial.emit(trial, canvas, known.how);
     return;
   }
   const wait = RETRIES_MS[attempt + 1];
-  if (wait !== undefined) after(wait, () => findTrial(canvas, how, attempt + 1, done));
-  else done?.(false);
+  if (wait !== undefined) after(wait, () => offer(canvas, known, attempt + 1));
+  else known.searching = false;
 }
 
 /** Duck-typed: the canvas may come from another realm than this module, or be an `OffscreenCanvas`. */
 const isElement = (el: unknown): el is Element =>
   typeof (el as Element | undefined)?.closest === 'function';
 
-/** Reported later rather than now, so a trial whose watch subscribes in an effect after its instrument's still hears. */
-const report = (canvas: Element, how: string): void => {
-  after(0, () => findTrial(canvas, how));
-};
-
 let threeInstalled = false;
-/** Canvases three.js announced, which its renderer's own depth testing then says nothing more of. */
-const threeCanvases = new WeakSet<object>();
 
 /**
  * Listens for three.js renderers, in development. A `WebGLRenderer` announces
@@ -57,29 +64,27 @@ function installThreeWatch(): void {
   g.__THREE_DEVTOOLS__.addEventListener('observe', (event) => {
     const el = (event as CustomEvent<{ domElement?: unknown }>).detail?.domElement;
     if (!isElement(el)) return;
-    threeCanvases.add(el);
-    report(el, 'a three.js renderer');
+    const known = knownOf(el);
+    known.how = 'a three.js renderer';
+    known.searching = true;
+    // Later rather than now, so a trial whose watch subscribes in an effect after its instrument's still hears.
+    after(0, () => offer(el, known));
   });
 }
 
 const DEPTH_TEST = 0x0b71;
 let depthInstalled = false;
-/** Depth-tested canvases already reported to a trial, or announced by three, and those being looked for. */
-const depthSeen = new WeakSet<object>();
-const depthPending = new WeakSet<object>();
 
-/** Reports a depth-tested canvas to its trial once; a search that finds none leaves the next call to try again. */
+/** Offers a depth-tested canvas to its trial, unless it was offered to the trial it is in now or is being looked
+ *  for. A three.js canvas is offered as three's. */
 function depthFound(canvas: Element, how: string): void {
-  if (depthSeen.has(canvas) || depthPending.has(canvas)) return;
-  depthPending.add(canvas);
+  const known = knownOf(canvas);
+  if (known.searching || (known.offeredTo !== null && trialOf(canvas) === known.offeredTo)) return;
+  known.searching = true;
   // Deferred, as three announces its renderer only after turning depth testing on or building a pipeline.
   after(0, () => {
-    const settle = (found: boolean): void => {
-      depthPending.delete(canvas);
-      if (found) depthSeen.add(canvas);
-    };
-    if (threeCanvases.has(canvas)) settle(true);
-    else findTrial(canvas, how, 0, settle);
+    known.how ??= how;
+    offer(canvas, known);
   });
 }
 
@@ -266,8 +271,22 @@ export function install3dWatch(): void {
   installGpuDepthWatch();
 }
 
-/** Calls `found` with how, whenever a three.js renderer or a depth-tested WebGL or WebGPU canvas draws
- *  into the DOM of the trial whose element is `trial`, and no trial inside it. */
+/** Calls `found` with how, once per canvas, whenever a three.js renderer or a depth-tested WebGL or WebGPU canvas
+ *  draws into the DOM of the trial whose element is `trial`, and no trial inside it: those already known there when
+ *  it subscribes, and each that is later. */
 export function watch3d(trial: Element, found: (how: string) => void): () => void {
-  return byTrial.subscribe(trial, found);
+  const heard = new WeakSet<Element>();
+  const hear = (canvas: Element, how: string): void => {
+    if (heard.has(canvas)) return;
+    heard.add(canvas);
+    found(how);
+  };
+  const off = byTrial.subscribe(trial, hear);
+  for (const canvas of Array.from(trial.querySelectorAll('canvas'))) {
+    const known = knownOf(canvas);
+    if (known.how === null || trialOf(canvas) !== trial) continue;
+    known.offeredTo = trial;
+    hear(canvas, known.how);
+  }
+  return off;
 }

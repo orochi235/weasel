@@ -71,15 +71,16 @@ export function TrialOrbitProvider({
   const undeclared = instrument.orbit === undefined && isDev();
   // Ahead of the instrument's effects, which is where a renderer is built.
   if (undeclared) install3dWatch();
-  // A view the watch finds has no signal for when it stops drawing, so it stays found; a `useOrbitView` holds
-  // the mark only while it is mounted.
-  const [found, setFound] = useState<string | null>(null);
+  // A view the watch finds has no signal for when it stops drawing, so it stays found for the instrument it was
+  // found for. A replacement subscribes again, and the watch reports the renderers still in the trial to it. A
+  // `useOrbitView` holds the mark only while it is mounted.
+  const [found, setFound] = useState<{ instrument: Instrument; how: string } | null>(null);
   const [holders, setHolders] = useState(0);
   const declare = useCallback(
     (how: string) => {
       if (!undeclared) return;
       warnOfNoCamera(instrument, how);
-      setFound((was) => was ?? how);
+      setFound((was) => (was?.instrument === instrument ? was : { instrument, how }));
     },
     [undeclared, instrument],
   );
@@ -93,7 +94,7 @@ export function TrialOrbitProvider({
     const el = root.current;
     return undeclared && el ? watch3d(el, declare) : undefined;
   }, [undeclared, root, declare]);
-  const missing = holders > 0 ? 'useOrbitView' : found;
+  const missing = holders > 0 ? 'useOrbitView' : found?.instrument === instrument ? found.how : null;
   return (
     <TrialOrbitContext.Provider value={orbit}>
       <OrbitViewContext.Provider value={hold}>

@@ -282,6 +282,33 @@ describe('a three.js renderer in a trial', () => {
   });
 });
 
+describe("a replaced instrument's 3D mark", () => {
+  async function swap(first: Instrument, next: Instrument) {
+    const lab = (instrument: Instrument) => (
+      <Lab instruments={[instrument]}>
+        <Capture />
+      </Lab>
+    );
+    const out = await renderSettled(lab(first), { wrapper: withIcons });
+    await waitFor(() => expect(badge()).not.toBeNull());
+    await act(async () => out.rerender(lab(next)));
+    await new Promise((r) => setTimeout(r, 50));
+  }
+
+  it('comes down when the replacement draws only 2D', async () => {
+    await swap(solid('Swapped', undefined, <RawGl depth />), solid('Swapped', undefined, <div />));
+    expect(badge()).toBeNull();
+  });
+
+  it('stays for a three.js renderer still drawing in the trial, which announced only when built', async () => {
+    await swap(
+      solid('Kept', undefined, <ThreeScene />),
+      solid('Kept', undefined, <ThreeScene />),
+    );
+    expect(badge()).not.toBeNull();
+  });
+});
+
 /** A hand-written WebGL view: its own canvas and context, no labkit hook. `depth` turns depth testing on, as a
  *  3D view does; without it the canvas is drawn the way weasel's 2D renderer draws one, depth testing off. */
 function RawGl({ depth }: { depth: boolean }) {

@@ -116,6 +116,67 @@ describe('watch3d, for a canvas that joins its trial late', () => {
   });
 });
 
+describe('watch3d, for a canvas that moves between trials', () => {
+  it('reports a canvas first drawn in a trial with no watch, once it draws in one with a watch', () => {
+    vi.useFakeTimers();
+    const elsewhere = vi.fn();
+    const found = vi.fn();
+    const declared = trialHost('declared');
+    watch3d(trialHost('watched elsewhere'), elsewhere);
+    const undeclared = trialHost('undeclared');
+    watch3d(undeclared, found);
+    const canvas = document.createElement('canvas');
+    declared.append(canvas);
+    const gl = new FakeGl(canvas);
+    gl.enable(DEPTH_TEST);
+    vi.runAllTimers();
+    undeclared.append(canvas);
+    gl.enable(DEPTH_TEST);
+    vi.runAllTimers();
+    expect(found).toHaveBeenCalledOnce();
+    expect(elsewhere).not.toHaveBeenCalled();
+  });
+
+  it('reports a canvas already reported in one watched trial again in the next it moves to', () => {
+    vi.useFakeTimers();
+    const first = vi.fn();
+    const second = vi.fn();
+    const a = trialHost('a');
+    const b = trialHost('b');
+    watch3d(a, first);
+    watch3d(b, second);
+    const canvas = document.createElement('canvas');
+    a.append(canvas);
+    const gl = new FakeGl(canvas);
+    gl.enable(DEPTH_TEST);
+    vi.runAllTimers();
+    b.append(canvas);
+    gl.enable(DEPTH_TEST);
+    vi.runAllTimers();
+    expect(first).toHaveBeenCalledOnce();
+    expect(second).toHaveBeenCalledOnce();
+  });
+
+  it('tells a watch that subscribes later of a canvas already drawing in its trial, and none in a trial inside it', () => {
+    vi.useFakeTimers();
+    const host = trialHost('later');
+    const nested = document.createElement('div');
+    nested.setAttribute('data-trial-id', 'inner');
+    host.append(nested);
+    const outer = document.createElement('canvas');
+    const inner = document.createElement('canvas');
+    host.append(outer);
+    nested.append(inner);
+    new FakeGl(outer).enable(DEPTH_TEST);
+    new FakeGl(inner).enable(DEPTH_TEST);
+    vi.runAllTimers();
+    const found = vi.fn();
+    watch3d(host, found);
+    expect(found).toHaveBeenCalledOnce();
+    expect(found).toHaveBeenCalledWith('WebGL with depth testing');
+  });
+});
+
 describe('watch3d, for WebGPU canvases sharing a device', () => {
   it('reports only the canvas a depth-tested pass draws into', () => {
     vi.useFakeTimers();
