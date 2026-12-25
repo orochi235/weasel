@@ -4,7 +4,7 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## Merging weasel by hand (2026-12-25, msb account): the sixteenth batch landed, the seventeenth is in its last run, start here
+## Merging weasel by hand (2026-12-25, msb account): the seventeenth batch landed, the eighteenth opens with the next green call, start here
 
 Mike, word for word:
 
@@ -16,23 +16,20 @@ Mike, word for word:
 
 **The number this moves:** scour branches not on `main`, `git branch --no-merged main | grep -c ' scour17'`: 27 before the fifth batch, 7 after the tenth,
 7 after the eleventh,
-8 after the twelfth, 7 after the thirteenth, 7 after the fourteenth, 11 after the fifteenth, and 8 after the sixteenth. 1705's old `-b1` and `-b2` never merge.
+8 after the twelfth, 7 after the thirteenth, 7 after the fourteenth, 11 after the fifteenth, 8 after the sixteenth, and 7 after the seventeenth. 1705's old `-b1` and `-b2` never merge.
 
-**On `main`, pushed through the fifteenth but not the sixteenth:** the third batch (5cbec00955), the fourth (efb3dfa199), the fifth (31f27442fa), the sixth (2a0c3e1a43), the seventh (896348efd3: 1764 and
-1768), the eighth (aa48514a83: 1769, 1770, and 1771), the ninth (e44b553343: 1772 and 1774), the tenth (24f7c10298: 1773 and 1776), the eleventh (7cb3b33019: 1775 and 1778), the twelfth (f9aacbce67: 1777 and 1779), the thirteenth (ad2e2c674a: 1780 and 1781), the fourteenth (3ae3ec4fde: 1782 and 1783), the fifteenth (1dcc9039da: 1784 and 1785), and the sixteenth (e2e249087c: 1786, 1763, 1789, and 1787), all with ledgers recorded. The seventh's full run found nine failures, all from 1764, fixed in 22dedc328f and 11ff2cb4b6 and confirmed green at 4d75f9bf0a.
+**On `main`, pushed through the fifteenth but not past it:** the third batch (5cbec00955), the fourth (efb3dfa199), the fifth (31f27442fa), the sixth (2a0c3e1a43), the seventh (896348efd3: 1764 and
+1768), the eighth (aa48514a83: 1769, 1770, and 1771), the ninth (e44b553343: 1772 and 1774), the tenth (24f7c10298: 1773 and 1776), the eleventh (7cb3b33019: 1775 and 1778), the twelfth (f9aacbce67: 1777 and 1779), the thirteenth (ad2e2c674a: 1780 and 1781), the fourteenth (3ae3ec4fde: 1782 and 1783), the fifteenth (1dcc9039da: 1784 and 1785), the sixteenth (e2e249087c: 1786, 1763, 1789, and 1787), and the seventeenth (1aa903fff8: 1791), all with ledgers recorded. The seventh's full run found nine failures, all from 1764, fixed in 22dedc328f and 11ff2cb4b6 and confirmed green at 4d75f9bf0a.
 
 **Waiting on Mike:** whether to push `main` past the fifteenth, 1770's D13 (should draw-style XML warn that a header band and its dividers are lost,
 draw them, or stay silent as DOT and Mermaid do), and the departures from rulings in `docs/unruled.md`: 1751 D33, 1757 D27 and D22, 1758 D24 (asks Mike outright),
 1759 D4 and D20, 1762's two, 1773's D43 and F32, 1783's (react.testing D20 paints in the same frame, ui-input D12 has `at(1)` return the end as given, and ui-input D15), 1786's (D10 and D3), and 1789's D17 and D10 (unstyled sequence fragments stay solid, 1 unit wide, since the theme's container style is dashed and the ruling taken literally would dash every fragment). 1786 also asks one question, stroke.markers D7: where a fixed-orient head with an inset should sit. 1775's scene recording costs more on a no-op `update(data)` over 300 nodes, 0.374 to 0.743 ms (runs in
 `tests/perf/recorded/scene-samevalue-2026-12-25/`), argued in its changeset as the price of comparing correctly: tell him when it lands.
 
-**Seventeenth batch:** `batch/2026-12-25-hand17`, in `.worktrees/batch-2026-12-25-hand17`, closed at 335ece5681 with 1791 (quantity.format and measure, 30 fixed, plus D35, D39, and D42 ruled already fixed). Its preflight is green: the gate, and 1,835 jsdom, 87 property, and 26 browser tests.
-Both halves started at 09:31, the other way round from usual: `$S/hand17-full.log` on msb-uai and `$S/hand17-postbuild.log` on studio, `.exit` when done. Green, land it with `$S/land17.txt`, then 1791's ledger. For a rerun of the full half alone, copy `$S/start-full16.sh`.
-
-**Eighteenth batch:** opens with the next green call; 1790, 1792, and 1793 are under way. The calls now come from the "Weasel skulkr guided fix drives" session that took the baton at ~09:14 (`ListAgents` shows two by that name; the older is idle). `$S/pre17all.sh` runs the whole preflight, as `$S/startpre17.sh` does detached: give it `BASE`, and `EXTRA` with
+**Eighteenth batch:** opens with the next green call; 1790, 1792, 1793, and 1794 are under way. Open its worktree from `main`, and make its scripts from the seventeenth's. To rerun a full half alone, copy `$S/start-full16.sh`; `FULL_NODE` and `POST_NODE` choose the nodes. The calls now come from the "Weasel skulkr guided fix drives" session that took the baton at ~09:14 (`ListAgents` shows two by that name; the older is idle). `$S/pre17all.sh` runs the whole preflight, as `$S/startpre17.sh` does detached: give it `BASE`, and `EXTRA` with
 the tests in other packages that use what the branch changed, since all of 1784's failures were in files its fixer never ran.
 
-**studio was slow on 2026-12-25:** the last full runs of the fifteenth and sixteenth failed only by timeouts there (3 and 9 tests), and every one passed alone and on the rerun. It had 8.6 GB in swap, Spotlight was indexing, onto was upgrading itself, and a stray `yes` (pid 62226), left by a Claude session on 2026-11-21, still takes a whole core; killing it is Mike's call. Look at a node's load and swap before sending a full half to it.
+**studio was slow on 2026-12-25:** the last full runs of the fifteenth and sixteenth failed only by timeouts there (3 and 9 tests), and every one passed alone and on the rerun. It had 8.6 GB in swap, Spotlight was indexing, onto was upgrading itself, and a stray `yes` (pid 62226), left by a Claude session on 2026-11-21, still takes a whole core; killing it is Mike's call. Look at a node's load and swap before sending a full half to it. The seventeenth's full half went to msb-uai instead and passed the first time, 27,101 tests in about 13 minutes.
 - 1783 met `main` in `useLayerGesture.ts` and `segmentSweep.tsx`, and the merge kept `main`'s side of both: it already passes on an explicit `undefined`, and its sweep puts back only the segments it changed after a reorder.
 - 1784 left one cost unmeasured: `resamplePath.enabled` now computes the resample on each enabled check.
 - 1781's keyframe path costs 2.7 to 3.7 times what it did, at worst 0.13 ms per pointer move (runs in `tests/perf/recorded/keyframe-path-1781-2026-12-25/`). Most of the hit test's share is probably
@@ -60,7 +57,7 @@ ancestor moves it advertises those keys only when told through `ancestorNudges`.
 `diagram-generated-loop-stop`, and `diagram-route-edit-drops-stale-route`. 1781 and 1780, on `main` since the thirteenth, add five: `set-curve-op-coalesces-per-curve`, `token-panel-scale-input-carries-steps`,
 `token-panel-shadow-by-browser`, `button-icon-only-refuses-labeled-options`, and `dom-button-measure-refuses-sizing-style`; and 1782 and 1783, on `main` since the fourteenth, add five: `debug-override-follows-url`, `edit-cancel-explicit-undefined`,
 `grid-key-null-when-focus-stays`, `kit-setting-path-no-dotted-keys`, and `sweep-step-lands-on-end`; and 1784, on `main` since the fifteenth, adds `scalebar-reports-places` and `spacing-hints-readout-per-canvas`, and 1785, with it, two more (`isCharacterChrome` no longer claims unrelated menus, and text's `supersededKeys` replaces `supersededKey`); and the sixteenth's four, on `main`, add eight: 1786's `scaled-dash-widened-type` (`scaledDash` returns the new `ScaledDash<T>`), 1789's `diagram-sequence-create-after-use`,
-`diagram-sequence-destroyed-by-all`, `diagram-sequence-side-note-one`, and `diagram-sequence-step-ids-unique`, and 1787's `audio-delay-feedback-float32`, `clock-handle-step-readonly`, and `clock-mix-ownership-check`; and 1791, in the seventeenth, adds six: `measure-ends-strict`, `measure-hit-on-screen`, `quantity-grouped-exponent`, `quantity-instant-earlier-repeat`, `quantity-instant-fields-union`, and `quantity-retag-withinfinity-types`. Their changesets say major. The release level is his call.
+`diagram-sequence-destroyed-by-all`, `diagram-sequence-side-note-one`, and `diagram-sequence-step-ids-unique`, and 1787's `audio-delay-feedback-float32`, `clock-handle-step-readonly`, and `clock-mix-ownership-check`; and 1791, on `main` since the seventeenth, adds six: `measure-ends-strict`, `measure-hit-on-screen`, `quantity-grouped-exponent`, `quantity-instant-earlier-repeat`, `quantity-instant-fields-union`, and `quantity-retag-withinfinity-types`. Their changesets say major. The release level is his call.
 
 **Next, for each batch:**
 
