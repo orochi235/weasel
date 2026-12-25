@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen } from '@testing-library/react';
 import type { SelectionApi } from '@weasel-js/routing';
 import { asNodeId, createScene, type NodePropertiesEntry, type NodeRoutingEntry } from '@weasel-js/core';
-import type { PrefLeaf, PrefList } from '@weasel-js/prefs';
+import type { PrefAction, PrefLeaf, PrefList } from '@weasel-js/prefs';
 import { prefListIsText } from '@weasel-js/ui/components/Prefs';
 import { SelectionPanel } from './SelectionPanel';
 import { renderWithIcons } from '../../../testing/withIcons';
@@ -107,6 +107,16 @@ describe('SelectionPanel compound leaves', () => {
       { a: {} },
     );
     fireEvent.click(screen.getByRole('button', { name: 'Wipe' }));
-    expect(run).toHaveBeenCalledWith({ path: 'data.wipe' });
+    expect(run).toHaveBeenCalledWith(expect.objectContaining({ path: 'data.wipe' }));
+  });
+
+  it("an action's run reads and writes the selected nodes' values", () => {
+    const run = vi.fn<NonNullable<PrefAction['run']>>(({ read, write }) => { write('data.flag', !read('data.flag')); });
+    const data = setup(
+      { 'data.flag': flag, 'data.flip': { kind: 'action', name: 'Flip', description: '', default: undefined, run } as PrefLeaf },
+      { a: { flag: true }, b: { flag: true } },
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Flip' }));
+    expect([data('a')?.flag, data('b')?.flag]).toEqual([false, false]);
   });
 });

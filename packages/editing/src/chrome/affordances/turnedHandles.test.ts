@@ -38,13 +38,12 @@ const hitsAtScreen = (affs: Affordance[], sx: number, sy: number) => {
   return hitAffordanceRegions(affs, wx, wy, state, VIEW) !== null;
 };
 
-/** Screen center and angle of each painted handle. */
-function paintedHandles(): { x: number; y: number; angle: number }[] {
+/** Screen center and angle of each painted handle: the corners, and with `edges` the middle of each side. */
+function paintedHandles(edges = false): { x: number; y: number; angle: number }[] {
   const layer = createSelectionOverlayLayer({
     getSelection: () => [asNodeId('a')],
     handles: { size: SIZE },
-    // The corners are what this file measures.
-    resizeHandles: { edges: false },
+    resizeHandles: { edges },
     outline: { paint: { kind: 'solid', color: '#000' }, width: 1, pad: 0 },
   });
   const tree = layer.draw(envelope, VIEW, DIMS);
@@ -99,7 +98,8 @@ describe('the slops overlay draws the regions the hit-test walks', () => {
   });
 
   it('draws one halo per point region', () => {
-    expect(draw()).toHaveLength(4);
+    expect(handles()).toHaveLength(8);
+    expect(draw()).toHaveLength(8);
   });
 
   it('covers exactly the points that hit', () => {
@@ -117,6 +117,6 @@ describe('the slops overlay draws the regions the hit-test walks', () => {
   });
 
   function handles() {
-    return paintedHandles();
+    return paintedHandles(true);
   }
 });
