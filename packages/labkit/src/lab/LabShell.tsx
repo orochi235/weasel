@@ -26,7 +26,8 @@ export interface LabShellProps {
    *  to reach them; given none, it stays a plain heading. */
   pages?: readonly LabPage[];
   /** The path the switcher reads to mark the open page. Defaults to the
-   *  current location. */
+   *  current location; a relative one resolves against the document's base,
+   *  as a link to it would. */
   path?: string;
   /** Set as `document.title` while the shell is mounted. Of several shells asking, the newest mounted holds the
    *  title; unmounting it hands the title to the next still mounted, and the last one out restores the title from
