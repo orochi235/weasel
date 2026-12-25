@@ -172,6 +172,9 @@ export interface PointerUpEvent extends EventModifiers, PointerIdentity {
   y: number;
   clientX?: number;
   clientY?: number;
+  /** A release the page never saw, read off a later move with no button held: where the button came up is unknown, and
+   *  the point is where the pointer came back. */
+  unseen?: boolean;
 }
 
 /** A pump-only pointer cancel. Not matched by the matcher. */

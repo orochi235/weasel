@@ -16,6 +16,20 @@
   overflow: visible;
 }
 
+/* The box a curved track's checker is painted in: the band's thickness past the track's box on every side, since the
+ * band is stroked over the box's edge where the track runs along it. */
+.bandChecker {
+  composes: checker from '../checker.module.css';
+  position: absolute;
+  inset: calc(-1 * var(--rp-band));
+  background: var(--wzl-checker-layer);
+}
+
+/* The band's path, in the larger box's coordinates. */
+.bandShift {
+  transform: translate(var(--rp-band), var(--rp-band));
+}
+
 .band {
   fill: none;
   stroke: white;

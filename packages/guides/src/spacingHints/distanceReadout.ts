@@ -2,6 +2,7 @@ import { ANY_MODS, defineAction, drawnBoxes, dynamicActionId, sceneMagnification
 import { measureDistances, type DistanceReadout } from './distance';
 import type { ImmediateParams, AnyScene } from '@weasel-js/core';
 import type { TargetFilter } from '../sources/targets';
+import { subtreeOf } from '../subtree';
 
 
 /** Options for `createDistanceReadoutContribution`. */
@@ -48,19 +49,6 @@ export type DistanceReadoutParams = Pick<ImmediateParams, 'world'> & { show?: bo
 
 const EMPTY: DistanceReadout = { gaps: [], leaders: [] };
 const MODIFIERS: readonly NonNullable<DistanceReadoutOptions['modifier']>[] = ['alt', 'ctrl', 'meta', 'shift'];
-
-/** The ids and every node under them: what the pick under the pointer skips. */
-function subtreeOf(scene: AnyScene, ids: readonly NodeId[]): Set<NodeId> {
-  const out = new Set<NodeId>();
-  const stack = [...ids];
-  while (stack.length > 0) {
-    const id = stack.pop()!;
-    if (out.has(id)) continue;
-    out.add(id);
-    stack.push(...scene.childrenOf(id));
-  }
-  return out;
-}
 
 /** `ids`' world boxes as the canvas draws them, through its `drawnBoxes` dep
  *  (stroke included unless `boundsIncludeStroke` is off), as its snap

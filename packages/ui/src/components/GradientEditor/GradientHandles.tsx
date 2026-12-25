@@ -59,7 +59,7 @@ export function GradientHandles(props: GradientHandlesProps): ReactElement {
   const { toScreen, toLocal, width, height, className } = props;
   const hold = useControlHold(ownHold(props), { readonlyRole: false });
   const { shown: value, edits } = useControlEdits<GradientPaint>(props.value, hold.callbacks(props), { refuses: hold.refuses });
-  const drags = useOverlayDrags(value.kind === 'linear-gradient');
+  const drags = useOverlayDrags();
   const handleRadius = handleHalf('--wzl-handle-size-lg', useTints().resolved);
 
   return (
@@ -180,7 +180,7 @@ function renderForKind(
         axis={unit(center, turn)}
         edits={edits}
         part={CONIC_ANGLE}
-        place={(p, from) => preserveAt(p, from, tipAt(from), () => angleAt(toLocal(p), value.center, from))}
+        place={(p, from, last) => preserveAt(p, from, tipAt(from), () => angleAt(toLocal(p), value.center, from, last))}
       />
     </>
   );
@@ -190,8 +190,10 @@ function preserveAt<P>(p: Point, from: P, projected: Point, place: () => P, vali
   return valid && p.x === projected.x && p.y === projected.y ? from : place();
 }
 
-function angleAt(p: Point, center: Point, from: number): number {
-  if (p.x === center.x && p.y === center.y) return from;
+/** The angle from `center` to `p`, on the turn nearest `from`. At the center itself, which has no direction, the arm keeps
+ *  `last`, the angle the drag had reached. */
+function angleAt(p: Point, center: Point, from: number, last: number): number {
+  if (p.x === center.x && p.y === center.y) return last;
   const angle = Math.atan2(p.y - center.y, p.x - center.x);
   const turn = 2 * Math.PI;
   return angle + Math.round((from - angle) / turn) * turn;

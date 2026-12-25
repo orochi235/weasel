@@ -132,16 +132,17 @@ describe('a drag of a floating box by a bar inside it', () => {
 
   it.each([['dragged', 150], ['only pressed', 101]])('gives way to a second finger, the first having %s', (_, first) => {
     const { onChange, left } = setup();
-    fireEvent.pointerDown(bar(), at(100));
-    move(first);
-    fireEvent.pointerDown(bar(), { ...at(100), pointerId: 2 });
+    const finger = (pointerId: number, x: number, buttons = 1) => ({ ...at(x, buttons), pointerId, pointerType: 'touch' });
+    fireEvent.pointerDown(bar(), finger(1, 100));
+    fireEvent.pointerMove(document, finger(1, first));
+    fireEvent.pointerDown(bar(), finger(2, 100));
     expect(left()).toBe('12px');
-    move(300);
+    fireEvent.pointerMove(document, finger(1, 300));
     expect(left()).toBe('12px');
-    fireEvent.pointerMove(document, { ...at(220), pointerId: 2 });
-    release(300);
+    fireEvent.pointerMove(document, finger(2, 220));
+    fireEvent.pointerUp(document, finger(1, 300, 0));
     expect([onChange.mock.calls.length, left()]).toEqual([0, '132px']);
-    fireEvent.pointerUp(document, { ...at(220, 0), pointerId: 2 });
+    fireEvent.pointerUp(document, finger(2, 220, 0));
     expect([onChange.mock.calls.length, left()]).toEqual([1, '132px']);
   });
 });

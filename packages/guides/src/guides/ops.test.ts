@@ -83,3 +83,32 @@ describe('a remove op undone and redone', () => {
     expect(store.getGuides()).toEqual([]);
   });
 });
+
+describe('an inverse inverted again before it is applied', () => {
+  const [a, b, c] = ['a', 'b', 'c'].map((id, i) => ({ id, axis: 'x' as const, offset: i }));
+
+  it('is the add it undoes, which puts the guide back at its index', () => {
+    const { store } = setup();
+    act(() => { store.addGuide(b!); store.addGuide(c!); });
+    const add = createAddGuideOp(store, a!, 0);
+    act(() => { add.apply(null); });
+    const redo = add.invert().invert();
+    act(() => { add.invert().apply(null); });
+    expect(store.getGuides()).toEqual([b, c]);
+    act(() => { redo.apply(null); });
+    expect(store.getGuides()).toEqual([a, b, c]);
+  });
+
+  it('is the move between two ids it undoes, which puts the guide where `from` stood', () => {
+    const { store } = setup();
+    act(() => { for (const g of [a!, b!, c!]) store.addGuide(g); });
+    const d = { ...a!, id: 'd' };
+    const move = createReplaceGuideOp(store, a!, d);
+    act(() => { move.apply(null); });
+    const redo = move.invert().invert();
+    act(() => { move.invert().apply(null); });
+    expect(store.getGuides()).toEqual([a, b, c]);
+    act(() => { redo.apply(null); });
+    expect(store.getGuides()).toEqual([d, b, c]);
+  });
+});

@@ -67,6 +67,23 @@ describe('MeshEditor', () => {
     expect(seen.at(-1)!.patches[0]!.colors[0]).toBe('#f00');
   });
 
+  it('ends a corner drag on the previous owner when the owner changes mid-drag', () => {
+    const previous = vi.fn();
+    const canceled = vi.fn();
+    const current = vi.fn();
+    const other: MeshGradientPaint = seedMeshPatch('#0000ffff') as MeshGradientPaint;
+    const { rerender } = renderWithIcons(<MeshEditor value={MESH} owner="a" onInput={previous} onChange={previous} onCancel={canceled} />);
+    const slider = screen.getByLabelText('Patch 1 corner 1 opacity');
+    fireEvent.pointerDown(slider);
+    fireEvent.input(slider, { target: { value: '20' } });
+    expect(previous).toHaveBeenCalledOnce();
+    rerender(<MeshEditor value={other} owner="b" onInput={current} onChange={current} />);
+    expect(canceled).toHaveBeenCalledOnce();
+    fireEvent.input(screen.getByLabelText('Patch 1 corner 1 opacity'), { target: { value: '30' } });
+    fireEvent.pointerUp(screen.getByLabelText('Patch 1 corner 1 opacity'));
+    expect(current).not.toHaveBeenCalled();
+  });
+
   it('commits the blend space', () => {
     const onChange = vi.fn();
     renderWithIcons(<MeshEditor value={MESH} onChange={onChange} />);

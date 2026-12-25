@@ -49,15 +49,19 @@ describe('deriveAlignmentGuides', () => {
     expect(leftTens.length).toBe(1);
   });
 
-  it('merges offsets within tolerance of each other, wherever they fall', () => {
-    // 10.0004 and 10.0006 used to round to two different 0.001 buckets.
-    const g = deriveAlignmentGuides([{ x: 10.0004, y: 0, width: 1, height: 1 }, { x: 10.0006, y: 5, width: 1, height: 1 }], { centers: false });
-    const lefts = g.filter((q) => q.axis === 'x' && Math.abs(q.offset - 10) < 0.01);
+  it('merges offsets equal up to float noise, and no others, whatever the scale', () => {
+    // 0.1 + 0.2 is 0.30000000000000004: the same line as 0.3.
+    const g = deriveAlignmentGuides([{ x: 0.1 + 0.2, y: 0, width: 1, height: 1 }, { x: 0.3, y: 5, width: 1, height: 1 }], { centers: false });
+    const lefts = g.filter((q) => q.axis === 'x' && q.offset < 1);
     expect(lefts).toHaveLength(1);
-    expect(lefts[0]).toMatchObject({ offset: 10.0004, span: { min: 0, max: 6 } });
-    // Offsets further apart than the tolerance stay separate.
-    expect(deriveAlignmentGuides([{ x: 10, y: 0, width: 1, height: 1 }, { x: 10.002, y: 5, width: 1, height: 1 }], { centers: false })
-      .filter((q) => q.axis === 'x' && q.offset < 11)).toHaveLength(2);
+    expect(lefts[0]!.span).toEqual({ min: 0, max: 6 });
+    // In small units, edges 0.0008 apart are 8 px apart at 10,000 px per unit: two lines, each spanning its own box.
+    const small = deriveAlignmentGuides([{ x: 0.01, y: 0, width: 0.1, height: 0.1 }, { x: 0.0108, y: 0.2, width: 0.1, height: 0.1 }], { centers: false })
+      .filter((q) => q.axis === 'x' && q.offset < 0.05);
+    expect(small.map((q) => [q.offset, q.span])).toEqual([[0.01, { min: 0, max: 0.1 }], [0.0108, { min: 0.2, max: 0.30000000000000004 }]]);
+    // Far from the origin, noise in a sum still merges.
+    expect(deriveAlignmentGuides([{ x: 1e9 + 0.1, y: 0, width: 1, height: 1 }, { x: 1e9 - 0.9 + 1, y: 5, width: 1, height: 1 }], { centers: false, edges: true })
+      .filter((q) => q.axis === 'x' && q.offset < 1e9 + 0.5)).toHaveLength(1);
   });
 
   it('a rotated target advertises its ink edges, not its stored box', () => {
@@ -84,13 +88,13 @@ describe('deriveAlignmentGuides', () => {
     expect(left.id).toBe('align:x:10.000');
   });
 
-  it('gives two guides apart by more than the merge tolerance different ids', () => {
-    // Edges at 0 and 0.0009 merge, named by the one found first; 0.0011 stands alone. Both round to 0.001.
+  it('gives two guides that round to one name different ids', () => {
+    // 0.0009, 0.0011 and 0.0012 all round to 0.001.
     const g = deriveAlignmentGuides(
-      [{ x: 0.0009, y: 0, width: 10, height: 10 }, { x: 0, y: 0, width: 10, height: 10 }, { x: 0.0011, y: 0, width: 10, height: 10 }],
+      [{ x: 0.0009, y: 0, width: 10, height: 10 }, { x: 0.0011, y: 0, width: 10, height: 10 }, { x: 0.0012, y: 0, width: 10, height: 10 }],
       { centers: false },
     );
-    expect(g.filter((q) => q.axis === 'x' && q.offset < 1)).toHaveLength(2);
+    expect(g.filter((q) => q.axis === 'x' && q.offset < 1)).toHaveLength(3);
     expect(new Set(g.map((q) => q.id)).size).toBe(g.length);
   });
 
@@ -100,5 +104,13 @@ describe('deriveAlignmentGuides', () => {
       centers: false,
     });
     expect(guides.map((g) => `${g.axis}:${g.offset}`).sort()).toEqual(['x:15', 'x:5', 'y:15', 'y:5']);
+  });
+});
+
+describe('deriveAlignmentGuides with a page of negative size', () => {
+  it('reads the page as the box it covers, so its span merges with a sibling\'s', () => {
+    const g = deriveAlignmentGuides([{ x: 0, y: 40, width: 10, height: 20 }], { page: { x: 0, y: 100, width: 200, height: -100 }, centers: false });
+    expect(g.find((q) => q.axis === 'x' && q.offset === 0)!.span).toEqual({ min: 0, max: 100 });
+    expect(g.filter((q) => q.axis === 'y').map((q) => q.offset).sort((a, b) => a - b)).toEqual([0, 40, 60, 100]);
   });
 });

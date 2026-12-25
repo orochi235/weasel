@@ -9179,3 +9179,25 @@ Calls the lanes made without a ruling:
   picker's rect each frame React Aria moves it, and a pointer over the picker counts as over its row, which cancels
   the held-back hover. The picker is not a stack level: keys, `carryStack` and the HUD's picker submenu are unchanged
   (ui.components.Menu D84).
+
+## Audit scour fix 1824 (2026-12-25): guides
+
+- 2026-12-25 (the ruling's direction, scour fix 1824): `measureGaps` counts a gap between two boxes when either is
+  the other's nearest on that side, so the gaps are the union of both sides' neighbor gaps and a layout's mirror image
+  has the same gaps mirrored. Walking only each box's nearest to the right (or below) was the old rule, which `equalGaps`
+  already disagreed with (guides.guides D40).
+- 2026-12-25 (the ruling's direction, scour fix 1824): equal spacing reads every box it is handed as the box it covers,
+  as `deriveAlignmentGuides` reads its targets: `measureGaps`, `matchSpacing` (its `bounds` and targets), the spacing
+  snap source's `getTargets` boxes and `deriveAlignmentGuides`' `page` go through core's `axisAlignedBounds`, so a turned
+  or transformed box counts as its axis-aligned extent and a flipped one as made positive. For a resize, `moving`'s
+  `'min'`/`'max'` then name the lower and upper side of the box `bounds` covers, and `dx`/`dy` move that side
+  (guides.guides D42, D37).
+- 2026-12-25 (scour fix 1824, the ruling's direction): a dispatcher sweep (`createSweepAction`) whose release the page missed commits
+  at its last held point, as `createSweepDrag` does, rather than entering the items across the gap to where the pointer came back.
+  The fact reaches the action as `InvocationCtx.unseenRelease`, set on the ending (and on that release where it is fed to the drag
+  as a move first), from a `pointerup` the pointer channel marks `unseen`. Every other dispatcher drag still ends at the returning
+  move (2026-11-24); the flag only lets an action tell the two apart (routing.interactions D79).
+- 2026-12-25 (the ruling's direction, scour fix 1824): where `matchSpacing`'s two axes' snaps together undo one's
+  equal gap or run the box into a target it stood clear of (overlapping it on both axes where it lands), one snap is
+  dropped and the other kept: the one that lost its gap when only one did, else the one with the smaller |delta|, x on
+  a tie. The spacing snap source's `holds` makes the same collision check from `q.box` (guides.guides D35, D36).

@@ -97,6 +97,20 @@ describe('createSweepAction', () => {
     expect(entered).toEqual(['a', 'b', 'c', 'd', 'e']);
   });
 
+  it('commits a release the page never saw at its last held point, entering nothing on the way back', () => {
+    const entered: string[] = [];
+    const end = vi.fn();
+    const { at } = setup({ sweep: { begin: () => ({ enter: (i) => entered.push(i.key), end }) } });
+    act(() => {
+      pointer(at(5), 'pointerdown', 5);
+      pointer(at(5), 'pointermove', 15);
+      // Released off the window: the next the page hears is a move with no button, far along the row.
+      pointer(at(55), 'pointermove', 55, { buttons: 0 });
+    });
+    expect(entered).toEqual(['a', 'b']);
+    expect(end.mock.calls).toEqual([['commit']]);
+  });
+
   it('enters an item again after the drag leaves it for a gap and comes back', () => {
     const entered: string[] = [];
     const { row, at } = setup({ sweep: { begin: () => ({ enter: (i) => entered.push(i.key) }) } });

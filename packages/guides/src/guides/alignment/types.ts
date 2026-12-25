@@ -2,7 +2,8 @@ import type { Bounds, PlaneMap, PoseDescriptor } from '@weasel-js/core';
 import type { SpacingGap } from '../types';
 
 /** Which edges of a box move on one axis during a spacing match: `'both'`
- *  for a translate, `'min'`/`'max'` for a resize dragging that edge. */
+ *  for a translate, `'min'`/`'max'` for a resize dragging that edge, the lower
+ *  or upper side of the axis-aligned box it covers. */
 export type SpacingEdge = 'both' | 'min' | 'max';
 
 /** The correction an equal-spacing match asks for, and the gaps to draw. */

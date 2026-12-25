@@ -184,3 +184,36 @@ it('reserves both directions of switching apps, windows, and tabs', () => {
   }
   expect(browserReservedChord({ kind: 'key', key: '~', mods: { mod: true, shift: true } }, true)).not.toBeNull();
 });
+
+describe('the macOS keyboard shortcuts on by default', () => {
+  it.each([
+    ['ArrowLeft', { ctrl: true }, /spaces/],
+    ['ArrowRight', { ctrl: true }, /spaces/],
+    ['ArrowUp', { ctrl: true }, /Mission Control/],
+    ['ArrowDown', { ctrl: true }, /App Exposé/],
+    ['F11', {}, /Show Desktop/],
+    ...['F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8'].map((key) => [key, { ctrl: true }, /focus/] as const),
+    [' ', { ctrl: true }, /input source/],
+    [' ', { ctrl: true, alt: true }, /input source/],
+    [' ', { mod: true }, /Spotlight/],
+    [' ', { mod: true, alt: true }, /Finder search/],
+    ['3', { mod: true, shift: true }, /screenshot/],
+    ['4', { mod: true, shift: true }, /screenshot/],
+    ['5', { mod: true, shift: true }, /screenshot/],
+    ['3', { mod: true, ctrl: true, shift: true }, /clipboard/],
+    ['4', { mod: true, ctrl: true, shift: true }, /clipboard/],
+    ['F5', { mod: true }, /VoiceOver/],
+    ['F5', { mod: true, alt: true }, /accessibility/],
+    ['/', { mod: true, shift: true }, /Help menu/],
+    ['?', { mod: true, shift: true }, /Help menu/],
+  ] as const)('takes %s with %o on a Mac', (key, mods, use) => {
+    expect(browserReservedChord({ kind: 'key', key, mods }, true)?.use).toMatch(use);
+  });
+
+  it('leaves the ones off by default, and the Mac-only ones off a Mac', () => {
+    expect(browserReservedChord({ kind: 'key', key: '1', mods: { ctrl: true } }, true)).toBeNull();
+    expect(browserReservedChord({ kind: 'key', key: 'ArrowLeft', mods: { ctrl: true } }, false)).toBeNull();
+    expect(browserReservedChord({ kind: 'key', key: 'F2', mods: { ctrl: true } }, false)).toBeNull();
+    expect(browserReservedChord({ kind: 'key', key: 'F11' }, true)?.use).not.toMatch(/full screen/);
+  });
+});

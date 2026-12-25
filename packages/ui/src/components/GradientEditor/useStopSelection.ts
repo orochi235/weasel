@@ -1,9 +1,18 @@
 import { useState } from 'react';
-import type { GradStop } from '@weasel-js/paint';
+import { placedStops, type GradStop } from '@weasel-js/paint';
 
-/** Stop indexes in the order the stops sit along the gradient; stops at one offset keep their stored order. */
+/** Where each stop sits along the gradient: its own offset, or for one that is not finite, the place the gradient
+ *  draws it at, spread evenly as CSS spreads it. A stored offset is never moved otherwise, out of order or past 0..1. */
+export function stopOffsets(stops: readonly GradStop[]): number[] {
+  if (stops.every((stop) => Number.isFinite(stop.offset))) return stops.map((stop) => stop.offset);
+  const placed = placedStops(stops);
+  return stops.map((stop, i) => (Number.isFinite(stop.offset) ? stop.offset : placed[i]!.offset));
+}
+
+/** Stop indexes in the order the stops sit along the gradient; stops at one place keep their stored order. */
 export function stopOrder(stops: readonly GradStop[]): number[] {
-  return stops.map((_, index) => index).sort((a, b) => stops[a].offset - stops[b].offset || a - b);
+  const at = stopOffsets(stops);
+  return stops.map((_, index) => index).sort((a, b) => at[a]! - at[b]! || a - b);
 }
 
 /** Which stop the editor is on, and how that moves when the list changes. Stops are named by their index in `stops`. */

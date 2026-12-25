@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DrawCommand, PathDrawCommand, TextDrawCommand } from '@weasel-js/core';
-import { createGuidesLayer, type GuidesLayerOptions } from './layer';
+import { createGuidesLayer, visibleRun, type GuidesLayerOptions } from './layer';
 import type { Guide, SpacingGap } from './types';
 
 describe('createGuidesLayer', () => {
@@ -181,5 +181,79 @@ describe('createGuidesLayer subscriptions', () => {
     });
     expect(() => layer.subscribe!(() => {})).toThrow('closed');
     expect(held.size).toBe(0);
+  });
+});
+
+describe('createGuidesLayer, a span reaching past the canvas', () => {
+  const dims = { width: 200, height: 100, dpr: 1 };
+  const one = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+  const draw = (guide: Guide, view = one, dash?: number[]) => {
+    const [line, ...rest] = createGuidesLayer({ getGuides: () => [guide], ticks: 6, ...(dash ? { dash } : {}) }).draw(undefined, view, dims);
+    expect(rest).toEqual([]);
+    const p = (line as PathDrawCommand).path;
+    return p.kind === 'polygon' ? Array.from(p.coords) : [];
+  };
+  // lineWidth 1 + half a 6px tick.
+  const MARGIN = 4;
+
+  it('draws a half-line to +Infinity as far as just past the canvas, on both axes, its far tick off it', () => {
+    const v = draw({ id: 'g', axis: 'x', offset: 50, span: { min: 20, max: Infinity } });
+    expect(v.every(Number.isFinite)).toBe(true);
+    expect(v.slice(0, 4)).toEqual([50, 20, 50, 100 + MARGIN]);
+    const h = draw({ id: 'g', axis: 'y', offset: 50, span: { min: 20, max: Infinity } });
+    expect(h.slice(0, 4)).toEqual([20, 50, 200 + MARGIN, 50]);
+  });
+
+  it('draws a half-line from -Infinity from just before the canvas, on both axes', () => {
+    expect(draw({ id: 'g', axis: 'x', offset: 50, span: { min: -Infinity, max: 60 } }).slice(0, 4)).toEqual([50, -MARGIN, 50, 60]);
+    expect(draw({ id: 'g', axis: 'y', offset: 50, span: { min: -Infinity, max: 60 } }).slice(0, 4)).toEqual([-MARGIN, 50, 60, 50]);
+  });
+
+  it('draws a line infinite both ways across the canvas, dashed or not', () => {
+    const g: Guide = { id: 'g', axis: 'x', offset: 50, span: { min: -Infinity, max: Infinity } };
+    expect(draw(g).slice(0, 4)).toEqual([50, -MARGIN, 50, 100 + MARGIN]);
+    expect(draw(g, one, [4, 2]).slice(0, 4)).toEqual([50, -MARGIN, 50, 100 + MARGIN]);
+  });
+
+  it('skips a span wholly off the canvas', () => {
+    const layer = createGuidesLayer({ getGuides: () => [{ id: 'g', axis: 'x', offset: 50, span: { min: 200, max: Infinity } }] });
+    expect(layer.draw(undefined, one, dims)).toEqual([]);
+  });
+
+  it('emits a long dashed span at a deep zoom no longer than the canvas and a dash period', () => {
+    const view = { x: 0, y: 500, scale: { x: 400, y: 400 } };
+    const v = draw({ id: 'g', axis: 'x', offset: 0, span: { min: 0, max: 1000 } }, view, [4, 2]);
+    const length = v[3]! - v[1]!;
+    expect(length).toBeGreaterThan(100);
+    expect(length).toBeLessThanOrEqual(100 + 2 * MARGIN + 6);
+  });
+
+  it('keeps the dashes where the whole span puts them as the view pans', () => {
+    for (const pan of [0, 0.37, 13.1, 250]) {
+      const view = { x: 0, y: pan, scale: { x: 4, y: 4 } };
+      const start = draw({ id: 'g', axis: 'x', offset: 10, span: { min: -100, max: 1000 } }, view, [4, 2])[1]!;
+      const whole = (-100 - pan) * 4;
+      const periods = (start - whole) / 6;
+      expect(start).toBeLessThanOrEqual(-MARGIN);
+      expect(periods).toBeCloseTo(Math.round(periods), 6);
+    }
+  });
+});
+
+describe('visibleRun', () => {
+  it('moves a clipped start by whole periods, twice the sum for an odd-length pattern', () => {
+    expect(visibleRun(-101, 50, 100, 4, [4, 2])).toEqual([-5, 50]);
+    expect(visibleRun(-101, 50, 100, 4, [7])).toEqual([-17, 50]);
+    // Running toward lower coordinates, past the far edge.
+    expect(visibleRun(205, 50, 100, 4, [4, 2])).toEqual([109, 50]);
+  });
+
+  it('counts from the finite end when the start is infinite, running either way', () => {
+    expect(visibleRun(-Infinity, 51, 100, 4, [4, 2])).toEqual([-9, 51]);
+    expect(visibleRun(Infinity, 50, 100, 4, [4, 2])).toEqual([104, 50]);
+  });
+
+  it('leaves the pattern alone when it is not one dashes are drawn with', () => {
+    for (const dash of [undefined, [], [-1, 2], [0, 0], [NaN, 2]]) expect(visibleRun(-100, 50, 100, 4, dash)).toEqual([-4, 50]);
   });
 });

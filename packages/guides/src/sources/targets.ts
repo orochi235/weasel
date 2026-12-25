@@ -1,4 +1,5 @@
 import { nodeGates, type Bounds, type NodeId, type SceneNode, type SnapCollect, type AnyScene } from '@weasel-js/core';
+import { subtreeOf } from '../subtree';
 
 /** Which nodes may be targets; one that fails offers no lines or gaps. */
 export type TargetFilter = (node: SceneNode<unknown, string, unknown>) => boolean;
@@ -19,22 +20,15 @@ function scopeOf(scene: AnyScene, q: TargetQuery): readonly NodeId[] {
   if (parents.size === 0 && q.parent !== undefined && scene.get(q.parent as NodeId) !== undefined) parents.add(q.parent as NodeId);
   if (parents.size === 0) return scene.roots;
   const out: NodeId[] = [];
-  for (const parent of parents) out.push(...(parent === null ? scene.roots : scene.childrenOf(parent)));
+  for (const parent of parents) for (const id of parent === null ? scene.roots : scene.childrenOf(parent)) out.push(id);
   return out;
 }
 
 /** What offers no targets: everything `exclude` names with its subtree as it
  *  stands now, and the containers holding any of it, whose boxes move with it. */
 function excludedOf(scene: AnyScene, exclude: readonly string[]): Set<NodeId> {
-  const out = new Set<NodeId>();
   const named = exclude.filter((id) => scene.get(id as NodeId) !== undefined) as NodeId[];
-  const stack = [...named];
-  while (stack.length > 0) {
-    const id = stack.pop()!;
-    if (out.has(id)) continue;
-    out.add(id);
-    stack.push(...scene.childrenOf(id));
-  }
+  const out = subtreeOf(scene, named);
   for (const id of named) {
     for (let at = scene.get(id)?.parent ?? null; at !== null && !out.has(at); at = scene.get(at)?.parent ?? null) out.add(at);
   }

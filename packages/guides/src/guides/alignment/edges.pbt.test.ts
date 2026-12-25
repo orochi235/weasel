@@ -62,9 +62,9 @@ describe('alignment and spacing at the edges, property', () => {
         const key = (g: { min: number; max: number; at: number }) => `${g.min},${g.max},${g.at}`;
         expect(measureGaps(shuffled, axis).map(key).sort()).toEqual(measureGaps(bs, axis).map(key).sort());
       }
-      // Lines within 1e-3 merge, placed by the first box found, so compare only where offsets stand apart.
+      // Lines one up to float noise merge, placed by the first box found, so compare only where offsets stand apart.
       const xs = offsets(deriveAlignmentGuides(bs), 'x');
-      if (xs.every((v, i) => i === 0 || v - xs[i - 1]! > 2e-3)) expect(offsets(deriveAlignmentGuides(shuffled), 'x')).toEqual(xs);
+      if (xs.every((v, i) => i === 0 || v - xs[i - 1]! > 1e-6)) expect(offsets(deriveAlignmentGuides(shuffled), 'x')).toEqual(xs);
     }), RUNS);
   }, TIMEOUT);
 

@@ -83,6 +83,16 @@ function modsForKey(key: string, mods: ModSpec | undefined): ModSpec | undefined
   return own === undefined || mods?.[own] === true ? mods : { ...mods, [own]: 'optional' };
 }
 
+/** A keystroke's modifiers against `mods`, as every key binding matches them: {@link matchModifiers}, except that a
+ *  modifier key's own keydown does not count its own flag against the spec. */
+export function matchKeystrokeModifiers(
+  e: EventModifiers & { key: string },
+  mods: ModSpec | undefined,
+  apple: boolean = isApplePlatform(),
+): boolean {
+  return matchModifiers(e, modsForKey(e.key, mods), apple);
+}
+
 /** A key event against a key spec: by `code` first when the spec names one,
  *  then by `key`. Either is enough. */
 function matchKeyOrCode(
@@ -217,14 +227,14 @@ export function matchSpec(
     case 'key': {
       if (e.kind !== 'key') return false;
       if (!matchKeyOrCode(e, spec)) return false;
-      return matchModifiers(e, modsForKey(e.key, spec.mods), apple);
+      return matchKeystrokeModifiers(e, spec.mods, apple);
     }
 
     case 'keyHeld': {
       if (e.kind !== 'keyHeld') return false;
       if (e.phase !== 'down') return false; // only match the down phase
       if (!matchKeyOrCode(e, spec)) return false;
-      return matchModifiers(e, modsForKey(e.key, spec.mods), apple);
+      return matchKeystrokeModifiers(e, spec.mods, apple);
     }
 
     case 'wheel': {

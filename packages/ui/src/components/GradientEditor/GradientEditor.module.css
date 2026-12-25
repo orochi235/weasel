@@ -9,12 +9,13 @@
   min-inline-size: 0;
 }
 
-.root[data-disabled] .body {
-  opacity: 0.5;
-  filter: var(--wzl-disabled-filter);
-}
-
 .noEditor {
   font-size: var(--wzl-font-size-sm);
   color: var(--wzl-fg-muted);
+}
+
+/* Every control in the body is held disabled and dims itself, so only the plain text is dimmed here. */
+.root[data-disabled] .noEditor {
+  opacity: 0.5;
+  filter: var(--wzl-disabled-filter);
 }

@@ -6,7 +6,8 @@ import { deriveAlignmentGuides } from './derive';
 
 const RUNS = runs(300);
 const TIMEOUT = timeoutFor(300, 2);
-const EPS = 1e-3;
+/** Lines merge only when they are one line up to float noise. */
+const EPS = 1e-9;
 
 /** Boxes that often share an edge or a center, and sometimes sit a hair apart. */
 const boxes = fc.array(
@@ -29,13 +30,13 @@ function offered(b: Bounds, edges: boolean, centers: boolean): { axis: 'x' | 'y'
 }
 
 describe('deriveAlignmentGuides, property', () => {
-  it('every edge and center a box offers lies on a guide within a thousandth, whose span covers the box', async () => {
+  it('every edge and center a box offers lies on a guide, whose span covers the box', async () => {
     const t = tally();
     await fc.assert(fc.property(boxes, fc.option(box(100, 300, 1), { nil: undefined }), fc.boolean(), fc.boolean(), (bs, page, edges, centers) => {
       const guides = deriveAlignmentGuides(bs, { edges, centers, ...(page ? { page } : {}) });
       const all = [...bs, ...(page ? [page] : [])];
       for (const o of all.flatMap((b) => offered(b, edges, centers))) {
-        const on = guides.filter((g) => g.axis === o.axis && Math.abs(g.offset - o.at) <= EPS + 1e-12
+        const on = guides.filter((g) => g.axis === o.axis && Math.abs(g.offset - o.at) <= EPS
           && g.span!.min <= o.min && g.span!.max >= o.max);
         expect(on.length, JSON.stringify(o)).toBeGreaterThan(0);
         t.count('line');

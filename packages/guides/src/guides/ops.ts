@@ -23,13 +23,16 @@ export function createAddGuideOp(store: GuideStore, guide: Guide, index?: number
   return addGuideOp(store, guide, index);
 }
 
-/** `createAddGuideOp`, whose inverse before apply is `undoes` when given: the
- *  op this add undoes, so an inverse inverted again is that op. */
+// Every op below takes `undoes`, the op it is the inverse of, when it is one: inverted before it is applied, it
+// answers that op, so an inverse inverted again is the op it undoes, with the place that op knows. Once applied, it
+// inverts to what it recorded.
+
+/** `createAddGuideOp`, undoing `undoes` when given. */
 function addGuideOp(store: GuideStore, guide: Guide, index?: number, undoes?: Op): Op {
   let applied = false;
   let held: Guide | undefined;
   const heldNow = (): Guide | undefined => store.getGuides().find((g) => g.id === guide.id);
-  return {
+  const op: Op = {
     label: 'Add Guide',
     sessionOnly: true,
     apply: () => {
@@ -42,9 +45,10 @@ function addGuideOp(store: GuideStore, guide: Guide, index?: number, undoes?: Op
     invert: () => {
       if (!applied && undoes) return undoes;
       const prior = applied ? held : heldNow();
-      return prior ? createReplaceGuideOp(store, guide, prior) : createRemoveGuideOp(store, guide);
+      return prior ? replaceGuideOp(store, guide, prior, op) : removeGuideOp(store, guide, op);
     },
   };
+  return op;
 }
 
 /** Put `to` in place of `from` as an op: a guide moved, a no-op when that
@@ -55,10 +59,15 @@ function addGuideOp(store: GuideStore, guide: Guide, index?: number, undoes?: Op
  *  store held, which may differ from `from` in a store changed since `from`
  *  was read; before, it puts `from` in place of `to`. */
 export function createReplaceGuideOp(store: GuideStore, from: Guide, to: Guide): Op {
-  if (from.id !== to.id) return swapGuideOp(store, from, to);
+  return replaceGuideOp(store, from, to);
+}
+
+/** `createReplaceGuideOp`, undoing `undoes` when given. */
+function replaceGuideOp(store: GuideStore, from: Guide, to: Guide, undoes?: Op): Op {
+  if (from.id !== to.id) return swapGuideOp(store, from, to, undoes);
   let applied = false;
   let held: Guide | undefined;
-  return {
+  const op: Op = {
     label: 'Move Guide',
     sessionOnly: true,
     apply: () => {
@@ -68,14 +77,18 @@ export function createReplaceGuideOp(store: GuideStore, from: Guide, to: Guide):
       store.addGuide(to);
       return undefined;
     },
-    invert: () => (!applied ? createReplaceGuideOp(store, to, from) : held ? createReplaceGuideOp(store, to, held) : createRemoveGuideOp(store, to)),
+    invert: () => {
+      if (!applied) return undoes ?? replaceGuideOp(store, to, from, op);
+      return held ? replaceGuideOp(store, to, held, op) : removeGuideOp(store, to, op);
+    },
   };
+  return op;
 }
 
 /** `createReplaceGuideOp` between two ids: `from` removed, then `to` added in its place. */
-function swapGuideOp(store: GuideStore, from: Guide, to: Guide): Op {
+function swapGuideOp(store: GuideStore, from: Guide, to: Guide, undoes?: Op): Op {
   let steps: [Op, Op] | null = null;
-  return {
+  const op: Op = {
     label: 'Move Guide',
     sessionOnly: true,
     apply: () => {
@@ -83,8 +96,9 @@ function swapGuideOp(store: GuideStore, from: Guide, to: Guide): Op {
       steps = [createRemoveGuideOp(store, from), createAddGuideOp(store, to, at === -1 ? undefined : at)];
       return applyAll(steps);
     },
-    invert: () => (steps ? inverseOf(steps) : createReplaceGuideOp(store, to, from)),
+    invert: () => (steps ? inverseOf(steps, op) : undoes ?? replaceGuideOp(store, to, from, op)),
   };
+  return op;
 }
 
 /** Apply each of `steps`: a no-op when every one is. */
@@ -93,16 +107,28 @@ function applyAll(steps: readonly Op[]): 'noop' | undefined {
   return results.every((r) => r === 'noop') ? 'noop' : undefined;
 }
 
-/** The op undoing applied `steps`, last first. */
-function inverseOf(steps: readonly Op[]): Op {
-  const undo = steps.map((op) => op.invert()).reverse();
-  return { label: 'Move Guide', sessionOnly: true, apply: () => applyAll(undo), invert: () => inverseOf(undo) };
+/** The op undoing applied `steps`, last first, which is `undoes`'s inverse. */
+function inverseOf(steps: readonly Op[], undoes: Op): Op {
+  const undo = steps.map((s) => s.invert()).reverse();
+  let applied = false;
+  const op: Op = {
+    label: 'Move Guide',
+    sessionOnly: true,
+    apply: () => { applied = true; return applyAll(undo); },
+    invert: () => (applied ? inverseOf(undo, op) : undoes),
+  };
+  return op;
 }
 
 /** Remove the guide with `guide`'s id from `store` as an op, a no-op when it
  *  holds none. Once applied, its inverse adds back the guide it removed, where
  *  it stood; before, it adds `guide`. */
 export function createRemoveGuideOp(store: GuideStore, guide: Guide): Op {
+  return removeGuideOp(store, guide);
+}
+
+/** `createRemoveGuideOp`, undoing `undoes` when given. */
+function removeGuideOp(store: GuideStore, guide: Guide, undoes?: Op): Op {
   let applied = false;
   let at = -1;
   let held: Guide | undefined;
@@ -118,7 +144,10 @@ export function createRemoveGuideOp(store: GuideStore, guide: Guide): Op {
       store.removeGuide(guide.id);
       return undefined;
     },
-    invert: () => (!applied ? addGuideOp(store, guide, undefined, op) : held ? addGuideOp(store, held, at, op) : { label: op.label, sessionOnly: true, apply: () => 'noop', invert: () => op }),
+    invert: () => {
+      if (!applied) return undoes ?? addGuideOp(store, guide, undefined, op);
+      return held ? addGuideOp(store, held, at, op) : { label: op.label, sessionOnly: true, apply: () => 'noop', invert: () => op };
+    },
   };
   return op;
 }

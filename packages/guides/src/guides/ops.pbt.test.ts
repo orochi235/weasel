@@ -161,3 +161,35 @@ describe('guide ops through a history, stateful', () => {
     for (const what of ['add', 'add over', 'move', 'move stale', 'move to a new id', 'move onto a held id', 'remove fresh', 'remove stale', 'remove missing', 'undo', 'redo', 'goto']) seen.atLeast(what, 10);
   }, TIMEOUT);
 });
+
+describe('guide ops inverted twice before the undo', () => {
+  /** Distinct-id guides, in any order. */
+  const start = fc.uniqueArray(guide, { selector: (g) => g.id, maxLength: 5 });
+  const kind = fc.constantFrom('add' as const, 'remove' as const, 'replace' as const, 'swap' as const);
+  const t = tally();
+
+  it('undo then the double inverse redoes to the whole list in order, for add at an index, remove, replace, and swap', async () => {
+    await fc.assert(fc.property(start, kind, guide, fc.option(fc.integer({ min: -1, max: 6 }), { nil: undefined }), fc.nat(), (list0, k, g, index, pick) => {
+      const { result } = renderHook(() => useGuides());
+      const store = result.current;
+      act(() => { for (const h of list0) store.addGuide(h); });
+      const held = list0.length > 0 ? list0[pick % list0.length]! : null;
+      if ((k === 'replace' || k === 'swap') && held === null) return;
+      if (k === 'swap' && held!.id === g.id) return;
+      const op = k === 'add' ? createAddGuideOp(store, g, index)
+        : k === 'remove' ? createRemoveGuideOp(store, held ?? g)
+        : k === 'replace' ? createReplaceGuideOp(store, held!, { ...g, id: held!.id })
+        : createReplaceGuideOp(store, held!, g);
+      const before = store.getGuides().slice();
+      act(() => { op.apply(null); });
+      const after = store.getGuides().slice();
+      const redo = op.invert().invert();
+      act(() => { op.invert().apply(null); });
+      expect(store.getGuides()).toEqual(before);
+      act(() => { redo.apply(null); });
+      expect(store.getGuides()).toEqual(after);
+      t.count(k);
+    }), RUNS);
+    for (const what of ['add', 'remove', 'replace', 'swap']) t.atLeast(what, 5);
+  }, TIMEOUT);
+});
