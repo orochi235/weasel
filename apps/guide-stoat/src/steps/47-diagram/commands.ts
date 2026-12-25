@@ -4,16 +4,15 @@ import { downloadExport, useNewCommand, useOpenCommand, useSaveCommand, type Doc
 import { icon } from '../../icons.gen';
 import type { StoatLayer, StoatData } from './model';
 import { autoLayout } from './autoLayout';
-import { addChart } from './chart';
+import { addChart, canAddChart } from './chart';
 import { loadFirstDocument } from './document';
 import { canRecolor, recolor } from './edits';
 import { exportBoxes, type StoatFormat } from './exporting';
 import { dropOpens, openFromFile, saveToFile } from './file';
-import { loadLargeDocument } from './large';
-import { CANVAS } from '../03-view/page';
+import { LEAST_ZOOM, loadLargeDocument } from './large';
 
-/** How far the zoom commands may zoom: 10% to 400%. A page of the large document fits at about 11%. */
-const ZOOM_LIMITS = { min: 0.1, max: 4 };
+/** How far the zoom commands may zoom: 2% to 400%. */
+const ZOOM_LIMITS = { min: LEAST_ZOOM, max: 4 };
 /** How far one "Turn group" turns it: 15 degrees. */
 const TURN = Math.PI / 12;
 
@@ -21,11 +20,13 @@ interface CommandsOf {
   scene: Scene<StoatData, StoatLayer>;
   /** Sets the main canvas's view, which Stoat holds. */
   onView: Dispatch<SetStateAction<View>>;
+  /** The main canvas's size in CSS pixels. */
+  canvasSize: { width: number; height: number };
   /** The scene's pages, from the frame. Fit page fits the one the view is on. */
   pages: DocPages;
   /** The group "Move group" and "Turn group" write to. */
   group: NodeId;
-  /** Where New, Open, and Auto layout report what they did, for the status line. */
+  /** Where New, Open, and Auto layout report what they did, for the status line: every run of each writes a line. */
   report: (status: string) => void;
   /** Told that the scene holds another document: a new one, or a file's. */
   onDocument: () => void;
@@ -34,7 +35,7 @@ interface CommandsOf {
 /** Stoat's own commands, each an action registered at the app's root: the menu bar's rows and the toolbars' buttons
  *  name them by id, and neither holds a click handler. One with a glyph is drawn by it on a toolbar. A command reads
  *  its callback afresh each time it runs, so it acts on the pages as they are then. */
-export function useCommands({ scene, onView, pages, group, report, onDocument }: CommandsOf): void {
+export function useCommands({ scene, onView, canvasSize, pages, group, report, onDocument }: CommandsOf): void {
   // The frame's file hooks are `useCommand` with the usual key bound: Alt+N, Mod+O, and Mod+S. What each command
   // does is still Stoat's: the frame knows nothing of the file's format, or of where it is kept.
   useNewCommand('stoat.new', 'New', () => {
@@ -73,24 +74,26 @@ export function useCommands({ scene, onView, pages, group, report, onDocument }:
     if (pages.shown) download('png', [pages.shown]);
   }, { enabled: shown });
   useCommand('stoat.export.pdf', 'Pages as PDF', () => download('pdf', pages.placed));
-  // A chart in the middle of the page in view: its root, holding the spec, and the marks under it, in one entry.
+  // A chart in the middle of the page in view: its root, holding the spec, and the marks under it, in one entry. It
+  // refuses a locked page, and the boxes layer locked, which exporting a page does not, since it writes nothing.
   useCommand('stoat.addChart', 'Add chart', () => {
     if (pages.shown) addChart(scene, pages.shown);
-  }, { enabled: shown });
+  }, { enabled: () => (pages.shown ? canAddChart(scene, pages.shown) : shown()) });
   // --8<-- [start:auto-layout-command]
   // The boxes on the page in view, and the connectors between them, placed by the diagram package's layout: every
-  // pose it writes is one entry, so one Undo puts every box back. An answer that would leave the page or cover the
-  // lane is not written, and the status line says why, as it does when no box would move.
+  // pose it writes is one entry, so one Undo puts every box back. The status line says what each run did: how many
+  // boxes it moved, that none needed to, or why it wrote nothing, so no earlier refusal is left standing.
   useCommand('stoat.autoLayout', 'Auto layout', () => {
     if (!pages.shown) return;
     const done = autoLayout(scene, pages.shown);
     if ('refused' in done) report(done.refused);
     else if (done.moved === 0) report('The page is already laid out');
+    else report(`Auto layout moved ${done.moved} ${done.moved === 1 ? 'box' : 'boxes'}`);
   }, { enabled: shown });
   // --8<-- [end:auto-layout-command]
   // The zoom commands zoom about the canvas's center.
   const zoomBy = (factor: number) => onView((view) => (
-    zoomAt(view, { x: CANVAS.width / 2, y: CANVAS.height / 2 }, factor, ZOOM_LIMITS)
+    zoomAt(view, { x: canvasSize.width / 2, y: canvasSize.height / 2 }, factor, ZOOM_LIMITS)
   ));
   useCommand('stoat.zoomIn', 'Zoom in', () => zoomBy(1.25), { icon: icon('ui:zoomIn') });
   useCommand('stoat.zoomOut', 'Zoom out', () => zoomBy(1 / 1.25), { icon: icon('ui:zoomOut') });

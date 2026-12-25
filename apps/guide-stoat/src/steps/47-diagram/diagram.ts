@@ -19,20 +19,25 @@ const EDGE_LABEL = { style: { fontFamily: STOAT_FONT, fontSize: 12 }, fill: '#1f
 
 // --8<-- [start:can-connect-in]
 /** Whether a connector may join two ends, or why not: the package's rule first, which turns away a port joined to
- *  itself, then Stoat's, which allows one connector between two boxes. A refusal is drawn at the pointer with its
- *  reason, and a release there adds nothing. */
-function canConnectIn(scene: DiagramScene): CanConnect {
+ *  itself, then Stoat's, which allows one connector between two boxes, and one loop on a box. A refusal is drawn at
+ *  the pointer with its reason, and a release there adds nothing. */
+export function canConnectIn(scene: DiagramScene): CanConnect {
   return (from, to, moving) => {
     const verdict = defaultCanConnect(from, to, moving);
     if (verdict !== true) return verdict;
     // A connector is kept where its two boxes' page is, so its siblings there are the ones to look through.
     const ends = [from.nodeId, to.nodeId];
     const home = followerHome(scene, { dependsOn: ends });
+    // A connector joins these two boxes when its ends are this pair, in either order. A loop is the pair of one box
+    // with itself, so a connector from that box to another does not count as one.
+    const joins = (deps: readonly unknown[]) => deps.length === 2 && (
+      (deps[0] === from.nodeId && deps[1] === to.nodeId) || (deps[0] === to.nodeId && deps[1] === from.nodeId)
+    );
     const joined = (home === null ? scene.roots : scene.childrenOf(home)).some((id) => {
       const node = scene.get(id);
       const deps = node?.dependsOn;
       return node !== undefined && id !== moving?.edge && diagramEdgeOf(node) !== null
-        && Array.isArray(deps) && ends.every((end) => deps.some((dep) => dep === end));
+        && Array.isArray(deps) && joins(deps);
     });
     return joined ? { refuse: 'These boxes are already connected' } : true;
   };
