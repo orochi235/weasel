@@ -160,7 +160,8 @@ export function formatFits(format: DiagramFormat, doc: DiagramDocument): boolean
   return formatFitsKinds(format, new Set(doc.pages.map((p) => p.kind)));
 }
 
-/** Whether `format` reads and writes every kind in `kinds`: what a menu asks of `scenePageKinds`. */
+/** Whether `format` writes every kind in `kinds`: what an export menu asks of `scenePageKinds`. A format with no
+ *  `write` fits nothing. */
 export function formatFitsKinds(format: DiagramFormat, kinds: ReadonlySet<PageKind>): boolean {
-  return [...kinds].every((k) => format.kinds.includes(k));
+  return format.write !== undefined && [...kinds].every((k) => format.kinds.includes(k));
 }
