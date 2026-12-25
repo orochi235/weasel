@@ -21,10 +21,13 @@ Mike, word for word:
 
 **Waiting on Mike:** whether to push `main` (asked at ~00:55 and in every report since), 1770's D13 (should draw-style XML warn that a header band and its dividers are lost,
 draw them, or stay silent as DOT and Mermaid do), and the departures from rulings in `docs/unruled.md`: 1751 D33, 1757 D27 and D22, 1758 D24 (asks Mike outright),
-1759 D4 and D20, and 1762's two.
+1759 D4 and D20, 1762's two, and 1773's D43 and F32. 1775's scene recording costs more on a no-op `update(data)` over 300 nodes, 0.374 to 0.743 ms (runs in
+`tests/perf/recorded/scene-samevalue-2026-12-25/`), argued in its changeset as the price of comparing correctly: tell him when it lands.
 
-**Eleventh batch:** `batch/2026-12-25-hand11`, in `.worktrees/batch-2026-12-25-hand11`, holds 1778 (called at 5076b59a2c). Its preflight started at bc27b477be, ~06:41. 1775 (held for a perf repair of the
-recording comparison), 1763, 1777, and 1779 join when "Weasel skulkr guided fix drives" calls them, which it now does only after root eslint, `check:listener-sets`, and `checks:gate` pass.
+**Eleventh batch:** `batch/2026-12-25-hand11`, in `.worktrees/batch-2026-12-25-hand11`, holds 1778 (called at 5076b59a2c; two ui conflicts with 1772 resolved by keeping both refactors) and 1775 (called at 72d3643d41), at c8318797ad.
+Green so far: 1778's changed browser and property tests (at bc27b477be), and at c8318797ad the changed jsdom tests and core's generated files, which match. **No gate has covered 1775 yet**: the one started at 06:41 is bc27b477be's, on keiei, so let it end or `onto kill` it before starting the next there.
+- **1777** (diagram layout and waypoints) is being held for until ~07:05, called by "Weasel skulkr guided fix drives". Merge it, then run `pre11.sh gate`, `jsdom`, `browser`, and `pbt`, then the halves. Late or red: go on with 1778 and 1775.
+- The twelfth takes 1763 (being repaired) and 1779. Calls now come only after root eslint, `check:listener-sets`, and `checks:gate` pass on the branch.
 
 S = `/private/tmp/claude-501/s/650961521726/scratchpad/`, which holds the eleventh's scripts.
 `$S/mergeall11.sh <branch>@<10-digit sha>...`, run in the batch worktree, merges pinned tips; `$S/half11.sh <name> <command...>` runs a command there with `$S/<name>.log` and `.exit`;
@@ -43,7 +46,8 @@ stored panels; one from 1772: a number typed past an `endless` end stays finite,
 `LensRegionProps` takes `render` or `sceneView`, never both. 1776, in the tenth, added five: `createViewportLayer` requires `data` when the canvas's data type isn't one its layers draw, `AimRect` is axis-aligned, the surface publishing a shared pointer no longer
 follows listener order, `pageShown` answers the fitted page first, and `dropRegion` gets a turned container's upright bounds. One from 1773: `LabOver.set` must have updated `values`
 by the commit its call lands in, and a store that lands later reads its old value until then. 1778, in the eleventh, adds two: a grid `Sequence` refuses `caption` and `layout` in its types, and a `ReorderHandle` whose
-ancestor moves it advertises those keys only when told through `ancestorNudges`. Their changesets say major. The release level is his call.
+ancestor moves it advertises those keys only when told through `ancestorNudges`. 1775, also in the eleventh, adds six, by changeset name: `path-motion-needs-descriptor`,
+`show-data-field-reads-node`, `momentum-sparse-sample-throw`, `history-journal-resume-journal`, `scene-batch-refuses-stack-steps`, and `scene-untracked-refuses-record-entry`. Their changesets say major. The release level is his call.
 
 **Next, for each batch:**
 
