@@ -1,6 +1,6 @@
 import '@weasel-js/theme/tokens.css';
 import type { MenuEntry } from '@weasel-js/menu';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { OpenPanels } from '@weasel-js/ui/testing/contextMenu';
@@ -64,4 +64,30 @@ it('opens its picker on the side a submenu opens in a right-to-left menu, whatev
   await userEvent.click(row);
   const picker = await screen.findByRole('dialog', { name: 'Fill color' });
   expect(picker.getBoundingClientRect().right).toBeLessThanOrEqual(row.getBoundingClientRect().left + 1);
+});
+
+it('keeps its picker open while the pointer heads diagonally to it across the row below', async () => {
+  const entries: MenuEntry[] = [
+    { kind: 'color', key: 'fill', label: 'Fill', value: '#336699', alpha: true, set: () => {} },
+    { kind: 'item', key: 'cut', label: 'Cut', run: () => {} },
+    { kind: 'item', key: 'copy', label: 'Copy', run: () => {} },
+  ];
+  render(<OpenPanels open={{ seq: 1, entries, client: { x: 20, y: 60 }, source: 'pointer' }} close={() => {}} />);
+  const row = screen.getByRole('menuitem', { name: /^Fill/ });
+  await userEvent.click(row);
+  const picker = await screen.findByRole('dialog', { name: 'Fill color' });
+  // Let the picker's place reach the menu.
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const r = row.getBoundingClientRect();
+  const below = screen.getByRole('menuitem', { name: 'Cut' });
+  const b = below.getBoundingClientRect();
+  const p = picker.getBoundingClientRect();
+  fireEvent.pointerMove(row, { clientX: r.right - 40, clientY: r.top + r.height / 2 });
+  fireEvent.pointerMove(below, { clientX: r.right - 8, clientY: b.top + b.height / 2 });
+  expect(row.getAttribute('aria-expanded')).toBe('true');
+  const slider = screen.getByRole('slider');
+  fireEvent.pointerMove(slider, { clientX: p.left + 10, clientY: slider.getBoundingClientRect().top + 2 });
+  await new Promise((done) => setTimeout(done, 400));
+  expect(screen.queryByRole('dialog', { name: 'Fill color' })).not.toBeNull();
+  expect(row.getAttribute('aria-expanded')).toBe('true');
 });

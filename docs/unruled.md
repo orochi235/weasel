@@ -9111,3 +9111,10 @@ Calls the lanes made without a ruling:
   the menu's owner for dismissal and pointer release. `useContextMenu` passes the element it handled, and core's
   `openContextMenu` the `inputSurface` dep. Without `from` nothing changes. The frame mapping now counts an iframe's
   padding as well as its border (ui.components.Menu D88, D95).
+- 2026-12-25 (the ruling's direction, scour fix 1815): a color row's picker gets the diagonal allowance a submenu has.
+  The controller takes the rect of a child hanging from a level's highlighted row that is no level of its own
+  (`MenuController.setRowChild`, null when it goes), and `headingIntoChild` heads into it when no submenu level is
+  open; it stands through a redraw that keeps its row and goes with the row's highlight. The DOM menu reports the
+  picker's rect each frame React Aria moves it, and a pointer over the picker counts as over its row, which cancels
+  the held-back hover. The picker is not a stack level: keys, `carryStack` and the HUD's picker submenu are unchanged
+  (ui.components.Menu D84).

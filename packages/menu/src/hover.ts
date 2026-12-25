@@ -27,16 +27,20 @@ type Deferred = { level: number; entry: MenuEntry | null };
 /** A submenu row a rest is opening, at `level`. */
 type Opening = { level: number; entry: MenuEntry };
 
-/** Heading from `from`, the point the deferral began, toward the near edge of the child of `level`'s panel. */
+/** Heading from `from`, the point the deferral began, toward the near edge of the child of `level`'s panel: its open
+ *  submenu, else a child its highlighted row hangs that is no level (a color row's picker). */
 function headingIntoChild(
-  panels: ReadonlyMap<number, MenuRect>, stack: MenuStack, from: Point | null, level: number, p: Point,
+  panels: ReadonlyMap<number, MenuRect>, rowChildren: ReadonlyMap<number, MenuRect>, stack: MenuStack, from: Point | null,
+  level: number, p: Point,
 ): boolean {
-  const child = panels.get(level + 1);
+  const child = stack.length > level + 1 ? panels.get(level + 1) : rowChildren.get(level);
   const parent = panels.get(level);
-  if (!child || !parent || !from || stack.length <= level + 1) return false;
+  if (!child || !parent || !from) return false;
   const edge = child.x >= parent.x ? child.x : child.x + child.width;
   return inTriangle(p, from, { x: edge, y: child.y }, { x: edge, y: child.y + child.height });
 }
+
+const NONE: ReadonlyMap<number, MenuRect> = new Map();
 
 const opens = (e: MenuEntry | undefined): boolean => e?.kind === 'submenu' && !e.disabled;
 
@@ -49,6 +53,8 @@ export interface HoverHost {
   set(next: MenuStack): void;
   openAt(level: number, index: number): void;
   readonly panels: ReadonlyMap<number, MenuRect>;
+  /** Children hanging from a level's highlighted row that are no level of their own, by that level. */
+  readonly rowChildren?: ReadonlyMap<number, MenuRect>;
   readonly pending: ReturnType<typeof createPending>;
 }
 
@@ -106,7 +112,7 @@ export function createHover(host: HoverHost) {
     const e = row === null ? undefined : host.entryAt(level, row);
     const index = e !== undefined && isRow(e) ? row : null;
     const sameRow = index === stack[level];
-    if (point && !sameRow && headingIntoChild(host.panels, stack, lastPoint, level, point)) {
+    if (point && !sameRow && headingIntoChild(host.panels, host.rowChildren ?? NONE, stack, lastPoint, level, point)) {
       deferred = { level, entry: index === null ? null : e! };
       if (pendingKind() !== 'diagonal') later('diagonal', landDeferred, DIAGONAL_GRACE_MS);
       return;

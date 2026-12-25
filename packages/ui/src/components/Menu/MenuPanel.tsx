@@ -128,6 +128,8 @@ export function MenuPanel(props: {
           onPress={() => { c.press(level, i); activate(i); }}
           picking={picking === entry.key}
           pickerDir={pickerDir}
+          onPickerRect={(rect) => c.setRowChild?.(level, rect)}
+          onPickerPointer={() => c.hover(level, i)}
           onPicked={() => setPicking(null)}
           onLeave={props.close}
           releasePointer={props.releasePointer}

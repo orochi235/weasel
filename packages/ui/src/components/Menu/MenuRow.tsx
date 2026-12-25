@@ -1,5 +1,5 @@
 import { useRef, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
-import { isChoosable, type MenuController, type MenuEntry } from '@weasel-js/menu';
+import { isChoosable, type MenuController, type MenuEntry, type MenuRect } from '@weasel-js/menu';
 import { formatShortcut } from '@weasel-js/gestures';
 import { Caret } from '../Caret';
 import { resolveIcon } from '../Icon/resolveIcon';
@@ -51,6 +51,10 @@ export function MenuRow(props: {
   picking: boolean;
   /** The menu's reading direction, which sets the side the picker opens on. */
   pickerDir: 'ltr' | 'rtl';
+  /** Where the picker is, or null once it goes. */
+  onPickerRect(rect: MenuRect | null): void;
+  /** The pointer is over the picker. */
+  onPickerPointer(): void;
   onPicked(): void;
 }) {
   const { entry: e, id, highlighted, expanded } = props;
@@ -107,7 +111,8 @@ export function MenuRow(props: {
       {e.kind === 'item' && shortcut}
       {e.kind === 'number' && <MenuNumberValue entry={e} rowId={id} controller={props.controller} />}
       {e.kind === 'color' && (
-        <MenuColorValue entry={e} controller={props.controller} row={row} rowId={id} picking={props.picking} dir={props.pickerDir} onPicked={props.onPicked} />
+        <MenuColorValue entry={e} controller={props.controller} row={row} rowId={id} picking={props.picking} dir={props.pickerDir} onPicked={props.onPicked}
+          onPickerRect={props.onPickerRect} onPickerPointer={props.onPickerPointer} />
       )}
       {e.kind === 'text' && <MenuTextValue entry={e} rowId={id} controller={props.controller} />}
       {e.kind === 'submenu' && (shortcut

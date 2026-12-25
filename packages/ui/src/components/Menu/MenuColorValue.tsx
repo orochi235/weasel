@@ -1,4 +1,6 @@
-import { useRef, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
+import { useCallback, useRef, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
+import { useLatest, useVisibleRaf } from '@weasel-js/react';
+import type { MenuRect } from '@weasel-js/menu';
 import type { MenuColorEntry, MenuController } from '@weasel-js/menu';
 import { ColorField } from '../ColorField';
 import { finishColorPicksWithin } from '../ColorField/usePickerClose';
@@ -14,7 +16,7 @@ export const editsColor = (e: MenuColorEntry): boolean => e.set !== undefined &&
 
 /** A color row's swatch and hex, or a dash for none. While `picking`, the kit's color field sits in a popover
  *  beside the row, and each color it commits is written through the controller; the menu stays open. */
-export function MenuColorValue({ entry: e, controller: c, row, rowId, picking, dir, onPicked }: {
+export function MenuColorValue({ entry: e, controller: c, row, rowId, picking, dir, onPicked, onPickerRect, onPickerPointer }: {
   entry: MenuColorEntry; controller: MenuController;
   /** The row the popover sits beside, and its id. */
   row: RefObject<HTMLElement | null>;
@@ -23,18 +25,24 @@ export function MenuColorValue({ entry: e, controller: c, row, rowId, picking, d
   /** The menu's reading direction: the picker opens on the side its submenus do, whatever the locale. */
   dir: 'ltr' | 'rtl';
   onPicked(): void;
+  /** Where the picker is, as React Aria places and moves it, or null once it goes: for the diagonal allowance. */
+  onPickerRect(rect: MenuRect | null): void;
+  /** The pointer is over the picker, which counts as over its row. */
+  onPickerPointer(): void;
 }) {
   const overlayMark = useOverlayMark();
   const value = useSyncExternalStore(c.subscribe, () => c.colorValue(e), () => c.colorValue(e));
   const register = useMenuPart();
   const { anchor, provide, ready } = useOverlayPortal();
+  const popover = useTrackedRect(onPickerRect);
+  const popoverRef = useCallback((el: HTMLElement | null) => { register(e.key, el); popover(el); }, [register, e.key, popover]);
   return (
     <span className={s.value}>
       {value === undefined ? <span className={s.unit}>—</span> : <><Swatch color={value} /><span className={s.notation}>{value}</span></>}
       {anchor}
       {ready && picking && editsColor(e) && provide(
         <Popover
-          ref={(el) => register(e.key, el)}
+          ref={popoverRef}
           triggerRef={row}
           open
           isNonModal
@@ -48,7 +56,7 @@ export function MenuColorValue({ entry: e, controller: c, row, rowId, picking, d
           {...{ [MENU_PART_OF]: rowId }}
         >
           <PopoverDialog className={s.picker} aria-label={`${e.label} color`}>
-            <FinishPick>
+            <FinishPick onPointerMove={onPickerPointer}>
               <ColorField
                 value={value}
                 // A row holding no color is not black: the slider waits for a pick, and every pick is a change.
@@ -71,8 +79,34 @@ export function MenuColorValue({ entry: e, controller: c, row, rowId, picking, d
  * picker's, and above the field: React runs its cleanup before the chip's own, which would cancel the pick, and while
  * the input is still in the box.
  */
-function FinishPick({ children }: { children: ReactNode }) {
+function FinishPick({ children, onPointerMove }: { children: ReactNode; onPointerMove(): void }) {
   const box = useRef<HTMLDivElement>(null);
   useMenuDraft(() => finishColorPicksWithin(box.current));
-  return <div ref={box} className={s.finishPick}>{children}</div>;
+  return <div ref={box} className={s.finishPick} onPointerMove={onPointerMove}>{children}</div>;
+}
+
+/** A ref for an element whose rect `report` hears each frame it changes while the element is there, and null once it
+ *  goes: the picker's place, which React Aria sets and moves after it mounts. */
+function useTrackedRect(report: (rect: MenuRect | null) => void): (el: HTMLElement | null) => void {
+  const latest = useLatest(report);
+  const el = useRef<HTMLElement | null>(null);
+  const last = useRef<string | null>(null);
+  const frame = useVisibleRaf((_, loop) => {
+    const at = el.current;
+    if (!at) return;
+    const { x, y, width, height } = at.getBoundingClientRect();
+    const key = `${x} ${y} ${width} ${height}`;
+    if (key !== last.current) {
+      last.current = key;
+      latest.current({ x, y, width, height });
+    }
+    loop.request();
+  }, { target: () => el.current });
+  return useCallback((next: HTMLElement | null) => {
+    if (next === el.current) return;
+    el.current = next;
+    last.current = null;
+    if (next) frame.request();
+    else latest.current(null);
+  }, [frame, latest]);
 }
