@@ -31,3 +31,21 @@ test('a column taller than the window scrolls within the page, wordmark and last
   window.scrollTo(0, 5000);
   expect(window.scrollY).toBe(0);
 });
+
+test('the version pill overlaps the wordmark by the same share at every size, and never adds a horizontal scroll', async () => {
+  for (const width of [640, 160]) {
+    await page.viewport(width, 360);
+    const front = mount();
+    const title = screen.getByRole('heading', { level: 1 });
+    const size = parseFloat(getComputedStyle(title).fontSize);
+    const pill = title.nextElementSibling as HTMLElement;
+    const { marginTop, marginRight } = getComputedStyle(pill);
+    expect(parseFloat(marginTop)).toBeCloseTo((-20 * size) / 72, 1);
+    expect(parseFloat(marginRight)).toBeCloseTo((-17 * size) / 72, 1);
+    expect(pill.getBoundingClientRect().right).toBeLessThanOrEqual(front.clientWidth);
+    expect(front.scrollWidth).toBeLessThanOrEqual(front.clientWidth);
+    cleanup();
+    document.getElementById('root')?.remove();
+  }
+  await page.viewport(640, 360);
+});
