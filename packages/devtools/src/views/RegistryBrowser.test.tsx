@@ -260,3 +260,47 @@ describe('RegistryBrowser — grouped categories', () => {
     expect(heard).toEqual(['ellipse']);
   });
 });
+
+describe('RegistryBrowser — scrolling to the selection', () => {
+  function spyScroll() {
+    const scrolled: string[] = [];
+    const proto = Element.prototype as unknown as Record<string, unknown>;
+    const had = Object.prototype.hasOwnProperty.call(proto, 'scrollIntoView');
+    const before = proto.scrollIntoView;
+    proto.scrollIntoView = function (this: Element) { scrolled.push(this.textContent ?? ''); };
+    return { scrolled, restore: () => { if (had) proto.scrollIntoView = before; else delete proto.scrollIntoView; } };
+  }
+
+  it('scrolls to a pick made before its categories arrive, once they do', () => {
+    const spy = spyScroll();
+    try {
+      const { rerender } = renderWithIcons(browser({ categories: [], selected: DELETE }));
+      expect(spy.scrolled).toEqual([]);
+      rerender(browser({ selected: DELETE }));
+      expect(spy.scrolled).toEqual(['Delete']);
+    } finally { spy.restore(); }
+  });
+
+  it('does not scroll again when a refresh keeps the same pick', () => {
+    const spy = spyScroll();
+    try {
+      const { rerender } = renderWithIcons(browser({ selected: DELETE }));
+      expect(spy.scrolled).toEqual(['Delete']);
+      rerender(browser({ categories: CATEGORIES.map((c) => ({ ...c })), selected: { ...DELETE } }));
+      expect(spy.scrolled).toEqual(['Delete']);
+    } finally { spy.restore(); }
+  });
+
+  it('scrolls to a pick hidden by the filter once the filter shows it', () => {
+    const spy = spyScroll();
+    try {
+      const { rerender } = renderWithIcons(browser());
+      filter('rect');
+      rerender(browser({ selected: DELETE }));
+      expect(spy.scrolled).toEqual([]);
+      filter('');
+      expect(spy.scrolled).toEqual(['Delete']);
+    } finally { spy.restore(); }
+  });
+});
+
