@@ -100,10 +100,18 @@ export function addDecimals(a: number, b: number): number {
   return fixedTo(a + b, Math.max(decimalPlaces(a), decimalPlaces(b)), a, b);
 }
 
+/** `n` times `factor`, divided by the reciprocal below 1 where it is finite: 12 * 0.1 is 1.2000000000000002, 12 / 10
+ *  is 1.2. Every reading of a value in a unit smaller than its base scales by this, so a typed `12mm` and a tagged one
+ *  are the same number. */
+export function scaledBy(n: number, factor: number): number {
+  const reciprocal = 1 / factor;
+  return factor < 1 && Number.isFinite(reciprocal) ? n / reciprocal : n * factor;
+}
+
 /** Carry a value between affine scales with their offsets canceled first. */
 export function convertUnitValue(value: number, from: Required<UnitScale>, to: Required<UnitScale>): number {
   const offset = addDecimals(from.offset, -to.offset) / to.factor;
-  const scaled = from.factor === to.factor ? value : (value * from.factor) / to.factor;
+  const scaled = from.factor === to.factor ? value : scaledBy(value, from.factor) / to.factor;
   return addDecimals(scaled, offset);
 }
 

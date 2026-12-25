@@ -5,7 +5,8 @@ import { activeNear } from '../../focusNear';
 import { viewOf } from './menuDom';
 import { observeMenuInput } from './observeMenuInput';
 
-/** Close on outside presses and wheels in either surface, or on the panel window's blur and resize. */
+/** Close on outside presses and wheels in either surface, or on the panel window's blur, and on its resize unless a
+ *  field of the menu is being edited. */
 export function useDismiss(
   isInside: (target: EventTarget | null) => boolean,
   close: () => void,
@@ -34,13 +35,18 @@ export function useDismiss(
       const at = activeNear(el);
       if (!(at?.matches('input[type="color"]') && latest.current.isInside(at))) closeMenu();
     };
+    // An on-screen keyboard opening for a field of the menu resizes the page; the menu stays to be typed into.
+    const resize = () => {
+      const at = activeNear(el);
+      if (!(at?.matches(MENU_FIELD) && latest.current.isInside(at))) closeMenu();
+    };
     view.addEventListener('blur', blur);
-    view.addEventListener('resize', closeMenu);
+    view.addEventListener('resize', resize);
     return () => {
       press();
       wheel();
       view.removeEventListener('blur', blur);
-      view.removeEventListener('resize', closeMenu);
+      view.removeEventListener('resize', resize);
     };
   }, [latest]);
 }

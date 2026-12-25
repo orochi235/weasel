@@ -34,6 +34,8 @@ export function MenuPanel(props: {
   const ref = useRef<HTMLDivElement>(null);
   // The key of the color row whose picker is open.
   const [picking, setPicking] = useState<string | null>(null);
+  // The side its picker opens on: the menu's direction, as a submenu's is, not React Aria's locale.
+  const [pickerDir, setPickerDir] = useState<'ltr' | 'rtl'>('ltr');
   // What Enter, Space, a click or a release does to a value row: focus its field or open its picker. False for any other row.
   const activate = (i: number): boolean => {
     const at = entries[i];
@@ -42,7 +44,10 @@ export function MenuPanel(props: {
       return true;
     }
     if (at?.kind !== 'color') return false;
-    if (editsColor(at)) setPicking((was) => (was === at.key ? null : at.key));
+    if (editsColor(at)) {
+      setPickerDir(props.dir ?? (ref.current ? inlineDirection(ref.current) : 'ltr'));
+      setPicking((was) => (was === at.key ? null : at.key));
+    }
     return true;
   };
 
@@ -88,6 +93,7 @@ export function MenuPanel(props: {
   });
 
   const escapedFocus = useEscapedFocus();
+  const highlightId = highlight == null ? '' : `${idBase}-${level}-${highlight}`;
 
   return (
     <div
@@ -121,14 +127,22 @@ export function MenuPanel(props: {
           onHover={(e) => c.hover(level, i, { x: e.clientX, y: e.clientY })}
           onPress={() => { c.press(level, i); activate(i); }}
           picking={picking === entry.key}
+          pickerDir={pickerDir}
+          onPickerRect={(rect) => c.setRowChild?.(level, rect)}
+          // Over the picker of the highlighted row, as over that row; a picker kept open past the pointer leaving the
+          // panel leaves the cleared highlight alone.
+          onPickerPointer={() => { if (c.stack()[level] === i) c.hover(level, i); }}
           onPicked={() => setPicking(null)}
           onLeave={props.close}
           releasePointer={props.releasePointer}
         />
       ))}
       <RowTip
-        rowId={highlight == null ? '' : `${idBase}-${level}-${highlight}`}
-        why={highlight == null ? undefined : rowTip(entries[highlight])}
+        rowId={highlightId}
+        // Found from the panel, which may be in a shadow root or another document.
+        el={{ get current() { return byIdNear(ref.current, highlightId); } }}
+        // Once the row's submenu is open the tip would cover it.
+        why={highlight == null || props.childOpen ? undefined : rowTip(entries[highlight])}
       />
     </div>
   );
@@ -177,5 +191,5 @@ function panelKey(e: KeyboardEvent<HTMLDivElement>, c: MenuController, dir: 'ltr
     highlightRow(target);
     e.currentTarget.focus();
   }
-  if (c.key(e.key, dir ?? inlineDirection(e.currentTarget))) e.preventDefault();
+  if (c.key(e.key, dir ?? inlineDirection(e.currentTarget), e.repeat)) e.preventDefault();
 }

@@ -9115,3 +9115,23 @@ Calls the lanes made without a ruling:
   `buildGraph` already pins a locked box. When a plan moves nothing, it plans again with the locked boxes free, and
   names the locks as the reason only if that would move something (apps.guide-stoat.src.steps.47-diagram_1 D3,
   apps.guide-stoat.src.steps.47-diagram_2 D7, D11).
+## Audit scour fix 1815 (2026-12-25): menus
+
+- 2026-12-25 (the ruling's direction, scour fix 1815): a resize no longer closes an open menu while a field of it is
+  being edited, so a value row can be typed into where the on-screen keyboard resizes the page
+  (`interactive-widget=resizes-content`). The DOM menu reads the focused element at the resize (`useDismiss`); the HUD
+  answers `attachMenuDismiss`'s new `keepOnResize` from whether a text row is being typed into. A resize with no
+  field being edited still closes, and the panel re-places itself on one (ui.components.Menu D98).
+- 2026-12-25 (the ruling's direction, scour fix 1815): `MenuOpenRequest` and `OpenMenu` carry an optional `from`, the
+  element a menu was raised on, whose window `client` (and an `under` given without a trigger) is measured in. The DOM
+  menu maps them from that window into its panel's, as it already mapped a button menu's trigger, and counts `from` as
+  the menu's owner for dismissal and pointer release. `useContextMenu` passes the element it handled, and core's
+  `openContextMenu` the `inputSurface` dep. Without `from` nothing changes. The frame mapping now counts an iframe's
+  padding as well as its border (ui.components.Menu D88, D95).
+- 2026-12-25 (the ruling's direction, scour fix 1815): a color row's picker gets the diagonal allowance a submenu has.
+  The controller takes the rect of a child hanging from a level's highlighted row that is no level of its own
+  (`MenuController.setRowChild`, null when it goes), and `headingIntoChild` heads into it when no submenu level is
+  open; it stands through a redraw that keeps its row and goes with the row's highlight. The DOM menu reports the
+  picker's rect each frame React Aria moves it, and a pointer over the picker counts as over its row, which cancels
+  the held-back hover. The picker is not a stack level: keys, `carryStack` and the HUD's picker submenu are unchanged
+  (ui.components.Menu D84).

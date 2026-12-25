@@ -37,9 +37,27 @@ it('gives focus back to the button of a silently opened menu dismissed while one
   const field = screen.getByRole('textbox', { name: 'Name' });
   act(() => { field.focus(); });
   act(() => { fireEvent.change(field, { target: { value: 'Layer 2' } }); });
-  act(() => { fireEvent(window, new Event('resize')); });
+  act(() => { fireEvent.pointerDown(document.body); });
   expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Format' }));
   expect(set).toHaveBeenCalledExactlyOnceWith('Layer 2');
+});
+
+it('stays open through a resize while one of its fields is being edited, as an on-screen keyboard opening resizes the page', () => {
+  const entries: MenuEntry[] = [{ kind: 'text', key: 'name', label: 'Name', value: 'Layer 1', set: () => {} }];
+  let trigger: MenuTrigger | null = null;
+  function Bar() {
+    const t = useMenuTrigger();
+    trigger = t;
+    return <><button ref={t.button} id={t.id}>Format</button>{t.anchor}{t.portal}</>;
+  }
+  render(<Bar />);
+  act(() => { trigger!.show(entries, 'pointer', true); });
+  act(() => { screen.getByRole('textbox', { name: 'Name' }).focus(); });
+  act(() => { fireEvent(window, new Event('resize')); });
+  expect(screen.queryByRole('menu')).not.toBeNull();
+  act(() => { (document.activeElement as HTMLElement).blur(); });
+  act(() => { fireEvent(window, new Event('resize')); });
+  expect(screen.queryByRole('menu')).toBeNull();
 });
 
 it('leaves the menu open on a secondary press of its button, and closes it on a primary one', () => {

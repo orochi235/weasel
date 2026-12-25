@@ -35,6 +35,15 @@ describe('createMenuHost', () => {
     h.open({ menu: 'm', client: { x: 1, y: 2 }, under: { x: 1, y: 2, width: 30, height: 10 } });
     expect(h.current()?.under).toEqual({ x: 1, y: 2, width: 30, height: 10 });
   });
+  it('keeps the element a menu was raised on, whose window its client point is in', () => {
+    const h = host();
+    h.define({ id: 'm', menu: pref.group('', { cut: pref.action('cut') }) });
+    const from = { tagName: 'DIV' } as unknown as Element;
+    h.open({ menu: 'm', client: { x: 1, y: 2 }, from });
+    expect(h.current()?.from).toBe(from);
+    h.open({ menu: 'm', client: { x: 1, y: 2 } });
+    expect(h.current()).not.toHaveProperty('from');
+  });
   it('opens a menu by id', () => {
     const h = host();
     h.define({ id: 'row', menu: pref.group('', { cut: pref.action('cut') }) });

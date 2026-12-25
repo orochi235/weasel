@@ -57,6 +57,8 @@ export function attachMenuHost(hud: Hud, host: MenuHost, options: AttachMenuHost
       return !p || !w.hitTest(p.x, p.y);
     },
     close: () => { if (widget === w) host.close(); },
+    // An on-screen keyboard opening for a text row resizes the page; the menu stays to be typed into.
+    keepOnResize: () => w.editing?.() === true,
   });
 
   const install = (open: OpenMenu) => {

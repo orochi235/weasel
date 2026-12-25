@@ -9,6 +9,8 @@ interface Held<T> { kind: string; value: T | undefined; disabled?: boolean; set?
  *  entry is now, followed through every redraw, or on the entry itself where its row is gone. */
 export function createHeld<E extends Held<T>, T>(
   changed: () => void, closed: () => boolean, fit?: (row: E, value: T | undefined) => T | undefined,
+  /** Whether two values read as one on the row, so writing one over the other is no change. Default `===`. */
+  same: (a: T | undefined, b: T | undefined) => boolean = (a, b) => a === b,
 ) {
   let held = new Map<E, T | undefined>();
   /** Rows whose held value the host was never told, since `fit` changed it in a redraw: a write of it still runs. */
@@ -35,7 +37,7 @@ export function createHeld<E extends Held<T>, T>(
     const at = live(e);
     const write = run(at);
     if (closed() || at.disabled || !write) return false;
-    if (value === heldValue(at) && !untold.has(at)) return true;
+    if (same(value, heldValue(at)) && !untold.has(at)) return true;
     const had = held.has(at);
     const was = held.get(at);
     // Held before the setter runs, so a host that reads the row back from inside it sees the new value.
@@ -93,7 +95,8 @@ export interface MenuHeldValues {
 export function createHeldValues(
   changed: () => void, closed: () => boolean,
 ): MenuHeldValues & { carry(moved: ReadonlyMap<object, object>): void } {
-  const text = createHeld<MenuTextEntry, string>(changed, closed);
+  // A text row holding no value shows an empty field, so '' over none is no change; over a real value it is a write.
+  const text = createHeld<MenuTextEntry, string>(changed, closed, undefined, (a, b) => (a ?? '') === (b ?? ''));
   const color = createHeld<MenuColorEntry, string>(changed, closed);
   return {
     textValue: text.heldValue,

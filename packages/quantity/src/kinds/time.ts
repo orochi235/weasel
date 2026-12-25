@@ -148,6 +148,7 @@ function wallStep(ms: number, d: InstantDisplay, locale: string): number {
 /** The built-in `instant` kind, to spread into a `registerDisplayKind` replacement. */
 export const instantKind: DisplayKind<InstantDisplay> = {
   kind: 'instant',
+  untaggedUnit: 's',
   format: (value, d, ctx) => {
     const ms = epochMs(value, d, ctx.unit);
     if (!(Math.abs(ms) <= MAX_DATE_MS)) return [{ type: 'number', value: signed(String(value)) }];
@@ -259,6 +260,7 @@ const pastBy = (away: number): number => Math.max(away * 1e-12, 1e-12);
 /** The built-in `relative` kind, to spread into a `registerDisplayKind` replacement. */
 export const relativeKind: DisplayKind<RelativeDisplay> = {
   kind: 'relative',
+  untaggedUnit: 's',
   format: (value, d, ctx) => relativeParts(value, d, ctx.locale, ctx.unit),
   speak: (value, d, ctx) => relativeParts(value, d, ctx.locale, ctx.unit, 'long').map((p) => p.value).join(''),
   parse: () => NaN,

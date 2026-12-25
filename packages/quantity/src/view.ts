@@ -1,6 +1,6 @@
 import { textOf, type Part } from './kind';
 import type { UnitTable } from './number';
-import { parseAs, partsOf, partsToHtml, present, type PresentOptions } from './present';
+import { displayKindOf, parseAs, partsOf, partsToHtml, present, type PresentOptions } from './present';
 import { amount, displayOf, retag, tag, unitOf, type Display, type Quantity, type Retagged, type Tagged } from './quantity';
 import type { UnitDisplay } from './kinds/measure';
 import { rescaledTones, toneOf, type ValueTone } from './tones';
@@ -62,9 +62,10 @@ export class QuantityView<Q extends Quantity = Quantity> {
     return parseAs(text, this.display, unit === undefined ? this.options : { ...this.options, unit });
   }
   /** The same amount in `target`, converted through `system`, tagged with it. It converts from the unit the
-   *  value shows in: its `unit` display's, else its tag's, else the system's base. */
+   *  value shows in: its `unit` display's, else its tag's, else the one its display kind counts an untagged value
+   *  in (seconds for a duration), else the system's base. */
   to(target: Unit, system: UnitSystem): QuantityView {
-    const source = this.shownUnit ?? system.base;
+    const source = this.shownUnit ?? displayKindOf(this.display).untaggedUnit ?? system.base;
     const from = unitScale(system, source);
     const to = unitScale(system, target);
     const convert = (n: number): number => convertUnitValue(n, from, to);

@@ -85,3 +85,26 @@ it('recovers panel focus when a redraw removes the focused field', () => {
   rerender(<OpenPanels open={opened([item('keep')])} close={close} />);
   expect(document.activeElement).toBe(screen.getByRole('menu'));
 });
+
+it('a redraw that disables the text row being edited ends the edit with no write, and gives the panel the keyboard', () => {
+  const set = vi.fn();
+  const name = (disabled: boolean): MenuEntry => ({ kind: 'text', key: 'name', label: 'Name', value: 'x', set, disabled });
+  const entries = (disabled: boolean) => [name(disabled), item('a'), item('b')];
+  const { rerender, unmount } = render(<OpenPanels open={opened(entries(false))} close={() => {}} />);
+  const menu = screen.getByRole('menu');
+  act(() => { fireEvent.keyDown(menu, { key: 'Enter' }); });
+  const field = screen.getByRole('textbox', { name: 'Name' }) as HTMLInputElement;
+  expect(document.activeElement).toBe(field);
+  fireEvent.change(field, { target: { value: 'abc' } });
+  expect(field.value).toBe('abc');
+  rerender(<OpenPanels open={opened(entries(true))} close={() => {}} />);
+  expect(field.value).toBe('x');
+  expect(document.activeElement).toBe(menu);
+  const before = active(menu);
+  act(() => { fireEvent.keyDown(menu, { key: 'ArrowDown' }); });
+  expect(active(menu)).not.toBe(before);
+  rerender(<OpenPanels open={opened(entries(false))} close={() => {}} />);
+  expect(field.value).toBe('x');
+  unmount();
+  expect(set).not.toHaveBeenCalled();
+});

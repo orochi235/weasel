@@ -56,3 +56,21 @@ it.each([false, true])('places an anchored menu across an offset iframe boundary
   expect(panel.style.left).toBe(reverse ? '142px' : '58px');
   expect(panel.style.top).toBe(reverse ? '193px' : '87px');
 });
+
+it('places a menu raised at a point in a padded iframe, and drawn by a host in the parent, at that point', () => {
+  const { doc, view } = popoutContainer();
+  const frame = view.frameElement as HTMLIFrameElement;
+  frame.style.padding = '20px';
+  vi.spyOn(frame, 'getBoundingClientRect').mockReturnValue(new DOMRect(40, 50, 300, 200));
+  Object.defineProperties(frame, { clientLeft: { value: 2 }, clientTop: { value: 3 } });
+  const from = doc.createElement('div');
+  doc.body.append(from);
+  const close = vi.fn();
+  render(<OpenPanels open={{ seq: 1, entries, client: { x: 10, y: 10 }, source: 'pointer', from }} close={close} />);
+  const panel = document.querySelector<HTMLElement>('[role="menu"]')!;
+  expect(panel.style.left).toBe('72px');
+  expect(panel.style.top).toBe('83px');
+  // A press in the frame the menu was raised in is outside it, and closes it.
+  fireEvent.pointerDown(doc.body);
+  expect(close).toHaveBeenCalled();
+});
