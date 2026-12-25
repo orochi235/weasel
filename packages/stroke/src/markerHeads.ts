@@ -3,7 +3,9 @@
  */
 
 import type { MarkerPaint, MarkerRef, Stroke } from '@weasel-js/paint';
-import { type Path, type PolygonPath, asPolygonPath, boundsOfPath, transformPath } from '@weasel-js/geom';
+import {
+  type Path, type PolygonPath, asPolygonPath, boundsOfPath, transformPath, worldCoords,
+} from '@weasel-js/geom';
 import { extractPolylines, type Polyline } from '@weasel-js/geom/tessellate';
 import { createPart, createWarnOnce } from '@weasel-js/registry';
 import { markerOf, type MarkerEntry } from './strokeMarkers';
@@ -51,11 +53,15 @@ export interface MarkerPlacement {
 }
 
 /** A head's geometry at its anchor, pointing along +x, before placement, its
- *  curves flattened to `tolerance`. */
+ *  curves flattened to `tolerance`: whatever `Path` the entry returns, as a
+ *  command stream whose coords are its points themselves, with no origin. */
 export function markerShape(entry: MarkerEntry, size: number, stroke: Stroke, tolerance?: number): PolygonPath {
   const ctx = tolerance === undefined ? { size, stroke } : { size, stroke, tolerance };
-  const { origin: _own, ...shape } = entry.path(ctx) as PolygonPath;
-  return shape;
+  const own = asPolygonPath(entry.path(ctx));
+  if (own.origin === undefined) return own;
+  // The placement measures the shape from the anchor, so an origin is added in, not dropped.
+  const { origin: _own, ...shape } = own;
+  return { ...shape, coords: Float32Array.from(worldCoords(own)) };
 }
 
 /**

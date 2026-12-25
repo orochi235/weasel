@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
-import { boundsOfPath, pathFromD } from '@weasel-js/geom';
+import { PathBuilder, boundsOfPath, pathFromD, rectPath } from '@weasel-js/geom';
 import type { Stroke } from '@weasel-js/paint';
-import { markerHeads, markerPlacementMap, markerPlacements, markerPolylines, markerShape } from './markerHeads';
+import { markerHeads, markerPlacementMap, markerPlacements, markerPolylines, markerReach, markerShape } from './markerHeads';
+import { registerMarker, type MarkerEntry } from './strokeMarkers';
 import { alignedRibbonStroke } from './alignedRibbonStroke';
 
 const INK = { kind: 'solid', color: '#000' } as const;
@@ -68,5 +69,39 @@ describe('markerPlacements with an unknown key', () => {
     const stroke: Stroke = { paint: INK, width: 48, align: 'outer', markerEnd: 'arrow' };
     const ribbon = alignedRibbonStroke(stroke);
     expect(markerPolylines(curve, stroke, 48, undefined)).toEqual(markerPolylines(curve, ribbon, 96, undefined));
+  });
+});
+
+describe('markerShape with any Path the entry returns', () => {
+  const LINE = pathFromD('M0 0 L100 0');
+  const headOn = (entry: MarkerEntry) => {
+    const dispose = registerMarker(entry);
+    try {
+      const stroke: Stroke = { paint: INK, width: 2, markerEnd: entry.id };
+      const [head] = markerHeads(LINE, stroke, 2, undefined);
+      return { box: boundsOfPath(head.path), reach: markerReach(stroke).world, shape: markerShape(entry, 2, stroke) };
+    } finally {
+      dispose();
+    }
+  };
+  const triangle = (b: PathBuilder) => b.moveTo(0, 0).lineTo(-8, 2).lineTo(-8, -2).close().build();
+
+  it('converts a rectangle into its outline', () => {
+    const got = headOn({ id: 'app-rect-head', path: ({ size }) => rectPath(-4 * size, -size, 4 * size, 2 * size) });
+    expect(got.shape.kind).toBe('polygon');
+    expect(got.shape.commands.length).toBeGreaterThan(0);
+    expect(got.box).toMatchObject({ x: 92, y: -2, width: 8, height: 4 });
+    expect(got.reach).toBeCloseTo(Math.hypot(8, 2), 5);
+  });
+
+  it('adds a polygon\'s origin into its points, so the head is where the origin-free one is', () => {
+    const plain = headOn({ id: 'app-tri-plain', path: () => triangle(new PathBuilder()) });
+    const based = headOn({ id: 'app-tri-based', path: () => triangle(new PathBuilder().setOrigin(-8, 0)) });
+    expect(based.shape.origin).toBeUndefined();
+    expect(based.box).toEqual(plain.box);
+    // The tip sits on the line's end, and the reach covers the head.
+    expect(based.box.x + based.box.width).toBeCloseTo(100, 5);
+    expect(based.reach).toBeCloseTo(plain.reach, 5);
+    expect(based.reach).toBeGreaterThanOrEqual(Math.hypot(8, 2) - 1e-6);
   });
 });
