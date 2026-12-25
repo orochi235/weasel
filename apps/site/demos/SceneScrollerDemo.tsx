@@ -7,11 +7,13 @@ import { createTextPreset } from '@weasel-js/text-tools';
 import type { Dims, DrawCommand, Effect, LayerGroup, RectPose, RenderLayer, SceneCanvasApi } from '@weasel-js/core';
 import { Button } from '@weasel-js/ui/components/Button';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
+import { useVisibleRaf } from '@weasel-js/react';
 import { useVisiblePoll } from '../useVisiblePoll';
 import { CAM_SCALE, cameraView, followCamera } from './platformer/camera';
 import { WORLD } from './platformer/worldLevel';
 import { backdropBand, COLORS, drawCallouts, drawEnding, drawSky } from './platformer/skin';
 import { createEnemies, ENEMY_H, ENEMY_W } from './platformer/entities';
+import { createFrameTimer } from './platformer/frameTimer';
 import { createPlayerPose } from './platformer/playerPose';
 import { usePlatformerAudio } from './platformer/usePlatformerAudio';
 import { usePlatformerInput } from './platformer/useInput';
@@ -133,13 +135,17 @@ function SceneScrollerDemoInner({ onRestart }: { onRestart: () => void }) {
   const player = useMemo(() => createPlayerPose(animator, scene), [animator, scene]);
   useEffect(() => () => player.dispose(), [player]);
 
+  // The animator's loop stops while the page is hidden and tells its ticks nothing of it, so a loop on the same
+  // gate, never asked for a frame, hears the resume and keeps the time away out of the frame readout.
+  const timer = useRef<ReturnType<typeof createFrameTimer> | null>(null);
+  useVisibleRaf(() => {}, { onResume: () => timer.current?.resumed() });
+
   useEffect(() => {
-    let last = performance.now();
+    const clock = createFrameTimer(performance.now());
+    timer.current = clock;
     return animator.onTick(() => {
-      const now = performance.now();
-      const frame = Math.min((now - last) / 1000, 0.1);
-      last = now;
-      frameMs.current = frame * 1000;
+      const { step: frame, reading } = clock.frame(performance.now());
+      if (reading !== null) frameMs.current = reading;
 
       const g = game.current;
       g.camera = followCamera(g.camera, g.player.body, dims.current, WORLD, frame);
