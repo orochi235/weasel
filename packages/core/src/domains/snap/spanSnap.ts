@@ -82,6 +82,7 @@ export function createSpanSnap(
   };
   const place = (p: Point, mods: SnapMods): SnapOutcome => {
     raw = p;
+    endOut = null;
     drop();
     placed = begin({ ...shared(), gesture: 'point', press: p });
     const landed = placed.at(p, mods);
@@ -106,7 +107,7 @@ export function createSpanSnap(
       if (p.x === start.x && p.y === start.y) return false;
       start = p;
       held = false;
-      startOut = null;
+      startOut = endOut = null;
       drop();
       return true;
     },
