@@ -189,6 +189,11 @@ describe('list widget', () => {
     expect(l.active).toBeNull();
   });
 
+  it('draws the label it measured, its white space collapsed', () => {
+    const l = createList({ id: 'l', x: 0, y: 0, width: 400, rows: [{ id: 'a', label: 'Layer      one' }] });
+    expect(texts(l.draw(ctx))).toEqual(['Layer one']);
+  });
+
   it('ends a label too long for its row with an ellipsis, inside the row', () => {
     const l = createList({ id: 'l', x: 0, y: 0, width: 120, rows: [{ id: 'a', label: 'A very long layer name indeed' }] });
     const m = measureRowList({ rows: [{ id: 'a', label: 'A very long layer name indeed' }] }, exactly(120, l.bounds.height), hudMeasureEnv(ctx));

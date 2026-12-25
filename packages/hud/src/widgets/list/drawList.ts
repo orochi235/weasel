@@ -100,7 +100,7 @@ export const hudItemList: HeadlessComponent<HudListState, RowListLayout, HudList
           stroke: { paint: { kind: 'solid', color: t['--wzl-border'] }, width: 1 },
         });
       }
-      out.push(text(rowFace, row.label, b.x + box.label.x, y, box.label.width, r.height, row.muted ? subtle : fg));
+      out.push(text(rowFace, box.labelText, b.x + box.label.x, y, box.label.width, r.height, row.muted ? subtle : fg));
       // ItemList's `outline: 2px; outline-offset: -2px`: a ring just inside the row, unless the keyboard is on a cut.
       if (state.ring && state.active === i && (state.cutMarks?.focused ?? null) === null) {
         const inset = RING_WIDTH / 2;

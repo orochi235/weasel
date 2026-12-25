@@ -120,6 +120,8 @@ export interface RowBox {
   readonly rect: Rect;
   readonly leading?: Rect;
   readonly label: Rect;
+  /** The label as measured, its white space collapsed: what a target draws in {@link label}. */
+  readonly labelText: string;
   readonly trailing?: Rect;
 }
 
@@ -194,7 +196,7 @@ function mirroredLayout(layout: RowListLayout, width: number): RowListLayout {
 }
 
 /** A row's parts in `box`: the leading decoration and the controls at its ends, the label filling what they leave. */
-function rowBoxOf(r: RowFace, box: Rect, m: RowListMetrics): RowBox {
+function rowBoxOf(r: RowFace, labelText: string, box: Rect, m: RowListMetrics): RowBox {
   const { y, height: h } = box;
   let x = box.x + m.padX;
   const right = box.x + box.width - m.padX;
@@ -205,7 +207,7 @@ function rowBoxOf(r: RowFace, box: Rect, m: RowListMetrics): RowBox {
     : undefined;
   const labelEnd = trailing ? trailing.x - m.gap : right;
   const label = { x, y: y + (h - m.lineHeight) / 2, width: Math.max(0, labelEnd - x), height: m.lineHeight };
-  return { id: r.id, rect: box, label, ...(leading ? { leading } : {}), ...(trailing ? { trailing } : {}) };
+  return { id: r.id, rect: box, label, labelText, ...(leading ? { leading } : {}), ...(trailing ? { trailing } : {}) };
 }
 
 /** The empty state: its message wrapped in the padded box. */
@@ -270,7 +272,7 @@ export function measureRowList(face: RowListFace, c: Constraints, env: MeasureEn
     const rect = axis === 'y' ? { x: 0, y: at, width, height: along } : { x: at, y: 0, width: along, height: across };
     at += along + ROW_GAP;
     if (p.kind === 'row') {
-      rows.push(rowBoxOf(face.rows[p.index]!, rect, m));
+      rows.push(rowBoxOf(face.rows[p.index]!, labels[p.index]!, rect, m));
       if (labels[p.index]) baseline ??= rect.y + centeredBaseline(m.rowHeight, m.lineHeight, extents[p.index]!);
     }
     else if (p.kind === 'cut') {

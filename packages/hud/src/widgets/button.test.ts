@@ -19,6 +19,12 @@ describe('button widget', () => {
     expect(cmds.some(c => c.kind === 'text')).toBe(true);
   });
 
+  it('draws the label it measured, its white space collapsed, untruncated where the collapsed text fits', () => {
+    const b = createButton({ id: 'b', x: 0, y: 0, width: 400, height: 24, label: 'Save      copy' });
+    const label = b.draw(ctx).find((c): c is TextDrawCommand => c.kind === 'text')!;
+    expect(label.runs.map((r) => r.text).join('')).toBe('Save copy');
+  });
+
   it('hitTest is bounds-rectangular', () => {
     const b = createButton({ id: 'b', x: 10, y: 10, width: 80, height: 24, label: 'x' });
     expect(b.hitTest(20, 20)).toBe(true);

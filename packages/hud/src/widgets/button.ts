@@ -102,8 +102,8 @@ export const hudButton: HeadlessComponent<HudButtonState, ButtonLayout, HudButto
     const { font } = face;
     for (const { part, rect } of layout.parts) {
       if (part !== 'label') continue;
-      // Held to the label part's width, which the measure trims to what the button leaves it.
-      const label = ellipsize(state.label ?? '', rect.width, font.fontSize, font.fontFamily, face.measure);
+      // The text the measure fitted, held to the label part's width, which it trims to what the button leaves it.
+      const label = ellipsize(layout.labelText, rect.width, font.fontSize, font.fontFamily, face.measure);
       out.push(textCommandFromRuns(
         b.x + startX(rect, ctx.direction === 'rtl' ? face.width(label) : 0, ctx.direction), b.y,
         [{ text: label, fill: solidFill(target.textColor ?? t['--wzl-fg']) }],
