@@ -1,6 +1,9 @@
 import { useState, type ReactElement } from 'react';
 import type { Paint } from '@weasel-js/paint';
-import { meshGuides, meshHandlePoints, meshHandles, moveMeshHandle, type MeshGradientPaint, type MeshHandle, type MeshPoint } from '@weasel-js/renderer/mesh';
+import {
+  isValidPatch, meshGuides, meshHandlePoints, meshHandles, moveMeshHandle, patchPoints,
+  type MeshGradientPaint, type MeshHandle, type MeshPoint,
+} from '@weasel-js/renderer/mesh';
 import type { EditPart } from '@weasel-js/ui-input';
 import { asPaint } from '@weasel-js/paint-kinds';
 import { useTints } from '@weasel-js/theme/react';
@@ -124,9 +127,9 @@ function handleEdit(
   };
   const write = (mesh: MeshGradientPaint, points: readonly MeshPoint[]): MeshGradientPaint => ({
     ...mesh,
-    patches: mesh.patches.map((patch, p) => (refs.some((ref) => ref.patch === p) ? {
+    patches: mesh.patches.map((patch, p) => (refs.some((ref) => ref.patch === p) && isValidPatch(patch) ? {
       ...patch,
-      points: patch.points.map((point, i) => points[refs.findIndex((ref) => ref.patch === p && ref.index === i)] ?? point),
+      points: patchPoints(patch.points.map((point, i) => points[refs.findIndex((ref) => ref.patch === p && ref.index === i)] ?? point)),
     } : patch)),
   });
   // Moved from where the edit began, not from the last preview, so the points a corner carries gather no rounding error.

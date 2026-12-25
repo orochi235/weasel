@@ -7,6 +7,7 @@
 
 import { tryParseColor, type GradStop, type Paint } from '@weasel-js/core';
 import { createPart } from '@weasel-js/registry';
+import { isValidPatch, type MeshPatch } from '@weasel-js/renderer/mesh';
 import { resolveLengthIn, type LengthAxis } from './lengths';
 import { collectElementsByTag, type ElementTable } from './elements';
 import { inheritedAttr, inheritedStops, inheritedValue } from './gradientChain';
@@ -251,7 +252,7 @@ function meshUnitsOf(el: Element): 'bounds' | 'world' | 'screen' | 'local' {
  * patch is visibly wrong, where a mesh holding an invented one is not.
  */
 function readMeshGradient(el: Element, onWarn?: (m: string) => void): Paint | null {
-  const patches: { points: { x: number; y: number }[]; colors: string[] }[] = [];
+  const patches: MeshPatch[] = [];
   for (let i = 0; i < el.children.length; i++) {
     const child = el.children[i];
     if (!PATCH_TAGS.has(tagOf(child))) continue;
@@ -265,10 +266,8 @@ function readMeshGradient(el: Element, onWarn?: (m: string) => void): Paint | nu
     const colorList = (child.getAttribute('colors') ?? '').trim();
     // Written `;`-separated; a file from before that is space-separated hex.
     const colors = colorList.split(colorList.includes(';') ? ';' : /\s+/).map((c) => c.trim()).filter(Boolean);
-    const sane = (points.length === 12 || points.length === 16)
-      && points.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y))
-      && colors.length === 4;
-    if (!sane) {
+    const read = { points, colors };
+    if (!isValidPatch(read)) {
       onWarn?.(`<${WEASEL_NS_PREFIX}:patch> with ${points.length} points and ${colors.length} colors — dropped`);
       continue;
     }
@@ -277,7 +276,7 @@ function readMeshGradient(el: Element, onWarn?: (m: string) => void): Paint | nu
       onWarn?.(`<${WEASEL_NS_PREFIX}:patch> with the unreadable color '${unread}' — dropped`);
       continue;
     }
-    patches.push({ points, colors });
+    patches.push({ points: read.points, colors: [colors[0], colors[1], colors[2], colors[3]] });
   }
   if (patches.length === 0) return null;
   const space = el.getAttribute('interpolate') ?? el.getAttributeNS(WEASEL_NS, 'interpolate');

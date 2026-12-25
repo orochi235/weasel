@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { bakeMesh, meshBounds, MESH_BAKE_SIZE } from './bake';
-import type { MeshPatch, MeshPoint } from './surface';
+import { patchPoints, type MeshPatch, type MeshPoint } from './surface';
 
 function squarePatch(
   box = { x: 0, y: 0, width: 1, height: 1 },
@@ -22,7 +22,7 @@ function squarePatch(
       { x: a.x + (2 * (b.x - a.x)) / 3, y: a.y + (2 * (b.y - a.y)) / 3 },
     );
   }
-  return { points, colors };
+  return { points: patchPoints(points), colors };
 }
 
 /** The texel at a fraction across the bake, as 0..255 RGBA. */
@@ -47,7 +47,7 @@ describe('meshBounds', () => {
 
   it('has nothing to bound when no patch is drawable', () => {
     expect(meshBounds([])).toBeNull();
-    expect(meshBounds([{ points: [], colors: ['#000', '#000', '#000', '#000'] }])).toBeNull();
+    expect(meshBounds([{ points: [], colors: ['#000', '#000', '#000', '#000'] } as unknown as MeshPatch])).toBeNull();
   });
 });
 
@@ -188,10 +188,10 @@ describe('bakeMesh', () => {
     const sliver = squarePatch(undefined, flat('#f00'));
     const p = (x: number, y: number) => ({ x, y });
     const corners = [p(0, 0), p(1, 0.02), p(1, 1), p(1, 0.03)];
-    sliver.points = corners.flatMap((a, i) => {
+    sliver.points = patchPoints(corners.flatMap((a, i) => {
       const b = corners[(i + 1) % 4];
       return [a, p(a.x + (b.x - a.x) / 3, a.y + (b.y - a.y) / 3), p(a.x + (2 * (b.x - a.x)) / 3, a.y + (2 * (b.y - a.y)) / 3)];
-    });
+    }));
     expect(texel(bakeMesh([sliver], 'rgb', 17)!, 0, 0)).toEqual([255, 0, 0, 255]);
   });
 
@@ -225,7 +225,7 @@ describe('meshBounds over patches it cannot evaluate', () => {
 
   it('bounds the valid patches alone', () => {
     const lost = { ...squarePatch({ x: 5, y: 0, width: 1, height: 1 }) };
-    lost.points = lost.points.map((p) => ({ x: Number.NaN, y: p.y }));
+    lost.points = patchPoints(lost.points.map((p) => ({ x: Number.NaN, y: p.y })));
     const listless = { colors: ['#000', '#000', '#000', '#000'] } as unknown as MeshPatch;
     expect(meshBounds([squarePatch(), lost, listless])).toEqual({ x: 0, y: 0, width: 1, height: 1 });
   });

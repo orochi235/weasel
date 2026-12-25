@@ -15,7 +15,7 @@ import { oklabToOklch, oklabToSrgbU8, oklchToOklab, srgbFloatToOklab } from '@we
 import type { ColorSpace, Paint, PaintUnits } from '@weasel-js/paint';
 import { bakeMesh, meshBounds, type MeshRect } from './bake';
 import { MeshBakeCache, meshBakeSize } from './bakeCache';
-import { isValidPatch, type MeshPatch, type MeshPoint } from './surface';
+import { isValidPatch, patchPoints, type MeshPatch, type MeshPoint } from './surface';
 import { MESH_FRAG_SRC, MESH_PROGRAM_ID, MESH_VERT_SRC } from './meshShader';
 import { MESH_WGSL } from '../gpu/webgpu/wgsl/meshPaint';
 import { escapeAttr } from '@weasel-js/registry';
@@ -111,7 +111,7 @@ export function seedMeshPatch(color: string): MeshGradientPaint {
   return {
     kind: MESH_GRADIENT_KIND,
     patches: [{
-      points,
+      points: patchPoints(points),
       colors: [
         color,
         shifted(color, 0.14, 0.85, 0),
@@ -132,7 +132,7 @@ function bandPatch(x0: number, x1: number, left: string, right: string): MeshPat
     const b = corners[(i + 1) % 4];
     points.push(a, { x: a.x + (b.x - a.x) / 3, y: a.y + (b.y - a.y) / 3 }, { x: a.x + (2 * (b.x - a.x)) / 3, y: a.y + (2 * (b.y - a.y)) / 3 });
   }
-  return { points, colors: [left, right, right, left] };
+  return { points: patchPoints(points), colors: [left, right, right, left] };
 }
 
 /**
@@ -208,7 +208,7 @@ export function meshStops(mesh: MeshGradientPaint): GradStop[] {
 
 /** Every patch mapped through `move`; one that cannot be evaluated is kept as it is. */
 function mapPatches(mesh: MeshGradientPaint, move: (p: MeshPoint) => MeshPoint): MeshPatch[] {
-  return patchesOf(mesh).map((patch) => (isValidPatch(patch) ? { ...patch, points: patch.points.map(move) } : patch));
+  return patchesOf(mesh).map((patch) => (isValidPatch(patch) ? { ...patch, points: patchPoints(patch.points.map(move)) } : patch));
 }
 
 // ─── The bake cache ─────────────────────────────────────────────────────────

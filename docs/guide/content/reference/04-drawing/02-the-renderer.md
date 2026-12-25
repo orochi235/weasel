@@ -344,7 +344,9 @@ The `mesh-gradient` kind is curved quadrilateral patches with a color at each co
 
 - **`MeshGradientPaint`** is `{ kind: 'mesh-gradient', patches, units?, interpolate?, opacity? }`. A `MeshPatch`
   is `{ points, colors }`: twelve boundary points walking corner 0, its edge's two controls, corner 1, and so on,
-  or sixteen with the tensor interior points; `colors` are the corners in the same order.
+  or sixteen with the tensor interior points; `colors` are the corners in the same order. `points` is typed as
+  exactly one of those two tuples (`MeshPatchPoints`: `CoonsPatchPoints` or `TensorPatchPoints`), and
+  `patchPoints(list)` turns a built or mapped list into one, throwing a `RangeError` on any other count.
 - **A mesh paint must not change once drawn.** The renderer keys its bake on the paint object.
 - **It is baked, not evaluated per fragment.** Each renderer rasterizes the patches into a texture sized from the
   device pixels the paint covers, the next power of two clamped to `MESH_BAKE_MIN` (32) and `MESH_BAKE_MAX`
@@ -357,7 +359,7 @@ The `mesh-gradient` kind is curved quadrilateral patches with a color at each co
 | `meshFromStops(stops, space = 'rgb')`, `meshStops(mesh)` | A horizontal stop gradient as a mesh, and back. |
 | `meshGradientXml(id, mesh)` | The `<defs>` entry, in weasel's own namespace. |
 | `evalPatch(patch, u, v)`, `cornerWeights(u, v)`, `patchCorner(patch, i)`, `patchBounds(patch, steps = 8)` | Patch geometry. `patchBounds` throws a `RangeError` unless `steps` is a positive whole number. |
-| `isTensorPatch(patch)`, `isValidPatch(patch)` | Sixteen points; twelve or sixteen finite points and four colors. |
+| `isTensorPatch(patch)`, `isValidPatch(value)` | Type guards: exactly sixteen points; twelve or sixteen finite points and four colors, for any value, so a document's patch narrows through it. |
 | `bakeMesh(patches, space = 'rgb', size = MESH_BAKE_SIZE)`, `meshBounds(patches)`, `meshBakeSize(devicePx, maxTextureSize)` | The CPU bake (`BakedMesh`: `{ pixels, size, box }`), its box, and the size rule. `MESH_BAKE_SIZE` is 256. |
 | `meshHandles(mesh)`, `moveMeshHandle(mesh, handle, to)`, `meshHandlePoints(mesh, handle)`, `meshGuides(mesh)` | Editing: one `MeshHandle` per shared point, moved as one so a seam does not tear; a corner carries its controls. `moveMeshHandle` returns a new paint, and `meshHandlePoints` lists the points it writes. |
 

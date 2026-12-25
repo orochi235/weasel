@@ -11,6 +11,14 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 
 ## Renderer (2026-12-22)
 
+- 2026-12-24 (the ruling's direction, scour fix 1735, renderer.paints D66): `MeshPatch.points` is a readonly tuple of
+  exactly twelve or exactly sixteen points (`MeshPatchPoints`), so a patch the evaluators would throw on does not
+  typecheck. `isValidPatch` is a type guard over any value, which document and SVG readers narrow through, and
+  `isTensorPatch` tests for exactly sixteen. Code that builds or maps points goes through `patchPoints`, which
+  throws a `RangeError` on any other count, rather than casting; every `isValidPatch` filter stays, since a loaded
+  document holds anything. `@weasel-js/svg` now depends on `@weasel-js/renderer` to read through the guard.
+  Keeping `readonly MeshPoint[]` and leaving the evaluators to throw was the alternative.
+
 - 2026-12-24 (the fixer's call, scour fix 1410): `PaintDrawKind` and `PaintKindEntry` are type aliases that refuse
   half of the `toLocalUnits`/`toBoundsUnits` or `stopsOf`/`fromStops` pair, so an interface can no longer extend
   them. Leaving both slots optional and relying on the throw at registration was the alternative.

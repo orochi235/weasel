@@ -23,16 +23,20 @@ export {
   moveMeshHandle,
   patchBounds,
   patchCorner,
+  patchPoints,
   seedMeshPatch,
 } from '@weasel-js/renderer/mesh';
 export type {
   BakedMesh,
+  CoonsPatchPoints,
   MeshRect,
   MeshGradientPaint,
   MeshGuides,
   MeshHandle,
   MeshHandleKind,
   MeshPatch,
+  MeshPatchPoints,
   MeshPoint,
   MeshPointRef,
+  TensorPatchPoints,
 } from '@weasel-js/renderer/mesh';

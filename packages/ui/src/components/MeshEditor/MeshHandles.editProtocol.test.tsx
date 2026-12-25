@@ -1,6 +1,6 @@
 import { beforeAll } from 'vitest';
 import { screen } from '@testing-library/react';
-import { seedMeshPatch, type MeshGradientPaint } from '@weasel-js/renderer/mesh';
+import { patchPoints, seedMeshPatch, type MeshGradientPaint } from '@weasel-js/renderer/mesh';
 import { describeEditProtocol } from '../../testing/describeEditProtocol.fixtures';
 import { MeshHandles } from './MeshHandles';
 
@@ -16,7 +16,7 @@ beforeAll(() => {
 });
 
 const seed = seedMeshPatch('#3366ccff');
-const square = (dx: number) => seed.patches.map((p) => ({ ...p, points: p.points.map((q) => ({ x: q.x * 100 + dx, y: q.y * 100 })) }));
+const square = (dx: number) => seed.patches.map((p) => ({ ...p, points: patchPoints(p.points.map((q) => ({ x: q.x * 100 + dx, y: q.y * 100 }))) }));
 const TWO: MeshGradientPaint = { ...seed, units: 'local', patches: [...square(0), ...square(100)] };
 
 const RED = '#ff0000ff';
