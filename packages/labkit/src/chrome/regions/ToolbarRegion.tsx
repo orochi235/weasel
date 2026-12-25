@@ -16,8 +16,9 @@ import { type DrawnEntry, drawnGroups, groupsOf, inRegion } from './groupsOf';
 export interface ToolbarRegionProps<TCtx = TrialChromeContext> {
   contributions: readonly RegionContribution<NoInfer<TCtx>>[];
   ctx: TCtx;
-  /** Which region's items to lay out; the lab's action bar is `header`. */
-  region?: string;
+  /** Which region's items to lay out: a trial's `toolbar`, or the lab's action bar, `header`. Only these hold the
+   *  commands and menus this bar draws. */
+  region?: 'toolbar' | 'header';
   /** The bar's accessible name. */
   label?: string;
 }

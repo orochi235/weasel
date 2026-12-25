@@ -6,9 +6,9 @@ import { drawnGroups, groupsOf, inRegion } from './groupsOf';
 export interface PaletteRegionProps<TCtx extends ToolSlotContext = TrialChromeContext> {
   contributions: readonly RegionContribution<NoInfer<TCtx>>[];
   ctx: TCtx;
-  /** Which region's items to lay out. The lab's rail names the same box
-   *  `palette` too, so this only moves for a chrome that does not. */
-  region?: string;
+  /** Which region's items to lay out. A trial's rail and the lab's are both `palette`, the only region holding
+   *  tools. */
+  region?: 'palette';
 }
 
 /** A rail of tools and commands: a trial's, or the lab's. Selection lives in

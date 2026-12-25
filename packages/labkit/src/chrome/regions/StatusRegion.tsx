@@ -7,8 +7,8 @@ import { type DrawnEntry, drawnGroups, groupsOf, inRegion } from './groupsOf';
 export interface StatusRegionProps<TCtx = TrialChromeContext> {
   contributions: readonly RegionContribution<NoInfer<TCtx>>[];
   ctx: TCtx;
-  /** Which region's readouts to lay out; the lab's footer is `footer`. */
-  region?: string;
+  /** Which region's readouts to lay out: a trial's `status`, or the lab's `footer`. Only these hold readouts. */
+  region?: 'status' | 'footer';
   className?: string;
 }
 

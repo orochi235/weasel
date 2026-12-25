@@ -15,8 +15,9 @@ import { drawnGroups, groupsOf, inRegion } from './groupsOf';
 export interface SidebarRegionProps<TCtx extends SidebarSlotContext = TrialChromeContext> {
   contributions: readonly RegionContribution<NoInfer<TCtx>>[];
   ctx: TCtx;
-  /** Which region's items to lay out. */
-  region?: string;
+  /** Which region's sections to lay out: a trial's or the lab's `sidebar`, or the lab's `aside`. Only these hold
+   *  sections. */
+  region?: 'sidebar' | 'aside';
 }
 
 /** A section's undock or dock control, for the trailing edge of its bar. */
