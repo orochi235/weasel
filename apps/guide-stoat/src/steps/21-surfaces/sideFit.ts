@@ -17,6 +17,8 @@ export interface SideFit {
   max: number;
   /** The body is too narrow for both, so the panels go under the canvas. */
   stacked: boolean;
+  /** The body has been measured and the panels fitted into it, so the canvas has the size it opens at. */
+  settled: boolean;
 }
 
 /** Fits panels that hold something `content` wide into the measured body, as close to the `preferred` width as it
@@ -25,14 +27,17 @@ export function useSideFit(preferred: number, content: number): SideFit {
   const body = useRef<HTMLDivElement>(null);
   const bodyWidth = useElementSize(body).width;
   // What the sidebar's border and scrollbar take from its width.
-  const [chrome, setChrome] = useState(0);
+  const [chrome, setChrome] = useState<number | null>(null);
   useLayoutEffect(() => {
     const panels = body.current?.querySelector<HTMLElement>('.stoat-side');
     if (panels && bodyWidth > 0) setChrome(panels.offsetWidth - panels.clientWidth);
   }, [bodyWidth]);
-  const min = Math.max(SIDE.min, content + chrome);
+  const min = Math.max(SIDE.min, content + (chrome ?? 0));
   const room = bodyWidth - LEAST_STAGE - SEAM;
   // A body not measured yet, at 0, gives the full range.
   const max = bodyWidth === 0 ? SIDE.max : Math.min(SIDE.max, Math.max(min, room));
-  return { body, width: Math.min(Math.max(preferred, min), max), min, max, stacked: bodyWidth > 0 && room < min };
+  return {
+    body, width: Math.min(Math.max(preferred, min), max), min, max, stacked: bodyWidth > 0 && room < min,
+    settled: chrome !== null,
+  };
 }
