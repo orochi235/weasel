@@ -14,6 +14,7 @@ export {
   type RecordChange,
 } from './records';
 export type { StorageAdapter, StorageChange, SyncStorageAdapter } from './types';
+export { isStorageAbsent, StorageAbsentError } from './absent';
 export { decodeUrlHash, encodeUrlHash } from './urlHash';
 export { onLeave, type OnLeaveOptions } from './onLeave';
 export { downloadBlob, pickFile } from './fileIO';

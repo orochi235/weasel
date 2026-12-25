@@ -5,9 +5,9 @@ import { Button } from '@weasel-js/ui/components/Button';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import styles from '../ThemeEditor.module.css';
 import { deriveDraft, draftChain, type DerivedDraft, type ModeView } from '../theme/draft';
-import { issuesAt } from '../theme/issues';
-import { removePin, setSemantic } from '../theme/model';
-import { NO_TARGETS, rampStepsWhere, ruleTargets, semanticRows, type RuleTargets, type SemanticRowView } from '../theme/semantics';
+import { issuesAt, ratioText } from '../theme/issues';
+import { clearPinAt, setSemantic } from '../theme/model';
+import { NO_TARGETS, rampStepsFor, ruleTargets, semanticRows, type RuleTargets, type SemanticRowView } from '../theme/semantics';
 import { SemanticDrawer } from './SemanticDrawer';
 
 export interface SemanticsLayerProps {
@@ -20,7 +20,7 @@ export interface SemanticsLayerProps {
 
 /** The closest check with its own verdict, and how many were not measured: the row's `pass` also counts those. */
 function contrastText({ ratio, min, unmeasured }: NonNullable<SemanticRowView['worst']>): string {
-  const measured = ratio === null || min === null ? [] : [`${ratio.toFixed(2)} of ${min} ${ratio >= min ? 'pass' : 'fail'}`];
+  const measured = ratio === null || min === null ? [] : [`${ratioText(ratio, min)} of ${min} ${ratio >= min ? 'pass' : 'fail'}`];
   return [...measured, ...(unmeasured > 0 ? [`${unmeasured} unmeasured`] : [])].join(', ');
 }
 
@@ -28,7 +28,8 @@ export function SemanticsLayer({ draft, derived, lookup, highlight, onChange }: 
   const rows = useMemo(() => semanticRows(draft, derived.merged, derived.views), [draft, derived]);
   // The drawer edits the draft itself, which may not derive yet; `derived` can be an older version.
   const chain = useMemo(() => draftChain(draft, lookup, derived), [draft, lookup, derived]);
-  const ramps = useMemo(() => (where: Readonly<Record<string, string>>) => rampStepsWhere(chain, where), [chain]);
+  // The steps a rule for `name` can land on, less those that read it.
+  const ramps = useMemo(() => (name: string) => (where: Readonly<Record<string, string>>) => rampStepsFor(chain, name, where), [chain]);
   const [selected, setSelected] = useState<string | null>(null);
   // What the open rule can point at, judged at the selections where the branch being edited applies. A branch of an
   // axis the workbench is not showing is derived at that value on its own.
@@ -60,7 +61,13 @@ export function SemanticsLayer({ draft, derived, lookup, highlight, onChange }: 
   if (rows.length === 0) return <p className={styles.empty}>{draft.name} has no semantics.</p>;
 
   const modes = derived.views.map((v) => v.mode);
-  const revert = (name: string) => onChange(removePin(draft, name), `unpin:${name}`, `revert ${name}`);
+  // Revert clears the draft's own pin at the selections shown, every branch of the others kept, as Ramps and Pins do.
+  const revert = (name: string) =>
+    onChange(
+      derived.views.reduce((d, v) => clearPinAt(d, name, v.selection), draft),
+      `unpin:${name}`,
+      `revert ${name}`,
+    );
   const open = rows.find((r) => r.name === selected);
   const allIssues = derived.views.flatMap((v) => v.result.issues);
   const issuesOf = (name: string) => issuesAt(allIssues, 'semantics', name);
@@ -145,7 +152,7 @@ export function SemanticsLayer({ draft, derived, lookup, highlight, onChange }: 
           rule={getOwn(chain.semantics ?? {}, open.name) ?? getOwn(derived.merged.semantics ?? {}, open.name)!}
           row={open}
           axes={chain.axes ?? {}}
-          ramps={ramps}
+          ramps={ramps(open.name)}
           semantics={rows.map((r) => r.name)}
           targets={targets(open.name)}
           issues={issuesOf(open.name)}

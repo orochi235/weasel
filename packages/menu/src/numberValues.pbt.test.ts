@@ -43,8 +43,11 @@ function check(m: Model, r: Real): void {
 }
 
 /** Write `next` into the model's slot when the row would take it; whether it did. */
-function land<T>(m: Model, slot: (T | undefined)[], i: number, row: { disabled?: boolean; set?: unknown }, next: T): boolean {
-  if (m.closed || row.disabled || !row.set || next === slot[i]) return false;
+function land<T>(
+  m: Model, slot: (T | undefined)[], i: number, row: { disabled?: boolean; set?: unknown }, next: T,
+  same: (a: T | undefined, b: T | undefined) => boolean = (a, b) => a === b,
+): boolean {
+  if (m.closed || row.disabled || !row.set || same(next, slot[i])) return false;
   slot[i] = next;
   m.changes++;
   return true;
@@ -95,7 +98,9 @@ class SetText implements fc.Command<Model, Real> {
     const rows = this.color ? r.rows.colors : r.rows.texts;
     const i = this.at % rows.length;
     const e = rows[i]!;
-    const landed = land(m, this.color ? m.colors : m.texts, i, e, this.value);
+    // An empty text is the text a row with none shows, so writing it changes nothing.
+    const same = this.color ? undefined : (a: string | undefined, b: string | undefined) => (a ?? '') === (b ?? '');
+    const landed = land(m, this.color ? m.colors : m.texts, i, e, this.value, same);
     const before = r.sets.length;
     if (this.color) r.held.setColor(e as MenuColorEntry, this.value);
     else r.held.setText(e as MenuTextEntry, this.value);

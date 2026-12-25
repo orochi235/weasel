@@ -261,3 +261,20 @@ describe('stopping a remote', () => {
     expect(read).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('the window a written name is read back in', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('is at most 30 s, though retryMaxMs is Infinity', async () => {
+    const read = vi.fn(async () => 'A');
+    const values = new Map<string, unknown>([['x', 'A']]);
+    const { remote, applied } = writtenRemote(values, read, { retryMaxMs: Infinity });
+    await vi.advanceTimersByTimeAsync(30_000);
+    remote.apply([['p:x', 'B']]);
+    expect(read).not.toHaveBeenCalled();
+    expect(values.get('x')).toBe('B');
+    expect(applied).toEqual([[{ name: 'x', value: 'B', origin: 'remote' }]]);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});

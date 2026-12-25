@@ -14,6 +14,7 @@ vi.mock('@weasel-js/labkit', () => ({
 }));
 
 const { RoutePlayhead } = await import('./RoutePlayhead');
+const { flushRouteParams, dropRouteParams } = await import('../shell/useRoute');
 
 /** Moves the hash to `hash` and tells the page, as following a link does. */
 function go(hash: string): void {
@@ -34,7 +35,10 @@ describe('RoutePlayhead', () => {
     lab.handles = new Map([['ta', a]]);
     history.replaceState(null, '', '#/');
   });
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    dropRouteParams();
+  });
 
   it('pauses a playing clock at a URL time it already shows', () => {
     a.clock.seek(1500);
@@ -69,6 +73,7 @@ describe('RoutePlayhead', () => {
     a.clock.seek(1234.567);
     history.replaceState(null, '', '#/a');
     render(<RoutePlayhead />);
+    flushRouteParams();
     expect(location.hash).toBe('#/a?t=1.235');
     go('#/a?t=1.235');
     expect(a.clock.elapsed).toBe(1234.567);

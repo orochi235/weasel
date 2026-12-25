@@ -33,7 +33,7 @@ change anything.
 **Waiting on Mike:** 1786's stroke.markers D7, 1797's labkit.canvas.camera D38, 1801's ui.components.Tree D33, and 1758's diagram.body D24, one question each; the ruling departures and breaking changes the next section lists. Triage has since ruled two that were on this list to fix:
 text-dom.overlay D14 (33a4f29a83) and 1770's drawXml D13, now diagram-formats.drawXml_1 D7 (d6e14e3e05).
 
-## Merging weasel by hand (2026-12-25, msb account): the twenty-third batch landed and the twenty-fourth is open
+## Merging weasel by hand (2026-12-25, msb account): the twenty-fourth batch landed and none is open
 
 Mike, word for word:
 
@@ -51,9 +51,9 @@ Mike, word for word:
 **Tidied 2026-12-25 ~12:30 (Mike: "tidy"):** 43 merged worktrees, 77 merged branches, and 15 replaced ones (1316, 1331, 1411, 1696, 1705, and seven old batches) are deleted; names and shas are in `~/.local/state/weasel-skulkr/deleted-branches-2026-12-25.txt`.
 
 **On `main`, pushed through the twenty-first:** the third batch (5cbec00955), the fourth (efb3dfa199), the fifth (31f27442fa), the sixth (2a0c3e1a43), the seventh (896348efd3: 1764 and
-1768), the eighth (aa48514a83: 1769, 1770, and 1771), the ninth (e44b553343: 1772 and 1774), the tenth (24f7c10298: 1773 and 1776), the eleventh (7cb3b33019: 1775 and 1778), the twelfth (f9aacbce67: 1777 and 1779), the thirteenth (ad2e2c674a: 1780 and 1781), the fourteenth (3ae3ec4fde: 1782 and 1783), the fifteenth (1dcc9039da: 1784 and 1785), the sixteenth (e2e249087c: 1786, 1763, 1789, and 1787), the seventeenth (1aa903fff8: 1791), the eighteenth (d1af4b5903: 1793, 1794, and 1792), the nineteenth (dfefe74bdf: 1790, 1796, 1795, and 1798), the twentieth (96b0e25c81: 1797, 1801, and 1799), the twenty-first (5f8114256c: 1800), and, not pushed, the twenty-second (71fe24c812: 1804, 1805, 1806, and 1807) and the twenty-third (5729139e1c: 1810 and 1811), all with ledgers recorded. The seventh's full run found nine failures, all from 1764, fixed in 22dedc328f and 11ff2cb4b6 and confirmed green at 4d75f9bf0a.
+1768), the eighth (aa48514a83: 1769, 1770, and 1771), the ninth (e44b553343: 1772 and 1774), the tenth (24f7c10298: 1773 and 1776), the eleventh (7cb3b33019: 1775 and 1778), the twelfth (f9aacbce67: 1777 and 1779), the thirteenth (ad2e2c674a: 1780 and 1781), the fourteenth (3ae3ec4fde: 1782 and 1783), the fifteenth (1dcc9039da: 1784 and 1785), the sixteenth (e2e249087c: 1786, 1763, 1789, and 1787), the seventeenth (1aa903fff8: 1791), the eighteenth (d1af4b5903: 1793, 1794, and 1792), the nineteenth (dfefe74bdf: 1790, 1796, 1795, and 1798), the twentieth (96b0e25c81: 1797, 1801, and 1799), the twenty-first (5f8114256c: 1800), and, not pushed, the twenty-second (71fe24c812: 1804, 1805, 1806, and 1807) the twenty-third (5729139e1c: 1810 and 1811), and the twenty-fourth (71ec16e3bf: 1813, 1815, 1817, and 1821), all with ledgers recorded. The seventh's full run found nine failures, all from 1764, fixed in 22dedc328f and 11ff2cb4b6 and confirmed green at 4d75f9bf0a.
 
-**Waiting on Mike:** the push; whether Stoat's Add page may stay enabled while only the boxes layer is locked (1804's 26-text D6 and 1805's 28-menus D13, which their rulings had disable it); 1811's 47-diagram departures; 1786's stroke.markers D7, 1797's labkit.canvas.camera D38, and 1801's ui.components.Tree D33 (each asks one question), and the departures from rulings in `docs/unruled.md`: 1751 D33, 1757 D27 and D22, 1758 D24 (asks Mike outright),
+**Waiting on Mike:** the push; whether Stoat's Add page may stay enabled while only the boxes layer is locked (1804's 26-text D6 and 1805's 28-menus D13, which their rulings had disable it); 1811's 47-diagram departures; 1786's stroke.markers D7, 1797's labkit.canvas.camera D38, and 1801's ui.components.Tree D33 (each asks one question); 1815's quantity.units D79 (U+2212 for minus in plain-text unit formatters) and 1821's animator.rig D67 (whether `solveIk` restarts also from each stall a restart reaches), and the departures from rulings in `docs/unruled.md`: 1751 D33, 1757 D27 and D22, 1758 D24 (asks Mike outright),
 1759 D4 and D20, 1762's two, 1773's D43 and F32, 1783's (react.testing D20 paints in the same frame, ui-input D12 has `at(1)` return the end as given, and ui-input D15), 1786's (D10 and D3), and 1789's D17 and D10 (unstyled sequence fragments stay solid, 1 unit wide, since the theme's container style is dashed and the ruling taken literally would dash every fragment). 1786 also asks one question, stroke.markers D7: where a fixed-orient head with an inset should sit. 1775's scene recording costs more on a no-op `update(data)` over 300 nodes, 0.374 to 0.743 ms (runs in
 `tests/perf/recorded/scene-samevalue-2026-12-25/`), argued in its changeset as the price of comparing correctly: tell him when it lands.
 
@@ -76,8 +76,11 @@ Guide step 28's right-click menu test was a race, fixed in 0e0f68f299: `page.vie
 A branch that merged or rebased onto `main` gets main's commits in its count: after `record.mjs --write`, set each batch's `commits` in its `record.json` to `git rev-list --count --no-merges <branch> --not <the merge>^1`.
 A ledger's "not fixed" for a guided run is harmless when the id has a `fixed` ruling in `.skulkr/scour/rulings.jsonl`: skulkr skips it. Check that each one has.
 
-**Next:** the twenty-fourth batch is open in `.worktrees/batch-2026-12-25-hand24`, on `batch/2026-12-25-hand24`, with 1815 merged at 1905b45780 (ui menus and quantity.units, 32 fixed) 1813 at 7df8820d37 (theme-editor, 37 fixed), and 1817 at 1e4d978784 (storage and geom's typed-array JSON, 21 fixed), all frozen. Its jsdom, browser, and property preflight jobs ran on those three (`$S/hand24-*.exit`); the gate waits for 1821 (forge.shell.tree and animator.rig), due by about 14:50, so that one full run covers them; run without any that is more than about 20 minutes away. Its scripts are the ones ending in 24.
-`$S/extra24.txt` lists the test files that use what 1815 and 1813 changed: add those for 1821 (animator, core, forge, geom, and rig), and run `pbt` too, since 1815 changes `packages/menu/src/numberValues.pbt.test.ts`. 1815 brings 27 or so majors across ui, quantity, menu, hud, and core for the list below, asks quantity.units D79 (whether plain-text unit formatters write U+2212 for minus), which is Mike's, and leaves one cost unmeasured: an open color picker reads its position every frame. 1813 brings majors in theme (`parseTokenValue`, `declaredSteps`, and `alwaysDeclaredSteps`) and in ui's `TokenPanel`, and its inspector's cost is unmeasured too. 1817 brings 18 majors in storage and geom, and three departures its fixer recorded (D115 half done, D107 unverified in a real browser, and D110's hanging read untested). Run 1814 was opened by accident and halted with no commits: ignore it. The calls come from the "Weasel skulkr guided fix drives" session (`uds:/tmp/cc-socks/63148.sock` since its ninth baton pass; older sessions share the name, so answer the address its messages come from).
+**Twenty-fourth batch:** landed at 71ec16e3bf with 1813 (theme-editor), 1815 (ui menus and quantity.units), 1817 (storage and geom's typed-array JSON), and 1821 (forge.shell.tree and animator.rig), 129 fixed and one asked, ledgers in cc53123472. Its full run passed 55,182 tests.
+1821 left two property suites describing the old behavior (593669ae2f updates their models). The preflight's jsdom job never runs `*.pbt.test.*` files: list each changed package's own in `$S/pbt<NN>.txt` and add `pbt` to `JOBS`. Fixers are now told to run them too. The script also sorts any `browser.test` file into the browser job, which drops the jsdom test `packages/forge/src/vite/capture/browser.test.ts`: run that by itself when forge changes.
+Unmeasured: an open color picker reads its position every frame (1815); the theme inspector asks for a computed style per element (1813); a forge capture carries about 290 more declarations, and route params reach the URL 250 ms late (1821). 1817 recorded three departures: D115 half done, D107 unverified in a real browser, and D110's hanging read untested.
+
+**Next:** no batch is open. 1824 (ui GradientEditor, guides, and routing.interactions, 35 fixed) is green and frozen at 58ef66178d, and opens the twenty-fifth: a worktree from `main`, the scripts ending in 24 copied with `25` in the name, then the steps below. In that copy reset `BASE` in `startpre` (it was pinned to 26e2c18d69 for the second preflight) and write new `extra25.txt` and `pbt25.txt`. 1827 (clock and ui part2_1), 1829 (icons-plugin and diagram-elk), and 1831 (guide-stoat 36-large) are still being fixed; one full run covers whichever are green together. The calls come from the "Weasel skulkr guided fix drives" session (`uds:/tmp/cc-socks/63148.sock` since its ninth baton pass; older sessions share the name, so answer the address its messages come from).
 
 **The preflight and full-run scripts:** `$S/pre21.sh` runs one preflight job and `$S/startpre21.sh` all four detached: give it `BASE`, and `EXTRA` with
 the tests in other packages that use what the branch changed, since all of 1784's failures were in files its fixer never ran. Keep `EXTRA` to direct users of what changed: a loose search for 1792 matched 1,206 files. To rerun a full half alone, copy `$S/start-full18.sh`; `FULL_NODE` and `POST_NODE` choose the nodes.
@@ -96,7 +99,7 @@ next batch, copy them with `sed s/hand21/hand22/g`. `checks:gate` goes to studio
 (`npm run test:fleet -- HEAD --node teitou`) the whole of it, 27,447 tests, took 5.6 minutes; studio took about 17 for 43,398. `BASE=<sha>` limits `pre21.sh`'s jsdom, browser, and pbt jobs to what changed since that commit, and `EXTRA="<files>"` adds test files to the first two. `check:unnameable` runs only in the post-build half, so a type declared but not exported shows up there first.
 A batch worktree has no install, so no vitest runs in it here: send even one file to the fleet with `r21.sh`, but not to a node a run of the batch is on, since it ships the working tree. An `index.lock` that is empty, minutes old, and held by no process (`lsof`) was left by a killed git and can be removed.
 
-**For the report to Mike, the breaking changes a release would carry:** `LodSkips.rungOf` names every rung but full (1767, on `main`); `ViewMarkerHost.canSetAim` is required
+**For the report to Mike, the breaking changes a release would carry:** the twenty-fourth batch adds majors in animator, core, forge, geom, hud, menu, quantity, rig, storage, theme, and ui, mostly behavior fixes raised from patch (`git diff --name-only --diff-filter=A 71ec16e3bf^1 71ec16e3bf -- .changeset` lists the changesets); `LodSkips.rungOf` names every rung but full (1767, on `main`); `ViewMarkerHost.canSetAim` is required
 (1764), and `TimeScale.tickUnit` is required, a backward or fractional packet field throws, and a gantt date-format change that would lose information is refused (1768), both on `main`
 since the seventh; three from 1770, each refusing input that used to import: sequence metadata that isn't `key: value` pairs, text after `sequenceDiagram` that isn't a
 statement, and an xychart list that leaves a quote open; two from 1769: `SCORE_CUES` and
@@ -205,7 +208,7 @@ scarce while many land at once) just needs `--land` again: `<scratchpad>/retry-t
 per drive, run as a Monitor. A stale `.git/index.lock` (no process in `lsof`, minutes old) failed 1722's final
 fast-forward at 22:10; removed, relaunched.
 
-**State at 2026-12-25 ~15:00 (supersedes the ~09:20 block below for live state).** Controller: "Weasel skulkr guided fix
+**State at 2026-12-25 ~15:45 (supersedes the ~09:20 block below for live state).** Controller: "Weasel skulkr guided fix
 drives" (ccm), scratchpad `/private/tmp/claude-501/s/072171656102/scratchpad/` (copy forward: `fixer-brief.md`,
 `green-ledger.md` (read its tail), `next-pools.md` (its end), `held-areas.txt`, `repair-*.md`, `ctl/`, `found/`).
 - **Mike, 2026-12-25 ~10:10: "you can batch areas into one fix round"** (cross-family pools are fine). **~10:15: "12? i
@@ -219,12 +222,13 @@ drives" (ccm), scratchpad `/private/tmp/claude-501/s/072171656102/scratchpad/` (
   fix queue: pool what they file once each area's delve ends (a drive can't open an area under a live delve).
 - **Merger "Weasel hand batches 19 and 20"** (uds:/tmp/cc-socks/76740.sock) unless a newer one messages. Per call: branch,
   10-digit tip, fixed/asked, what ran at which sha, majors, departures, moved files, **packages whose behavior changed**.
-  Batches 20-23 landed (main 5729139e1c, not pushed). Twenty-fourth: 1815 (1905b45780), 1813 (7df8820d37), 1817
-  (1e4d978784), 1821 (f8f14d72d3) all called; first three merged and frozen; it was holding its run for 1821. When it
-  says landed: `git worktree remove` clean worktrees, keep branches.
-- **In flight (this session's background subagents):** GradientEditor+guides.guides+routing.interactions (33),
-  clock+ui.components.part2_1 (28). Two slots free. Next pools: icons-plugin 19 (+ diagram-elk 9) and guide-stoat
-  36-large 31 once their delves end. Guide drives merge current main before final runs and never move step files.
+  Batches 20-24 landed (main 71ec16e3bf, ledgers cc53123472, not pushed). Twenty-fifth: 1824 (58ef66178d) frozen,
+  waiting for 1827, 1829, and 1831 so one full run covers them. When it says landed: `git worktree remove` clean
+  worktrees, keep branches.
+- **In flight (this session's background subagents):** 1827 ui.components.part2_1 (16), 1829 icons-plugin+diagram-elk
+  (34), 1831 guide-stoat 36-large (28). Slot 4 empty: clock 15 is one short of 16, nothing pairs with it, and the delve
+  cut is empty (Mike's t-1492 round done; ask before queueing another). Brief now also: run *.pbt.test.* (WEASEL_PBT=1)
+  of changed and using packages; never a bare `skulkr scour drive`.
 - **Asked of Mike (new today):** quantity.units D79 (U+2212 in plain-text unit formatters, as one breaking change);
   animator.rig D67 (solveIk breadth-first restarts from every reached stall); text-dom.overlay D14; ui.components.Tree D33.
 - **Levels standard used this session:** a changeset is major when an exported function returns something different for

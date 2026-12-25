@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { unit } from './kinds/measure';
 import { tag } from './quantity';
 import { qty } from './view';
+import { parseNumber } from './localized';
+import { resolveUnitExpr } from './unitExpr';
 import {
   resolveUnit,
   ANGLE_RADIANS,
@@ -229,5 +231,15 @@ describe('formatUnit on a value or places it cannot write', () => {
   it('refuses a fractional or negative places with its own message', () => {
     expect(() => formatUnit(1.234, 'in', IMPERIAL_INCHES, { places: 1.5 })).toThrow(/formatUnit: places must be a whole number/);
     expect(() => formatUnit(1.234, 'in', IMPERIAL_INCHES, { places: -1 })).toThrow(/formatUnit: places must be a whole number/);
+  });
+});
+
+describe('a unit smaller than the base', () => {
+  const CM: UnitSystem = { base: 'cm', units: { cm: 1, mm: 0.1 } };
+
+  it('resolves a tagged value to the number the same text parses to', () => {
+    expect(resolveUnit({ value: 12, unit: 'mm' }, CM)).toBe(1.2);
+    expect(resolveUnitExpr('12mm', { unitSystem: CM })).toBe(1.2);
+    expect(parseNumber('12mm', CM.units)).toBe(1.2);
   });
 });

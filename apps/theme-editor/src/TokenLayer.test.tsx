@@ -49,6 +49,14 @@ describe('<TokenLayer>', () => {
     expect(nextDef(onChange).pins?.['panel-border-style']).toEqual({ value: 'dotted', type: 'string' });
   });
 
+  it('replaces only the branch here that varies by an undeclared axis, keeping the branches other selections reach', () => {
+    const light = { value: 'dashed', type: 'string' };
+    const pins = { 'panel-border-style': { by: 'mode', light, dark: { by: 'flavor', plain: { value: 'double', type: 'string' } } } };
+    const onChange = renderLayer('components', { ...tiny, pins } as ThemeDefinition);
+    fireEvent.change(screen.getByRole('textbox', { name: 'panel-border-style value' }), { target: { value: 'dotted' } });
+    expect(nextDef(onChange).pins?.['panel-border-style']).toEqual({ by: 'mode', light, dark: { value: 'dotted', type: 'string' } });
+  });
+
   it('drops the pin when a row is reset', () => {
     const onChange = renderLayer('pins');
     fireEvent.click(screen.getByRole('button', { name: 'Reset brand-ink' }));

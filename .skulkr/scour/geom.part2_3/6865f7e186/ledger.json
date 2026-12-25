@@ -1,0 +1,424 @@
+{
+ "area": "geom.part2_3",
+ "commit": "6865f7e18642146550a01723deef2cbcf72ad9b1",
+ "files": [
+  "packages/geom/src/spline/catmullRom.ts",
+  "packages/geom/src/spline/interpolation.ts",
+  "packages/geom/src/spline/monotone.ts",
+  "packages/geom/src/typedArrayJson.ts",
+  "packages/geom/src/view.ts",
+  "packages/geom/src/viewToMat3.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.081278,
+   "minutes": 1.87775,
+   "at": "2026-12-25T17:45:22.361Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.902055,
+   "minutes": 2.0870333333333333,
+   "at": "2026-12-25T17:47:31.136Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.7282482,
+   "minutes": 1.8221,
+   "at": "2026-12-25T17:49:25.180Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A JSON-compatible object whose toJSON returns itself overflows the tagger stack (RangeError) because toJSON is reinvoked indefinitely",
+   "where": "packages/geom/src/typedArrayJson.ts:126 (tagTypedArrays)",
+   "severity": "medium",
+   "scenario": "`JSON.stringify` calls a value's `toJSON` once and serializes the result as it is. `tagAt` recurses on the result with the same key, so it calls the result's own `toJSON` too. An object whose `toJSON` returns `this`, or another object with a `toJSON` (a `Date` returned from `toJSON` becomes its ISO string here but `{}` under `JSON.stringify`), differs from what `typedArrayReplacer` writes. The `this` case recurses until the stack overflows. The docstring promises \"copied as `JSON.stringify` writes it, as `typedArrayReplacer` sees it\".",
+   "cause": "toJSON applied recursively",
+   "fix": [
+    "packages/geom/src/typedArrayJson.ts"
+   ],
+   "size": "line",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.track",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D1",
+    "sightings": [
+     3,
+     4
+    ],
+    "from": {
+     "area": "geom.part2",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D1",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "tagTypedArrays and typedArrayReplacer miss a __raw-only object whose other keys JSON drops",
+   "where": "packages/geom/src/typedArrayJson.ts:92 (misreadAsWritten / onlyRawKey)",
+   "severity": "low",
+   "scenario": "`JSON.stringify(tagTypedArrays({ v: { __raw: 1, note: undefined } }))` writes `{\"v\":{\"__raw\":1}}`, since `JSON.stringify` drops undefined- and function-valued keys; `onlyRawKey` counted two keys on the original, so no wrapper was added, and `reviveTypedArrays` reads `v` back as `1`. Same in the replacer path (line 152). The check should count only the keys JSON writes (values not `undefined`, function or symbol), or run on the copy after its children are replaced.",
+   "size": "function",
+   "cause": "misread check on keys JSON doesn't write",
+   "confidence": "sure",
+   "fix": [
+    "packages/geom/src/typedArrayJson.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.track",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D7",
+    "sightings": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "tagTypedArrays and typedArrayReplacer encode a typed array that has its own toJSON (such as a Node Buffer) differently",
+   "where": "packages/geom/src/typedArrayJson.ts:136 (tagAt) vs :160 (typedArrayReplacerWrapping)",
+   "severity": "low",
+   "scenario": "tagAt checks `tagTypedArray` before `toJSON`, so a `Buffer` (string tag `Uint8Array`) is tagged `u8` and revives as a Uint8Array. JSON.stringify applies `Buffer.prototype.toJSON` before the replacer runs, so the replacer receives `{type:'Buffer', data:[…]}`, writes it untagged, and it revives as a plain object. The same value saved through the two documented paths reads back as two different things.",
+   "size": "line",
+   "cause": "tag check ordered before toJSON in one path only",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.track",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D12",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The streaming JSON replacer can emit an unescaped typed-array lookalike",
+   "where": "packages/geom/src/typedArrayJson.ts:98 (misreadAsWritten)",
+   "severity": "medium",
+   "scenario": "Stringify an ordinary payload {__ta:'u8', data:{toJSON(){return [1,2]}}} with typedArrayReplacer, then parse and call reviveTypedArrays. The parent collision check sees an object in data and skips wrapping, then JSON calls data.toJSON and writes an array. Reviving changes the parent record into Uint8Array instead of preserving the JSON-visible record.",
+   "size": "design",
+   "cause": "tagged-array collision detection runs before child JSON conversion",
+   "confidence": "sure",
+   "recurs": "D7",
+   "fix": [
+    "packages/geom/src/typedArrayJson.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.track",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D22",
+    "sightings": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Wrapping an already converted JSON record can run another toJSON",
+   "where": "packages/geom/src/typedArrayJson.ts:172 (typedArrayReplacerWrapping)",
+   "severity": "low",
+   "scenario": "A class's toJSON returns an instance of another class with one enumerable field __raw = 42 and a prototype toJSON method returning 7. Native JSON writes the returned instance's own keys, giving {\"__raw\":42}. The replacer moves the already converted instance into a new wrapper property, where JSON calls its toJSON again, causing revival to yield 7 and discard the record.",
+   "size": "function",
+   "cause": "wrapper stores the converted object itself under a new serialization key",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.track",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D24",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The prewalk changes boxed scalar metadata into objects",
+   "where": "packages/geom/src/typedArrayJson.ts:145 (tagAt)",
+   "severity": "low",
+   "scenario": "With metadata {title:new String('roads'), width:new Number(5)}, JSON.stringify with typedArrayReplacer writes a string and a number. JSON.stringify(tagTypedArrays(metadata)) writes an object mapping character indices for title and an empty object for width, changing metadata even though it contains no typed arrays.",
+   "fix": [
+    "packages/geom/src/typedArrayJson.ts"
+   ],
+   "size": "function",
+   "cause": "object copy bypasses JSON scalar unboxing",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.track",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D27",
+    "sightings": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Uniform Catmull–Rom moves between two identical consecutive anchors",
+   "where": "packages/geom/src/spline/catmullRom.ts:41 (segmentSampleAt)",
+   "severity": "low",
+   "scenario": "Sample a uniform spline with anchors (10, 0), (0, 0), (0, 0), (10, 0), using two samples per segment. The coincident-anchor span should take the documented degeneracy fallback but gets an interior point at (-1.25, 0), leaving and retracing a spur. With alpha=0 the central knot increment is 1 even for zero distance, so the fallback is skipped.",
+   "size": "line",
+   "cause": "detects coincident points through knot distance after exponentiation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.track",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D28",
+    "sightings": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "tagTypedArrays and typedArrayReplacer write a Float16Array as a plain object of index keys, so it does not come back as a typed array",
+   "where": "packages/geom/src/typedArrayJson.ts:4 (TYPED_ARRAY_CONSTRUCTORS, read by tagTypedArray at line 50)",
+   "severity": "low",
+   "scenario": "`reviveTypedArrays(JSON.parse(JSON.stringify({ h: new Float16Array([1, 2]) }, typedArrayReplacer)))`. `Float16Array` is built into Node 24 (the repo's floor) and current browsers, but has no entry in the table, so `tagTypedArray` answers `undefined`, and `tagAt` falls through to `copyJSONRecord`. It is written as `{\"0\":1,\"1\":2}` and reads back as a plain object with no `length`, silently; its `NaN`/`Infinity` entries become `null`. The table claims \"each typed array of numbers\" and `tagTypedArrays` says \"every typed array in it\" is tagged. Should be tagged (`f16`) and revived as a `Float16Array`.",
+   "fix": [
+    "packages/geom/src/typedArrayJson.ts"
+   ],
+   "size": "function",
+   "cause": "constructor table missing a typed array type",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "An object whose Symbol.toStringTag is 'Boolean', 'Number', 'String' or 'BigInt' is taken for a boxed primitive, so it throws or loses its data",
+   "where": "packages/geom/src/typedArrayJson.ts:139 (tagAt)",
+   "severity": "low",
+   "scenario": "`class NumberField { v = 1; get [Symbol.toStringTag]() { return 'Number'; } }`, then `tagTypedArrays({ f: new NumberField() })` or `JSON.stringify` with `typedArrayReplacer`. `classOf` reads the user's string tag, so `tagAt` returns `Number(value)`, which is `NaN`, and the JSON is `{\"f\":null}`; plain `JSON.stringify` writes `{\"f\":{\"v\":1}}`. With the tag `'String'` it writes `\"[object String]\"`; with `'Boolean'`, `Boolean.prototype.valueOf.call(value)` throws a TypeError; with `'BigInt'` it throws \"Cannot serialize a BigInt\". The doc promises an object is copied \"as `JSON.stringify` writes it\", and instances with a string tag of their own are a supported, tested input. The boxed check should test the internal slot, not the spoofable tag.",
+   "fix": [
+    "packages/geom/src/typedArrayJson.ts",
+    "packages/geom/src/typedArrayJson.classes.test.ts"
+   ],
+   "size": "function",
+   "cause": "boxed primitives detected by Symbol.toStringTag",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "typedArrayReplacer and tagTypedArrays break a JSON.rawJSON value, writing its wrapper object instead of the raw text",
+   "where": "packages/geom/src/typedArrayJson.ts:148 (tagAt, via copyJSONRecord)",
+   "severity": "low",
+   "scenario": "`JSON.stringify({ id: JSON.rawJSON('12345678901234567890') }, typedArrayReplacer)` on Node 24. `JSON.stringify` recognizes a raw JSON object by an internal slot, which the copy made by `copyJSONRecord` lacks, so this writes `{\"id\":{\"rawJSON\":\"12345678901234567890\"}}` where `JSON.stringify` alone writes `{\"id\":12345678901234567890}`. Before 5e6b840a79 the replacer returned such an object itself and it was written correctly. `tagAt` should return a value `JSON.isRawJSON` accepts as it is.",
+   "fix": [
+    "packages/geom/src/typedArrayJson.ts"
+   ],
+   "size": "line",
+   "cause": "copying an object drops its internal slot",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "claude": [
+     1,
+     3
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "geom.part2",
+ "carried": {
+  "area": "geom.track",
+  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+  "reviewAt": "1e92a397463776a81ba49c3230be4bffb664607e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.23536859999999998,
+    "minutes": 0.2149,
+    "at": "2026-12-05T14:29:04.904Z",
+    "matcher": "claude-opus-5-5",
+    "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+    "findings": 1
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.3667482,
+    "minutes": 2.9602000000000004,
+    "at": "2026-12-05T14:32:07.725Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 6
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.4059048,
+    "minutes": 3.8941999999999997,
+    "at": "2026-12-05T14:36:02.605Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 6
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.7259515999999999,
+    "minutes": 2.9187666666666665,
+    "at": "2026-12-05T14:39:02.137Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.7416550000000001,
+    "minutes": 2.7251,
+    "at": "2026-12-05T14:41:46.099Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.3482929,
+    "minutes": 1.8986333333333334,
+    "at": "2026-12-22T22:22:04.100Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.36149749999999997,
+    "minutes": 1.7292,
+    "at": "2026-12-22T22:23:51.117Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.3344912,
+    "minutes": 1.7994,
+    "at": "2026-12-22T22:25:41.441Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 11
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.358355,
+    "minutes": 2.007966666666667,
+    "at": "2026-12-22T22:27:50.267Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 11
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0.3568001,
+    "minutes": 2.08775,
+    "at": "2026-12-22T22:29:57.475Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 13
+   }
+  ],
+  "after": 10,
+  "lines": 1504
+ },
+ "lines": 591
+}

@@ -1,0 +1,727 @@
+{
+ "area": "apps.theme-editor.src.theme_1",
+ "commit": "6865f7e18642146550a01723deef2cbcf72ad9b1",
+ "files": [
+  "apps/theme-editor/src/theme/api.ts",
+  "apps/theme-editor/src/theme/cssBlocks.ts",
+  "apps/theme-editor/src/theme/cssCascade.ts",
+  "apps/theme-editor/src/theme/cssMatch.ts",
+  "apps/theme-editor/src/theme/draft.ts",
+  "apps/theme-editor/src/theme/draftStorage.ts",
+  "apps/theme-editor/src/theme/entries.ts",
+  "apps/theme-editor/src/theme/exportFiles.ts",
+  "apps/theme-editor/src/theme/fixtures.ts",
+  "apps/theme-editor/src/theme/inspect.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 2.3242345999999996,
+   "minutes": 3.6965500000000002,
+   "at": "2026-12-25T17:47:45.192Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.8348902,
+   "minutes": 2.9968,
+   "at": "2026-12-25T17:50:50.668Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 1.6200737999999997,
+   "minutes": 2.8795833333333336,
+   "at": "2026-12-25T17:53:48.041Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 1.9977614000000001,
+   "minutes": 3.0067500000000003,
+   "at": "2026-12-25T17:56:54.598Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "An inherited pin branch is shown as a resettable local override",
+   "where": "apps/theme-editor/src/theme/entries.ts:39 (layerEntries)",
+   "severity": "medium",
+   "scenario": "A parent pins a token in both dark and light, and its child pins that token only in dark. In light mode the chain fills the missing branch from the parent, but the Pins row still offers Reset because the child owns the pin name. Clicking it removes the child's dark pin through TokenLayer's missing-branch reset path. A light-mode row backed by an inherited branch should not offer to reset a dark-mode override.",
+   "fix": [
+    "apps/theme-editor/src/TokenLayer.tsx"
+   ],
+   "size": "function",
+   "cause": "override detection checks the name instead of the selected branch",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.theme-editor.src.palette",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D3",
+    "sightings": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "An empty mode axis leaves the workbench without its required primary view",
+   "where": "apps/theme-editor/src/theme/draft.ts:29 (deriveDraft)",
+   "severity": "medium",
+   "scenario": "Open a theme definition with `axes: { mode: { default: 'dark', values: {} } }`. This typechecks, and the engine handles a mode without values by producing an axis issue. The workbench helper skips every derivation and returns a successful draft with undefined primary. ThemeWorkbench then dereferences primary.result outside its derivation error handler. A fallback view should carry the axis issue to the editor.",
+   "size": "function",
+   "cause": "an empty declared axis bypasses the fallback view",
+   "confidence": "sure",
+   "fix": [
+    "apps/theme-editor/src/ThemeWorkbench.test.tsx",
+    "apps/theme-editor/src/theme/draft.test.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.theme-editor.src.palette",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D7",
+    "sightings": [
+     4,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Inspector ignores inline declarations, so it reports a stylesheet token that has lost the cascade to an inline style",
+   "where": "apps/theme-editor/src/theme/inspect.ts:74",
+   "severity": "medium",
+   "scenario": "a kit component in the preview sets a property or a custom property in its `style` attribute (e.g. `style={{ '--thumb-color': 'var(--wzl-accent)' }}` or `background: var(--wzl-x)`). `tokensReadAt` only walks `sheets`' rules, so a token read through the inline declaration is never reported, and a stylesheet declaration the inline one overrides is reported as the winner, listing a token the element does not actually read. The cascade gives the style attribute precedence over all non-`!important` author rules; it should be seeded into `winners[i]` from `el.style` (or `getAttribute('style')`) with a specificity above any selector.",
+   "cause": "cascade model omits the style attribute",
+   "fix": [
+    "apps/theme-editor/src/theme/inspect.ts"
+   ],
+   "size": "function",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.theme-editor.src.model",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "apps.theme-editor.src",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D1",
+     "sightings": [
+      1,
+      4,
+      9,
+      12
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Click-to-inspect counts token declarations inside an unmet @container, @scope or @starting-style rule as applying to the element",
+   "where": "apps/theme-editor/src/theme/inspect.ts:77 (tokensReadAt, applies)",
+   "severity": "low",
+   "scenario": "`applies` tests only `CSSMediaRule` and `CSSSupportsRule`; every other grouping rule returns true and its nested rules are visited. A component styled with `@container (min-width: 40rem) { .x { color: var(--wzl-fg-strong) } }` inside a narrow preview pane has that declaration counted, and by source order it can beat the declaration actually in force, so the inspector lists `fg-strong` and jumps to it although the element reads something else. Unmet conditional rules other than media/supports should not contribute (or, where untestable, should not override a declaration known to apply).",
+   "fix": [
+    "apps/theme-editor/src/theme/inspect.ts"
+   ],
+   "size": "line",
+   "cause": "conditional-rule check covers only media and supports",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.theme-editor.src.model",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "apps.theme-editor.src",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D7",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "tokensReadAt never visits rules from @import-ed stylesheets, so tokens declared there are missed",
+   "where": "apps/theme-editor/src/theme/inspect.ts:84 (tokensReadAt, visit)",
+   "severity": "low",
+   "scenario": "a stylesheet that pulls in component CSS with `@import` has a `CSSImportRule` whose rules live on `rule.styleSheet.cssRules`, not `rule.cssRules`; `visit` recurses only through `cssRules`, so every token read by an imported sheet's declarations is missing from Inspect's list. Should visit `rule.styleSheet` (subject to its media) as well.",
+   "size": "line",
+   "cause": "CSSImportRule not followed",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.theme-editor.src.model",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "apps.theme-editor.src",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D10",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Click-to-inspect never counts tokens read by ::before / ::after rules, so tokens used only by an element's pseudo-elements go unreported",
+   "where": "apps/theme-editor/src/theme/inspect.ts:36 (specificityAt), apps/theme-editor/src/theme/inspect.ts:10 (matches)",
+   "severity": "low",
+   "scenario": "a kit control draws part of itself in a pseudo-element, for example `.switch::before { background: var(--wzl-…) }` for a thumb or a checkbox mark. `el.matches('.switch::before')` is false for the element, so `specificityAt` drops the rule and `tokensReadAt` leaves out the token the visible part reads. With Inspect on, clicking the Switch or Checkbox in the preview lists only the host element's tokens, and the jump skips the token the user actually sees. What should happen: match the selector with its pseudo-element stripped and count its declarations for that element.",
+   "size": "function",
+   "cause": "pseudo-element selectors never match an element",
+   "confidence": "likely",
+   "fix": [
+    "apps/theme-editor/src/theme/inspect.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.theme-editor.src.model",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "apps.theme-editor.src",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D15",
+     "sightings": [
+      10,
+      13
+     ]
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Click-to-inspect never reports tokens read through a custom property declared in an element's inline style",
+   "where": "apps/theme-editor/src/theme/inspect.ts:91 (tokensReadAt)",
+   "severity": "medium",
+   "scenario": "In the theme editor, turn Inspect on and click the specimen Slider. `Slider` writes `thumbSize`/`trackHeight` as inline custom properties on its root (`style=\"--rp-thumb-size: var(--wzl-slider-thumb-size); --rp-track-height: var(--wzl-slider-track-h)\"`, pinned by `Slider.metrics.test.tsx:24`). The stylesheet rules read `var(--rp-thumb-size)`, and `follow('rp-thumb-size', i)` looks for a declaration only among the `winners` built from `document.styleSheets`. It finds none, so `slider-thumb-size` and `slider-track-h` are never listed under \"Tokens read\", and a click cannot jump to them. An element's `style` attribute is a declaration in force, and it beats every stylesheet rule for that property. It should be folded into each chain element's winners (as the highest-ranked, non-important layer).",
+   "fix": [
+    "apps/theme-editor/src/theme/inspect.ts"
+   ],
+   "size": "function",
+   "cause": "inline style declarations left out of the cascade",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.theme-editor.src.model",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D10",
+    "sightings": [],
+    "from": {
+     "area": "apps.theme-editor.src",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D20",
+     "sightings": [
+      13
+     ]
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A shorthand holding var() followed by one of its longhands in the same rule loses its tokens",
+   "where": "apps/theme-editor/src/theme/cssBlocks.ts:107 (blocksOf)",
+   "severity": "high",
+   "scenario": "`.spinner { border: 1.5px solid var(--wzl-fg-subtle); border-top-color: transparent; }` (ComboBox.module.css:21; the same shape is in EffectList.module.css:14 and InlineRange.module.css:30). Once a longhand overrides part of a var()-holding shorthand, the CSSOM can no longer write the shorthand, and `style.cssText` gives the remaining longhands with empty values (`border-right-color: ; border-width: ; …`). The original `var()` text is gone, so inspecting the element never lists `fg-subtle`. Worse, each empty longhand is taken as a real declaration (`setProperty(p, '')` lists nothing, so `[prop]` is used) and beats a lower rule's genuine value. The token should be listed. The browser test covers this only with the two declarations in separate rules, where cssText is intact.",
+   "fix": [
+    "apps/theme-editor/src/theme/cssBlocks.ts",
+    "apps/theme-editor/src/theme/cssCascade.ts",
+    "apps/theme-editor/src/theme/inspect.browser.test.ts"
+   ],
+   "size": "design",
+   "cause": "rule text recovered from cssText, which cannot serialize a partly overridden var() shorthand",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Tokens inside an invalid custom property declaration are reported as read",
+   "where": "apps/theme-editor/src/theme/inspect.ts:122 (tokensReadAt, readVar)",
+   "severity": "medium",
+   "scenario": "`.btn { --a: color-mix(in srgb, var(--gone), var(--wzl-fg)); color: var(--a, var(--wzl-danger)); }`. `--gone` is set nowhere, so `--a` is invalid and `color` uses the fallback. `isValid` knows this and the fallback is followed, but `readVar` also follows every `var()` of the invalid `--a` unconditionally, so the result is `['fg', 'danger']`; editing `fg` changes nothing. It should follow a declared value only when that value is valid (and otherwise list only the fallback). Button's stance rules have this shape: `--wzl-focus-ring: color-mix(in oklab, var(--_s-recolor) 70%, var(--wzl-fg))` with `--_s-recolor` invalid wherever the theme sets no stance accent.",
+   "size": "line",
+   "cause": "declared value followed without checking its validity",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "claude": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "@property registrations are ignored, so an invalid registered token resolves to nothing instead of inheriting",
+   "where": "apps/theme-editor/src/theme/inspect.ts:55 (resolve), apps/theme-editor/src/theme/inspect.ts:70 (isValid)",
+   "severity": "medium",
+   "scenario": "kit stylesheets register `--wzl-accent`, `--wzl-focus-ring` and others with `@property … inherits: true; initial-value: CanvasText` (Button.module.css:350, Badge, Callout, Code) so that `--wzl-accent: var(--_s-recolor)`, when `--_s-recolor` is invalid, falls back to the inherited accent. `isValid` treats such a property as guaranteed-invalid, so `var(--wzl-accent, var(--x))` on a confirm Button follows and reports `--x`, which the browser never uses, and whatever the outer `--wzl-accent` alias below the pane reads is missed. Likewise a property registered `inherits: false` (Along's `--along-shown`) is still looked up on ancestors, and one with an initial value declared nowhere is called invalid. `blocksOf` drops the CSSPropertyRule because it has no `cssRules`.",
+   "fix": [
+    "apps/theme-editor/src/theme/cssBlocks.ts",
+    "apps/theme-editor/src/theme/inspect.ts"
+   ],
+   "size": "function",
+   "cause": "registered custom properties not modelled",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Tokens read by pseudo-elements that are not rendered are counted",
+   "where": "apps/theme-editor/src/theme/inspect.ts:131 (tokensReadAt, pseudo loop)",
+   "severity": "medium",
+   "scenario": "click the preview's Ghost button. `.button::before` reads `--wzl-button-gloss`, `--wzl-gloss` and `--wzl-motion-fast`, and `.variant_ghost::before { display: none }` removes that box. The cascade for `::before` still has its `opacity` winner, so `button-gloss` and `gloss` are listed and highlighted although the ghost button draws neither. The same happens for a `::before`/`::after` rule on an element where no rule gives it `content` (it generates no box). A `::before`/`::after` whose winning `content` is absent/`none`/`normal`, or whose `display` is `none`, should contribute nothing.",
+   "size": "function",
+   "cause": "pseudo-element existence never checked",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "claude": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Logical and physical longhands never compete in the cascade, so a displaced declaration still counts",
+   "where": "apps/theme-editor/src/theme/cssCascade.ts:74 (longhandExpander)",
+   "severity": "medium",
+   "scenario": "`.a { width: var(--wzl-space-7); } .a.b { inline-size: var(--wzl-space-4); }`, or `padding-left: var(--wzl-space-3)` then a later `padding-inline-start: var(--wzl-space-5)`. In a horizontal left-to-right element these set the same used property and only the later wins, but winners are keyed `width` and `inline-size`, so both are in force and the overridden token is listed and jumped to. The kit mixes the two forms throughout (`padding-inline-*`, `inline-size`, `margin-inline-*` beside `padding`, `width`, `margin`). A logical longhand should be mapped to its physical one by the element's `direction` and `writing-mode` before winners are kept.",
+   "size": "function",
+   "cause": "longhand key not normalized for writing mode",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "apps/theme-editor/src/theme/cssCascade.ts",
+    "apps/theme-editor/src/theme/inspect.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "all: unset does not displace the declarations it resets",
+   "where": "apps/theme-editor/src/theme/cssCascade.ts:74 (longhandExpander)",
+   "severity": "low",
+   "scenario": "`.btn { color: var(--wzl-fg); } .btn.bare { all: unset; }`. Where the engine keeps `all` as one entry in a style declaration (Chromium expands it only while cascading), `scratch` lists just `all`, so the winner is recorded under `all`, `color` keeps its earlier winner and `fg` is reported though the element no longer reads it. DataGrid.module.css:50 uses `all: unset`. `all` has to cover every longhand except custom properties, `direction` and `unicode-bidi`.",
+   "size": "function",
+   "cause": "`all` not expanded by the scratch style",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     4
+    ]
+   },
+   "fix": [
+    "apps/theme-editor/src/theme/cssCascade.ts"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "An invalid declaration in a style attribute hides the stylesheet's valid one",
+   "where": "apps/theme-editor/src/theme/cssCascade.ts:127 (cascadeAt)",
+   "severity": "low",
+   "scenario": "`<button class=\"btn\" style=\"color: notacolor\">` with `.btn { color: var(--wzl-fg); }`. The browser drops the invalid inline declaration and draws `fg`. The code reads the raw attribute text; `longhandExpander` lists nothing for the refused value and falls back to `[prop]`, so `color: notacolor` wins `color` as a style-attribute declaration and `fg` is not listed. The raw text also keeps comments, so `style=\"/* x */ color: var(--wzl-accent)\"` becomes a property named `/* x */ color`, which displaces nothing, and the overridden stylesheet token is reported too. Stylesheet blocks come from the CSSOM and have neither problem.",
+   "fix": [
+    "apps/theme-editor/src/theme/cssCascade.ts"
+   ],
+   "size": "function",
+   "cause": "raw style attribute read instead of what the browser parsed",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A custom property cycle that carries a fallback is judged valid",
+   "where": "apps/theme-editor/src/theme/inspect.ts:78 (isValid)",
+   "severity": "low",
+   "scenario": "`.btn { --a: var(--a, var(--wzl-fg)); color: var(--a, var(--wzl-danger)); }`. A property that refers to itself is invalid at computed-value time whatever fallback it writes, so the browser uses `danger`. `isValid('--a')` finds the inner `--a` in `visiting`, calls that one reference invalid, then accepts its fallback and returns true for the whole property. `danger` is never listed. The comment above it states the right rule (\"A custom property that reads itself is invalid\"), but only a cycle with no fallback gets it. The same goes for a two-property cycle with a fallback.",
+   "size": "function",
+   "cause": "a cycle treated as a missing reference rather than invalidating its members",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "claude": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Declarations written directly in an @scope block are dropped",
+   "where": "apps/theme-editor/src/theme/cssBlocks.ts:111 (blocksOf, visit)",
+   "severity": "medium",
+   "scenario": "`@scope (.card) { color: var(--wzl-fg); }`. Bare declarations in `@scope` apply to the scoping root with zero specificity, and the CSSOM holds them as a CSSNestedDeclarations rule. The guard takes such a rule only when `within?.kind === 'style'`, so inside a scope it falls through, has no `cssRules`, and is skipped: `fg` is not listed for the card. `selectorOf` already has a branch answering `:where(:scope)` for a scope's own declarations, which this guard makes unreachable.",
+   "size": "line",
+   "cause": "guard excludes the scope context",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A nested selector that opens on a combinator and also names & loses its implied parent",
+   "where": "apps/theme-editor/src/theme/cssBlocks.ts:50 (absolute)",
+   "severity": "low",
+   "scenario": "`.item { + & { margin-top: var(--wzl-space-2); } }` means `.item + .item`. Where the CSSOM returns the selector as written, `absolute` sees an `&`, only substitutes it, and gives `+ :is(.item)`, which `matches` rejects, so the token is not listed. The other two contexts go through `relativeTo`, which prepends the parent for a branch opening on a combinator whether or not it holds `&`, and this function's own comment promises the same.",
+   "size": "line",
+   "cause": "the `&` test runs before the leading-combinator test",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "& inside an attribute value or string is rewritten as the parent selector",
+   "where": "apps/theme-editor/src/theme/cssBlocks.ts:50 (absolute, relativeTo)",
+   "severity": "low",
+   "scenario": "`.nav { a[href*=\"a&b\"] { color: var(--wzl-accent); } }`. `includes('&')` is true because of the quoted text, so the branch is not made a descendant of `.nav`, and `replaceAll` turns the string into `\"a:is(.nav)b\"`. The rule matches nothing and `accent` is not listed. An unnested `[href*=\"a&b\"]` is broken the same way, with `:root` written into the string.",
+   "size": "function",
+   "cause": "`&` replaced textually rather than by token",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Comments inside a value are scanned for var() and quotes, so commented-out text affects the tokens found",
+   "where": "apps/theme-editor/src/theme/inspect.ts:18 (varsIn)",
+   "severity": "low",
+   "scenario": "a custom property's value keeps its source text, comments included. `--a: var(--wzl-fg) /* was var(--wzl-danger) */` reports `danger`. `--a: /* don't */ var(--wzl-fg) /* can't */` reports nothing, because STRING matches from one apostrophe to the other and removes the `var()` between them. `var(/* c */ --wzl-fg)` is not recognized either. Comments should be removed, token-aware, before strings are.",
+   "size": "function",
+   "cause": "comments not stripped",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "claude": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A custom property whose name has a non-ASCII or escaped character is misread",
+   "where": "apps/theme-editor/src/theme/inspect.ts:6 (VAR)",
+   "severity": "low",
+   "scenario": "`.btn { --größe: var(--wzl-space-md); width: var(--größe); }`. `[\\w-]+` stops at `ö`, so the reference is read as `--gr`, declared nowhere, and `space-md` is not listed. With a fallback, `var(--größe, var(--wzl-space-sm))`, the character after the match is not a comma, so the fallback is lost as well.",
+   "size": "line",
+   "cause": "ASCII-only identifier pattern",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "claude": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Tokens read through SVG presentation attributes are never listed",
+   "where": "apps/theme-editor/src/theme/cssCascade.ts:126 (cascadeAt)",
+   "severity": "low",
+   "scenario": "Badge's Outline and Sunbeams effects render `stroke=\"var(--wzl-accent)\"` and `fill=\"var(--wzl-accent)\"`. Browsers parse these attributes as author declarations of zero specificity and substitute the `var()`. Inspecting such a shape, or a child of a `<g fill=\"var(--wzl-…)\">`, lists nothing for its paint, because only stylesheet blocks and the style attribute enter the cascade.",
+   "fix": [
+    "apps/theme-editor/src/theme/cssCascade.ts",
+    "apps/theme-editor/src/theme/inspect.ts"
+   ],
+   "size": "function",
+   "cause": "presentation attributes left out of the cascade's sources",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Token groups disagree with the manifest's for danger, warning, success and info",
+   "where": "apps/theme-editor/src/theme/entries.ts:9 (groupOf)",
+   "severity": "medium",
+   "scenario": "the comment says this groups as `emitManifest` does, but `emitManifest` uses `tokenGroupOf` (packages/theme/src/model/tokenGroup.ts:5), which merges `danger`, `warning`, `success` and `info` into `status`. In the theme editor's Components or Pins page, `danger-soft` and `warning-soft` get the groups `danger` and `warning`, so `TokenPanel` splits them into separate families, while a panel fed from the manifest shows them as one `status` family.",
+   "fix": [
+    "apps/theme-editor/src/theme/entries.ts",
+    "packages/theme/src/index.ts"
+   ],
+   "size": "line",
+   "cause": "duplicated grouping rule that has drifted",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "The style attribute is parsed as raw text, so a comment in it hides the declaration after it",
+   "where": "apps/theme-editor/src/theme/cssCascade.ts:127 (cascadeAt, el.getAttribute('style'))",
+   "severity": "low",
+   "scenario": "`<div style=\"/* accent */ color: var(--wzl-fg)\">` over a rule `.x { color: var(--wzl-danger) }`. `declarationsOf` takes the property name to be `/* accent */ color`, which `setProperty` ignores, so it is keyed under that bogus name. The rule's `color` still wins its longhand and `danger` is reported though the attribute overrides it. An inline value the browser rejects (`color: 12px`) likewise beats the valid rule it should leave in force. Sheet blocks avoid both because they come from the CSSOM's parsed text.",
+   "size": "function",
+   "cause": "raw attribute text read where parsed style text is assumed",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "apps.theme-editor.src.theme",
+ "carried": {
+  "area": "apps.theme-editor.src.palette",
+  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+  "reviewAt": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0,
+    "minutes": 0,
+    "at": "2026-12-04T04:38:19.793Z",
+    "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+    "findings": 0
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.13498900000000003,
+    "minutes": 0.09216666666666666,
+    "at": "2026-12-05T00:17:02.454Z",
+    "matcher": "claude-opus-5-5",
+    "reviewed": "de0cefd2b21863013c47074631217af414c4082a",
+    "findings": 1
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.36674569999999995,
+    "minutes": 1.27735,
+    "at": "2026-12-23T21:41:38.225Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.41236420000000007,
+    "minutes": 1.3986833333333333,
+    "at": "2026-12-23T21:43:04.694Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.3542446,
+    "minutes": 1.2342333333333333,
+    "at": "2026-12-23T21:44:21.924Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.36395160000000004,
+    "minutes": 1.2999666666666667,
+    "at": "2026-12-23T21:45:40.946Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.39605140000000005,
+    "minutes": 1.5357666666666667,
+    "at": "2026-12-23T21:47:17.134Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   }
+  ],
+  "after": 7,
+  "lines": 1017
+ },
+ "lines": 848
+}

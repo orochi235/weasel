@@ -87,14 +87,20 @@ target: `animator.hold({ target: rig.target, value: solveIk(…).pose, weight: w
 | `reached` | `distance <= tolerance`. False for a target out of reach. |
 | `iterations` | CCD sweeps run; `0` when the two-joint solution or straightening settled it. |
 
-- **Two joints are solved first by their triangle.** Of the two bends that reach, it takes the one on `pole`'s side,
-  else the input pose's side, then the other bend if limits refuse it, then CCD.
-- **Out of reach,** the chain straightens toward the target. Where a limit keeps a joint from pointing straight,
-  CCD then turns the chain as near as it comes.
-- **Under an uneven scale or a shear** in the chain or above it, a link's length changes as it turns, so only CCD
-  runs.
-- **A stalled sweep is nudged.** A straight chain whose tip and target lie on one ray gives CCD no turn to make;
-  the solver turns the first joint its limit allows by 0.5 rad and keeps the nearest pose it found.
+- **Two joints are solved first, in the frame the chain hangs from.** The target and `pole` are carried into that
+  frame, where the first link keeps its length whatever the parent does, so the solution holds under a parent scaled
+  unevenly, sheared, or mirrored, and with any scale on the joints; an uneven scale on the first joint is a quartic in
+  the second joint's half angle. Of the bends that reach, it takes the one on `pole`'s side, else the input pose's
+  side, then the other bend if limits refuse it, then CCD. Only a singular parent leaves it to CCD.
+- **Out of reach,** the chain straightens toward the target, where the parent and every chain joint but the last scale
+  evenly, so the links keep their lengths; the last joint's scale only sets the tip's. Where a limit keeps a joint from
+  pointing straight, CCD then turns the chain. Under any other frame, CCD alone turns the chain.
+- **A stalled sweep starts again.** A sweep that turns nothing short of the target is a stall: a straight chain
+  whose tip and target lie on one ray, a target on a pivot, or a pose between limit bounds where no single turn helps.
+  From the stalled pose CCD starts again with each joint turned 0.5 rad each way, then each limited joint at each of
+  its bounds, until one reaches the target or the starts or `iterations` (a cap on every sweep together) run out. It
+  answers the nearest pose of those it tries, the first stall giving way only to one nearer by more than 1e-9, which
+  need not be the nearest pose there is.
 - **Throws** an `Error` for a chain joint the skeleton lacks or one that is not the next one's parent, and a
   `RangeError` for a `target`, `tip`, or `pole` that is not finite, `iterations` that is not a whole number of at
   least 0, or a `tolerance` that is NaN or negative. An empty `joints` answers the pose copied, `distance`
@@ -110,7 +116,7 @@ Each answers a new value and changes nothing it is given. The bone tool is built
 | `addJoint(skeleton, parent, x, y, name?)` | `{ skeleton, name }`: a joint resting at `(x, y)` under `parent`, or a root for `null`, appended. Unnamed, it takes the first of `joint`, `joint2`, … not in use. | For a `name` in use, a `parent` the skeleton lacks, or a parent singular at rest. |
 | `moveJoint(skeleton, name, x, y)` | The skeleton with `name` resting at `(x, y)`; the joints under it move along. | For a joint the skeleton lacks, or a parent singular at rest. |
 | `removeJoint(skeleton, name)` | `{ skeleton, removed }`: without `name` and every joint under it, and their names. | Never. |
-| `dropSkinJoints(skin, joints)` | `skin` without those joints' weights; the same object when it weighs none of them. | Never. |
+| `dropSkinJoints(skin, joints, opts?)` | `skin` without those joints' weights; the same object when it weighs none of them. At a point they weighed, the joints left with a weight above 0 keep it between them; a point left with none goes wholly to `opts.heir` (created if the skin lacks it, ignored if it is among `joints`). Without an heir such a point stays unweighted and at rest. | Never. |
 
 `x` and `y` are in the skeleton's space; the joint's bind keeps them in its parent's frame.
 
@@ -198,22 +204,30 @@ A `Skin` is `Readonly<Record<string, readonly number[]>>`: one array per joint, 
 | Function | Answers |
 |---|---|
 | `skinPath(path, skin, motions)` | `PolygonPath`: `path`, the shape at the bind pose in the space `motions` are in, bent by linear blend skinning. Each point goes where its joints' motions carry it, averaged by weight. |
-| `motionsFromRest(skeleton, world)` | `Map<string, GlMat3>`: each joint's `world * inverse(restWorld)`, from what `resolveSkeleton` or `rig.world()` answers. |
+| `motionsFromRest(skeleton, world)` | `Map<string, GlMat3>`: each joint's `world * inverse(restWorld)`, from what `resolveSkeleton` or `rig.world()` answers. A joint `world` leaves out, or one singular at the bind pose, is left out of the map. |
 | `toSkinPolygon(path)` | The polygon whose points a skin indexes; a polygon path as is. |
 | `autoSkin(path, skeleton, options?)` | A `Skin` for `path`, in the skeleton's space, from each point's distance to each bone at the bind pose. |
 
-`skinPath` does not modify `path`. A point no joint weighs stays where it is. It throws an `Error` for a joint that
-weighs some point above 0 and has no motion; a joint that weighs none needs none. `motionsFromRest` throws for a
-joint singular at the bind pose.
+`skinPath` does not modify `path`, and answers the same commands and points, so its skin still fits a baked result. A
+point no joint weighs stays where it is. The result keeps the bind origin while its points fit near it, else takes
+one of its own; a path that draws before its first `M` starts at its origin, which no weight moves, so it keeps the
+bind origin, or none, however far its points go. Each corner's radius scales by the mean scale, `sqrt(|det|)`, of
+its anchor's blended motion, as `transformPath` scales one by its map's, and stays one editable radius under an uneven
+scale; a corner on a point no joint weighs keeps its radius. It throws an `Error` for a joint that
+weighs some point above 0 and has no motion, which includes one `motionsFromRest` left out as singular at the bind
+pose; a joint that weighs none needs none, as with `bindRig`, which inverts only the joints its members follow.
 
 | `AutoSkinOptions` field | Default | Meaning |
 |---|---|---|
-| `power` | `4` | Falloff: a weight goes as `1 / distance ** power`. Higher keeps a bend nearer its joint. |
+| `power` | `4` | Falloff: a weight goes as `1 / distance ** power`. Higher keeps a bend nearer its joint; `Infinity` puts each point wholly on its nearest bone. |
 | `max` | `2` | The most joints a point follows, the nearest kept; at least 1. |
 
 A **bone** runs from a joint to each of its children, so a joint with no child has none, unless it is also a root,
 which gets a bone of zero length at its position. A tie goes to the bone nearer the root. Each point's weights sum
-to 1, and a point lying on bones is split evenly among the kept bones it lies on.
+to 1, and a point lying on bones is split evenly among the kept bones it lies on. Distances within rounding of the
+nearest count as tied with it: a few float32 steps at the magnitude of the path's stored coordinates, plus double
+rounding at the magnitude of the points and joints. So a point drawn on a joint is on both its bones wherever the
+joint is, and tied bones share a point equally.
 
 `brushWeights`, `jointShares`, and `setJointWeights` are what the weight brush paints with; their rules are in
 [§6.14](../06-editing/14-rigging.md#the-brush).

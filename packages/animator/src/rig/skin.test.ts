@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  PATH_C, PATH_L, PATH_M, PATH_Z, PathBuilder, polygonFromPoints, worldCoords, type PolygonPath,
+  PATH_C, PATH_L, PATH_M, PATH_Z, PathBuilder, polygonFromPoints, transformPath, worldCoords, type PolygonPath,
 } from '@weasel-js/geom';
 import { resolveSkeleton } from './resolveSkeleton';
 import { motionsFromRest, skinPath, toSkinPolygon } from './skin';
@@ -37,6 +37,34 @@ describe('motionsFromRest', () => {
     const far: Skeleton = { joints: [j('root', null, 1_000_000.3)] };
     const m = motionsFromRest(far, resolveSkeleton(far, { root: { x: 0.1 } })).get('root')!;
     expect(m[6]).toBeCloseTo(0.1, 6);
+  });
+});
+
+describe('motionsFromRest with a joint it cannot invert', () => {
+  /** `bud` rests at scale 0, as an attachment that grows in when posed. */
+  const BUDDING: Skeleton = {
+    joints: [...ARM.joints, { name: 'bud', parent: 'elbow', bind: { ...IDENTITY_JOINT, scaleX: 0 } }],
+  };
+  const line = polygonFromPoints([{ x: 50, y: 0 }, { x: 150, y: 0 }]);
+
+  it('leaves the singular joint out, so a skin that does not weigh it still bends', () => {
+    const m = motionsFromRest(BUDDING, resolveSkeleton(BUDDING, QUARTER));
+    expect(m.has('bud')).toBe(false);
+    const out = points(skinPath(line, { shoulder: [1, 0], elbow: [0, 1] }, m));
+    close(out[1], [100, 50]);
+  });
+
+  it('still fails a skin that weighs the singular joint, saying why it may be missing', () => {
+    const m = motionsFromRest(BUDDING, resolveSkeleton(BUDDING, QUARTER));
+    expect(() => skinPath(line, { shoulder: [1, 0], bud: [0, 1] }, m)).toThrow(/"bud".*singular at the bind pose/);
+  });
+
+  it('skips a joint the world leaves out, singular or not', () => {
+    const world = resolveSkeleton(BUDDING, QUARTER);
+    world.delete('bud');
+    world.delete('wrist');
+    const m = motionsFromRest(BUDDING, world);
+    expect([...m.keys()]).toEqual(['shoulder', 'elbow']);
   });
 });
 
@@ -157,10 +185,65 @@ it('keeps subpixel spacing after moving a far rectangle across the origin', () =
   expect(world[0] - world[2]).toBeCloseTo(1.25);
 });
 
-it('preserves an implicit start when a weighted endpoint moves far away', () => {
+it('preserves an implicit start when a weighted endpoint moves far away, with the points the skin indexes', () => {
   const line = polygonFromPoints([{ x: 10, y: 0 }]);
   const out = skinPath({ ...line, commands: new Uint8Array([PATH_L]) }, { shoulder: [1] },
     motions({ shoulder: { x: 20_000 } }));
-  expect(Array.from(out.commands)).toEqual([PATH_M, PATH_L]);
-  expect(Array.from(worldCoords(out))).toEqual([0, 0, 20_010, 0]);
+  expect(Array.from(out.commands)).toEqual([PATH_L]);
+  // No origin, so the start is still at (0, 0).
+  expect(out.origin).toBeUndefined();
+  expect(Array.from(worldCoords(out))).toEqual([20_010, 0]);
+});
+
+it('keeps the bind origin of a path that draws before its first M, however far its points move', () => {
+  const path: PolygonPath = {
+    kind: 'polygon', commands: new Uint8Array([PATH_L, PATH_L]), coords: new Float32Array([10, 0, 20, 0]),
+    fillRule: 'nonzero', origin: { x: 100, y: 0 },
+  };
+  const near = skinPath(path, { shoulder: [1, 1] }, motions({ shoulder: { x: 5 } }));
+  const far = skinPath(path, { shoulder: [1, 1] }, motions({ shoulder: { x: 50_000 } }));
+  for (const out of [near, far]) {
+    expect(out.origin).toEqual({ x: 100, y: 0 });
+    expect(Array.from(out.commands)).toEqual([PATH_L, PATH_L]);
+    expect(out.coords).toHaveLength(4);
+  }
+  expect(Array.from(worldCoords(far))).toEqual([50_110, 0, 50_120, 0]);
+});
+
+describe('skinPath on a path with corners', () => {
+  const ROUND = { shape: 'round', radius: 10 } as const;
+  const square: PolygonPath = {
+    kind: 'polygon',
+    commands: new Uint8Array([PATH_M, PATH_L, PATH_L, PATH_L, PATH_Z]),
+    coords: new Float32Array([110, -20, 150, -20, 150, 20, 110, 20]),
+    fillRule: 'nonzero',
+    corners: [ROUND, null, ROUND, { shape: 'bevel', radius: 4 }],
+  };
+  const radii = (path: PolygonPath) => (path.corners ?? []).map((c) => c && c.radius);
+
+  it.each([
+    ['uniform', { scaleX: 2, scaleY: 2 }],
+    ['uneven', { scaleX: 3, scaleY: 0.5, rotation: 0.4 }],
+    ['mirrored', { scaleX: -1.5, scaleY: 1.5 }],
+  ])('scales the radii of a path weighed wholly to one joint as transformPath does by its motion (%s)', (_name, delta) => {
+    const m = motions({ elbow: delta }).get('elbow')!;
+    const out = skinPath(square, { elbow: [1, 1, 1, 1] }, motions({ elbow: delta }));
+    const want = transformPath(square, [m[0], m[1], m[3], m[4], m[6], m[7]]) as PolygonPath;
+    const got = radii(out);
+    radii(want).forEach((r, i) => (r === null ? expect(got[i]).toBeNull() : expect(got[i]).toBeCloseTo(r, 9)));
+    expect(out.corners!.map((c) => c?.shape ?? null)).toEqual(['round', null, 'round', 'bevel']);
+  });
+
+  it('leaves the radii as they are at the bind pose, and on a point no joint weighs', () => {
+    expect(skinPath(square, { elbow: [1, 1, 1, 1] }, motions({})).corners).toBe(square.corners);
+    const out = skinPath(square, { elbow: [0, 1, 1, 1] }, motions({ elbow: { scaleX: 2, scaleY: 2 } }));
+    expect(radii(out)).toEqual([10, null, 20, 8]);
+  });
+
+  it('scales a corner by the blend of its joints\' motions', () => {
+    // Half on a joint scaled 3, half on one not scaled: the blended map scales by 2.
+    const out = skinPath(square, { shoulder: [0, 0, 1, 0], elbow: [0, 0, 1, 0] }, motions({ elbow: { scaleX: 3, scaleY: 3 } }));
+    expect(radii(out)[2]).toBeCloseTo(20, 9);
+    expect(radii(out)[0]).toBe(10);
+  });
 });

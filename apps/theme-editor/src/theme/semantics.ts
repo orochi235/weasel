@@ -1,8 +1,8 @@
 import { getOwn } from '@weasel-js/registry';
 import { isByAxis, type AxisChoice, type ThemeDefinition, type Varying } from '@weasel-js/theme';
-import { contrast, refTarget, solidHex, type SemanticRule } from '@weasel-js/theme/engine';
+import { contrast, declaredSteps, refTarget, solidHex, type SemanticRule } from '@weasel-js/theme/engine';
 import type { ModeView } from './draft';
-import { leafAt, pinApplies, ruleSummary, stepOf } from './model';
+import { leafAt, ownPinAt, pinApplies, ruleProblemOf, ruleSummary, stepOf } from './model';
 import { stepsWhere } from './ramps';
 
 export type RuleKind = 'step' | 'offset' | 'contrast' | 'ref' | 'literal';
@@ -41,6 +41,8 @@ export interface RuleTargets {
   readonly surfaces: readonly string[];
   /** Those with a token at every such selection, which a reference can name. */
   readonly refs: readonly string[];
+  /** Those of `offsetFrom` that end on a ramp of one step at some such selection, where only an offset of 0 lands. */
+  readonly lone?: readonly string[];
 }
 
 export const NO_TARGETS: RuleTargets = { offsetFrom: [], surfaces: [], refs: [] };
@@ -49,13 +51,25 @@ export const NO_TARGETS: RuleTargets = { offsetFrom: [], surfaces: [], refs: [] 
 const leavesOf = <T>(v: Varying<T> | undefined): T[] =>
   v === undefined ? [] : isByAxis(v) ? Object.entries(v).flatMap(([k, x]) => (k === 'by' ? [] : leavesOf(x as Varying<T>))) : [v as T];
 
-/** The tokens `name`'s own entries in `chain` read directly: its semantic rule's targets, and what its pin or component refers to. */
+/** The token a reference names as derive follows it: `color.a` names `a`. */
+const refName = (ref: string): string => refTarget(`{${ref}}`) ?? ref;
+
+/**
+ * The tokens `name`'s own entries in `chain` read directly, as derive follows them: its semantic rule's targets (a
+ * reference, a literal that is an alias, an offset's origin, a contrast's surfaces, and the ramp steps a step or contrast
+ * rule can land on, whose pins may read further), and what its pin or component refers to.
+ */
 function readsOf(chain: ThemeDefinition, name: string): string[] {
   const out: string[] = [];
+  const stepsOf = (ramp: string) => declaredSteps(getOwn(chain.ramps ?? {}, ramp), chain).map((step) => `${ramp}-${step}`);
   for (const r of leavesOf(getOwn(chain.semantics ?? {}, name))) {
-    if ('ref' in r) out.push(r.ref);
-    if ('from' in r) out.push(r.from);
-    if ('contrast' in r) out.push(...r.contrast.against);
+    // A rule derive cannot read produces nothing, so it reads nothing.
+    if (ruleProblemOf(r) !== undefined) continue;
+    if ('ref' in r) out.push(refName(r.ref));
+    if ('value' in r && typeof r.value === 'string' && refTarget(r.value) !== null) out.push(refTarget(r.value)!);
+    if ('from' in r) out.push(refName(r.from));
+    if ('contrast' in r) out.push(...r.contrast.against.map(refName), ...stepsOf(r.ramp));
+    else if ('step' in r) out.push(...leavesOf<string>(r.step).map((s) => `${r.ramp}-${s}`));
   }
   for (const v of [...leavesOf<unknown>(getOwn(chain.pins ?? {}, name)), ...leavesOf<unknown>(getOwn(chain.components ?? {}, name))]) {
     const value = v !== null && typeof v === 'object' && 'value' in v ? (v as { value: unknown }).value : v;
@@ -79,6 +93,20 @@ function reaches(chain: ThemeDefinition, from: string, target: string): boolean 
   return false;
 }
 
+/** {@link rampStepsWhere} for a rule of `name`: each ramp's steps there, less those that read `name`, as a step pinned to
+ *  it does, since a rule landing on one would close a cycle. A ramp left with no step stays, empty. */
+export function rampStepsFor(chain: ThemeDefinition, name: string, where: Readonly<Record<string, string>>): Ramps {
+  return Object.fromEntries(
+    Object.entries(rampStepsWhere(chain, where)).map(([ramp, steps]) => [ramp, steps.filter((step) => !reaches(chain, `${ramp}-${step}`, name))]),
+  );
+}
+
+/** The resolved color of `name` in `v`, only where this draft derived a token for it: the baked theme leaves out a token
+ *  that failed, and the resolved one then falls through to what the parent theme gives, which derive never measures. */
+function derivedColor(v: ModeView, name: string): string | undefined {
+  return getOwn(v.result.tokens, name) === undefined ? undefined : (v.resolved as Readonly<Record<string, string>>)[`--wzl-${name}`];
+}
+
 /**
  * What a rule for `name` can point at, judged in `views`: the derivations at the selections where the rule applies. A
  * semantic that reads `name` is left out of every list, since naming it would make derive throw a cycle.
@@ -86,9 +114,15 @@ function reaches(chain: ThemeDefinition, from: string, target: string): boolean 
 export function ruleTargets(name: string, chain: ThemeDefinition, views: readonly ModeView[]): RuleTargets {
   const others = Object.keys(chain.semantics ?? {}).filter((n) => n !== name && !reaches(chain, n, name));
   const everywhere = (test: (v: ModeView, n: string) => boolean) => (views.length === 0 ? [] : others.filter((n) => views.every((v) => test(v, n))));
-  const resolved = (v: ModeView, n: string) => (v.resolved as Readonly<Record<string, string>>)[`--wzl-${n}`];
+  const resolved = (v: ModeView, n: string) => derivedColor(v, n);
+  const offsetFrom = everywhere((v, n) => stepOf(n, v.result) !== undefined);
+  // The ramp a step token belongs to there, by the steps each ramp has at that selection.
+  const rampLength = (v: ModeView, token: string) =>
+    Object.entries(rampStepsWhere(chain, v.selection)).find(([ramp, steps]) => steps.some((step) => `${ramp}-${step}` === token))?.[1].length;
+  const lone = offsetFrom.filter((n) => views.some((v) => (rampLength(v, stepOf(n, v.result)!) ?? 0) <= 1));
   return {
-    offsetFrom: everywhere((v, n) => stepOf(n, v.result) !== undefined),
+    offsetFrom,
+    lone,
     surfaces: everywhere((v, n) => {
       const hex = resolved(v, n);
       return hex !== undefined && solidHex(hex) !== undefined;
@@ -115,15 +149,26 @@ export function ruleKindOptions(ramps: Ramps, targets: RuleTargets) {
   });
 }
 
+/** Whether `rule` lands on a ramp step, which makes it a color whatever type it states: a step, offset or contrast rule, or a
+ *  reference to a step of one of `ramps`. */
+function landsOnRamp(rule: SemanticRule, ramps: Ramps): boolean {
+  if ('step' in rule || 'offset' in rule || 'contrast' in rule) return true;
+  if (!('ref' in rule) || typeof rule.ref !== 'string') return false;
+  const target = refName(rule.ref);
+  return Object.entries(ramps).some(([ramp, steps]) => steps.some((step) => `${ramp}-${step}` === target));
+}
+
 /**
  * A new rule of `kind` on the first target it can use, carrying over the type, description and check of the one it
- * replaces. Throws for a kind {@link ruleKindProblem} says cannot be written here.
+ * replaces. The type carried is the one `current` states, else the one it implies: color where it lands on a ramp step,
+ * else `implied`, the type derive gave its token. Throws for a kind {@link ruleKindProblem} says cannot be written here.
  */
-export function defaultRule(kind: RuleKind, current: SemanticRule, ramps: Ramps, targets: RuleTargets): SemanticRule {
+export function defaultRule(kind: RuleKind, current: SemanticRule, ramps: Ramps, targets: RuleTargets, implied?: string): SemanticRule {
   const problem = ruleKindProblem(kind, ramps, targets);
   if (problem !== undefined) throw new Error(`cannot start a ${kind} rule: ${problem}`);
+  const known = current.type ?? (landsOnRamp(current, ramps) ? 'color' : implied);
   const common = {
-    ...(current.type !== undefined ? { type: current.type } : {}),
+    ...(known !== undefined ? { type: known } : {}),
     ...(current.description !== undefined ? { description: current.description } : {}),
     ...(current.check !== undefined ? { check: current.check } : {}),
   };
@@ -135,11 +180,13 @@ export function defaultRule(kind: RuleKind, current: SemanticRule, ramps: Ramps,
     case 'step':
       return { ...onRamp, ramp: first![0], step: first![1][0]! };
     case 'offset':
-      return { ...onRamp, from: targets.offsetFrom[0]!, offset: 1, dir: 'away' };
+      // One step away is on the ramp whichever end the origin is at, unless the ramp has only that step.
+      return { ...onRamp, from: targets.offsetFrom[0]!, offset: targets.lone?.includes(targets.offsetFrom[0]!) ? 0 : 1, dir: 'away' };
     case 'contrast':
       return { ...onRamp, ramp: first![0], contrast: { min: 4.5, against: [targets.surfaces[0]!] } };
     case 'ref':
-      return { ...common, ref: first ? `${first[0]}-${first[1][0]}` : targets.refs[0]! };
+      // On a ramp step it is a color, as the other kinds landing there are; on another semantic it keeps the type.
+      return first ? { ...onRamp, ref: `${first[0]}-${first[1][0]}` } : { ...common, ref: targets.refs[0]! };
     case 'literal':
       return { ...common, value: '' };
   }
@@ -165,8 +212,10 @@ export interface SemanticCell {
 export interface SemanticRowView {
   readonly name: string;
   readonly summary: string;
+  /** The type derive gave the token, where any shown selection produced one. */
+  readonly type: string | undefined;
   readonly pinned: boolean;
-  /** A pin this definition holds, which it can revert; an inherited pin it cannot. */
+  /** A pin of this definition's own applies at a shown selection, which it can revert there; an inherited pin it cannot. */
   readonly ownPin: boolean;
   readonly cells: readonly SemanticCell[];
   /**
@@ -181,6 +230,8 @@ const text = (v: unknown) => (typeof v === 'string' ? v : JSON.stringify(v));
 /** The contrast checks `rule` asks for at `selection`: a contrast rule's surfaces and its `check`'s. */
 function wantedAt(rule: Varying<SemanticRule>, selection: AxisChoice): { readonly against: string; readonly min: number }[] {
   const picked = leafAt(rule, selection);
+  // derive reports a malformed rule, or a malformed check, and measures nothing for it.
+  if (ruleProblemOf(picked) !== undefined) return [];
   return [
     ...(picked && 'contrast' in picked ? picked.contrast.against.map((against) => ({ against, min: picked.contrast.min })) : []),
     ...(picked?.check ? picked.check.against.map((against) => ({ against, min: picked.check!.contrast })) : []),
@@ -204,7 +255,7 @@ export function semanticRows(draft: ThemeDefinition, merged: ThemeDefinition, vi
         const hex = final[`--wzl-${name}`] ?? text(token.value);
         const solid = solidHex(hex);
         const checks = wantedAt(rule, v.selection).map((w) => {
-          const other = final[`--wzl-${w.against}`];
+          const other = derivedColor(v, w.against);
           const otherSolid = other === undefined ? undefined : solidHex(other);
           return { ...w, ratio: solid !== undefined && otherSolid !== undefined ? contrast(solid, otherSolid) : null };
         });
@@ -233,8 +284,9 @@ export function semanticRows(draft: ThemeDefinition, merged: ThemeDefinition, vi
     return {
       name,
       summary: ruleSummary(rule),
+      type: views.map((v) => getOwn(v.result.tokens, name)?.type).find((t) => t !== undefined),
       pinned: cells.some((c) => c.pin !== undefined),
-      ownPin: Object.hasOwn(draft.pins ?? {}, name),
+      ownPin: views.some((v) => ownPinAt(draft, v.result, name, v.selection)),
       cells,
       worst,
     };

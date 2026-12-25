@@ -95,7 +95,7 @@ export function openContextMenu(
     if (select) deps.selection?.set([asNodeId(select)]);
     const opened = host.open({
       hit,
-      client: { x: p.clientX, y: p.clientY as number }, world, source: 'pointer',
+      client: { x: p.clientX, y: p.clientY as number }, world, source: 'pointer', ...raisedOn(deps),
     });
     if (!opened && before) deps.selection?.set(before.map(asNodeId));
     return opened;
@@ -103,8 +103,11 @@ export function openContextMenu(
   const world = anchorOf(deps);
   const client = world && deps.worldToClient?.(world.x, world.y);
   if (!world || !client) return false;
-  return host.open({ hit: menuHitFor(deps).hit, client, world, source: 'keyboard' });
+  return host.open({ hit: menuHitFor(deps).hit, client, world, source: 'keyboard', ...raisedOn(deps) });
 }
+
+/** The surface the menu was raised on, whose window its client point is in: the menu host may draw in another. */
+const raisedOn = (deps: ActionDeps): { from?: Element } => (deps.inputSurface ? { from: deps.inputSurface } : {});
 
 
 /**
@@ -120,7 +123,7 @@ export const contextMenuAction: Action & { requires: string[] } = {
     { spec: { kind: 'key', key: 'F10', mods: { shift: true }, phase: BETWEEN_GESTURES }, opts: { id: 'menu.context.key' } },
     { spec: { kind: 'key', key: 'ContextMenu', phase: BETWEEN_GESTURES }, opts: { id: 'menu.context.menuKey' } },
   ],
-  requires: ['menuHost', 'selection', 'scene', 'poseDescriptor', 'view', 'worldToClient', 'hitAt', 'kindOfNode', 'enteredGroup'],
+  requires: ['menuHost', 'selection', 'scene', 'poseDescriptor', 'view', 'worldToClient', 'hitAt', 'kindOfNode', 'enteredGroup', 'inputSurface'],
   // Disabled when no menu would open, so the dispatcher leaves the press, click and drag to whatever else is bound.
   enabled: (deps, at) => {
     if (!deps?.menuHost) return ActionDisabledReason.NotApplicable;

@@ -103,6 +103,39 @@ describe('createMenuController', () => {
     expect(c.stack()).toEqual([2, 0]);
   });
 
+  it('holds a child a row hangs that is no level (a picker) while the pointer heads diagonally into it', () => {
+    const { c, advance } = setup();
+    c.setPanel(0, { x: 0, y: 0, width: 100, height: 100 });
+    c.hover(0, 0, { x: 50, y: 10 });
+    c.setRowChild!(0, { x: 100, y: 0, width: 100, height: 120 });
+    c.hover(0, 3, { x: 70, y: 40 });
+    expect(c.stack()).toEqual([0]);
+    // The pointer reaching the child counts as over its row, which cancels the held-back hover.
+    c.hover(0, 0);
+    advance(300);
+    expect(c.stack()).toEqual([0]);
+    // Moving off toward another row lands there once the grace runs out.
+    c.hover(0, 3, { x: 70, y: 40 });
+    advance(300);
+    expect(c.stack()).toEqual([3]);
+    // The highlight moved off its row, so the child is gone and holds nothing.
+    c.hover(0, 5, { x: 90, y: 50 });
+    expect(c.stack()).toEqual([5]);
+  });
+
+  it('keeps a row child through a redraw that keeps its row, and drops it with the row\'s highlight', () => {
+    const { c } = setup();
+    c.setPanel(0, { x: 0, y: 0, width: 100, height: 100 });
+    c.hover(0, 0, { x: 50, y: 10 });
+    c.setRowChild!(0, { x: 100, y: 0, width: 100, height: 120 });
+    c.setEntries([...c.entriesAt(0)]);
+    c.hover(0, 3, { x: 70, y: 40 });
+    expect(c.stack()).toEqual([0]);
+    c.setRowChild!(0, null);
+    c.hover(0, 5, { x: 72, y: 45 });
+    expect(c.stack()).toEqual([5]);
+  });
+
   it('switches rows once the diagonal grace runs out', () => {
     const { c, advance } = setup();
     c.setPanel(0, { x: 0, y: 0, width: 100, height: 100 });
@@ -411,5 +444,30 @@ describe('access letters and edges', () => {
     c.hover(0, 0);
     c.key('ArrowLeft', 'rtl');
     expect(onEdge).toHaveBeenCalledWith(1);
+  });
+});
+
+describe('a held key\'s auto-repeat', () => {
+  it('swallows a repeated Enter or Space, choosing and opening nothing, and repeats arrows as pressed', () => {
+    const { c, ran, onClose } = setup(true);
+    expect(c.key('Enter', 'ltr', true)).toBe(true);
+    expect(c.key(' ', 'ltr', true)).toBe(true);
+    expect(ran).toEqual([]);
+    expect(onClose).not.toHaveBeenCalled();
+    c.key('ArrowDown', 'ltr', true);
+    c.key('ArrowDown', 'ltr', true);
+    expect(c.stack()).toEqual([2]);
+    c.key('Enter', 'ltr', true);
+    expect(c.stack()).toEqual([2]);
+  });
+
+  it('still reads a repeated Space in a running typeahead search as text', () => {
+    const entries: MenuEntry[] = ['New tab', 'New window', 'Newer'].map((label) => ({ kind: 'item', key: label, label, run: () => {} }));
+    const { s } = fakeScheduler();
+    const c = createMenuController({ entries, onClose: () => {}, scheduler: s });
+    for (const ch of 'new') c.key(ch);
+    c.key(' ', 'ltr', true);
+    c.key('w');
+    expect(c.stack()).toEqual([1]);
   });
 });

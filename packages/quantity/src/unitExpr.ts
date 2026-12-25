@@ -1,5 +1,5 @@
 import { MINUS_SIGN } from './number';
-import { convertUnitValue, entryScale, unitScale, withSpellings, type Unit, type UnitSystem } from './units';
+import { addDecimals, convertUnitValue, entryScale, unitScale, withSpellings, type Unit, type UnitSystem } from './units';
 
 /**
  * Arithmetic over values in different units, as plain data: `50% + 2ft`
@@ -44,13 +44,29 @@ function unusualNames(names: readonly string[]): string[] {
 const COMPLETE_NUMBER = /^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+−]?\d+)?$/;
 const UNIT_CHAR = /[^\s\d.+\-−*×/÷()]/;
 
-function carriedUnitAt(text: string, start: number, names: readonly string[]): string | undefined {
-  return names.find((name) =>
-    text.startsWith(name, start) && !UNIT_CHAR.test(text.charAt(start + name.length)),
-  );
+/** The names a unit system carries: the unusual ones, which lexing would split, and every one. */
+interface Names {
+  unusual: readonly string[];
+  all: ReadonlySet<string>;
 }
 
-function fractionUnit(text: string, start: number, names: readonly string[]): string | undefined {
+const NO_NAMES: Names = { unusual: [], all: new Set() };
+
+/**
+ * The carried name at `start` that ends there as a unit: not followed by a unit character. One ending in digits and
+ * followed by more of a number gives those digits to the next term where the name without them is a unit too, as
+ * `parseNumber` does: `3m20cm` with `m` and `m2` is 3 m and 20 cm, and with `m2` alone `2m23cm2` is 2 m2 and 3 cm2.
+ */
+function carriedUnitAt(text: string, start: number, names: Names): string | undefined {
+  return names.unusual.find((name) => {
+    if (!text.startsWith(name, start)) return false;
+    const next = text.charAt(start + name.length);
+    if (UNIT_CHAR.test(next)) return false;
+    return !(/[\d.]/.test(next) && names.all.has(name.replace(/\d+$/, '')));
+  });
+}
+
+function fractionUnit(text: string, start: number, names: Names): string | undefined {
   const named = carriedUnitAt(text, start, names);
   if (named !== undefined) return named;
   UNIT.lastIndex = start;
@@ -59,7 +75,7 @@ function fractionUnit(text: string, start: number, names: readonly string[]): st
   return lexed === undefined || lexed.startsWith(',') || EXPONENT.test(text) ? undefined : lexed;
 }
 
-function readLiteral(m: RegExpExecArray, end: number, names: readonly string[]): { number: string; unit?: string; end: number } {
+function readLiteral(m: RegExpExecArray, end: number, names: Names): { number: string; unit?: string; end: number } {
   const number = m[1]!;
   const lexed = m[2];
   const afterSpace = end - (lexed?.length ?? 0);
@@ -67,7 +83,7 @@ function readLiteral(m: RegExpExecArray, end: number, names: readonly string[]):
   if (named !== undefined) return { number, unit: named, end: afterSpace + named.length };
 
   const start = m.index + m[0].indexOf(number);
-  if (names.length > 0) {
+  if (names.unusual.length > 0) {
     for (let split = number.length - 1; split > 0; split--) {
       const unit = carriedUnitAt(m.input, start + split, names);
       if (unit === undefined || split + unit.length < number.length) continue;
@@ -78,7 +94,7 @@ function readLiteral(m: RegExpExecArray, end: number, names: readonly string[]):
   return { number, unit: lexed, end };
 }
 
-function tokenize(text: string, names: readonly string[]): Token[] {
+function tokenize(text: string, names: Names): Token[] {
   const tokens: Token[] = [];
   let at = 0;
   const end = text.trimEnd().length;
@@ -135,7 +151,8 @@ function tokenize(text: string, names: readonly string[]): Token[] {
  * the default number and unit split. For example, `51/s` is five in `1/s` when the system carries it.
  */
 export function parseUnitExpr(text: string, unitSystem?: UnitSystem): UnitExpr {
-  const tokens = tokenize(text, unitSystem ? unusualNames(Object.keys(withSpellings(unitSystem.units))) : []);
+  const all = unitSystem ? Object.keys(withSpellings(unitSystem.units)) : undefined;
+  const tokens = tokenize(text, all ? { unusual: unusualNames(all), all: new Set(all) } : NO_NAMES);
   let i = 0;
   const isOp = (op: string): boolean => {
     const t = tokens[i];
@@ -240,8 +257,18 @@ function resolveNode(expr: UnitExpr, ctx: UnitExprContext, depth = 0): Resolved 
     at = at.left;
   }
   let l = amountOf(resolveNode(at, ctx, depth + 1));
-  for (let k = spine.length - 1; k >= 0; k--) l = inRange(combine(spine[k]!.op, l, amountOf(resolveNode(spine[k]!.right, ctx, depth + 1))));
+  for (let k = spine.length - 1; k >= 0; k--) {
+    const { op, right } = spine[k]!;
+    l = inRange(combine(op, l, amountOf(resolveNode(right, ctx, depth + levelsTo(op, right)))));
+  }
   return l;
+}
+
+/** The levels the parser counts from a node to its right side: none for a product in a sum, which needs no
+ *  parenthesis, and one for anything else, which a parenthesis or a sign put there. So a parsed expression
+ *  resolves at any depth the parser takes. */
+function levelsTo(op: BinaryExpr['op'], right: UnitExpr): number {
+  return (op === 'add' || op === 'sub') && (right.op === 'mul' || right.op === 'div') ? 0 : 1;
 }
 
 /** `r`, held to the range of a number at every step: a later division would hide an overflow, `1e308 / (1e308 * 10)`. */
@@ -253,9 +280,9 @@ function inRange(r: Resolved): Resolved {
 function combine(op: BinaryExpr['op'], l: Resolved, r: Resolved): Resolved {
   switch (op) {
     case 'add':
-      return { n: l.n + r.n, measure: l.measure || r.measure, offset: false };
+      return { n: addDecimals(l.n, r.n), measure: l.measure || r.measure, offset: false };
     case 'sub':
-      return { n: l.n - r.n, measure: l.measure || r.measure, offset: false };
+      return { n: addDecimals(l.n, -r.n), measure: l.measure || r.measure, offset: false };
     case 'mul':
       if (l.measure && r.measure) throw new Error('unitExpr: cannot multiply two measures');
       return { n: l.n * r.n, measure: l.measure || r.measure, offset: false };
@@ -280,7 +307,9 @@ function resolveValue(value: number, unit: Unit | undefined, ctx: UnitExprContex
     if (ctx.percentOf === undefined) {
       throw new Error(`unitExpr: ${value}% needs a percentOf to resolve against`);
     }
-    return { n: (value / 100) * ctx.percentOf, measure: true, offset: false };
+    // Multiplied first, as 7 / 100 is already inexact: 7% of 100 is 7, not 7.000000000000001.
+    const product = (value * ctx.percentOf) / 100;
+    return { n: Number.isFinite(product) ? product : (value / 100) * ctx.percentOf, measure: true, offset: false };
   }
   if (!ctx.unitSystem) throw new Error(`unitExpr: ${value}${unit} requires a UnitSystem`);
   let scale: ReturnType<typeof unitScale>;

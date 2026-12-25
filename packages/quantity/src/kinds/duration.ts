@@ -71,6 +71,7 @@ function signedSeconds(sign: string, h: string | undefined, m: string | undefine
 /** The built-in `duration` kind, to spread into a `registerDisplayKind` replacement. */
 export const durationKind: DisplayKind<DurationDisplay> = {
   kind: 'duration',
+  untaggedUnit: 's',
   format: (tagged, d, ctx) => {
     if (!Number.isFinite(tagged)) return [{ type: 'number', value: String(tagged) }];
     const c = clockOf(tagged, ctx.unit, d.places ?? 0);

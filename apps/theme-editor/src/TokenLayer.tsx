@@ -5,7 +5,7 @@ import { type OnTokenChange, type TokenCategory, type TokenChange, TokenPanel, t
 import { useEffect, useRef, useState } from 'react';
 import styles from './ThemeEditor.module.css';
 import { layerEntries } from './theme/entries';
-import { LAYERS, clearPinAt, keepNumberness, leafAt, reachableAt, tokenValueFromText, setPin, writeAlong, writeAt, type LayerId } from './theme/model';
+import { LAYERS, clearPinAt, keepNumberness, leafAt, tokenValueFromText, setPin, withoutUnreachableAt, writeAlong, writeAt, type LayerId } from './theme/model';
 
 export interface TokenLayerProps {
   readonly layer: LayerId;
@@ -41,9 +41,8 @@ function withChange(
     return { ...def, seeds: { ...def.seeds, [key]: writeAt(seed, selection, leaf) } };
   }
   if (value === null) return clearPinAt(def, name, selection);
-  // A pin no selection reaches is replaced by an edit rather than edited at a branch.
-  const pinned = getOwn(def.pins ?? {}, name);
-  const own = reachableAt(pinned, selection) ? pinned : undefined;
+  // A branch on this selection's path that no selection reaches is replaced by the edit; the branches others reach stay.
+  const own = withoutUnreachableAt(getOwn(def.pins ?? {}, name), selection);
   // Where the draft holds no branch here, the shown value varies as the pin it inherits, or else its component, does.
   const template = getOwn(merged.pins ?? {}, name) ?? getOwn(merged.components ?? {}, name);
   const token = getOwn(result.tokens, name);

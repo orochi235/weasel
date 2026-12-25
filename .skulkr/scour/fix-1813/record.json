@@ -1,0 +1,558 @@
+{
+ "run": 1813,
+ "areas": [
+  {
+   "area": "apps.theme-editor.src.theme_1",
+   "ledgerCommit": "6865f7e18642146550a01723deef2cbcf72ad9b1",
+   "size": 15,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2950a6996bb1b616f50caa7cb9af75d104dd9ec4",
+     "defects": [
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/theme/cssBlocks.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/theme/cssBlocks.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/theme/cssBlocks.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/theme/cssCascade.ts",
+        "apps/theme-editor/src/theme/inspect.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/theme/cssCascade.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/theme/cssCascade.ts",
+        "apps/theme-editor/src/theme/inspect.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/theme/cssCascade.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/theme/cssCascade.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/theme/inspect.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/theme/inspect.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/theme/cssBlocks.ts",
+        "apps/theme-editor/src/theme/inspect.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/theme/inspect.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/theme/inspect.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/theme/inspect.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/theme/entries.ts",
+        "packages/theme/src/index.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed 84feb2649f (guided)",
+       "sha": "84feb2649f"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed 84feb2649f (guided)",
+       "sha": "84feb2649f"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed 54c2cfb951 (guided)",
+       "sha": "54c2cfb951"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed cd4f9e1205 (guided)",
+       "sha": "cd4f9e1205"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed cd4f9e1205 (guided)",
+       "sha": "cd4f9e1205"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed 91d6f8a418 (guided)",
+       "sha": "91d6f8a418"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed 09adb2f7c3 (guided)",
+       "sha": "09adb2f7c3"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed 09adb2f7c3 (guided)",
+       "sha": "09adb2f7c3"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed 494b01ee2f (guided)",
+       "sha": "494b01ee2f"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed 494b01ee2f (guided)",
+       "sha": "494b01ee2f"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed fd267435fe (guided)",
+       "sha": "fd267435fe"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed fd267435fe (guided)",
+       "sha": "fd267435fe"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed fd267435fe (guided)",
+       "sha": "fd267435fe"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed 06838025be (guided)",
+       "sha": "06838025be"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed f6208cbcc3 (guided)",
+       "sha": "f6208cbcc3"
+      }
+     ],
+     "commits": 37,
+     "branch": "scour1813-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 83.19543333333333,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "apps.theme-editor.src.theme_2",
+   "ledgerCommit": "6865f7e18642146550a01723deef2cbcf72ad9b1",
+   "size": 22,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2950a6996bb1b616f50caa7cb9af75d104dd9ec4",
+     "defects": [
+      {
+       "id": "D4",
+       "recurrent": true,
+       "files": [
+        "apps/theme-editor/src/theme/model.ts",
+        "packages/theme/src/model/dtcg/value.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/TokenLayer.tsx",
+        "packages/ui/src/components/TokenPanel/TokenControl.tsx",
+        "apps/theme-editor/src/theme/model.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/theme/model.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/theme/model.ts",
+        "apps/theme-editor/src/TokenLayer.tsx"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/theme/model.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": true,
+       "files": [
+        "apps/theme-editor/src/theme/model.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/theme/ramps.ts",
+        "apps/theme-editor/src/layers/RampsLayer.tsx"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/theme/src/engine/steps.ts",
+        "apps/theme-editor/src/theme/ramps.ts",
+        "apps/theme-editor/src/theme/model.ts",
+        "apps/theme-editor/src/theme/scales.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": true,
+       "files": [
+        "apps/theme-editor/src/theme/scales.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/theme/starter.ts",
+        "packages/theme/src/engine.ts",
+        "packages/theme/src/index.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/theme/starter.ts",
+        "apps/theme-editor/src/ThemeEditor.tsx"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/theme/starter.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/theme/issues.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": true,
+       "files": [
+        "apps/theme-editor/src/theme/issues.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": true,
+       "files": [
+        "apps/theme-editor/src/theme/semantics.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/theme/semantics.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/theme/semantics.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/theme/semantics.ts",
+        "apps/theme-editor/src/layers/SemanticDrawer.tsx"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/theme/semantics.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": true,
+       "files": [
+        "apps/theme-editor/src/theme/semantics.ts",
+        "apps/theme-editor/src/layers/SemanticDrawer.tsx"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/theme/semantics.ts",
+        "apps/theme-editor/src/theme/model.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/theme/semantics.ts",
+        "apps/theme-editor/src/layers/SemanticsLayer.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed a60d347b02 (guided)",
+       "sha": "a60d347b02"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed b3db30aef5 (guided)",
+       "sha": "b3db30aef5"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] (scour): fixed c09a0f93a8 (guided)",
+       "sha": "c09a0f93a8"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed ad7386f1c4 (guided)",
+       "sha": "ad7386f1c4"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed 4375a49356 (guided)",
+       "sha": "4375a49356"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed 8c8f6d9769 (guided)",
+       "sha": "8c8f6d9769"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed 041a46c5f9 (guided)",
+       "sha": "041a46c5f9"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed 5e8519a9ee (guided)",
+       "sha": "5e8519a9ee"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed 0987b216ee (guided)",
+       "sha": "0987b216ee"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed c5d7ca0413 (guided)",
+       "sha": "c5d7ca0413"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed fdda458973 (guided)",
+       "sha": "fdda458973"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed 5cf16425dc (guided)",
+       "sha": "5cf16425dc"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed 7363adab7e (guided)",
+       "sha": "7363adab7e"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed 2c5b663600 (guided)",
+       "sha": "2c5b663600"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed 19d84f94c7 (guided)",
+       "sha": "19d84f94c7"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed a82225991c (guided)",
+       "sha": "a82225991c"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed 598ea5ecfe (guided)",
+       "sha": "598ea5ecfe"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 5a51b4118f (guided)",
+       "sha": "5a51b4118f"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed 61723c320d (guided)",
+       "sha": "61723c320d"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed 410f85dc91 (guided)",
+       "sha": "410f85dc91"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] (scour): fixed 029cb6ee32 (guided)",
+       "sha": "029cb6ee32"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed 24537de070 (guided)",
+       "sha": "24537de070"
+      }
+     ],
+     "commits": 37,
+     "branch": "scour1813-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 83.1957,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "2950a6996bb1b616f50caa7cb9af75d104dd9ec4",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T18:29:33.955Z",
+ "landing": "main merged 7df8820d37 by hand",
+ "landedAt": "2026-12-25T19:30:07.000Z"
+}

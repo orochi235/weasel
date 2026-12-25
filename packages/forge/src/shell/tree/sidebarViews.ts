@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import type { Libraries } from '../../story/library';
 import { isGallery } from '../../story/tags';
 import type { IndexEntry } from '../../story/types';
-import { buildTree, type TreeNode as StoryNode } from './buildTree';
+import { buildTree, titleFacts, type TreeNode as StoryNode } from './buildTree';
 import { buildComponents, componentNodes, type ComponentRow } from './buildComponents';
 
 /** Which shape the sidebar lists the index in. */
@@ -44,7 +44,8 @@ function keptOf(index: readonly IndexEntry[], table: Libraries, hidden: Readonly
 /** Each view's unfiltered nodes for `index` less the packages `hidden` turns off, built when asked for. */
 export function viewNodesFor(index: readonly IndexEntry[], table: Libraries, hidden: Readonly<Record<string, boolean>>): (view: View) => readonly StoryNode[] {
   const [galleries, rest] = keptOf(index, table, hidden);
-  return (v) => (v === 'tree' ? buildTree(rest) : componentNodes(buildComponents(v === 'gallery' ? galleries : rest, table)));
+  const facts = titleFacts(index);
+  return (v) => (v === 'tree' ? buildTree(rest, facts) : componentNodes(buildComponents(v === 'gallery' ? galleries : rest, table, facts)));
 }
 
 /**
@@ -82,9 +83,11 @@ export function useSidebarViews(
   const enabled = (value: View): boolean => views.some((item) => item.value === value && !item.disabled);
   const view = [chosen, 'components' as const, 'gallery' as const].find(enabled) ?? chosen;
   const [galleryEntries, rest] = useMemo(() => keptOf(index, table, hidden), [index, hidden, table]);
-  const tree = useMemo(() => buildTree(rest), [rest]);
-  const components = useMemo(() => buildComponents(rest, table), [rest, table]);
-  const galleries = useMemo(() => buildComponents(galleryEntries, table), [galleryEntries, table]);
+  // Pages come from the whole index: the part a view lists may lack a title's primary file.
+  const facts = useMemo(() => titleFacts(index), [index]);
+  const tree = useMemo(() => buildTree(rest, facts), [rest, facts]);
+  const components = useMemo(() => buildComponents(rest, table, facts), [rest, table, facts]);
+  const galleries = useMemo(() => buildComponents(galleryEntries, table, facts), [galleryEntries, table, facts]);
   const nodesOf = (v: View): readonly StoryNode[] => (v === 'tree' ? tree : componentNodes(v === 'gallery' ? galleries : components));
   return { views, view, enabled, tree, components, galleries, nodesOf };
 }

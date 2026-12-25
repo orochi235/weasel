@@ -1,4 +1,4 @@
-import { useRef, useState, useSyncExternalStore } from 'react';
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   menuNumberDisplay, type MenuController, type MenuNumberEntry, type MenuTextEntry,
 } from '@weasel-js/menu';
@@ -60,6 +60,15 @@ export function MenuTextValue({ entry: e, rowId, controller: c }: {
   // they just made, not this render's.
   const latest = useRef<string | null>(null);
   const setDraft = (next: string | null) => { latest.current = next; setDraftState(next); };
+  // A row disabled mid-edit ends the edit with no write, as a number row's field drops its draft when it comes to
+  // refuse input: the disabled field shows what the document holds, and neither a later blur nor the menu closing
+  // writes what was typed. No blur marks it, so the draft goes on the redraw itself.
+  const [wasDisabled, setWasDisabled] = useState(e.disabled === true);
+  if (wasDisabled !== (e.disabled === true)) {
+    setWasDisabled(e.disabled === true);
+    if (e.disabled) setDraftState(null);
+  }
+  useLayoutEffect(() => { if (e.disabled) latest.current = null; }, [e.disabled]);
   useMenuDraft(() => {
     if (latest.current !== null) c.setText(e, latest.current);
     latest.current = null;

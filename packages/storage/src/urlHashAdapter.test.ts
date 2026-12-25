@@ -144,3 +144,15 @@ describe('delivering a change to several subscribers', () => {
     expect(thrown).toEqual([boom]);
   });
 });
+
+describe('a fragment write the browser ignores', () => {
+  it('rejects and leaves the records as they were, landing when sent again', async () => {
+    const replace = vi.spyOn(window.history, 'replaceState').mockImplementation(() => {});
+    await expect(urlHashAdapter.set('b', 2)).rejects.toThrow('did not take');
+    await expect(urlHashAdapter.delete('a')).rejects.toThrow('did not take');
+    replace.mockRestore();
+    expect(await held()).toEqual({ a: 1 });
+    await urlHashAdapter.set('b', 2);
+    expect(await held()).toEqual({ a: 1, b: 2 });
+  });
+});

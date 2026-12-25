@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { axisScheme, enumerateAxisChoices, fullAxisChoice, isByAxis, pick, axisChoiceKey, type AxisDefs } from './axes';
+import { axisScheme, derivableAxisChoices, enumerateAxisChoices, fullAxisChoice, isByAxis, pick, axisChoiceKey, type AxisDefs } from './axes';
 import { overrideKey } from './dtcg/axesExtension';
 import type { LightnessRampDef, ThemeDefinition } from './definition';
 
@@ -81,6 +81,22 @@ describe('axes', () => {
     expect(pick(def.semantics!.fg, fullAxisChoice(AXES, { mode: 'dark', density: 'compact' }))).toEqual({
       ok: true, value: { ramp: 'gray', step: '800' },
     });
+  });
+});
+
+describe('derivableAxisChoices', () => {
+  it('holds an axis with no values at its default, as derive settles it, and leaves out one with no default', () => {
+    const axes = {
+      mode: { default: 'dark', values: {} },
+      density: { default: 'regular', values: { regular: {}, compact: {} } },
+      broken: { values: {} },
+    } as unknown as AxisDefs;
+    expect(enumerateAxisChoices(axes)).toEqual([]);
+    expect(derivableAxisChoices(axes)).toEqual([
+      { mode: 'dark', density: 'regular' },
+      { mode: 'dark', density: 'compact' },
+    ]);
+    expect(derivableAxisChoices({})).toEqual([{}]);
   });
 });
 

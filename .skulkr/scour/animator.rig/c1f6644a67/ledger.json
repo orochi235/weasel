@@ -2,17 +2,16 @@
  "area": "animator.rig",
  "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
  "files": [
+  "packages/animator/src/rig/autoSkin.ts",
+  "packages/animator/src/rig/ikAngle.ts",
+  "packages/animator/src/rig/mirrorPose.ts",
+  "packages/animator/src/rig/resolveSkeleton.ts",
   "packages/animator/src/rig/skeletonAxes.ts",
   "packages/animator/src/rig/skeletonEdits.ts",
   "packages/animator/src/rig/skin.ts",
   "packages/animator/src/rig/solveIk.ts",
   "packages/animator/src/rig/types.ts",
-  "packages/animator/src/rig/weightEdits.ts",
-  "packages/animator/src/slew.ts",
-  "packages/animator/src/stagger.ts",
-  "packages/animator/src/staggerTypes.ts",
-  "packages/animator/src/supervisor.ts",
-  "packages/animator/src/tableMoves.ts"
+  "packages/animator/src/rig/weightEdits.ts"
  ],
  "occasions": [
   {
@@ -238,6 +237,66 @@
    "at": "2026-12-20T16:29:49.499Z",
    "matcher": "claude-opus-5-5",
    "findings": 9
+  },
+  {
+   "n": 21,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/21-claude.md",
+   "costUsd": 1.5467528000000001,
+   "minutes": 3.0713833333333334,
+   "at": "2026-12-25T18:22:28.122Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 22,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/22-claude.md",
+   "costUsd": 1.6283718,
+   "minutes": 3.4134166666666665,
+   "at": "2026-12-25T18:25:56.624Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 23,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/23-claude.md",
+   "costUsd": 1.0192141999999997,
+   "minutes": 2.771183333333333,
+   "at": "2026-12-25T18:28:48.956Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 24,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/24-claude.md",
+   "costUsd": 1.4193356000000001,
+   "minutes": 3.5494499999999998,
+   "at": "2026-12-25T18:32:25.227Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 25,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/25-claude.md",
+   "costUsd": 1.1382425999999999,
+   "minutes": 2.8711166666666665,
+   "at": "2026-12-25T18:35:19.348Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -354,7 +413,11 @@
      5
     ]
    },
-   "firstOccasion": 5
+   "firstOccasion": 5,
+   "movedTo": {
+    "area": "animator_2",
+    "id": "D1"
+   }
   },
   {
    "id": "D4",
@@ -1594,6 +1657,357 @@
      20
     ]
    }
+  },
+  {
+   "id": "D55",
+   "claim": "Skeleton transforms are resolved in Float32, so a rig far from the origin loses precision",
+   "where": "packages/animator/src/rig/resolveSkeleton.ts:20 (toMat3)",
+   "severity": "medium",
+   "scenario": "a rig whose root bind sits at x = 5e6 stores translations with ~0.5-unit steps; `motionsFromRest` then multiplies `world` by `inverse(rest)` in Float32, and the cancellation leaves a nonzero motion at the bind pose, so `skinPath` moves points of a rig that has not moved, and `solveIk`'s tolerance of 0.01 can never be met there.",
+   "fix": [
+    "packages/animator/src/rig/resolveSkeleton.ts",
+    "packages/animator/src/rig/skin.ts",
+    "packages/animator/src/rig/solveIk.ts",
+    "packages/animator/src/rig/skeletonEdits.ts",
+    "packages/animator/src/rig/autoSkin.ts"
+   ],
+   "size": "design",
+   "cause": "Float32 matrices for world-space joint transforms",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "animator.colors",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D4",
+    "sightings": [
+     1,
+     2,
+     3,
+     5
+    ],
+    "from": {
+     "area": "animator",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D7",
+     "sightings": [
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "`nudge` tries only +0.5 on the first free joint, so a straight chain whose joints bend one way never folds to a reachable target",
+   "where": "packages/animator/src/rig/solveIk.ts:252 (nudge), :276 (sweep)",
+   "severity": "high",
+   "scenario": "three unit links along +x (`a`, `b`, `c`, tip `(1, 0)`), pose `{}`, target `(2.5, 0)`, limits `b` and `c` `{ min: 0, max: 1 }` (a finger or a tail that curls one way), `a` free. Sweep 1 turns nothing (distance 0.5), so `a` is nudged to +0.5. The target is now clockwise of the tip, so `c` and `b` both want a negative turn, their limits hold them at 0, and `a` turns straight back to 0. The second stall is no nearer, so the loop breaks: `reached: false`, `distance: 0.5`, pose still straight. The target is reachable (`1 + 2cos θ = 2.5` at about θ = 0.72 on both joints, near enough, with `a` turned to suit). The same chain with the limits mirrored to `{ min: -1, max: 0 }` does fold, since +0.5 is the direction that helps it. Nudging `a` by -0.5, or nudging `b`, would also work, but neither is ever tried: `by = -NUDGE` is reached only when the limit refuses +NUDGE on that joint. The existing \"folds a straight chain\" test has no limits.",
+   "fix": [
+    "packages/animator/src/rig/solveIk.ts",
+    "packages/animator/src/rig/solveIk.test.ts"
+   ],
+   "size": "function",
+   "cause": "one nudge direction and joint tried before the stall is called final",
+   "confidence": "sure",
+   "recurs": "D17",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    22,
+    23,
+    24,
+    25
+   ],
+   "sources": {
+    "claude": [
+     21,
+     22,
+     23,
+     24,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "An uneven scale on the last chain joint turns off the two-joint solution and drops `pole`, though it changes no link length",
+   "where": "packages/animator/src/rig/solveIk.ts:157 (createChain, `similar`)",
+   "severity": "medium",
+   "scenario": "a two-joint arm whose forearm (last joint) has `scaleX: 1.2` in its bind or pose (squash and stretch, or a stretched hand), with a `pole`. `worlds.every(isSimilarity)` includes the last joint's world, so `similar()` is false and `solveIk` goes to CCD alone. A joint's scale applies before its own rotation (T·R·S), so the last joint's scale only fixes the tip vector's length, which stays constant as every chain joint turns. The triangle and the reach are still exact. As a result `pole` is ignored, the elbow bends whichever way CCD falls, the input bend is not kept, and a target out of reach gets CCD's partial straightening within 32 sweeps instead of the straight pose. Only the base and the worlds of joints before the last need to be similarities.",
+   "fix": [
+    "packages/animator/src/rig/solveIk.ts",
+    "packages/animator/src/rig/solveIk.test.ts",
+    "docs/guide/content/reference/08-motion/07-rigs-and-skins.md"
+   ],
+   "size": "function",
+   "cause": "similarity test covers a frame nothing in the chain turns under",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    22,
+    24
+   ],
+   "sources": {
+    "claude": [
+     21,
+     22,
+     24
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "`pole` is silently ignored for a two-joint chain under an uneven or sheared frame",
+   "where": "packages/animator/src/rig/solveIk.ts:322 (solveIk)",
+   "severity": "medium",
+   "scenario": "a skeleton placed in a stretched node (`frame` scaled 2 by 1), a two-joint arm, and a `pole` above the root-to-target line. `!c.similar()` returns `sweep(...)`, which never reads `options.pole`. Two solves with poles on opposite sides return the same pose, so for one of them the elbow is on the wrong side, with `reached: true`. `pole`'s own doc promises the middle joint bends toward it for a two-joint chain and states no exception; the function doc says only that \"CCD alone solves\". Stretching the rig node therefore can flip a knee that was correct before. The sweep could be seeded from the pole's side, or its result checked against it.",
+   "fix": [
+    "packages/animator/src/rig/solveIk.ts",
+    "packages/animator/src/rig/solveIk.test.ts"
+   ],
+   "size": "design",
+   "cause": "option read on only one of the solver's paths",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    23
+   ],
+   "sources": {
+    "claude": [
+     21,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "A nudged pose that is nearer only by rounding replaces the stalled pose that should have been kept",
+   "where": "packages/animator/src/rig/solveIk.ts:280 (sweep)",
+   "severity": "low",
+   "scenario": "a three-joint chain, `tolerance: 0` (accepted explicitly by `checkOptions`) and a large `iterations`, target well within reach. CCD converges until no joint turns by more than 1e-12, with a distance around 1e-14, which is still `> 0`. That counts as a stall, so the root is nudged by 0.5 rad and CCD converges again to a different pose, since three joints have a continuum of solutions. The loop breaks because the new distance is not nearer by 1e-9, but the restore below uses a strict `stall.distance < c.distance()`. If the second pose is nearer by 1e-15 it is kept, so the returned pose jumps away from the converged one on rounding noise, and can flicker between frames of a moving target. The function's doc says a nudge that leads back no nearer keeps the stalled pose; the restore should use the same 1e-9 margin as the break.",
+   "fix": [
+    "packages/animator/src/rig/solveIk.ts"
+   ],
+   "size": "line",
+   "cause": "two thresholds for one \"no nearer\" decision",
+   "confidence": "likely",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "claude": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "`dropSkinJoints` leaves points weighted only by the removed joint with no weight, so they stay at rest while the rest of the shape moves",
+   "where": "packages/animator/src/rig/skeletonEdits.ts:89 (dropSkinJoints)",
+   "severity": "medium",
+   "scenario": "arm skinned by `autoSkin` with `{ shoulder: [1, 0], elbow: [0, 1] }`. Removing `elbow` with `removeJoint`, then `dropSkinJoints(skin, removed)`, gives `{ shoulder: [1, 0] }`. Point 1 is now weighed by nothing, and `skinPath` leaves an unweighed point at its bind place, so moving or turning the shoulder tears the forearm's outline off the arm. The removed joint's surviving parent should take its share, as `setJointWeights` already does through `opts.heir` when a point's only weight is lowered. `dropSkinJoints` takes no heir and `removeJoint` does not name one, so a caller using the pair as documented cannot avoid it.",
+   "fix": [
+    "packages/animator/src/rig/skeletonEdits.ts",
+    "packages/animator/src/rig/skeletonEdits.test.ts",
+    "packages/rig/src/bone/boneActions.ts",
+    "docs/guide/content/reference/08-motion/07-rigs-and-skins.md"
+   ],
+   "size": "design",
+   "cause": "removed joint's weight has no heir",
+   "confidence": "likely",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "claude": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "`autoSkin` with `power: Infinity` writes NaN weights, so the path never bends",
+   "where": "packages/animator/src/rig/autoSkin.ts:76 (autoSkin)",
+   "severity": "low",
+   "scenario": "`autoSkin(path, skeleton, { power: Infinity })`, the natural way to ask for the sharpest split (each point wholly on its nearest bone). For the nearest bone the ratio is 1, and in JavaScript `1 ** Infinity` is NaN, so its weight and the total are NaN and `weights[i] = NaN`. The other kept bone's weight is 0. Every point not lying exactly on a bone therefore weighs nothing in `skinPath` (`NaN > 0` is false) and stays at rest. It should weigh 1 on the nearest bone, with ties shared.",
+   "fix": [
+    "packages/animator/src/rig/autoSkin.ts",
+    "packages/animator/src/rig/autoSkin.test.ts"
+   ],
+   "size": "line",
+   "cause": "`1 ** Infinity` is NaN",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    22,
+    24,
+    25
+   ],
+   "sources": {
+    "claude": [
+     21,
+     22,
+     24,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "`autoSkin` gives a point at a joint wholly to one bone when the joint's position is not exact in float32",
+   "where": "packages/animator/src/rig/autoSkin.ts:76 (autoSkin)",
+   "severity": "medium",
+   "scenario": "shoulder at 0, elbow at x = 100.1, wrist 100 further, and a path point drawn on the elbow at (100.1, 0). Path coords are float32, so the point is at 100.09999847. Its distance to the shoulder's bone is exactly 0 and to the elbow's bone about 1.5e-6, so `nearest === 0` gives shoulder 1 and elbow 0. With the elbow at 100.25 the same drawing gives 0.5 / 0.5, as the doc promises for a point where a parent's bone meets a child's. Rotated binds do it too: cos/sin rounding leaves distances around 1e-14, and `(nearest / distance) ** 4` turns that noise into an arbitrary split. A limb's centre-line stroke then bends differently by rounding alone.",
+   "size": "function",
+   "cause": "exact-zero distance test with no tolerance scaled to the coordinates",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    25
+   ],
+   "sources": {
+    "claude": [
+     22,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "`skinPath` leaves corner radii at their bind size when the joints scale the path",
+   "where": "packages/animator/src/rig/skin.ts:107 (rebaseSkin, from skinPath)",
+   "severity": "medium",
+   "scenario": "a polygon path with `corners` of radius 10, weighed wholly to one joint, posed `{ scaleX: 2, scaleY: 2 }`. The anchors move out to twice the size but `corners` is spread through unchanged, so the shape draws with radius 10 corners rather than 20, and an uneven scale draws round corners rather than stretched ones. Carrying the same path by the same matrix through geom's `transformPath` handles its corners, so a rigid scale of one path is answered two ways. `skinPath` says each point goes where the joints' motions would carry it. A bake writes the wrong radii into `data.path`.",
+   "size": "function",
+   "cause": "corner specs copied, not carried by the motion",
+   "confidence": "likely",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "claude": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "`skinPath` adds a point to a path that opens without an `M`, so its skin no longer lines up after a bake",
+   "where": "packages/animator/src/rig/skin.ts:115 (rebaseSkin)",
+   "severity": "low",
+   "scenario": "a path whose first command draws (`L` or `C`, starting at its origin), moved far enough that the result needs another origin. The result gains a leading `M` and coordinate pair, so its point `i + 1` is the skin's point `i`. `Rig.bake` stores that path as `data.path` beside the unshifted `data.skin`; the next bind weighs the new start with the first point's weights and every later point with its neighbour's. The same path moved a short way keeps its point count, so whether the skin still fits depends on the distance.",
+   "fix": [
+    "packages/animator/src/rig/skin.ts",
+    "packages/core/src/animation/rig/bindRig.ts"
+   ],
+   "size": "design",
+   "cause": "point count changed without remapping the skin",
+   "confidence": "likely",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "claude": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "A straight chain of three or more joints cannot reach a target on its own root pivot",
+   "where": "packages/animator/src/rig/solveIk.ts:250 (nudge)",
+   "severity": "medium",
+   "scenario": "three joints straight along +x from the origin with links 2, 1.5 and 1, no limits, target (0, 0), the root's pivot. CCD folds the last two joints by half turns and stalls collinear with the tip at (-0.5, 0). `nudge` turns the first joint that can turn, the root, but the target is the root's pivot, so the whole chain turns rigidly about the target: every joint still aims true and the distance is unchanged. The next stall is no nearer, so the sweep stops with `reached: false`, `distance: 0.5`. The target is reachable, since links 2, 1.5 and 1 close a triangle. Nudging any joint but the root would leave the dead point.",
+   "fix": [
+    "packages/animator/src/rig/solveIk.ts",
+    "packages/animator/src/rig/solveIk.test.ts"
+   ],
+   "size": "function",
+   "cause": "the nudge turns the root even where that cannot change the chain's relation to the target",
+   "confidence": "sure",
+   "recurs": "D17",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    24
+   ],
+   "sources": {
+    "claude": [
+     23,
+     24
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "`motionsFromRest` throws for a singular joint nothing follows, where `bindRig` accepts the same skeleton",
+   "where": "packages/animator/src/rig/skin.ts:29 (motionsFromRest)",
+   "severity": "low",
+   "scenario": "a skeleton with a joint at `scaleX: 0` in its bind (an attachment that grows in when posed) which no skin weighs. `skinPath(path, skin, motionsFromRest(skeleton, world))` throws `joint \"…\" is singular at the bind pose`, though the path follows only other, invertible joints. The throw also comes before `world.get(name)` is read, so a joint left out of `world` throws as well. Core's `bindRig` asks for a rest inverse only of the joints its members follow (packages/core/src/animation/rig/bindRig.ts:191-192), and `skinPath` documents that a joint weighing nothing needs no motion, so the same rig draws through `bindRig` and throws through the pure functions.",
+   "fix": [
+    "packages/animator/src/rig/skin.ts",
+    "packages/animator/src/rig/skin.test.ts"
+   ],
+   "size": "function",
+   "cause": "every joint's inverse is required up front rather than only those used",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "claude": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "solveIk stops at a local minimum for an out-of-reach target under joint limits, though it promises to get as near as it can",
+   "where": "packages/animator/src/rig/solveIk.ts:255 (sweep, entered after straighten is cut)",
+   "severity": "low",
+   "scenario": "shoulder at the origin and elbow, links of 10, `limits: { shoulder: {min: -1, max: 1}, elbow: {min: 0, max: 0.5} }`, `target: {x: -100, y: 0}`, pose `{}`. `straighten` ties between the shoulder's two bounds and takes `min` (-1), and the elbow stays at 0. No single joint's turn improves that; the nudge to -0.5 leads straight back. The result has the tip at (10.8, -16.8), distance about 112.1. Shoulder 1 with elbow 0.5 puts the tip at (6.1, 18.4), distance about 107.7. The doc comment and the reference both say CCD \"turns the chain as near as it comes\".",
+   "size": "function",
+   "cause": "coordinate descent from one start, no search from the other limit bounds",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "claude": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "closestIkAngle can throw a joint to its limit when every angle is equally near",
+   "where": "packages/animator/src/rig/ikAngle.ts:77 (closestIkAngle)",
+   "severity": "low",
+   "scenario": "a joint with limits, such as `{min: -1, max: 1}`, whose own pivot is exactly at the target (a one-joint chain with the target on its pivot, or a longer chain whose inner pivot lands on it). Every angle leaves the tip equally far, so the joint should keep its rotation. The limit bounds are always candidates, and `distance < best` has no margin, so where `hypot` at a bound rounds one ulp under the current value the joint jumps to that bound for no gain: a visible snap decided by rounding. `cut` in the same function already uses a 1e-12 margin.",
+   "size": "line",
+   "cause": "strict comparison of equal errors with no tolerance",
+   "confidence": "likely",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "claude": [
+     25
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -1704,9 +2118,18 @@
    "from": "8f6aa8a188bb14ace510f1539c0831c279a1d15b",
    "to": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
    "changed": false
+  },
+  {
+   "id": "D39",
+   "run": null,
+   "verdict": "fixed",
+   "after": 20,
+   "from": "a1b1a43fd0633383aafcfde1a512438b41eb425e",
+   "to": "a1b1a43fd0633383aafcfde1a512438b41eb425e",
+   "changed": false
   }
  ],
- "reviewAt": "2c53016b6ac1663471e5bd20c222fdf4106ce2fd",
+ "reviewAt": "50f6516d274a9b0f3151b7cfe1fccb0b5fd86b19",
  "firstArea": "animator_2",
  "drifts": [
   {
@@ -1714,6 +2137,21 @@
    "from": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
    "to": "2c53016b6ac1663471e5bd20c222fdf4106ce2fd",
    "kept": 0.998
+  },
+  {
+   "after": 20,
+   "from": "a1b1a43fd0633383aafcfde1a512438b41eb425e",
+   "to": "50f6516d274a9b0f3151b7cfe1fccb0b5fd86b19",
+   "kept": 0.979
+  }
+ ],
+ "fixMoves": [
+  {
+   "run": 796,
+   "after": 20,
+   "from": "2c53016b6ac1663471e5bd20c222fdf4106ce2fd",
+   "to": "a1b1a43fd0633383aafcfde1a512438b41eb425e",
+   "changed": true
   }
  ]
 }

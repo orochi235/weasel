@@ -10,7 +10,7 @@ import { MenuPanel } from './MenuPanel';
 import { observeMenuInput } from './observeMenuInput';
 import { useDismiss } from './useDismiss';
 import { useMenuPortal } from './useMenuPortal';
-import { MenuDraftsContext, MenuPartsContext } from './menuParts';
+import { MENU_FIELD, MenuDraftsContext, MenuPartsContext } from './menuParts';
 import { activeNear, focusIsNowhere } from '../../focusNear';
 import { restoreMenuFocus, isNode, navigateMenuLink, useViewEvent, viewOf } from './menuDom';
 
@@ -97,8 +97,13 @@ export function OpenPanels({ open, close, takeFocus = true, labelledBy, inside, 
   // Each panel's answer to Enter or Space on a value row, by level.
   const [editors] = useState(() => new Map<number, (index: number) => void>());
   const rootPanel = useRef<HTMLElement | null>(null);
+  // The last root panel drawn, kept past its unmount: a link row closes the menu before it runs, and an action that
+  // flushes React commits that close, so the window to navigate is read from the panel the menu had.
+  const linkFrom = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => { if (rootPanel.current) linkFrom.current = rootPanel.current; });
   const navigate = useCallback((href: string) => {
-    if (rootPanel.current) navigateMenuLink(rootPanel.current, href);
+    const from = rootPanel.current ?? linkFrom.current;
+    if (from) navigateMenuLink(from, href);
   }, []);
   const drawn = useRef<readonly MenuEntry[] | null>(null);
   // One controller per menu, built where it is disposed, so StrictMode's rerun of this effect gets a live one.
@@ -169,11 +174,12 @@ function Panels({ controller, open, close, takeFocus, labelledBy, inside, releas
   }, [ownershipRef]);
   const isInside = useCallback((t: EventTarget | null) => inMenu(t) || inside?.(t) === true, [inMenu, inside]);
   const firstPanel = () => panels.current.get(0);
-  useDismiss(isInside, close, firstPanel, () => open.trigger ?? owner?.current);
-  const trigger = open.trigger;
+  // The element the menu was raised on, whose window a press closes it from or releases its pointer in.
+  const raisedOn = open.trigger ?? open.from;
+  useDismiss(isInside, close, firstPanel, () => raisedOn ?? owner?.current);
   useEffect(() => {
     const panel = rootPanel.current;
-    const elements = [panel, trigger ?? owner?.current];
+    const elements = [panel, raisedOn ?? owner?.current];
     const stopUp = observeMenuInput(elements, 'pointerup', (e, target) => {
       if (!inMenu(target)) disarm(e);
     });
@@ -182,7 +188,7 @@ function Panels({ controller, open, close, takeFocus, labelledBy, inside, releas
       stopUp();
       stopCancel();
     };
-  }, [rootPanel, trigger, owner, inMenu, disarm]);
+  }, [rootPanel, raisedOn, owner, inMenu, disarm]);
   useViewEvent(firstPanel, 'pointerup', disarm);
 
   const rowId = (level: number) => `${idBase}-${level}-${stack[level]}`;
@@ -195,7 +201,7 @@ function Panels({ controller, open, close, takeFocus, labelledBy, inside, releas
   useLayoutEffect(() => {
     const deepest = panels.current.get(stack.length - 1);
     if (deepest && (
-      (!mounted.current && takeFocus) || onPanel || (ownedFocus && focusIsNowhere(deepest))
+      (!mounted.current && takeFocus) || onPanel || (ownedFocus && (focusIsNowhere(deepest) || inDisabledField(deepest)))
     ) && activeNear(deepest) !== deepest) deepest.focus();
     mounted.current = true;
   });
@@ -230,4 +236,11 @@ function Panels({ controller, open, close, takeFocus, labelledBy, inside, releas
       })}
     </MenuPartsContext.Provider>
   );
+}
+
+/** Whether focus near `el` is in a menu field the redraw just disabled. The browser drops focus from it with no blur,
+ *  some leaving `activeElement` on it, so it counts as focus lost, and the panel takes it back in the same commit. */
+function inDisabledField(el: HTMLElement): boolean {
+  const at = activeNear(el);
+  return at !== null && at.matches(MENU_FIELD) && at.matches(':disabled');
 }

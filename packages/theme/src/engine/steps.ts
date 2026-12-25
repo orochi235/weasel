@@ -1,5 +1,5 @@
 import { getOwn, setOwn } from '@weasel-js/registry';
-import { enumerateAxisChoices, fullAxisChoice, isByAxis, pick, type AxisChoice, type AxisDefs, type Varying } from '../model/axes.ts';
+import { derivableAxisChoices, fullAxisChoice, isByAxis, pick, type AxisChoice, type AxisDefs, type Varying } from '../model/axes.ts';
 import { isSafeTokenName, unsafeTokenName } from '../model/dtcg/types.ts';
 import { settle } from './entries.ts';
 
@@ -50,10 +50,10 @@ export function stepsAt(entry: unknown, sel: AxisChoice, scope: StepScope): stri
   return s.ok && stepsProblem(s.value) === undefined ? (s.value as string[]) : undefined;
 }
 
-/** Each selection's step names for an entry, empty where `derive` gives it none. */
+/** Each selection `derive` can settle at, its step names for an entry, empty where it gives it none. */
 function stepLists(entry: unknown, scope: StepScope | undefined): string[][] {
   const axes = scope ? (scope.axes ?? {}) : axesIn(entry);
-  return enumerateAxisChoices(axes).map((sel) => stepsAt(entry, fullAxisChoice(axes, sel), scope ?? {}) ?? []);
+  return derivableAxisChoices(axes).map((sel) => stepsAt(entry, fullAxisChoice(axes, sel), scope ?? {}) ?? []);
 }
 
 /** Step names `derive` gives a ramp or scale entry at every selection. */

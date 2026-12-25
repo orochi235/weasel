@@ -61,6 +61,54 @@ describe('tokensReadAt in a browser', () => {
     expect(readsWith(css, '<div class="pane"><div class="card"><button class="btn" id="t">b</button></div></div>')).toEqual(['fg']);
   });
 
+  it('makes a nested branch opening on a combinator relative to its parent though it also names &', () => {
+    const css = `.item { + & { margin-top: var(--wzl-space-2); } }`;
+    expect(readsWith(css, '<div class="pane"><div class="item"></div><div class="item" id="t">b</div></div>')).toEqual(['space-2']);
+  });
+
+  it('leaves an & inside an attribute value as written', () => {
+    const css = `.nav { a[href*="a&b"] { color: var(--wzl-accent); } } [title*="x&y"] { border-color: var(--wzl-border); }`;
+    expect(readsWith(css, '<div class="pane"><nav class="nav"><a href="/a&b" title="x&y" id="t">b</a></nav></div>')).toEqual(['accent', 'border']);
+  });
+
+  it("counts declarations written directly in an @scope for its scoping root", () => {
+    const css = `@scope (.card) { color: var(--wzl-fg); }`;
+    expect(readsWith(css, '<div class="pane"><div class="card" id="t">b</div></div>')).toEqual(['fg']);
+    expect(readsWith(css, '<div class="pane"><div class="other" id="t">b</div></div>')).toEqual([]);
+  });
+
+  it('gives an invalid registered token the value it inherits rather than its fallback', () => {
+    const css = `@property --wzl-tone { syntax: '<color>'; inherits: true; initial-value: CanvasText; }
+      .wrap { --wzl-tone: var(--wzl-accent); }
+      .btn { --wzl-tone: var(--unset-here); color: var(--wzl-tone, var(--wzl-fg)); }`;
+    expect(readsWith(css, '<div class="pane"><div class="wrap"><button class="btn" id="t">b</button></div></div>')).toEqual(['tone', 'accent']);
+  });
+
+  it('never looks past its own element for a property registered not to inherit', () => {
+    const css = `@property --local { syntax: '<color>'; inherits: false; initial-value: red; }
+      .wrap { --local: var(--wzl-danger); }
+      .btn { border-color: var(--local, var(--wzl-border)); }`;
+    expect(readsWith(css, '<div class="pane"><div class="wrap"><button class="btn" id="t">b</button></div></div>')).toEqual([]);
+  });
+
+  it('lets a logical longhand and the physical one it sets there displace each other', () => {
+    const css = `.btn { width: var(--wzl-space-7); padding-left: var(--wzl-space-3); } .btn.b { inline-size: var(--wzl-space-4); padding-inline-start: var(--wzl-space-5); }`;
+    expect(readsWith(css, '<div class="pane"><button class="btn b" id="t">b</button></div>')).toEqual(['space-4', 'space-5']);
+  });
+
+  it('maps logical longhands by the element\'s own direction and writing mode', () => {
+    const css = `.btn { padding-left: var(--wzl-space-3); padding-right: var(--wzl-space-2); height: var(--wzl-space-7); }
+      .btn.b { padding-inline-start: var(--wzl-space-5); inline-size: var(--wzl-space-4); }
+      .rtl { direction: rtl; } .vertical { writing-mode: vertical-rl; }`;
+    expect(readsWith(css, '<div class="pane"><button class="btn b rtl" id="t">b</button></div>')).toEqual(['space-3', 'space-7', 'space-5', 'space-4']);
+    expect(readsWith(css, '<div class="pane"><button class="btn b vertical" id="t">b</button></div>')).toEqual(['space-3', 'space-2', 'space-5', 'space-4']);
+  });
+
+  it('lets all: unset displace every declaration it resets', () => {
+    const css = `.btn { color: var(--wzl-fg); --own: var(--wzl-accent); border-color: var(--own); } .btn.bare { all: unset; }`;
+    expect(readsWith(css, '<div class="pane"><button class="btn bare" id="t">b</button></div>')).toEqual([]);
+  });
+
   it('never matches a top-level & against the clicked element itself', () => {
     expect(readsWith(`& { color: var(--wzl-danger); }`, '<div class="pane"><button id="t">b</button></div>')).toEqual([]);
   });

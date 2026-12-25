@@ -100,6 +100,8 @@ export interface MenuWidget extends Widget {
    *  typed, each on the row with the same `key` in the same submenu (`MenuController.setEntries`). With `menu`,
    *  the menu is called its label from now on. */
   setEntries(entries: readonly MenuEntry[], menu?: Pick<OpenMenu, 'label'>): void;
+  /** Whether a text row is being typed into. */
+  editing?(): boolean;
 }
 
 /** A key pressed while the menu is open: the text row being typed into takes it first, then the menu, after which
@@ -117,7 +119,7 @@ function menuKey(
   // A key an edit lets through (copy, cut, paste) goes on to the platform, which fires the clipboard event.
   if (typing.current()) return false;
   // A chord activates no row, as in the DOM menu.
-  if (plain) { c.key(evt.key, direction); moved(); }
+  if (plain) { c.key(evt.key, direction, evt.repeat); moved(); }
   // Every key belongs to the open menu, so no canvas binding fires under it.
   return true;
 }
@@ -195,6 +197,7 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
     get bounds() { return union(rects()); },
     hidden: false,
     get disposed() { return disposed; },
+    editing: () => typing.current() !== null,
     claims: CLAIMS,
     focusable: true,
     focusRing: false,

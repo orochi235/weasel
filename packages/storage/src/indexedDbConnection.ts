@@ -1,3 +1,5 @@
+import { StorageAbsentError } from './absent';
+
 /** `database` at `version`, or at whatever version it has when omitted, with `store` created by an
  *  upgrade. Answers the version it opened at instead when that has no `store`, since only an upgrade
  *  past it can create one. */
@@ -27,14 +29,17 @@ function request(database: string, store: string, version: number | undefined): 
 
 /** A connection to `database` holding `store`, upgrading the database one version to create it. */
 async function openWithStore(database: string, store: string): Promise<IDBDatabase> {
-  if (typeof indexedDB === 'undefined') throw new Error('[storage] IndexedDB is not available here');
+  if (typeof indexedDB === 'undefined') throw new StorageAbsentError('[storage] IndexedDB is not available here');
   let db = await request(database, store, undefined);
-  // Another connection upgrading first makes the version stale, so a few tries.
-  for (let tries = 0; typeof db === 'number' && tries < 3; tries++) {
-    db = await request(database, store, db + 1).catch((error: unknown) => {
+  // Another connection upgrading first makes the version stale. Each such round still moves the version on, and one
+  // store more exists after it, so tries go on while it moves; a few rounds that do not move it end them.
+  for (let stalls = 0; typeof db === 'number' && stalls < 3; ) {
+    const was: number = db;
+    db = await request(database, store, was + 1).catch((error: unknown) => {
       if (error instanceof DOMException && error.name === 'VersionError') return request(database, store, undefined);
       throw error;
     });
+    stalls = typeof db === 'number' && db <= was ? stalls + 1 : 0;
   }
   if (typeof db === 'number') {
     throw new Error(`[storage] IndexedDB database "${database}" would not take a store "${store}"`);
@@ -103,6 +108,9 @@ export function createTransactions(database: string, store: string): RunTransact
     }
     return new Promise<T>((resolve, reject) => {
       const result = body(tx.objectStore(store));
+      // Every body issues its requests before it returns, so a write can commit now rather than wait for its requests'
+      // success events, which a page being torn down may never get back to deliver, aborting the write with it.
+      if (mode === 'readwrite') tx.commit?.();
       tx.oncomplete = () => resolve(result());
       // A failed request's error reaches the transaction before `tx.error` is set.
       tx.onerror = (e) => reject((e.target as IDBRequest | null)?.error ?? tx.error);

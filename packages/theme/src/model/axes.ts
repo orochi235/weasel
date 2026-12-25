@@ -108,6 +108,19 @@ export function enumerateAxisChoices(axes: AxisDefs): AxisChoice[] {
   return out;
 }
 
+/**
+ * Every selection `derive` can settle at, as {@link fullAxisChoice} settles one: each combination of axis values, an axis
+ * with no values held at its default, and one with neither left out. Unlike {@link enumerateAxisChoices}, never empty.
+ */
+export function derivableAxisChoices(axes: AxisDefs): AxisChoice[] {
+  const settled: Record<string, AxisDef> = {};
+  for (const [name, def] of Object.entries(axes)) {
+    if (Object.keys(valuesOf(def)).length > 0) setOwn(settled, name, def);
+    else if (isPlainObject(def) && typeof def.default === 'string') setOwn(settled, name, { ...def, values: { [def.default]: {} } } as AxisDef);
+  }
+  return enumerateAxisChoices(settled);
+}
+
 /** The `color-scheme` an axis value writes: its own, or `normal` when a sibling value has one, so a nested
  *  scheme-less value resets it. A value the axis doesn't declare takes its default's, whose tokens it falls
  *  back to, rather than a blanket reset. */

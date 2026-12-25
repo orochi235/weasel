@@ -177,3 +177,14 @@ it('steps inward from an endless stop when its bound is open', () => {
   expect(spinKey('PageDown', Infinity, both)).toBe(0);
   expect(spinKey('PageUp', -Infinity, both)).toBe(0);
 });
+
+describe('Home and End with a bound written as an infinity', () => {
+  it('read it as an open end unless that end is endless', () => {
+    expect(spinKey('Home', 5, { step: 1, min: -Infinity, max: 10 })).toBeNull();
+    expect(spinKey('End', 5, { step: 1, max: Infinity })).toBeNull();
+    expect(canSpin('Home', 5, { step: 1, min: -Infinity, max: 10 })).toBe(false);
+    expect(spinKey('Home', 5, { step: 1, min: -Infinity, max: 10, endless: 'max' })).toBeNull();
+    expect(spinKey('End', 5, { step: 1, min: -Infinity, max: 10, endless: 'max' })).toBe(Infinity);
+    expect(spinKey('Home', 5, { step: 1, min: -Infinity, endless: 'min' })).toBe(-Infinity);
+  });
+});

@@ -106,7 +106,7 @@ function RouteOpener() {
     const leaving = moved.current;
     moved.current = null;
     left.current = entry;
-    const replays = leaving && entry ? swapsCrossed(leaving, entry) : null;
+    const replays = leaving ? swapsCrossed(leaving, entry) : null;
     const from = last.current;
     if (route !== from.route) last.current = { route, entry };
     // Each trial as the replays leave it, since `lab.trials` is the commit's.
