@@ -1,3 +1,4 @@
+import { lerp } from './lerp';
 import { checkFinite, checkGain, checkParamValue, checkPoint, checkRate } from './param';
 import type { Scheduler } from './scheduler';
 import { spatialize, type SpatialOptions, type SpatialPoint } from './spatialize';
@@ -59,6 +60,13 @@ const dropped = (id: number): VoiceHandle => ({
   setPosition: (p) => checkPoint('voice position', p),
   isPlaying: () => false,
 });
+
+/** The gain `voice`'s last `setGain` ramp has reached at context time `t`, or its gain when none is running. */
+function rampedGain(voice: LiveVoice, t: number): number {
+  if (!(voice.rampEnd > t)) return voice.baseGain;
+  const span = voice.rampEnd - voice.rampStart;
+  return lerp(voice.rampFrom, voice.baseGain, span > 0 ? Math.max(0, (t - voice.rampStart) / span) : 1);
+}
 
 function teardownVoice(voice: LiveVoice, reason: VoiceDropReason, live: Map<number, LiveVoice>): void {
   // First, and never at a call site: teardown is what makes a voice dead, and
@@ -197,9 +205,17 @@ function voiceHandle(ctx: BaseAudioContext, voice: LiveVoice, ops: VoiceOps): Vo
     },
     setGain(value, rampMs) {
       checkGain('voice', value, rampMs);
+      if (voice.fading) {
+        voice.baseGain = value;
+        return;
+      }
+      // On the audio clock from the call, whether or not the voice has its output yet: `allocate` picks it up.
+      const now = ctx.currentTime;
+      voice.rampFrom = rampedGain(voice, now);
+      voice.rampStart = now;
       voice.baseGain = value;
-      if (!voice.out || voice.fading) return;
-      voice.rampEnd = rampMs && rampMs > 0 ? ctx.currentTime + rampMs / 1000 : 0;
+      voice.rampEnd = rampMs && rampMs > 0 ? now + rampMs / 1000 : 0;
+      if (!voice.out) return;
       voice.out.level(value * voice.spatialGain, rampMs);
       poolGain(voice);
     },
@@ -251,7 +267,7 @@ function newVoice(id: number, slots: Slots, common: VoiceOptions, remote: boolea
     when, until: Infinity, baseGain: common.gain ?? 1, spatialGain: 1, pan: common.pan ?? 0,
     rate: common.rate ?? 1, detune: common.detune ?? 0,
     position: common.position,
-    playing: true, canceled: false, fading: false, rampEnd: 0,
+    playing: true, canceled: false, fading: false, rampEnd: 0, rampStart: 0, rampFrom: common.gain ?? 1,
   };
 }
 
@@ -359,7 +375,11 @@ export function createVoices(deps: VoicesDeps): Voices {
       const allocate = (): VoiceOut => {
         const spatial = placement();
         voice.spatialGain = spatial.gain;
-        return chains.take(deps.busInput(busName), voice.baseGain * spatial.gain, spatial.pan);
+        const now = ctx.currentTime;
+        const out = chains.take(deps.busInput(busName), rampedGain(voice, now) * spatial.gain, spatial.pan);
+        // A `setGain` ramp asked for while the voice waited runs on from the level it has reached, to the same end.
+        if (voice.rampEnd > now) out.level(voice.baseGain * spatial.gain, (voice.rampEnd - now) * 1000);
+        return out;
       };
       const begin = (): void => {
         voice.unqueue = null;

@@ -67,6 +67,17 @@ describe("synthVoices: 'worklet'", () => {
     for (const t of at) expect(t).toBeCloseTo(ctx.currentTime, 9);
   });
 
+  it('ramps the gain of a voice still waiting to start from the call, as on nodes', async () => {
+    const { ctx, engine, posted } = await harness();
+    const voice = engine.playNote({ pitch: 440, when: 2000, gain: 0.2 });
+    voice.setGain(1, 3000);
+    voice.setGain(1, 1000);
+    expect(posted('level')).toEqual([
+      { kind: 'level', id: 1, value: 1, end: ctx.currentTime + 3 },
+      { kind: 'level', id: 1, value: 1, end: ctx.currentTime + 1 },
+    ]);
+  });
+
   it('runs one processor per bus, wired into that bus', async () => {
     const { engine, worklet } = await harness();
     engine.playNote({ pitch: 440 });

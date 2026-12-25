@@ -114,4 +114,8 @@ export interface LiveVoice {
   fading: boolean;
   /** Context time a `setGain` ramp on the level ends at; 0 when none was asked for. */
   rampEnd: number;
+  /** Where that ramp began, in context time, and the gain it began from: kept with no output yet, so a chain
+   *  made later picks the ramp up where it has got to. */
+  rampStart: number;
+  rampFrom: number;
 }

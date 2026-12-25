@@ -30,6 +30,12 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   element comes with it, leaving the element's earlier stream playing. Setting it on the caller's element was the
   alternative, and restarts a loaded element's load, losing its playhead.
 
+- 2026-12-25 (the ruling's direction, scour fix 1769): a `setGain` ramp on a voice still waiting to start runs on
+  the audio clock from the call, on nodes as on the worklet: the voice keeps the ramp, and the chain made when the
+  scheduler reaches it starts at the level the ramp has reached and ramps on to the same end. Dropping the ramp and
+  starting at the target, as queued node voices did, was the alternative, and made the result depend on lookahead
+  timing the caller cannot see.
+
 ## Audit scour fix 1725 (2026-12-24): group entry and the select presets
 
 - 2026-12-24 (the ruling's direction, scour fix 1725): `group.enter` takes the hit the select press at the
