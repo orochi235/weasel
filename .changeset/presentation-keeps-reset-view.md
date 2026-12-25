@@ -1,5 +1,5 @@
 ---
-'@weasel-js/labkit': patch
+'@weasel-js/labkit': minor
 ---
 
 A Reset or a loaded snapshot while a trial is presented lasts after presentation ends: the tile opens on the reset or loaded view rather than the one it had before.
