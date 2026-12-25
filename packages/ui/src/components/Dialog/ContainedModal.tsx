@@ -7,6 +7,7 @@ import { FocusScope, mergeProps, useFocusManager, useOverlay } from 'react-aria'
 import { OverlayTriggerStateContext, type ModalRenderProps } from 'react-aria-components';
 import { inertOutside } from '@weasel-js/react';
 import { useOpenState } from './useOpenState';
+import { useOverlayMark } from '../../overlays/overlayOwner';
 
 /** Props for {@link ContainedModal}. */
 export interface ContainedModalProps {
@@ -51,6 +52,7 @@ const CyclingBox = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(fu
  * `root` holds. React Aria's modal hides the whole document and locks its scrolling, with no way to scope either.
  */
 export function ContainedModal(props: ContainedModalProps) {
+  const overlayMark = useOverlayMark();
   const { root, dismissable = false, keyboardDismissDisabled = false, overlayClassName, modalClassName } = props;
   const state = useOpenState(props);
   const overlay = useRef<HTMLDivElement>(null);
@@ -77,7 +79,7 @@ export function ContainedModal(props: ContainedModalProps) {
       ref={overlay}
       className={overlayClassName}
       style={style}
-      data-weasel-overlay=""
+      {...overlayMark}
       data-contained=""
       data-entering={isEntering || undefined}
       data-exiting={isExiting || undefined}

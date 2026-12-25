@@ -54,6 +54,9 @@ export interface LeafContext<T = unknown> extends LeafReading<T> {
   unset?: boolean;
   /** The fields of the object this leaf is a field of, where every target holds one and they agree. */
   siblings?: Record<string, unknown>;
+  /** Whether an edit reaches each target, parallel to `each`: a locked node's never changes, so it decides no
+   *  reset. Absent where every target is reached. */
+  eachEditable?: readonly boolean[];
   /** For a field of an object leaf, each target's own object, parallel to `each`. */
   eachSiblings?: readonly (Record<string, unknown> | undefined)[];
   /** Whether a path at or under this leaf's is mixed; with `below`, whether it or any path under it is. */

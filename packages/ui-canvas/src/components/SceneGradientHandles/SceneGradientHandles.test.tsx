@@ -1,9 +1,10 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { ActionsProvider, useActionsRegistry } from '@weasel-js/routing/react';
+import { ActionsProvider, ActionsScope, useActionsRegistry } from '@weasel-js/routing/react';
 import { createDispatcher, type Action } from '@weasel-js/routing';
-import type { Paint, GradientPaint, Stroke, Fill } from '@weasel-js/paint';
+import type { Paint, GradientPaint, PaintUnits, Stroke, Fill } from '@weasel-js/paint';
+import type { View } from '@weasel-js/geom';
 import { seedMeshPatch, type MeshGradientPaint } from '@weasel-js/renderer/mesh';
 import {
   createScene,
@@ -94,13 +95,14 @@ function Overlay(props: {
   seen: Record<string, unknown>[];
   ends?: string[];
   nodeId?: string;
+  view?: View;
 }): ReactElement {
   const ref = useRef<HTMLDivElement>(null);
   return (
     <ActionsProvider>
       <div ref={ref}>
         <Harness seen={props.seen} ends={props.ends}>
-          <SceneGradientHandles scene={props.scene} containerRef={ref} nodeId={props.nodeId ?? 'a'} slot={props.slot} />
+          <SceneGradientHandles scene={props.scene} containerRef={ref} nodeId={props.nodeId ?? 'a'} slot={props.slot} view={props.view} />
         </Harness>
       </div>
     </ActionsProvider>
@@ -221,6 +223,39 @@ describe('SceneGradientHandles', () => {
     expectAt('Gradient end', 200, 0);
   });
 
+  it('cancels an open drag when the scene and actions registry are replaced under the same node id', () => {
+    const ends: string[] = [];
+    const seen: Record<string, unknown>[] = [];
+    const first = sceneWith(BOX, { fill: { paint: BOUNDS_RAMP } });
+    const second = sceneWith(BOX, { fill: { paint: BOUNDS_RAMP } });
+    function Swap(props: { scene: typeof first; isolate: boolean }): ReactElement {
+      const ref = useRef<HTMLDivElement>(null);
+      return (
+        <ActionsProvider>
+          <div ref={ref}>
+            <ActionsScope isolate={props.isolate}>
+              <Harness seen={seen} ends={ends}>
+                <SceneGradientHandles scene={props.scene} containerRef={ref} nodeId="a" slot="fill" />
+              </Harness>
+            </ActionsScope>
+          </div>
+        </ActionsProvider>
+      );
+    }
+    const { rerender } = render(<Swap scene={first} isolate={false} />);
+    const oldEnd = screen.getByLabelText('Gradient end');
+    fireEvent.pointerDown(oldEnd, { clientX: 200, clientY: 0, pointerId: 1 });
+    fireEvent.pointerMove(oldEnd, { clientX: 100, clientY: 50, pointerId: 1 });
+    const written = seen.length;
+
+    rerender(<Swap scene={second} isolate />);
+    const newEnd = screen.getByLabelText('Gradient end');
+    fireEvent.pointerMove(newEnd, { clientX: 80, clientY: 50, pointerId: 1 });
+    fireEvent.pointerUp(newEnd, { clientX: 80, clientY: 50, pointerId: 1 });
+    expect(ends).toEqual(['cancel']);
+    expect(seen).toHaveLength(written);
+  });
+
   it('commits through setStroke when the slot is the stroke', () => {
     const seen: Record<string, unknown>[] = [];
     const scene = sceneWith(BOX, { stroke: { paint: BOUNDS_RAMP, width: 2 } });
@@ -251,5 +286,64 @@ describe('SceneGradientHandles', () => {
     expect(last.paint.kind).toBe('mesh-gradient');
     expect(last.paint.units).toBe('bounds');
     expect(last.paint.patches[0].points[6]).toEqual({ x: 0.5, y: 0.5 });
+  });
+});
+
+describe('SceneGradientHandles — the paint keeps its units', () => {
+  const ramp = (units: PaintUnits | undefined, from: { x: number; y: number }, to: { x: number; y: number }): GradientPaint => ({
+    kind: 'linear-gradient', from, to, stops: STOPS, ...(units === undefined ? {} : { units }),
+  });
+  const ZOOMED: View = { x: 0, y: 0, scale: { x: 2, y: 2 } };
+  const TURNED: RectPose = { x: 0, y: 0, width: 100, height: 100, rotation: Math.PI / 2 };
+
+  for (const units of ['screen', undefined] as const) {
+    it(`leaves ${units ?? 'unitless'} paint in surface pixels under a zoomed view, and writes it back so`, () => {
+      const seen: Record<string, unknown>[] = [];
+      const scene = sceneWith(TURNED, { fill: { paint: ramp(units, { x: 20, y: 20 }, { x: 100, y: 20 }) } });
+      render(<Overlay scene={scene} slot="fill" seen={seen} view={ZOOMED} />);
+      expectAt('Gradient start', 20, 20);
+      expectAt('Gradient end', 100, 20);
+      drag('Gradient end', { x: 150, y: 20 });
+      const last = seen.at(-1) as { paint: GradientPaint };
+      expect(last.paint).toMatchObject({ from: { x: 20, y: 20 }, to: { x: 150, y: 20 } });
+      expect('units' in last.paint ? last.paint.units : undefined).toBe(units);
+    });
+  }
+
+  it('projects world paint through the view alone, not the node\'s turn, and writes it in world units', () => {
+    const seen: Record<string, unknown>[] = [];
+    const scene = sceneWith(TURNED, { fill: { paint: ramp('world', { x: 0, y: 0 }, { x: 100, y: 0 }) } });
+    render(<Overlay scene={scene} slot="fill" seen={seen} view={ZOOMED} />);
+    expectAt('Gradient start', 0, 0);
+    expectAt('Gradient end', 200, 0);
+    drag('Gradient end', { x: 100, y: 0 });
+    expect(seen.at(-1)).toMatchObject({ paint: { from: { x: 0, y: 0 }, to: { x: 50, y: 0 }, units: 'world' } });
+  });
+
+  it('turns local paint with the node and zooms it with the view, and writes it in local units', () => {
+    const seen: Record<string, unknown>[] = [];
+    const scene = sceneWith(TURNED, { fill: { paint: ramp('local', { x: 0, y: 0 }, { x: 100, y: 0 }) } });
+    render(<Overlay scene={scene} slot="fill" seen={seen} view={ZOOMED} />);
+    // The quarter turn swings the ramp down the box's right edge; the view doubles it.
+    expectAt('Gradient start', 200, 0);
+    expectAt('Gradient end', 200, 200);
+    drag('Gradient end', { x: 200, y: 100 });
+    const last = seen.at(-1) as { paint: GradientPaint & { from: { x: number; y: number }; to: { x: number; y: number } } };
+    expect(last.paint.units).toBe('local');
+    expect(last.paint.to.x).toBeCloseTo(50, 6);
+    expect(last.paint.to.y).toBeCloseTo(0, 6);
+  });
+
+  it('keeps bounds paint on a turned, zoomed node in bounds units', () => {
+    const seen: Record<string, unknown>[] = [];
+    const scene = sceneWith(TURNED, { fill: { paint: BOUNDS_RAMP } });
+    render(<Overlay scene={scene} slot="fill" seen={seen} view={ZOOMED} />);
+    expectAt('Gradient start', 200, 0);
+    expectAt('Gradient end', 200, 200);
+    drag('Gradient end', { x: 200, y: 100 });
+    const last = seen.at(-1) as { paint: GradientPaint & { to: { x: number; y: number } } };
+    expect(last.paint.units).toBe('bounds');
+    expect(last.paint.to.x).toBeCloseTo(0.5, 6);
+    expect(last.paint.to.y).toBeCloseTo(0, 6);
   });
 });

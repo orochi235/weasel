@@ -10,6 +10,7 @@ import s from './Bar.module.css';
 import { holdScope, type HoldProps } from '../Disabled';
 import { useRacHold } from '../Disabled/racHold';
 import { FormScope } from '../ActionButton/controlForm';
+import { useOverlayMark } from '../../overlays/overlayOwner';
 
 /** Props for {@link BarPopover}. */
 export interface BarPopoverProps extends OverlayPortalProps, HoldProps {
@@ -29,6 +30,7 @@ export interface BarPopoverProps extends OverlayPortalProps, HoldProps {
  * opens on controls that refuse changes.
  */
 export function BarPopover(props: BarPopoverProps) {
+  const overlayMark = useOverlayMark();
   const { label, icon, children, className, portalContainer } = props;
   const { anchor, provide, ready } = useOverlayPortal(portalContainer);
   const hold = useRacHold(props);
@@ -51,7 +53,7 @@ export function BarPopover(props: BarPopoverProps) {
       {/* `data-weasel-overlay`: see Select — the popover renders in a portal,
           outside the subtree the trigger sits in. */}
       {ready && holdScope(props, provide(
-        <Popover className={s.popover} {...(side ? { placement: side } : {})} data-weasel-overlay="">
+        <Popover className={s.popover} {...(side ? { placement: side } : {})} {...overlayMark}>
           <PopoverDialog className={s.popBody} aria-label={label}>
             {/* Context crosses the portal, and the bar's run is not the run of what opens from it. */}
             <RunScope fresh><BarMarkContext.Provider value={false}><FormScope form="popover">{children}</FormScope></BarMarkContext.Provider></RunScope>

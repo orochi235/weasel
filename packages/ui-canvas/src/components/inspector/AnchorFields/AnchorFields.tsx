@@ -35,6 +35,8 @@ const COORD_OPTIONS = [
 
 const SIDE_LABEL = { in: 'In', out: 'Out' } as const;
 
+const HANDLE_FIELDS: readonly AnchorField[] = ['inX', 'inY', 'inAngle', 'inLength', 'outX', 'outY', 'outAngle', 'outLength'];
+
 /**
  * The anchors selected in path edit, as numbers to read and type: their X and
  * Y, and for a lone anchor each handle's X and Y or angle and length. A field
@@ -79,7 +81,8 @@ export function AnchorFields({
       />
     );
   };
-  const hasHandle = values.inX !== undefined || values.outX !== undefined;
+  // A host's own fields may give a handle in either form, or only part of one.
+  const hasHandle = HANDLE_FIELDS.some((key) => values[key] !== undefined);
   return (
     <PropertyList className={className}>
       {field('x', 'X')}

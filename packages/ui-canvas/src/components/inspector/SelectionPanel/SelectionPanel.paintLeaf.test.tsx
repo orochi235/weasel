@@ -165,4 +165,24 @@ describe('SelectionPanel — paint leaf', () => {
     fireEvent.blur(input);
     expect(scene.get(asNodeId('t'))?.data.style?.fill).toEqual({ color: '#123456' });
   });
+
+  it("starts a new scene's paint with its own kind memory when nodes of the same ids are selected", () => {
+    const sceneA = sceneWithFill({
+      kind: 'linear-gradient',
+      from: { x: 0, y: 0 },
+      to: { x: 1, y: 0 },
+      stops: [{ offset: 0, color: '#abcdefff' }, { offset: 1, color: '#fedcbaff' }],
+    });
+    const panel = (scene: ReturnType<typeof sceneWithFill>) => (
+      <SelectionPanel scene={scene} selection={selectionOf(['t'])} properties={paintProperties} routing={paintRouting} />
+    );
+    const { rerender } = renderWithIcons(panel(sceneA));
+    fireEvent.click(screen.getByRole('radio', { name: 'Solid' }));
+    const sceneB = sceneWithFill({ kind: 'solid', color: '#112233ff' });
+    rerender(panel(sceneB));
+    fireEvent.click(screen.getByRole('radio', { name: 'Linear' }));
+    const fill = JSON.stringify(sceneB.get(asNodeId('t'))?.data.style?.fill);
+    expect(fill).toContain('linear-gradient');
+    expect(fill).not.toMatch(/abcdef|fedcba/i);
+  });
 });

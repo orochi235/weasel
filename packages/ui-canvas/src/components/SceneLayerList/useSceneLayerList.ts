@@ -47,24 +47,29 @@ export interface UseSceneLayerListOptions<TData, TLayer extends string, TPose> {
   annotations?: SceneLayerListAnnotations;
 }
 
-/** Commits a toggle's `changes` as one history entry. An annotation layer's row toggles the layer through
- *  `layerTo`, since a layer is no node and has no op. */
+/** Commits a toggle's `changes` as one history entry, named for every change it makes. An annotation layer's row
+ *  toggles the layer through `layerTo`, since a layer is no node and has no op; the layer setters and the node ops run
+ *  inside one `scene.batch`, so the click undoes as one step. */
 function commitToggle<TLayer extends string>(
+  scene: Pick<Scene<unknown, TLayer, unknown>, 'batch'>,
   commit: (ops: Op[], entry: string) => void,
   changes: Readonly<Record<string, boolean>>,
   layerTo: (layer: TLayer, on: boolean) => void,
   opOf: (id: string, on: boolean) => Op,
   [on, off, mixed]: readonly [string, string, string],
 ): void {
-  const ops = Object.entries(changes).flatMap(([id, to]) => {
-    if (!id.startsWith(ANNOTATION_LAYER_ROW)) return [opOf(id, to)];
-    layerTo(id.slice(ANNOTATION_LAYER_ROW.length) as TLayer, to);
-    return [];
-  });
-  if (ops.length === 0) return;
-  // The entry names the direction every row went, or `mixed` for an Alt-click that went both ways.
   const values = Object.values(changes);
-  commit(ops, values.every(Boolean) ? on : values.some(Boolean) ? mixed : off);
+  if (values.length === 0) return;
+  // The entry names the direction every row went, or `mixed` for an Alt-click that went both ways.
+  const entry = values.every(Boolean) ? on : values.some(Boolean) ? mixed : off;
+  scene.batch(entry, () => {
+    const ops = Object.entries(changes).flatMap(([id, to]) => {
+      if (!id.startsWith(ANNOTATION_LAYER_ROW)) return [opOf(id, to)];
+      layerTo(id.slice(ANNOTATION_LAYER_ROW.length) as TLayer, to);
+      return [];
+    });
+    if (ops.length > 0) commit(ops, entry);
+  });
 }
 
 /**
@@ -119,8 +124,9 @@ function topParent(
  * The props that put a scene in a `<LayerList>`: a row per node, a container's
  * children nested under it, the front-most at the top, selection read from and
  * written to `selection`, a drag — among siblings or into another container —
- * dispatched as a `MoveToIndexOp`, and each row's visibility and lock toggling
- * the node's own (`setHidden` / `setLocked` ops), each click one undo step, an Alt-click's batch included.
+ * dispatched as reparents and a `setChildOrder` op that lands the rows as one
+ * block in list order, and each row's visibility and lock toggling the node's
+ * own (`setHidden` / `setLocked` ops), each click one undo step, an Alt-click's batch included.
  * Annotation layers are left out unless `annotations` says how to show them;
  * shown, an annotation moves only within its own layer's row.
  */
@@ -154,8 +160,11 @@ export function useSceneLayerList<TData, TLayer extends string, TPose>(
       if (!node) return [];
       const kids = scene.childrenOf(id);
       if (id === run) return build(kids, extra);
-      const children = kids.length > 0 ? { children: build(kids, extra) } : {};
       const page = node.page === undefined ? undefined : pages.get(pageIdOf(scene, id)!);
+      // A group or a page is a container even when empty, so the list still offers a drop into it; a mark lists
+      // children only when it holds some.
+      const container = node.kind === 'group' || page !== undefined;
+      const children = kids.length > 0 || container ? { children: build(kids, extra) } : {};
       if (page !== undefined) return [{ id, label: pageName(page, page.index), fixed: true, ...children }];
       return [{
         ...itemFor(node), ...extra, id, visible: node.hidden !== true, locked: node.locked === true, ...children,
@@ -176,6 +185,11 @@ export function useSceneLayerList<TData, TLayer extends string, TPose>(
     }))
     : [];
   const picked = annotations?.picked ?? null;
+  // The parent a drop really lands under: none for an annotation layer's row, which holds that layer's roots, and
+  // the top level's own parent for a drop there. `canMove` and `onReorder` both ask it, so they cannot disagree.
+  const dropParent = (parentId: string | null, ids: readonly string[]): string | null =>
+    annotationLayerOf(parentId) !== null ? null : (parentId ?? topParent(scene, run, ids));
+  const layerIndex = (layer: string | undefined): number => scene.layers.findIndex((l) => l.id === layer);
 
   return {
     items: [...annotationRows, ...content],
@@ -194,12 +208,20 @@ export function useSceneLayerList<TData, TLayer extends string, TPose>(
     canMove: ({ ids, parentId }) => {
       if (ids.some((id) => id.startsWith(ANNOTATION_LAYER_ROW))) return false;
       const into = dropLayer(parentId);
-      return ids.every((id) => (isAnnotation(id) ? scene.get(asNodeId(id))?.layer === into : into === null));
+      if (!ids.every((id) => (isAnnotation(id) ? scene.get(asNodeId(id))?.layer === into : into === null))) return false;
+      // The scene refuses a child on a layer below its parent's, so a drop that would put one there is refused here.
+      const parent = dropParent(parentId, ids);
+      if (parent === null) return true;
+      const floor = layerIndex(scene.get(asNodeId(parent))?.layer);
+      return ids.every((id) => {
+        const node = scene.get(asNodeId(id));
+        return node === undefined || node.parent === parent || layerIndex(node.layer) >= floor;
+      });
     },
     onReorder: ({ ids, parentId, index }) => {
       // An annotation layer's row holds roots on that layer; it is no node of the scene.
       const layer = annotationLayerOf(parentId);
-      const parent = layer !== null ? null : (parentId ?? topParent(scene, run, ids));
+      const parent = dropParent(parentId, ids);
       const moved = new Set(ids);
       const left = (parent === null ? scene.roots : scene.childrenOf(asNodeId(parent))).filter((id) => !moved.has(id));
       // `index` counts from the front among the rows the drag left behind, the annotation rows heading the top
@@ -217,11 +239,14 @@ export function useSceneLayerList<TData, TLayer extends string, TPose>(
         const from = scene.get(asNodeId(id))?.parent ?? null;
         return from === parent ? [] : [coreOps.reparent({ id, fromParentId: from, toParentId: parent })];
       });
-      commit([...joining, coreOps.moveToIndex({ ids, parentId: parent, index: to })], label);
+      // The dragged rows land as one block in their list order, whichever of them joined: `ids` reads front to back,
+      // the scene back to front.
+      const order = [...left.slice(0, to), ...[...ids].reverse(), ...left.slice(to)];
+      commit([...joining, coreOps.setChildOrder({ orders: [{ parentId: parent, ids: order }] })], label);
     },
-    onVisibilityChange: (changes) => commitToggle(commit, changes, (layer: TLayer, on) => scene.setLayerVisible(layer, on),
+    onVisibilityChange: (changes) => commitToggle(scene, commit, changes, (layer: TLayer, on) => scene.setLayerVisible(layer, on),
       (id, on) => coreOps.setHidden({ id, from: scene.get(asNodeId(id))?.hidden === true, to: !on }), ['Show', 'Hide', 'Show Only']),
-    onLockChange: (changes) => commitToggle(commit, changes, (layer: TLayer, on) => scene.setLayerLocked(layer, on),
+    onLockChange: (changes) => commitToggle(scene, commit, changes, (layer: TLayer, on) => scene.setLayerLocked(layer, on),
       (id, on) => coreOps.setLocked({ id, from: scene.get(asNodeId(id))?.locked === true, to: on }), ['Lock', 'Unlock', 'Lock Only']),
     ...(rename ? {
       onRename: (id: string, to: string) => {

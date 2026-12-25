@@ -28,9 +28,11 @@ export function objectSectionResets(
     const path = `${ctx.path}.${key}`;
     if (ctx.disabledAt ? ctx.disabledAt(path) : ctx.disabled === true) continue;
     const field = objectFieldContext(ctx, key, child, shown);
-    // A target holding no object is left alone, so only the objects targets hold are read.
-    const held = field.eachSiblings ? field.each.filter((_, i) => field.eachSiblings![i] !== undefined) : field.each;
-    if (readingIsAtReset(child, { ...field, each: held })) continue;
+    // A target holding no object is left alone, and one no edit reaches never changes: only the rest are read.
+    const held = field.each.filter((_, i) =>
+      (field.eachSiblings === undefined || field.eachSiblings[i] !== undefined) && field.eachEditable?.[i] !== false);
+    // Mixed across targets left out is no reason to reset: those read are each checked on their own.
+    if (readingIsAtReset(child, held.length === field.each.length ? field : { ...field, mixed: false, each: held })) continue;
     out.push({ key, leaf: child, value: prefStoredReset(child) });
   }
   return out;

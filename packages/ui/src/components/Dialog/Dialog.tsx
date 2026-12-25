@@ -15,6 +15,7 @@ import { ContainedModal } from './ContainedModal';
 import { Button, CLOSE_BUTTON_PROPS } from '../Button';
 import { type AppearanceAttrs, type AppearanceProps, useAppearance } from '../appearance';
 import s from './Dialog.module.css';
+import { useOverlayMark } from '../../overlays/overlayOwner';
 
 /** Props for {@link Dialog}, on top of React Aria's `ModalOverlay` props. */
 export type DialogProps = Omit<
@@ -66,6 +67,7 @@ export type DialogProps = Omit<
  * a destructive confirm is `grade="danger"`.
  */
 export function Dialog(props: DialogProps) {
+  const overlayMark = useOverlayMark();
   const {
     title,
     showCloseButton,
@@ -157,7 +159,7 @@ export function Dialog(props: DialogProps) {
           isKeyboardDismissDisabled={keyboardDismissDisabled}
           onOpenChange={onOpenChange}
           className={s.overlay}
-          data-weasel-overlay=""
+          {...overlayMark}
         >
           <RACModal className={[s.modal, className].filter(Boolean).join(' ')} {...appearance}>
             <RACDialog role={role} className={s.dialog} aria-label={ariaLabel}>

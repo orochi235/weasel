@@ -152,6 +152,8 @@ export {
   useReactAriaPortalTarget, withPortalTarget,
 } from './overlays/portalHost';
 export type { OverlayPortalProps, OverlayPortalProviderProps, WithoutPortalTarget } from './overlays/portalHost';
+export { isOwnedOverlay, OverlayOwner, useOverlayMark } from './overlays/overlayOwner';
+export type { OverlayMark, OverlayOwnerProps } from './overlays/overlayOwner';
 export { selectionRoving } from './selectionRoving';
 export { tiling, tilingRoving } from './tiling';
 export type { TileAttrs, TilingProps } from './tiling';

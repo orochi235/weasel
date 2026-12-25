@@ -13,7 +13,7 @@
  * is the exception: `false` sets a run upright under italic text, so it is
  * stored and read as given. A run
  * that must be lighter than a bold node says so with its own numeric
- * `fontWeight`, which `bold` is a preset over (see {@link supersededKey}).
+ * `fontWeight`, which `bold` is a preset over (see {@link supersededKeys}).
  * The decorations have no such primitive, and the tri-state is collapsed by
  * choice, to keep one canonical form per styling. Resolution must therefore
  * read decorations as `run.underline || style.underline`, not `??`.
@@ -189,16 +189,31 @@ export function hasStyledRun(runs: readonly StyledRun[]): boolean {
   );
 }
 
+/** The pairs of keys that say one thing two ways, of which a run keeps one. */
+const EXCLUSIVE: readonly (readonly [keyof RunStylePatch, keyof RunStylePatch])[] = [
+  // `bold` is a preset over `fontWeight`: a Bold toggle is not hidden under a weight it cannot beat, and a picked
+  // weight is not shadowed by a stale flag.
+  ['bold', 'fontWeight'],
+  // `fontSize` pins an absolute size and wins over the relative `fontScale`: a Scale edit takes effect, and a Size
+  // edit is not left beside a scale it hides.
+  ['fontSize', 'fontScale'],
+];
+
 /**
- * The key a patch clears without naming it. `bold` is a preset over
- * `fontWeight`, and a run keeps at most one of the two: writing either drops
- * the other, so a Bold toggle is not hidden under a weight it cannot beat and
- * a picked weight is not shadowed by a stale flag. Naming both writes both.
+ * The keys a patch clears without naming them. Of each pair saying one thing
+ * two ways (`bold` and `fontWeight`, `fontSize` and `fontScale`) a run keeps
+ * at most one: writing either drops the other. Naming both writes both.
+ * `bold` is named by being present at all, since `bold: false` clears a weight
+ * too; the other keys only by a value, as `undefined` takes the key off.
  */
-export function supersededKey(patch: RunStylePatch): 'bold' | 'fontWeight' | undefined {
-  if ('bold' in patch && !('fontWeight' in patch)) return 'fontWeight';
-  if (patch.fontWeight !== undefined && !('bold' in patch)) return 'bold';
-  return undefined;
+export function supersededKeys(patch: RunStylePatch): (keyof RunStylePatch)[] {
+  const names = (key: keyof RunStylePatch): boolean => (key === 'bold' ? 'bold' in patch : patch[key] !== undefined);
+  const out: (keyof RunStylePatch)[] = [];
+  for (const [a, b] of EXCLUSIVE) {
+    if (names(a) && !Object.hasOwn(patch, b)) out.push(b);
+    else if (names(b) && !Object.hasOwn(patch, a)) out.push(a);
+  }
+  return out;
 }
 
 /**
@@ -209,8 +224,7 @@ export function supersededKey(patch: RunStylePatch): 'bold' | 'fontWeight' | und
  */
 export function patchRangeStyle(range: RangeStyle, patch: RunStylePatch): RangeStyle {
   const out: Record<string, unknown> = { ...range };
-  const superseded = supersededKey(patch);
-  if (superseded !== undefined) delete out[superseded];
+  for (const key of supersededKeys(patch)) delete out[key];
   for (const [key, value] of Object.entries(patch)) {
     if (value === undefined) delete out[key];
     else setOwn(out, key, value);
@@ -221,8 +235,7 @@ export function patchRangeStyle(range: RangeStyle, patch: RunStylePatch): RangeS
 /** Apply `patch` to one run, deleting rather than storing "no override". */
 function patchRun(run: StyledRun, patch: RunStylePatch): StyledRun {
   const next: StyledRun = { ...run };
-  const superseded = supersededKey(patch);
-  if (superseded !== undefined) delete next[superseded];
+  for (const key of supersededKeys(patch)) delete next[key];
   for (const key of STYLE_KEYS) {
     if (!Object.hasOwn(patch, key)) continue;
     const value = patch[key];

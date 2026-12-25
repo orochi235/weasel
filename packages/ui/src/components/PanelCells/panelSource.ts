@@ -22,6 +22,9 @@ export interface LeafWrites {
 export interface PanelSourceInput {
   /** The selected records, in selection order. */
   records: readonly PanelRecord[];
+  /** The selected records an edit can reach (a locked node's is not one), which decide whether a reset is offered.
+   *  Default: `records`. */
+  editable?: readonly PanelRecord[];
   /** The panel's leaves, each at the path it reads. */
   leaves: readonly PanelLeaf[];
   selection: Pick<SelectionApi, 'current'>;
@@ -36,7 +39,7 @@ export interface PanelSourceInput {
  *  (`panelLeafKey`), so an alias drawn from another schema than a leaf at its path reads that path and writes it
  *  through its own schema. */
 export function panelSource(input: PanelSourceInput): SelectionSource {
-  const { records, selection, writes, disabled, hidden, active } = input;
+  const { records, editable = records, selection, writes, disabled, hidden, active } = input;
   const keysAt = new Map<string, string[]>();
   const byKey = new Map<string, PanelLeaf>();
   for (const l of input.leaves) {
@@ -50,6 +53,7 @@ export function panelSource(input: PanelSourceInput): SelectionSource {
   return createSelectionSource({
     leaves: Object.fromEntries([...byKey].map(([key, l]) => [key, l.leaf])),
     read: (key) => records.map((r) => r.valueAt(pathOf(key))),
+    editable: (key) => editable.map((r) => r.valueAt(pathOf(key))),
     shown: nodeLeafValue,
     write: (key, next, options) => {
       const at = byKey.get(key);

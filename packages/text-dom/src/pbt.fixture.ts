@@ -127,11 +127,14 @@ export function fromUnits(units: readonly Unit[]): StyledRun[] {
   return out;
 }
 
-/** `style` with `patch` written over it: `bold` and `fontWeight` each drop the other unless both are named. */
+/** `style` with `patch` written over it: `bold` and `fontWeight`, and `fontSize` and `fontScale`, each drop the
+ *  other unless both are named. */
 export function patched(style: RunStylePatch, patch: RunStylePatch): RunStylePatch {
   const out: Record<string, unknown> = { ...style };
   if ('bold' in patch && !('fontWeight' in patch)) delete out.fontWeight;
   if (patch.fontWeight !== undefined && !('bold' in patch)) delete out.bold;
+  if (patch.fontSize !== undefined && !('fontScale' in patch)) delete out.fontScale;
+  if (patch.fontScale !== undefined && !('fontSize' in patch)) delete out.fontSize;
   for (const [k, v] of Object.entries(patch)) {
     if (v === undefined || (v === false && FLAGS.has(k))) delete out[k];
     else out[k] = v;

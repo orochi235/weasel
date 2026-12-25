@@ -352,8 +352,11 @@ Rules that bite:
 
 - **It writes through the action**, `setFill` or `setStroke`, by `useOngoingAction`, with `ids: [nodeId]`, so it
   edits that node whatever the selection holds. A drag is one undo entry.
-- **Bounds in, bounds out.** The node stores its gradient in `units: 'bounds'`; the handles get it resolved
-  onto the node's box, and every edit is converted back before it is sent.
+- **A drag keeps the paint's units.** A `units: 'bounds'` paint is resolved onto the node's box and every edit
+  converted back to fractions of it; `'local'` paint is placed in the box's frame and turns with the node;
+  `'world'` paint goes through the view alone; `'screen'` paint, as one with no `units` is, sits in the surface's
+  own pixels. Each edit is sent in the units the paint had.
+- **A new scene or actions registry is a new target**, even under the same node id: a held drag is canceled.
 - **An inherited paint shows no handles**: it is the container's, and is edited there.
 - **A mesh whose kind has not loaded shows nothing**, rather than handles in fractions of the box. The component
   imports `@weasel-js/paint-kinds/mesh`, which registers it.

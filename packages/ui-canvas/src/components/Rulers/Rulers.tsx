@@ -1,4 +1,4 @@
-import { useSyncExternalStore, type ReactElement } from 'react';
+import { useSyncExternalStore, type CSSProperties, type ReactElement } from 'react';
 import type { RulerTicks, Rulers as RulersModel } from '@weasel-js/guides';
 import s from './Rulers.module.css';
 
@@ -25,7 +25,8 @@ function tickPath(ticks: RulerTicks, size: number, across: 'x' | 'y'): string {
 
 /**
  * Rulers along the top and left of a canvas, with a box in the corner naming
- * the unit they read in: the chrome half of `createRulers` from
+ * the unit they read in (both, each toward its own ruler, when the two axes'
+ * scales put them in different units): the chrome half of `createRulers` from
  * `@weasel-js/guides`, whose contribution follows the view and takes the drags
  * that place guides. Place it in the canvas's positioned container; it covers
  * it and passes every pointer event through to the canvas below.
@@ -38,8 +39,9 @@ export function Rulers({ rulers, className }: RulersProps): ReactElement | null 
   const { width, height } = state;
   const { top, left, pointer } = layout;
   const mid = size / 2;
+  const split = left.unit !== top.unit;
   return (
-    <div className={[s.rulers, className].filter(Boolean).join(' ')} aria-hidden="true" data-unit={top.unit}>
+    <div className={[s.rulers, className].filter(Boolean).join(' ')} aria-hidden="true" data-unit={top.unit} data-left-unit={left.unit}>
       <svg className={s.strip} width={width} height={size}>
         <path className={s.ticks} d={tickPath(top, size, 'y')} />
         {top.ticks.map((t) => t.label === undefined ? null : (
@@ -56,8 +58,13 @@ export function Rulers({ rulers, className }: RulersProps): ReactElement | null 
         {pointer && <line className={s.pointer} x1={0} x2={size} y1={crisp(pointer.y)} y2={crisp(pointer.y)} />}
         <line className={s.edge} x1={size - 0.5} x2={size - 0.5} y1={0} y2={height} />
       </svg>
-      <svg className={s.strip} width={size} height={size}>
-        <text className={s.unit} x={mid} y={mid}>{top.unit}</text>
+      <svg className={s.strip} width={size} height={size} style={{ '--rulers-corner': `${size}px` } as CSSProperties}>
+        {split ? (
+          <>
+            <text className={`${s.unit} ${s.unitTop}`} x={size - 2} y={size * 0.28}>{top.unit}</text>
+            <text className={`${s.unit} ${s.unitLeft}`} x={2} y={size * 0.7}>{left.unit}</text>
+          </>
+        ) : <text className={s.unit} x={mid} y={mid}>{top.unit}</text>}
         <path className={s.edge} d={`M0 ${size - 0.5}H${size - 0.5}V0`} />
       </svg>
     </div>

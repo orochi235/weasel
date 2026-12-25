@@ -3,6 +3,7 @@ import { Button } from '@weasel-js/ui/components/Button';
 import { useControlAccess } from '@weasel-js/ui/components/Disabled';
 import { Popover } from '@weasel-js/ui/components/Popover';
 import { PropertyList } from '@weasel-js/ui/components/Properties';
+import { useOverlayMark } from '@weasel-js/ui/portal-host';
 import type { ReactNode, RefObject } from 'react';
 import { Dialog as RACDialog } from 'react-aria-components';
 import { AUTO } from '../config/auto';
@@ -32,6 +33,7 @@ interface MatrixPopoverProps {
 
 /** The popover a `ControlMatrix` cell opens: the cell's control, and what clears or unpins it. */
 export function MatrixPopover({ open, triggerRef, provide, ...rest }: MatrixPopoverProps) {
+  const overlayMark = useOverlayMark();
   return provide(
     <Popover
       triggerRef={triggerRef}
@@ -41,7 +43,7 @@ export function MatrixPopover({ open, triggerRef, provide, ...rest }: MatrixPopo
       }}
       placement="bottom"
       className="lk-control-matrix__popover"
-      data-weasel-overlay=""
+      {...overlayMark}
     >
       {open ? <MatrixDialog open={open} {...rest} /> : null}
     </Popover>,

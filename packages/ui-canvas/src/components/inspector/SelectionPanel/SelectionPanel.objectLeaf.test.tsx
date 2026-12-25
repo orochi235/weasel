@@ -10,7 +10,7 @@ import {
 import { SelectionPanel } from './SelectionPanel';
 import { type Layer, type Pose, selectionOf } from '../../../testing/rectScene';
 import { renderWithIcons } from '../../../testing/withIcons';
-import { compositeKey } from '@weasel-js/registry';
+import { compositeKey, identityKeyOf } from '@weasel-js/registry';
 
 /**
  * An object leaf holds one value with its fields hanging off it. Sibling
@@ -80,16 +80,17 @@ describe('SelectionPanel — object leaf', () => {
 
   it('passes the selection key down to a field of an object leaf', () => {
     const seen: (string | undefined)[] = [];
+    const scene = sceneWithStroke({ paint: { color: '#00ff00ff' }, width: 4, cap: 'round' });
     renderWithIcons(
       <SelectionPanel
-        scene={sceneWithStroke({ paint: { color: '#00ff00ff' }, width: 4, cap: 'round' })}
+        scene={scene}
         selection={selectionOf(['p'])}
         properties={strokeProperties}
         routing={strokeRouting}
         renderers={{ 'data.stroke.width': (ctx) => { seen.push(ctx.selectionKey); return <span>w</span>; } }}
       />,
     );
-    expect(seen[0]).toBe(compositeKey(['p']));
+    expect(seen[0]).toBe(compositeKey([identityKeyOf(scene), 'p']));
   });
 
   it('renders a row per field, labeled by the child leaves', () => {

@@ -122,7 +122,7 @@ export type {
 } from './markdownText';
 export type { TextRenderer } from './markdownRenderer';
 
-export { MIXED, styleAtRange, applyStyleToRange, patchRangeStyle, hasStyledRun, supersededKey } from './runs/rangeStyle';
+export { MIXED, styleAtRange, applyStyleToRange, patchRangeStyle, hasStyledRun, supersededKeys } from './runs/rangeStyle';
 export type { Mixed, RangeStyle, RunStylePatch, StyleKey } from './runs/rangeStyle';
 export { effectiveRangeStyle, rangeRendersBold, rangeWeight } from './runs/effectiveRangeStyle';
 export type { RangeRuns } from './runs/effectiveRangeStyle';

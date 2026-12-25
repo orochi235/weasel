@@ -28,6 +28,7 @@ import f from '../Field/Field.module.css';
 import listbox from '../Select/listbox.module.css';
 import { heldItemProps, isHeldKey, useHeldAriaRef } from '../heldItem';
 import s from './ComboBox.module.css';
+import { useOverlayMark } from '../../overlays/overlayOwner';
 
 
 /**
@@ -106,6 +107,7 @@ export type ComboBoxProps<T extends OptionKey = string> = Omit<RACComboBoxProps<
  * field's label, description and error. `ref` reaches the text `<input>`.
  */
 export function ComboBox<T extends OptionKey = string>(props: ComboBoxProps<T>) {
+  const overlayMark = useOverlayMark();
   const hold = useRacHold(props);
   const {
     label,
@@ -196,7 +198,7 @@ export function ComboBox<T extends OptionKey = string>(props: ComboBoxProps<T>) 
       </ComboBoxFrame>
       <FieldFoot description={description} errorMessage={errorMessage} />
       {ready && provide(
-        <Popover className={s.popover} data-weasel-overlay="">
+        <Popover className={s.popover} {...overlayMark}>
           {loadError !== null && <div className={s.error} role="alert">{errorLabel}</div>}
           <RACListBox
             className={listbox.list}

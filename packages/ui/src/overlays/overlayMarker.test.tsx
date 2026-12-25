@@ -6,6 +6,7 @@ import { Dialog } from '../components/Dialog';
 import { Select } from '../components/Select';
 import { Tooltip, TooltipTrigger } from '../components/Tooltip';
 import { renderWithIcons } from '../testing/withIcons';
+import { isOwnedOverlay, OverlayOwner } from './overlayOwner';
 
 /**
  * Every overlay this package renders into a portal carries
@@ -53,5 +54,25 @@ describe('portal overlays carry data-weasel-overlay', () => {
       </TooltipTrigger>,
     );
     expect(marked()).toBe(true);
+  });
+});
+
+describe('portal overlays carry the owners in scope', () => {
+  it('marks a Select popover with every enclosing owner, through the portal', () => {
+    renderWithIcons(
+      <OverlayOwner owner="outer">
+        <OverlayOwner owner="inner"><Select label="Color" options={OPTIONS} /></OverlayOwner>
+      </OverlayOwner>,
+    );
+    act(() => { fireEvent.click(screen.getByRole('button', { name: /Color/ })); });
+    const popover = document.querySelector('[data-weasel-overlay]')!;
+    expect(popover.getAttribute('data-weasel-overlay-owner')).toBe('outer inner');
+    expect(isOwnedOverlay(popover, 'outer') && isOwnedOverlay(popover, 'inner')).toBe(true);
+    expect(isOwnedOverlay(popover, 'out')).toBe(false);
+  });
+
+  it('marks no owner on an overlay opened outside every OverlayOwner', () => {
+    renderWithIcons(<Dialog open title="Hi" onOpenChange={() => {}}>body</Dialog>);
+    expect(document.querySelector('[data-weasel-overlay]')!.hasAttribute('data-weasel-overlay-owner')).toBe(false);
   });
 });

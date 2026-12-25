@@ -23,11 +23,18 @@ export function useRowError(error: ReactNode): RowErrorParts {
   };
 }
 
+/** Props for {@link BareRow}. */
+export interface BareRowProps {
+  /** What is wrong with the control's value; nothing drawn, and the control not invalid, while it is empty. */
+  error: ReactNode;
+  children: ReactNode;
+}
+
 /**
- * A control drawn with no `<PropertyRow>` around it, with the error a row would draw under it. The error adds to
+ * A control drawn with no `<PropertyRow>` around it, as a grid cell's is, with the error a row would draw under it. The error adds to
  * the field around it: the control keeps that field's name, id and description, and is described by the error too.
  */
-export function BareRow({ error, children }: { error: ReactNode; children: ReactNode }): ReactElement {
+export function BareRow({ error, children }: BareRowProps): ReactElement {
   const { invalid, describedBy, message } = useRowError(error);
   const outer = useFieldSemantics();
   const scope = useMemo(

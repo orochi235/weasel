@@ -41,6 +41,9 @@ export function writeLeaf<TData, TLayer extends string, TPose>(
     const given = next(nodeLeafValue(leaf.leaf, held), siblingsOf(node as AnyNode, leaf.path));
     const [value] = boundWrites(nodeRecord(node as AnyNode), [{ path: leaf.path, leaf: leaf.leaf, value: given, held }]);
     const prev = { pose: node.pose as unknown, data: node.data as unknown };
+    // The entry the edit was made under settles it, read before the write: a declared field's write lands first,
+    // and the node it leaves may route to another entry (a cleared `clip`).
+    const settle = settleOf(node as AnyNode);
     let written: Roots | null;
     if (declared) {
       const field = nodeRoot(node as AnyNode, head);
@@ -53,7 +56,6 @@ export function writeLeaf<TData, TLayer extends string, TPose>(
       written = prev;
     } else written = rootsWritten(prev, head, rest, value);
     if (written === null) continue;
-    const settle = settleOf((scene.get(id) ?? node) as AnyNode);
     if (settle) written = settle(written, prev);
     if (written.pose !== prev.pose) scene.setPose(id, written.pose as TPose);
     if (written.data !== prev.data) scene.update(id, { data: written.data as TData });

@@ -23,6 +23,9 @@ import { renderBuiltin } from './renderLeaf';
 export interface PanelCellScope {
   /** The records the panel edits, in selection order. */
   records: readonly PanelRecord[];
+  /** The records an edit can reach, which decide whether a reset is offered (a locked node's never changes).
+   *  Default: `records`. */
+  editable?: readonly PanelRecord[];
   renderers: Record<string, LeafRenderer> | undefined;
   commit: (leaf: PanelLeaf, next: (prev: unknown) => unknown) => void;
   /** A value on the way to the one `commit` takes: written, and kept out of undo. */
@@ -72,6 +75,7 @@ function leafContext(panelLeaf: PanelLeaf, scope: PanelCellScope): LeafContext {
     ...own,
     ...panelLeafPlace(panelLeaf),
     pref: leafAcross(leaf, records),
+    ...eachEditable(records, scope.editable),
     drafts: {
       setValue: (v) => source.write(key, v, { draft: true }),
       update: (fn) => source.update(key, fn, { draft: true }),
@@ -90,6 +94,13 @@ function leafContext(panelLeaf: PanelLeaf, scope: PanelCellScope): LeafContext {
     ...(scope.textWaitMs ? { textWaitMs: scope.textWaitMs } : {}),
     ...withInherit(inheritOf(panelLeaf, scope)),
   };
+}
+
+/** Which of `records` an edit reaches, where `editable` leaves any out. */
+function eachEditable(records: readonly PanelRecord[], editable: readonly PanelRecord[] | undefined): Pick<LeafContext, 'eachEditable'> {
+  if (editable === undefined || editable.length === records.length) return {};
+  const reached = new Set(editable);
+  return { eachEditable: records.map((r) => reached.has(r)) };
 }
 
 const withInherit = (inherit: PanelInherit | undefined): Pick<LeafContext, 'inherit'> =>
@@ -137,7 +148,7 @@ export function rowLeafCells(row: PanelRow, scope: PanelCellScope, surface: Cont
 export function panelResets(leaves: readonly PanelLeaf[], scope: PanelCellScope): string[] {
   const keyed = resetKeys(leaves, scope.disabled);
   const plan = sourceResetPlan(scope.source, [...keyed.keys()]);
-  return resetHeld(plan, keyed, scope.records) ? [] : plan.map((w) => w.path);
+  return resetHeld(plan, keyed, scope.editable ?? scope.records) ? [] : plan.map((w) => w.path);
 }
 
 /** The leaves a reset of `leaves` writes, by key: one a storage path, the leaf drawn there itself over an alias of it. */

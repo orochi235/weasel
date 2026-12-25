@@ -6,7 +6,7 @@ import {
   type NodePropertiesEntry,
   type NodeRoutingEntry,
 } from '@weasel-js/core';
-import { compositeKey } from '@weasel-js/registry';
+import { compositeKey, identityKeyOf } from '@weasel-js/registry';
 import { SelectionPanel } from './SelectionPanel';
 import {
   type Layer,
@@ -97,31 +97,33 @@ describe('SelectionPanel — source.valueAt', () => {
 });
 
 describe('SelectionPanel — selectionKey', () => {
-  it('hands a renderer the selected ids, as one compositeKey, as the selection key', () => {
+  it('hands a renderer the scene and the selected ids, as one compositeKey, as the selection key', () => {
     const seen: (string | undefined)[] = [];
+    const scene = makeScene();
     render(
       <SelectionPanel
-        scene={makeScene()}
+        scene={scene}
         selection={selectionOf(['a', 'b'])}
         properties={properties}
         routing={routing}
         renderers={{ 'data.label': (ctx) => { seen.push(ctx.selectionKey); return <span>label</span>; } }}
       />,
     );
-    expect(seen[0]).toBe(compositeKey(['a', 'b']));
+    expect(seen[0]).toBe(compositeKey([identityKeyOf(scene), 'a', 'b']));
   });
 
   it('skips dead ids, so the key names only the nodes the values came from', () => {
     const seen: (string | undefined)[] = [];
+    const scene = makeScene();
     render(
       <SelectionPanel
-        scene={makeScene()}
+        scene={scene}
         selection={selectionOf(['gone', 'a'])}
         properties={properties}
         routing={routing}
         renderers={{ 'data.label': (ctx) => { seen.push(ctx.selectionKey); return <span>label</span>; } }}
       />,
     );
-    expect(seen[0]).toBe(compositeKey(['a']));
+    expect(seen[0]).toBe(compositeKey([identityKeyOf(scene), 'a']));
   });
 });

@@ -36,6 +36,7 @@ import { useSelectOpen } from './selectOpen';
 export { SelectItem, SelectSection, type SelectItemProps, type SelectSectionProps } from './selectItem';
 import { MIXED_HINT } from '../Field/mixedHint';
 import { assertDistinctValues, type OptionKey } from '../../optionKey';
+import { useOverlayMark } from '../../overlays/overlayOwner';
 
 /** A titled group of options in a {@link Select}'s `options` list. */
 export type SelectOptionGroup<T extends OptionKey = string> = {
@@ -226,6 +227,7 @@ function SelectPopover<T extends OptionKey>({ popup, triggerRef, pressRef, optio
   triggerRef: RefObject<HTMLButtonElement | null>;
   pressRef: RefObject<Press | null>;
 }) {
+  const overlayMark = useOverlayMark();
   const [nudge, setNudge] = useState(NO_NUDGE);
   // `data-weasel-overlay` marks DOM that belongs to this control but renders in a portal, outside the subtree the
   // trigger sits in. Any consumer reasoning about "did focus leave my component?" via `closest()` gets the wrong answer
@@ -233,7 +235,7 @@ function SelectPopover<T extends OptionKey>({ popup, triggerRef, pressRef, optio
   return (
     <Popover
       className={s.popover}
-      data-weasel-overlay=""
+      {...overlayMark}
       placement="bottom start"
       offset={popup === 'over' ? nudge.offset : undefined}
       crossOffset={popup === 'over' ? nudge.crossOffset : undefined}
