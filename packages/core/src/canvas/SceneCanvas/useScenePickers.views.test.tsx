@@ -46,6 +46,25 @@ describe('useScenePickers, a pick asked by a declared view', () => {
   });
 });
 
+describe('useScenePickers.boundsIn, a box asked by a declared view', () => {
+  it("boxes a parallax node where that view's camera draws it, and where the surface's does for none", () => {
+    const { result } = renderHook(() => {
+      const scene = useScene<object, 'back', Pose>({
+        systemLayers: [{ id: 'back', parallax: { pan: 0.5 } }],
+        initial: [{ id: asNodeId('hill'), kind: 'mark', layer: 'back', pose: { x: 0, y: 0, width: 50, height: 50 }, data: {} }],
+      });
+      const adapter = useSceneAdapter(scene);
+      return { registry: useOptionalViewRegistry()!, pickers: useScenePickers({ scene, adapter, getView: () => SURFACE }) };
+    }, { wrapper });
+    declare(result.current.registry, () => true);
+    const { pickers } = result.current;
+    expect(pickers.boundsIn('hill')).toEqual(pickers.boundsOf('hill'));
+    expect(pickers.boundsIn('hill', null)).toEqual(pickers.boundsOf('hill'));
+    expect(pickers.boundsIn('hill', 'inset')).toEqual(pickers.boundsOf('hill', INSET));
+    expect(pickers.boundsIn('hill', 'inset')).not.toEqual(pickers.boundsIn('hill'));
+  });
+});
+
 describe('useSceneCanvasChrome hover in a declared view', () => {
   it("asks the picker with the view's whole camera", () => {
     const asked: unknown[] = [];

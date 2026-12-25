@@ -18,20 +18,29 @@ export interface EnterGroupOptions {
 
 /** What `group.leave` reads: where a group's box is. */
 export interface LeaveGroupOptions {
-  boxOf: (id: string) => Rect | null;
+  /** `id`'s box as the view `viewId` names draws it, the press having landed there: `null` or absent for the
+   *  surface. A parallax plane or a stroke scaled with the camera boxes differently in each view. */
+  boxOf: (id: string, viewId?: string | null) => Rect | null;
+}
+
+/** `boxOf` asked in `viewId`'s view, or with the id alone where no view was routed. */
+function boxIn(boxOf: LeaveGroupOptions['boxOf'], id: string, viewId: string | null | undefined): Rect | null {
+  return viewId == null ? boxOf(id) : boxOf(id, viewId);
 }
 
 /**
- * Leaves every entered group whose box does not hold `p`, innermost first. A press that lands
- * inside the entered group's box stays in it, and so does one on a group with no box to read.
+ * Leaves every entered group whose box does not hold `p`, innermost first, each box as the view `viewId` names
+ * draws it. A press that lands inside the entered group's box stays in it, and so does one on a group with no box
+ * to read.
  */
 export function leaveGroupsOutside(
   entered: EnteredGroupApi,
   boxOf: LeaveGroupOptions['boxOf'],
   p: WorldPoint,
+  viewId?: string | null,
 ): void {
   for (let id = entered.get(); id !== null; id = entered.get()) {
-    const box = boxOf(id);
+    const box = boxIn(boxOf, id, viewId);
     if (box === null || rectContainsPoint(box, p.x, p.y)) return;
     entered.leave();
     if (entered.get() === id) return;
@@ -86,11 +95,11 @@ export function createLeaveGroupAction(opts: LeaveGroupOptions): Action {
     label: 'Leave group',
     eligible: { capability: 'node.select' },
     requires: ['enteredGroup', 'editAnchors'],
-    enabled: (deps, at) => {
+    enabled: (deps, at, _carried, _params, viewId) => {
       const here = deps?.enteredGroup?.get() ?? null;
       if (here === null || deps?.editAnchors?.editingId) return ActionDisabledReason.NotApplicable;
       if (!at) return true;
-      const box = opts.boxOf(here);
+      const box = boxIn(opts.boxOf, here, viewId);
       return box !== null && !rectContainsPoint(box, at.x, at.y) ? true : ActionDisabledReason.NotApplicable;
     },
     invoker: {
@@ -99,7 +108,7 @@ export function createLeaveGroupAction(opts: LeaveGroupOptions): Action {
         const entered = deps.enteredGroup;
         if (!entered) return;
         const world = params?.world;
-        if (world) leaveGroupsOutside(entered, opts.boxOf, world);
+        if (world) leaveGroupsOutside(entered, opts.boxOf, world, params?.viewId);
         else entered.leave();
       },
     },

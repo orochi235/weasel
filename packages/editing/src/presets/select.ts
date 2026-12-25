@@ -1,6 +1,7 @@
 import type { FeaturePreset } from '@weasel-js/core';
 import { createGroupEntryContribution } from '../tools/select/groupEntry';
 import { selectToolsPreset } from './tools';
+import { canvasGroupBoxOf } from './groupBox';
 import { selectionPreset } from './selection';
 import { areaSelectAction } from '../actions/select/areaSelect';
 import { clearSelectionAction } from '../actions/select/clearSelection';
@@ -19,7 +20,7 @@ export const selectPreset: FeaturePreset = {
       // press that selected, whichever select tool made it.
       pickHit: (world, viewId) => (viewId == null ? ctx.pick.bestIn(world) : ctx.pick.bestIn(world, viewId)),
       tree: { getParent: (id) => ctx.adapter().getParent(id), getNode: (id) => ctx.adapter().getNode(id) },
-      boxOf: (id) => ctx.pick.boundsOf(id),
+      boxOf: canvasGroupBoxOf(ctx),
     })],
   }),
 };

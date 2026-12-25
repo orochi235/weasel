@@ -259,7 +259,7 @@ draws into it. `useGroupEntryContribution(opts)` is the entry for a canvas's lif
 |---|---|---|
 | `pickHit` | `(world, viewId?) => string | null` | The node under the point, before any group above it, as the named view sees it. |
 | `tree` | `PressTargetTree`, `{ getParent(id), getNode(id) }` | What `pressTarget` climbs. |
-| `boxOf` | `(id) => Rect | null` | A group's box, for leaving on a press. |
+| `boxOf` | `(id, viewId?) => Rect | null` | A group's box as the view the press landed in draws it (the surface's, absent), for leaving on a press. |
 
 - **`group.enter`** (`createEnterGroupAction`) looks at the double-click's press point. Where a select press there
   was recorded for the canvas's selection (`select.pick` and `select.deep` record the hit they took, null included,
@@ -270,6 +270,8 @@ draws into it. `useGroupEntryContribution(opts)` is the entry for a canvas's lif
   entered, and while a path's anchors are being edited, so Escape leaves the edit first. On Escape it leaves one
   level. On a press it is enabled only when the entered group has a box that does not hold the point, and it
   leaves every entered group whose box does not hold the point, innermost first, stopping at one with no box.
+  Each box is asked in the view the press was routed to, so a parallax plane or a stroke scaled by another
+  camera is measured as that view draws it.
 - **Entry follows the press that selected.** Whichever select tool made the press, the canvas's or a host's
   under a tools takeover, a double-click enters the group that press resolved, never one picked again over the
   selection it changed. The `select` preset's `pickHit` is the canvas's ordinary hit (`pick.bestIn`), asked only
@@ -313,7 +315,7 @@ From `@weasel-js/editing/presets`; the full table is [§5.14](../05-input/14-pre
 | Preset | Brings |
 |---|---|
 | `selection` | The `selection` factory, `createSelection`; every preset below includes it. |
-| `selectToolsOffered` (`toolkit:select`) | `select` and `lasso` offered by id: the select tool built with `createPickerSelectTool` over the canvas's pickers and `between`, with `selectTool.pickBest` and `extendClickLocked`; the lasso from `toolOptions.lasso`. Its `toolActions` are `areaSelect`, `lassoSelect`, and `clearSelection`, and its component sources the region deps. |
+| `selectToolsOffered` (`toolkit:select`) | `select` and `lasso` offered by id: the select tool built with `createPickerSelectTool` over the canvas's pickers and `between`, with `selectTool.pickBest` and `extendClickLocked`, carrying `group.leave` over the canvas's view-aware `pick.boundsOf`, so its press outside an entered group leaves it without the `select` preset; the lasso from `toolOptions.lasso`. Its `toolActions` are `areaSelect`, `lassoSelect`, and `clearSelection`, and its component sources the region deps. |
 | `selectTools` (`tools:select`) | Mounts `SELECT_TOOLS`, the set `select` and `lasso`. |
 | `select` | `areaSelect`, `lassoSelect`, `clearSelection`, `selectTools`, and the group-entry entry. |
 | `pick` | `select` and the selection's outline. |

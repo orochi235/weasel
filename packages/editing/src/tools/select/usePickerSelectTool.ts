@@ -3,7 +3,7 @@ import { useLatest } from '@weasel-js/react';
 import type { View, Tool } from '@weasel-js/core';
 import type { LayerEnumerableAdapter, MoveAdapter, AreaSelectAdapter, PoseDescriptor } from '@weasel-js/core/engine';
 import { defineTool, topmostOf, rangeAmong } from '@weasel-js/core';
-import type { SelectionApi, WorldPoint } from '@weasel-js/routing';
+import type { Action, SelectionApi, WorldPoint } from '@weasel-js/routing';
 import { ANY_MODS } from '@weasel-js/gestures';
 import { createSelectPickAction } from './selectPick';
 import { createCollapseDeferredAction, createDeferredClicks } from './collapseDeferred';
@@ -203,10 +203,14 @@ const SELECT_TOOL_BINDINGS = [
  *  body class the dispatcher's `classifyTarget` reports. A host on its own
  *  dispatcher wires one that answers `'empty'` where `pickEvery` finds nothing,
  *  or a press there neither clears the selection nor starts a marquee.
+ *
+ *  `actions` joins the tool's own: a host that can box a group passes `group.leave` (`createLeaveGroupAction`), which
+ *  the tool's press outside an entered group binds, so the tool brings it rather than relying on a group entry.
  */
 export function createPickerSelectTool<TNode extends { id: string }, TPose>(
   adapter: () => SelectAdapter<TNode, TPose>,
   options: () => UseSelectToolOptions<TPose> & Required<Pick<UseSelectToolOptions<TPose>, 'pickEvery'>>,
+  more: { actions?: readonly Action[] } = {},
 ): Tool {
   // The click a press inside a multi-selection, or a selected group, held back: the user may be starting a drag of the
   // whole set. Written by `select.pick`, spent by `select.collapseDeferred` on release, per canvas.
@@ -252,7 +256,7 @@ export function createPickerSelectTool<TNode extends { id: string }, TPose>(
       icon: icon('select'),
       group: 'select',
     },
-    actions: [pickAction, deepAction, collapseDeferredAction],
+    actions: [pickAction, deepAction, collapseDeferredAction, ...(more.actions ?? [])],
     bindings: SELECT_TOOL_BINDINGS,
   });
 }
