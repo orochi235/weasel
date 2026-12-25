@@ -39,8 +39,12 @@
   width: calc(var(--span-share, 1) * 100%);
   overflow: clip;
   box-sizing: border-box;
-  background: color-mix(in oklab, var(--span-color, var(--wzl-accent)) 16%, transparent);
+  /* Its own stacking context, so the label raised over its fill stays under the spans after it. */
+  isolation: isolate;
+  background: color-mix(in oklab, var(--span-color, var(--wzl-accent)) var(--span-tint, 16%), transparent);
   color: var(--span-ink, var(--wzl-fg));
+  /* Black or white, whichever reads on the span's color: the fill's ink, and a focused label's over it. */
+  --wzl-ink-ground: var(--span-color, var(--wzl-accent));
   --span-stripe-height: calc((var(--span-strip-height, 22px) - 2px) * var(--span-track-span, 1) / var(--span-tracks, 1));
   /* A stripe's text shrinks to fit its stripe when the strip's tracks leave it less room than the strip's text needs. */
   font-size: min(var(--span-strip-text, var(--wzl-font-size-2xs)), calc(var(--span-stripe-height) * 0.8));
@@ -65,39 +69,48 @@
 }
 
 .segment[data-open] { overflow: visible; }
-/* Its unfilled copy is what shows past its end, over the track, so it takes the track's ink, not the span's: a span
-   inked for its own fill would vanish there. The filled copy above it keeps the span's ink, clipped to the fill. */
-.strip > .segment[data-open] { color: var(--wzl-fg); }
+/* Its live label is what shows past its end, over the track, so it takes the track's ink, not the span's: a span
+   inked for its own fill would vanish there. The fill's copy keeps the span's ink, clipped to the fill. */
+.segment[data-open] { color: var(--wzl-fg); }
 /* Floated left: the strip's time runs left to right in any direction, and a block wider than its box would run out
    past its start in a right-to-left page. */
-.segment[data-open] > .label {
+.segment[data-open] .label {
   float: left;
   width: max-content;
   max-width: calc((1 - var(--span-from, 0) - var(--span-inset, 0)) * 100cqw);
 }
 
-.segment[data-state='pending'] { opacity: 0.5; }
+/* A span not begun is dimmed: its tint and its live label, not its fill. */
+.segment[data-state='pending'] { --span-tint: 8%; }
+.segment[data-state='pending'] > .label { opacity: 0.5; }
 
-.played {
+/* The played part, over the span's own tint and label: up to the lesser of the strip's `--at` and the span's own
+   `--span-fill`, measured along the segment. */
+.fill {
   position: absolute;
   inset: 0;
-  clip-path: inset(0 calc((1 - var(--at, 0)) * 100%) 0 0);
+  --span-cut: clamp(0, (var(--at, 0) - var(--span-from, 0)) / max(var(--span-share, 0), 0.000001), var(--span-fill, 1));
+  clip-path: inset(0 calc((1 - var(--span-cut)) * 100%) 0 0);
+  background: var(--span-color, var(--wzl-accent));
+  color: var(--span-ink, var(--wzl-ink-on));
   pointer-events: none;
 }
 
-.played > .segment {
-  opacity: 1;
-  clip-path: inset(0 calc((1 - var(--span-fill, 1)) * 100%) 0 0);
-  background: var(--span-color, var(--wzl-accent));
-  /* Black or white, whichever reads on the span's color. */
-  --wzl-ink-ground: var(--span-color, var(--wzl-accent));
-  color: var(--span-ink, var(--wzl-ink-on));
-}
-
 .segment[data-state='failed'],
-.played > .segment[data-state='failed'] {
+.segment[data-state='failed'] > .fill {
   background-image: repeating-linear-gradient(135deg, transparent 0 4px, color-mix(in oklab, black 22%, transparent) 4px 6px);
 }
+
+/* While something in the live content holds keyboard focus, it shows above the fill with its ring, and the fill's
+   inert copy steps aside. One ink for all of it: the fill's where the fill lies under the label's start, else the
+   track's. The fill itself stays drawn. */
+.segment:has(> .label :focus-visible) > .label {
+  position: relative;
+  z-index: 1;
+  opacity: 1;
+}
+.segment:has(> .label :focus-visible) > .fill > .label { visibility: hidden; }
+.segment[data-played]:has(> .label :focus-visible) > .label { color: var(--span-ink, var(--wzl-ink-on)); }
 
 .seam {
   position: absolute;

@@ -9,6 +9,15 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1753 (2026-12-25): SpanStrip
+
+- 2026-12-25 (the fixer's call, scour fix 1753): while something in a `SpanStrip` span's content holds keyboard
+  focus, its live label paints above the span's fill in one ink: the fill's where the fill lies under the label's
+  visible start (the playhead and the span's own `fill` both pass it), else the track's. The fill stays drawn and
+  its inert copy of the label is hidden. Splitting the focused content's ink at the fill's edge, as the unfocused
+  two-ink label does, was the alternative; it needs a second live copy or text clipping that a control's own styles
+  defeat.
+
 ## Audit scour fix 1725 (2026-12-24): group entry and the select presets
 
 - 2026-12-24 (the ruling's direction, scour fix 1725): `group.enter` takes the hit the select press at the

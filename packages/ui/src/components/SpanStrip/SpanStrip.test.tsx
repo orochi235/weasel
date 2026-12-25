@@ -155,10 +155,12 @@ describe('SpanStrip', () => {
   it('labels each span, and colors the played copy from each span', () => {
     const { container } = render(<SpanStrip spans={SPANS} at={450} aria-label="lane" />);
     expect(screen.getAllByText('review')).toHaveLength(2);
-    const played = [...container.querySelectorAll<HTMLElement>('[aria-hidden] > [data-state]')];
+    const played = [...container.querySelectorAll<HTMLElement>('[role="meter"] > [data-state]')];
     expect(played.map((el) => el.dataset.state)).toEqual(['done', 'active', 'pending']);
+    expect(played.map((el) => el.querySelector(':scope > [data-fill][aria-hidden][inert]')?.textContent)).toEqual(['review', 'fix', 'patch']);
     expect(played[0]!.style.getPropertyValue('--span-color')).toBe('red');
     expect(played[1]!.style.getPropertyValue('--span-color')).toBe('');
+    expect(played.map((el) => el.hasAttribute('data-played'))).toEqual([true, true, false]);
   });
 
   it('is a slider with onSeek: arrows step, Home and End go to the ends', () => {
@@ -284,7 +286,7 @@ describe('SpanStrips without a playhead', () => {
       ] }]} />,
     );
     expect(screen.getByRole('meter')).toHaveAttribute('aria-valuenow', '3');
-    const played = [...container.querySelectorAll<HTMLElement>('[aria-hidden] > [data-state]')];
+    const played = [...container.querySelectorAll<HTMLElement>('[role="meter"] > [data-state]')];
     expect(played.map((el) => el.style.getPropertyValue('--span-fill'))).toEqual(['1.0000', '0.4000', '0.0000']);
     expect(container.querySelectorAll('ul ~ span[aria-hidden]')).toHaveLength(0);
   });
@@ -294,7 +296,7 @@ describe('SpanStrips without a playhead', () => {
         { id: 'x', label: 'x', ms: 1, fill: 0 / 0 }, { id: 'y', label: 'y', ms: Number.NaN },
       ] }]} />,
     );
-    const played = [...container.querySelectorAll<HTMLElement>('[aria-hidden] > [data-state]')];
+    const played = [...container.querySelectorAll<HTMLElement>('[role="meter"] > [data-state]')];
     expect(played.map((el) => el.style.getPropertyValue('--span-fill'))).toEqual(['0.0000', '1.0000']);
     expect(played.map((el) => el.style.getPropertyValue('--span-share'))).toEqual(['0.50000', '0.00000']);
   });
