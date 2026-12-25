@@ -160,7 +160,7 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
     const base = [...stack.slice(0, level), index];
     set(e?.kind === 'submenu' && !e.disabled ? [...base, null] : base);
   };
-  const pointer = createHover({ stack: () => stack, entryAt, set, openAt, panels, pending });
+  const pointer = createHover({ stack: () => stack, rows: (level) => entriesAt(root, stack, level), entryAt, set, openAt, panels, pending });
 
   return {
     stack: () => stack,
@@ -205,7 +205,6 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
     setPanel(level, rect) { panels.set(level, rect); },
     setEntries(entries) {
       if (closed) return;
-      pointer.carry(root, entries);
       const moved = carriedRows(root, entries);
       carryNumbers(moved);
       carryHeld(moved);
@@ -213,6 +212,7 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
       root = entries;
       // Carried rows are the rows they were, so their panels stand until the renderer places them again.
       move(next, next.length);
+      pointer.carry(moved);
       opts.onCarry?.(moved);
       notify();
     },
