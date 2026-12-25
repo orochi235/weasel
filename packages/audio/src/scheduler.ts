@@ -33,13 +33,15 @@ interface Entry {
 /** A queue of callbacks keyed to engine time. See `createScheduler`. */
 export interface Scheduler {
   start(): void;
-  /** Stop the timer. The queue survives; `clear()` empties it. */
+  /** Stop the timer, and the batch being fired: a sibling a callback's stop leaves unfired goes back in the queue.
+   *  The queue survives; `clear()` empties it. */
   stop(): void;
   /** Book `fire` for engine time `when`, receiving `when` so it can hand the
    *  true time to `source.start()` rather than "now". It runs on the first
    *  pass whose lookahead window reaches it — or, when the window already
    *  covers it and the scheduler is running, at the end of the current task,
-   *  in time order with everything else then due. `reportLate: false` keeps
+   *  in time order with everything else then due; booked by a callback that
+   *  end-of-task firing runs, it waits for a pass in a new task. `reportLate: false` keeps
    *  it from `onLate`, for a callback whose work no longer depends on when it
    *  runs. Returns a cancel that drops this event alone while it is queued. */
   schedule(when: number, fire: (when: number) => void, key?: string, opts?: { reportLate?: boolean }): () => void;
@@ -47,7 +49,7 @@ export interface Scheduler {
    *  queue before firing any of it, so a callback cannot cancel a sibling that
    *  came due alongside it. */
   cancelKey(key: string): void;
-  /** Drop every queued event. Without this, a stop/start cycle fires
+  /** Drop every queued event, and the unfired rest of a batch being fired. Without this, a stop/start cycle fires
    *  everything that came due meanwhile in one burst on the first pass. */
   clear(): void;
   pending(): number;
@@ -88,9 +90,39 @@ export function createScheduler(opts: SchedulerOptions): Scheduler {
   const interval = opts.interval ?? INTERVAL_MS;
   let queue: Entry[] = [];
   let running = false;
+  /** Whether a pass timer is armed. Kept apart from `handle`, which is the caller's and may be any value, null too. */
+  let armed = false;
   let handle: unknown = null;
+  /** Bumped on every arm and disarm: a timer that fires under an older token was stopped or replaced, and does nothing. */
+  let token = 0;
+  /** The armed timer's delay, so a run of bookings from inside a flush arms the zero-delay pass once. */
+  let armedMs = 0;
 
   let flushQueued = false;
+  /** A flush is firing: a booking made now waits for a new task, not another microtask. */
+  let flushing = false;
+  /** The unfired rest of the batch being fired, where `stop` and `clear` can reach it. */
+  let batch: Entry[] = [];
+
+  const disarm = (): void => {
+    token += 1;
+    if (armed) opts.clearTimer(handle);
+    armed = false;
+    handle = null;
+  };
+
+  const arm = (ms: number): void => {
+    disarm();
+    const mine = token;
+    armed = true;
+    armedMs = ms;
+    handle = opts.setTimer(() => {
+      if (mine !== token) return;
+      armed = false;
+      handle = null;
+      pass();
+    }, ms);
+  };
 
   const fireDue = (): void => {
     const now = opts.now();
@@ -100,7 +132,10 @@ export function createScheduler(opts: SchedulerOptions): Scheduler {
     for (const entry of queue) (entry.when <= horizon ? due : rest).push(entry);
     queue = rest;
     due.sort((a, b) => a.when - b.when);
-    for (const entry of due) {
+    batch = due;
+    // `stop` puts what is left back in the queue and `clear` drops it, emptying `due` either way.
+    while (due.length > 0) {
+      const entry = due.shift()!;
       try {
         if (entry.waited && entry.when < now) opts.onLate?.(now - entry.when, entry.when);
       } catch (err) {
@@ -115,39 +150,51 @@ export function createScheduler(opts: SchedulerOptions): Scheduler {
   };
 
   const pass = (): void => {
-    handle = null;
     fireDue();
-    // A callback that stopped and started the scheduler has armed the next pass already.
-    if (running && handle === null) handle = opts.setTimer(pass, interval);
+    // A callback that stopped and started the scheduler, or booked from a flush, has armed the next pass already.
+    if (running && !armed) arm(interval);
   };
 
   // A microtask rather than firing inside `schedule()`: everything booked in
   // one task is fired as one batch, sorted by time, exactly as a pass would.
   const flush = (): void => {
     flushQueued = false;
-    if (running) fireDue();
+    if (!running) return;
+    flushing = true;
+    try {
+      fireDue();
+    } finally {
+      flushing = false;
+    }
   };
 
   return {
     start() {
       if (running) return;
       running = true;
-      handle = opts.setTimer(pass, interval);
+      arm(interval);
     },
     stop() {
       if (!running) return;
       running = false;
-      if (handle !== null) opts.clearTimer(handle);
-      handle = null;
+      disarm();
+      // The queue survives a stop, the unfired rest of a batch included.
+      queue.push(...batch.splice(0));
     },
     schedule(when, fire, key, entryOpts) {
       if (!Number.isFinite(when)) throw new RangeError(`@weasel-js/audio: a time to schedule at is finite, not ${when}`);
       const waited = when > opts.now() + lookahead;
       const entry: Entry = { when, fire, key, waited: waited && entryOpts?.reportLate !== false };
       queue.push(entry);
-      if (running && !flushQueued && !waited) {
-        flushQueued = true;
-        queueMicrotask(flush);
+      if (running && !waited) {
+        // Booked by a callback a flush is firing: a pass in a new task picks it up, so callbacks that keep booking
+        // inside the lookahead cannot hold the thread in an endless run of microtasks.
+        if (flushing) {
+          if (!(armed && armedMs === 0)) arm(0);
+        } else if (!flushQueued) {
+          flushQueued = true;
+          queueMicrotask(flush);
+        }
       }
       return () => {
         const at = queue.indexOf(entry);
@@ -159,6 +206,7 @@ export function createScheduler(opts: SchedulerOptions): Scheduler {
     },
     clear() {
       queue = [];
+      batch.splice(0);
     },
     pending: () => queue.length,
   };
