@@ -130,7 +130,6 @@ describe('a plot’s aggregate rung', () => {
     const children = scene.childrenOf(asNodeId('plot'));
     const at = children.indexOf(asNodeId('plot/bar:0:2000'));
     const note = scene.add({ kind: 'mark', layer: 'main', parent: asNodeId('plot'), index: at + 1, data: {} as PlotSceneData, pose: { x: 0, y: 0, width: 5, height: 5 } });
-    expect(draw(scene, 1).painted).toContain(note);
     // Count every read of a node through `get`.
     let reads = 0;
     const get = (id: string) => { reads++; return scene.get(asNodeId(id)); };
@@ -146,6 +145,9 @@ describe('a plot’s aggregate rung', () => {
     reads = 0;
     expect(keep()).toBe(first);
     expect(reads).toBe(0);
+    // A frame drawn takes the same answer, and draws the added child over the summary.
+    expect(draw(scene, 1).painted).toContain(note);
+    expect(keep()).toBe(first);
     // A write elsewhere in the scene leaves the plan standing.
     scene.add({ kind: 'mark', layer: 'main', data: {} as PlotSceneData, pose: { x: 0, y: 0, width: 5, height: 5 } });
     expect(keep()).toBe(first);

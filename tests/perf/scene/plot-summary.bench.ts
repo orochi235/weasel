@@ -73,7 +73,7 @@ it('plot summary keeps', () => {
         const id = marks[(k * 7919) % marks.length]!;
         const node = scene.get(id)!;
         const t0 = performance.now();
-        scene.update(id, { data: { ...(node.data as object) } as PlotSceneData });
+        scene.update(id, { data: { ...(node.data as object), benchTick: b * 100 + k } as PlotSceneData });
         write.push(performance.now() - t0);
         afterWrite.push(keepOnce(scene));
       }
