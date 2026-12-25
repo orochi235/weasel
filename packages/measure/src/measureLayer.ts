@@ -46,7 +46,7 @@ export function createMeasureLayer(scene: AnyScene, ms: Measurements): RenderLay
       };
       const out: DrawCommand[] = [];
       const draft = ms.draft.get();
-      if (draft) out.push(...measureDrawCommands(toScreen(draft.start), toScreen(draft.end), 1));
+      if (draft) out.push(...measureDrawCommands(toScreen(draft.start), toScreen(draft.end), { x: 1, y: 1 }));
       const picked = ms.picked.get();
       const ends = picked !== null && editable(picked) ? measureEndsOf(shownLookup(scene).get(picked)) : null;
       if (ends) {

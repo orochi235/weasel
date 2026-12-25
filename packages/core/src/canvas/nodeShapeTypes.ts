@@ -1,5 +1,5 @@
 /** The types a node painter is written against; `nodeShapeRegistry.ts` holds the registries and `NodeShape.ts` the lookups. */
-import type { Path } from '@weasel-js/geom';
+import type { Path, Scale2 } from '@weasel-js/geom';
 import type { VertexColorChannel } from '@weasel-js/animator';
 import type { Stroke, StrokeTrim } from '@weasel-js/paint';
 import type { DrawCommand } from '@weasel-js/renderer';
@@ -30,6 +30,10 @@ export interface NodePaintCtx {
    *  painter lays out resolves against, such as a text node's `{ px }`
    *  `fontSize`. Absent is 1. */
   scale?: number;
+  /** The view's zoom on each axis, from the same view as `scale`: what a painter drawing a screen-sized mark
+   *  that must keep its shape under unequal zoom maps its pixel offsets through (geom's `standoff`). Absent
+   *  with no view, or where a caller gives its own `scale`; a painter then takes `scale` on both axes. */
+  viewScale?: Scale2;
   /** The node's derived path, resolved before painting by the `drawOne`
    *  wrapper of whichever scene or adapter is drawn: `paint` has no handle on
    *  either, and deriving needs the dependencies' poses. **Absent** for a node that derives from nothing —
