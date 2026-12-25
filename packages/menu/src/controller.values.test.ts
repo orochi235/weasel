@@ -278,6 +278,40 @@ describe('beforeClose', () => {
     c.press(0, 1);
     expect(calls).toEqual(['set b', 'close', 'go']);
   });
+
+  it('closes once when the write it makes leads a subscriber to dismiss the menu again', () => {
+    const calls: string[] = [];
+    const name: MenuTextEntry = { kind: 'text', key: 'name', label: 'Name', value: 'a', set: (v) => { calls.push(`set ${v}`); } };
+    const go: MenuEntry = { kind: 'item', key: 'go', label: 'Go', run: () => { calls.push('go'); } };
+    const c = createMenuController({
+      entries: [name, go], onClose: () => calls.push('close'),
+      beforeClose: () => { calls.push('before'); c.setText(name, 'b'); },
+    });
+    let forwarded = false;
+    c.subscribe(() => {
+      if (forwarded) return;
+      forwarded = true;
+      expect(c.key('Tab')).toBe(false);
+      c.press(0, 1);
+      c.hover(0, 0);
+    });
+    c.key('Escape');
+    expect(calls).toEqual(['before', 'set b', 'close']);
+  });
+
+  it('can be closed again when beforeClose throws', () => {
+    let fail = true;
+    const onClose = vi.fn();
+    const c = createMenuController({
+      entries: [{ kind: 'item', key: 'go', label: 'Go', run: () => {} }], onClose,
+      beforeClose: () => { if (fail) throw new Error('no'); },
+    });
+    expect(() => c.key('Escape')).toThrow('no');
+    expect(onClose).not.toHaveBeenCalled();
+    fail = false;
+    c.key('Escape');
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('collapse', () => {

@@ -113,6 +113,8 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
   const panels = new Map<number, MenuRect>();
   let typed: TypeaheadBuffer = EMPTY_TYPEAHEAD;
   let closed = false;
+  /** In `beforeClose`: value rows still take writes, but nothing that moves, chooses or closes the menu again. */
+  let closing = false;
   const notify = () => listeners.emit();
   const { carry: carryNumbers, ...numbers } = createNumberValues(notify, () => closed);
   const { carry: carryHeld, ...held } = createHeldValues(notify, () => closed);
@@ -131,7 +133,14 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
     const e = entryAt(level, index);
     return e !== undefined && isRow(e);
   };
-  const finish = () => { opts.beforeClose?.(); closed = true; cancel(); onClose(); };
+  const finish = () => {
+    if (closing || closed) return;
+    closing = true;
+    try { opts.beforeClose?.(); } finally { closing = false; }
+    closed = true;
+    cancel();
+    onClose();
+  };
   const choose = (level: number, index: number) => {
     const e = entryAt(level, index);
     if (e?.kind !== 'item' || e.disabled) return;
@@ -157,7 +166,7 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
     stack: () => stack,
     entriesAt: (level) => entriesAt(root, stack, level),
     key(key, dir) {
-      if (closed) return false;
+      if (closed || closing) return false;
       const plan = planKey(root, stack, typed, key, sched.now(), dir);
       if (!plan) return false;
       // A key that moves nothing leaves a pending submenu open, and the pointer's diagonal, as they were.
@@ -171,18 +180,18 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
       return true;
     },
     hover(level, row, point) {
-      if (closed || level >= stack.length) return;
+      if (closed || closing || level >= stack.length) return;
       pointer.hover(level, row, point);
     },
     press(level, index) {
-      if (closed || level >= stack.length || !isRowAt(level, index)) return;
+      if (closed || closing || level >= stack.length || !isRowAt(level, index)) return;
       if (stack[level] === index && stack.length > level + 1) return;
       cancel();
       if (entryAt(level, index)?.kind === 'item') choose(level, index);
       else openAt(level, index);
     },
     collapse(level) {
-      if (closed || level < 0 || level >= stack.length - 1) return;
+      if (closed || closing || level < 0 || level >= stack.length - 1) return;
       cancel();
       pointer.dropDeferred();
       set(stack.slice(0, level + 1));
