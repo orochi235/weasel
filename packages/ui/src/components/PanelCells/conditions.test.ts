@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PrefCondition, PrefLeaf, PrefSection } from '@weasel-js/prefs';
-import { selectionJudge } from './conditions';
+import { conditionedSections, selectionJudge } from './conditions';
+import { panelRowsOf } from './model';
 import type { PanelRecord } from './model';
 
 const num = (name: string, extra: Record<string, unknown> = {}): PrefLeaf =>
@@ -47,5 +48,82 @@ describe('a condition on a field of an object leaf', () => {
     const schema: PrefSection = { name: 'K', members: { 'data.fill': union } };
     expect(holds(schema, { fill: { type: 'a' } }, { path: 'data.fill.weight', atLeast: 1 })).toBe(true);
     expect(holds(schema, { fill: { type: 'b' } }, { path: 'data.fill.weight', atLeast: 1 })).toBe(false);
+  });
+});
+
+describe('conditions across several kinds', () => {
+  const flag = (name: string, extra: Record<string, unknown> = {}): PrefLeaf =>
+    ({ kind: 'boolean', name, description: '', default: false, ...extra }) as PrefLeaf;
+  const act = (extra: Record<string, unknown>): PrefLeaf => ({ kind: 'action', name: 'Go', description: '', default: undefined, action: 'go', ...extra }) as unknown as PrefLeaf;
+  const judge = (schemas: Record<string, PrefSection['members']>, data: Array<[kind: string, Record<string, unknown>]>, keepHidden = false) =>
+    conditionedSections(
+      data.map(([kind]) => kind),
+      Object.entries(schemas).map(([name, members]) => ({ name, schema: { name, members } })),
+      data.map(([, record]) => recordOf(record)),
+      false,
+      keepHidden,
+    );
+  const drawn = (sections: ReturnType<typeof judge>['sections']): string[] => sections.flatMap(panelRowsOf).flatMap((row) => row.leaves.map((l) => l.path));
+
+  it('reads each record under its own kind\'s defaults', () => {
+    const { disabled } = judge({
+      a: { 'data.editable': flag('Editable', { default: true, absentIsDefault: true }), 'data.radius': num('Radius', { enableIf: { path: 'data.editable' } }) },
+      b: { 'data.editable': flag('Editable', { default: false, absentIsDefault: true }), 'data.radius': num('Radius', { enableIf: { path: 'data.editable' } }) },
+    }, [['a', {}], ['b', { editable: true }]]);
+    expect(disabled.has('data.radius')).toBe(false);
+  });
+
+  it('judges each kind\'s condition over its own records only', () => {
+    const { disabled } = judge({
+      a: { 'data.on': flag('On'), 'data.size': num('Size', { enableIf: { path: 'data.on' } }) },
+      b: { 'data.on': flag('On'), 'data.size': num('Size') },
+    }, [['a', { on: true }], ['b', { on: false }]]);
+    expect(disabled.has('data.size')).toBe(false);
+  });
+
+  it('disables a shared field where any kind disables it', () => {
+    const { disabled } = judge({
+      a: { 'data.on': flag('On'), 'data.size': num('Size', { enableIf: { path: 'data.on' } }) },
+      b: { 'data.on': flag('On'), 'data.size': num('Size') },
+    }, [['a', { on: false }], ['b', { on: true }]]);
+    expect(disabled.has('data.size')).toBe(true);
+  });
+
+  it('hides a shared field only where every kind hides it, keeping hidden or not', () => {
+    const schemas = {
+      a: { 'data.x': flag('X'), 'data.y': flag('Y'), 'data.size': num('Size', { showIf: { path: 'data.x' } }) },
+      b: { 'data.x': flag('X'), 'data.y': flag('Y'), 'data.size': num('Size', { showIf: { path: 'data.y' } }) },
+    };
+    const shownByOne = judge(schemas, [['a', { x: true }], ['b', { y: false }]], true);
+    expect(shownByOne.hidden.has('data.size')).toBe(false);
+    expect(drawn(judge(schemas, [['a', { x: true }], ['b', { y: false }]]).sections)).toContain('data.size');
+    const hiddenByBoth = judge(schemas, [['a', { x: false }], ['b', { y: false }]], true);
+    expect(hiddenByBoth.hidden.has('data.size')).toBe(true);
+    expect(drawn(hiddenByBoth.sections)).toContain('data.size');
+    expect(drawn(judge(schemas, [['a', { x: false }], ['b', { y: false }]]).sections)).not.toContain('data.size');
+  });
+
+  it('presses a shared action only where every kind has it active', () => {
+    const schemas = {
+      a: { 'data.armed': flag('Armed'), 'data.busy': flag('Busy'), go: act({ activeIf: { path: 'data.armed' } }) },
+      b: { 'data.armed': flag('Armed'), 'data.busy': flag('Busy'), go: act({ activeIf: { path: 'data.busy' } }) },
+    };
+    expect(judge(schemas, [['a', { armed: true }], ['b', { armed: true, busy: false }]]).active.has('go')).toBe(false);
+    expect(judge(schemas, [['a', { armed: true }], ['b', { busy: true }]]).active.has('go')).toBe(true);
+  });
+
+  it('keeps an object whose field one kind hides and another shows, the field marked by neither', () => {
+    const box = (showIf: Record<string, unknown>) => ({ kind: 'object', name: 'Box', description: '', default: {},
+      children: { gap: num('Gap', { showIf }), pad: num('Pad') } }) as unknown as PrefLeaf;
+    const schemas = {
+      a: { 'data.x': flag('X'), 'data.box': box({ path: 'data.x' }) },
+      b: { 'data.x': flag('X'), 'data.box': box({ path: 'data.x' }) },
+    };
+    const both = judge(schemas, [['a', { x: true }], ['b', { x: false }]], true);
+    expect(drawn(both.sections)).toContain('data.box');
+    expect(both.hidden.has('data.box.gap')).toBe(false);
+    const pruned = judge(schemas, [['a', { x: false }], ['b', { x: false }]]);
+    const leaf = pruned.sections.flatMap(panelRowsOf).flatMap((row) => row.leaves).find((l) => l.path === 'data.box')!;
+    expect(Object.keys((leaf.leaf as unknown as { children: object }).children)).toEqual(['pad']);
   });
 });
