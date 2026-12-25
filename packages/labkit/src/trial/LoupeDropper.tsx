@@ -12,8 +12,8 @@ const NO_CONTRIBUTIONS: readonly SurfaceContribution[] = [];
  * hidden marker of its own.
  */
 export function LoupeDropper({ children }: { children: ReactNode }) {
-  const pick = useDropperPick();
   const [marker, setMarker] = useState<HTMLElement | null>(null);
+  const pick = useDropperPick(() => marker?.ownerDocument);
   const body = marker?.closest<HTMLElement>('.lk-trial__body') ?? null;
   const hostRef = useMemo(() => ({ current: body }), [body]);
   const actions = useMemo(() => (pick ? [pick] : []), [pick]);

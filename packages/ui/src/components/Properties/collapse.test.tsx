@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import type { ReactNode } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PropertyGroup } from './PropertyGroup';
 import { PropertyPanel } from './PropertyPanel';
 import { Subpanel } from './Subpanel';
@@ -31,3 +32,28 @@ describe('twisty="folded"', () => {
     expect(screen.getByText('rows')).toBeVisible();
   });
 });
+
+describe('a quiet title holding a control of its own', () => {
+  const containers = [
+    ['PropertyPanel', (title: ReactNode) => <PropertyPanel title={title} twisty="folded" collapsible><p>rows</p></PropertyPanel>],
+    ['Subpanel', (title: ReactNode) => <Subpanel title={title} twisty="folded" collapsible><p>rows</p></Subpanel>],
+    ['PropertyGroup', (title: ReactNode) => <PropertyGroup title={title} twisty="folded" collapsible><p>rows</p></PropertyGroup>],
+  ] as const;
+
+  it.each(containers)('%s lets a link or a button in the title act without folding', (_name, draw) => {
+    const onPress = vi.fn();
+    render(draw(<span>Look <a href="#docs" onClick={(e) => e.preventDefault()}>docs</a> <button type="button" onClick={onPress}>Edit</button></span>));
+    fireEvent.click(screen.getByText('docs'));
+    expect(screen.getByText('rows')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('rows')).toBeVisible();
+  });
+
+  it.each(containers)('%s still folds on a press of the title\'s plain text', (_name, draw) => {
+    render(draw(<span><strong>Look</strong> around</span>));
+    fireEvent.click(screen.getByText('Look'));
+    expect(screen.getByText('rows')).not.toBeVisible();
+  });
+});
+

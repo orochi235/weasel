@@ -43,4 +43,27 @@ describe('createLensRegions', () => {
     expect(fn).toHaveBeenCalledTimes(2);
     expect(regions.regionOf(el)?.sources).toEqual({ live });
   });
+
+  it('an old undeclaring leaves a newer declaration of the same element and sources alone', () => {
+    const regions = createLensRegions<null>();
+    const el = document.createElement('div');
+    const shared = { live };
+    const first = regions.register(el, shared);
+    const second = regions.register(el, shared);
+    first();
+    expect(regions.regionOf(el)?.sources).toBe(shared);
+    second();
+    expect(regions.regionOf(el)).toBeNull();
+  });
+
+  it('walks out of a shadow root to the regions around its host', () => {
+    const regions = createLensRegions<null>();
+    const outer = document.createElement('div');
+    const host = document.createElement('div');
+    outer.append(host);
+    const leaf = document.createElement('i');
+    host.attachShadow({ mode: 'open' }).append(leaf);
+    regions.register(outer, { live });
+    expect(regions.regionOf(leaf)?.element).toBe(outer);
+  });
 });

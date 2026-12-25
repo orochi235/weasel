@@ -204,7 +204,7 @@ function usePixelsContrast(source: Source | null, request: Request | undefined):
 
 /** The Contrast readout: the WCAG ratio of what lies under the aim, and whether it passes AA and AAA. */
 export function ContrastReadout({ lens, settings, sources, reticle, size, slotScale, interior }: LensReadoutProps<ForgeComparison>) {
-  const { source } = useShownSource(settings, sources);
+  const { source } = useShownSource(settings, sources, { lensId: lens.lensId, reticle });
   const kind = source?.kind;
   const subscribe = useCallback((fn: () => void) => source?.subscribe(fn) ?? (() => {}), [source]);
   // A Live reading is of the page as it stands, read each render and again whenever the source says a story changed.
@@ -258,8 +258,8 @@ export function tokenAt(
 const isToken = (step: string) => step.startsWith('--wzl-');
 
 /** The Token readout: the chain of tokens the color under the aim comes from, each token opening the CSS vars panel at it. */
-export function TokenReadout({ settings, sources, reticle, interior }: LensReadoutProps<ForgeComparison>) {
-  const { source } = useShownSource(settings, sources);
+export function TokenReadout({ lens, settings, sources, reticle, interior }: LensReadoutProps<ForgeComparison>) {
+  const { source } = useShownSource(settings, sources, { lensId: lens.lensId, reticle });
   const kind = source?.kind;
   const subscribe = useCallback((fn: () => void) => source?.subscribe(fn) ?? (() => {}), [source]);
   const json = useSyncExternalStore(subscribe, () =>

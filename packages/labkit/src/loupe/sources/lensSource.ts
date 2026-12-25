@@ -24,6 +24,9 @@ export interface LensSourceRequest<C> {
   /** Null: the story as it is. */
   conditions: C | null;
   dpr: number;
+  /** The document `reticle`'s client px are in. A source that routes by hit test reads it where the lens has no cell
+   *  of its own to say, as when it only captures; omitted, the page's own. */
+  doc?: Document;
 }
 
 /**
@@ -46,8 +49,8 @@ export interface LensCapture {
   drawn?: { x: number; y: number };
 }
 
-/** The lens a color is read through: its id, and where it aims in client px. */
-export type LensSampler = Pick<LensSourceRequest<unknown>, 'lensId' | 'reticle'>;
+/** The lens a color is read through: its id, where it aims in client px, and the document those px are in. */
+export type LensSampler = Pick<LensSourceRequest<unknown>, 'lensId' | 'reticle' | 'doc'>;
 
 /** A source attached to one lens cell: takes each new request, and lets go of the cell on `detach`. */
 export interface LensSourceHandle<C> {
@@ -60,7 +63,13 @@ export interface LensSourceBase<C> {
   readonly kind: LensSourceKind;
   /** Shown on the lens chrome: "Live", "Pixels 2×". */
   label(request: LensSourceRequest<C>): string;
-  status(): LensSourceStatus;
+  /** Whether the source can answer. `at` names a lens and where it aims: a source that hands lenses to others answers
+   *  for the one it would hand that lens to, so a lens can fall back where nothing under it answers. A plain source
+   *  ignores it, and without it the answer is the source's as a whole. */
+  status(at?: LensSampler): LensSourceStatus;
+  /** What the source makes for a lens aiming at `at`, where that differs from `produces`: a source that hands lenses
+   *  to others answers for the one under `at`. Omitted, `produces`. */
+  producesAt?(at: LensSampler): 'dom' | 'pixels';
   subscribe(listener: () => void): () => void;
   attach(slot: HTMLElement, request: LensSourceRequest<C>): LensSourceHandle<C>;
   /** Required when `produces` is `'pixels'`. Answers why when there is no capture to give. The bitmap stays the
@@ -71,8 +80,9 @@ export interface LensSourceBase<C> {
   /** The color the source shows at `client` (client px) as `#rrggbb`, or null where it shows nothing or cannot say:
    *  what the eyedropper picks. A source with none leaves the eyedropper to its host. `through` names the lens that
    *  shows `client`, for a pick inside one: a source that hands lenses to others answers from the one it handed that
-   *  lens to, whatever lies under `client` itself. */
-  sample?(client: LoupePoint, through?: LensSampler): string | null;
+   *  lens to, whatever lies under `client` itself. `doc` is the document `client` is in, which a source that routes by
+   *  hit test needs where a lab spans windows; omitted, `through`'s, else the page's own. */
+  sample?(client: LoupePoint, through?: LensSampler, doc?: Document): string | null;
   /** Reads again whatever the source reads through a live getter, telling its subscribers when that changed. Its
    *  host calls it after each render, since a getter can start answering differently with no lens attached. */
   refresh?(): void;
@@ -131,16 +141,24 @@ export const unavailableText = (kind: LensSourceKind, reason: string): string =>
 /** Why a pixels source that implements no `capture` cannot answer. */
 export const NO_CAPTURE = 'the source has no capture';
 
-/** `source.status()`, or 'not provided' with no source. */
-export function sourceStatus<C>(source: LensSource<C> | undefined): LensSourceStatus {
-  return source ? source.status() : 'not provided';
+/** `source.status(at)`, or 'not provided' with no source. `at` names the lens asking, where there is one. */
+export function sourceStatus<C>(
+  source: LensSource<C> | undefined,
+  at?: LensSampler,
+): LensSourceStatus {
+  return source ? source.status(at) : 'not provided';
 }
 
 /** {@link sourceStatus} for what reads a source's captures, the Difference view and the Pixel grid: a source with no
- *  `capture` cannot answer them. */
-export function captureStatus<C>(source: LensSource<C> | undefined): LensSourceStatus {
-  const status = sourceStatus(source);
-  return status === true && !source?.capture ? NO_CAPTURE : status;
+ *  `capture`, or one that makes DOM for the lens at `at`, cannot answer them. */
+export function captureStatus<C>(
+  source: LensSource<C> | undefined,
+  at?: LensSampler,
+): LensSourceStatus {
+  const status = sourceStatus(source, at);
+  if (status !== true) return status;
+  if (!source?.capture) return NO_CAPTURE;
+  return at && source.producesAt?.(at) === 'dom' ? NO_CAPTURE : true;
 }
 
 /** Why a lens offers no Token or Contrast readout: its host draws none of its own. */
@@ -152,9 +170,10 @@ export function readoutStatus<C>(
   readout: LensReadout,
   host: boolean,
   sources: LensSources<C>,
+  at?: LensSampler,
 ): LensSourceStatus {
   if (readout !== 'grid') return host ? true : NO_HOST_READOUT;
-  const pixels = captureStatus(sources.pixels);
+  const pixels = captureStatus(sources.pixels, at);
   return pixels === true ? true : unavailableText('pixels', pixels);
 }
 
@@ -166,12 +185,14 @@ export interface LensResolution<C> {
   reason: string | null;
 }
 
-/** The source `wanted` names when it answers, else the first that does, with why `wanted` did not. */
+/** The source `wanted` names when it answers, else the first that does, with why `wanted` did not. With `at`, each
+ *  source answers for the lens it names, as it would route it. */
 export function resolveSource<C>(
   wanted: LensSourceKind,
   sources: LensSources<C>,
+  at?: LensSampler,
 ): LensResolution<C> {
-  const status = (kind: LensSourceKind) => sourceStatus(sources[kind]);
+  const status = (kind: LensSourceKind) => sourceStatus(sources[kind], at);
   const own = status(wanted);
   if (own === true) return { source: sources[wanted] ?? null, reason: null };
   const fallback = LENS_SOURCE_KINDS.find((k) => k !== wanted && status(k) === true);
@@ -187,16 +208,17 @@ export function resolveSource<C>(
 export function shownSource<C>(
   settings: LensSettings<C>,
   sources: LensSources<C>,
+  at?: LensSampler,
 ): LensResolution<C> {
   if (settings.compare === null || settings.view !== 'difference')
-    return resolveSource(settings.source, sources);
+    return resolveSource(settings.source, sources, at);
   const pixels = sources.pixels;
-  const status = captureStatus(pixels);
+  const status = captureStatus(pixels, at);
   if (status === true) return { source: pixels ?? null, reason: null };
   return { source: null, reason: unavailableText('pixels', status) };
 }
 
-/** One request per side-by-side cell: a pixels source gets one per DPR, any
+/** One request per side-by-side cell: a source making pixels for this lens gets one per DPR, any
  *  other source one. Each cell takes an equal share of the interior's width. A
  *  comparison seen in Split or Difference is one pair at the first DPR, so its
  *  two sides always show the same DPR. */
@@ -209,8 +231,8 @@ export function requestsOf<C>(
   slotScale: { x: number; y: number },
 ): LensSourceRequest<C>[] {
   const paired = settings.compare !== null && settings.view !== 'swap';
-  const dprs =
-    !paired && source?.produces === 'pixels' && settings.dprs.length > 0 ? settings.dprs : null;
+  const produces = source?.producesAt?.({ lensId: lens.lensId, reticle }) ?? source?.produces;
+  const dprs = !paired && produces === 'pixels' && settings.dprs.length > 0 ? settings.dprs : null;
   const each = dprs ?? [settings.dprs[0] ?? 1];
   return each.map((dpr) => ({
     lensId: lens.lensId,

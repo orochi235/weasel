@@ -99,7 +99,9 @@ describe('<ControlPanel> rows', () => {
     );
     render(<ControlPanel schema={schema} config={{ a: 1, b: 2 }} setConfig={vi.fn()} />);
     await userEvent.click(screen.getByRole('button', { name: /A/ }));
-    const named = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'));
-    expect(named.filter((name) => name?.endsWith('B'))).toEqual(['Edit B']);
+    // The dialog's trigger is named by the row's label element, so read the accessible names, not aria-label.
+    expect(screen.getAllByRole('button', { name: /B$/ })).toEqual([
+      screen.getByRole('button', { name: 'Edit B' }),
+    ]);
   });
 });

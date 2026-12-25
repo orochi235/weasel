@@ -1,4 +1,5 @@
-import { useId, type ReactElement, type ReactNode } from 'react';
+import { useId, useMemo, type ReactElement, type ReactNode } from 'react';
+import { describedBy as joined } from '../Disabled/HoldReason';
 import { FieldScope, useFieldSemantics } from '../Field/fieldSemantics';
 import { drawn } from '../MotifFrame/root';
 import s from './Properties.module.css';
@@ -22,13 +23,20 @@ export function useRowError(error: ReactNode): RowErrorParts {
   };
 }
 
-/** A control drawn with no `<PropertyRow>` around it, with the error a row would draw under it. */
+/**
+ * A control drawn with no `<PropertyRow>` around it, with the error a row would draw under it. The error adds to
+ * the field around it: the control keeps that field's name, id and description, and is described by the error too.
+ */
 export function BareRow({ error, children }: { error: ReactNode; children: ReactNode }): ReactElement {
   const { invalid, describedBy, message } = useRowError(error);
   const outer = useFieldSemantics();
+  const scope = useMemo(
+    () => (invalid ? { ...outer, invalid: true, describedBy: joined(outer?.describedBy, describedBy) } : outer),
+    [invalid, outer, describedBy],
+  );
   return (
     <>
-      <FieldScope value={invalid ? { describedBy, invalid } : outer}>{children}</FieldScope>
+      <FieldScope value={scope}>{children}</FieldScope>
       {message && <div>{message}</div>}
     </>
   );

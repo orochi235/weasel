@@ -21,9 +21,21 @@ export interface HashLinkOptions<T> {
   delay?: number;
 }
 
+/** Where a write was made for. */
+interface Place {
+  pathname: string;
+  search: string;
+  hash: string;
+}
+
 interface Pending {
   text: string;
   stop: () => void;
+  at: Place;
+}
+
+function here(): Place {
+  return { pathname: location.pathname, search: location.search, hash: location.hash };
 }
 
 function cancel(pending: RefObject<Pending | null>): void {
@@ -31,10 +43,22 @@ function cancel(pending: RefObject<Pending | null>): void {
   pending.current = null;
 }
 
-function flush(pending: RefObject<Pending | null>, synced: RefObject<string | null>): void {
+/**
+ * Writes the waiting link, if the URL is still the one it was made for. A fragment someone else wrote wins, and
+ * hashchange will read it; another path is another page. Another query is the page updating its own on the timer,
+ * but may be a navigation when the lab is leaving (`leaving`), so the write is dropped then.
+ */
+function flush(
+  pending: RefObject<Pending | null>,
+  synced: RefObject<string | null>,
+  leaving: boolean,
+): void {
   const write = pending.current;
   if (!write) return;
   cancel(pending);
+  const now = here();
+  if (now.hash !== write.at.hash || now.pathname !== write.at.pathname) return;
+  if (leaving && now.search !== write.at.search) return;
   synced.current = write.text;
   history.replaceState(history.state, '', `#${write.text}`);
 }
@@ -54,7 +78,11 @@ function flush(pending: RefObject<Pending | null>, synced: RefObject<string | nu
  *   `fallback` when one is given, and leaves the hash as it is until the state next changes, so
  *   a link from a newer version survives being opened in an older one.
  *
- * The hook owns the whole fragment; an empty one at mount is written with the state.
+ * A new `spec.version` rewrites the hash at that version, or reads a link the old one refused.
+ *
+ * The hook owns the whole fragment; an empty one at mount is written with the state. A waiting write is
+ * dropped when the URL it was made for has gone: another fragment, another path, or, as the lab unmounts
+ * or the page hides, another query.
  */
 export function useHashLink<T>(
   value: T,
@@ -68,6 +96,12 @@ export function useHashLink<T>(
   const pending = useRef<Pending | null>(null);
   // Whether the mount read found a hash, which the state the lab mounted with must not overwrite.
   const kept = useRef(false);
+  // The hash last read and refused, left in place until the state next changes.
+  const refused = useRef<string | null>(null);
+  // The spec version the address bar was last written or read for. Labs pass `spec` inline, so its
+  // version, which LinkSpec raises with every change of shape, stands for it.
+  const version = spec.version;
+  const seenVersion = useRef(version);
 
   useEffect(() => {
     const take = (mount: boolean): void => {
@@ -75,16 +109,22 @@ export function useHashLink<T>(
       // A write still waiting loses to the hash someone else just wrote.
       cancel(pending);
       const read = unpackLink(location.hash, format);
+      refused.current = read && !read.ok ? location.hash : null;
       if (mount) kept.current = read !== null;
       if (mount && read === null) {
         synced.current = null;
         return;
       }
       if (read && (!read.ok || read.dropped.length > 0)) opts.onReport?.(read);
-      const next = read?.ok ? read.value : opts.fallback;
-      const text = packLink(next === undefined ? current : next, format);
+      // A read value is a value even when it is `undefined`; only a missing fallback is absence.
+      const next = read?.ok
+        ? { value: read.value }
+        : opts.fallback !== undefined
+          ? { value: opts.fallback }
+          : null;
+      const text = packLink(next ? next.value : current, format);
       synced.current = text;
-      if (next !== undefined && text !== packLink(current, format)) write(next);
+      if (next && text !== packLink(current, format)) write(next.value);
     };
     take(true);
     const onChange = (): void => take(false);
@@ -98,18 +138,32 @@ export function useHashLink<T>(
       kept.current = false;
       return;
     }
-    const text = packLink(value, latest.current.spec);
+    const { spec: format, apply: write } = latest.current;
+    if (version !== seenVersion.current) {
+      seenVersion.current = version;
+      // A link the old spec refused may be one the new spec reads: apply it rather than write over it.
+      if (refused.current !== null && location.hash === refused.current) {
+        const read = unpackLink(location.hash, format);
+        if (!read?.ok) return;
+        refused.current = null;
+        synced.current = packLink(read.value, format);
+        if (synced.current !== packLink(value, format)) write(read.value);
+        return;
+      }
+    }
+    // A waiting write was canceled above, and is packed again here at the current version.
+    const text = packLink(value, format);
     if (text === synced.current) return;
-    const stop = after(latest.current.options.delay ?? 250, () => flush(pending, synced));
-    pending.current = { text, stop };
-  }, [value, latest]);
+    const stop = after(latest.current.options.delay ?? 250, () => flush(pending, synced, false));
+    pending.current = { text, stop, at: here() };
+  }, [value, version, latest]);
 
   useEffect(() => {
-    const onHide = (): void => flush(pending, synced);
+    const onHide = (): void => flush(pending, synced, true);
     window.addEventListener('pagehide', onHide);
     return () => {
       window.removeEventListener('pagehide', onHide);
-      flush(pending, synced);
+      flush(pending, synced, true);
     };
   }, []);
 }

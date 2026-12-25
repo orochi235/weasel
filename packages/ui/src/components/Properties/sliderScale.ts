@@ -1,14 +1,15 @@
-import { clamp, clamp01 } from '@weasel-js/geom';
+import { clamp, clamp01, lerp } from '@weasel-js/geom';
 import { snapToStep, spinKey } from '@weasel-js/quantity';
 import { arrowSteps, usableStops } from '@weasel-js/ui-input';
 import type { ContinuousScaleFactory } from '@weasel-js/scale';
 import { keyLanding } from './sliderStops';
 
 /**
- * Where a native range input runs. A linear track runs in value units and
- * leaves stepping to the input; a scaled one runs along 0..1, and `fromInput`
- * puts a position back into value units on `step`'s grid or on a stop, which
- * `keyStep` moves by a step in value units, as the readout does.
+ * Where a native range input runs. A linear track whose stops all sit on `step`'s grid runs in value units and
+ * leaves stepping to the input. Any other runs along 0..1 at step `any`, a scaled one by its scale: `fromInput` puts
+ * a position back into value units on the grid or on a stop, which `keyStep` moves by a step in value units, as the
+ * readout does. A stop off the grid needs that, since a native input on the grid would draw its thumb at a step
+ * beside it.
  */
 export interface TrackPlace {
   min: number;
@@ -18,9 +19,9 @@ export interface TrackPlace {
   fromInput: (raw: number) => number;
   /** A value's place along the track, 0..1. */
   fraction: (value: number) => number;
-  /** Where an arrow, Page, Home or End key moves `value`; `null` for another key. A linear track answers only Home
-   *  and End, and leaves the rest to its input, which steps itself. Left and Right step as Down and Up, mirrored
-   *  under `'rtl'`, as the native input's do. */
+  /** Where an arrow, Page, Home or End key moves `value`; `null` for another key. A track the input steps itself (linear,
+   *  every stop on the grid) answers only Home and End. Left and Right step as Down and Up, mirrored under `'rtl'`, as
+   *  the native input's do. */
   keyStep: (key: string, value: number, dir?: 'ltr' | 'rtl') => number | null;
 }
 
@@ -32,7 +33,9 @@ export function trackPlace(
   step: number,
   stops: readonly number[] | undefined,
 ): TrackPlace {
-  if (!scale || max === min) {
+  const at = usableStops(stops, min, max).map((s) => s.value);
+  const gridded = at.every((stop) => snapToStep(stop, step, min) === stop);
+  if (max === min || (!scale && gridded)) {
     return {
       min, max, step,
       toInput: (v) => v,
@@ -41,8 +44,9 @@ export function trackPlace(
       keyStep: (key) => (key === 'Home' ? min : key === 'End' ? max : null),
     };
   }
-  const unit = scale({ domain: [min, max], range: [0, 1] });
-  const at = usableStops(stops, min, max).map((s) => s.value);
+  const unit = scale
+    ? scale({ domain: [min, max], range: [0, 1] })
+    : { position: (v: number) => (v - min) / (max - min), invert: (r: number) => lerp(min, max, r) };
   const toInput = (v: number) => clamp01(unit.position(v));
   const fromInput = (raw: number): number => {
     if (raw <= 0) return min;

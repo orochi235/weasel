@@ -1,3 +1,4 @@
+import { composedParentOf } from '@weasel-js/gestures';
 import type { LoupePoint } from '../lens/lensTypes';
 
 /**
@@ -25,26 +26,54 @@ export function probeUnderLens<T>(el: Element, kind: LensProbe, fn: () => T): T 
     kind === 'interior'
       ? [...layer.querySelectorAll<HTMLElement>(`[${LENS_COPY_ATTR}]`)].filter((c) => c.inert)
       : [];
+  // A probe run inside another's `fn` hands the layer back marked as it found it, so the outer one's later hit tests
+  // still see its own kind.
+  const outer = layer.dataset.probe;
   layer.dataset.probe = kind;
   for (const copy of lifted) copy.inert = false;
   try {
     return fn();
   } finally {
     for (const copy of lifted) copy.inert = true;
-    delete layer.dataset.probe;
+    if (outer === undefined) delete layer.dataset.probe;
+    else layer.dataset.probe = outer;
   }
 }
 
+const LENS_CHROME = `.lk-lens-layer, [${LENS_COPY_ATTR}]`;
+
+/** Whether `el` lies in a lens layer or a lens's copy, looking out through any shadow root it is drawn in. */
+function inLensChrome(el: Element): boolean {
+  for (let at: Element | null = el; at; at = composedParentOf(at))
+    if (at.matches(LENS_CHROME)) return true;
+  return false;
+}
+
 /**
- * The elements of `doc` under `client`, topmost first, beneath the lens layer holding `el`: nothing in that layer, nor
- * any lens's copy. A shadow root in a lens can stand its content up again, which no style of the layer reaches.
+ * The elements of `doc` under `client`, topmost first, with every lens layer's content and every lens's copy left out:
+ * whichever lens or lab they belong to, so another lab's parked lens over a region never stands in for it. A hit with
+ * an open shadow root is preceded by what its root holds there, so a region drawn inside one is found; the host stays
+ * in the list after them, for what looks outward from it.
  */
-export function elementsBeneath(el: Element, doc: Document, client: LoupePoint): Element[] {
-  const layer = layerOf(el);
-  const stack = probeUnderLens(
-    el,
-    'beneath',
-    () => doc.elementsFromPoint?.(client.x, client.y) ?? [],
-  );
-  return stack.filter((hit) => !layer?.contains(hit) && !hit.closest(`[${LENS_COPY_ATTR}]`));
+export function elementsBeneath(doc: Document, client: LoupePoint): Element[] {
+  const out: Element[] = [];
+  const seen = new Set<Element>();
+  const visit = (hits: readonly Element[]): void => {
+    for (const hit of hits) {
+      if (seen.has(hit)) continue;
+      seen.add(hit);
+      if (inLensChrome(hit)) continue;
+      const root = hit.shadowRoot;
+      // A root's hit test also answers the outer page's elements, and the host itself: keep only what is inside it.
+      if (root)
+        visit(
+          (root.elementsFromPoint?.(client.x, client.y) ?? []).filter(
+            (h) => h !== hit && root.contains(h),
+          ),
+        );
+      out.push(hit);
+    }
+  };
+  visit(doc.elementsFromPoint?.(client.x, client.y) ?? []);
+  return out;
 }
