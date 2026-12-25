@@ -1,13 +1,16 @@
 /** A gradient element's own `<stop>`s, read as SVG resolves them, and written so they read back. */
-import { sampleGradientStops, type ColorSpace, type GradStop } from '@weasel-js/core';
+import type { GradStop } from '@weasel-js/core';
 import { resolveCurrentColor } from './cascade';
 import { ownOf, ownRaw } from './own';
 import { styleAt } from './styleAt';
 import { readProperty } from './properties';
 import { trimNumber } from './transform';
 import { escapeAttr } from '@weasel-js/registry';
-import { byteHex } from '@weasel-js/paint';
-import { tagOf } from './svgTag';
+import {
+  byteHex, colorSampler, isEase, isPolar, placedStops, rampBlend, rampBreaks, rampSamples, rgbaToHex, sampleColorRamp,
+  type ColorRamp, type ColorSpace, type HueInterpolation,
+} from '@weasel-js/paint';
+import { tagOf, WEASEL_NS_PREFIX, weaselAttr } from './svgTag';
 
 /** Parse a `stop-opacity` / offset value that may carry a `%` suffix. */
 export function parseRatio(raw: string): number {
@@ -30,15 +33,28 @@ export function readStops(el: Element, onWarn?: (m: string) => void): GradStop[]
     const own = ownRaw(c, 'stop', 'stop-color') ?? '#000000';
     const colorAttr = /currentcolor/i.test(own) ? resolveCurrentColor(own, styleAt(c)) ?? own : own;
     const parsed = readProperty('stop-color', colorAttr, onWarn);
+    const ease = readEase(c, onWarn);
     if (parsed) {
       const alpha = (ownOf(c, 'stop', 'stop-opacity') ?? 1) * parsed.alpha;
-      stops.push({ offset, color: alpha < 1 ? applyAlpha(parsed.color, alpha) : parsed.color });
+      stops.push({ offset, color: alpha < 1 ? applyAlpha(parsed.color, alpha) : parsed.color, ...ease });
     } else {
       onWarn?.(`gradient stop has unrecognized stop-color: ${colorAttr}`);
-      stops.push({ offset, color: '#000000' });
+      stops.push({ offset, color: '#000000', ...ease });
     }
   }
   return stops;
+}
+
+/** The `wzl:ease` of a stop, where it holds one that can be drawn. */
+function readEase(stop: Element, onWarn?: (m: string) => void): Pick<GradStop, 'ease'> {
+  const raw = weaselAttr(stop, 'ease');
+  if (raw === null) return {};
+  try {
+    const ease: unknown = JSON.parse(raw);
+    if (isEase(ease)) return { ease };
+  } catch { /* not JSON: warned below */ }
+  onWarn?.(`gradient stop has an unreadable ${WEASEL_NS_PREFIX}:ease: ${raw}`);
+  return {};
 }
 
 function applyAlpha(hex: string, alpha: number): string {
@@ -48,29 +64,73 @@ function applyAlpha(hex: string, alpha: number): string {
   return `${hex}${byteHex(alpha * 255)}`;
 }
 
-/**
- * `stops` as SVG reads them back into the ramp the kit paints: in offset order, and with a
- * stop past either end replaced by the color the ramp has there, since SVG clamps an offset
- * to 0..1 and raises one below an earlier stop's.
- */
-export function stopsXml(stops: readonly GradStop[], space: ColorSpace | undefined): string {
-  const sorted = [...stops].sort((a, b) => a.offset - b.offset);
-  const inside = sorted.filter((s) => s.offset >= 0 && s.offset <= 1);
-  const at = (offset: number): GradStop => ({ offset, color: sampleGradientStops(sorted, offset, space) });
-  const out = [
-    ...(sorted.length > 0 && sorted[0].offset < 0 ? [at(0)] : []),
-    ...inside,
-    ...(sorted.length > 0 && sorted[sorted.length - 1].offset > 1 ? [at(1)] : []),
-  ];
-  return out.map(stopXml).join('');
+/** A gradient's ramp as a file states it: its stops in order and inside 0..1, and its blend by name. */
+export interface WrittenRamp {
+  readonly stops: readonly GradStop[];
+  readonly interpolate: ColorSpace;
+  readonly hue: HueInterpolation;
 }
+
+/**
+ * `ramp` as SVG reads it back into the one the kit paints. SVG clamps an offset to 0..1 and raises one below an
+ * earlier stop's, so a stop past either end is replaced by the color the ramp has there. Half of a span that is eased,
+ * or whose hue goes the longer way around, is no span of its own, so a ramp cut in one is written sampled instead.
+ */
+export function writtenRamp(ramp: ColorRamp): WrittenRamp {
+  const blend = rampBlend(ramp);
+  const as = { interpolate: blend.space, hue: blend.hue };
+  const stops = placedStops(ramp.stops);
+  const outside = ({ offset }: GradStop): boolean => offset < 0 || offset > 1;
+  if (!stops.some(outside)) return { ...as, stops };
+  const cut = stops.some((to, i) => i > 0 && bends(to, as) && [0, 1].some((end) => stops[i - 1]!.offset < end && to.offset > end));
+  if (cut) return { interpolate: as.interpolate, hue: 'shorter', stops: sampledStops(stops, as) };
+  const at = (offset: number): GradStop => ({ offset, color: sampleColorRamp({ ...as, stops }, offset) });
+  return { ...as, stops: [
+    ...(stops[0]!.offset < 0 ? [at(0)] : []),
+    ...stops.filter((stop) => !outside(stop)),
+    ...(stops.at(-1)!.offset > 1 ? [at(1)] : []),
+  ] };
+}
+
+/** Whether the way into `to` is one that no two plain stops can state a part of. */
+const bends = (to: GradStop, { interpolate, hue }: Omit<WrittenRamp, 'stops'>): boolean =>
+  to.ease !== undefined || (hue === 'longer' && isPolar(interpolate));
+
+/** How many even stops stand in for a span that is eased or goes the longer way around. */
+const SPAN_SAMPLES = 64;
+
+/** The spans of `stops` inside 0..1, as stops a plain blend in the same space draws alike. */
+function sampledStops(stops: readonly GradStop[], blend: Omit<WrittenRamp, 'stops'>): GradStop[] {
+  const out: GradStop[] = [];
+  const add = (offset: number, color: string): void => {
+    const last = out.at(-1);
+    if (last?.offset !== offset || last.color !== color) out.push({ offset, color });
+  };
+  for (let i = 1; i < stops.length; i++) {
+    const span = [stops[i - 1]!, stops[i]!];
+    const [from, to] = [Math.max(0, span[0]!.offset), Math.min(1, span[1]!.offset)];
+    if (to <= from) continue;
+    const read = colorSampler({ ...blend, stops: span });
+    for (const { t, before, after } of rampSamples((t) => rgbaToHex(read(t)), bends(span[1]!, blend) ? SPAN_SAMPLES : 1, rampBreaks(span), [from, to])) {
+      add(t, before);
+      add(t, after);
+    }
+  }
+  return out;
+}
+
+export const stopsXml = (stops: readonly GradStop[]): string => stops.map(stopXml).join('');
+
+/** `ease` as an attribute: JSON of an easing's own fields, whatever else the object holds. */
+const easeAttr = (ease: GradStop['ease']): string =>
+  (ease === undefined ? '' : ` ${WEASEL_NS_PREFIX}:ease="${escapeAttr(JSON.stringify(ease, ['bezier', 'steps', 'jump', 'linear']))}"`);
 
 function stopXml(s: GradStop): string {
   // Detect packed-alpha hex (#rrggbbaa) and split out stop-opacity.
   const m = /^#([0-9a-f]{6})([0-9a-f]{2})$/i.exec(s.color);
   if (m) {
     const alpha = parseInt(m[2], 16) / 255;
-    return `<stop offset="${trimNumber(s.offset)}" stop-color="#${m[1].toLowerCase()}" stop-opacity="${trimNumber(alpha)}"/>`;
+    return `<stop offset="${trimNumber(s.offset)}" stop-color="#${m[1].toLowerCase()}" stop-opacity="${trimNumber(alpha)}"${easeAttr(s.ease)}/>`;
   }
-  return `<stop offset="${trimNumber(s.offset)}" stop-color="${escapeAttr(s.color)}"/>`;
+  return `<stop offset="${trimNumber(s.offset)}" stop-color="${escapeAttr(s.color)}"${easeAttr(s.ease)}/>`;
 }

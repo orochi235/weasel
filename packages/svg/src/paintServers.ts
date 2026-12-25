@@ -3,7 +3,7 @@ import { getPaintKind, nativeSvgKind } from '@weasel-js/paint-kinds';
 import { getMarker, isPatternPaint, markerKeyOf, markerOf } from '@weasel-js/core';
 import type { MarkerEntry, Paint, MarkerRef, Path } from '@weasel-js/core';
 import { deepEqual, escapeAttr } from '@weasel-js/registry';
-import { gradientXml, usesInterpolateAttr } from './gradients';
+import { gradientXml, usesRampAttrs } from './gradients';
 import { patternXml } from './patterns';
 import { markerDefOf, markerDefXml, shortHash, type MarkerDef } from './markerDefs';
 
@@ -88,7 +88,7 @@ export class PaintServerRegistry {
   /** Whether any registered paint serializes outside SVG's own vocabulary, so
    *  the root has to declare {@link WEASEL_NS}. */
   usesPrivateNamespace(): boolean {
-    return this.order.some((paint) => !hasNativeSvgForm(paint) || usesInterpolateAttr(paint))
+    return this.order.some((paint) => !hasNativeSvgForm(paint) || usesRampAttrs(paint))
       // A marker def is read back as a kit marker only from a document declaring the namespace.
       || this.privateAttrs || this.markers.size > 0;
   }

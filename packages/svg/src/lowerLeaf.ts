@@ -10,11 +10,11 @@ import {
 } from './shapes';
 import { hasOpenSubpath, worldCoords, type Rect } from '@weasel-js/geom';
 import { IDENTITY_MATRIX, type Matrix } from './types';
-import { WEASEL_NS, WEASEL_NS_PREFIX } from './gradients';
 import { readLength, type LengthAxis } from './lengths';
 import { geometryAttribute } from './cssGeometry';
 import { cutStamp } from './cutStamp';
 import { isAnimated } from './smilShapes';
+import { weaselAttr } from './svgTag';
 
 // Every tag set here is compared against `tagOf` (svgTag.ts), lowercased.
 export { SUPPORTED_LEAF_TAGS } from './svgTag';
@@ -113,9 +113,6 @@ export function shapeGeometry(el: Element, tag: string, onWarn: (msg: string) =>
   if (tag === 'path') out.d = authoredD(el) ?? geometryAttribute(el, 'd') ?? '';
   return out;
 }
-
-const weaselAttr = (el: Element, name: string): string | null =>
-  el.getAttributeNS(WEASEL_NS, name) ?? el.getAttribute(`${WEASEL_NS_PREFIX}:${name}`);
 
 /** The path as authored that a shaft the serializer cut back carries, while its `d` is still the cut it wrote.
  *  A file written before the stamp cannot tell, so its `wzl:d` is taken. */

@@ -118,22 +118,29 @@ superscript run with its own `baselineShift` takes its size from — nothing
 else, so an unrelated kind that fails to load cannot fail the export.
 `svgNeeds(nodes)` lists the same things without loading them.
 
-### A gradient's blend space
+### A gradient's blend
 
-A gradient's `interpolate` — `'oklab'` or `'oklch'` — has no SVG spelling
-either: `color-interpolation` carries `sRGB` and `linearRGB` only. It goes out
-as `wzl:interpolate` on the gradient's *own* element, which stays
-`<linearGradient>` or `<radialGradient>`:
+SVG blends a gradient's stops evenly in sRGB, so a paint's `interpolate`, its
+`hue: 'longer'`, and a stop's `ease` have no SVG spelling either. They go out as
+`wzl:interpolate`, `wzl:hue`, and, as JSON, `wzl:ease`, on elements that stay
+native:
 
 ```xml
 <linearGradient id="grad0" gradientUnits="objectBoundingBox"
-  x1="0" y1="0" x2="1" y2="0" wzl:interpolate="oklch">…</linearGradient>
+  x1="0" y1="0" x2="1" y2="0" wzl:interpolate="oklch" wzl:hue="longer">
+  <stop offset="0" stop-color="#ff0000"/>
+  <stop offset="1" stop-color="#0000ff" wzl:ease="{&quot;steps&quot;:4}"/>
+</linearGradient>
 ```
 
 No fallback color rides along, because a foreign renderer still paints the
 gradient — it just blends the stops in sRGB, which moves the midpoint rather
-than losing the paint. A space this package does not know is dropped on import
-rather than carried through.
+than losing the paint. A space there is none of is dropped on import rather than
+carried through, and so, with a warning, is a `wzl:ease` that cannot be read.
+
+A stop past 0 or 1 has no place in SVG, so the ramp is cut there. Where the span
+cut has an `ease`, or its hue goes the longer way around, the whole gradient is
+written as sampled stops in its own space instead, which draw the same.
 
 ## Scene nodes, both ways
 

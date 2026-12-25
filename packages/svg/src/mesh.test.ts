@@ -4,6 +4,7 @@ import { serializeSvg } from './serialize';
 import { seedMeshPatch } from '@weasel-js/core/mesh';
 import { poseFrameOf, registerNodeShape } from '@weasel-js/core';
 import { boundsOfPath, rotateAboutPoint, type Path } from '@weasel-js/geom';
+import { COLOR_SPACES } from '@weasel-js/paint';
 import { svgNodesFromKit, type SvgKitPose } from './fromKit';
 import { applyMatrix, parseTransform } from './transform';
 import type { Matrix, SvgGroupNode, SvgNode, SvgPathNode } from './types';
@@ -132,9 +133,13 @@ describe('mesh gradients in SVG', () => {
   });
 
   it('round-trips the blend space', () => {
-    const svg = serializeSvg(meshSquare({ ...MESH, interpolate: 'oklch' }));
-    expect(svg).toContain('interpolate="oklch"');
-    expect(paintOf(svg).interpolate).toBe('oklch');
+    for (const interpolate of COLOR_SPACES.filter((space) => space !== 'rgb')) {
+      const svg = serializeSvg(meshSquare({ ...MESH, interpolate }));
+      expect(svg).toContain(`interpolate="${interpolate}"`);
+      expect(paintOf(svg).interpolate).toBe(interpolate);
+    }
+    // One there is none of is drawn, and so written, as OKLab.
+    expect(paintOf(serializeSvg(meshSquare({ ...MESH, interpolate: 'none such' }))).interpolate).toBe('oklab');
   });
 
   it('drops a patch whose point count is not a patch, and says so', () => {

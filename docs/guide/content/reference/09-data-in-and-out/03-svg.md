@@ -346,10 +346,15 @@ know, referenced with SVG's own paint fallback after the `url()`:
 - **A kind not loaded yet** has no `toSvg`, so its def is left out with a warning: `warmSvg` first.
 - **`'screen'` paint units** have no SVG form and are written in user space.
 
-**A gradient's blend space.** `interpolate: 'oklab'` or `'oklch'` has no SVG spelling: `color-interpolation`
-carries only `sRGB` and `linearRGB`. It is written as `wzl:interpolate` on the gradient's own element, which stays
-native, and `hue: 'longer'` as `wzl:hue` beside it. No fallback rides along, since another renderer still paints the gradient, blended in sRGB. A space this
-package does not know is dropped on import.
+**A gradient's blend.** SVG blends stops in sRGB, evenly, so anything else is an attribute in the `wzl:` namespace
+on an element that stays native:
+
+- **`interpolate`** is `wzl:interpolate` on the gradient, and **`hue: 'longer'`** is `wzl:hue` beside it.
+- **A stop's `ease`** is `wzl:ease` on its `<stop>`, as JSON. One that cannot be read is dropped on import, with a warning.
+- **No fallback rides along**, since another renderer still paints the gradient, blended in sRGB. A space there is none of
+  is dropped on import.
+- **Stops past 0 or 1** are cut there, as SVG has no place for them. Where the span cut has an `ease`, or its hue goes the
+  longer way around, the whole gradient is written as sampled stops in its own space, which draw the same.
 
 ### Strokes
 

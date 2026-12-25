@@ -49,7 +49,7 @@ describe('gradient interpolation space in SVG', () => {
   });
 
   it('round-trips the space on all three kinds', () => {
-    for (const space of ['oklab', 'oklch'] as const) {
+    for (const space of ['srgb-linear', 'hsl', 'oklab', 'oklch'] as const) {
       const linear = paintOf(serializeSvg(square({ ...LINEAR_OKLCH, interpolate: space })));
       expect(linear.interpolate).toBe(space);
 

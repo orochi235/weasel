@@ -6,31 +6,29 @@
  */
 
 import { tryParseColor, type GradStop, type Paint } from '@weasel-js/core';
+import { isColorSpace, type ColorSpace } from '@weasel-js/paint';
 import { createPart } from '@weasel-js/registry';
 import { resolveLengthIn, type LengthAxis } from './lengths';
 import { collectElementsByTag, type ElementTable } from './elements';
 import { inheritedAttr, inheritedStops, inheritedValue } from './gradientChain';
 import { IGNORED_TAGS, SUPPORTED_LEAF_TAGS } from './lowerLeaf';
-import { WEASEL_NS, WEASEL_NS_PREFIX } from './gradients';
-import { SVG_NS, tagOf, taggedIn } from './svgTag';
+import { SVG_NS, tagOf, taggedIn, WEASEL_NS, WEASEL_NS_PREFIX, weaselAttr } from './svgTag';
 import { noteDropped } from './dropped';
 import { styleAt } from './styleAt';
 
 /** Collected gradient definitions, keyed by element id. */
 export type GradientTable = Map<string, Paint>;
 
-/** `interpolate` off a gradient element, or `undefined` — for the field's
- *  absence and for a space this package does not model alike. */
-function readInterpolate(el: Element, elements: ElementTable): 'oklab' | 'oklch' | undefined {
-  const raw = inheritedValue(el, elements, (e) => e.getAttributeNS(WEASEL_NS, 'interpolate')
-    ?? e.getAttribute(`${WEASEL_NS_PREFIX}:interpolate`));
-  if (raw === 'oklab' || raw === 'oklch') return raw;
-  return undefined;
+/** `interpolate` off a gradient element, or `undefined`, for the field's
+ *  absence and for a space there is none of alike. */
+function readInterpolate(el: Element, elements: ElementTable): ColorSpace | undefined {
+  const raw = inheritedValue(el, elements, (e) => weaselAttr(e, 'interpolate'));
+  return isColorSpace(raw) ? raw : undefined;
 }
 
 /** `hue` off a gradient element, where it goes the longer way around. */
 function readHue(el: Element, elements: ElementTable): 'longer' | undefined {
-  const raw = inheritedValue(el, elements, (e) => e.getAttributeNS(WEASEL_NS, 'hue') ?? e.getAttribute(`${WEASEL_NS_PREFIX}:hue`));
+  const raw = inheritedValue(el, elements, (e) => weaselAttr(e, 'hue'));
   return raw === 'longer' ? raw : undefined;
 }
 
@@ -294,6 +292,6 @@ function readMeshGradient(el: Element, onWarn?: (m: string) => void): Paint | nu
     kind: 'mesh-gradient',
     patches,
     units: meshUnitsOf(el),
-    ...(space === 'oklab' || space === 'oklch' ? { interpolate: space } : {}),
+    ...(isColorSpace(space) ? { interpolate: space } : {}),
   } as unknown as Paint;
 }

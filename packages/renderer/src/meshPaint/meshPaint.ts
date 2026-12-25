@@ -10,7 +10,7 @@
 import type { GradStop } from '@weasel-js/paint';
 import { DEG_TO_RAD, mat3, trimNumber, maxOf, minOf, type Rect } from '@weasel-js/geom';
 import type { PaintBindContext, PaintBinding, PaintDrawKind, PaintResources, PaintTexture } from '../paintKinds';
-import { parseColor, placedStops, rgbaToHex, sampleColorRamp } from '@weasel-js/paint';
+import { parseColor, placedStops, rampBlend, rgbaToHex, sampleColorRamp } from '@weasel-js/paint';
 import { oklabToOklch, oklabToSrgbU8, oklchToOklab, srgbFloatToOklab } from '@weasel-js/paint';
 import type { ColorRamp, ColorSpace, Paint, PaintUnits } from '@weasel-js/paint';
 import { bakeMesh, meshBounds, type MeshRect } from './bake';
@@ -350,8 +350,8 @@ export function meshGradientXml(id: string, mesh: MeshGradientPaint): string {
   const units = mesh.units === 'bounds' ? 'objectBoundingBox' : 'userSpaceOnUse';
   // `gradientUnits` has no screen or node space; this keeps the one a reader restores beside it.
   const space = mesh.units === 'bounds' || mesh.units === 'world' ? '' : ` units="${escapeAttr(mesh.units ?? 'screen')}"`;
-  const mix = mesh.interpolate && mesh.interpolate !== 'rgb'
-    ? ` interpolate="${escapeAttr(mesh.interpolate)}"` : '';
+  const blend = rampBlend(mesh).space;
+  const mix = blend === 'rgb' ? '' : ` interpolate="${blend}"`;
   const valid = patchesOf(mesh).filter(isValidPatch);
   const xPlaces = placesFor(valid.flatMap((p) => p.points.map((q) => q.x)));
   const yPlaces = placesFor(valid.flatMap((p) => p.points.map((q) => q.y)));

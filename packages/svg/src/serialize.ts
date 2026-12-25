@@ -117,9 +117,13 @@ function idsIn(nodes: readonly SvgNode[], scope: string, out: string[]): string[
 /** Every string in `value`, joined: what the document's text and attribute values are written from. */
 function stringsIn(value: unknown): string {
   const out: string[] = [];
+  const seen = new Set<object>();
   const walk = (v: unknown): void => {
     if (typeof v === 'string') out.push(v);
-    else if (v !== null && typeof v === 'object' && !ArrayBuffer.isView(v)) Object.values(v).forEach(walk);
+    else if (v !== null && typeof v === 'object' && !ArrayBuffer.isView(v) && !seen.has(v)) {
+      seen.add(v);
+      Object.values(v).forEach(walk);
+    }
   };
   walk(value);
   return out.join('\n');

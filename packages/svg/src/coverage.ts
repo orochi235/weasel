@@ -3,7 +3,7 @@
  * strokes, and its paints. `coverage.test.ts` holds it to this.
  */
 import type { Coverage, CoverageByKind } from '@weasel-js/registry';
-import type { GradientPaint, GroupNode, ImagePatternPaint, RectPose, SceneNode, Stroke } from '@weasel-js/core';
+import type { GradientPaint, GradStop, GroupNode, ImagePatternPaint, RectPose, SceneNode, Stroke } from '@weasel-js/core';
 import type { StyledRun, TextStyle } from '@weasel-js/text';
 import type { SvgKitLeafData } from './kitLeaf';
 import { NODE_LOSSES } from './sceneMetaFields';
@@ -123,6 +123,9 @@ export const GROUP_STROKE_COVERAGE: Coverage<SvgStroke> = {
 export const PAINT_COVERAGE: CoverageByKind<SvgPaint> = {
   none: {}, solid: { color: 'kept', opacity: 'kept' }, gradient: { paint: 'kept' },
 };
+
+/** A gradient's stop, as `gradientStops` writes it. */
+export const GRADIENT_STOP_COVERAGE: Coverage<GradStop> = { offset: 'kept', color: 'kept', ease: 'kept' };
 
 const RAMP = { stops: 'kept', units: 'kept', interpolate: 'kept', hue: 'kept', opacity: 'kept' } as const;
 /** The paint servers whose fields are written one by one: a built-in tile is written whole, as its own record. */

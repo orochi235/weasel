@@ -1,6 +1,6 @@
 /** Holds the SVG writer, and the two copies between its stroke and the kit's, to their tables: each field set alone, and its effect watched. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createScene, type GradientPaint, type ImagePatternPaint, type Path, type RectPose, type Stroke } from '@weasel-js/core';
+import { createScene, type GradientPaint, type GradStop, type ImagePatternPaint, type Path, type RectPose, type Stroke } from '@weasel-js/core';
 import { pathFromD } from '@weasel-js/geom';
 import { registerFontOutlines, type OutlineFace } from '@weasel-js/font';
 import { _resetFontOutlinesForTests, _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
@@ -9,7 +9,7 @@ import type { StyledRun, TextStyle } from '@weasel-js/text';
 import { _resetLayoutCacheForTests } from '@weasel-js/text/test-seams';
 import { sweepCoverage, type Samples, type Swept } from '../../registry/src/testing/sweepCoverage';
 import {
-  GROUP_STROKE_COVERAGE, LEAF_COVERAGE, NODE_COVERAGE, PAINT_COVERAGE, PAINT_SERVER_COVERAGE, PATH_STROKE_COVERAGE, RUN_COVERAGE, TEXT_STROKE_COVERAGE, TEXT_STYLE_COVERAGE,
+  GRADIENT_STOP_COVERAGE, GROUP_STROKE_COVERAGE, LEAF_COVERAGE, NODE_COVERAGE, PAINT_COVERAGE, PAINT_SERVER_COVERAGE, PATH_STROKE_COVERAGE, RUN_COVERAGE, TEXT_STROKE_COVERAGE, TEXT_STYLE_COVERAGE,
 } from './coverage';
 import { documentSvgNodes } from './documentSvgNodes';
 import { strokeDataFromSvg, SVG_STROKE_COVERAGE } from './draftPaint';
@@ -153,7 +153,7 @@ describe('the SVG writer does what its tables say with', () => {
     expect(sweepCoverage<Omit<Extract<SvgPaint, { kind: 'solid' }>, 'kind'>>({ base: RED, samples: { color: { changes: ['#00ff00'] }, opacity: FADE }, table: PAINT_COVERAGE.solid, write: (p) => filled({ ...p, kind: 'solid' }) })).toEqual([]);
     const AT = { changes: [{ x: 3, y: 4 }] };
     const ramp = {
-      stops: { changes: [[{ offset: 0, color: '#00ff00' }]] }, units: { changes: ['bounds'], same: ['world', 'local', 'screen'] }, interpolate: { changes: ['oklab', 'oklch'], same: ['rgb'] }, hue: { changes: ['longer'], same: ['shorter'] }, opacity: FADE,
+      stops: { changes: [[{ offset: 0, color: '#00ff00' }]] }, units: { changes: ['bounds'], same: ['world', 'local', 'screen'] }, interpolate: { changes: ['srgb-linear', 'hsl', 'oklab', 'oklch'], same: ['rgb'] }, hue: { changes: ['longer'], same: ['shorter'] }, opacity: FADE,
     } as const;
     const server = <P extends GradientPaint | ImagePatternPaint>(base: P, samples: Samples<Omit<P, 'kind'>>) =>
       sweepCoverage<Omit<P, 'kind'>>({ base, samples, table: PAINT_SERVER_COVERAGE[base.kind] as never, write: (p) => filled({ kind: 'gradient', paint: p as never }) });
@@ -161,6 +161,10 @@ describe('the SVG writer does what its tables say with', () => {
     const at = { center: { x: 1, y: 1 }, stops: RAMP.stops, units: 'world' } as const;
     expect(server({ ...at, kind: 'radial-gradient', radius: 5 }, { ...ramp, center: AT, radius: { changes: [6] } } as never)).toEqual([]);
     expect(server({ ...at, kind: 'conic-gradient', angle: 0 }, { ...ramp, center: AT, angle: { changes: [1] } } as never)).toEqual([]);
+    expect(sweepCoverage<GradStop>({
+      base: { offset: 1, color: '#ffffff' }, samples: { offset: { changes: [0.5] }, color: { changes: ['#00ff00', '#ffffff80'] }, ease: { changes: ['ease-in', { steps: 2 }] } }, table: GRADIENT_STOP_COVERAGE,
+      write: (stop) => filled({ kind: 'gradient', paint: { ...RAMP, stops: [RAMP.stops[0]!, stop] } }),
+    })).toEqual([]);
     expect(server({ kind: 'image', src: 'a.png', width: 4, height: 4 }, {
       src: { changes: ['b.png'] }, width: { changes: [5] }, height: { changes: [5] }, units: { changes: ['bounds'], same: ['world', 'local'] }, origin: { ...AT, same: [{ x: 0, y: 0 }] },
       transform: { changes: [[2, 0, 0, 2]], same: [[1, 0, 0, 1]] }, opacity: FADE,
