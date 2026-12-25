@@ -118,14 +118,21 @@ export function createRulersGuideAction(ctx: RulersActionCtx): Action {
         const onRuler = (part: RulerPart | null): boolean => (moving ? part !== null : part === hit.part || part === 'corner');
         const deps = start.deps;
         const press = start.drag?.start ?? start.world;
-        const snap = deps.snap?.begin({ gesture: 'point', press, ...(moving ? { ids: [moving.id] } : {}) }) ?? null;
+        // A placed guide moves by the pointer's travel, not to the pointer: the
+        // press may be a few px beside its line. This is where its line is now.
+        const line = (p: Point): Point => {
+          if (moving === null) return p;
+          const at = moving.offset + (p[axis] - press[axis]);
+          return axis === 'x' ? { x: at, y: p.y } : { x: p.x, y: at };
+        };
+        const snap = deps.snap?.begin({ gesture: 'point', press: line(press), ...(moving ? { ids: [moving.id] } : {}) }) ?? null;
         let guide: Guide | null = moving;
         const follow = (at: InvocationCtx): void => {
           const p = at.drag?.current ?? at.world;
           const view = deps.view?.get();
           const s = view ? viewWorldToScreen(view, p) : null;
           const back = s !== null && onRuler(rulerPartAt(s.x, s.y, ctx.size, canvasOf(ctx.get())));
-          const landed = back ? null : snap ? snap.at(p, snapMods(at)).point : p;
+          const landed = back ? null : snap ? snap.at(line(p), snapMods(at)).point : line(p);
           guide = landed === null ? null : { ...moving, id, axis, offset: landed[axis] };
           ctx.set({ draft: guide, pointer: p });
         };

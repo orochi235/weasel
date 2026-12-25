@@ -261,6 +261,34 @@ describe('createRulers', () => {
     expect(drawn).toEqual(createGuidesLayer({ getGuides: () => [draft] }).draw(undefined, VIEW, dims));
   });
 
+  it('moves a placed guide by the pointer\'s travel, not to where it grabbed beside the line', () => {
+    const { guides, action } = fixture();
+    guides.addGuide({ id: 'v', axis: 'x', offset: 100 });
+    const pressed: { x: number; y: number }[] = [];
+    const snap = { begin: (req: { press: { x: number; y: number } }) => {
+      pressed.push(req.press);
+      return { at: (p: { x: number; y: number }) => ({ point: p }), end: () => {} };
+    } };
+    const grab = (deps: ActionDeps) => {
+      const from = { x: 103, y: 50 };
+      const at = (p: { x: number; y: number }): InvocationCtx => ({
+        world: p, modifiers: MODS, deps,
+        drag: { start: from, current: p, delta: { x: 0, y: 0 }, affordance: { payload: { part: 'guide', guide: guides.list[0] } } as never },
+      });
+      const handle = (action('guide').invoker as OngoingInvoker).start(at(from));
+      return { end: (p: { x: number; y: number }) => handle.onEnd?.(at(p), 'commit') };
+    };
+    grab({ snap, view: { get: () => VIEW } } as unknown as ActionDeps).end({ x: 123, y: 50 });
+    expect(guides.list).toEqual([{ id: 'v', axis: 'x', offset: 120 }]);
+    // The snap session hears the guide's line at the press, not the pointer beside it.
+    expect(pressed).toEqual([{ x: 100, y: 50 }]);
+    // A press and release in place, beside the line, commits nothing.
+    const applyOps = vi.fn();
+    grab({ applyOps, view: { get: () => VIEW } } as unknown as ActionDeps).end({ x: 103, y: 50 });
+    expect(applyOps).not.toHaveBeenCalled();
+    expect(guides.list).toEqual([{ id: 'v', axis: 'x', offset: 120 }]);
+  });
+
   it('lands the guide where the snap dep puts it', () => {
     const { guides, action } = fixture();
     const end = vi.fn();
