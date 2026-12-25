@@ -198,7 +198,7 @@ untouched.
 |---|---|---|
 | The `PageLayoutOptions` fields | As above | `origin` becomes the run's pose; the rest are stored in `pageRun`. |
 | `pasteboard` | Off | Stored in `pageRun`. |
-| `layer` | The scene's lowest layer | The layer the run and its pages go on, since nothing may sit below its parent. |
+| `layer` | The lower of the first layer that takes an insert (`insertLayerOf`) and the lowest layer a root is on, locked or not | The layer the run and its pages go on, since nothing may sit below its parent. An insert onto a page whose layer is locked goes on the first unlocked, shown layer above it. |
 
 `replacePages` takes only `pasteboard` and `layer`; its layout comes from the `PagesDoc`.
 

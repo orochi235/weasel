@@ -30,4 +30,18 @@ describe('insertSite', () => {
     scene.setLayerVisible('hidden', false);
     expect(siteIn(scene as never, null).layer).toBe('ink');
   });
+
+  it('puts a node inserted onto a page on a locked layer on the first unlocked, shown layer above it', () => {
+    const { scene } = pagedScene();
+    scene.setLayerLocked('paper', true);
+    const site = siteIn(scene as never, PAGE_A);
+    expect(site.parent).toBe(PAGE_A);
+    expect(site.layer).toBe('ink');
+    expect(() => scene.add({ kind: 'mark', layer: site.layer as 'ink', parent: PAGE_A, pose: { x: 1, y: 1, width: 2, height: 2 }, data: {} })).not.toThrow();
+  });
+
+  it('keeps the parent\'s layer when it is unlocked', () => {
+    const { scene } = pagedScene();
+    expect(siteIn(scene as never, PAGE_A).layer).toBe('paper');
+  });
 });

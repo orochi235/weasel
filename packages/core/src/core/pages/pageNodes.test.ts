@@ -4,7 +4,7 @@ import { composeWorldPose } from '../scene/composePose';
 import { scenePoseAdapter } from '../scene/scenePoseAdapter';
 import type { NodeId } from '../scene/types';
 import { createPageRun, isPaged, onePage, pageNodeOf, pageIdOf, pageRunOf, replacePages } from './pageNodes';
-import { movePage, pageMembers, pagesOf, placedPagesOf, removePage, renamePage, resizePage } from './pageEdits';
+import { movePage, pageMembers, pagesOf, placedPagesOf, removePage, renamePage, resizePage, setPages } from './pageEdits';
 
 type Pose = { x: number; y: number; width: number; height: number };
 
@@ -143,6 +143,22 @@ describe('a page whose id a node already holds', () => {
     expect(scene.get(page)).toBeUndefined();
     expect(scene.get(on)).toBeUndefined();
     expect(scene.get('b' as NodeId)!.data.n).toBe('b');
+  });
+});
+
+describe('the page run\'s default layer', () => {
+  it('goes on a locked bottom layer that holds content, so setPages can put that content on the pages', () => {
+    const scene = createScene<{ n: string }, 'art' | 'ink', Pose>({ systemLayers: [{ id: 'art' }, { id: 'ink' }] });
+    const art = scene.add({ kind: 'mark', layer: 'art', pose: { x: 5, y: 5, width: 10, height: 10 }, data: { n: 'art' } });
+    scene.setLayerLocked('art', true);
+    setPages(scene, { pages: [{ id: 'a', width: 100, height: 50 }] });
+    expect(scene.get(pageRunOf(scene)!)!.layer).toBe('art');
+    expect(scene.get(art)!).toMatchObject({ parent: 'a', layer: 'art' });
+  });
+
+  it('skips a locked bottom layer that holds nothing', () => {
+    const scene = createScene<{ n: string }, 'art' | 'ink', Pose>({ systemLayers: [{ id: 'art', locked: true }, { id: 'ink' }] });
+    expect(scene.get(createPageRun(scene, [{ id: 'a', width: 100, height: 50 }]))!.layer).toBe('ink');
   });
 });
 

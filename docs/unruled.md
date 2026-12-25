@@ -9,6 +9,15 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1727 (2026-12-24): pages
+
+- 2026-12-24 (the ruling's direction, scour fix 1727): a new page run's default layer is the lower of
+  `insertLayerOf` and the lowest layer any root is on, locked or not, so converting a scene whose artwork sits on a
+  locked bottom layer puts that artwork on the pages without changing its layer. An insert into a container on a
+  locked layer (a page whose paper layer is locked, say) goes on the first unlocked, shown layer above it
+  (`childInsertLayerOf`). Raising the artwork to the run's layer was the alternative; it takes the artwork off the
+  layer its owner locked.
+
 ## Renderer (2026-12-22)
 
 - 2026-12-24 (the fixer's call, scour fix 1410): `PaintDrawKind` and `PaintKindEntry` are type aliases that refuse

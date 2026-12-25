@@ -5,7 +5,7 @@
 import { maxOf } from '@weasel-js/geom';
 import { composeWorldPose } from '../scene/composePose';
 import { scenePoseAdapter } from '../scene/scenePoseAdapter';
-import { insertLayerOf } from '../scene/insertLayer';
+import { insertLayerOf, lowestLayerOf } from '../scene/insertLayer';
 import type { AddNodeSpec, NodeId, RectPose, Scene } from '../scene/types';
 import { isFiniteNumber, isPlainObject } from '@weasel-js/registry';
 import type { Page, PageLayoutOptions, PlacedPage } from './pages';
@@ -206,7 +206,8 @@ export function requireValidPages(pages: readonly Page[], caller: string): void 
 export type CreatePageRunOptions<TLayer extends string> = PageLayoutOptions & {
   /** Content may sit outside every page. Default off. */
   pasteboard?: boolean;
-  /** The layer the run and its pages go on. Default the lowest that takes an insert (`insertLayerOf`), since nothing may sit below its parent. */
+  /** The layer the run and its pages go on. Default the lower of the one that takes an insert (`insertLayerOf`)
+   *  and the lowest layer a root is on, locked or not, since nothing placed on the pages may sit below them. */
   layer?: TLayer;
 };
 
@@ -231,9 +232,17 @@ export function createPageRun<TData, TLayer extends string, TPose>(
   const s = asAny(scene);
   const run = mintRunId(s, new Set(pages.map((p) => p.id)));
   return s.batch('Add pages', () => {
-    for (const spec of pageRunSpecs(run, pages, options.layer ?? insertLayerOf(s)!, options, (page) => freePageId(s, page))) s.add(spec);
+    for (const spec of pageRunSpecs(run, pages, options.layer ?? defaultRunLayer(s), options, (page) => freePageId(s, page))) s.add(spec);
     return run;
   });
+}
+
+/** The layer a new page run goes on: the lowest of the one that takes an insert (`insertLayerOf`) and every
+ *  layer a root is on, since what is placed on the pages may not sit below them. A locked layer is no bar: page
+ *  structure ignores layer locks. */
+function defaultRunLayer(scene: AnyScene): string {
+  const insert = insertLayerOf(scene)!;
+  return lowestLayerOf(scene, [insert, ...scene.roots.map((id) => scene.get(id)!.layer)]) ?? insert;
 }
 
 /** The pages a scene is made with (`SceneOptions.pages`): their list and layout, and the run's layer and
