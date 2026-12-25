@@ -35,9 +35,11 @@ function viewportOrigin(view: Window): { root: Window; x: number; y: number } {
   let x = 0;
   let y = 0;
   for (let frame = root.frameElement; frame; frame = root.frameElement) {
+    // The frame's document starts at its content box: inside its border and its padding.
     const rect = frame.getBoundingClientRect();
-    x += rect.left + frame.clientLeft;
-    y += rect.top + frame.clientTop;
+    const style = viewOf(frame).getComputedStyle(frame);
+    x += rect.left + frame.clientLeft + (parseFloat(style.paddingLeft) || 0);
+    y += rect.top + frame.clientTop + (parseFloat(style.paddingTop) || 0);
     root = viewOf(frame);
   }
   return { root, x, y };

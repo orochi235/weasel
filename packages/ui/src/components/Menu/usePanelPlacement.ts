@@ -20,8 +20,11 @@ export function usePanelPlacement(
     const view = viewOf(first);
     const bounds = { x: 0, y: 0, ...viewportSize(view) };
     const trigger = open.trigger;
+    // A point or rect the request measured where it was raised, which may be another window than the panel's.
+    const raised = open.from ? viewOf(open.from) : view;
     const anchor = trigger?.isConnected ? trigger.getBoundingClientRect() : open.under;
-    const under = anchor && trigger ? rectBetweenViews(anchor, viewOf(trigger), view) : anchor;
+    const under = anchor && rectBetweenViews(anchor, trigger ? viewOf(trigger) : raised, view);
+    const client = rectBetweenViews({ ...open.client, width: 0, height: 0 }, raised, view);
     for (let level = 0; level < stack.length; level++) {
       const el = panels.current.get(level);
       if (!el) break;
@@ -30,7 +33,7 @@ export function usePanelPlacement(
         controller.collapse(level - 1);
         break;
       }
-      const rect = placePanel(el, bounds, open, under, row);
+      const rect = placePanel(el, bounds, { ...open, client }, under, row);
       const previous = last.current.get(el);
       if (!previous || previous.x !== rect.x || previous.y !== rect.y ||
         previous.width !== rect.width || previous.height !== rect.height) {

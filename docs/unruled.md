@@ -9105,3 +9105,9 @@ Calls the lanes made without a ruling:
   (`interactive-widget=resizes-content`). The DOM menu reads the focused element at the resize (`useDismiss`); the HUD
   answers `attachMenuDismiss`'s new `keepOnResize` from whether a text row is being typed into. A resize with no
   field being edited still closes, and the panel re-places itself on one (ui.components.Menu D98).
+- 2026-12-25 (the ruling's direction, scour fix 1815): `MenuOpenRequest` and `OpenMenu` carry an optional `from`, the
+  element a menu was raised on, whose window `client` (and an `under` given without a trigger) is measured in. The DOM
+  menu maps them from that window into its panel's, as it already mapped a button menu's trigger, and counts `from` as
+  the menu's owner for dismissal and pointer release. `useContextMenu` passes the element it handled, and core's
+  `openContextMenu` the `inputSurface` dep. Without `from` nothing changes. The frame mapping now counts an iframe's
+  padding as well as its border (ui.components.Menu D88, D95).

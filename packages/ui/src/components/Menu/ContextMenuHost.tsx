@@ -174,11 +174,12 @@ function Panels({ controller, open, close, takeFocus, labelledBy, inside, releas
   }, [ownershipRef]);
   const isInside = useCallback((t: EventTarget | null) => inMenu(t) || inside?.(t) === true, [inMenu, inside]);
   const firstPanel = () => panels.current.get(0);
-  useDismiss(isInside, close, firstPanel, () => open.trigger ?? owner?.current);
-  const trigger = open.trigger;
+  // The element the menu was raised on, whose window a press closes it from or releases its pointer in.
+  const raisedOn = open.trigger ?? open.from;
+  useDismiss(isInside, close, firstPanel, () => raisedOn ?? owner?.current);
   useEffect(() => {
     const panel = rootPanel.current;
-    const elements = [panel, trigger ?? owner?.current];
+    const elements = [panel, raisedOn ?? owner?.current];
     const stopUp = observeMenuInput(elements, 'pointerup', (e, target) => {
       if (!inMenu(target)) disarm(e);
     });
@@ -187,7 +188,7 @@ function Panels({ controller, open, close, takeFocus, labelledBy, inside, releas
       stopUp();
       stopCancel();
     };
-  }, [rootPanel, trigger, owner, inMenu, disarm]);
+  }, [rootPanel, raisedOn, owner, inMenu, disarm]);
   useViewEvent(firstPanel, 'pointerup', disarm);
 
   const rowId = (level: number) => `${idBase}-${level}-${stack[level]}`;
