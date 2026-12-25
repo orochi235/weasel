@@ -28,7 +28,7 @@ export function planSnip(
   const outlines = strokeOutlines(deps);
   for (let i = all.length - 1; i >= 0; i--) {
     const target = all[i];
-    const result = snipPathAt(target.path, outlinesBesides(outlines, target.id), press.at, { radius: press.radius });
+    const result = snipPathAt(target.path, outlinesBesides(outlines, target.id), press.at, { radius: press.radiusPx, scale: press.scale });
     if (result) return { target, result };
   }
   return null;

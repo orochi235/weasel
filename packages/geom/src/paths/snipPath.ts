@@ -16,8 +16,12 @@ import { wrapPositive } from '../angle';
 
 /** Options for {@link snipPathAt}. */
 export interface SnipPathOptions {
-  /** How far from the stroke `probe` may be. Default: any distance. */
+  /** How far from the stroke `probe` may be, in the units `scale` measures in. Default: any distance. */
   radius?: number;
+  /** Per-axis factors applied before measuring which segment `probe` is nearest and how far it is, such as a
+   *  view's zoom, so that `radius` is in screen pixels. The cut itself stays in the path's own coordinates.
+   *  Default 1 on both axes. */
+  scale?: { x: number; y: number };
 }
 
 /** What {@link snipPathAt} did. */
@@ -53,7 +57,7 @@ function stretch(segs: readonly Seg[], a: number, b: number): Seg[] {
  * piece too, so a subpath touched only at its ends goes whole; a closed
  * subpath is opened, and one crossed at a single point is removed whole.
  *
- * Returns null when the probe is further than `radius` from the stroke, or
+ * Returns null when the probe is further than `radius` from the stroke (measured after `scale`), or
  * when nothing crosses or touches the subpath it is on. Curves are split where they are
  * cut and keep their type; other subpaths are left as they were.
  */
@@ -64,10 +68,14 @@ export function snipPathAt(
   opts: SnipPathOptions = {},
 ): SnipResult | null {
   const subs = parseSubpaths(path, false);
+  const sx = opts.scale?.x ?? 1, sy = opts.scale?.y ?? 1;
+  const scaled = sx !== 1 || sy !== 1;
+  // An affine map keeps each segment's parameter, so the nearest `t` found on the scaled segment holds on the path.
+  const measured = scaled ? { x: probe.x * sx, y: probe.y * sy } : probe;
   let hit: { sub: ParsedSubpath; at: number; distance: number } | null = null;
   subs.forEach((sub) => {
     sub.segs.forEach((s, k) => {
-      const n = nearestOnSeg(s, probe);
+      const n = nearestOnSeg(scaled ? s.map((q) => ({ x: q.x * sx, y: q.y * sy })) : s, measured);
       if (!hit || n.distance < hit.distance) hit = { sub, at: k + n.t, distance: n.distance };
     });
   });
