@@ -1,8 +1,10 @@
 import { act, render } from '@testing-library/react';
 import type { View, ViewApi } from '@weasel-js/core';
-import { useInsertionEffect, useMemo, useRef } from 'react';
+import { memo, useContext, useInsertionEffect, useMemo, useRef } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import type { CameraContextValue } from '../canvas/CameraInput';
+import { CameraContext, type CameraContextValue } from '../canvas/CameraInput';
+import { CanvasStack } from '../canvas/CanvasStack';
+import { Stage } from '../canvas/Stage';
 import { ChromeCanvas } from './overviewCanvases';
 
 /** Every `strokeRect` the chrome made: the visible rect's outline. */
@@ -76,5 +78,42 @@ describe('ChromeCanvas', () => {
       for (const cb of resized) cb();
     });
     expect(strokes.at(-1)?.slice(2)).toEqual([160, 90]);
+  });
+
+  describe('redraws on a pan the camera made, when nothing re-renders the chrome', () => {
+    /** The chrome read off the camera in scope, memoized so only the camera's own signal can redraw it. */
+    const StableChrome = memo(function StableChrome() {
+      const camera = useContext(CameraContext);
+      return camera ? (
+        <ChromeCanvas fit={FIT} size={SIZE} camera={camera} viewId="overview:test" />
+      ) : null;
+    });
+    const chrome = <StableChrome />;
+    const at = (x: number) => ({ zoom: 1, pan: { x, y: 0 } });
+
+    it('under a <Stage>', async () => {
+      const stage = (x: number) => (
+        <Stage size={{ width: 400, height: 300 }} view={at(x)} onViewChange={() => {}} overlay={chrome} />
+      );
+      const { rerender } = render(stage(0));
+      await act(async () => {});
+      const before = strokes.at(-1)?.[0];
+      await act(async () => rerender(stage(-40)));
+      expect(strokes.at(-1)?.[0]).toBe(40.5);
+      expect(before).toBe(0.5);
+    });
+
+    it('under a <CanvasStack>', async () => {
+      const stack = (x: number) => (
+        <CanvasStack layers={[]} view={at(x)} onViewChange={() => {}}>
+          {chrome}
+        </CanvasStack>
+      );
+      const { rerender } = render(stack(0));
+      await act(async () => {});
+      expect(strokes.at(-1)?.[0]).toBe(0.5);
+      await act(async () => rerender(stack(-40)));
+      expect(strokes.at(-1)?.[0]).toBe(40.5);
+    });
   });
 });

@@ -128,8 +128,11 @@ export function ChromeCanvas({
   const [, redraw] = useReducer((n: number) => n + 1, 0);
   const hostEl = camera.element();
   useEffect(() => watchResize(hostEl, redraw), [hostEl]);
-  // No dependency list: this renders only when the pointer, the trial's
-  // camera, the theme or the density changed, and each one changes the chrome.
+  // A pan or zoom need not render this either: the camera's context keeps its identity across one.
+  const { view } = camera;
+  useEffect(() => view.subscribe?.(redraw), [view]);
+  // No dependency list: what renders this (the pointer, the camera's view or host, the theme, the density) each
+  // changes the chrome.
   useLayoutEffect(() => {
     const ctx = prepare(canvas, size, dpr);
     if (!ctx || !colors) return;

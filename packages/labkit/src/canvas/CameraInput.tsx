@@ -18,7 +18,16 @@ import {
   viewToTransform,
   worldToScreen,
 } from '@weasel-js/core';
-import { type RefObject, useContext, useId, useInsertionEffect, useMemo, useRef } from 'react';
+import { createEmitter } from '@weasel-js/registry';
+import {
+  type RefObject,
+  useContext,
+  useId,
+  useInsertionEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from 'react';
 import type { Point, ViewTransform2D } from '../instrument/types';
 import { LabContextMenusContext } from '../lab/labContextMenus';
 import { as2DView, normalize2DView } from '../state/view';
@@ -75,10 +84,15 @@ export interface CameraView extends ViewApi {
   /** `false` for a camera whose zoom is not a scale of the world, as an orbit's magnification is not, so nothing
    *  measuring world units on screen, a scale bar among them, reads it. Absent reads as `true`. */
   zoomIsWorldScale?: boolean;
-  /** For a camera that keeps its own view rather than the trial's: called
-   *  after each change to it, so chrome reading `zoomOf` reads it again. */
+  /** Calls `fn` after each commit that changed the view, once `get` returns the new one, so chrome that something
+   *  else would not re-render on a pan or zoom (an overview's outline, a camera's zoom readout) reads it again.
+   *  Returns the unsubscribe. A camera that keeps its own view rather than the trial's calls it after each change to
+   *  that. Optional for a hand-built camera; `useCameraView`'s always has it. */
   subscribe?(fn: () => void): () => void;
 }
+
+const sameView = (a: View, b: View): boolean =>
+  a.x === b.x && a.y === b.y && a.scale.x === b.scale.x && a.scale.y === b.scale.y;
 
 function isPositiveFinite(n: number): boolean {
   return Number.isFinite(n) && n > 0;
@@ -121,6 +135,16 @@ export function useCameraView({
     max: Math.max(maxZoom, placed?.max ?? maxZoom),
   });
 
+  // After the insertion effect above wrote `live`, so a listener's `get` reads this commit's view.
+  const changes = useMemo(() => createEmitter(), []);
+  const told = useRef<View | null>(null);
+  useLayoutEffect(() => {
+    const now = toCameraView(live.current.view, live.current.frame);
+    const was = told.current;
+    told.current = now;
+    if (was && !sameView(was, now)) changes.emit();
+  });
+
   return useMemo<CameraView>(() => {
     const get = (): View => toCameraView(live.current.view, live.current.frame);
     return {
@@ -140,8 +164,9 @@ export function useCameraView({
       },
       zoomRange: () => ({ ...bounds.current }),
       zoomOf: (v) => as2DView(v)?.zoom ?? null,
+      subscribe: changes.subscribe,
     };
-  }, [bounds, hostRef]);
+  }, [bounds, hostRef, changes]);
 }
 
 /** Props for `<CameraInput>`. */
