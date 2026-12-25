@@ -4,7 +4,7 @@
 
 `InstantDisplay.fields` takes a style or single fields, never both, so a display `Intl.DateTimeFormat` would throw on no longer typechecks
 
-The type narrows to `InstantFields`, a union of `InstantStyleFields` (`dateStyle`, `timeStyle`) and `InstantComponentFields` (`year`, `hour`, `timeZoneName` and the rest), both exported. Options that go with either, such as `hourCycle`, `calendar` and `numberingSystem`, stay on both.
+The type narrows to `InstantFields`, a union of `InstantStyleFields` (`dateStyle`, `timeStyle`) and `InstantComponentFields` (`year`, `hour`, `timeZoneName` and the rest), both exported with `InstantComponentField` and `InstantSharedFields`, the keys they split. Options that go with either, such as `hourCycle`, `calendar` and `numberingSystem`, stay on both.
 
 ```ts
 // before: typechecked, then threw when shown

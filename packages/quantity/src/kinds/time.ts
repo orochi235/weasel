@@ -62,21 +62,22 @@ export type InstantDisplay = {
 };
 
 /** The `Intl.DateTimeFormat` options that name a single field of a date or time. */
-type ComponentField =
+export type InstantComponentField =
   | 'weekday' | 'era' | 'year' | 'month' | 'day' | 'dayPeriod'
   | 'hour' | 'minute' | 'second' | 'fractionalSecondDigits' | 'timeZoneName';
 
 /** Options that go with either a style or single fields: the clock, calendar, digits and matching. */
-type SharedFields = Omit<Intl.DateTimeFormatOptions, 'timeZone' | 'dateStyle' | 'timeStyle' | ComponentField>;
+export type InstantSharedFields =
+  Omit<Intl.DateTimeFormatOptions, 'timeZone' | 'dateStyle' | 'timeStyle' | InstantComponentField>;
 
 /** An instant shown by `dateStyle` and `timeStyle`, which `Intl` refuses beside any single field. */
-export type InstantStyleFields = SharedFields
+export type InstantStyleFields = InstantSharedFields
   & Pick<Intl.DateTimeFormatOptions, 'dateStyle' | 'timeStyle'>
-  & { [K in ComponentField]?: never };
+  & { [K in InstantComponentField]?: never };
 
 /** An instant shown field by field (`year`, `hour`, `timeZoneName`, …), which `Intl` refuses beside a style. */
-export type InstantComponentFields = SharedFields
-  & Pick<Intl.DateTimeFormatOptions, ComponentField>
+export type InstantComponentFields = InstantSharedFields
+  & Pick<Intl.DateTimeFormatOptions, InstantComponentField>
   & { dateStyle?: never; timeStyle?: never };
 
 /**
