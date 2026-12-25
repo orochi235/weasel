@@ -160,7 +160,16 @@ function drawLayers(
       }
       continue;
     }
-    if (!paintLayer(scratch, layer, lens.view, lens.frame, { width, height, dpr: density }, reportOnce))
+    if (
+      !paintLayer(
+        scratch,
+        layer,
+        lens.view,
+        lens.frame,
+        { width, height, dpr: density },
+        reportOnce,
+      )
+    )
       continue;
     // The scratch is the lens's backing size, so it is laid on pixel for pixel: under the density, its rounded width
     // would be stretched over the unrounded one and resampled.

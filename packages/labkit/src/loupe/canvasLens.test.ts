@@ -222,12 +222,16 @@ describe('drawCanvasLens', () => {
       ['clearRect', 0, 0, 400, 400],
     ]);
     // Laid on backing pixel for backing pixel, under no transform.
-    const laid = ctx.calls.flatMap((c, i) =>
-      c[0] === 'drawImage' ? [[ctx.calls[i - 1], c]] : [],
-    );
+    const laid = ctx.calls.flatMap((c, i) => (c[0] === 'drawImage' ? [[ctx.calls[i - 1], c]] : []));
     expect(laid).toEqual([
-      [['setTransform', 1, 0, 0, 1, 0, 0], ['drawImage', scratchCanvas, 0, 0]],
-      [['setTransform', 1, 0, 0, 1, 0, 0], ['drawImage', scratchCanvas, 0, 0]],
+      [
+        ['setTransform', 1, 0, 0, 1, 0, 0],
+        ['drawImage', scratchCanvas, 0, 0],
+      ],
+      [
+        ['setTransform', 1, 0, 0, 1, 0, 0],
+        ['drawImage', scratchCanvas, 0, 0],
+      ],
     ]);
   });
 
@@ -261,7 +265,9 @@ describe('drawCanvasLens', () => {
 
   it('starts each vector layer from a fresh path, on the scratch and straight onto the lens', () => {
     for (const withScratch of [true, false]) {
-      const scratch = Object.assign(recordingContext(), { canvas: document.createElement('canvas') });
+      const scratch = Object.assign(recordingContext(), {
+        canvas: document.createElement('canvas'),
+      });
       const spy = vi
         .spyOn(HTMLCanvasElement.prototype, 'getContext')
         .mockReturnValue(withScratch ? scratch : null);

@@ -29,7 +29,9 @@ export function useLensRegion<C>(
     if (was && was.regions === regions && was.el === el && was.sources === sources) return;
     was?.off();
     held.current =
-      regions && el && sources ? { regions, el, sources, off: regions.register(el, sources) } : null;
+      regions && el && sources
+        ? { regions, el, sources, off: regions.register(el, sources) }
+        : null;
   });
   useEffect(
     () => () => {

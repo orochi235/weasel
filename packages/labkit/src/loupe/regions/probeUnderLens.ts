@@ -44,7 +44,8 @@ const LENS_CHROME = `.lk-lens-layer, [${LENS_COPY_ATTR}]`;
 
 /** Whether `el` lies in a lens layer or a lens's copy, looking out through any shadow root it is drawn in. */
 function inLensChrome(el: Element): boolean {
-  for (let at: Element | null = el; at; at = composedParentOf(at)) if (at.matches(LENS_CHROME)) return true;
+  for (let at: Element | null = el; at; at = composedParentOf(at))
+    if (at.matches(LENS_CHROME)) return true;
   return false;
 }
 
@@ -65,7 +66,11 @@ export function elementsBeneath(doc: Document, client: LoupePoint): Element[] {
       const root = hit.shadowRoot;
       // A root's hit test also answers the outer page's elements, and the host itself: keep only what is inside it.
       if (root)
-        visit((root.elementsFromPoint?.(client.x, client.y) ?? []).filter((h) => h !== hit && root.contains(h)));
+        visit(
+          (root.elementsFromPoint?.(client.x, client.y) ?? []).filter(
+            (h) => h !== hit && root.contains(h),
+          ),
+        );
       out.push(hit);
     }
   };

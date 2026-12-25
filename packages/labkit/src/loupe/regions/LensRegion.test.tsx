@@ -1,8 +1,8 @@
 import { act, cleanup, render } from '@testing-library/react';
 import type { View } from '@weasel-js/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CameraContext, type CameraContextValue } from '../../canvas/cameraScope';
 import { CanvasStackContext, type CanvasStackContextValue } from '../../canvas/CanvasStackContext';
+import { CameraContext, type CameraContextValue } from '../../canvas/cameraScope';
 import type { LoupeRenderArgs } from '../lite/types';
 import type { LensSourceHandle, LensSourceRequest } from '../sources/lensSource';
 import { LensRegion } from './LensRegion';

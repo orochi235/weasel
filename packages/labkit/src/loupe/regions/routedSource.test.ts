@@ -140,31 +140,24 @@ describe('createRoutedSource', () => {
   it.each([
     ['a slot', true],
     ['no slot', false],
-  ])(
-    "routes past another lab's lens hit box over a region, with %s",
-    (_, slotted) => {
-      const { left, slot } = page();
-      // A second lab's layer, ahead of this one's in the document, whose parked lens takes the pointer over `left`.
-      const otherLayer = document.createElement('div');
-      otherLayer.className = 'lk-lens-layer';
-      const hitBox = document.createElement('div');
-      otherLayer.append(hitBox);
-      document.body.prepend(otherLayer);
-      vi.mocked(document.elementsFromPoint).mockImplementation(() => [
-        hitBox,
-        left,
-        document.body,
-      ]);
-      const regions = createLensRegions<null>();
-      const stack = fakeSource('aaaaaa');
-      regions.register(left, { live: stack });
-      const routed = createRoutedSource(regions, 'live', fakeSource('bbbbbb'));
-      if (slotted) {
-        routed.attach(slot, request(10, 10));
-        expect(stack.attached).toEqual([slot]);
-      } else expect(routed.sample?.({ x: 10, y: 10 })).toBe('#aaaaaa');
-    },
-  );
+  ])("routes past another lab's lens hit box over a region, with %s", (_, slotted) => {
+    const { left, slot } = page();
+    // A second lab's layer, ahead of this one's in the document, whose parked lens takes the pointer over `left`.
+    const otherLayer = document.createElement('div');
+    otherLayer.className = 'lk-lens-layer';
+    const hitBox = document.createElement('div');
+    otherLayer.append(hitBox);
+    document.body.prepend(otherLayer);
+    vi.mocked(document.elementsFromPoint).mockImplementation(() => [hitBox, left, document.body]);
+    const regions = createLensRegions<null>();
+    const stack = fakeSource('aaaaaa');
+    regions.register(left, { live: stack });
+    const routed = createRoutedSource(regions, 'live', fakeSource('bbbbbb'));
+    if (slotted) {
+      routed.attach(slot, request(10, 10));
+      expect(stack.attached).toEqual([slot]);
+    } else expect(routed.sample?.({ x: 10, y: 10 })).toBe('#aaaaaa');
+  });
 
   it('routes to a region inside an open shadow root, and walks out of the root past one without the kind', () => {
     const { slot } = page();
@@ -312,7 +305,10 @@ describe('createRoutedSource', () => {
   it('answers status for the region under a lens, so a Pixels lens over a DOM trial falls back to Live', () => {
     const { left, right } = page();
     const regions = createLensRegions<null>();
-    regions.register(left, { pixels: fakeSource('canvas', 'pixels'), live: fakeSource('canvas-live') });
+    regions.register(left, {
+      pixels: fakeSource('canvas', 'pixels'),
+      live: fakeSource('canvas-live'),
+    });
     regions.register(right, { live: fakeSource('dom') });
     const pixels = createRoutedSource(regions, 'pixels', null);
     const live = createRoutedSource(regions, 'live', null);
@@ -323,9 +319,9 @@ describe('createRoutedSource', () => {
       source: live,
       reason: unavailableText('pixels', noRegionOffers('pixels')),
     });
-    expect(resolveSource('pixels', { live, pixels }, { lensId: 'a', reticle: { x: 10, y: 10 } }).source).toBe(
-      pixels,
-    );
+    expect(
+      resolveSource('pixels', { live, pixels }, { lensId: 'a', reticle: { x: 10, y: 10 } }).source,
+    ).toBe(pixels);
   });
 
   it('makes one cell and offers no capture for a DOM Revision delegate', () => {
@@ -333,7 +329,9 @@ describe('createRoutedSource', () => {
     const regions = createLensRegions<null>();
     const dom = { ...fakeSource('dom'), kind: 'revision' as const };
     regions.register(left, { revision: dom });
-    regions.register(right, { revision: { ...fakeSource('shot', 'pixels'), kind: 'revision' as const } });
+    regions.register(right, {
+      revision: { ...fakeSource('shot', 'pixels'), kind: 'revision' as const },
+    });
     const routed = createRoutedSource(regions, 'revision', null);
     const settings = { ...LENS_DEFAULTS, dprs: [1, 2] };
     const lens = { lensId: 'a' } as Parameters<typeof requestsOf>[1];
@@ -483,8 +481,8 @@ describe('createRoutedSource', () => {
     const routed = createRoutedSource(regions, 'live', null);
     expect(routed.sample?.({ x: 10, y: 10 }, undefined, document)).toBe('#aaaaaa');
     expect(routed.sample?.({ x: 10, y: 10 }, undefined, popout)).toBe('#bbbbbb');
-    expect(routed.sample?.({ x: 10, y: 10 }, { lensId: 'z', reticle: { x: 10, y: 10 }, doc: popout })).toBe(
-      '#bbbbbb',
-    );
+    expect(
+      routed.sample?.({ x: 10, y: 10 }, { lensId: 'z', reticle: { x: 10, y: 10 }, doc: popout }),
+    ).toBe('#bbbbbb');
   });
 });

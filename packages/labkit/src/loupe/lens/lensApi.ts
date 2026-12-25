@@ -14,7 +14,12 @@ import {
 } from '@weasel-js/core';
 import { clamp } from '@weasel-js/geom';
 import { type RefObject, useCallback, useRef } from 'react';
-import { type LensSampler, type LensSources, readoutStatus, sourceStatus } from '../sources/lensSource';
+import {
+  type LensSampler,
+  type LensSources,
+  readoutStatus,
+  sourceStatus,
+} from '../sources/lensSource';
 import type { LensAttachment } from './LensOverlay';
 import { closeLens, type LensActionApi, MAX_LENSES, openGlass } from './lensActionDefs';
 import { addLensOps, aimAt, lensesOf, lensIdsOf, settingsOf } from './lensScene';
@@ -317,7 +322,9 @@ export function createLensApi<C>(scene: LensScene<C>, refs: LensApiRefs<C>): Len
     const lensId = current();
     const frame = frameOf();
     const at = lensId === null ? null : lensClient(scene, lensId, frame, refs.attachment);
-    return lensId !== null && at ? { lensId, reticle: at.reticle, doc: frame?.ownerDocument } : undefined;
+    return lensId !== null && at
+      ? { lensId, reticle: at.reticle, doc: frame?.ownerDocument }
+      : undefined;
   };
   const latch = createLatch(
     scene,

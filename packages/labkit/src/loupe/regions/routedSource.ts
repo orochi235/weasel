@@ -126,13 +126,19 @@ export function createRoutedSource<C>(
     return changed;
   };
   const offeredNow = () => [
-    ...new Set([...regions.all().flatMap((r) => r.sources[kind] ?? []), ...(fallback ? [fallback] : [])]),
+    ...new Set([
+      ...regions.all().flatMap((r) => r.sources[kind] ?? []),
+      ...(fallback ? [fallback] : []),
+    ]),
   ];
   // An offered source that starts or stops answering changes where a still lens routes. A stack source tells its
   // subscribers on every paint and each placement is a hit test, so cells are placed again only when a status moved.
   let offStatuses: (() => void)[] = [];
   let statuses = '';
-  const statusKey = () => offeredNow().map((s) => String(s.status())).join('|');
+  const statusKey = () =>
+    offeredNow()
+      .map((s) => String(s.status()))
+      .join('|');
   const watchStatuses = () => {
     for (const off of offStatuses) off();
     statuses = statusKey();
@@ -164,7 +170,7 @@ export function createRoutedSource<C>(
       unwatch?.();
       unwatch = null;
     }
-    if ((cells.size > 0) !== watchingStatuses) {
+    if (cells.size > 0 !== watchingStatuses) {
       watchingStatuses = cells.size > 0;
       watchStatuses();
     }

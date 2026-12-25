@@ -244,10 +244,7 @@ export function CanvasStack({
             style={containerStyle}
           >
             {/* The touch policy sits on the layers, not the host, so it does not reach the overlay's controls. */}
-            <div
-              className="lk-canvas-stack__layers"
-              data-lk-touch={touch}
-            >
+            <div className="lk-canvas-stack__layers" data-lk-touch={touch}>
               {layers.map((layer) => (
                 <canvas
                   key={layer.id}
