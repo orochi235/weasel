@@ -19,7 +19,7 @@ import { addBox, canAddBox, canDeleteBox, canPose, canRecolor, deleteBox, moveGr
 import { PageCaption } from '../03-view/PageCaption';
 import { TreePanel } from './TreePanel';
 import { CANVAS, PAGE } from '../03-view/page';
-import './Stoat.css';
+import '../05-tree/Stoat.css';
 
 /** How far the view may pan: the page with 200 world units around it. */
 const PAN_LIMIT = { x: -200, y: -200, width: 1000, height: 700 };

@@ -220,7 +220,9 @@ mounts one above itself with `IconRegistryProvider`, holding `kitIcons`, the kit
 
 The panel sits in a `Sidebar`, inside a `SidebarPanel` that titles it, and the seam between the canvas and the
 sidebar is a `ResizeHandle`. The handle owns no size. Stoat holds the width in state and hands it to the sidebar
-as a CSS custom property, which `Stoat.css` reads. A reload forgets the width until Chapter 20 gives Stoat
+as a CSS custom property, which `Stoat.css` reads. It measures the body with `useElementSize` and shows no more of
+that width than the frame leaves beside the canvas, so the seam stays under the pointer and a narrower frame pulls
+the sidebar in. A reload forgets the width until Chapter 20 gives Stoat
 preferences to keep it in.
 
 `useScene` renders Stoat again on every change to the scene, so the panel follows a layer edit or an undo
