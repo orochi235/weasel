@@ -173,7 +173,7 @@ export function dropAt(boxes: readonly DockBox[], bar: DockBar, p: DockPoint, re
     const far = farBar && onLine(farBar) ? farBar.at : box.to;
     const end = index > starts || (index === starts && Math.abs(along - far) < Math.abs(along - near));
     const target = { dock: dock.id, row, index, ...(end ? { end: true } : {}) };
-    const mark = rowMark(others, starts, index, end, dock.id, row);
+    const mark = rowMark(others, starts, index, end, dock.id, row, onLine);
     return { target, mark: back ? { ...mark, rtl: true } : mark };
   }
   for (const dock of boxes) {
@@ -202,9 +202,13 @@ function lineAt(row: RowBox, cross: number): number {
 }
 
 /** The mark for a drop at `index` of a row whose bars, but for the dragged one, are `others`, `starts` of them at its
- *  start: beside the bar it lands next to in the end it joins, or against that end where it has no bars. */
-function rowMark(others: readonly { id: string }[], starts: number, index: number, end: boolean, dock: string, row: number): DockDropMark {
-  if (index < others.length && (end || index < starts)) return { bar: others[index]!.id, side: 'before' };
+ *  start: beside the bar it lands next to in the end it joins, or against that end where it has no bars. Of the two
+ *  bars a gap lies between, the mark goes on the one drawn on the line under the pointer, `onLine`. */
+function rowMark<B extends { id: string; line?: number }>(others: readonly B[], starts: number, index: number, end: boolean, dock: string, row: number, onLine: (b: B) => boolean): DockDropMark {
+  if (index < others.length && (end || index < starts)) {
+    const prev = index > (end ? starts : 0) ? others[index - 1] : undefined;
+    return prev && onLine(prev) && !onLine(others[index]!) ? { bar: prev.id, side: 'after' } : { bar: others[index]!.id, side: 'before' };
+  }
   const last = end ? others.length : starts;
   const lastBar = last > (end ? starts : 0) ? others[last - 1] : undefined;
   return lastBar ? { bar: lastBar.id, side: 'after' } : { dock, row, at: end ? 'end' : 'start' };
