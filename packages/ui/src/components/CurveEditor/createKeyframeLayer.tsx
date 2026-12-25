@@ -120,9 +120,18 @@ function settleFocus({ keyEl, index, at }: FocusTarget): boolean {
   return true;
 }
 
-/** Runs `settle` in the commit that draws the layer's marks, before any later event can reach the old mark. */
-function FocusFollow({ settle }: { settle: () => void }): null {
-  useLayoutEffect(settle);
+/**
+ * Where focus goes once the move a nudge committed is drawn. One slot serves every layer: only one mark has focus, and
+ * a layer rebuilt by that commit, given a fresh `step` object say, must still settle it.
+ */
+let pendingFocus: FocusTarget | null = null;
+
+/** Settles {@link pendingFocus} in the commit that draws a keyframe layer's marks, before any later event can reach the
+ *  old mark; drops it once settled or once focus has left. */
+function FocusFollow(): null {
+  useLayoutEffect(() => {
+    if (pendingFocus && settleFocus(pendingFocus)) pendingFocus = null;
+  });
   return null;
 }
 
@@ -200,14 +209,8 @@ export function buildKeyframeLayer(
     clip,
   };
 
-  // A nudge that re-sorts its key leaves focus here until the commit drawing the move settles it.
-  let pendingFocus: FocusTarget | null = null;
-  const settle = () => {
-    if (pendingFocus && settleFocus(pendingFocus)) pendingFocus = null;
-  };
-
   function render(state: KeyframeLayerState, ctx: LayerRenderCtx): ReactNode {
-    return <>{keyframeMarks(state, ctx, looks)}<FocusFollow settle={settle} /></>;
+    return <>{keyframeMarks(state, ctx, looks)}<FocusFollow /></>;
   }
 
   function onPointerDown(
