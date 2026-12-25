@@ -355,6 +355,13 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   a pref resolves through at least three levels in the store, and a form with skulkr's Gates tab's behavior is built
   from `PrefsForm` with no inheritance code of its own.
 
+- **(P1.5) [recheck] Fix the orientations of ui's `Bar`** (2026-12-24). Asked for by the maintainer; which part is
+  wrong was not said, so confirm it with him first. `orientation` is drawn by `BarLine.tsx` and the
+  `data-orientation` rules in `Bar.module.css` (`packages/ui/src/components/Bar`), and fields turn to fit in
+  `BarField.tsx`. `BarAlong.tsx`, a bar on a curve, fixes its keys and lane as horizontal. The `Vertical` stories of
+  `Bar` and `BarField` show it. Closes when `Bar` is right in both orientations in those stories, light and dark, with
+  a browser test for what was wrong.
+
 - **(P2) [maintainer] Design the UI and schema for a job queue** (2026-12-10). Long-running work (exports,
   renders, imports, batch ops) has no shared way to queue, report progress, cancel or retry. The logic
   presumably becomes a new package with no React in it (job record, states, progress, cancel, persistence
