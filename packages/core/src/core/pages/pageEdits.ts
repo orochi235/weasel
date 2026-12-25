@@ -52,7 +52,8 @@ export function pageMembers<TData, TLayer extends string, TPose>(
  *  indexes. Moves only page nodes, so a locked child of the run is never reordered, and writes nothing when the
  *  order already holds. */
 function orderPages(scene: AnyScene, run: NodeId, order: readonly NodeId[]): void {
-  const children = scene.childrenOf(run);
+  // A copy: the scene's own list changes under the reorders below.
+  const children = [...scene.childrenOf(run)];
   const slots: number[] = [];
   children.forEach((c, i) => { if (scene.get(c)?.page !== undefined) slots.push(i); });
   const target = [...children];
