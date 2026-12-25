@@ -4,6 +4,34 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## Prefs options that follow a parent (2026-12-24, pw account, from ~15:55 EST)
+
+Mike, word for word, in order:
+
+- "also add a p1 todo to add skulkr-style grouping and inheritance to prefs if we don't already have it"
+- "actually let's design that p1"
+- "ok. show me an example of an implementation, presuming A" (A: options have parents and storage stays flat)
+- "write the spec", then "approved" (the spec), then "hand off and then do subagents" (his go on the plan)
+
+**Plan:** `docs/superpowers/plans/2026-12-24-prefs-lineage.md`, six tasks in order. **Spec:**
+`docs/superpowers/specs/2026-12-24-prefs-lineage-design.md`. Run it with superpowers:subagent-driven-development, a fresh agent per
+task and a fresh reviewer after each.
+
+- **Nothing is built:** no branch or worktree yet. It goes on `prefs-lineage` in `.worktrees/prefs-lineage`, its install from
+  `node scripts/link-workspaces.mjs`, never `npm ci`.
+- **Done when** a pref resolves through three levels in the store, and the `StopGates` story has skulkr's Gates tab behavior from
+  `PrefsForm` with no inheritance code of its own.
+- **Stop for Mike after Task 5:** he sees the story, light and dark, before the branch merges. The dashed row and the notes are a
+  proposed look he has only seen as text.
+- **Told to Mike in the plan message, not objected to:** `store.resetReading`, which the spec lacks and the form needs.
+- **`ramps` is open at the same time** (next section) and touches paint and enum `ramp` swatches; this one adds `parent` and `groups` beside
+  them in `packages/prefs-schema/src/schema.ts`, so expect a small conflict there.
+- kouhai: t-1470 #build-prefs-lineage. Settle it when it lands.
+
+**Also open on this account:** `fix/stroke-tiny-dash` is ready but unmerged. 1689 has landed, so what's left is to reapply the stroke half of
+1917df7704 (the dash merge, taken out in f830f5d50e) on a new branch, then batch both. Not started, and Mike hasn't been asked to
+rank it.
+
 ## One ramp under gradients, color ramps, and data scales (2026-12-24, msb account, from ~14:55 EST)
 
 Mike, word for word, in order:
@@ -159,8 +187,8 @@ The windease 3 upgrade is landed and pushed (labkit and ui take `^3.0.0`).
 ## This account's guided rounds (2026-12-24, pw account, from 12:25 EST): 1686 and 1687
 
 Mike: "let's start doing guided fix sessions, making sure we're not stepping on the other account's". 1678 and 1679 landed and are
-recorded (968c8fbd69), not pushed by this session. This session holds 1686 (pdf.objects, pdf.resources) and 1687 (labkit.undo,
-labkit.dragging). `skulkr scour drive ls --json` names each run's holder. `hybrid.mjs --open` offers guide chapters first, which
+recorded (968c8fbd69). 1686 (pdf.objects, pdf.resources) and 1687 (labkit.undo, labkit.dragging) landed and are recorded
+(8e559514fd). This account holds no guided run. `skulkr scour drive ls --json` names each run's holder. `hybrid.mjs --open` offers guide chapters first, which
 the msb account is unifying on `guide-shared`, so pick areas by hand with `group.sh`. To record a hand-landed guided run:
 `record-guided.mjs <session> <run>:<first area>` (path under "Open" below), then `skulkr scour land --hand`.
 
