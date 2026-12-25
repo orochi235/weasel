@@ -153,6 +153,54 @@ describe('<Stage>', () => {
     rerender(at({ zoom: 1.5, pan: { x: 0, y: 0 } }));
     expect(invalidateRects).toHaveBeenCalled();
   });
+
+  it('tells the surface its tiles moved when the content size changes', async () => {
+    // A tile placed against the content's right edge moves with it, and nothing resizes.
+    const invalidateRects = vi.fn();
+    const surface = { invalidateRects } as unknown as SurfaceHandle;
+    const VIEW = { zoom: 1, pan: { x: 0, y: 0 } };
+    const at = (width: number) => (
+      <SurfaceContext.Provider value={surface}>
+        <Stage size={{ width, height: 100 }} view={VIEW} onViewChange={() => {}}>
+          <div />
+        </Stage>
+      </SurfaceContext.Provider>
+    );
+    const { rerender } = await renderSettled(at(100), { wrapper: withIcons });
+    invalidateRects.mockClear();
+    rerender(at(140));
+    expect(invalidateRects).toHaveBeenCalled();
+  });
+
+  it('watches its border box, so a padding change alone resizes the viewport it measures', async () => {
+    const observed: { el: Element; options?: ResizeObserverOptions }[] = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe(el: Element, options?: ResizeObserverOptions) {
+          observed.push({ el, options });
+        }
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    try {
+      const { container } = await renderSettled(
+        <Stage
+          size={{ width: 100, height: 100 }}
+          view={{ zoom: 1, pan: { x: 0, y: 0 } }}
+          onViewChange={() => {}}
+        >
+          <div />
+        </Stage>,
+        { wrapper: withIcons },
+      );
+      const host = container.querySelector('.lk-stage');
+      expect(observed.find((o) => o.el === host)?.options).toEqual({ box: 'border-box' });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
 
 const staged = defineInstrument<Record<string, never>, Record<string, never>>({

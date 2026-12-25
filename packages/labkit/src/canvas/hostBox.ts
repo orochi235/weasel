@@ -16,23 +16,35 @@ export interface HostBox {
   scaleY: number;
 }
 
-/** The width of `el`'s border, in its layout px: its left and top edges, and both edges of each axis together. */
+/** A length the computed style gives in px, or 0. */
+const px = (value: string | undefined): number => {
+  const n = Number.parseFloat(value ?? '');
+  return Number.isFinite(n) ? n : 0;
+};
+
+/** A scrollbar between an edge's border and the padding box: what `offset - client` holds beyond the border widths.
+ *  Under 2 px it is the two sizes' rounding to whole px, not a scrollbar. */
+const scrollbar = (offset: number, client: number, borders: number): number => {
+  const gap = offset - client - borders;
+  return gap >= 2 ? gap : 0;
+};
+
+/** The width of `el`'s border, in its layout px to the fraction its computed style keeps: its left and top edges, and
+ *  both edges of each axis together, with any scrollbar, which a child placed inside the border does not cover. */
 export function bordersOf(el: HTMLElement): { left: number; top: number; x: number; y: number } {
-  const {
-    clientLeft: left,
-    clientTop: top,
-    clientWidth,
-    clientHeight,
-    offsetWidth,
-    offsetHeight,
-  } = el;
+  const { clientWidth, clientHeight, offsetWidth, offsetHeight } = el;
   // An inline element reports no client box at all, which is not a border.
   if (clientWidth === 0 && clientHeight === 0) return { left: 0, top: 0, x: 0, y: 0 };
+  const style = el.ownerDocument.defaultView?.getComputedStyle(el);
+  const left = px(style?.borderLeftWidth);
+  const right = px(style?.borderRightWidth);
+  const top = px(style?.borderTopWidth);
+  const bottom = px(style?.borderBottomWidth);
   return {
     left,
     top,
-    x: left + Math.max(0, offsetWidth - clientWidth - left),
-    y: top + Math.max(0, offsetHeight - clientHeight - top),
+    x: left + right + scrollbar(offsetWidth, clientWidth, left + right),
+    y: top + bottom + scrollbar(offsetHeight, clientHeight, top + bottom),
   };
 }
 
@@ -56,12 +68,12 @@ export function hostBox(el: HTMLElement | null | undefined): HostBox | null {
 }
 
 /**
- * How much the pages embedding `win` enlarge it: the scale an ancestor transform shows each frame element at, from
- * `win`'s up to the top-level page, along whichever axis it enlarges more, so a canvas backed at it is undersampled
- * along neither. A transform outside a frame's document is invisible to any measurement inside it. 1 at the top
- * level, and above a frame whose parent is another origin's.
+ * How much the pages embedding `win` enlarge it, per axis: the scale an ancestor transform shows each frame element
+ * at, from `win`'s up to the top-level page, each axis composed on its own so a frame stretched one way and a page in
+ * it stretched the other need no more than either. A transform outside a frame's document is invisible to any
+ * measurement inside it. 1 at the top level, and above a frame whose parent is another origin's.
  */
-export function embedScale(win: Window | null | undefined): number {
+export function embedScale(win: Window | null | undefined): { x: number; y: number } {
   let x = 1;
   let y = 1;
   for (let w = win; w; ) {
@@ -88,7 +100,7 @@ export function embedScale(win: Window | null | undefined): number {
     y *= scale.y;
     w = el.ownerDocument.defaultView;
   }
-  return Math.max(x, y);
+  return { x, y };
 }
 
 /** `el`'s size in its own layout px, or `null` when it has none. */

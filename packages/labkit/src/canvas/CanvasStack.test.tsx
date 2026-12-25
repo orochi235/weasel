@@ -7,17 +7,20 @@ import type { CanvasLayerDescriptor } from './useLayerScheduler';
 
 beforeAll(() => {
   // jsdom's <canvas>.getContext returns null by default; stub a minimal 2D context.
-  HTMLCanvasElement.prototype.getContext = vi.fn(() => ({
-    save: vi.fn(),
-    restore: vi.fn(),
-    setTransform: vi.fn(),
-    clearRect: vi.fn(),
-    fillRect: vi.fn(),
-    beginPath: vi.fn(),
-    arc: vi.fn(),
-    fill: vi.fn(),
-    stroke: vi.fn(),
-  })) as unknown as HTMLCanvasElement['getContext'];
+  HTMLCanvasElement.prototype.getContext = vi.fn(function (this: HTMLCanvasElement) {
+    return {
+      canvas: this,
+      save: vi.fn(),
+      restore: vi.fn(),
+      setTransform: vi.fn(),
+      clearRect: vi.fn(),
+      fillRect: vi.fn(),
+      beginPath: vi.fn(),
+      arc: vi.fn(),
+      fill: vi.fn(),
+      stroke: vi.fn(),
+    };
+  }) as unknown as HTMLCanvasElement['getContext'];
 });
 
 function makeLayers(count: number): CanvasLayerDescriptor[] {
@@ -210,7 +213,10 @@ describe('<CanvasStack> under a scaled ancestor', () => {
       class {
         constructor(private readonly fn: ResizeObserverCallback) {}
         observe() {
-          const entry = { contentRect: { width: 200, height: 100 } } as ResizeObserverEntry;
+          const entry = {
+            contentRect: { width: 200, height: 100 },
+            borderBoxSize: [{ inlineSize: 200, blockSize: 100 }],
+          } as unknown as ResizeObserverEntry;
           this.fn([entry], this as unknown as ResizeObserver);
         }
         disconnect() {}

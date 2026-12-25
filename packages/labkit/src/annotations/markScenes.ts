@@ -23,6 +23,15 @@ export function createMarkScene(): MarkScene {
   return createScene<AnnotationData, 'marks', MarkPose>({ systemLayers: [{ id: 'marks' }] });
 }
 
+/** A copy of `scene` that no later edit to it reaches: its marks, its document values (the content box its poses are
+ *  in among them) and its shapes, without its history. What an export draws, so the marks it shows are the ones
+ *  there when it was asked for, however long its base takes. */
+export function detachedMarkScene(scene: MarkScene): MarkScene {
+  const copy = loadScene<AnnotationData, 'marks', MarkPose>(scene.toJSON(), {});
+  nodeShapesOf(copy).register(POINT_MARK_SHAPE, { priority: 'high' });
+  return copy;
+}
+
 /** What `createMarkScenes` reads. Fixed for the store's life. */
 export interface MarkScenesOptions {
   /** Serialized scenes from a previous `toJSON`, keyed by target. */

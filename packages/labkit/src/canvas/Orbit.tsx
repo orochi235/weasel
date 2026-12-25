@@ -253,7 +253,11 @@ function OrbitDispatch({
     () =>
       orbitZoomView({
         get: camera3d.get,
-        set: camera3d.set,
+        // Not through `camera3d.set`, which clamps the whole camera: a zoom moves the distance alone, and clamps that.
+        set: (next) => {
+          live.current.view = next;
+          live.current.onViewChange(next);
+        },
         home: () => live.current.home?.() ?? null,
         limits: () => live.current.limits ?? NO_LIMITS,
         hostSize: () => clientSize(live.current.hostRef.current),

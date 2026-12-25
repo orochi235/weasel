@@ -259,4 +259,39 @@ describe('<ExportMenu> with a slow capture', () => {
     });
     expect(screen.getByRole('alert')).toHaveTextContent(/tainted/);
   });
+
+  it('leaves the panel open when the settings changed while the export ran, though the export still lands', async () => {
+    const { store, pending } = slow();
+    mount(store);
+    open();
+    fireEvent.click(screen.getByRole('button', { name: /download/i }));
+    fireEvent.click(screen.getByRole('radio', { name: 'SVG' }));
+    const saves = vi.mocked(HTMLAnchorElement.prototype.click).mock.calls.length;
+    pending[0]?.resolve();
+    await waitFor(() => expect(screen.getByRole('button', { name: /download/i })).toBeEnabled());
+    expect(targetBox()).not.toBeNull();
+    expect(vi.mocked(HTMLAnchorElement.prototype.click).mock.calls.length).toBe(saves + 1);
+  });
+
+  it("does not show one store's failure in another store's panel for the same target and settings", async () => {
+    const first = slow();
+    const { rerender } = mount(first.store);
+    open();
+    fireEvent.click(screen.getByRole('button', { name: /download/i }));
+    first.pending[0]?.reject(new Error('the capture canvas is tainted'));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/tainted/);
+    const second = slow();
+    rerender(
+      <AnnotationsContext.Provider value={second.store}>
+        <ExportMenu />
+      </AnnotationsContext.Provider>,
+    );
+    expect(screen.queryByRole('alert')).toBeNull();
+    rerender(
+      <AnnotationsContext.Provider value={first.store}>
+        <ExportMenu />
+      </AnnotationsContext.Provider>,
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(/tainted/);
+  });
 });

@@ -18,8 +18,11 @@ export function requestCameraPointer(registry: ActionsRegistry): () => void {
   };
 }
 
+/** Whether a binding is reached through a press. A context menu is: beside the right click, the recognizer opens one
+ *  on a long press from a pen or finger, and only while the pointer channel is on. */
 function needsPress({ spec }: Pick<GestureBinding, 'spec'>): boolean {
   switch (spec.kind) {
+    case 'contextMenu':
     case 'pointerDown':
     case 'drag':
     case 'click':
