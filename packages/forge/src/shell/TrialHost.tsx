@@ -114,7 +114,18 @@ export function TrialHost({ layout, setup, config, children, hostRef, onRendered
 
   const varsRef = useRef<CssVarsWatch | null>(null);
   const onOverridden = useCallback((names: readonly string[]) => varsRef.current?.revise(names), []);
-  const overridesRef = useHostConditions(host, { hostId, globals, overrides: persisted, setup, onOverridden });
+  // The host's globals sheet sits in the document's head, outside what the vars watch observes: each write asks for a
+  // scan, once per task however many writes (a globals change removes one sheet and writes the next).
+  const scanQueued = useRef(false);
+  const onStyled = useCallback(() => {
+    if (scanQueued.current) return;
+    scanQueued.current = true;
+    queueMicrotask(() => {
+      scanQueued.current = false;
+      varsRef.current?.scan();
+    });
+  }, []);
+  const overridesRef = useHostConditions(host, { hostId, globals, overrides: persisted, setup, onOverridden, onStyled });
 
   // The registry connection: the host's vars and audits, reported to the trial. A copy has none.
   useLayoutEffect(() => {

@@ -426,6 +426,42 @@ describe('TrialHost', () => {
     }
   });
 
+  it('reports its CSS variables again when only its globals stylesheet changes, at once or later', async () => {
+    const kept: { style?: (css: string) => void } = {};
+    const setup: FrameSetup = {
+      applyGlobals: (globals, target) => {
+        target.style(`${target.scope} { --fg-t-${String(globals.mode)}: 1px; }`);
+        kept.style = (css) => target.style(css);
+      },
+    };
+    const frames = createTrialFrames();
+    const tree = (mode: string) => (
+      <StoryGlobalsContext.Provider value={{ mode }}>
+        <TrialFramesContext.Provider value={frames}>
+          <TrialIdContext.Provider value="t11">
+            <TrialHost layout="padded" setup={setup} config={{}}>
+              {() => <span>x</span>}
+            </TrialHost>
+          </TrialIdContext.Provider>
+        </TrialFramesContext.Provider>
+      </StoryGlobalsContext.Provider>
+    );
+    const names = () => frames.get('t11').vars.map((v) => v.name);
+    const { rerender } = render(tree('light'));
+    await act(async () => {});
+    expect(names()).toContain('--fg-t-light');
+
+    rerender(tree('dark'));
+    await act(async () => {});
+    expect(names()).toContain('--fg-t-dark');
+    expect(names()).not.toContain('--fg-t-light');
+
+    // A setup that keeps its target and styles it again with no globals change, as one following the OS scheme does.
+    act(() => kept.style!(`[data-fg-host] { --fg-t-later: 1px; }`));
+    await act(async () => {});
+    expect(names()).toContain('--fg-t-later');
+  });
+
   it('unhides itself once its first commit has rendered', async () => {
     const onRendered = vi.fn();
     const { container } = render(

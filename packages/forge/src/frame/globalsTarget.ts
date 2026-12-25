@@ -10,8 +10,16 @@ export interface GlobalsTarget {
   onDispose: (undo: () => void) => void;
 }
 
-/** A target over `root`, owning one `<style>` in the document's head; `dispose` removes it and runs each `onDispose`. */
-export function createGlobalsTarget(root: HTMLElement, scope: string): GlobalsTarget & { dispose: () => void } {
+/**
+ * A target over `root`, owning one `<style>` in the document's head; `dispose` removes it and runs each `onDispose`.
+ * `onStyled` hears each time that sheet is written or removed, a change to what `root`'s CSS resolves to that nothing
+ * under `root` shows: whenever `style` is called, the first time or long after `applyGlobals` returned.
+ */
+export function createGlobalsTarget(
+  root: HTMLElement,
+  scope: string,
+  onStyled?: () => void,
+): GlobalsTarget & { dispose: () => void } {
   const doc = root.ownerDocument;
   let style: HTMLStyleElement | null = null;
   let undos: (() => void)[] = [];
@@ -25,13 +33,17 @@ export function createGlobalsTarget(root: HTMLElement, scope: string): GlobalsTa
         doc.head.append(style);
       }
       style.textContent = css;
+      onStyled?.();
     },
     onDispose(undo) {
       undos.push(undo);
     },
     dispose() {
-      style?.remove();
-      style = null;
+      if (style) {
+        style.remove();
+        style = null;
+        onStyled?.();
+      }
       const ran = undos;
       undos = [];
       const errors: unknown[] = [];

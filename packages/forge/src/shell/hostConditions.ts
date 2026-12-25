@@ -15,8 +15,14 @@ export function applyGlobalsTo(host: HTMLElement, hostId: string, globals: Story
   return applyScopedGlobals(host, scopeOf(hostId), globals, setup);
 }
 
-function applyScopedGlobals(host: HTMLElement, scope: string, globals: StoryGlobals, setup: FrameSetup): () => void {
-  const target = createGlobalsTarget(host, scope);
+function applyScopedGlobals(
+  host: HTMLElement,
+  scope: string,
+  globals: StoryGlobals,
+  setup: FrameSetup,
+  onStyled?: () => void,
+): () => void {
+  const target = createGlobalsTarget(host, scope, onStyled);
   try {
     setup.applyGlobals?.(globals, target);
   } catch (error) {
@@ -30,7 +36,9 @@ function applyScopedGlobals(host: HTMLElement, scope: string, globals: StoryGlob
  * The conditions a host element lives under: its globals target, and its CSS variable overrides rule with the
  * trial's persisted overrides put back and kept in step. Everything is scoped to `hostId`; no registry connection.
  * The returned ref holds the overrides while `host` is set. `onOverridden`, which must be stable, is told the names
- * each change of them touched, once they are in force.
+ * each change of them touched, once they are in force. `onStyled`, stable too, hears each write or removal of the
+ * globals stylesheet, which lives in the document's head rather than under the host: a setup may call `style` again
+ * long after it applied the globals.
  */
 export function useHostConditions(
   host: HTMLElement | null,
@@ -41,9 +49,10 @@ export function useHostConditions(
     setup: FrameSetup;
     isolate?: boolean;
     onOverridden?: (names: readonly string[]) => void;
+    onStyled?: () => void;
   },
 ): RefObject<Overrides | null> {
-  const { hostId, globals, overrides: persisted, setup, isolate = false, onOverridden } = opts;
+  const { hostId, globals, overrides: persisted, setup, isolate = false, onOverridden, onStyled } = opts;
   const target = isolate ? (host?.ownerDocument.documentElement ?? null) : host;
   const scope = isolate ? ':root' : scopeOf(hostId);
   const { cssVarsScope } = setup;
@@ -73,8 +82,8 @@ export function useHostConditions(
   }, [target, scope, isolate, cssVarsScope, persisted, onOverridden]);
 
   useLayoutEffect(
-    () => (target ? applyScopedGlobals(target, scope, globals, setup) : undefined),
-    [target, scope, globals, setup],
+    () => (target ? applyScopedGlobals(target, scope, globals, setup, onStyled) : undefined),
+    [target, scope, globals, setup, onStyled],
   );
 
   return overridesRef;
