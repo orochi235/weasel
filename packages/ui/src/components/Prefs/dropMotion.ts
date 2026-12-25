@@ -1,8 +1,9 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { instanceRootOf } from '@weasel-js/gestures';
 import { scrolledPlaceOf } from '@weasel-js/routing';
 import { prefersReducedMotion } from '@weasel-js/react';
 import type { PrefDrop } from './drop';
-import { drawnBy, PATH_ATTR, RAIL_ATTR } from './selection';
+import { drawnBy, FORM_ATTR, PATH_ATTR, RAIL_ATTR } from './selection';
 
 const REFLOW = 'pref-drop-reflow';
 const MOVED = `[${PATH_ATTR}], [${RAIL_ATTR}], [data-drop-placeholder]`;
@@ -13,10 +14,22 @@ const ZERO: Offset = { x: 0, y: 0 };
 /** Where everything a form drew lay at its last render, and what that render drew. */
 interface Seen { root: unknown; page: string; width: number; height: number; spots: Map<string, Offset> }
 
-const slidesOf = (form: Element): Map<Element, Animation> =>
+/** Whether `form` draws `el` itself, not a form nested in one of its rows: the rule {@link drawnBy} follows. */
+const drawsItself = (form: Element, el: Element): boolean => {
+  const owner = instanceRootOf(el, `[${FORM_ATTR}]`);
+  return owner === null || owner === form || !form.contains(owner);
+};
+
+/** The slides running on what `form` draws itself; a nested form's are its own. */
+const slidesOf = (form: Element): Map<Element, Animation> => {
+  const out = new Map<Element, Animation>();
   // Optional-called: jsdom's elements have no `getAnimations`.
-  new Map((form.getAnimations?.({ subtree: true }) ?? []).filter((a) => a.id === REFLOW)
-    .map((a) => [(a.effect as KeyframeEffect).target!, a]));
+  for (const a of form.getAnimations?.({ subtree: true }) ?? []) {
+    const target = (a.effect as KeyframeEffect | null)?.target;
+    if (a.id === REFLOW && target && drawsItself(form, target)) out.set(target, a);
+  }
+  return out;
+};
 
 const ownSlide = (el: Element): Offset => {
   const m = new DOMMatrixReadOnly(getComputedStyle(el).transform);

@@ -90,3 +90,40 @@ it('slides nothing where the theme sets --wzl-motion-fast to zero, and for 120 m
     }
   });
 });
+
+/** An outer form holding a row `a`, and in its row `b` a form of its own holding a row `x`. */
+function Nesting({ on = true, root = 'root' }: { on?: boolean; root?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useDropMotion(ref, on, null, root, 'page');
+  return (
+    <div ref={ref} data-pref-form="">
+      <div {...{ [PATH_ATTR]: 'a' }} data-test-row="" />
+      <div {...{ [PATH_ATTR]: 'b' }}><div data-pref-form=""><div {...{ [PATH_ATTR]: 'x' }} data-inner-row="" /></div></div>
+    </div>
+  );
+}
+
+/** Gives `form` a running reflow slide on each of `targets`, each with its `cancel` spied on, and returns them. */
+function slidesOn(form: Element, targets: Element[]) {
+  const slides = targets.map((target) => ({ id: 'pref-drop-reflow', effect: { target }, cancel: vi.fn() }));
+  const getAnimations = vi.fn(() => slides);
+  Object.defineProperty(form, 'getAnimations', { configurable: true, value: getAnimations });
+  vi.stubGlobal('DOMMatrixReadOnly', class { m41 = 0; m42 = 0; });
+  return { slides, getAnimations };
+}
+
+it("leaves a nested form's slide running when the outer form is resized, and cancels its own", () => {
+  withLayout(() => {
+    try {
+      const view = render(<Nesting />);
+      const form = view.container.firstElementChild!;
+      const { slides: [own, inner] } = slidesOn(form, [form.querySelector('[data-test-row]')!, form.querySelector('[data-inner-row]')!]);
+      Object.defineProperty(form, 'clientWidth', { configurable: true, value: 300 });
+      view.rerender(<Nesting />);
+      expect(own!.cancel).toHaveBeenCalled();
+      expect(inner!.cancel).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
