@@ -1,4 +1,4 @@
-import { kit, type Mix, mix, patch, sum } from '@msb235/blits';
+import { kit, type Mix, mix, patch, sum, transport as createTransport } from '@msb235/blits';
 import { describe, expect, it } from 'vitest';
 import { createClock } from './clock';
 
@@ -285,5 +285,37 @@ describe('a clock with a mix whose span shrinks past the history it keeps', () =
     handle.clock.ramp(2, 100);
     handle.clock.duration = 5000;
     expect(handle.clock.heading).toEqual({ to: 2, left: 100 });
+  });
+});
+
+describe('ClockSpec.mix and the transport it is given', () => {
+  it('throws for a mix on a transport of its own, though both stand at 0', () => {
+    const foreign = (): Mix<string, Pose> => {
+      const own = createTransport({ history: { ms: 1000 }, seek: 'jump' });
+      const m = mix<string, Pose>(K, { transport: own });
+      own.sync(0);
+      own.rebase();
+      return m;
+    };
+    expect(() => createClock({ duration: 1000, mix: foreign })).toThrow('on the transport it is given');
+    expect(() => createClock({ duration: 1000, mix: () => mix<string, Pose>(K) })).toThrow('on the transport it is given');
+  });
+
+  it('takes a mix on the transport it is given, and plays a cue made as it is made', () => {
+    let made: Mix<string, Pose> | undefined;
+    const handle = createClock({
+      duration: 2000,
+      rate: 1,
+      mix: (transport) => {
+        made = mix<string, Pose>(K, { transport });
+        made.cue({ patch: climb, loop: false });
+        return made;
+      },
+    });
+    expect(handle.mix).toBe(made);
+    handle.clock.sync(0);
+    handle.clock.sync(400);
+    expect(made!.now).toBe(400);
+    expect(made!.probe(part).x).toBeCloseTo(40);
   });
 });

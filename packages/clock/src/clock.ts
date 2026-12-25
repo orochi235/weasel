@@ -1,4 +1,4 @@
-import { transport as createTransport } from '@msb235/blits';
+import { transport as createTransport, type Mix } from '@msb235/blits';
 import { createHistory } from '@weasel-js/history';
 import { createEmitter } from '@weasel-js/registry';
 import { passesOf } from './place';
@@ -177,7 +177,9 @@ function openTransport(spec: ClockSpec, keep: number) {
   // Nothing seeks to before the first sync: the run's 0 is that sync's time.
   t.sync(0);
   t.rebase();
-  if (mix && !Object.is(mix.now, t.now)) throw new Error("ClockSpec.mix makes its mix on the transport it is given");
+  // Asked of the transport, not read off the times: a mix on a fresh transport of its own also stands at 0.
+  if (mix && !t.has(mix as unknown as Mix<unknown, unknown, unknown>))
+    throw new Error('ClockSpec.mix makes its mix on the transport it is given');
   return { t, mix };
 }
 
