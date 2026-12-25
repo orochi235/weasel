@@ -4,6 +4,7 @@
  */
 import { frameTileHost } from '../tileHosts';
 import { onDemand } from '../onDemand';
+import { idReadHelpers, idReadLayers } from '../idReadFrame';
 import { viewToMat3, type DrawCommand, type IdBuffer, type WeaselRenderer } from '@weasel-js/renderer';
 import { drawLayers, isLayerVisible, type LayerCommandCache, type LayerDrawSpan, type LayerRetainPolicy, type RenderLayer } from '../../core/layers/render';
 import type { LayerGroup } from '../../core/layers/layerGroup';
@@ -119,7 +120,9 @@ export function paintPageRun(
   memory.frames.set(index, {
     renderer, view: frame.view,
     commands: tiles
-      ? onDemand(() => drawLayers(layers, frame.helpers, frame.visibility, order, frame.view, frame.dims, undefined, undefined, groups)) : () => commands,
+      ? onDemand(() => drawLayers(
+        idReadLayers(layers), idReadHelpers(frame.helpers), frame.visibility, order, frame.view, frame.dims, undefined, undefined, groups,
+      )) : () => commands,
   });
   return tiles?.owesFrame() ?? false;
 }

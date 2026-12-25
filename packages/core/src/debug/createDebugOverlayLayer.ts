@@ -14,6 +14,7 @@ import type {
   RecordedViewport,
 } from './types';
 import { DEFAULT_DEBUG_STROKES, DEFAULT_DEBUG_THEME, withDebugDefaults } from './defaultTheme';
+import { stampPaint } from './frameStats';
 import { debugText, emitFramePanel, emitLayersPanel, emitTextPanel, LINE_H, rectPath } from './overlayPanels';
 
 /** What `createDebugOverlayLayer` paints from: a sink to snapshot and the features to draw. */
@@ -23,21 +24,21 @@ export interface CreateDebugOverlayLayerOptions {
 }
 
 export const DEBUG_OVERLAY_ID = 'debug-overlay';
-const FPS_WINDOW = 60;
-/** Paints older than this leave the frame-rate window, so a pause the canvas sat idle through is not averaged in. */
-const FPS_MAX_AGE_MS = 1000;
 
 /**
  * Screen-space `RenderLayer` that paints the sink's snapshot. Appended at
  * the top of the Canvas's layer stack when `debug` is enabled. World-space
  * coords in the snapshot are projected through `view` here, since the
  * layer itself runs at identity transform.
+ *
+ * The frame panel's rate comes from the snapshot's `paints`, the paints its
+ * sink saw open. A snapshot without them has the layer count its own draws.
  */
 export function createDebugOverlayLayer({
   sink,
   config,
 }: CreateDebugOverlayLayerOptions): RenderLayer<unknown> {
-  // Timestamps of the last FPS_WINDOW draws within FPS_MAX_AGE_MS, kept for the life of the layer.
+  // Stamps of this layer's own draws, for a snapshot that counts no paints; kept for the life of the layer.
   const fpsHistory: number[] = [];
   return {
     id: DEBUG_OVERLAY_ID,
@@ -45,14 +46,11 @@ export function createDebugOverlayLayer({
     space: 'screen',
     alwaysOn: true,
     draw: (_data, view, dims) => {
-      if (config.fps) {
-        const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
-        fpsHistory.push(now);
-        while (fpsHistory.length > FPS_WINDOW || now - fpsHistory[0]! > FPS_MAX_AGE_MS) fpsHistory.shift();
-      } else if (fpsHistory.length > 0) {
-        fpsHistory.length = 0;
-      }
-      return buildDebugOverlayCommands(sink.snapshot(), config, view, dims, fpsHistory);
+      const snapshot = sink.snapshot();
+      if (snapshot.paints) return buildDebugOverlayCommands(snapshot, config, view, dims, snapshot.paints);
+      if (config.fps) stampPaint(fpsHistory, typeof performance !== 'undefined' ? performance.now() : Date.now());
+      else fpsHistory.length = 0;
+      return buildDebugOverlayCommands(snapshot, config, view, dims, fpsHistory);
     },
   };
 }

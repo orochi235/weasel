@@ -170,6 +170,10 @@ export interface DebugSnapshot {
   /** The previous paint's cost. The overlay draws before the paint it is part
    *  of is dispatched, so this is always one paint behind. */
   frame: FrameStats | null;
+  /** `performance.now()` stamps of the recent paints the sink saw open, oldest
+   *  first, while `fps` is on: what the frame panel's rate is taken from. A
+   *  snapshot without them has the overlay layer count its own draws. */
+  paints?: readonly number[];
 }
 
 /** The sink `<Canvas>` creates: what tools record into, plus the canvas-side
@@ -177,6 +181,10 @@ export interface DebugSnapshot {
  *  draws from. */
 export interface CanvasDebugSink extends DebugSink {
   recordFrame(stats: FrameStats): void;
+  /** Close the paint `beginFrame` opened. What is recorded until the next
+   *  `beginFrame` is held for that paint to show. A sink without one keeps a
+   *  paint open from one `beginFrame` to the next. */
+  endFrame?(): void;
   snapshot(): DebugSnapshot;
 }
 

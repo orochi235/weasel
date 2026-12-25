@@ -68,12 +68,16 @@ export interface DebugFrame {
   /** Record what the timed paint cost, one run per renderer it went
    *  through, bottom first. A no-op unless `time` was called. */
   end(runs: readonly TimedRun[]): void;
+  /** Close the paint, whether or not it drew: what is recorded from here
+   *  until the next paint opens is held for that paint to show. */
+  close(): void;
 }
 
 /**
- * Open a paint's recording: clear the sink's per-frame records and note the
- * stack about to be drawn, bottom first: the layers `visibility` and `order`
+ * Open a paint's recording: drop the per-frame records the previous paint
+ * showed and note the stack about to be drawn, bottom first: the layers `visibility` and `order`
  * leave painted, as `drawLayers` reads them. Returns `null` with no sink.
+ * Every frame opened is closed with `close`, on every return.
  */
 export function beginDebugFrame(
   sink: CanvasDebugSink | null,
@@ -102,5 +106,6 @@ export function beginDebugFrame(
     end: (runs) => {
       if (spans) sink.recordFrame(frameStatsOf(runs, performance.now() - startedAt));
     },
+    close: () => { sink.endFrame?.(); },
   };
 }

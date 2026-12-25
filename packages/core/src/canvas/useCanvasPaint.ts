@@ -19,6 +19,7 @@ import type { CanvasWorkerSurface } from './renderWorker/workerStack';
 import { onDemand } from './onDemand';
 import { useIdReaders, type IdFrame } from './useIdReaders';
 import { frameTileHost } from './tileHosts';
+import { idReadHelpers, idReadLayers } from './idReadFrame';
 import type { FrameLoop } from './useFrameLoop';
 
 /** What a frame's paint reads that a React render owns. */
@@ -112,72 +113,75 @@ export function useCanvasPaint(
 
     const { layerVisibility: vis, layerOrder: order } = gateRef.current;
     const debugFrame = beginDebugFrame(sink, timed, paintLayers, vis ?? NO_LAYER_VISIBILITY, order);
+    try {
+      const renderer = lease.bind(c, { width: w, height: h, dpr: dprIn }, {
+        tile: rect,
+        flattenTolerance: paintFlattenTolerance,
+        retainBudget: retain ? retain.budget : undefined,
+        imageMinification,
+        shaders: paintShaders,
+      });
+      // No WebGL2 (jsdom), or a context that is lost for now: nothing to paint.
+      if (!renderer) return false;
 
-    const renderer = lease.bind(c, { width: w, height: h, dpr: dprIn }, {
-      tile: rect,
-      flattenTolerance: paintFlattenTolerance,
-      retainBudget: retain ? retain.budget : undefined,
-      imageMinification,
-      shaders: paintShaders,
-    });
-    // No WebGL2 (jsdom), or a context that is lost for now: nothing to paint.
-    if (!renderer) return false;
-
-    const dpr = resolveDpr(dprIn);
-    // The renderer's own device pixels to the CSS pixel, from its rounded buffer width.
-    const view = snapRef.current.draw(viewRef.current, Math.round(w * dpr) / w, retain !== false && retain?.whole !== false);
-    const stack = stackRef.current;
-    if (stack) {
-      const timedRuns: TimedRun[] | undefined = debugFrame?.time() ? [] : undefined;
-      stack.paint({
-        layers: paintLayers, helpers: helpersRef.current, visibility: vis ?? NO_LAYER_VISIBILITY, order, view,
-        dims: { width: w, height: h, dpr }, cache: layerCacheRef.current, groups, retain: retainPolicy(retain),
-        options: { flattenTolerance: paintFlattenTolerance, imageMinification, shaders: paintShaders },
-        paints: stack.paints, inputs: stack.inputs(), timed: timedRuns, tileBudget,
-      }, renderer);
+      const dpr = resolveDpr(dprIn);
+      // The renderer's own device pixels to the CSS pixel, from its rounded buffer width.
+      const view = snapRef.current.draw(viewRef.current, Math.round(w * dpr) / w, retain !== false && retain?.whole !== false);
+      const stack = stackRef.current;
+      if (stack) {
+        const timedRuns: TimedRun[] | undefined = debugFrame?.time() ? [] : undefined;
+        stack.paint({
+          layers: paintLayers, helpers: helpersRef.current, visibility: vis ?? NO_LAYER_VISIBILITY, order, view,
+          dims: { width: w, height: h, dpr }, cache: layerCacheRef.current, groups, retain: retainPolicy(retain),
+          options: { flattenTolerance: paintFlattenTolerance, imageMinification, shaders: paintShaders },
+          paints: stack.paints, inputs: stack.inputs(), timed: timedRuns, tileBudget,
+        }, renderer);
+        const stats = renderer.lastFrameStats();
+        if (timedRuns) debugFrame?.end(timedRuns);
+        markPainted();
+        if (snapRef.current.owesFrame(stats.retained.declined)) repaint();
+        return true;
+      }
+      const spans = debugFrame?.time();
+      const tiles = frameTileHost(renderer, paintLayers, tileBudget);
+      const helpers = helpersRef.current;
+      const dims = { width: w, height: h, dpr };
+      const commands = drawLayers(
+        paintLayers,
+        helpers,
+        vis ?? NO_LAYER_VISIBILITY,
+        order,
+        view,
+        dims,
+        layerCacheRef.current,
+        undefined,
+        groups,
+        spans,
+        retainPolicy(retain),
+        tiles,
+      );
+      renderer.render(commands, viewToMat3(view), spans ? { spans } : undefined);
+      if (tiles?.owesFrame()) repaint();
+      if (tiles) {
+        // Built on the first id read rather than at every paint, so a fully tiled frame walks no scene; the read
+        // brings the frame up to date first (`useIdReaders`), so this frame's inputs are still the ones painted.
+        let built = false;
+        const build = onDemand(() => {
+          built = true;
+          return drawLayers(idReadLayers(paintLayers), idReadHelpers(helpers), vis ?? NO_LAYER_VISIBILITY, order, view, dims, undefined, undefined, groups);
+        });
+        lastFrameRef.current = { renderer, view, commands: build, built: () => built };
+      } else {
+        lastFrameRef.current = { renderer, view, commands: () => commands, built: () => true };
+      }
       const stats = renderer.lastFrameStats();
-      if (timedRuns) debugFrame?.end(timedRuns);
+      if (spans) debugFrame?.end([{ spans, render: stats }]);
       markPainted();
       if (snapRef.current.owesFrame(stats.retained.declined)) repaint();
       return true;
+    } finally {
+      debugFrame?.close();
     }
-    const spans = debugFrame?.time();
-    const tiles = frameTileHost(renderer, paintLayers, tileBudget);
-    const helpers = helpersRef.current;
-    const dims = { width: w, height: h, dpr };
-    const commands = drawLayers(
-      paintLayers,
-      helpers,
-      vis ?? NO_LAYER_VISIBILITY,
-      order,
-      view,
-      dims,
-      layerCacheRef.current,
-      undefined,
-      groups,
-      spans,
-      retainPolicy(retain),
-      tiles,
-    );
-    renderer.render(commands, viewToMat3(view), spans ? { spans } : undefined);
-    if (tiles?.owesFrame()) repaint();
-    if (tiles) {
-      // Built on the first id read rather than at every paint, so a fully tiled frame walks no scene; the read
-      // brings the frame up to date first (`useIdReaders`), so this frame's inputs are still the ones painted.
-      let built = false;
-      const build = onDemand(() => {
-        built = true;
-        return drawLayers(paintLayers, helpers, vis ?? NO_LAYER_VISIBILITY, order, view, dims, undefined, undefined, groups);
-      });
-      lastFrameRef.current = { renderer, view, commands: build, built: () => built };
-    } else {
-      lastFrameRef.current = { renderer, view, commands: () => commands, built: () => true };
-    }
-    const stats = renderer.lastFrameStats();
-    if (spans) debugFrame?.end([{ spans, render: stats }]);
-    markPainted();
-    if (snapRef.current.owesFrame(stats.retained.declined)) repaint();
-    return true;
   }, [gateRef, helpersRef, inputsRef, lease, markPainted, ownCanvasRef, paintRectRef, paintTargetRef, repaint, viewRef, stackRef, detached, canvasRef]);
   useInsertionEffect(() => {
     paintRef.current = paint;

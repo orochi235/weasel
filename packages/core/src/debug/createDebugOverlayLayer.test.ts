@@ -215,15 +215,56 @@ describe('the frame-rate readout', () => {
 
   const fpsLine = (cmds: DrawCommand[]) => (cmds.find((c) => c.kind === 'text') as TextDrawCommand).runs[0]!.text;
 
+  /** A sink and its layer, painted as a canvas paints them: the sink's frame opened, the layer drawn, the frame closed. */
+  const painted = () => {
+    const sink = createDebugSink({ fps: true });
+    const layer = createDebugOverlayLayer({ sink, config: { fps: true } });
+    return (): DrawCommand[] => {
+      sink.beginFrame();
+      const cmds = layer.draw(null, VIEW, DIMS);
+      sink.endFrame!();
+      return cmds;
+    };
+  };
+
   it('reads the current cadence after an idle spell, not one averaged across it', () => {
     let now = 0;
     vi.spyOn(performance, 'now').mockImplementation(() => now);
-    const layer = createDebugOverlayLayer({ sink: createDebugSink({ fps: true }), config: { fps: true } });
-    for (let i = 0; i < 30; i++) { now = i * 16; layer.draw(null, VIEW, DIMS); }
+    const paint = painted();
+    for (let i = 0; i < 30; i++) { now = i * 16; paint(); }
     now += 10_000;
     let cmds: DrawCommand[] = [];
-    for (let i = 0; i < 10; i++) { now += 16; cmds = layer.draw(null, VIEW, DIMS); }
+    for (let i = 0; i < 10; i++) { now += 16; cmds = paint(); }
     expect(fpsLine(cmds)).toMatch(/fps\s+62\.50/);
+  });
+
+  it('counts paints the sink saw open, not draws of the layer outside one', () => {
+    let now = 0;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    const sink = createDebugSink({ fps: true });
+    const layer = createDebugOverlayLayer({ sink, config: { fps: true } });
+    for (let i = 0; i < 5; i++) {
+      now = i * 20;
+      sink.beginFrame();
+      layer.draw(null, VIEW, DIMS);
+      sink.endFrame!();
+      // An id read replaying the frame between paints.
+      now += 5;
+      layer.draw(null, VIEW, DIMS);
+    }
+    now = 100;
+    sink.beginFrame();
+    expect(fpsLine(layer.draw(null, VIEW, DIMS))).toMatch(/fps\s+50\.00/);
+  });
+
+  it("counts its own draws for a host whose snapshot counts no paints", () => {
+    let now = 0;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    const { paints: _paints, ...snapshot } = createDebugSink({ fps: true }).snapshot();
+    const layer = createDebugOverlayLayer({ sink: { snapshot: () => snapshot }, config: { fps: true } });
+    let cmds: DrawCommand[] = [];
+    for (let i = 0; i < 4; i++) { now = i * 25; cmds = layer.draw(null, VIEW, DIMS); }
+    expect(fpsLine(cmds)).toMatch(/fps\s+40\.00/);
   });
 });
 

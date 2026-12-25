@@ -63,8 +63,9 @@ union of its members.
 
 Every flag is optional and off when absent.
 
-- **The rate is the canvas's repaint rate.** The frame panel counts the overlay's own draws over the last
-  second, at most 60 of them. A canvas that is not repainting shows its last numbers, not zero.
+- **The rate is the canvas's repaint rate.** The frame panel counts the paints the sink saw open
+  (`beginFrame`), at most 60 of them. An id read that replays a frame is no paint and is not counted. A
+  canvas that is not repainting shows its last numbers, not zero.
 - **Paint cost is one paint behind.** The overlay draws before the paint it belongs to is dispatched, so the
   panel shows the previous paint's `FrameStats`. `paintMs` is CPU time for building and dispatching commands;
   GPU time is not in it.
@@ -80,6 +81,11 @@ function createDebugSink(config: DebugFlags): CanvasDebugSink;
 Recording is push-based: callers record whether or not anything is watching, and a `record…` call does
 nothing when its flag in `config` is off. Nothing a sink does affects behavior.
 
+A paint runs from `beginFrame` to `endFrame`. What is recorded inside one is shown by it and dropped by the
+next `beginFrame`. What is recorded between paints, as an action reports its hit math through the `debug` dep
+on input, is held and shown by the next paint, then dropped. The held set keeps the latest record per id and
+kind, so pointer moves with no repaint cannot grow it.
+
 | `DebugSink` | Records | Kept when |
 |---|---|---|
 | `recordHitbox(id, kind, shape)` | A hit region tested. `kind` is `'body'`, `'handle'`, `'rotation'`, or `'anchor'`; `shape` is a `HitShape`. | `hitboxes` |
@@ -89,7 +95,7 @@ nothing when its flag in `config` is off. Nothing a sink does affects behavior.
 | `recordSnapCandidate(point, accepted)` | A snap candidate, and whether it won. | `snap` |
 | `recordLayer(id, label, space, index)` | A render layer that drew, with its place in the stack. | `layers` |
 | `recordViewport(kind, from, to, anchor?)` | A viewport change a gesture made. `kind` is a `ViewportMoveKind`: `'pan'` or `'zoom'`. | `viewport` |
-| `beginFrame()` | Clears hitboxes, handles, bounds, origins, and layers. The canvas calls it at the start of each paint. | |
+| `beginFrame()` | Opens a paint: drops the hitboxes, handles, bounds, origins, and layers the previous paint showed, keeping those recorded since. The canvas calls it at the start of each paint. | |
 | `clearSnap()` | Clears the snap candidates. Called when a gesture ends. | |
 
 `CanvasDebugSink` is the sink a canvas creates. It adds the canvas's own half:
@@ -97,7 +103,8 @@ nothing when its flag in `config` is off. Nothing a sink does affects behavior.
 | `CanvasDebugSink` adds | Meaning |
 |---|---|
 | `recordFrame(stats)` | What a paint cost, as a `FrameStats`. Kept when `fps` is on. |
-| `snapshot()` | Everything collected, as a `DebugSnapshot`. |
+| `endFrame()` | Optional. Closes the paint `beginFrame` opened, on every return of the paint. A sink without one keeps a paint open from one `beginFrame` to the next. |
+| `snapshot()` | Everything collected, as a `DebugSnapshot`. Its optional `paints` are the `performance.now()` stamps of the recent paints opened while `fps` is on, oldest first. |
 
 - **What outlives a frame.** Snap candidates last until `clearSnap`. The viewport record and the frame stats
   last until the next one replaces them. Each is dropped at the next `beginFrame` once its feature is off.
@@ -134,7 +141,8 @@ interface CreateDebugOverlayLayerOptions {
 
 The layer's id is `'debug-overlay'`, its space is `'screen'`, and it is `alwaysOn`. The snapshot holds world
 coordinates; the layer projects them through the view it is drawn with. A canvas makes this layer itself, so
-calling the function is for a host that composes its own stack.
+calling the function is for a host that composes its own stack. The frame panel's rate comes from the
+snapshot's `paints`; a snapshot without them has the layer count its own draws.
 
 ```ts
 function buildDebugOverlayCommands(
