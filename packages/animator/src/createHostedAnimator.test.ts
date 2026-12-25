@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createHostedAnimator } from './createHostedAnimator';
+import { tweenVertexColors } from './colorHelpers';
 
 describe('createHostedAnimator', () => {
   it('runs on the frames its host calls, forward and back on a followed clock', () => {
@@ -61,5 +62,24 @@ describe('createHostedAnimator', () => {
     expect(restarted).toBe(true);
     await Promise.resolve();
     expect(animator.isActive()).toBe(false);
+  });
+
+  it('clears what a replacement started by a cancel watcher during dispose paints', async () => {
+    const hosted = createHostedAnimator({ now: () => 0, requestFrame: () => {} });
+    const { animator } = hosted;
+    let restarted = false;
+    animator.watch((e) => {
+      if (e.type !== 'cancel' || restarted) return;
+      restarted = true;
+      tweenVertexColors(animator, { id: 'n', channel: 'fill', from: [0, 0, 0, 1], to: [1, 1, 1, 1], ms: 100 });
+      animator.trimOverrides.target('n', 'end').commit(0.5);
+    });
+    tweenVertexColors(animator, { id: 'n', channel: 'fill', from: [1, 0, 0, 1], to: [0, 0, 1, 1], ms: 100 });
+    hosted.dispose();
+    expect(restarted).toBe(true);
+    await Promise.resolve();
+    expect(animator.isActive()).toBe(false);
+    expect(animator.colorOverrides.has('n')).toBe(false);
+    expect(animator.trimOverrides.has('n')).toBe(false);
   });
 });

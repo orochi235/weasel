@@ -32,7 +32,8 @@ export interface HostedAnimator {
   /** The host's frames are back after time nobody saw, which is charged to no animation. */
   resumed(): void;
   /** Cancel everything and clear the paint overrides. A frame after this does nothing, and an
-   *  animation started after it, or by a cancel it reports, is canceled at the next microtask. */
+   *  animation started after it, or by a cancel it reports, is canceled at the next microtask,
+   *  when the paint overrides are cleared again. */
   dispose(): void;
 }
 
@@ -41,14 +42,15 @@ export function createHostedAnimator(host: AnimatorHost): HostedAnimator {
   let disposed = false;
   let sweeping = false;
   // No frame comes after dispose to retire what starts then, so it is canceled at the next
-  // microtask. What that cancel starts in turn is left: an observer restarting on every cancel
+  // microtask, and what it and dispose's own cancels left painted is cleared once they have
+  // stopped. What that cancel starts in turn is left: an observer restarting on every cancel
   // would otherwise sweep forever.
   const sweep = (): void => {
     if (sweeping) return;
     sweeping = true;
     queueMicrotask(() => {
       try {
-        if (core.api.isActive()) core.api.cancelAll();
+        tearDown({ cancelAll: () => { if (core.api.isActive()) core.api.cancelAll(); } }, colorOverrides, trimOverrides);
       } finally {
         sweeping = false;
       }
@@ -73,7 +75,12 @@ export function createHostedAnimator(host: AnimatorHost): HostedAnimator {
     dispose() {
       if (disposed) return;
       disposed = true;
-      tearDown(core.api, colorOverrides, trimOverrides);
+      try {
+        tearDown(core.api, colorOverrides, trimOverrides);
+      } finally {
+        // A cancel watcher may have painted, or started what paints, after the registries cleared.
+        sweep();
+      }
     },
   };
 }
