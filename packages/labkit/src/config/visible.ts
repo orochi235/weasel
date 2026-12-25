@@ -9,8 +9,10 @@ import {
   type PrefEntryApplied,
   type PrefGroup,
   type PrefLeaf,
+  type PrefObject,
   type PrefSection,
   type PrefStatus,
+  type PrefUnion,
   prefAliasTarget,
   prefConditionInGroup,
   prefJudge,
@@ -229,10 +231,10 @@ export function conditionedLeaf(
   if (external) return externalConditionedLeaf(over ?? resolved.group, path, leaf, config);
   const read = conditionReader(resolved, config, over);
   const judge = prefJudge(resolved.group, read, undefined, over);
-  const { shown, disabled } = applyPrefConditions(withRowShown(resolved.group, path), judge, {
-    keepEmpty: true,
-  });
-  const drawn = shown === null ? undefined : prefLeafAt(shown, path);
+  // The same conditions the row's status reads, an `enableIf` function's included, judged against the draft.
+  const group = withEnableFunctions(resolved, config, judge, [path], withRowShown(resolved.group, path));
+  const { shown, disabled } = applyPrefConditions(group, judge, { keepEmpty: true });
+  const drawn = shown === null ? undefined : schemaLeafAt(shown, path);
   return {
     leaf: underOwnName(drawn, leaf),
     disabledAt: (at) => disabled.has(at),
@@ -272,35 +274,78 @@ function underOwnName(drawn: PrefLeaf | undefined, leaf: PrefLeaf): PrefLeaf {
     : leaf;
 }
 
-/** `root` with no `showIf` on the leaf at `path` or a group or section above it: an open dialog keeps its own leaf
- *  drawn while its draft turns off the condition its row is shown by, and applies every condition inside it. A
- *  section's key is no step of a path, a group's is. */
+/** `root` with no `showIf` on the node at `path` or anything above it, a group, a section, or the leaf a field
+ *  sits in: an open dialog keeps its own leaf drawn while its draft turns off the condition its row is shown by,
+ *  and applies every condition inside it. A section's key is no step of a path, a group's is, and a field's key in
+ *  an object leaf may be dotted. */
 function withRowShown(root: PrefGroup, path: string): PrefGroup;
 function withRowShown(root: PrefGroup | PrefSection, path: string): PrefGroup | PrefSection;
 function withRowShown(root: PrefGroup | PrefSection, path: string): PrefGroup | PrefSection {
   if ('members' in root) {
     const { showIf: _showIf, ...node } = root;
-    const members = { ...root.members };
-    for (const [key, child] of Object.entries(root.members)) {
-      if (isPrefLeaf(child) ? key !== path : prefNodeAt(child, path) === undefined) continue;
-      setOwn(
-        members,
-        key,
-        isPrefLeaf(child) ? withoutShowIf(child) : (withRowShown(child, path) as PrefSection),
-      );
-    }
-    return { ...node, members };
+    return { ...node, members: withinMembers(root.members, path) };
   }
   const [key, ...rest] = path.split('.');
   const { showIf: _showIf, ...node } = root;
   if (key === undefined || !Object.hasOwn(root.children, key)) return node;
   const child = ownAt(root.children, key) as PrefLeaf | PrefGroup;
   let next: PrefLeaf | PrefGroup = child;
-  if (isPrefLeaf(child)) next = withoutShowIf(child);
+  if (isPrefLeaf(child)) next = withFieldShown(child, rest.join('.'));
   else if (rest.length > 0) next = withRowShown(child, rest.join('.'));
   const children = { ...root.children };
   setOwn(children, key, next);
   return { ...node, children };
+}
+
+/** `members`, a section's or an object leaf's, each keyed by its whole path from there, with no `showIf` on the
+ *  way to `path`: on the leaf whose key it is or lies under, and on each section holding that leaf. */
+function withinMembers(
+  members: PrefSection['members'],
+  path: string,
+): PrefSection['members'] {
+  let out: PrefSection['members'] | undefined;
+  for (const [key, child] of Object.entries(members)) {
+    let next: PrefLeaf | PrefSection = child;
+    if (isPrefLeaf(child)) {
+      if (key === path) next = withFieldShown(child, '');
+      else if (path.startsWith(`${key}.`)) next = withFieldShown(child, path.slice(key.length + 1));
+    } else if (holdsUnder(child.members, path)) {
+      next = withRowShown(child, path) as PrefSection;
+    }
+    if (next === child) continue;
+    out ??= { ...members };
+    setOwn(out, key, next);
+  }
+  return out ?? members;
+}
+
+/** Whether a leaf among `members`, through any sections, is the one at `path` or one it lies inside. */
+function holdsUnder(members: PrefSection['members'], path: string): boolean {
+  return Object.entries(members).some(([key, child]) =>
+    isPrefLeaf(child) ? key === path || path.startsWith(`${key}.`) : holdsUnder(child.members, path),
+  );
+}
+
+/** `leaf` with no `showIf` of its own, and none on the way to its field at `rest`, through an object's fields and
+ *  each variant of a union. */
+function withFieldShown(leaf: PrefLeaf, rest: string): PrefLeaf {
+  const bare = withoutShowIf(leaf);
+  if (rest === '') return bare;
+  if (leaf.kind === 'object') {
+    const { children } = leaf as PrefObject;
+    return children ? ({ ...bare, children: withinMembers(children, rest) } as PrefLeaf) : bare;
+  }
+  if (leaf.kind === 'union') {
+    const { variants } = leaf as PrefUnion;
+    if (!variants) return bare;
+    const next: Record<string, PrefObject> = {};
+    for (const [key, variant] of Object.entries(variants)) {
+      const { children } = variant;
+      setOwn(next, key, children ? { ...variant, children: withinMembers(children, rest) } : variant);
+    }
+    return { ...bare, variants: next } as PrefLeaf;
+  }
+  return bare;
 }
 
 const withoutShowIf = (leaf: PrefLeaf): PrefLeaf => {
@@ -327,7 +372,14 @@ export function isConfigNodeShown(
   asker?: ConfigAsker,
 ): boolean {
   const judge = prefJudge(schema, prefReader(schema, config, over), undefined, over);
-  const { showIf } = entry.annotations;
+  // The condition the resolved schema settled, a config rule's included; the builder's own where no path names a node.
+  const node =
+    path === ''
+      ? undefined
+      : 'members' in schema
+        ? prefNodeAt(schema, path)
+        : schemaNodeAt(schema, path);
+  const { showIf } = node === undefined ? entry.annotations : node;
   // A group's own tests read from the group itself, a leaf's from the group it sits in.
   const group = 'children' in entry ? path : path.slice(0, Math.max(0, path.lastIndexOf('.')));
   const own = showIf === undefined ? {} : { showIf: prefConditionInGroup(showIf, group) };

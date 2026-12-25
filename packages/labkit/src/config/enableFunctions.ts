@@ -16,16 +16,18 @@ export const NEVER: PrefCondition = { any: [] };
  * conditions answers both. It is folded beside the node's own condition, so a leaf that condition reads stays live as
  * the group's switch. A node its `showIf` hides is left as it is, with no function under it asked: such a function may
  * read config only a shown node's switch puts there. With `along`, only the functions on the way to those paths are
- * asked.
+ * asked. `root` is the tree folded into, `resolved.group` or a copy of it a reader has changed (a dialog's, with its
+ * own row's `showIf` taken off): every reader of a panel's status folds here, so they agree.
  */
 export function withEnableFunctions(
   resolved: ResolvedConfig,
   config: Record<string, unknown>,
   holds: PrefConditionJudge,
   along?: readonly string[],
+  root: PrefGroup = resolved.group,
 ): PrefGroup {
   const fns = resolved.enableIf;
-  if (!fns || fns.size === 0) return resolved.group;
+  if (!fns || fns.size === 0) return root;
   const asked = (path: string): boolean =>
     path === '' || !along || along.some((at) => at === path || at.startsWith(`${path}.`));
   const shown = (node: PrefLeaf | PrefGroup, path: string): boolean =>
@@ -48,5 +50,5 @@ export function withEnableFunctions(
     }
     return children ? { ...own, children } : own;
   };
-  return fold(resolved.group, '');
+  return fold(root, '');
 }
