@@ -8,6 +8,12 @@ const CONTROLS = 'input, select, textarea, button, [tabindex]:not([tabindex="-1"
 /** On a part beside the label that is the row's control, not the row's own: a slider's editable readout. */
 export const ROW_READOUT_ATTR = 'data-row-readout';
 
+/**
+ * Whether Tab can reach `el`. An `aria-disabled` control stays one, since the kit keeps those focusable; a
+ * `:disabled` one, by its own attribute or a disabled fieldset's, does not, whatever its `tabIndex` reads.
+ */
+const isTabStop = (el: Element): boolean => (el as HTMLElement).tabIndex >= 0 && !el.matches(':disabled');
+
 /** How long keyboard focus rests on a row's control before its help opens. */
 export const FOCUS_DELAY = 600;
 
@@ -71,7 +77,7 @@ export function useRowHelp(cue: RefObject<HTMLElement | null>, within: string | 
     const describe = (): void => {
       const controls = [...row.querySelectorAll(CONTROLS)].filter(serves);
       // The tab stop, where the first control is not one: an inline slider's track gives its readout the stop.
-      const first = controls.find((el) => (el as HTMLElement).tabIndex >= 0) ?? controls[0];
+      const first = controls.find(isTabStop) ?? controls[0];
       if (first !== described) release();
       described = first;
       if (first && !first.getAttribute('aria-describedby')?.split(/\s+/).includes(id)) {
@@ -80,15 +86,15 @@ export function useRowHelp(cue: RefObject<HTMLElement | null>, within: string | 
       }
     };
     const heard = (records: MutationRecord[]): void => {
-      if (records.some((r) => r.type === 'attributes' && r.target === described)) added = false;
+      if (records.some((r) => r.attributeName === 'aria-describedby' && r.target === described)) added = false;
     };
-    // The control is the row's children: it may arrive, leave or be replaced, and one that sets its own
-    // description on a later render writes over this one.
+    // The control is the row's children: it may arrive, leave or be replaced, become or stop being the tab stop,
+    // and one that sets its own description on a later render writes over this one.
     const watch = new MutationObserver((records) => {
       heard(records);
       describe();
     });
-    watch.observe(row, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-describedby'] });
+    watch.observe(row, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-describedby', 'tabindex', 'disabled'] });
     describe();
     // A press in the row is what brought the focus that follows it. `:focus-visible` cannot say so: a text field
     // matches it however it was focused.
