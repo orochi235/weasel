@@ -34,6 +34,7 @@ import { isDev } from '@weasel-js/registry';
 import { createTargets, DEFAULT_SNAP_RADIUS, edgeEndOf, isBodyEnd, type ConnectEnd } from './connectTargets';
 import { DEFAULT_EDGE_STYLE } from './dataStyles';
 import { EDGE_DERIVE_PATH, ROUTERS, edgeRouteOptionsOf, type edgeDerivePath, type Router } from './edge';
+import { edgeEditEligibility } from './edgeEndLayer';
 import { firstSight } from './firstSight';
 import { edgeStrokeOf } from './edgeStroke';
 import type { FrameOptions } from './layoutFrame';
@@ -304,6 +305,8 @@ export function createConnectAction<TPose>(opts: ConnectActionOptions<TPose>): A
         // backstop, and an empty handle is how the dispatcher is told to fall
         // through.
         if (from === null) return {};
+        // A source deleted, locked or hidden mid-drag stops the connect: nothing previews or commits.
+        const live = edgeEditEligibility(opts.participants, from.nodeId, ctx.deps);
         const scratch: ConnectScratch = {
           from,
           current: { x: ctx.world.x, y: ctx.world.y },
@@ -317,14 +320,14 @@ export function createConnectAction<TPose>(opts: ConnectActionOptions<TPose>): A
             scratch.current = { x: moveCtx.world.x, y: moveCtx.world.y };
           },
           overlay(): readonly OngoingOverlay[] | null {
-            if (!scratch.open) return null;
+            if (!scratch.open || !live()) return null;
             // How a connector reads belongs to whatever surface paints the role.
             const edge: DiagramEdge = { from: edgeEndOf(scratch.from), to: {}, router: routerKey };
             return targets.overlays(edge, scratch.from, scratch.current, scratch.deps.view);
           },
           onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
             scratch.open = false;
-            if (reason === 'cancel') return;
+            if (reason === 'cancel' || !live()) return;
             const to = targets.target(scratch.from, { x: endCtx.world.x, y: endCtx.world.y }, scratch.deps.view);
             if (to === null) return;
             // World and modifiers from the release; deps from the press.

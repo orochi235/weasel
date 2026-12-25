@@ -218,6 +218,19 @@ describe('createConnectAction', () => {
     });
   });
 
+  it('previews and commits nothing once its source is deleted mid-drag', () => {
+    let gone = false;
+    const participants = () => PARTICIPANTS().filter((p) => !(gone && p.node.id === 'a'));
+    const commit = vi.fn();
+    const handle = open({ participants, commit });
+    handle.onMove!(ctxAt(300, 20));
+    expect(overlaysOf(handle)).not.toEqual([]);
+    gone = true;
+    expect(overlaysOf(handle)).toEqual([]);
+    handle.onEnd!(ctxAt(300, 20), 'commit');
+    expect(commit).not.toHaveBeenCalled();
+  });
+
   it('stops previewing once the gesture has ended', () => {
     const handle = open({ participants: PARTICIPANTS, commit: vi.fn() });
     handle.onEnd!(ctxAt(300, 20), 'commit');
