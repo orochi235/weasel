@@ -1,13 +1,16 @@
-import { type ReactNode, useId, useState } from 'react';
+import { useLatest } from '@weasel-js/react';
+import { type ReactNode, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '../Button';
 import { Dialog } from '../Dialog';
 import { type PropertyRowLayout, PropertyRow } from './PropertyRow';
 import { type PropertyMetricProps } from './metrics';
 import s from './Properties.module.css';
-import { Disabled, type DisableableProps } from '../Disabled';
-import { describedBy } from '../Disabled/HoldReason';
+import { Disabled, ReadOnly, useDisabled, useReadOnly, type DisableableProps } from '../Disabled';
+import { Unheld } from '../Disabled/Disabled';
 import { useNativeHold } from '../Disabled/nativeHold';
+import { describedBy } from '../Disabled/HoldReason';
 import { useFieldControl } from '../Field/fieldSemantics';
+import { inertWhen } from '../../inertWhen';
 
 /** Props for `<DialogRow>`. Its auto, changed, reset, and error state come from the `<RowScope>` around it. */
 export interface DialogRowProps extends PropertyMetricProps, DisableableProps {
@@ -24,7 +27,8 @@ export interface DialogRowProps extends PropertyMetricProps, DisableableProps {
   footer?: ReactNode | null;
   /** The dialog opened. */
   onOpen?: () => void;
-  /** The dialog closed by Done, by its body's `close`, or — with no `onCancel` — by Escape or a press outside it. */
+  /** The dialog closed by Done, by its body's `close`, or — with no `onCancel` — by Escape, the close button or a press
+   *  outside it. Never while the row is disabled: then each of those closes it as a cancel. */
   onDone?: () => void;
   /** Given, the dialog can be closed without keeping its edits: Cancel, Escape, or a press outside it closes it
    *  through this. An owner holding the body's edits as a draft drops them here and keeps them in `onDone`. */
@@ -62,14 +66,31 @@ export function DialogRow({
   disabledReason,
 }: DialogRowProps) {
   const [open, setOpen] = useState(false);
-  const close = (): void => {
-    setOpen(false);
-    onDone?.();
-  };
-  const cancel = (): void => {
+  // Held by its own props or any scope around it. A row held while its dialog is open keeps it open, takes no
+  // edit in it and commits nothing: every way out closes it as a cancel.
+  const { disabled: held, reason } = useDisabled({ disabled: own, disabledReason });
+  const { readOnly, reason: readOnlyReason } = useReadOnly();
+  const exit = (): void => {
     setOpen(false);
     onCancel?.();
   };
+  // A body may call `close` from a handler it kept from before the hold: it reads the row as it is then.
+  const heldNow = useLatest(held);
+  const close = (): void => {
+    if (heldNow.current) {
+      exit();
+      return;
+    }
+    setOpen(false);
+    onDone?.();
+  };
+  const body = useRef<HTMLDivElement | null>(null);
+  // Focus in the body would be dropped to the page as the body goes inert; it goes to the dialog instead.
+  useLayoutEffect(() => {
+    const el = body.current;
+    if (!held || !el?.contains(el.ownerDocument.activeElement)) return;
+    el.closest<HTMLElement>('[role="dialog"]')?.focus();
+  }, [held]);
   return (
     <PropertyRow
       label={label}
@@ -92,37 +113,51 @@ export function DialogRow({
           onOpen?.();
         }}
       />
-      <Dialog
-        open={open}
-        dismissable
-        onOpenChange={(next) => {
-          if (next) return;
-          if (onCancel) cancel();
-          else close();
-        }}
-        title={title ?? label}
-        footer={
-          footer === undefined ? (
-            <>
-              {onCancel && (
-                <Button variant="ghost" onClick={cancel}>
-                  Cancel
+      {/* The row's hold reaches through the portal; Cancel and the close button stay live under it. */}
+      <Unheld>
+        <Dialog
+          open={open}
+          dismissable
+          onOpenChange={(next) => {
+            if (next) return;
+            if (onCancel) exit();
+            else close();
+          }}
+          title={title ?? label}
+          footer={
+            footer === undefined ? (
+              <>
+                {onCancel && (
+                  <Button variant="ghost" onClick={exit}>
+                    Cancel
+                  </Button>
+                )}
+                <Button stance="confirm" onClick={close} disabled={held} disabledReason={reason}>
+                  Done
                 </Button>
-              )}
-              <Button stance="confirm" onClick={close}>
-                Done
-              </Button>
-            </>
-          ) : (
-            (footer ?? undefined)
-          )
-        }
-      >
-        {/* A row disabled while its dialog is open takes no more edits there. */}
-        <Disabled when={own === true} reason={disabledReason}>
-          {typeof children === 'function' ? <DialogBody render={children} close={close} /> : children}
-        </Disabled>
-      </Dialog>
+              </>
+            ) : (
+              footer === null ? undefined : <Disabled when={held} reason={reason}>{footer}</Disabled>
+            )
+          }
+        >
+          {/* Drawn inert while held, so a native editor takes no input either; the same tree either way, so a
+              flip does not remount the body. */}
+          <div
+            ref={(el) => {
+              body.current = el;
+              inertWhen(held)(el);
+            }}
+            className={s.dialogBody}
+          >
+            <Disabled when={held} reason={reason}>
+              <ReadOnly when={readOnly} reason={readOnlyReason}>
+                {typeof children === 'function' ? <DialogBody render={children} close={close} /> : children}
+              </ReadOnly>
+            </Disabled>
+          </div>
+        </Dialog>
+      </Unheld>
     </PropertyRow>
   );
 }

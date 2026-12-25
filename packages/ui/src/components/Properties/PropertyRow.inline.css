@@ -235,6 +235,11 @@
   box-shadow: 0 0 0 1px var(--wzl-focus-ring);
 }
 
+/* DialogRow's body, which goes inert while the row is held: no box of its own in the dialog's layout. */
+.dialogBody {
+  display: contents;
+}
+
 .dialogSummary {
   flex: 1 1 auto;
   min-width: 0;

@@ -1,0 +1,93 @@
+import { act, fireEvent, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { renderWithIcons } from '../../testing/withIcons';
+import { Disabled } from '../Disabled';
+import { DialogRow } from './DialogRow';
+
+/** A row with a native editor and a body that keeps its `close`, opened, and a way to hold it. */
+function setup({ cancelable = true, outer = false }: { cancelable?: boolean; outer?: boolean } = {}) {
+  const onDone = vi.fn();
+  const onCancel = vi.fn();
+  let kept: () => void = () => {};
+  const at = (held: boolean) => {
+    const row = (
+      <DialogRow
+        label="Globs"
+        summary="a"
+        disabled={outer ? undefined : held}
+        onDone={onDone}
+        onCancel={cancelable ? onCancel : undefined}
+      >
+        {(close) => {
+          kept = close;
+          return <textarea aria-label="glob" defaultValue="a" />;
+        }}
+      </DialogRow>
+    );
+    const wrapped: ReactNode = outer ? <Disabled when={held}>{row}</Disabled> : row;
+    return wrapped;
+  };
+  const view = renderWithIcons(at(false));
+  fireEvent.click(screen.getByRole('button', { name: 'Edit Globs' }));
+  const hold = () => view.rerender(at(true));
+  return { onDone, onCancel, hold, close: () => act(() => kept()) };
+}
+
+describe('DialogRow held while its dialog is open', () => {
+  it('keeps the dialog open with its native editor inert', () => {
+    const { hold } = setup();
+    const glob = screen.getByRole('textbox', { name: 'glob' });
+    expect(glob.closest('[inert]')).toBeNull();
+    hold();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(glob.closest('[inert]')).not.toBeNull();
+    expect(screen.getByRole('textbox', { name: 'glob' })).toBe(glob);
+  });
+
+  it('disables Done and keeps Cancel and the close button live', () => {
+    const { hold, onCancel, onDone } = setup();
+    hold();
+    expect(screen.getByRole('button', { name: 'Done' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Cancel' })).not.toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Close dialog' })).not.toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Close dialog' }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onDone).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it("closes through onCancel, not onDone, when the body calls its close", () => {
+    const { hold, close, onCancel, onDone } = setup();
+    hold();
+    close();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onDone).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('closes on Escape without onDone when the row has no onCancel', () => {
+    const { hold, onDone } = setup({ cancelable: false });
+    hold();
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    expect(onDone).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('is held by a Disabled scope around the row as by its own prop', () => {
+    const { hold, close, onDone, onCancel } = setup({ outer: true });
+    hold();
+    expect(screen.getByRole('textbox', { name: 'glob' }).closest('[inert]')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Done' })).toBeDisabled();
+    close();
+    expect(onDone).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('moves focus from the body to the dialog as the body goes inert', () => {
+    const { hold } = setup();
+    screen.getByRole('textbox', { name: 'glob' }).focus();
+    hold();
+    expect(screen.getByRole('dialog')).toHaveFocus();
+  });
+});
