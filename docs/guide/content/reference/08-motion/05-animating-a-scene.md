@@ -356,11 +356,11 @@ rather than the scene: nothing is recorded and the node's data is untouched. `<S
 call with the same `lens.key`. Its committed value is the field in the stored data, written with `scene.update`
 inside `scene.untracked`; the value on screen reaches painting and picking as an override's `data` function. It
 answers `undefined` for a node not in the scene, and throws, as `createTarget` does, for a field with no axes unless
-`axes` maps it. It reads no pose, so a scene of any pose takes it.
+`axes`, or else the lens's own `axes`, maps it. It reads no pose, so a scene of any pose takes it.
 
 | Name | Shape |
 |---|---|
-| `DataLens<TData, T>` | `{ key, get(data), with(data, value) }`: `with` answers new data and leaves its argument alone. Two lenses with one `key` are one field. |
+| `DataLens<TData, T>` | `{ key, get(data), with(data, value), axes?(like) }`: `with` answers new data and leaves its argument alone. Two lenses with one `key` are one field. `axes`, optional, maps a field that is not plain numbers, given the value it starts from. |
 | `DataTargetScene<TData>` | `overrides`, `get(id)`, `update(id, { data })`, `untracked(fn)`. A `Scene` is one. |
 | `showDataField(scene, id, lens, value)` | Shows a field at `value`. Call `overrides.commit()` once the frame's fields are set. |
 | `restDataField(scene, id, key)` | Stops showing it; answers whether it was shown. |

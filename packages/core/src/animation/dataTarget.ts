@@ -11,6 +11,9 @@ export interface DataLens<TData, T> {
   readonly key: string;
   get(data: TData): T;
   with(data: TData, value: T): TData;
+  /** Optional: how a field that is not plain numbers maps to them, given the value it starts from,
+   *  as `PoseDescriptor.axes`. `sceneDataTarget`'s own `axes` argument wins over it. */
+  axes?(like: T): TargetAxes<T> | null;
 }
 
 /** The part of a scene {@link sceneDataTarget} reads and writes. A `Scene` satisfies it. */
@@ -92,7 +95,7 @@ export function restDataField(scene: Pick<DataTargetScene<unknown>, 'overrides'>
  * was moving the first stops and the second has a target of its own.
  *
  * Undefined for a node not in the scene. Throws, as `createTarget` does, for a field with no
- * axes unless `axes` maps it. Nothing here reads a pose, so a scene of any pose takes it.
+ * axes unless `axes`, or else the lens's own `axes`, maps it. Nothing here reads a pose, so a scene of any pose takes it.
  */
 export function sceneDataTarget<TData, T>(
   scene: DataTargetScene<TData>,
@@ -116,6 +119,7 @@ export function sceneDataTarget<TData, T>(
   const own = (): { data: TData } | undefined => (replaced() ? undefined : scene.get(nid));
   let dropped = false;
   let last = lens.get(scene.get(nid)!.data);
+  const mapped = axes ?? lens.axes?.(last) ?? undefined;
   const rest = (): void => {
     if (restDataField(scene, id, lens.key) && !scene.get(nid) && table.targets.get(name)?.target === target) table.targets.delete(name);
   };
@@ -135,7 +139,7 @@ export function sceneDataTarget<TData, T>(
       const n = own();
       if (n) scene.untracked(() => scene.update(nid, { data: lens.with(n.data, value) }));
     },
-    axes,
+    axes: mapped,
     show(value) {
       if (dropped) return;
       if (replaced()) {
