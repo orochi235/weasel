@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-  commitOps, createDispatcher, createScene, type Action, type ActionsRegistry, type DispatcherContext, type InputEvent, scenePoseFrame, type ActionDeps, type ImmediateInvoker, type InvocationCtx, type NodeId, type OngoingHandle,
+  commitOps, createActionDeps, createDispatcher, createScene, type Action, type ActionsRegistry, type DispatcherContext, type InputEvent, scenePoseFrame, type ActionDeps, type ImmediateInvoker, type InvocationCtx, type NodeId, type OngoingHandle,
   type OngoingInvoker, type RectPose, boundsOfPath, IDENTITY_POSE_COMPOSITION, rotatedRectCorners, type PoseComposition,
 } from '@weasel-js/core';
 import type { Vec2 } from '@weasel-js/core/math';
@@ -267,6 +267,16 @@ describe('the release members command', () => {
     (action.invoker as ImmediateInvoker).run({ scene: h.scene, canDropInto } as never, undefined);
     expect(h.scene.get(h.poolId as NodeId)).toBeDefined();
     expect(action.enabled!({} as never)).toBe(true);
+  });
+
+  it('runs on the deps a registry builds from what it requires', () => {
+    const h = pool();
+    const bag: Record<string, unknown> = { scene: h.scene, canDropInto: diagramCanDropInto(h.scene as never) };
+    const action = createReleaseMembersAction({ scene: h.scene as never, selected: () => [h.poolId] });
+    const deps = createActionDeps(action, { get: (name: string) => bag[name] } as never);
+    expect(action.enabled!(deps)).toBe(true);
+    (action.invoker as ImmediateInvoker).run(deps, undefined);
+    expect(h.scene.get(h.poolId as NodeId)).toBeUndefined();
   });
 
   it('is disabled over a container holding a locked member, which it could not move', () => {

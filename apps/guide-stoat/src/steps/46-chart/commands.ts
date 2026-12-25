@@ -3,7 +3,7 @@ import { HOME_VIEW, useCommand, zoomAt, type NodeId, type PlacedPage, type Scene
 import { downloadExport, useNewCommand, useOpenCommand, useSaveCommand, type DocPages } from '@weasel-js/editor';
 import { icon } from '../../icons.gen';
 import { CANVAS, type StoatLayer } from './Stoat';
-import { addChart } from './chart';
+import { addChart, canAddChart } from './chart';
 import { loadFirstDocument } from './document';
 import type { StoatData } from './drawBox';
 import { recolor } from './edits';
@@ -62,20 +62,22 @@ export function useCommands({ scene, onView, pages, group, report, onDocument }:
     (warn) => exportBoxes(scene, format, chosen, warn),
     { warningsId: 'stoat.export', failure: 'Boxes could not export' },
   );
+  // The page in view. With the view off every page, `shown` is still the last one that was.
+  const inView = pages.current === null ? null : pages.shown;
+  const hasPageInView = () => inView !== null || 'No page is in view';
   // SVG and PNG hold one page, the one in view; a PDF holds every page.
-  const shown = () => pages.shown !== null || 'No page is in view';
   useCommand('stoat.export.svg', 'Page as SVG', () => {
-    if (pages.shown) download('svg', [pages.shown]);
-  }, { enabled: shown });
+    if (inView) download('svg', [inView]);
+  }, { enabled: hasPageInView });
   useCommand('stoat.export.png', 'Page as PNG', () => {
-    if (pages.shown) download('png', [pages.shown]);
-  }, { enabled: shown });
+    if (inView) download('png', [inView]);
+  }, { enabled: hasPageInView });
   useCommand('stoat.export.pdf', 'Pages as PDF', () => download('pdf', pages.placed));
   // --8<-- [start:add-chart-command]
   // A chart in the middle of the page in view: its root, holding the spec, and the marks under it, in one entry.
   useCommand('stoat.addChart', 'Add chart', () => {
-    if (pages.shown) addChart(scene, pages.shown);
-  }, { enabled: shown });
+    if (inView) addChart(scene, inView);
+  }, { enabled: () => (inView ? canAddChart(scene, inView) : hasPageInView()) });
   // --8<-- [end:add-chart-command]
   // The zoom commands zoom about the canvas's center.
   const zoomBy = (factor: number) => onView((view) => (
@@ -86,7 +88,7 @@ export function useCommands({ scene, onView, pages, group, report, onDocument }:
   // The page the view shows most of, or the last it did, fitted whole. Going to another page is the frame's.
   useCommand('stoat.fitPage', 'Fit page', () => {
     if (pages.shown) pages.goTo(pages.shown.id);
-  }, { icon: icon('ui:fit') });
+  }, { icon: icon('ui:fit'), enabled: () => pages.shown !== null || 'There are no pages' });
   useCommand('stoat.actualSize', '100%', () => onView(HOME_VIEW), { icon: icon('ui:reset') });
   useCommand('stoat.recolor', 'Recolor', () => recolor(scene));
   // One write to the group's pose moves or turns everything in it. Ungrouping it removes the group and locking it

@@ -1,12 +1,14 @@
 import { act, renderHook } from '@testing-library/react';
+import { useState } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
-  WeaselProvider, dynamicActionId, encodeSceneDocument, useActionsRegistry,
+  HOME_VIEW, WeaselProvider, dynamicActionId, encodeSceneDocument, pageRunOf, useActionsRegistry, type View,
 } from '@weasel-js/core';
-import type { DocPages } from '@weasel-js/editor';
+import { usePages, type DocPages } from '@weasel-js/editor';
 import { useCommands } from './commands';
-import { ID, createFirstScene } from './document';
+import { ID, createBlankScene, createFirstScene } from './document';
 import { addBox } from './edits';
+import { CANVAS } from './Stoat';
 
 const disk = vi.hoisted(() => ({ picks: [] as unknown[] }));
 vi.mock('@weasel-js/storage', async (original) => ({
@@ -87,4 +89,64 @@ it('still loads the first file when a second picker is canceled', async () => {
   await run('stoat.open');
   await settle(only.read);
   expect(boxes()).toBe(2);
+});
+
+/** Stoat's commands with its real pages, over `scene` as a view shows it. */
+function paged(scene = createFirstScene(), from: View = HOME_VIEW) {
+  const { result, rerender } = renderHook(() => {
+    const [view, onView] = useState(from);
+    const pages = usePages(scene, view, CANVAS, onView);
+    useCommands({ scene, pages, group: ID.group, report: () => {}, onDocument: () => {}, onView });
+    return { registry: useActionsRegistry()!, pages, onView };
+  }, { wrapper: WeaselProvider });
+  return {
+    scene,
+    pages: () => result.current.pages,
+    look: (view: View) => act(() => result.current.onView(view)),
+    enabled: (id: string) => {
+      rerender();
+      return result.current.registry.list().find((action) => action.id === id)!.enabled!({} as never);
+    },
+    run: (id: string) => {
+      let ran = false;
+      act(() => { ran = result.current.registry.trigger(dynamicActionId(id)); });
+      return ran;
+    },
+  };
+}
+const PASTEBOARD: View = { ...HOME_VIEW, x: 5000, y: 5000 };
+const ON_ONE_PAGE = ['stoat.addChart', 'stoat.export.svg', 'stoat.export.png'];
+
+it('refuses to add a chart or export a page with the view off every page, and Fit page goes back to the last', () => {
+  const { scene, pages, look, enabled, run } = paged();
+  for (const id of ON_ONE_PAGE) expect(enabled(id)).toBe(true);
+  look(PASTEBOARD);
+  const before = scene.getVersion();
+  for (const id of ON_ONE_PAGE) {
+    expect(enabled(id)).toBe('No page is in view');
+    expect(run(id)).toBe(false);
+  }
+  expect(scene.getVersion()).toBe(before);
+  expect(run('stoat.fitPage')).toBe(true);
+  expect(pages().current).toBe('page-1');
+});
+
+it('refuses Fit page in a document with no pages', () => {
+  const { enabled, run } = paged(createBlankScene());
+  expect(enabled('stoat.fitPage')).toBe('There are no pages');
+  expect(run('stoat.fitPage')).toBe(false);
+});
+
+it.each<[string, string, (scene: ReturnType<typeof createFirstScene>) => void]>([
+  ['the page', 'The page is locked', (scene) => scene.setLocked(ID.page1, true)],
+  ['the page run', 'The page is locked', (scene) => scene.setLocked(pageRunOf(scene)!, true)],
+  ['the boxes layer', 'The boxes layer is locked', (scene) => scene.setLayerLocked('boxes', true)],
+])('refuses to add a chart while %s is locked, and still exports', (_, reason, lock) => {
+  const { scene, enabled, run } = paged();
+  act(() => lock(scene));
+  const before = scene.getVersion();
+  expect(enabled('stoat.addChart')).toBe(reason);
+  expect(run('stoat.addChart')).toBe(false);
+  expect(scene.getVersion()).toBe(before);
+  expect(enabled('stoat.export.svg')).toBe(true);
 });

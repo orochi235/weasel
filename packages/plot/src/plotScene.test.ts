@@ -88,4 +88,30 @@ describe('a plot in a scene', () => {
     expect(scene.get(note)).toBeDefined();
     expect(scene.childrenOf('p' as NodeId).at(-1)).toBe(note);
   });
+
+  it('keeps a mark hidden, locked, or passed over by picking through a redraw and its undo', () => {
+    const scene = sceneOf({ ...DATA, title: 'Sales' });
+    const [title, bar] = ['p/title' as NodeId, 'p/bar:0:0' as NodeId];
+    scene.setHidden(title, true);
+    scene.setLocked(title, true);
+    scene.setLocked(bar, true);
+    const flags = (id: NodeId) => [scene.get(id)!.hidden === true, scene.get(id)!.locked === true];
+    replacePlotData(scene, 'p', setXyValue({ ...DATA, title: 'Sales' }, 0, 0, 9), { measure });
+    expect(plotMarkOf(scene.get(bar))!.datum).toMatchObject({ value: 9 });
+    expect([flags(title), flags(bar), flags('p/bar:0:1' as NodeId)]).toEqual([[true, true], [false, true], [false, false]]);
+    scene.undo();
+    expect(plotMarkOf(scene.get(bar))!.datum).toMatchObject({ value: 4 });
+    expect([flags(title), flags(bar)]).toEqual([[true, true], [false, true]]);
+    scene.setHidden(title, false);
+    replacePlotData(scene, 'p', setXyValue({ ...DATA, title: 'Sales' }, 0, 0, 2), { measure });
+    expect(flags(title)).toEqual([false, true]);
+  });
+
+  it('gives a mark the redraw adds no flags', () => {
+    const scene = sceneOf();
+    scene.setHidden('p/bar:0:1' as NodeId, true);
+    replacePlotData(scene, 'p', { ...DATA, title: 'Sales' }, { measure });
+    expect(scene.get('p/title' as NodeId)!.hidden).toBeUndefined();
+    expect(scene.get('p/bar:0:1' as NodeId)!.hidden).toBe(true);
+  });
 });
