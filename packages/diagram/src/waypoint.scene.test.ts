@@ -205,5 +205,26 @@ describe('waypointFollower with derived and regrouped ends', () => {
     const scene = load();
     expect(previewed(scene, ['a', 'b']).has(G12)).toBe(false);
   });
+
+  it('carries the waypoints when both ends are regrouped under a moved parent with their poses unchanged', () => {
+    const scene = createScene<Record<string, unknown>, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    scene.add({ id: 'G' as never, kind: 'group', layer: 'main', pose: { x: 50, y: 30, width: 500, height: 200 }, data: {} } as never);
+    for (const [id, x] of [['A', 0], ['B', 300]] as const) {
+      scene.add({ id: id as never, kind: 'mark', layer: 'main', pose: { x, y: 0, width: 100, height: 40 }, data: { diagram: {} } });
+    }
+    scene.add({
+      id: 'ab' as never, kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 0, height: 0 },
+      data: { diagram: { from: {}, to: {}, waypoints: [{ x: 200, y: 100 }] } },
+      dependsOn: ['A' as never, 'B' as never], derivePath: EDGE_DERIVE_PATH as never,
+    });
+    const ops = ['A', 'B'].flatMap((id) => {
+      const pose = scene.get(id as never)!.pose;
+      return [coreOps.reparent({ id, fromParentId: null, toParentId: 'G' }), coreOps.setPose({ id, from: pose, to: pose })];
+    });
+    const out = waypointFollower(scene).finish(ops, 'Group');
+    const write = out.find((op) => op.name === 'setData');
+    expect(write).toBeDefined();
+    expect(((write!.args as { to: { diagram: DiagramEdge } }).to.diagram.waypoints)).toEqual([{ x: 250, y: 130 }]);
+  });
 });
 

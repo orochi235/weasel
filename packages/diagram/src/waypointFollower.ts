@@ -58,7 +58,8 @@ function followers(
   return out;
 }
 
-/** The poses `ops` change, by node id, and the parent each is stored under once they have applied. */
+/** The poses `ops` change, by node id, and the parent each is stored under once they have applied: a node written
+ *  under a new parent moves though its pose is the object it had, since that pose is now in another frame. */
 export function movedBy(
   sc: AnyScene, ops: Parameters<TransformFollower['finish']>[0],
 ): { poses: Map<string, unknown>; parents: Map<string, string | null> } | null {
@@ -67,7 +68,8 @@ export function movedBy(
   const poses = new Map<string, unknown>();
   const parents = new Map<string, string | null>();
   for (const [id, w] of written) {
-    if (w.pose === sc.get(id as never)?.pose) continue;
+    const had = sc.get(id as never);
+    if (w.pose === had?.pose && w.parent === (had?.parent ?? null)) continue;
     poses.set(id, w.pose);
     parents.set(id, w.parent);
   }
