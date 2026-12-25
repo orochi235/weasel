@@ -69,6 +69,21 @@ describe('IssuesPanel', () => {
     expect(screen.getByRole('link', { name: 'Open the report on GitHub' }).getAttribute('href')).toBe(href);
   });
 
+  it.each(['Title', 'Description'])('withdraws a blocked report’s link once the %s is edited', (field) => {
+    let made = 0;
+    const onReport = vi.fn(() => `https://github.com/acme/widgets/issues/new?draft=${++made}`);
+    renderWithIcons(<IssuesPanel component="Slider" storyId="slider--basic" issues={[]} onReport={onReport} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Report an issue…' }));
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Thumb drifts' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Report' }));
+    expect(screen.getByRole('link', { name: 'Open the report on GitHub' }).getAttribute('href')).toContain('draft=1');
+    fireEvent.change(screen.getByLabelText(field), { target: { value: 'Thumb drifts off the end' } });
+    expect(screen.queryByRole('link', { name: 'Open the report on GitHub' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Report' }));
+    expect(onReport).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole('link', { name: 'Open the report on GitHub' }).getAttribute('href')).toContain('draft=2');
+  });
+
   it('holds the lab’s marks on while a report on a trial that takes marks is open', () => {
     const release = vi.fn();
     const holdMarks = vi.fn(() => release);

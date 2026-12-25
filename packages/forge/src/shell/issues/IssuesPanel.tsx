@@ -90,14 +90,16 @@ function ReportForm({ component, storyId, onReport, marks = false, onClose }: Re
   useHoldMarks(marks);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
-  const [blocked, setBlocked] = useState<string | null>(null);
+  // The address a blocked tab would have opened, with the draft it was made from: an edit since withdraws it.
+  const [blocked, setBlocked] = useState<{ href: string; title: string; body: string } | null>(null);
+  const fallback = blocked && blocked.title === title && blocked.body === body ? blocked.href : null;
   const canReport = onReport !== undefined && title.trim() !== '';
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!canReport) return;
     const unopened = onReport({ component, storyId, title: title.trim(), body });
     if (unopened === undefined) onClose();
-    else setBlocked(unopened);
+    else setBlocked({ href: unopened, title, body });
   };
   return (
     <form className="fg-issues__group" aria-label="Report an issue" onSubmit={submit}>
@@ -118,10 +120,10 @@ function ReportForm({ component, storyId, onReport, marks = false, onClose }: Re
         </Button>
       </div>
       {onReport ? null : <p className="fg-issues__note">Reporting is not connected yet.</p>}
-      {blocked === null ? null : (
+      {fallback === null ? null : (
         <p className="fg-issues__note" role="status">
           The browser blocked the new tab.{' '}
-          <a href={blocked} target="_blank" rel="noreferrer">
+          <a href={fallback} target="_blank" rel="noreferrer">
             Open the report on GitHub
           </a>
         </p>
