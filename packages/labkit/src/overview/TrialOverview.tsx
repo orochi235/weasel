@@ -19,7 +19,7 @@ import {
 import { OverviewInput } from './OverviewInput';
 import { OverviewMarks } from './OverviewMarks';
 import { ChromeCanvas, LayersCanvas } from './overviewCanvases';
-import { OVERVIEW_KEYS, useOverviewKeys } from './overviewKeys';
+import { overviewKeysFor, useOverviewKeys } from './overviewKeys';
 
 /** What the view id each overview publishes its pointer under starts with; each adds its own suffix, so two overviews
  *  tell their pointers apart. */
@@ -130,8 +130,12 @@ function Overview({
         style={boxVars(size)}
         role="application"
         aria-roledescription="overview"
-        aria-label={`${title}: arrow keys move the view, Home centers it`}
-        aria-keyshortcuts={OVERVIEW_KEYS}
+        aria-label={
+          framed
+            ? `${title}: arrow keys move the view, Home centers it`
+            : `${title}: arrow keys move the view`
+        }
+        aria-keyshortcuts={overviewKeysFor(framed)}
         // biome-ignore lint/a11y/noNoninteractiveTabindex: role="application" is the interactive case — its arrow and Home keys reach it only with focus.
         tabIndex={0}
       >

@@ -6,8 +6,10 @@ import type { CameraContextValue } from '../canvas/CameraInput';
 /** The share of the visible extent along its axis one arrow press moves the view by. */
 const ARROW_STEP = 0.1;
 
-/** The keys the overview answers, as `aria-keyshortcuts` lists them. */
-export const OVERVIEW_KEYS = 'ArrowLeft ArrowRight ArrowUp ArrowDown Home';
+/** The keys an overview answers, as `aria-keyshortcuts` lists them: the arrows, and Home only where `framed`, since
+ *  Home centers the view on content an unframed overview does not know. */
+export const overviewKeysFor = (framed: boolean): string =>
+  framed ? 'ArrowLeft ArrowRight ArrowUp ArrowDown Home' : 'ArrowLeft ArrowRight ArrowUp ArrowDown';
 
 /**
  * Where `key` moves a camera at `view` over a host `host` px: an arrow moves the visible rect a tenth of its extent
@@ -62,6 +64,9 @@ export function useOverviewKeys(
     const el = boxRef.current;
     if (!el) return;
     const onKey = (e: KeyboardEvent): void => {
+      // The box's own keys: one bubbling from a control drawn inside it (a field in a `render` picture) is that
+      // control's, a caret move or a step, not a camera move.
+      if (e.target !== el) return;
       if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
       const at = framed ? { x, y, width, height } : null;
       const next = viewForKey(e.key, root.get(), root.hostSize?.() ?? null, at);
