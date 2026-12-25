@@ -15,7 +15,6 @@
 import type { InsertPreviewGeometry } from '../../canvas/insertPreviewExtent';
 import { insertPreviewExtent, isInsertPreviewDrawn } from '../../canvas/insertPreviewExtent';
 import type { Bounds } from '../../core/viewport/fitViewToBounds';
-import type { KitInsertShape } from '../../core/shapeKinds';
 import type { OngoingOverlay, OverlayRole } from '@weasel-js/routing';
 import { rectBetween, type Point } from '@weasel-js/geom';
 
@@ -63,7 +62,9 @@ export type ResolvedOverlay =
   | {
       kind: 'insertPreview';
       visibilityId: 'action.insert-preview';
-      shape: KitInsertShape;
+      /** The insert's kind: a `KitInsertShape`, or a consumer's own kind, which
+       *  arrives with box geometry (`insertPreviewExtent`). */
+      shape: string;
       /** Extent of `geometry`, which for a radial or freehand shape is not the
        *  drag rect. See `insertPreviewExtent`. */
       bounds: Bounds;
@@ -138,9 +139,7 @@ export function resolveOverlays(overlays: Iterable<OngoingOverlay>): ResolvedOve
         out.push({
           kind: 'insertPreview',
           visibilityId: 'action.insert-preview',
-          // Routing types the insert shape as an open string; a
-          // consumer-defined kind is legal there.
-          shape: ov.shape as KitInsertShape,
+          shape: ov.shape,
           bounds,
           geometry,
           extras: ov.extras,

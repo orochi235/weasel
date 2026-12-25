@@ -84,6 +84,13 @@ describe('resolveOverlays — insertPreview', () => {
     });
   });
 
+  it('passes a consumer\'s own kind through as itself, with box geometry', () => {
+    const resolved = only([insert('callout', { x: 1, y: 2, width: 30, height: 40 })]);
+    expect(resolved).toMatchObject({ kind: 'insertPreview', shape: 'callout', geometry: { kind: 'box' } });
+    const shape: string = (resolved as { shape: string }).shape;
+    expect(shape).toBe('callout');
+  });
+
   it('resolves a polygon to its center/radius, not the drag rect', () => {
     const resolved = only([
       insert(
