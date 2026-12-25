@@ -12,6 +12,7 @@ function api(active: string | null, held: string | null = null): ToolsApi {
     active,
     routed: held ?? active,
     hotkeyEngaged: held,
+    hotkeyStack: held ? [held] : [],
   } as unknown as ToolsApi;
 }
 
@@ -33,6 +34,18 @@ describe('useToolReflection', () => {
     expect(result.current.hotkeyStack).toEqual(['select']);
     act(() => result.current.onToolsCreated(api(null)));
     expect(result.current.activeToolId).toBe('');
+  });
+
+  it('keeps every held tool, not only the newest, and the same array while the stack is unchanged', () => {
+    const { result } = renderHook(() => useToolReflection());
+    const held = (stack: string[]) => ({ ...api('select', stack.at(-1) ?? null), hotkeyStack: stack }) as ToolsApi;
+    act(() => result.current.onToolsCreated(held(['ellipse', 'hand'])));
+    expect(result.current.hotkeyStack).toEqual(['ellipse', 'hand']);
+    const first = result.current.hotkeyStack;
+    act(() => result.current.onToolsCreated(held(['ellipse', 'hand'])));
+    expect(result.current.hotkeyStack).toBe(first);
+    act(() => result.current.onToolsCreated(held(['hand'])));
+    expect(result.current.hotkeyStack).toEqual(['hand']);
   });
 
   it("serves the canvas's own switch keys", () => {

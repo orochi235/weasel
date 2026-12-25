@@ -32,7 +32,7 @@ export interface ToolReflection {
   conflicts: readonly Conflict[];
   /** The tool in the active slot (`ToolsApi.active`), or `''` with none. */
   activeToolId: string;
-  /** The held hotkey tool (`ToolsApi.hotkeyEngaged`), as the dispatcher's hotkey stack reads it, or none. */
+  /** Every held tool, oldest first (`ToolsApi.hotkeyStack`), as the dispatcher's hotkey tier walks it. */
   hotkeyStack: readonly string[];
 }
 
@@ -102,6 +102,9 @@ export interface ToolReflectionScope {
 const NO_ACTIONS: readonly Action[] = [];
 const SILENT = (): void => {};
 const NO_SHORTCUTS: ToolShortcuts = {};
+const NO_HELD: readonly string[] = [];
+
+const sameIds = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((id, i) => id === b[i]);
 
 /** The canvas's tool set as last reported. */
 interface Reported { api: ToolsApi; presetEntries: readonly Contribution[] }
@@ -117,11 +120,12 @@ export function useToolReflection({ actions = NO_ACTIONS, bindingOverrides }: To
   const generationRef = useRef(0);
   const [toolsSig, setToolsSig] = useState<string>('');
   const [activeToolId, setActiveToolId] = useState<string>('');
-  const [heldToolId, setHeldToolId] = useState<string>('');
+  const [hotkeyStack, setHotkeyStack] = useState<readonly string[]>(NO_HELD);
   const onToolsCreated = (api: ToolsApi, presetEntries: readonly Contribution[] = []) => {
     toolsRef.current = { api, presetEntries };
     setActiveToolId(api.active ?? '');
-    setHeldToolId(api.hotkeyEngaged ?? '');
+    // Compared by content: the api is rebuilt each render, and a new array each time would loop.
+    setHotkeyStack((prev) => (sameIds(prev, api.hotkeyStack) ? prev : [...api.hotkeyStack]));
     // The signature cannot see a function or eligibility change, but `useTools` keeps a tool's object
     // while it is unchanged, so a new object is a new tool. A preset's entry is rebuilt with the host's select
     // options, inline ones each render, so those go by the signature alone.
@@ -186,7 +190,6 @@ export function useToolReflection({ actions = NO_ACTIONS, bindingOverrides }: To
     void toolsSig;
     return toolsRef.current?.api.shortcuts ?? NO_SHORTCUTS;
   }, [toolsSig]);
-  const hotkeyStack = useMemo(() => (heldToolId ? [heldToolId] : []), [heldToolId]);
 
   return { onToolsCreated, defs: toolDefs, tools: toolList, bindingTools, slots: toolSlots, shortcuts, routes, conflicts, activeToolId, hotkeyStack };
 }
