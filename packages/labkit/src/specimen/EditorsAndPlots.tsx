@@ -4,9 +4,13 @@ import type { ControlPoint } from '@weasel-js/ui/components/CurveEditor';
 import { CurveEditor, POINT_PLOTTER_PROPS } from '@weasel-js/ui/components/CurveEditor';
 import { Plot2D } from '@weasel-js/ui/components/Plot2D';
 import { Timeline } from '@weasel-js/ui/components/Timeline';
-import { useState } from 'react';
+import { type CSSProperties, useState } from 'react';
 import { Cell } from './Cell';
 import { Section } from './Section';
+
+// Drawn 260 wide, and scaled down with their cell in a host narrower than that: the plots map a pointer through the
+// svg's screen matrix, so a scaled one still edits where it is pressed.
+const SHRINKS: CSSProperties = { maxWidth: '100%', height: 'auto' };
 
 export function EditorsAndPlots() {
   const [curve, setCurve] = useState<ControlPoint[]>([
@@ -54,6 +58,7 @@ export function EditorsAndPlots() {
       <Cell label="Plot2D">
         <Plot2D
           aria-label="Plot2D"
+          style={SHRINKS}
           width={260}
           height={130}
           grid={{ divisions: 3 }}
@@ -65,6 +70,7 @@ export function EditorsAndPlots() {
       <Cell label="CurveEditor">
         <CurveEditor
           aria-label="Curve"
+          style={SHRINKS}
           value={curve}
           onInput={setCurve}
           domain="1d"
@@ -81,6 +87,7 @@ export function EditorsAndPlots() {
         <CurveEditor
           {...POINT_PLOTTER_PROPS}
           aria-label="Points"
+          style={SHRINKS}
           value={points}
           onInput={setPoints}
           grid={{ divisions: 3 }}
