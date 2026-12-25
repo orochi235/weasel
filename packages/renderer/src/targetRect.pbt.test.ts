@@ -9,8 +9,8 @@ import { deviceRectFor } from './targetRect';
 const hundredths = (min: number, max: number) => fc.integer({ min, max }).map((n) => n / 100);
 
 describe('deviceRectFor, over random tiles', () => {
-  it('ends each tile on the device edge the next one, placed independently, starts at', () => {
-    fc.assert(fc.property(
+  it('ends each tile on the device edge the next one, placed independently, starts at', async () => {
+    await fc.assert(fc.property(
       hundredths(-500_000, 500_000), hundredths(1, 400_000), fc.constantFrom(1, 1.25, 1.5, 1.75, 2, 3),
       (origin, size, dpr) => {
         const shared = Math.round((origin + size) * 100) / 100;
