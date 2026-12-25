@@ -58,7 +58,7 @@ function bridgedAt(dep: EditAnchorsDep, selected: readonly number[], tension: nu
   const path = dep.getEditablePath(dep.editingId) as PolygonPath | null;
   if (path?.kind !== 'polygon') return null;
   const bridge = joinSelectedAnchors({ tension });
-  return editAnchorSetTracked(path, (set) => bridge(set, selected))?.path ?? null;
+  return editAnchorSetTracked(path, (set) => bridge(set, [...selected]))?.path ?? null;
 }
 
 /** Whether the open node is drawn through a representation, which rebuilds its curve from the anchors and so keeps
