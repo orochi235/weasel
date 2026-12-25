@@ -8,6 +8,7 @@ import { METRIC_MM } from '@weasel-js/quantity';
 import type { Guide } from '../guides/types';
 import { createGuidesLayer } from '../guides/layer';
 import { createRulers, type RulersOptions } from './createRulers';
+import { rulerPartAt } from './hit';
 
 const PT: UnitScope = { system: { base: 'pt', units: { pt: 1, in: 72 } } };
 const MM: UnitScope = { system: METRIC_MM, scale: 72 / 25.4 };
@@ -99,6 +100,13 @@ describe('createRulers', () => {
     expect([partAt(100, 10), partAt(10, 100), partAt(10, 10), partAt(100, 100)]).toEqual(['top', 'left', 'corner', null]);
     // The strips end with the 400 × 300 canvas.
     expect([partAt(450, 10), partAt(10, 350), partAt(399, 10), partAt(10, 299)]).toEqual([null, null, 'top', 'left']);
+  });
+
+  it('ends the strips at the canvas, and runs them on while the canvas has no size', () => {
+    expect(rulerPartAt(5, 299, 20, { width: 400, height: 300 })).toBe('left');
+    expect(rulerPartAt(5, 300, 20, { width: 400, height: 300 })).toBeNull();
+    expect(rulerPartAt(5, 300, 20, { width: 0, height: 0 })).toBe('left');
+    expect(rulerPartAt(400, 5, 20)).toBe('top');
   });
 
   it('moves a placed guide released past the canvas beside a ruler, rather than removing it', () => {

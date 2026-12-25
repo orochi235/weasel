@@ -67,10 +67,6 @@ export function createRulersPointerAction(ctx: RulersActionCtx): Action {
   });
 }
 
-/** The canvas's size, or `undefined` while the rulers have not heard it. */
-const canvasOf = (state: RulersState): { width: number; height: number } | undefined =>
-  state.width > 0 && state.height > 0 ? { width: state.width, height: state.height } : undefined;
-
 const hitOf = (affordance: unknown): RulerHit | null =>
   (affordance as { payload?: RulerHit } | null | undefined)?.payload ?? null;
 
@@ -131,7 +127,7 @@ export function createRulersGuideAction(ctx: RulersActionCtx): Action {
           const p = at.drag?.current ?? at.world;
           const view = deps.view?.get();
           const s = view ? viewWorldToScreen(view, p) : null;
-          const back = s !== null && onRuler(rulerPartAt(s.x, s.y, ctx.size, canvasOf(ctx.get())));
+          const back = s !== null && onRuler(rulerPartAt(s.x, s.y, ctx.size, ctx.get()));
           // Over a ruler the guide is gone, and so are the marks of its last snap:
           // a suspended frame clears them and keeps the session for the way back.
           if (back) snap?.at(line(p), { ...snapMods(at), suspend: true });
