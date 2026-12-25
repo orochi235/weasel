@@ -67,6 +67,23 @@ describe('UnitField wheel', () => {
     expect(onChange.mock.calls).toEqual([[4], [3]]);
   });
 
+  it('drops what a gesture left short of a step once the wheel rests', () => {
+    const onChange = vi.fn();
+    render(<UnitField value={5} onChange={onChange} aria-label="Width" />);
+    const field = screen.getByRole('spinbutton', { name: 'Width' });
+    field.focus();
+    const at = (deltaY: number, timeStamp: number) => {
+      const e = new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true });
+      Object.defineProperty(e, 'timeStamp', { value: timeStamp });
+      act(() => { field.dispatchEvent(e); });
+    };
+    at(40, 1000);
+    at(8, 1600);
+    expect(onChange).not.toHaveBeenCalled();
+    at(40, 1900);
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
   it('drops a partial swipe that turns back', () => {
     const onChange = vi.fn();
     render(<UnitField value={5} onChange={onChange} aria-label="Width" />);

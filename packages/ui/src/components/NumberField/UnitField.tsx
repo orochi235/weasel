@@ -282,6 +282,9 @@ function UnitFieldBody({
  *  event, while a trackpad's stream of small deltas has to add up to it. */
 const WHEEL_STEP_PX = 3 * WHEEL_LINE_PX;
 
+/** How long the wheel rests before its next event starts a new gesture, read from the events' own timestamps. */
+const WHEEL_GESTURE_GAP_MS = 500;
+
 /** The wheel steps only a focused field, so scrolling past one changes nothing. One step per `WHEEL_STEP_PX` of travel,
  *  and at most one per event, whole steps past the first in one event dropped; a ctrl+wheel, a trackpad pinch, is left to zoom the page. Not passive, so a step can keep the page from scrolling under it; a wheel that cannot
  *  step scrolls it. */
@@ -294,8 +297,13 @@ function useWheelSteps(
     const el = input.current;
     if (!el) return;
     let travel = 0;
+    let last = Number.NEGATIVE_INFINITY;
     const onWheel = (e: WheelEvent) => {
-      if ((el.getRootNode() as Document | ShadowRoot).activeElement !== el || e.deltaY === 0) return;
+      if ((el.getRootNode() as Document | ShadowRoot).activeElement !== el) return;
+      // A pause between events ends the gesture, and what it left short of a step with it.
+      if (e.timeStamp - last > WHEEL_GESTURE_GAP_MS) travel = 0;
+      last = e.timeStamp;
+      if (e.deltaY === 0) return;
       const key = e.deltaY < 0 ? 'ArrowUp' : 'ArrowDown';
       if (e.ctrlKey || spent.current(key, true)) {
         // Travel the page took does not count toward a step.
