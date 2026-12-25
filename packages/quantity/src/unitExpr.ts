@@ -44,13 +44,29 @@ function unusualNames(names: readonly string[]): string[] {
 const COMPLETE_NUMBER = /^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+−]?\d+)?$/;
 const UNIT_CHAR = /[^\s\d.+\-−*×/÷()]/;
 
-function carriedUnitAt(text: string, start: number, names: readonly string[]): string | undefined {
-  return names.find((name) =>
-    text.startsWith(name, start) && !UNIT_CHAR.test(text.charAt(start + name.length)),
-  );
+/** The names a unit system carries: the unusual ones, which lexing would split, and every one. */
+interface Names {
+  unusual: readonly string[];
+  all: ReadonlySet<string>;
 }
 
-function fractionUnit(text: string, start: number, names: readonly string[]): string | undefined {
+const NO_NAMES: Names = { unusual: [], all: new Set() };
+
+/**
+ * The carried name at `start` that ends there as a unit: not followed by a unit character. One ending in digits and
+ * followed by more of a number gives those digits to the next term where the name without them is a unit too, as
+ * `parseNumber` does: `3m20cm` with `m` and `m2` is 3 m and 20 cm, and with `m2` alone `2m23cm2` is 2 m2 and 3 cm2.
+ */
+function carriedUnitAt(text: string, start: number, names: Names): string | undefined {
+  return names.unusual.find((name) => {
+    if (!text.startsWith(name, start)) return false;
+    const next = text.charAt(start + name.length);
+    if (UNIT_CHAR.test(next)) return false;
+    return !(/[\d.]/.test(next) && names.all.has(name.replace(/\d+$/, '')));
+  });
+}
+
+function fractionUnit(text: string, start: number, names: Names): string | undefined {
   const named = carriedUnitAt(text, start, names);
   if (named !== undefined) return named;
   UNIT.lastIndex = start;
@@ -59,7 +75,7 @@ function fractionUnit(text: string, start: number, names: readonly string[]): st
   return lexed === undefined || lexed.startsWith(',') || EXPONENT.test(text) ? undefined : lexed;
 }
 
-function readLiteral(m: RegExpExecArray, end: number, names: readonly string[]): { number: string; unit?: string; end: number } {
+function readLiteral(m: RegExpExecArray, end: number, names: Names): { number: string; unit?: string; end: number } {
   const number = m[1]!;
   const lexed = m[2];
   const afterSpace = end - (lexed?.length ?? 0);
@@ -67,7 +83,7 @@ function readLiteral(m: RegExpExecArray, end: number, names: readonly string[]):
   if (named !== undefined) return { number, unit: named, end: afterSpace + named.length };
 
   const start = m.index + m[0].indexOf(number);
-  if (names.length > 0) {
+  if (names.unusual.length > 0) {
     for (let split = number.length - 1; split > 0; split--) {
       const unit = carriedUnitAt(m.input, start + split, names);
       if (unit === undefined || split + unit.length < number.length) continue;
@@ -78,7 +94,7 @@ function readLiteral(m: RegExpExecArray, end: number, names: readonly string[]):
   return { number, unit: lexed, end };
 }
 
-function tokenize(text: string, names: readonly string[]): Token[] {
+function tokenize(text: string, names: Names): Token[] {
   const tokens: Token[] = [];
   let at = 0;
   const end = text.trimEnd().length;
@@ -135,7 +151,8 @@ function tokenize(text: string, names: readonly string[]): Token[] {
  * the default number and unit split. For example, `51/s` is five in `1/s` when the system carries it.
  */
 export function parseUnitExpr(text: string, unitSystem?: UnitSystem): UnitExpr {
-  const tokens = tokenize(text, unitSystem ? unusualNames(Object.keys(withSpellings(unitSystem.units))) : []);
+  const all = unitSystem ? Object.keys(withSpellings(unitSystem.units)) : undefined;
+  const tokens = tokenize(text, all ? { unusual: unusualNames(all), all: new Set(all) } : NO_NAMES);
   let i = 0;
   const isOp = (op: string): boolean => {
     const t = tokens[i];

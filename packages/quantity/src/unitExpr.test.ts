@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseUnitExpr, resolveUnitExpr, type UnitExpr } from './unitExpr';
 import { IMPERIAL_INCHES, type UnitSystem } from './units';
+import { parseNumber } from './localized';
 
 const TEMPERATURE: UnitSystem = { base: 'K', units: { K: 1, degC: { factor: 1, offset: 273.15 } } };
 
@@ -96,6 +97,15 @@ describe('a unit name the default lexing would split', () => {
     expect(resolveUnitExpr('2m/s + 36km/h', { unitSystem: SPEED })).toBeCloseTo(12);
     expect(resolveUnitExpr('5m2', { unitSystem: SPEED })).toBe(10);
     expect(parseUnitExpr('5km/h', SPEED)).toEqual({ op: 'value', value: 5, unit: 'km/h' });
+  });
+
+  it('gives a digit-ended name\'s digits to the next term where the name without them is a unit, as parseNumber does', () => {
+    const AREA: UnitSystem = { base: 'cm', units: { cm: 1, m: 100, m2: 10_000, cm2: 1 } };
+    expect(resolveUnitExpr('3m20cm', { unitSystem: AREA })).toBe(320);
+    expect(parseNumber('3m20cm', AREA.units, 'en-US')).toBe(320);
+    const SQUARES: UnitSystem = { base: 'cm2', units: { cm2: 1, m2: 10_000 } };
+    expect(resolveUnitExpr('2m23cm2', { unitSystem: SQUARES })).toBe(20_003);
+    expect(parseNumber('2m23cm2', SQUARES.units, 'en-US')).toBe(20_003);
   });
 
   it('still reads a slash as division where no unit is named for it', () => {
