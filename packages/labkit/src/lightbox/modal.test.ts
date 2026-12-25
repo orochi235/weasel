@@ -82,6 +82,18 @@ describe('liftStack', () => {
     expect(topLayer).toEqual([]);
     expect(buffer.hasAttribute('popover')).toBe(false);
   });
+
+  it('gives a layer back its own popover value once closed', () => {
+    const layer = attached();
+    layer.setAttribute('popover', 'auto');
+    const self = attached();
+    const undo = liftStack([layer, self], self);
+    expect(layer.getAttribute('popover')).toBe('manual');
+    undo();
+    expect(topLayer).toEqual([]);
+    expect(layer.getAttribute('popover')).toBe('auto');
+    expect(self.hasAttribute('popover')).toBe(false);
+  });
 });
 
 describe('opensLightbox', () => {

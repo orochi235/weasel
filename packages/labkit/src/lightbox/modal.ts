@@ -1,3 +1,6 @@
+import { claimAttribute } from '@weasel-js/react';
+import type { Claim } from '@weasel-js/registry';
+
 /**
  * Elements whose double-click already means something: a press there edits,
  * selects text, or works a control. `data-lk-lightbox-ignore` is the opt-out
@@ -52,21 +55,22 @@ export function opensLightbox(
  * but `self` is marked a layer, which the stylesheet stretches over the window.
  * A member no longer in the document is skipped. One already lifted, by an
  * outer lightbox sharing it, stays that one's: left where it is below `self`,
- * raised again above it, and never dropped by this undo. A member that fails
+ * raised again above it, and never dropped by this undo. The attributes it sets
+ * are claims, so a layer's own `popover` comes back after. A member that fails
  * to lift undoes the rest before the error propagates. Does nothing where the
  * browser has no popover support.
  */
 export function liftStack(stack: readonly HTMLElement[], self: HTMLElement): () => void {
   if (typeof self.showPopover !== 'function') return () => {};
-  const lifted: HTMLElement[] = [];
+  const lifted: { el: HTMLElement; claims: Claim<string>[] }[] = [];
   const raised: HTMLElement[] = [];
   const undo = (): void => {
-    for (const el of [...lifted].reverse()) {
+    for (const { el, claims } of lifted.reverse()) {
+      // Hide before releasing: changing `popover` on an open popover closes it.
       if (el.matches(':popover-open')) el.hidePopover();
-      el.removeAttribute('popover');
-      el.removeAttribute('data-lk-lightbox-layer');
-      el.removeAttribute('data-lk-lightbox-scrim');
+      for (const claim of claims) claim.release();
     }
+    lifted.length = 0;
     for (const el of raised) raise(el);
   };
   try {
@@ -81,10 +85,10 @@ export function liftStack(stack: readonly HTMLElement[], self: HTMLElement): () 
         }
         continue;
       }
-      el.setAttribute('popover', 'manual');
-      if (el !== self) el.setAttribute('data-lk-lightbox-layer', '');
-      if (lifted.length === 0) el.setAttribute('data-lk-lightbox-scrim', '');
-      lifted.push(el);
+      const claims = [claimAttribute(el, 'popover', 'manual')];
+      if (el !== self) claims.push(claimAttribute(el, 'data-lk-lightbox-layer', ''));
+      if (lifted.length === 0) claims.push(claimAttribute(el, 'data-lk-lightbox-scrim', ''));
+      lifted.push({ el, claims });
       el.showPopover();
     }
   } catch (err) {
