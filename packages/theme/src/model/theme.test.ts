@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { derive } from '../engine/derive';
 import { fromDtcg } from './dtcg/fromDtcg';
-import { themeAxes } from './resolveTheme';
-import { defineTheme, weaselTheme } from './theme';
+import { bake } from '../engine/bake';
+import { THEME_SOURCES } from '../generated/themes';
+import { enumerateAxisChoices } from './axes';
+import type { ThemeDefinition } from './definition';
+import { resolveTheme, themeAxes } from './resolveTheme';
+import { defineTheme, weaselTheme, type Theme, type ThemeInput } from './theme';
 
 describe('defineTheme', () => {
   it('defaults to extending the built-in theme', () => {
@@ -11,14 +15,54 @@ describe('defineTheme', () => {
     expect(themeAxes(t).mode.default).toBe('dark');
   });
 
-  it('normalizes a bare pin', () => {
+  it('normalizes a bare pin that replaces nothing', () => {
+    const t = defineTheme({ name: 'acme', pins: { 'probe-tone': '#ff0000' } });
+    expect(t.tokens['probe-tone']).toEqual({ type: 'unknown', value: '#ff0000', alpha: undefined, description: undefined });
+  });
+
+  it('gives a bare pin the type and description of the token it replaces, wherever they differ', () => {
     const t = defineTheme({ name: 'acme', pins: { 'accent-base': '#ff0000' } });
-    expect(t.tokens['accent-base']).toEqual({ type: 'unknown', value: '#ff0000', alpha: undefined, description: undefined });
+    expect(t.tokens['accent-base']).toEqual({
+      by: 'mode',
+      dark: { type: 'color', value: '#ff0000', alpha: undefined, description: 'Periwinkle. Anchors primary actions on dark surfaces.' },
+      light: { type: 'color', value: '#ff0000', alpha: undefined, description: 'Indigo. Anchors primary actions on light surfaces.' },
+    });
   });
 
   it('keeps a pin that varies by mode', () => {
-    const t = defineTheme({ name: 'acme', pins: { surface: { by: 'mode', light: '#eeeeee' } } });
-    expect(t.tokens.surface).toEqual({ by: 'mode', light: { type: 'unknown', value: '#eeeeee', alpha: undefined, description: undefined } });
+    const t = defineTheme({ name: 'acme', pins: { 'probe-tone': { by: 'mode', light: '#eeeeee' } } });
+    expect(t.tokens['probe-tone']).toEqual({ by: 'mode', light: { type: 'unknown', value: '#eeeeee', alpha: undefined, description: undefined } });
+  });
+
+  describe('lays pins over components as bake does', () => {
+    const lookup = (name: string) => (name === 'weasel' ? THEME_SOURCES.weasel : undefined);
+    const agree = (definition: Omit<ThemeDefinition, 'extends'>) => {
+      const ours = defineTheme({ ...definition, extends: weaselTheme } as ThemeInput);
+      const baked = bake({ ...definition, extends: 'weasel' }, lookup);
+      const theirs: Theme = { name: baked.name, extends: weaselTheme, axes: baked.axes, tokens: baked.tokens };
+      for (const sel of enumerateAxisChoices(themeAxes(ours))) expect(resolveTheme(ours, sel)).toEqual(resolveTheme(theirs, sel));
+    };
+
+    it('keeps a plain component where a partial pin leaves it', () => {
+      const definition = { name: 'probe', components: { 'probe-gap': '8px' }, pins: { 'probe-gap': { by: 'mode', light: '12px' } } };
+      agree(definition);
+      const dark = resolveTheme(defineTheme({ ...definition, extends: weaselTheme }), { mode: 'dark' }) as Record<string, string>;
+      expect(dark['--wzl-probe-gap']).toBe('8px');
+    });
+
+    it('keeps a component varying by another axis where a partial pin leaves it', () => {
+      agree({
+        name: 'probe',
+        components: { 'probe-gap': { by: 'density', compact: '4px', comfortable: '8px', roomy: '12px' } },
+        pins: { 'probe-gap': { by: 'mode', light: { by: 'density', roomy: '20px' } } },
+      });
+    });
+
+    it('gives a bare pin over an inherited typed token that token\'s serializer', () => {
+      agree({ name: 'probe', pins: { 'font-ui': ['Segoe UI', 'sans-serif'], 'ease-in-cubic': [0.1, 0.2, 0.3, 0.4] } });
+      const resolved = resolveTheme(defineTheme({ name: 'probe', pins: { 'ease-in-cubic': [0.1, 0.2, 0.3, 0.4] } })) as Record<string, string>;
+      expect(resolved['--wzl-ease-in-cubic']).toBe('cubic-bezier(0.1, 0.2, 0.3, 0.4)');
+    });
   });
 
   it('refuses a definition name as extends, and says to pass the Theme', () => {

@@ -115,6 +115,24 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   `members` and `reorder`) or `DataPool` (with `lanes` and `axis`), each declaring the other's fields `?: never`, so a
   pool given `members` or a container given `lanes` no longer type-checks. Untyped data that does so warns once per
   region and field in development, and the field is ignored. Throwing at runtime was the alternative.
+## Audit scour fix 1738 (2026-12-24): theme
+
+- 2026-12-24 (the ruling's direction, scour fix 1738): `ThemeContext` provided as `null` (and `LabBoundary`, which
+  does so) hides an outer theme from context readers only; CSS below still inherits the outer theme's custom
+  properties. A boundary whose DOM and canvas must agree wraps its children in a `<ThemeProvider>`. Having the null
+  form add a wrapper element that resets the custom properties was the alternative.
+
+- 2026-12-24 (the ruling's direction, scour fix 1738): `useColorModePreference` takes what a new `storage` holds
+  only where it differs from what the store last read held, so a choice the store refused survives an adapter
+  rebuilt each render. The consequence: an unremembered choice also survives a switch to a store that reads the same
+  as the old one, which cannot be told from a rebuilt adapter. Rereading on every new adapter identity was the
+  alternative.
+
+- 2026-12-24 (the ruling's direction, scour fix 1738): `resolveTheme` and `blendTheme` fill every built-in token a
+  theme leaves out (one extending `null`) from the built-in theme at the same selection, each axis the theme does not
+  declare at its default, so `ResolvedTheme`'s promise holds. `applyTheme`, `tokenTable` and the theme gate read the
+  theme's own tokens through the internal `resolveOwnTokens` and `blendOwnTokens`. A partial result type, with every
+  reader handling `undefined`, was the alternative.
 
 ## Audit scour fix 1706 (2026-12-24): path edit's anchors and handles
 

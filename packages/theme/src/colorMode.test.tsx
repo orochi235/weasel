@@ -152,6 +152,43 @@ describe('useColorModePreference', () => {
     expect(result.current.preference).toBe('dark');
   });
 
+  it('reads a store switched back to after another wrote to it, though the store between held the same', () => {
+    fakeSystem(true);
+    const a = memoryStorage();
+    const b = memoryStorage();
+    a.setItem('k', 'dark');
+    b.setItem('k', 'dark');
+    const { result, rerender } = renderHook(
+      ({ s }) => useColorModePreference({ storageKey: 'k', storage: s }),
+      { initialProps: { s: a } },
+    );
+    rerender({ s: b });
+    expect(result.current.preference).toBe('dark');
+    a.setItem('k', 'light');
+    rerender({ s: a });
+    expect(result.current.preference).toBe('light');
+  });
+
+  it('keeps a choice the store refused when the caller rebuilds the adapter each render', () => {
+    fakeSystem(true);
+    storage.setItem('k', 'light');
+    const { result, rerender } = renderHook(() =>
+      useColorModePreference({
+        storageKey: 'k',
+        storage: {
+          getItem: (k) => storage.getItem(k),
+          setItem: () => {
+            throw new Error('QuotaExceededError');
+          },
+        },
+      }),
+    );
+    expect(result.current.preference).toBe('light');
+    act(() => result.current.setPreference('dark'));
+    rerender();
+    expect(result.current.preference).toBe('dark');
+  });
+
   it('reads and writes a storage the caller supplies', () => {
     fakeSystem(true);
     const own = memoryStorage();

@@ -121,7 +121,9 @@ export interface LabBoundaryProps {
 /**
  * Renders its children as though no lab, trial or theme were above them: every context a `<Lab>` or a
  * `<Trial>` publishes reads as absent below it, so a labkit piece mounted inside a trial behaves the way it
- * does on a bare page. A `<LabRoot>` under it applies its own theme instead of deferring to the lab's, and a
+ * does on a bare page. The theme is hidden from context readers only: it adds no element, so CSS below still
+ * inherits the outer theme's custom properties until something applies a theme of its own. A `<LabRoot>`
+ * under it applies its own theme instead of deferring to the lab's, and a
  * `usePersistedState` under it keeps local state instead of writing into the enclosing lab's records. Its
  * children get an actions registry, dep registry and active tool of their own, which the enclosing lab's key
  * dispatcher never runs, and a canvas under it installs none of the ambient contributions (devtools' among them)

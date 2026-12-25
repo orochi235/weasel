@@ -241,7 +241,9 @@ defaults to `{ ramp: 'swatch' }`.
   flex parent and its child breaks percentage heights.
 - **The record is keyed on the selection's content**, so a fresh selection object each render resolves nothing
   again.
-- **`ThemeContext` provided as `null`** hides an outer theme from a subtree.
+- **`ThemeContext` provided as `null`** hides an outer theme from a subtree's context readers only. CSS below
+  still inherits the outer theme's custom properties, so a boundary whose DOM and canvas must agree wraps its
+  children in a `<ThemeProvider>` of the theme it wants.
 
 | Hook | Returns |
 |---|---|

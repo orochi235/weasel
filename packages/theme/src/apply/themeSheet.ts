@@ -8,6 +8,9 @@
  * a page that mints a theme per instance holds only the live ones.
  */
 
+import { wzlAttr, wzlValue } from '../model/axes';
+import { themedScrollbarRules } from './scrollbars';
+
 /** Where an element's styles come from. */
 export type StyleRoot = Document | ShadowRoot;
 
@@ -18,27 +21,51 @@ interface Variant {
    *  different definition held at once under the same name and selection gets its own. */
   id: number;
   body: string;
+  /** Whether the body sets scrollbar tokens, so the sheet writes the rules putting them to work. */
+  scrollbars: boolean;
   holds: number;
+}
+
+/** The definitions held under one selector, and the attribute pairs it matches, each as `attr\0value`. */
+interface Rule {
+  readonly pairs: ReadonlySet<string>;
+  variants: Variant[];
 }
 
 interface RootSheet {
   /** `selector` → the definitions held under it. */
-  rules: Map<string, Variant[]>;
+  rules: Map<string, Rule>;
   sheet: CSSStyleSheet | null;
   styleEl: HTMLStyleElement | null;
 }
 
 let sheets = new WeakMap<StyleRoot, RootSheet>();
+/** Every root given a sheet, weakly, so the reset can take the sheets back out. */
+let rootsHeld = new Set<WeakRef<StyleRoot>>();
+let sweepAt = 64;
 
-/** Test seam: forgets every sheet, so each case starts clean. */
+/** Test seam: takes every sheet out of its root and forgets it, so each case starts clean. */
 export function __resetThemeSheet(): void {
+  for (const ref of rootsHeld) {
+    const root = ref.deref();
+    const held = root && sheets.get(root);
+    if (!root || !held) continue;
+    if (held.sheet) root.adoptedStyleSheets = root.adoptedStyleSheets.filter((s) => s !== held.sheet);
+    held.styleEl?.remove();
+  }
   sheets = new WeakMap();
+  rootsHeld = new Set();
 }
 
-/** The root `el`'s styles come from: its shadow root, else its document. */
+const DOCUMENT_FRAGMENT_NODE = 11;
+
+/**
+ * The root `el`'s styles come from: its shadow root, else its document. Read from the node itself rather than
+ * by `instanceof`: a shadow root adopted into another window keeps the prototype of the realm that made it.
+ */
 export function styleRootOf(el: Element): StyleRoot {
   const root = el.getRootNode();
-  return root instanceof (el.ownerDocument.defaultView?.ShadowRoot ?? ShadowRoot) ? (root as ShadowRoot) : el.ownerDocument;
+  return root.nodeType === DOCUMENT_FRAGMENT_NODE && 'host' in root ? (root as ShadowRoot) : el.ownerDocument;
 }
 
 const documentOf = (root: StyleRoot): Document => ('host' in root ? root.ownerDocument : root);
@@ -48,22 +75,27 @@ const only = (id: number): string => (id === 0 ? ':where(:not([data-wzl-variant]
 
 function write(root: StyleRoot, held: RootSheet): void {
   const css = [...held.rules]
-    .flatMap(([selector, variants]) =>
-      [...variants].sort((a, b) => a.id - b.id).map((v) => `${selector}${only(v.id)} { ${v.body} }`))
+    .flatMap(([selector, { variants }]) =>
+      [...variants].sort((a, b) => a.id - b.id).flatMap((v) => [
+        `${selector}${only(v.id)} { ${v.body} }`,
+        ...(v.scrollbars ? themedScrollbarRules(`${selector}${only(v.id)}`) : []),
+      ]))
     .join('\n');
   // Not `@weasel-js/react`'s `adoptCss`: this entry loads without React.
   const win = documentOf(root).defaultView;
   const Sheet = win?.CSSStyleSheet;
   if (Sheet && 'replaceSync' in Sheet.prototype && Array.isArray(root.adoptedStyleSheets)) {
-    if (!held.sheet) {
-      // From the root's own window: a constructed sheet cannot be adopted across documents.
+    // A root adopted into another document drops its adopted sheets, and a sheet made in the old one cannot
+    // be adopted here: build one from the root's own window whenever the held one is no longer in use.
+    if (!held.sheet || !root.adoptedStyleSheets.includes(held.sheet)) {
       held.sheet = new Sheet();
       root.adoptedStyleSheets = [...root.adoptedStyleSheets, held.sheet];
     }
     held.sheet.replaceSync(css);
     return;
   }
-  if (!held.styleEl) {
+  if (!held.styleEl || held.styleEl.getRootNode() !== root) {
+    held.styleEl?.remove();
     held.styleEl = documentOf(root).createElement('style');
     held.styleEl.id = STYLE_ID;
     ('host' in root ? root : root.head).appendChild(held.styleEl);
@@ -71,23 +103,52 @@ function write(root: StyleRoot, held: RootSheet): void {
   held.styleEl.textContent = css;
 }
 
+/** The `data-wzl-<attr>` pairs a theme's rule matches: its name first, then each axis it picks. */
+export type ThemePairs = readonly (readonly [attr: string, value: string])[];
+
+/** Whether every pair of one set is in the other: an element matching the larger then matches both rules. */
+function overlaps(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
+  const [small, large] = a.size <= b.size ? [a, b] : [b, a];
+  for (const p of small) if (!large.has(p)) return false;
+  return true;
+}
+
 /**
- * Hold the rule `selector { body }` in `root`'s sheet. Returns the variant id
- * the holder's element is to carry (0 for none) and the release, which takes
- * the rule out of the sheet once nothing else holds it.
+ * Hold the rule matching `pairs` with `body` in `root`'s sheet, with the rules putting its scrollbar tokens to
+ * work when `scrollbars` says it sets any. Returns the variant id the holder's element is
+ * to carry (0 for none) and the release, which takes the rule out of the sheet once nothing else holds it.
+ *
+ * A new body takes the lowest id no other body uses under a selector that overlaps its own, one whose pairs
+ * are a subset or a superset of these: an element stamping `[theme][mode][density]` matches a
+ * `[theme][mode]` rule too, so the two must not share an id. An id stays fixed for the life of its rule.
  */
-export function holdRule(root: StyleRoot, selector: string, body: string): { variant: number; release: () => void } {
+export function holdRule(root: StyleRoot, pairs: ThemePairs, body: string, scrollbars = false): { variant: number; release: () => void } {
+  const selector = pairs.map(([a, v]) => wzlAttr(a, v)).join('');
   let held = sheets.get(root);
-  if (!held) sheets.set(root, (held = { rules: new Map(), sheet: null, styleEl: null }));
-  const variants = held.rules.get(selector) ?? [];
-  let variant = variants.find((v) => v.body === body);
+  if (!held) {
+    sheets.set(root, (held = { rules: new Map(), sheet: null, styleEl: null }));
+    // Swept of collected roots as it doubles, so a page minting shadow roots keeps it at the live ones.
+    if (rootsHeld.size >= sweepAt) {
+      for (const ref of rootsHeld) if (!ref.deref()) rootsHeld.delete(ref);
+      sweepAt = Math.max(64, rootsHeld.size * 2);
+    }
+    rootsHeld.add(new WeakRef(root));
+  }
+  const keys = new Set(pairs.map(([a, v]) => `${a}\0${wzlValue(v)}`));
+  const rule = held.rules.get(selector) ?? { pairs: keys, variants: [] };
+  let variant = rule.variants.find((v) => v.body === body);
   if (variant) {
     variant.holds++;
   } else {
+    const taken = new Set<number>();
+    for (const other of held.rules.values()) {
+      if (overlaps(keys, other.pairs)) for (const v of other.variants) if (v.body !== body) taken.add(v.id);
+    }
     let id = 0;
-    while (variants.some((v) => v.id === id)) id++;
-    variant = { id, body, holds: 1 };
-    held.rules.set(selector, [...variants, variant]);
+    while (taken.has(id)) id++;
+    variant = { id, body, scrollbars, holds: 1 };
+    rule.variants = [...rule.variants, variant];
+    held.rules.set(selector, rule);
     write(root, held);
   }
   const mine = variant;
@@ -99,9 +160,9 @@ export function holdRule(root: StyleRoot, selector: string, body: string): { var
       if (released) return;
       released = true;
       if (--mine.holds > 0) return;
-      const left = (sheet.rules.get(selector) ?? []).filter((v) => v !== mine);
-      if (left.length > 0) sheet.rules.set(selector, left);
-      else sheet.rules.delete(selector);
+      const rule = sheet.rules.get(selector);
+      if (rule) rule.variants = rule.variants.filter((v) => v !== mine);
+      if (rule && rule.variants.length === 0) sheet.rules.delete(selector);
       write(root, sheet);
     },
   };

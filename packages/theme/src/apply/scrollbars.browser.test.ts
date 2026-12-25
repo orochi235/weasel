@@ -62,4 +62,21 @@ describe('scrollbars', () => {
     applyTheme(host, native);
     expect(scroller(host.attachShadow({ mode: 'open' }), theme).scrollbarColor).toMatch(expected);
   });
+
+  test('lose to a class on the element applyTheme themes', () => {
+    const el = document.createElement('div');
+    el.className = 'mine';
+    document.body.append(el);
+    applyTheme(el, weaselTheme);
+    expect(getComputedStyle(el).scrollbarWidth).toBe('none');
+    expect(getComputedStyle(el).scrollbarColor).toBe('rgb(255, 0, 0) rgb(0, 0, 255)');
+  });
+
+  test("take a theme's scrollbar-width inside a shadow root, where tokens.css cannot reach", () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const hidden = defineTheme({ name: 'no-bars', extends: weaselTheme, pins: { 'scrollbar-width': { value: 'none', type: 'string' } } });
+    expect(scroller(host.attachShadow({ mode: 'open' }), hidden).scrollbarWidth).toBe('none');
+  });
 });
+

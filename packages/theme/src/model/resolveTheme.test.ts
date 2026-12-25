@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { resolveTheme, themeAxes } from './resolveTheme';
+import { blendOwnTokens, blendTheme } from '../values/blendTheme';
+import { resolveOwnTokens, resolveTheme, themeAxes } from './resolveTheme';
 import { defineTheme, weaselTheme } from './theme';
 
 describe('resolveTheme', () => {
@@ -52,6 +53,20 @@ describe('resolveTheme', () => {
     expect(Object.keys(resolved)).toEqual(Object.keys(resolveTheme(weaselTheme)));
     expect(resolved['--wzl-gray-900']).toBe('#f4ecd8');
     expect(resolved['--wzl-gray-800']).toBe(resolveTheme(weaselTheme, { mode: 'dark' })['--wzl-gray-800']);
+  });
+
+  it('fills every built-in token a standalone theme leaves out from the built-in theme at the same selection', () => {
+    const bare = defineTheme({ name: 'bare', extends: null, pins: { fg: '#123456' } });
+    const resolved = resolveTheme(bare, { mode: 'light' });
+    expect(resolved['--wzl-fg']).toBe('#123456');
+    // The theme declares no mode, so the built-in theme is read at its own default.
+    expect(resolved['--wzl-surface'].trim()).toBe(resolveTheme(weaselTheme)['--wzl-surface']);
+    expect(Object.keys(resolveOwnTokens(bare))).toEqual(['--wzl-fg']);
+
+    const moded = defineTheme({ name: 'moded', extends: null, axes: { mode: { default: 'dark', values: { dark: {}, light: {} } } }, pins: { fg: '#123456' } });
+    expect(resolveTheme(moded, { mode: 'light' })['--wzl-surface']).toBe('#f5f5f6');
+    expect(blendTheme(moded, { mode: { light: 1 } })['--wzl-surface']).toBe('#f5f5f6');
+    expect(Object.keys(blendOwnTokens(moded, { mode: { light: 1 } }))).toEqual(['--wzl-fg']);
   });
 
   it('falls back to the default for an unknown axis value', () => {
