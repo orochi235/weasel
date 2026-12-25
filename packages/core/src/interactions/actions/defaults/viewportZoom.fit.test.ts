@@ -106,3 +106,44 @@ describe("viewport.zoom's fit with nothing to fit, held to an axis", () => {
       .toEqual({ x: -50, y: 8, scale: { x: 0.5, y: 3 } });
   });
 });
+
+describe("viewport.zoom's fit held to an axis, read from the drawn box", () => {
+  const from = { x: 7, y: 8, scale: { x: 2, y: 3 } };
+  // A vertical line turned 90° about its center draws from (50, 50) to (150, 50).
+  const turned = { x: 100, y: 0, width: 0, height: 100, rotation: Math.PI / 2 };
+
+  it('fits a turned line along the axis it now lies on', () => {
+    const v = fitView(turned, from, undefined, createViewportZoomAction({ axis: 'x' }));
+    expect(v.scale.x).toBeCloseTo((HOST.width - 32) / 100);
+    expect(v.scale.y).toBe(3);
+    expect(v.y).toBe(8);
+    const s = shown(v);
+    expect(s.x + s.width / 2).toBeCloseTo(100);
+  });
+
+  it('centers a turned line on the axis it has no drawn extent on, at the current scale', () => {
+    const v = fitView(turned, from, undefined, createViewportZoomAction({ axis: 'y' }));
+    expect(v.scale).toEqual({ x: 2, y: 3 });
+    expect(v.x).toBe(7);
+    expect(v.y + HOST.height / 2 / 3).toBeCloseTo(50);
+  });
+
+  it('leaves the camera alone while the host has no area', () => {
+    for (const [content, axis] of [
+      [{ x: 0, y: 10, width: 100, height: 0 }, 'y'],
+      [{ x: 40, y: 0, width: 0, height: 100 }, 'x'],
+    ] as const) {
+      let v: View = from;
+      const set: View[] = [];
+      const view: ViewApi = {
+        get: () => v, set: (next) => { set.push(next); v = next; },
+        hostSize: () => ({ width: 400, height: 0 }), contentBounds: () => content,
+      };
+      const invoker = createViewportZoomAction({ axis }).invoker;
+      if (invoker?.timing !== 'immediate') throw new Error('expected an immediate invoker');
+      invoker.run({ view }, { kind: 'fit' });
+      expect(set).toEqual([]);
+      expect(v).toBe(from);
+    }
+  });
+});

@@ -7,6 +7,7 @@ import { viewToTransform, type View } from 'core/viewport/view';
 import { screenToWorld } from 'core/viewport/viewTransform';
 import type { ViewAnimationOptions } from 'core/viewport/useViewAnimation';
 import { fitViewToBounds } from 'core/viewport/fitViewToBounds';
+import { axisAlignedBounds } from 'core/geometry/unionBounds';
 import { resetView } from 'core/viewport/homeView';
 import type {} from '../actionParamSchema';
 import { VIEWPORT_GROUP } from '../actionGroups';
@@ -211,10 +212,14 @@ export function createViewportZoomAction(
             const host = view.hostSize?.();
             if (!view.contentBounds || !host) break;
             const content = view.contentBounds();
-            const fit = content && fitViewToBounds(content, host, current, {
+            // The box the content draws in: what the fit reads, and what the axis hold reads too.
+            const drawn = content && axisAlignedBounds(content);
+            const fit = drawn && fitViewToBounds(drawn, host, current, {
               minScale: clamp.min, maxScale: clamp.max, ...(axis === 'both' ? {} : { mode: 'stretch' as const }),
             });
-            const target = fit && content && holdFitToAxis(fit, current, content, host, axis);
+            // The view handed back unchanged: a host with no area, or a fit past the double range. Leave the camera.
+            if (fit === current) break;
+            const target = fit && drawn && holdFitToAxis(fit, current, drawn, host, axis);
             // Nothing to fit lands where Cmd-0 does, on the zoomed axis.
             if (!target) { resetAlongAxis(); break; }
             stepTo(target, resetMs);
@@ -231,18 +236,20 @@ export function createViewportZoomAction(
 }
 
 /** A fit kept to `axis`: the other axis keeps its scale and translation. An
- *  axis the content has no extent on keeps its scale and centers the content. */
+ *  axis the drawn box has no extent on keeps its scale and centers the content;
+ *  "no extent" allows for the rounding a turn leaves, as on a line turned 90°. */
 function holdFitToAxis(
-  fit: View, current: View, content: { x: number; y: number; width: number; height: number },
+  fit: View, current: View, drawn: { x: number; y: number; width: number; height: number },
   host: { width: number; height: number }, axis: ZoomAxis,
 ): View {
   if (axis === 'both') return fit;
+  const flat = (extent: number) => extent <= 1e-9 * Math.max(drawn.width, drawn.height);
   if (axis === 'x') {
-    if (content.width > 0) return holdViewToAxis(fit, current, axis);
-    return { ...current, x: content.x - host.width / (2 * current.scale.x) };
+    if (!flat(drawn.width)) return holdViewToAxis(fit, current, axis);
+    return { ...current, x: drawn.x + drawn.width / 2 - host.width / (2 * current.scale.x) };
   }
-  if (content.height > 0) return holdViewToAxis(fit, current, axis);
-  return { ...current, y: content.y - host.height / (2 * current.scale.y) };
+  if (!flat(drawn.height)) return holdViewToAxis(fit, current, axis);
+  return { ...current, y: drawn.y + drawn.height / 2 - host.height / (2 * current.scale.y) };
 }
 
 /**
