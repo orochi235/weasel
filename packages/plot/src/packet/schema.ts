@@ -24,7 +24,7 @@ export const packetSchema: PlotSchema<PacketData> = {
       get: (d) => d.bitsPerRow,
       set: (d, v) => {
         const n = integerOf(v);
-        return v === undefined || (n !== undefined && n >= 1) ? setPacketBitsPerRow(d, n === undefined ? n : Math.min(n, PACKET_MAX_BITS_PER_ROW)) : d;
+        return v === undefined || (n !== undefined && n >= 1) ? setPacketBitsPerRow(d, n) : d;
       },
     },
   ],

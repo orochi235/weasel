@@ -51,6 +51,8 @@ describe('packet structure', () => {
     expect(setPacketRelative(setPacketRelative(P, 1, true), 1, false)).toEqual(P);
     expect(setPacketBitsPerRow(setPacketBitsPerRow(P, 16), undefined)).toEqual(P);
     expect(() => setPacketBitsPerRow(P, 0)).toThrow(/at least 1/);
+    expect(setPacketBitsPerRow(P, 256).bitsPerRow).toBe(128);
+    expect(setPacketBitsPerRow({ ...P, bitsPerRow: 128 }, 256).bitsPerRow).toBe(128);
     compiles(setPacketBitsPerRow(P, 16));
   });
 

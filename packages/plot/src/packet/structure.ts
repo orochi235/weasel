@@ -4,6 +4,7 @@
  */
 import { freshName, insertAt, moveAt, removeAt, updateAt, withOptional } from '../editing/lists';
 import { packetFieldBits } from './bits';
+import { PACKET_MAX_BITS_PER_ROW } from './compile';
 import type { PacketData, PacketField } from './types';
 
 const width = (f: PacketField): number => packetFieldBits(f).count;
@@ -79,8 +80,10 @@ export const setPacketRelative = (data: PacketData, field: number, relative: boo
   return fields[field] === data.fields[field] ? data : { ...data, fields };
 };
 
-/** `data` with `bits` to a row; `undefined` for the default 32. */
+/** `data` with `bits` to a row, held to {@link PACKET_MAX_BITS_PER_ROW}; `undefined` for the default 32. Throws on a
+ *  count that is not whole or is under 1. */
 export function setPacketBitsPerRow(data: PacketData, bits: number | undefined): PacketData {
   if (bits !== undefined && (!Number.isInteger(bits) || bits < 1)) throw new Error(`setPacketBitsPerRow: a row is a whole number of bits, at least 1, and ${bits} is not`);
-  return data.bitsPerRow === bits ? data : withOptional(data, 'bitsPerRow', bits);
+  const held = bits === undefined ? bits : Math.min(bits, PACKET_MAX_BITS_PER_ROW);
+  return data.bitsPerRow === held ? data : withOptional(data, 'bitsPerRow', held);
 }
