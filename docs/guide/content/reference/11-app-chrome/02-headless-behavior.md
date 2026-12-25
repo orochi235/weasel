@@ -269,6 +269,10 @@ index that is not a whole number, or lies outside the list, names nothing; a gap
 | `EDGE_SCROLL_MARGIN` | `48` px. |
 | `edgePush(span, p, margin?)` | How hard a pointer at `p` pushes `span` to scroll, from -1 (toward `from`) to 1 (toward `to`). |
 | `edgeScroll(bounds, point, margin?)` | `{ x, y }`: `edgePush` on both axes of a `Rect`. Multiply by a top speed. |
+| `EDGE_SCROLL_SPEED` | `1200` px per second at full push. |
+| `createEdgeAutoScroll(opts)` | An `EdgeAutoScroll`: `frame(time)` scrolls for one frame and answers whether to run another; `rebase()` forgets the last frame's time. |
+| `EdgeAutoScrollOptions` | `boxes()`, innermost first; `pointer()`, along the axis or null; `wall?()`, the span a drop can land in; `margin?`, `speed?`, and `onScroll?(box)`. |
+| `EdgeScrollBox` | `span()`, where the box shows along the axis; `scrollBy(delta)`, answering how far it actually moved. |
 | `WheelDeltas` | `{ deltaX, deltaY, deltaMode }`, as a `WheelEvent` carries them; `deltaMode` 0 is pixels, 1 lines, 2 pages. |
 | `WHEEL_LINE_PX` | `16`: a line's height in CSS px. |
 | `wheelPixels(e, page)` | The deltas in CSS px, `page` being how far a page goes along each axis. |
@@ -276,6 +280,14 @@ index that is not a whole number, or lies outside the list, names nothing; a gap
 `edgePush` is 0 while `p` is `margin` or more inside both ends, rises linearly to full strength at the nearer end,
 and holds it past there, so overshooting never reverses the scroll. A span narrower than two margins pushes toward
 the nearer end. A `margin` that is not above 0, or a `NaN` point, gives 0.
+
+`createEdgeAutoScroll` runs that push for a drag. Each `frame` reads the pointer and, for the first box it pushes
+that can still move, scrolls `push × speed × frame time`, a frame counting no more than 100 ms, so speed holds at
+any frame rate. A box that answers 0 at its limit hands the scroll to the next one out. Boxes move by whole pixels,
+the fraction carried. A `wall` holds a box once its end shows, and with no pointer, or no push, the frame scrolls
+nothing and answers false. It owns no clock: `@weasel-js/ui`'s `useEdgeAutoScroll` steps it behind `useVisibleRaf`,
+rebasing on resume, and `edgeScrollBoxes(el, axis)` gives it the DOM's scrolling boxes; `useReorderDragList`,
+`Tree` and `ItemList`'s cut drags all run it.
 
 ## Presses
 
@@ -559,7 +571,7 @@ that row carries the boundary with it. The cuts are a `string[]` the caller keep
 
 `packages/ui-input/package.json`, `README.md`, and in `packages/ui-input/src/`, `index.ts`, `list.ts`, `tree.ts`,
 `heldAt.ts`, `typeahead.ts`, `tabOrder.ts`, `spatial.ts`, `keySteps.ts`, `slider.ts`, `span.ts`, `grid.ts`,
-`reorder.ts`, `edgeScroll.ts`, `wheel.ts`, `press.ts`, `stepRepeat.ts`, `scheduler.ts`, `selection.ts`,
+`reorder.ts`, `edgeScroll.ts`, `edgeAutoScroll.ts`, `wheel.ts`, `press.ts`, `stepRepeat.ts`, `scheduler.ts`, `selection.ts`,
 `createLiveSelectionModel.ts`, `solo.ts`, `sweep.ts`, `controlEdits.ts`, and `textCommit.ts`; `packages/ui-logic/package.json`,
 `README.md`, and in `packages/ui-logic/src/`, `index.ts`, `measure.ts`, `focus.ts`, `hold.ts`, `controlSize.ts`,
 `cuts.ts`, `button.ts`, `rowList.ts`, and `menuPanel.ts`; the consumers' calls in
