@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { cssUnescape } from '@weasel-js/registry';
 import { solid } from './paintDefaults';
 import { paintChipColor, paintPreviewCss, sampledCssStops } from './paintPreview';
 import type { GradStop, Paint } from './paint';
@@ -48,6 +49,12 @@ describe('paintPreviewCss', () => {
       .toBe('url("data:image/png;base64,AAAA") center / cover no-repeat');
   });
 
+  it('asks CSS for the very URI the image paint holds, whatever it carries', () => {
+    const src = 'data:image/svg+xml,<svg\txmlns="http://www.w3.org/2000/svg"\nclass=\'a\\b\'/>';
+    const css = paintPreviewCss({ kind: 'image', src })!;
+    const quoted = /^url\("((?:[^"\\]|\\[^])*)"\)/.exec(css)!;
+    expect(cssUnescape(quoted[1]!)).toBe(src);
+  });
 
   it('reads a left-to-right gradient as CSS 90deg', () => {
     const css = paintPreviewCss({

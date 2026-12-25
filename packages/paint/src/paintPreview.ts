@@ -8,6 +8,7 @@
 // included, into the stops themselves, and the browser only interpolates the
 // short hops between.
 
+import { cssString } from '@weasel-js/registry';
 import { tryParseColor } from './color';
 import { isGradientPaint } from './gradient';
 import type { GradientPaint, Paint } from './paint';
@@ -130,7 +131,7 @@ export function paintPreviewCss(paint: Paint | null | undefined): string | undef
     return meshPreview(paint as unknown as { patches?: { colors: string[] }[] }, paintAlpha(paint));
   }
   // The picture whole, rather than a chip-sized corner of one tile.
-  if (paint.kind === 'image') return `url(${JSON.stringify(paint.src)}) center / cover no-repeat`;
+  if (paint.kind === 'image') return `url(${cssString(paint.src)}) center / cover no-repeat`;
   if (paint.kind === 'conic-gradient') {
     // CSS starts a conic gradient at "to top"; the paint starts at +x.
     const from = (paint.angle * RAD_TO_DEG + 90).toFixed(1);
