@@ -94,6 +94,35 @@ function parseIndices(field: string, lineNo: number): number[] {
 }
 
 /**
+ * Throws unless `visualOrder` is exactly a permutation of the indices whose
+ * level is not `null`: an expected order naming a removed character, a
+ * position outside the row, the same position twice, or leaving a kept one out
+ * is a malformed fixture, not a reordering result.
+ */
+function checkVisualOrder(
+  levels: readonly (number | null)[],
+  visualOrder: readonly number[],
+  lineNo: number,
+): void {
+  const seen = new Uint8Array(levels.length);
+  for (const index of visualOrder) {
+    if (index >= levels.length) {
+      throw new Error(`line ${lineNo}: visual-order index ${index} is outside a row of ${levels.length}`);
+    }
+    if (levels[index] === null) {
+      throw new Error(`line ${lineNo}: visual-order index ${index} names a removed (x) character`);
+    }
+    if (seen[index] === 1) throw new Error(`line ${lineNo}: visual-order index ${index} appears twice`);
+    seen[index] = 1;
+  }
+  for (let i = 0; i < levels.length; i++) {
+    if (levels[i] !== null && seen[i] === 0) {
+      throw new Error(`line ${lineNo}: visual order leaves out kept index ${i}`);
+    }
+  }
+}
+
+/**
  * `BidiCharacterTest.txt`: five `;`-separated fields per line, no state carried
  * between lines.
  */
@@ -123,13 +152,10 @@ export function parseBidiCharacterTest(text: string): CharacterTestCase[] {
       throw new Error(`line ${lineNo}: ${codePoints.length} code points but ${levels.length} levels`);
     }
 
-    cases.push({
-      codePoints,
-      direction,
-      paragraphLevel,
-      levels,
-      visualOrder: parseIndices(fields[4]!.trim(), lineNo),
-    });
+    const visualOrder = parseIndices(fields[4]!.trim(), lineNo);
+    checkVisualOrder(levels, visualOrder, lineNo);
+
+    cases.push({ codePoints, direction, paragraphLevel, levels, visualOrder });
   }
 
   return cases;
@@ -151,6 +177,9 @@ export function parseBidiTest(text: string): BidiTestCase[] {
 
   let levels: readonly (number | null)[] | null = null;
   let visualOrder: readonly number[] | null = null;
+  // The pair is checked at a data line, since the two state lines may come in
+  // either order, and only once per pair: ~1.3k pairs serve 490k rows.
+  let pairChecked = false;
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!.trim();
@@ -161,8 +190,10 @@ export function parseBidiTest(text: string): BidiTestCase[] {
     if (line.startsWith('@')) {
       if (line.startsWith('@Levels:')) {
         levels = Object.freeze(parseLevels(line.slice('@Levels:'.length).trim(), lineNo));
+        pairChecked = false;
       } else if (line.startsWith('@Reorder:')) {
         visualOrder = Object.freeze(parseIndices(line.slice('@Reorder:'.length).trim(), lineNo));
+        pairChecked = false;
       }
       continue;
     }
@@ -180,6 +211,10 @@ export function parseBidiTest(text: string): BidiTestCase[] {
     if (classes.length !== levels.length) {
       throw new Error(`line ${lineNo}: ${classes.length} classes but @Levels has ${levels.length}`);
     }
+    if (!pairChecked) {
+      checkVisualOrder(levels, visualOrder, lineNo);
+      pairChecked = true;
+    }
 
     const paragraphDirections = parseNumber(
       line.slice(semi + 1).trim(),
@@ -196,7 +231,11 @@ export function parseBidiTest(text: string): BidiTestCase[] {
   return cases;
 }
 
+let fixtureDir: string | undefined;
+
 /**
+ * Found on first use, so importing the parsers never needs the fixtures on disk.
+ *
  * Two bundler hazards, neither of which shows up in a plain `node` run: Vite
  * statically rewrites `new URL('./x', import.meta.url)` into an asset
  * reference, and its SSR transform sets `import.meta.url` from the module id,
@@ -204,18 +243,20 @@ export function parseBidiTest(text: string): BidiTestCase[] {
  * are exempt from the second, which is why the naive form works in a
  * `*.test.ts` and not here.
  */
-const FIXTURE_DIR = ((): string => {
+function findFixtureDir(): string {
+  if (fixtureDir !== undefined) return fixtureDir;
   const fromModule = dirname(fileURLToPath(import.meta.url));
   const candidates = [fromModule, resolve(process.cwd(), fromModule.replace(/^\/+/, ''))];
   const found = candidates.find((d) => existsSync(join(d, 'BidiTest.txt.gz')));
   if (found === undefined) {
     throw new Error(`bidi conformance fixtures not found; looked in ${candidates.join(', ')}`);
   }
+  fixtureDir = found;
   return found;
-})();
+}
 
 const readFixture = (name: string): string =>
-  gunzipSync(readFileSync(join(FIXTURE_DIR, `${name}.gz`))).toString('utf8');
+  gunzipSync(readFileSync(join(findFixtureDir(), `${name}.gz`))).toString('utf8');
 
 /** Read and parse the committed `BidiCharacterTest.txt.gz`. */
 export const loadBidiCharacterTest = (): CharacterTestCase[] =>

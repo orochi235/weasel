@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   AUTO_LTR,
@@ -163,12 +163,12 @@ describe('parser edge cases', () => {
 
   it('treats @Levels and @Reorder as independent state', () => {
     const cases = parseBidiTest(
-      ['@Reorder:\t1 0', '@Levels:\t1 1', 'R R; 4', '@Levels:\tx 2', 'RLE L; 4'].join('\n'),
+      ['@Reorder:\t1 0', '@Levels:\t1 1', 'R R; 4', '@Levels:\t2 2', 'L L; 4'].join('\n'),
     );
     // The second @Levels does not clear the @Reorder set before it.
     expect(cases).toEqual([
       { classes: ['R', 'R'], paragraphDirections: 4, levels: [1, 1], visualOrder: [1, 0] },
-      { classes: ['RLE', 'L'], paragraphDirections: 4, levels: [null, 2], visualOrder: [1, 0] },
+      { classes: ['L', 'L'], paragraphDirections: 4, levels: [2, 2], visualOrder: [1, 0] },
     ]);
   });
 
@@ -200,5 +200,51 @@ describe('parser edge cases', () => {
 
   it('skips comments and blank lines in BidiCharacterTest', () => {
     expect(parseBidiCharacterTest('# a comment\n\n0061;0;0;0;0\n')).toHaveLength(1);
+  });
+
+  // A visual order is a permutation of the kept (non-`x`) indices, or the row is malformed.
+  const badOrders: [string, string, string, RegExp][] = [
+    ['out of range', '0', '1', /visual-order index 1 is outside a row of 1/],
+    ['duplicate', '0 0', '0 0', /visual-order index 0 appears twice/],
+    ['missing', '0 0', '1', /leaves out kept index 0/],
+    ['x level', 'x 0', '0 1', /visual-order index 0 names a removed \(x\) character/],
+  ];
+
+  it.each(badOrders)('rejects a %s visual-order index in a character row', (_, levels, order, error) => {
+    const codePoints = levels.split(' ').map(() => '0061').join(' ');
+    expect(() => parseBidiCharacterTest(`${codePoints};0;0;${levels};${order}`)).toThrow(error);
+    expect(() => parseBidiCharacterTest(`${codePoints};0;0;${levels};${order}`)).toThrow(/^line 1: /);
+  });
+
+  it.each(badOrders)('rejects a %s visual-order index in BidiTest', (_, levels, order, error) => {
+    const classes = levels.split(' ').map(() => 'L').join(' ');
+    const text = [`@Levels:\t${levels}`, `@Reorder:\t${order}`, `${classes}; 7`].join('\n');
+    expect(() => parseBidiTest(text)).toThrow(error);
+    expect(() => parseBidiTest(text)).toThrow(/^line 3: /);
+  });
+
+  it('rechecks a BidiTest pair after either state line changes', () => {
+    const text = ['@Levels:\t0', '@Reorder:\t0', 'L; 7', '@Reorder:\t1', 'L; 7'].join('\n');
+    expect(() => parseBidiTest(text)).toThrow(/^line 5: visual-order index 1/);
+    const text2 = ['@Levels:\t0', '@Reorder:\t0', 'L; 7', '@Levels:\tx', 'LRE; 7'].join('\n');
+    expect(() => parseBidiTest(text2)).toThrow(/^line 5: visual-order index 0 names a removed/);
+  });
+});
+
+describe('module load', () => {
+  it('imports and parses with no fixtures on disk', async () => {
+    vi.resetModules();
+    vi.doMock('node:fs', async (importOriginal) => ({
+      ...(await importOriginal<typeof import('node:fs')>()),
+      existsSync: () => false,
+    }));
+    try {
+      const mod = await import('./parseConformance');
+      expect(mod.parseBidiCharacterTest('0061;0;0;0;0')).toHaveLength(1);
+      expect(() => mod.loadBidiTest()).toThrow(/fixtures not found/);
+    } finally {
+      vi.doUnmock('node:fs');
+      vi.resetModules();
+    }
   });
 });
