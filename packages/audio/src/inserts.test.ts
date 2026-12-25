@@ -306,6 +306,45 @@ describe('insert chain transitions', () => {
     expect(h.timers.size).toBe(0);
   });
 
+  it('settled() waits for a bypass crossfade to end on the audio clock', async () => {
+    const h = harness();
+    const slot = h.chain.add(h.fx('A'));
+    h.settle();
+    slot.bypass(true);
+    let settled = false;
+    void h.chain.settled().then(() => { settled = true; });
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    expect(settled).toBe(false);
+    h.ctx._setState('suspended');
+    h.step();
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    expect(settled).toBe(false);
+    h.ctx._setState('running');
+    h.settle();
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    expect(settled).toBe(true);
+  });
+
+  it('settles at once on a bypass written while the context is not running', async () => {
+    const h = harness({ running: false });
+    const slot = h.chain.add(h.fx('A'));
+    slot.bypass(true);
+    await expect(h.chain.settled()).resolves.toBeUndefined();
+    expect(h.timers.size).toBe(0);
+  });
+
+  it('a dispose mid-bypass resolves settled() and leaves no timer', async () => {
+    const h = harness();
+    const slot = h.chain.add(h.fx('A'));
+    h.settle();
+    slot.bypass(true);
+    const settled = h.chain.settled();
+    expect(h.timers.size).toBe(1);
+    h.graph.dispose();
+    expect(h.timers.size).toBe(0);
+    await expect(settled).resolves.toBeUndefined();
+  });
+
   it('adds an effect already bypassed, passing the signal through untouched', () => {
     const h = harness();
     const slot = h.chain.add(h.fx('A'), { bypassed: true });

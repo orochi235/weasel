@@ -109,7 +109,7 @@ export function createInsertChain(
 
   const fade = (): number => (ctx.state === 'running' ? fadeMs : 0);
   const route = createInsertRoute(ctx, head, tail);
-  const { pump, settled, stop, release } = createInsertPump(
+  const { pump, settled, hold, stop, release } = createInsertPump(
     ctx, timers, fade, () => nextStep(order, route.live), route.begin,
   );
 
@@ -120,7 +120,10 @@ export function createInsertChain(
       bypass(on) {
         if (s.bypassed === on) return;
         s.bypassed = on;
-        writeBypass(ctx, s, fade());
+        const ms = fade();
+        writeBypass(ctx, s, ms);
+        // A slot in the graph crossfades its wet and dry; `settled()` waits for that ramp too.
+        if (s.nodes && ms > 0) hold(ctx.currentTime + ms / 1000);
       },
       bypassed: () => s.bypassed,
       moveTo(index) {
