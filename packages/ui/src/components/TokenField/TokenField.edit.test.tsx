@@ -115,4 +115,24 @@ describe('TokenField editor', () => {
     expect(slot.isConnected).toBe(true);
     expect(screen.getByText('a').closest('[data-token]')).toBe(slot);
   });
+
+  it('commits an input method\'s text once, when it is composed, and nothing for a canceled composition', () => {
+    const onChange = vi.fn();
+    renderWithIcons(<TokenField aria-label="Tag" value={['a']} onChange={onChange} />);
+    fireEvent.click(chip('a'));
+    const text = editorText();
+    fireEvent.compositionStart(text);
+    fireEvent.change(text, { target: { value: 'aに' } });
+    fireEvent.change(text, { target: { value: 'aにほ' } });
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.compositionEnd(text);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenLastCalledWith(['aにほ']);
+    onChange.mockClear();
+    fireEvent.compositionStart(text);
+    fireEvent.change(text, { target: { value: 'aにほか' } });
+    fireEvent.change(text, { target: { value: 'aにほ' } });
+    fireEvent.compositionEnd(text);
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });
