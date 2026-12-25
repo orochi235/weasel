@@ -41,3 +41,25 @@ it("keeps only marks from a paste, moved onto the pane's target", () => {
     },
   ]);
 });
+
+it("drops another app's node whose data happens to name a mark's kind", () => {
+  const text = buildWeaselClipboardText([
+    {
+      id: 'demo',
+      kind: 'mark',
+      layer: 'default',
+      pose: { x: 0, y: 0, width: 10, height: 10 },
+      parent: null,
+      data: { kind: 'rect', shape: 'rect' },
+    },
+    {
+      id: 'untargeted',
+      kind: 'mark',
+      layer: 'marks',
+      pose: { x: 0, y: 0, width: 10, height: 10 },
+      parent: null,
+      data: { kind: 'text', text: 'hello' },
+    },
+  ]);
+  expect(parseWeaselClipboardText(text, pastedMarksReviver('here'))).toEqual([]);
+});

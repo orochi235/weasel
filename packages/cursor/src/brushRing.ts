@@ -7,8 +7,8 @@ export type BrushRingUnit = 'px' | 'world';
 
 /**
  * The `brush` ring cursor drawn `radius` in radius: in CSS px for `'px'`, or in
- * world units for `'world'`, which paints it so it follows the zoom. A radius of
- * 0 is a one-pixel ring in either unit. Throws a `RangeError` for an infinite radius, either sign, and for one whose
+ * world units for `'world'`, which paints it so it follows the zoom. A px size is not rounded, and is at least one
+ * pixel: a radius of 0 is a one-pixel ring in either unit. Throws a `RangeError` for an infinite radius, either sign, and for one whose
  * size, in px or at a zoom of 1, overflows to infinity, as `bakeCursor` refuses an infinite size, rather than draw it at the default.
  * A negative or NaN radius does not throw: `resolveCursor` draws that ring at the default size.
  */
@@ -21,8 +21,10 @@ export function brushRing(radius: number, unit: BrushRingUnit = 'px'): CursorSpe
     if (!Number.isFinite(radius * (glyph.box / ring))) refuse();
     return { glyph: 'brush', worldRadius: radius, fallback: 'crosshair' };
   }
-  // At least a pixel, so a brush too small to round to one is not drawn at the default size.
-  const size = radius >= 0 ? Math.max(1, Math.round((radius * glyph.box) / ring)) : Math.round((radius * glyph.box) / ring);
+  // Unrounded, so the ring is the radius asked for on either tier; at least a pixel, so a tiny brush is not drawn at
+  // the default size.
+  const exact = (radius * glyph.box) / ring;
+  const size = radius >= 0 ? Math.max(1, exact) : exact;
   if (size === Infinity || size === -Infinity) refuse();
   return { glyph: 'brush', size, fallback: 'crosshair' };
 }

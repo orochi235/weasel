@@ -4,6 +4,7 @@
  "files": [
   "packages/p-touch/src/index.ts",
   "packages/p-touch/src/lbx/carried.ts",
+  "packages/p-touch/src/lbx/coverage.ts",
   "packages/p-touch/src/lbx/sceneLbx.ts",
   "packages/p-touch/src/lbx/shapes.ts",
   "packages/p-touch/src/lbx/style.ts",
@@ -23,6 +24,73 @@
    "minutes": 0.1229,
    "at": "2026-11-26T05:14:48.134Z",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.1431332,
+   "minutes": 0.1048,
+   "at": "2026-12-23T23:21:17.425Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2983627,
+   "minutes": 1.2210666666666667,
+   "at": "2026-12-23T23:22:33.494Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3481246,
+   "minutes": 1.6222,
+   "at": "2026-12-23T23:24:14.433Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3710308,
+   "minutes": 1.6830833333333333,
+   "at": "2026-12-23T23:26:00.771Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.326677,
+   "minutes": 1.3090000000000002,
+   "at": "2026-12-23T23:27:22.132Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.39917220000000003,
+   "minutes": 1.94975,
+   "at": "2026-12-23T23:29:21.529Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -47,7 +115,360 @@
      1
     ]
    }
+  },
+  {
+   "id": "D2",
+   "claim": "Groups with a non-default composite mode are rasterized onto a clear raster without the earlier editable objects as backdrop, so blends in the exported LBX label differ from the scene",
+   "where": "packages/p-touch/src/lbx/writeLbx.ts:145",
+   "severity": "medium",
+   "scenario": "A group with a non-default composite mode overlaps earlier artwork that is exported as editable objects; the blend is computed without that artwork, so the exported label can look different from the scene",
+   "cause": "fallback runs are rasterized onto a clear target without the preceding editable objects as backdrop",
+   "recurs": "D1",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     6
+    ]
+   },
+   "size": "design",
+   "confidence": "sure"
+  },
+  {
+   "id": "D3",
+   "claim": "Native strokes ignore the scene export's screen scale",
+   "where": "packages/p-touch/src/lbx/style.ts:78 (plainStroke)",
+   "severity": "medium",
+   "scenario": "Export a solid mitered rectangle with a `{ px: 2 }` stroke through `sceneToLbx` with `pixelRatio: 2`. Native conversion divides by the object scale and multiplies it back, writing a 2pt pen. The pixel plan defines each CSS pixel as two page units, and the raster fallback receives that screen mapping, so the equivalent rasterized pen is 4pt wide.",
+   "fix": [
+    "packages/p-touch/src/lbx/sceneLbx.ts",
+    "packages/p-touch/src/lbx/writeLbx.ts",
+    "packages/p-touch/src/lbx/shapes.ts"
+   ],
+   "size": "design",
+   "cause": "screen transform omitted from native conversion",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "An eraser cannot erase earlier native objects",
+   "where": "packages/p-touch/src/lbx/writeLbx.ts:138 (collect)",
+   "severity": "medium",
+   "scenario": "Export a filled rectangle followed by a destination-out group with an overlapping filled circle. The rectangle stays a native object. The eraser draws against the transparent bitmap of the next raster run and leaves the rectangle intact. Reporting a skip does not restore the cutout. The painted backdrop must share the raster run with the eraser for the cutout to appear.",
+   "size": "design",
+   "cause": "raster runs split at the backdrop dependency",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Rounded raster dimensions can extend an auto-length label past its requested length",
+   "where": "packages/p-touch/src/lbx/writeLbx.ts:226 (rasterObject)",
+   "severity": "medium",
+   "scenario": "Export an auto-length 10.3pt label at the default 180dpi with a gradient reaching the right edge. The core rasterizer rounds 25.75 dots to 26. If the last column has ink, the image ends at 10.4pt. Native objects are tested against the requested 10.3pt ending, while the raster image is appended with no equivalent bound and can drive P-touch's fit beyond that ending.",
+   "size": "function",
+   "cause": "rounded pixel bounds converted back without the page bound",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A carried butt-capped line can disappear inside a rectangular clip",
+   "where": "packages/p-touch/src/lbx/shapes.ts:105 (inkBox)",
+   "severity": "medium",
+   "scenario": "Carry a horizontal 2pt line with SQUARE ends (the writer's butt-cap mapping) starting at x=10 and ending at x=30, inside a rectangular clip from x=10 to x=40 with room above and below. The ink starts at x=10, but the bounds subtract half the pen width along x as if the pen projected past the endpoint. The clip check rejects the entire carried line. The same overestimate can force an ordinary butt-capped line starting at x=0 into raster fallback on an auto-length label.",
+   "size": "function",
+   "cause": "direction-independent endpoint expansion",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Fully hidden paint can be reported as omitted content",
+   "where": "packages/p-touch/src/lbx/writeLbx.ts:176 (collect)",
+   "severity": "low",
+   "scenario": "Call the documented no-rasterizer form of lbxConfig with an alpha-zero group containing a filled rectangle. The group passes zero down to the leaf, whose solid fill fails the opaque-color test. The rectangle is queued for rasterization and reported in skipped even though the label loses no paint. An equivalent hidden carrier already returns an empty object array without a skip.",
+   "size": "function",
+   "cause": "ordinary paint has no zero-opacity early exit",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "packages/p-touch/src/lbx/writeLbx.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "Text round-trip comparison discards the generated vertical alignment",
+   "where": "packages/p-touch/src/pbt.fixture.ts:114 (shape)",
+   "severity": "low",
+   "scenario": "The round-trip property in writeLbx.pbt.test.ts compares config.objects.map(shape) with the parsed objects. The fixture generates top-aligned text, but shape drops verticalAlignment, so parsing that text as bottom-aligned still passes the equality check even though the printed position changes.",
+   "size": "function",
+   "cause": "round-trip projection omits a layout field",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "One out-of-bounds carried object drops the other carried objects",
+   "where": "packages/p-touch/src/lbx/writeLbx.ts:151 (collect)",
+   "severity": "medium",
+   "scenario": "Return lbxObjectsCommand with two barcodes on an auto-length label, one wholly inside and one extending past the end. The every check drops both objects. The in-bounds barcode could still be emitted. The same all-or-nothing loss occurs in the clip check.",
+   "size": "function",
+   "cause": "containment applied to the entire carrier",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Carried lines with a taller pen can escape a clip",
+   "where": "packages/p-touch/src/lbx/shapes.ts:98 (inkBox)",
+   "severity": "medium",
+   "scenario": "Carry a horizontal bil-lbx line one point below the top of a rectangular clip with widthX 1 and widthY 6. inkBox uses widthX for both axes, so the clip check accepts the line even though the pen extends above the clip. Native line conversion sets both widths equal, but the carrier accepts bil-lbx pens with independent widths.",
+   "size": "function",
+   "cause": "line ink bounds ignore vertical pen width",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Fixed-length export sends rectangles crossing the leading edge through the raster-only path instead of keeping them native",
+   "where": "packages/p-touch/src/lbx/writeLbx.ts:185 (collect)",
+   "severity": "medium",
+   "scenario": "Use writeLbx without a raster hook for a fixed-length page with a solid rectangle at x = -1 extending into the label. A native rectangle at that position is representable, and a carried rectangle at the same position is accepted. The mapped rectangle is skipped because withinLength still checks the lower endpoint when the upper endpoint is Infinity. Moving the same shape across the trailing edge leaves it editable.",
+   "size": "line",
+   "cause": "unconditional lower endpoint check with an auto-length sentinel",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A carrier's own group transform and opacity are ignored",
+   "where": "packages/p-touch/src/lbx/writeLbx.ts:144 (collect)",
+   "severity": "low",
+   "scenario": "Narrow the DrawCommand returned by lbxObjectsCommand to kind group, then spread it into a group with a translation or alpha = 0. This preserves the carrier symbol and is valid against GroupDrawCommand. The file writes the object at its original coordinates and full opacity because the carrier branch runs before group state is applied. Wrapping the same command in a parent with these fields applies them.",
+   "fix": [
+    "packages/p-touch/src/lbx/carried.ts"
+   ],
+   "size": "function",
+   "cause": "carrier short-circuit precedes group state",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "An explicit default trim turns a fully drawn stroke into a raster requirement",
+   "where": "packages/p-touch/src/lbx/coverage.ts:17 (STROKE)",
+   "severity": "low",
+   "scenario": "Export a solid rectangle whose stroke has trim: { start: 0 }, for example after setting the start control to its initial value. The renderer defaults the omitted end to 1 and draws the full outline. LBX accepts { start: 0, end: 1 } as an editable rectangle but rejects the equivalent partial record and skips it if no rasterize callback was supplied.",
+   "size": "line",
+   "cause": "omitted trim endpoints compared before applying defaults",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The text round-trip comparator drops strikeout, so a lost or changed strikeout goes unnoticed",
+   "where": "packages/p-touch/src/pbt.fixture.ts:111 (shape)",
+   "severity": "low",
+   "scenario": "The writeLbx property compares parsed and authored text through shape(). If serialization or parsing changes a bottom-aligned label to top-aligned or drops its strikeout, both sides still project to the same values. Include those fields, and generate non-default values in textBox, to check that the claimed round trip preserves them.",
+   "size": "function",
+   "cause": "incomplete text normalization and fixture coverage",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The property-test round-trip projection drops rectangle fields, so a lost or changed rectangle property goes unnoticed",
+   "where": "packages/p-touch/src/pbt.fixture.ts:108 (shape)",
+   "severity": "low",
+   "scenario": "An editable text round trip changes vertical alignment or loses strikethrough, or a rectangle round trip changes its shape tag → the projected before and after objects compare equal even though those fields affect what is drawn.",
+   "size": "function",
+   "cause": "incomplete round-trip projection and generated field coverage",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The printable band can extend beyond the scene's tape when the printer has a different cassette",
+   "where": "packages/p-touch/src/render.ts:25 (printableBand)",
+   "severity": "medium",
+   "scenario": "Follow the printing example with its 12 mm tape while queryMedia returns the loaded 24 mm cassette. The larger printable-dot count makes the source rect taller than the scene tape and moves its top above the label. Content on neighboring parts of the scene can then appear in the print. The render needs a matched tape and media geometry before computing the source rect.",
+   "size": "function",
+   "cause": "the scene width and printer dot count come from independent cassette selections",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
   }
  ],
- "lines": 1020
+ "lines": 1020,
+ "reviewAt": "9b6d6fd9b0f4f28c54afeadde15c8b30345f10f1",
+ "fixMoves": [
+  {
+   "run": 766,
+   "after": 1,
+   "from": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+   "to": "32eef14ba55b456e6c01e34c4450ce9be77d7b5b",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "32eef14ba55b456e6c01e34c4450ce9be77d7b5b",
+   "to": "9b6d6fd9b0f4f28c54afeadde15c8b30345f10f1",
+   "kept": 0.943,
+   "gained": 1
+  }
+ ]
 }

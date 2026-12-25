@@ -68,6 +68,83 @@
    "at": "2026-12-05T23:32:48.248Z",
    "matcher": "gpt-6.2-sol",
    "findings": 23
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3872744,
+   "minutes": 2.4211666666666662,
+   "at": "2026-12-23T21:31:38.275Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.32158,
+   "minutes": 1.7359,
+   "at": "2026-12-23T21:33:25.154Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.36954299999999995,
+   "minutes": 2.0469,
+   "at": "2026-12-23T21:35:33.508Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3443743,
+   "minutes": 1.59185,
+   "at": "2026-12-23T21:37:09.952Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.342315,
+   "minutes": 2.0904499999999997,
+   "at": "2026-12-23T21:39:17.263Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3195004,
+   "minutes": 1.5272000000000001,
+   "at": "2026-12-23T21:40:50.243Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3842286,
+   "minutes": 2.2034833333333337,
+   "at": "2026-12-23T21:43:07.334Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
   }
  ],
  "defects": [
@@ -805,6 +882,507 @@
      5
     ]
    }
+  },
+  {
+   "id": "D33",
+   "claim": "Instant formats using a non-Gregorian calendar cannot read their own text",
+   "where": "packages/quantity/src/kinds/time.ts:75 (instantKind)",
+   "severity": "medium",
+   "scenario": "Format a modern UTC date with instant({ timeZone: 'UTC', fields: { dateStyle: 'medium' } }) and locale th-TH. Intl writes the Buddhist-calendar date, but parsing that same text returns NaN because the locale parser accepts only Gregorian and ISO calendars. InstantDisplay promises that its locale form reads back.",
+   "fix": [
+    "packages/quantity/src/kinds/instantLocalized.ts"
+   ],
+   "size": "design",
+   "cause": "formatter and reader support different calendars",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Instant parsing loses the displayed UTC offset during a fall-back transition",
+   "where": "packages/quantity/src/kinds/time.ts:83 (instantKind.parse)",
+   "severity": "medium",
+   "scenario": "Format 2026-11-01T06:30:00Z in America/New_York with numeric date and time fields and timeZoneName: 'shortOffset'. The display reads 01:30 GMT-5, but the locale reader ignores the timeZoneName capture and resolves 01:30 to the earlier GMT-4 occurrence. The explicit offset should select the later occurrence.",
+   "fix": [
+    "packages/quantity/src/kinds/instantLocalized.ts",
+    "packages/quantity/src/kinds/instantParse.ts",
+    "packages/quantity/src/kinds/instantZone.ts"
+   ],
+   "size": "design",
+   "cause": "displayed zone offset discarded during parsing",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Explicit date numbering systems format digits the instant reader cannot parse",
+   "where": "packages/quantity/src/kinds/time.ts:79 (instantKind.format)",
+   "severity": "medium",
+   "scenario": "With locale en-US and instant({ timeZone: 'UTC', fields: { year: 'numeric', month: 'numeric', day: 'numeric', numberingSystem: 'arab' } }), format writes Arabic-Indic digits, but parse of that text returns NaN. The parser normalizes digits using the locale alone and misses the display's explicit numbering system.",
+   "fix": [
+    "packages/quantity/src/kinds/instantLocalized.ts"
+   ],
+   "size": "function",
+   "cause": "digit normalization ignores the formatter's options",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Swiss grouping can swallow the foot marker in an adjacent compound measurement",
+   "where": "packages/quantity/src/number.ts:172 (delocalized)",
+   "severity": "low",
+   "scenario": "With locale de-CH and { ft: 12, in: 1 }, parseNumber(\"5'300\\\"\", units, 'de-CH') returns 5300 inches. The same input in en-US reads as 5 feet plus 300 inches, and grouping is also permitted inside terms. The Swiss parser consumes the accepted foot mark before unit matching has a chance to recognize the ambiguity.",
+   "size": "function",
+   "cause": "grouping is normalized before compound units are recognized",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Decimal exponents work in a single measurement and fail in a compound measurement",
+   "where": "packages/quantity/src/number.ts:248 (termNumberEndingAt)",
+   "severity": "low",
+   "scenario": "With { mm: 1, cm: 10 }, parseNumber('1e3mm', units) reads 1000, but parseNumber('1e3mm 5cm', units) returns NaN. The documented compound syntax combines successive unit-suffixed numbers, yet its separate backwards scanner leaves the exponent marker and first digit behind.",
+   "size": "function",
+   "cause": "separate numeric grammar for compound terms",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Ungrouped localized numbers do not read back through parseSignedNumber",
+   "where": "packages/quantity/src/number.ts:44 (parseSignedNumber)",
+   "severity": "low",
+   "scenario": "On a browser using de-DE, formatNumber(1.5, { useGrouping: false }) writes '1,5'. The documented inverse parseSignedNumber returns NaN even with grouping disabled. The helper uses JavaScript numeric syntax, so the documentation needs to state the locale and formatting constraints.",
+   "size": "line",
+   "cause": "inverse claim omits locale-dependent digits and separators",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Scientific number formatting retains an ASCII minus in the exponent",
+   "where": "packages/quantity/src/number.ts:26 (numberTextIn)",
+   "severity": "low",
+   "scenario": "In en-US, formatNumber(0.001, { notation: 'scientific' }) returns '1E-3'. Its documented minus substitution only handles the mantissa sign because Intl labels the exponent sign exponentMinusSign. The same substitution should apply to the exponent.",
+   "size": "line",
+   "cause": "exponentMinusSign omitted from sign substitution",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    12
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Retagging a class instance returns a plain object typed as the class",
+   "where": "packages/quantity/src/quantity.ts:57 (retag)",
+   "severity": "medium",
+   "scenario": "Pass an instance of a measurement class with a numeric value and a prototype method to retag. The instance structurally satisfies Tagged, and Retagged<Q> promises Q, so a caller can invoke that method on the returned value. The spread drops the prototype and the call throws.",
+   "size": "design",
+   "cause": "spread result is asserted to preserve the full instance type",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "ISO instant parsing accepts a nonexistent local time during a spring-forward gap",
+   "where": "packages/quantity/src/kinds/time.ts:85 (instantKind.parse)",
+   "severity": "medium",
+   "scenario": "Parse '2026-03-08 02:30' under instant({ iso: 'minute', timeZone: 'America/New_York' }). The requested wall time never occurs. The offset iteration returns 06:30Z, which the same display writes as 01:30. An input naming no instant should fail to parse.",
+   "fix": [
+    "packages/quantity/src/kinds/instantZone.ts"
+   ],
+   "size": "function",
+   "cause": "resolved instant is never checked against the requested wall time",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Instant parsing treats invalid ISO offset minutes as a valid offset",
+   "where": "packages/quantity/src/kinds/time.ts:85 (instantKind.parse)",
+   "severity": "medium",
+   "scenario": "A user enters '2026-11-26T14:32+05:60' into an instant field. The parser adds 5 hours and 60 minutes, returning 08:32Z as though the user wrote +06:00. ISO offset minutes must be below 60, so the field should reject the text.",
+   "fix": [
+    "packages/quantity/src/kinds/instantParse.ts"
+   ],
+   "size": "line",
+   "cause": "numeric UTC offset fields are unchecked",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A missing display kind can still force its stacked rendering option",
+   "where": "packages/quantity/src/present.ts:138 (present)",
+   "severity": "low",
+   "scenario": "An app registers a decimal replacement that supplies MathML for optional use. A saved quantity with an unavailable custom kind carries form: 'stacked'. The fallback passes decimal a display with form removed, but present still sets stacked from the original tag. A renderer switches to MathML even though presenting that same number as decimal does not request stacked output.",
+   "size": "line",
+   "cause": "MathML selection reads the unresolved display",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A digit in a unit name blocks parsing the next term's French thousands group",
+   "where": "packages/quantity/src/number.ts:172 (delocalized)",
+   "severity": "low",
+   "scenario": "parseNumber('2m2 1 300cm2', { m2: 10000, cm2: 1 }, 'fr-FR') returns NaN instead of 21300. The normalizer reads '2 1 300' as one malformed number run and leaves the valid '1 300' group intact. English fallback also leaves the spaces, so neither pass can read the compound.",
+   "size": "design",
+   "cause": "number normalization runs before identifying unit boundaries",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Replacing an infinity label preserves the old label's literal type",
+   "where": "packages/quantity/src/quantity.ts:27 (withInfinity)",
+   "severity": "low",
+   "scenario": "Store a display as { kind: 'duration', infinity: 'never' } as const and call withInfinity(display, 'unlimited'). The result's infinity property has type 'never' (the string literal) and can be passed to a function requiring that label, but the value passed at runtime is 'unlimited'.",
+   "size": "design",
+   "cause": "replacement returns the input's narrower type",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Adjacent compound terms fail to parse when the first unit ends in a digit",
+   "where": "packages/quantity/src/number.ts:226 (compoundTermsOf)",
+   "severity": "low",
+   "scenario": "With { m2: 10000, cm2: 1 }, '2m2 3cm2' reads as 20003. Removing the space to enter '2m23cm2' rejects the input even though adjacent terms are supported and the units admit only one segmentation. The backward scan takes '23' as the entire second number and leaves '2m', which names no accepted unit.",
+   "size": "design",
+   "cause": "greedy number scan consumes the preceding unit's final digit",
+   "confidence": "sure",
+   "recurs": "D9",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Formatting with the browser default can re-enter locale detection through a custom display kind",
+   "where": "packages/quantity/src/localized.ts:9 (defaultLocale)",
+   "severity": "medium",
+   "scenario": "A browser app replaces the built-in decimal formatter using registerDisplayKind and calls formatNumber(value) inside that formatter. The next default-locale presentation probes the replacement decimal formatter, which calls defaultLocale again before the first probe can populate the cache. The calls recurse until stack exhaustion. The probe catches exceptions, so callers can instead see a stall as the nested probes unwind and retry.",
+   "fix": [
+    "packages/quantity/src/fieldLocale.ts"
+   ],
+   "size": "function",
+   "cause": "locale probing re-enters an unresolved cache entry",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Instant display options allow combinations that throw during formatting",
+   "where": "packages/quantity/src/kinds/time.ts:39 (InstantDisplay)",
+   "severity": "medium",
+   "scenario": "A clock requests `instant({ fields: { dateStyle: 'short', hour: '2-digit', minute: '2-digit' } })` to combine a short date with an hour and minute. The options type accepts it, then presenting any valid timestamp throws because Intl disallows mixing styles with individual fields. The display options should reject incompatible combinations at compile time.",
+   "size": "design",
+   "cause": "DateTimeFormat options expose mutually exclusive fields together",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Out-of-range finite instants produce text their display cannot read",
+   "where": "packages/quantity/src/kinds/time.ts:80 (instantKind.format)",
+   "severity": "low",
+   "scenario": "An ISO instant editor receives the bare Unix microsecond timestamp 1700000000000000 from a database. Interpreted as seconds, it exceeds the Date range, so the editor shows the raw digits. Submitting that unchanged text gives NaN because the ISO parser only accepts dates. The fallback should either round-trip or be explicitly presented as an invalid date.",
+   "size": "function",
+   "cause": "numeric fallback exists only on the formatting path",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Group separators in an exponent are silently removed when parsing",
+   "where": "packages/quantity/src/number.ts:172 (delocalized)",
+   "severity": "low",
+   "scenario": "Pasting `1e0,003` into an en-US numeric field commits 1000. The grouping matcher normalizes the exponent's `0,003` as a grouped integer before the scientific grammar checks it. The exponent has invalid scientific syntax and should be rejected.",
+   "size": "function",
+   "cause": "locale grouping normalization ignores exponent boundaries",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Affine unit parsing disagrees with the unit conversion API at ordinary temperatures",
+   "where": "packages/quantity/src/number.ts:111 (readNumber)",
+   "severity": "low",
+   "scenario": "With `{ degC: { factor: 1, offset: 273.15 } }`, parsing `0.2degC` yields 273.34999999999997 K. Resolving the same tagged value through the unit system yields 273.35 K because that path uses decimal-aware addition. A field commit can differ from its corresponding tagged value even with an identity factor and one decimal place.",
+   "fix": [
+    "packages/quantity/src/units.ts"
+   ],
+   "size": "function",
+   "cause": "affine parsing bypasses decimal-aware offset addition",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Relative countdowns can leave an old count displayed long after its boundary",
+   "where": "packages/quantity/src/kinds/time.ts:187 (relativeKind.nextChange)",
+   "severity": "low",
+   "scenario": "A tracked offset of 60 seconds decreasing at 0.001 seconds per second changes from “in 1 min.” to “in 59 sec.” as soon as it moves below 60. The fixed 0.001-second nudge is applied to the offset before converting it to elapsed time, so the readout waits a full second even though its initial value is exactly at the boundary. The same conversion delays the sign change at zero.",
+   "size": "function",
+   "cause": "fixed offset epsilon divided by rate",
+   "confidence": "sure",
+   "recurs": "D13",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "The live instant readout can sleep through changes in a repeating day period",
+   "where": "packages/quantity/src/kinds/time.ts:77 (instantKind)",
+   "severity": "medium",
+   "scenario": "At UTC midnight with en-US fields { dayPeriod: 'long' }, advancing one second per second, the text starts as “at night” and changes that morning. The fallback search at value 0 samples 10,000 and 100,000 seconds, both still “at night” in their respective days. It has already excluded the first morning when it tests the next step. This recurring built-in format needs a way to find the first change.",
+   "fix": [
+    "packages/quantity/src/kinds/time.ts"
+   ],
+   "size": "design",
+   "cause": "recurring instant text uses a search that assumes a change persists across samples",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Summing typed decimal terms of a compound amount introduces floating-point noise into ordinary amounts",
+   "where": "packages/quantity/src/number.ts:275 (compoundValue)",
+   "severity": "low",
+   "scenario": "With { mm: 0.1, cm: 1 }, parseNumber('1mm 0.2cm', units, 'en-US') returns 0.30000000000000004 while the equivalent '3mm' returns 0.3. The term scaling avoids multiplication noise but the sum reintroduces it, so two typed forms of the same dimension commit different numbers.",
+   "fix": [
+    "packages/quantity/src/places.ts"
+   ],
+   "size": "function",
+   "cause": "scaled decimal terms are accumulated with raw floating-point addition",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -823,7 +1401,8 @@
     "at": "2026-11-26T05:20:03.529Z",
     "findings": 3
    }
-  ]
+  ],
+  "lines": 3048
  },
  "lines": 899,
  "firstArea": "quantity_3",
@@ -845,7 +1424,33 @@
    "from": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
    "to": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
    "changed": false
+  },
+  {
+   "id": "D33",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "ad06a0cea53600edea944c88134fdb71dbe12cbe",
+   "to": "01c64f3e2dcce0e7ebc4f55120d484747fac89ed",
+   "changed": true
   }
  ],
- "reviewAt": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e"
+ "reviewAt": "01c64f3e2dcce0e7ebc4f55120d484747fac89ed",
+ "fixMoves": [
+  {
+   "run": 416,
+   "after": 5,
+   "from": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "to": "f928e917884e8646f28ca25f7a5cac2e10635b86",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "f928e917884e8646f28ca25f7a5cac2e10635b86",
+   "to": "ad06a0cea53600edea944c88134fdb71dbe12cbe",
+   "kept": 0.99
+  }
+ ]
 }

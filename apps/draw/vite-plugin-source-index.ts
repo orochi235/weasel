@@ -59,7 +59,11 @@ export function sourceIndexPlugin({ repoRoot }: { readonly repoRoot: string }): 
         if (!isIndexedSource(abs) || !dirs.some((d) => abs.startsWith(d + sep))) return;
         cached = null;
         const mod = server.moduleGraph.getModuleById(RESOLVED_ID);
-        if (mod) server.moduleGraph.invalidateModule(mod);
+        if (!mod) return;
+        server.moduleGraph.invalidateModule(mod);
+        // A tab loaded the index: push it the new one, which sourceLookup.ts accepts in place. Only then, and as a
+        // hot update rather than a reload, since this watches all of draw's source and most edits are not to exports.
+        void server.reloadModule(mod);
       };
       for (const event of ['change', 'add', 'unlink'] as const) server.watcher.on(event, refresh);
     },

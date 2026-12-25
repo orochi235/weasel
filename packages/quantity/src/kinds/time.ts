@@ -1,6 +1,9 @@
 import { getOwn } from '@weasel-js/registry';
-import { signed, type DisplayKind, type Part } from '../kind';
+import { signed, textOf, type DisplayKind, type Part } from '../kind';
+import { parseSignedNumber } from '../number';
 import type { Unit } from '../units';
+import { searchedChange } from '../searchedChange';
+import { instantChangeMs, wallStepOf } from './instantChange';
 import { instantMsOf } from './instantParse';
 import { MAX_DATE_MS, viewerZone, wallOf } from './instantZone';
 
@@ -49,7 +52,7 @@ export type InstantDisplay = {
   kind: 'instant';
   /** Which fields show, as `Intl.DateTimeFormat` takes them: `{ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }`.
    *  Default `{ dateStyle: 'medium', timeStyle: 'short' }`. Ignored with `iso`. */
-  fields?: Omit<Intl.DateTimeFormatOptions, 'timeZone'>;
+  fields?: InstantFields;
   /** Written as ISO 8601 with a space, to the date, the minute or the second: `2026-11-26 14:32`. */
   iso?: 'date' | 'minute' | 'second';
   /** IANA time zone. Default the viewer's. */
@@ -57,6 +60,31 @@ export type InstantDisplay = {
   /** Where the value counts from, in Unix epoch milliseconds. Default 0, the epoch itself. */
   origin?: number;
 };
+
+/** The `Intl.DateTimeFormat` options that name a single field of a date or time. */
+export type InstantComponentField =
+  | 'weekday' | 'era' | 'year' | 'month' | 'day' | 'dayPeriod'
+  | 'hour' | 'minute' | 'second' | 'fractionalSecondDigits' | 'timeZoneName';
+
+/** Options that go with either a style or single fields: the clock, calendar, digits and matching. */
+export type InstantSharedFields =
+  Omit<Intl.DateTimeFormatOptions, 'timeZone' | 'dateStyle' | 'timeStyle' | InstantComponentField>;
+
+/** An instant shown by `dateStyle` and `timeStyle`, which `Intl` refuses beside any single field. */
+export type InstantStyleFields = InstantSharedFields
+  & Pick<Intl.DateTimeFormatOptions, 'dateStyle' | 'timeStyle'>
+  & { [K in InstantComponentField]?: never };
+
+/** An instant shown field by field (`year`, `hour`, `timeZoneName`, …), which `Intl` refuses beside a style. */
+export type InstantComponentFields = InstantSharedFields
+  & Pick<Intl.DateTimeFormatOptions, InstantComponentField>
+  & { dateStyle?: never; timeStyle?: never };
+
+/**
+ * The fields an {@link InstantDisplay} shows: a style, or single fields, never both, since `Intl.DateTimeFormat`
+ * throws on `{ dateStyle: 'short', hour: '2-digit' }`.
+ */
+export type InstantFields = InstantStyleFields | InstantComponentFields;
 
 /** An {@link InstantDisplay}. */
 export function instant(options: Omit<InstantDisplay, 'kind'> = {}): InstantDisplay {
@@ -85,6 +113,38 @@ function isoParts(ms: number, d: InstantDisplay): Part[] {
   return parts;
 }
 
+const PLAIN_NUMBER = /^[-+\u2212]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[-+\u2212]?\d+)?$/i;
+
+/**
+ * The value `text` writes as a plain number, where the display writes one: a time past a `Date`'s reach, which
+ * `format` shows as its number. NaN for any other number, `2026` included, since no time in reach is written so.
+ */
+function beyondDates(text: string, d: InstantDisplay, unit: Unit | undefined): number {
+  const t = text.trim();
+  if (!PLAIN_NUMBER.test(t)) return Number.NaN;
+  const value = parseSignedNumber(t);
+  const ms = epochMs(value, d, unit);
+  return Number.isFinite(ms) && Math.abs(ms) > MAX_DATE_MS ? value : Number.NaN;
+}
+
+function formatterOf(d: InstantDisplay, locale: string): Intl.DateTimeFormat {
+  return new Intl.DateTimeFormat(locale, { ...(d.fields ?? DEFAULT_FIELDS), timeZone: d.timeZone });
+}
+
+/** The text an instant display writes at each epoch millisecond in a Date's reach, its formatter made once. */
+function instantTextAt(d: InstantDisplay, locale: string): (ms: number) => string {
+  if (d.iso !== undefined) return (ms) => (Math.abs(ms) <= MAX_DATE_MS ? textOf(isoParts(ms, d)) : `${ms}`);
+  const f = formatterOf(d, locale);
+  return (ms) => (Math.abs(ms) <= MAX_DATE_MS ? f.format(ms) : `${ms}`);
+}
+
+/** The wall-clock run a scan of `d`'s text steps by, from the fields its formatter writes. */
+function wallStep(ms: number, d: InstantDisplay, locale: string): number {
+  if (d.iso !== undefined) return d.iso === 'date' ? 86_400_000 : d.iso === 'minute' ? 60_000 : 1000;
+  const f = formatterOf(d, locale);
+  return wallStepOf(new Set(f.formatToParts(ms).map((p) => p.type)), f.resolvedOptions().fractionalSecondDigits ?? 0);
+}
+
 /** The built-in `instant` kind, to spread into a `registerDisplayKind` replacement. */
 export const instantKind: DisplayKind<InstantDisplay> = {
   kind: 'instant',
@@ -92,12 +152,26 @@ export const instantKind: DisplayKind<InstantDisplay> = {
     const ms = epochMs(value, d, ctx.unit);
     if (!(Math.abs(ms) <= MAX_DATE_MS)) return [{ type: 'number', value: signed(String(value)) }];
     if (d.iso !== undefined) return isoParts(ms, d);
-    const f = new Intl.DateTimeFormat(ctx.locale, { ...(d.fields ?? DEFAULT_FIELDS), timeZone: d.timeZone });
-    return f.formatToParts(ms).map((p) => ({ type: p.type, value: p.value }));
+    return formatterOf(d, ctx.locale).formatToParts(ms).map((p) => ({ type: p.type, value: p.value }));
+  },
+  // A day period, a 12-hour time or a weekday comes round again, so a search could step over a whole change.
+  nextChange: (value, rate, d, ctx) => {
+    const per = msPer(ctx.unit);
+    const ms = epochMs(value, d, ctx.unit);
+    const textOfValue = (v: number) => textOf(instantKind.format(v, d, ctx));
+    if (!(Math.abs(ms) <= MAX_DATE_MS)) return searchedChange(textOfValue, value, rate);
+    const dir = rate > 0 ? 1 : -1;
+    const textAt = instantTextAt(d, ctx.locale);
+    const scan = instantChangeMs(ms, dir, textAt, d.timeZone ?? viewerZone(), wallStep(ms, d, ctx.locale));
+    const waited = Math.abs(scan.at - ms) / (Math.abs(rate) * per);
+    // Text that held for the whole scan, such as an era's or a fixed zone name, turns at most rarely and holds once
+    // it turns, which a search finds.
+    return scan.changed ? waited : waited + searchedChange(textOfValue, value + (scan.at - ms) / per, rate);
   },
   parse: (text, d, ctx) => {
     const reading = { fields: d.fields ?? DEFAULT_FIELDS, iso: d.iso !== undefined, timeZone: d.timeZone ?? viewerZone(), origin: d.origin ?? 0 };
-    return (instantMsOf(text, reading, ctx.locale) - reading.origin) / msPer(ctx.unit);
+    const ms = instantMsOf(text, reading, ctx.locale);
+    return Number.isNaN(ms) ? beyondDates(text, d, ctx.unit) : (ms - reading.origin) / msPer(ctx.unit);
   },
 };
 
@@ -176,8 +250,11 @@ function turnShows(d: RelativeDisplay, locale: string, unit: RelativeUnit): bool
   return f.format(0, unit) !== f.format(-0, unit);
 }
 
-/** A hair past a boundary, in seconds: a wake there finds the text already changed. */
-const PAST = 1e-3;
+/**
+ * A hair past a boundary `away` seconds off, in seconds: a wake there finds the text already changed. Relative to the
+ * offset, so it outlasts the rounding of `value + rate * t` at any scale, and at any rate stays a hair of the wait.
+ */
+const pastBy = (away: number): number => Math.max(away * 1e-12, 1e-12);
 
 /** The built-in `relative` kind, to spread into a `registerDisplayKind` replacement. */
 export const relativeKind: DisplayKind<RelativeDisplay> = {
@@ -195,11 +272,14 @@ export const relativeKind: DisplayKind<RelativeDisplay> = {
     // Moving away from now, the count next rises a whole unit; toward it, it falls at the larger of its own
     // floor and where the unit below takes over, and at now itself the sign turns.
     const receding = seconds === 0 ? rate > 0 : Math.sign(seconds) === Math.sign(rate);
-    if (receding) return ((c.count + 1) * UNIT_SECONDS[c.unit] - away) / speed;
+    if (receding) {
+      const next = (c.count + 1) * UNIT_SECONDS[c.unit];
+      return (next - away + pastBy(next)) / speed;
+    }
     const below = Math.max(c.count * UNIT_SECONDS[c.unit], c.floor);
-    if (below > 0) return (away - below + PAST) / speed;
+    if (below > 0) return (away - below + pastBy(away)) / speed;
     // Where the text reads the same either side of now (`now`), it next changes as the count rises past it.
     const nearest = counted(0, d).unit;
-    return (turnShows(d, ctx.locale, nearest) ? away + PAST : away + UNIT_SECONDS[nearest]) / speed;
+    return (turnShows(d, ctx.locale, nearest) ? away + pastBy(away) : away + UNIT_SECONDS[nearest] + pastBy(UNIT_SECONDS[nearest])) / speed;
   },
 };

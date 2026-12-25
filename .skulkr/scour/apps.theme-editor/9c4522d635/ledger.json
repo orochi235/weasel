@@ -97,6 +97,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "024e8ad90a8ccacac043993f5f762b56c97d94fd",
    "findings": 1
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.22854229999999998,
+   "minutes": 0.6780333333333334,
+   "at": "2026-12-24T03:34:29.959Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.22332019999999997,
+   "minutes": 0.6634333333333334,
+   "at": "2026-12-24T03:35:12.137Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.2210874,
+   "minutes": 0.6488666666666667,
+   "at": "2026-12-24T03:35:52.162Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.2405196,
+   "minutes": 0.7921,
+   "at": "2026-12-24T03:36:44.350Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.2286935,
+   "minutes": 0.68465,
+   "at": "2026-12-24T03:37:29.900Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -134,13 +189,11 @@
     3,
     4,
     5,
-    6,
-    7
+    6
    ],
    "sources": {
     "codex": [
-     1,
-     7
+     1
     ],
     "claude": [
      3,
@@ -155,7 +208,10 @@
     "apps/theme-editor/scripts/gen-brand-colors.mjs"
    ],
    "size": "function",
-   "confidence": "sure"
+   "confidence": "sure",
+   "late": [
+    7
+   ]
   },
   {
    "id": "D3",
@@ -283,6 +339,223 @@
      8
     ]
    }
+  },
+  {
+   "id": "D9",
+   "claim": "A failed palette write can leave a partial staging file behind",
+   "where": "apps/theme-editor/scripts/brand-colors.mjs:206 (writeTogether)",
+   "severity": "low",
+   "scenario": "Run the documented generator with enough disk space to create the Copic staging file but too little to finish writing it. The write throws before its path is registered for cleanup, so the partial file remains. A retry in a new Node process uses a different PID and leaves the old file behind.",
+   "size": "function",
+   "cause": "cleanup registration follows the write",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   },
+   "fix": [
+    "apps/theme-editor/scripts/brand-colors.mjs"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "Concurrent palette refreshes can interleave and leave tables from different runs",
+   "where": "apps/theme-editor/scripts/brand-colors.mjs:217 (publish)",
+   "severity": "low",
+   "scenario": "Run the documented generator twice while an upstream source changes. If the first run publishes LEGO, the second publishes both tables, and the first then publishes Copic, the resulting pair combines the second run's LEGO with the first run's Copic. Both commands can report success.",
+   "size": "design",
+   "cause": "publication lacks a lock shared across processes",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   },
+   "fix": [
+    "apps/theme-editor/scripts/brand-colors.mjs"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "LEGO parsing can borrow attributes from outside the color card",
+   "where": "apps/theme-editor/scripts/brand-colors.mjs:84 (parseLego)",
+   "severity": "medium",
+   "scenario": "Brickset places another widget after a transparent color card and before the next set article, and that widget links to the Solid category. The parser sees that link in the same split block and can publish the transparent swatch as a solid color. Each name, RGB value, and category should come from within the same card.",
+   "size": "function",
+   "cause": "split blocks extend beyond the closing article",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     12,
+     13
+    ]
+   },
+   "fix": [
+    "apps/theme-editor/scripts/brand-colors.mjs"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "The fetch helper drops the caller's cancellation signal",
+   "where": "apps/theme-editor/scripts/brand-colors.mjs:15 (get)",
+   "severity": "low",
+   "scenario": "A caller passes a standard `RequestInit` containing an already-aborted signal. The helper replaces it with a fresh timeout signal, so it starts the request and can return a response despite cancellation. The declared fetch options should either honor cancellation or exclude the unsupported signal.",
+   "fix": [
+    "apps/theme-editor/scripts/brand-colors.d.mts",
+    "apps/theme-editor/scripts/brand-colors.mjs"
+   ],
+   "size": "design",
+   "cause": "timeout signal overwrites caller signal",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "parseLego silently skips a swatch whose format has changed, so the generated palette shrinks without an error",
+   "where": "apps/theme-editor/scripts/brand-colors.mjs:87 (parseLego)",
+   "severity": "medium",
+   "scenario": "Brickset serves the same Coral swatch as `background-color: rgb(255,128,102)` with a space after the colon while other rows retain the old format. The browser renders the same colour, but the parser skips Coral and the nonempty table passes the generation guard. The generated palette should retain Coral or generation should fail before replacing the existing file.",
+   "size": "function",
+   "cause": "unrecognized solid swatches are treated as absent",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "parseCopic silently drops a marker whose sampled colour is blank instead of reporting it",
+   "where": "apps/theme-editor/scripts/brand-colors.mjs:122 (parseCopic)",
+   "severity": "low",
+   "scenario": "A source refresh leaves the named B00 marker and its number intact but supplies an empty extractedColor while other marker rows are valid. The truthiness filter skips B00 before hex validation, so generation succeeds and deletes that swatch. A numbered marker lacking a usable sample should trigger the same failure as one with a malformed nonempty sample.",
+   "size": "line",
+   "cause": "marker filtering also suppresses sample validation",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "An excluded LEGO swatch can abort palette generation",
+   "where": "apps/theme-editor/scripts/brand-colors.mjs:86 (parseLego)",
+   "severity": "low",
+   "scenario": "Brickset adds a pearl or transparent swatch whose title includes an HTML `&reg;` reference → decoding throws before the material filter skips the entry. The excluded swatch should have no effect on generating the solid palette.",
+   "size": "line",
+   "cause": "title decoded before eligibility check",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A directory at a palette output path is moved aside and replaced by a file instead of being rejected",
+   "where": "apps/theme-editor/scripts/brand-colors.mjs:222 (publish)",
+   "severity": "low",
+   "scenario": "A checkout has a directory in place of the generated palette file, for example after a mistaken mkdir on the output path. The generator successfully stages its sibling temporary file, renames the directory to the backup path, replaces it with generated text, and then throws when rmSync tries to remove the directory backup without recursive mode. An invalid target should be rejected with the directory and both palettes left in place.",
+   "fix": [
+    "apps/theme-editor/scripts/brand-colors.mjs"
+   ],
+   "size": "function",
+   "cause": "existing targets are backed up without checking their type",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "One failed restore during rollback stops the remaining targets from being restored",
+   "where": "apps/theme-editor/scripts/brand-colors.mjs:228 (publish)",
+   "severity": "low",
+   "scenario": "The second target's directory becomes unwritable after its original file is moved aside. Publishing its replacement fails, then restoring its backup also fails. The restore exception skips rollback of the first target in its still-writable directory and skips all temporary-file cleanup. The first target should still be restored and cleanup attempted independently.",
+   "size": "function",
+   "cause": "rollback and cleanup stop at the first secondary filesystem error",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
   }
  ],
  "lines": 266,
@@ -296,5 +569,22 @@
    "to": "a254a566143356220823a18baeb4fe84125e793b"
   }
  ],
- "reviewAt": "a254a566143356220823a18baeb4fe84125e793b"
+ "reviewAt": "085b73fbc7c9d96bfde68b2c8ed1cd318dc63f96",
+ "fixMoves": [
+  {
+   "run": 592,
+   "after": 8,
+   "from": "a254a566143356220823a18baeb4fe84125e793b",
+   "to": "6c726fa7f3ab0daa88ac16e7b97d2b0c4ec8043f",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 8,
+   "from": "6c726fa7f3ab0daa88ac16e7b97d2b0c4ec8043f",
+   "to": "085b73fbc7c9d96bfde68b2c8ed1cd318dc63f96",
+   "kept": 1
+  }
+ ]
 }

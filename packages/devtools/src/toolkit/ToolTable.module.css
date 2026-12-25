@@ -1,0 +1,3 @@
+.keys { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--wzl-space-2); }
+.key { display: inline-flex; align-items: center; gap: var(--wzl-space-2); }
+.sep { font-size: var(--wzl-font-size-xs); color: var(--wzl-fg-muted); }

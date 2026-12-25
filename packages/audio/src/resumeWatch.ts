@@ -15,6 +15,8 @@ export function createResumeWatch(
     unlock(): Promise<void>;
     /** The context stopped running. */
     onSuspend(): void;
+    /** The context closed, for good. */
+    onClose(): void;
   },
 ): ResumeWatch {
   let disposed = false;
@@ -44,7 +46,11 @@ export function createResumeWatch(
   // once-per-engine latch.
   const onStateChange = (): void => {
     if (disposed) return;
-    if (ctx.state === 'closed') return disarm();
+    if (ctx.state === 'closed') {
+      disarm();
+      hooks.onClose();
+      return;
+    }
     if (ctx.state === 'running') {
       disarm();
       if (suspendedSince) staleFloor = hooks.now();

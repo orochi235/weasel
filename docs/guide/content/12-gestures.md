@@ -110,8 +110,9 @@ Four functions move between the forms:
 The log goes the other way, from an input to the route it is. `inputRouteOf(event)` builds a `ParsedRoute` from
 an event: the gesture and its arg from the event's kind, every held modifier as required (`heldModifiersOf`, with
 the platform's command key as `mod`), and `[*:*]` for the phase, since an event names no tool. It leaves the
-target as `*`, the wildcard, because picking is the surface's job. It answers `null` for an event no route
-matches, such as a pointer move.
+target as `*`, the wildcard, because picking is the surface's job. It answers `null` exactly when no untargeted
+route matches the event: a pointer move, up, or cancel, the end of a multi-touch gesture, a held key's release, a
+carry's move or leave, and a hover leaving for another view. Any other event's route matches it.
 
 A route is what an inspector shows and what a list of bindings prints, so reading one is worth the practice.
 [Routes](reference/05-input/01-gestures.md#routes) has the whole grammar, including how a key is written.

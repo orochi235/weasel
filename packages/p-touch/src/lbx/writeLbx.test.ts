@@ -104,19 +104,88 @@ describe('lbxConfig', () => {
     expect((config.objects[0] as ImageObject).position).toEqual({ x: 10, y: 20, width: 4, height: 2 });
   });
 
+  it('ends an image where the label does when the rasterizer rounds the label\'s size up a pixel', async () => {
+    // 10.3pt at 180dpi is 25.75 dots, drawn 26 wide; the last column holds ink.
+    const rasterize = vi.fn(async (_c: readonly DrawCommand[], r: { width: number; height: number }, scale: number) => {
+      const width = Math.round(r.width * scale);
+      const height = Math.round(r.height * scale);
+      const data = new Uint8ClampedArray(width * height * 4);
+      for (let y = 0; y < height; y++) data[(y * width + width - 1) * 4 + 3] = 255;
+      return { width, height, data };
+    });
+    const translucent = rect(0, 0, 10.3, 5, { fill: { paint: { color: '#000', opacity: 0.5 } } });
+    const { config } = await lbxConfig({ length: 10.3, tape, commands: [translucent], autoLength: true }, { rasterize });
+    const { position } = config.objects[0] as ImageObject;
+    expect(position.x + position.width).toBeCloseTo(10.3, 9);
+    expect(position.y + position.height).toBeLessThanOrEqual(tape.widthPt + 1e-9);
+  });
+
   it('reports what it could not draw without a rasterizer', async () => {
     const { config, skipped } = await lbxConfig(page([rect(0, 0, 5, 5, { fill: { paint: { color: '#000', opacity: 0.5 } } })]));
     expect(config.objects).toEqual([]);
     expect(skipped).toEqual([{ kind: 'path', detail: 'no rasterize hook for what .lbx cannot draw' }]);
   });
 
-  it('reports a group composite over objects drawn before it, which the file cannot composite onto', async () => {
-    const rasterize = vi.fn(async () => ({ width: 1, height: 1, data: new Uint8ClampedArray(4) }));
+  describe('a group composite over objects drawn before it', () => {
+    const inked = () => vi.fn(async (_c: readonly DrawCommand[], r: { width: number; height: number }) => {
+      const width = Math.round(r.width), height = Math.round(r.height);
+      return { width, height, data: new Uint8ClampedArray(width * height * 4).fill(255) };
+    });
     const black = rect(0, 0, 40, 20, { fill: { paint: { color: '#000' } } });
     const erase: DrawCommand = { kind: 'group', composite: 'destination-out', children: [rect(10, 5, 10, 10, { fill: { paint: { color: '#000' } } })] };
     const detail = 'group composite over .lbx objects drawn before it, which an image cannot composite onto';
-    expect((await lbxConfig(page([black, erase]), { rasterize })).skipped).toEqual([{ kind: 'group', detail }]);
-    expect((await lbxConfig(page([erase, black]), { rasterize })).skipped).toEqual([]);
+    const barcode: BarcodeObject = { type: 'barcode', protocol: 'CODE128', data: 'A-123', position: { x: 50, y: 3, width: 40, height: 10 } };
+
+    it('draws them into its run, so it composites onto them', async () => {
+      const rasterize = inked();
+      const { config, skipped } = await lbxConfig(page([black, erase]), { rasterize, rasterDpi: 72 });
+      expect(skipped).toEqual([]);
+      expect(config.objects.map((o) => o.type)).toEqual(['image']);
+      expect(rasterize).toHaveBeenCalledTimes(1);
+      const [drawn] = rasterize.mock.calls[0]!;
+      expect(drawn).toHaveLength(2);
+      expect((drawn[0] as GroupDrawCommand).children).toEqual([black]);
+      expect((drawn[1] as GroupDrawCommand).children).toEqual([erase]);
+      expect((await lbxConfig(page([erase, black]), { rasterize, rasterDpi: 72 })).config.objects.map((o) => o.type)).toEqual(['image', 'rect']);
+    });
+
+    it('keeps a carried object and what precedes it, which it cannot draw, and reports the group', async () => {
+      const rasterize = inked();
+      const later = rect(0, 22, 40, 5, { fill: { paint: { color: '#000' } } });
+      const { config, skipped } = await lbxConfig(page([black, lbxObjectsCommand([barcode]), later, erase]), { rasterize, rasterDpi: 72 });
+      expect(config.objects.map((o) => o.type)).toEqual(['rect', 'barcode', 'image']);
+      expect(skipped).toEqual([{ kind: 'group', detail }]);
+      expect((rasterize.mock.calls[0]![0][0] as GroupDrawCommand).children).toEqual([later]);
+      expect((await lbxConfig(page([lbxObjectsCommand([barcode]), later, erase]), { rasterize, rasterDpi: 72 })).skipped).toEqual([{ kind: 'group', detail }]);
+    });
+
+    it('keeps the objects and reports the group without a rasterizer', async () => {
+      const { config, skipped } = await lbxConfig(page([black, erase]));
+      expect(config.objects.map((o) => o.type)).toEqual(['rect']);
+      expect(skipped).toEqual([{ kind: 'group', detail }, { kind: 'group', detail: 'no rasterize hook for what .lbx cannot draw' }]);
+    });
+  });
+
+  it('leaves out paint no opacity reaches, without reporting it, and keeps a shape whose other half paints', async () => {
+    const solid = { paint: { color: '#000' } };
+    const hidden = await lbxConfig(page([{ kind: 'group', alpha: 0, children: [rect(0, 0, 5, 5, { fill: solid })] }]));
+    expect(hidden).toEqual({ config: expect.objectContaining({ objects: [] }), skipped: [] });
+    const clear = { paint: { color: '#000', opacity: 0 } };
+    const line: DrawCommand = { kind: 'path', path: new PathBuilder().moveTo(0, 10).lineTo(20, 10).build(), stroke: { ...clear, width: 1 } };
+    const ghost = text([run('a', { fill: { paint: { color: 'transparent' } } })]);
+    const none = await lbxConfig(page([line, ghost, rect(0, 0, 5, 5, { fill: clear })]));
+    expect(none.skipped).toEqual([]);
+    expect(none.config.objects).toEqual([]);
+    const outlined = await lbxConfig(page([rect(10, 5, 40, 20, { fill: clear, stroke: { paint: { color: '#000' }, width: 2 } })]));
+    expect(outlined.skipped).toEqual([]);
+    expect(outlined.config.objects).toMatchObject([{ type: 'rect', brush: { style: 'NULL' }, pen: { style: 'INSIDEFRAME' } }]);
+    const unfilled = await lbxConfig(page([rect(10, 5, 40, 20, { fill: solid, stroke: { ...clear, width: 2 } })]));
+    expect(unfilled.config.objects).toMatchObject([{ type: 'rect', brush: { style: 'SOLID' }, pen: { style: 'NULL' } }]);
+  });
+
+  it('still rasterizes a hidden group whose composite reads the backdrop, which can clear it', async () => {
+    const copy: DrawCommand = { kind: 'group', alpha: 0, composite: 'copy', children: [rect(0, 0, 5, 5, { fill: { paint: { color: '#000' } } })] };
+    expect((await lbxConfig(page([copy]))).skipped).toEqual([{ kind: 'group', detail: 'no rasterize hook for what .lbx cannot draw' }]);
   });
 
   it('reports a skipped group by its own kind, not its only child\'s', async () => {
@@ -129,6 +198,16 @@ describe('lbxConfig', () => {
     expect((await lbxConfig({ ...page([over]), autoLength: true })).config.objects).toEqual([]);
     expect((await lbxConfig({ ...page([rect(-5, 2, 40, 5, { fill: { paint: { color: '#000' } } })]), autoLength: true })).config.objects).toEqual([]);
     expect((await lbxConfig(page([over]))).config.objects.map((o) => o.type)).toEqual(['rect']);
+  });
+
+  it('keeps a shape crossing either end of a fixed-length label an object, as P-touch crops it there', async () => {
+    const fill = { fill: { paint: { color: '#000' } } };
+    const lead = await lbxConfig(page([rect(-1, 2, 40, 5, fill)]));
+    expect(lead.skipped).toEqual([]);
+    expect(lead.config.objects).toMatchObject([{ type: 'rect', position: { x: -1, y: 2, width: 40, height: 5 } }]);
+    const line: DrawCommand = { kind: 'path', path: new PathBuilder().moveTo(-3, 10).lineTo(20, 10).build(), stroke: { paint: { color: '#000' }, width: 1 } };
+    expect((await lbxConfig(page([line]))).config.objects.map((o) => o.type)).toEqual(['line']);
+    expect((await lbxConfig(page([text([run('a')], { x: -4 })]))).config.objects.map((o) => o.type)).toEqual(['text']);
   });
 
   it('refuses a raster dpi that is not a positive finite number', async () => {
@@ -165,6 +244,16 @@ describe('lbxObjectsCommand', () => {
     }
     expect((await lbxConfig({ ...page([lbxObjectsCommand([barcode])]), autoLength: true })).config.objects).toHaveLength(1);
     expect((await lbxConfig(page([lbxObjectsCommand([{ ...barcode, position: { ...barcode.position, x: 150 } }])]))).config.objects).toHaveLength(1);
+  });
+
+  it('judges each carried object on its own, so one that cannot go in leaves the others', async () => {
+    const past = { ...barcode, position: { ...barcode.position, x: 120 } };
+    const auto = await lbxConfig({ ...page([lbxObjectsCommand([barcode, past, barcode])]), autoLength: true });
+    expect(auto.config.objects).toEqual([barcode, barcode]);
+    expect(auto.skipped).toEqual([{ kind: 'group', detail: 'lbxObjectsCommand reaching past the end of an auto-length label' }]);
+    const cut = await lbxConfig(page([frame({ kind: 'rect', x: 0, y: 0, width: 60, height: 20 }, [lbxObjectsCommand([past, barcode])])]));
+    expect(cut.config.objects).toEqual([{ ...barcode, position: { x: 12, y: 4, width: 40, height: 10 } }]);
+    expect(cut.skipped).toEqual([{ kind: 'group', detail: 'lbxObjectsCommand not wholly inside an axis-aligned rect clip' }]);
   });
 
   it('puts carried objects in the file through the transforms above them, in paint order', async () => {
@@ -252,6 +341,27 @@ describe('lbxObjectsCommand', () => {
 
     const blended = await lbxConfig(page([{ kind: 'group', composite: 'lighter', children: [{ kind: 'group', children: [lbxObjectsCommand([barcode])] }] }]));
     expect(blended.config.objects).toEqual([]);
+    expect(blended.skipped).toContainEqual({ kind: 'group', detail: 'lbxObjectsCommand under a group effect, isolate, color matrix or blend' });
+  });
+
+  it('reads a carrier\'s own group fields as a wrapping group\'s', async () => {
+    const own: Omit<GroupDrawCommand, 'kind' | 'children'>[] = [
+      { transform: mat3.translated(mat3.identity(), 10, 1) },
+      { alpha: 0 },
+      { alpha: 0.5 },
+      { clip: { kind: 'rect', x: 0, y: 0, width: 60, height: 20 } },
+      { clip: { kind: 'rect', x: 0, y: 0, width: 20, height: 20 } },
+      { composite: 'lighter' },
+      { transform: mat3.translated(mat3.identity(), 10, 1), clip: { kind: 'rect', x: 0, y: 0, width: 60, height: 20 } },
+    ];
+    for (const fields of own) {
+      const carrier = { ...(lbxObjectsCommand([barcode]) as GroupDrawCommand), ...fields };
+      const wrapped: DrawCommand = { kind: 'group', ...fields, children: [lbxObjectsCommand([barcode])] };
+      expect(await lbxConfig(page([carrier]))).toEqual(await lbxConfig(page([wrapped])));
+    }
+    const moved = await lbxConfig(page([{ ...(lbxObjectsCommand([barcode]) as GroupDrawCommand), transform: mat3.translated(mat3.identity(), 10, 1) }]));
+    expect(moved.config.objects).toEqual([{ ...barcode, position: { x: 12, y: 4, width: 40, height: 10 } }]);
+    const blended = await lbxConfig(page([{ ...(lbxObjectsCommand([barcode]) as GroupDrawCommand), composite: 'lighter' }]));
     expect(blended.skipped).toContainEqual({ kind: 'group', detail: 'lbxObjectsCommand under a group effect, isolate, color matrix or blend' });
   });
 

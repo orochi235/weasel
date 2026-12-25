@@ -3,7 +3,7 @@ import type { PresetDescription } from '@weasel-js/prefs-schema';
 import { isPrefLeaf, isPrefSection, type PrefAction, type PrefAlias, type PrefGroup, type PrefLeaf } from '../index';
 import { actionLeafKey } from './actionLeaves';
 import type { CustomKinds } from './kindSchemas';
-import { childrenOf, joinPath, keysOf, nodeAt, pathOf, uniqueKey, valuePathOf, type ChildMap, type LinkRule, type SchemaNode, type SchemaRoot } from './schemaEdit';
+import { childrenOf, joinPath, keyOf, keysOf, nodeAt, pathOf, uniqueKey, valuePathOf, type ChildMap, type LinkRule, type SchemaNode, type SchemaRoot } from './schemaEdit';
 
 /** What a bundle holds, by id: another bundle, or an action, a tool, or an atom. */
 export interface BundleMember {
@@ -34,13 +34,10 @@ export const BUNDLE_KINDS: CustomKinds = {
 /** The tree key a bundle with id `id` sits under: an id like `tools:select` is no key. */
 export const bundleKey = (id: string): string => actionLeafKey(id);
 
-/** The id of the bundle group keyed `key`: its `bundle` id, until it is given a key that id would not take. A number
- *  after the id's key is one it takes, where another bundle's id took the key itself. */
+/** The id of the bundle group keyed `key`: the `bundle` id it holds, which making, copying, and renaming it write;
+ *  its key for a group that holds none. */
 export function bundleIdOf(key: string, group: SchemaNode): string {
-  const held = (group as { bundle?: string }).bundle;
-  if (held === undefined) return key;
-  const base = bundleKey(held);
-  return key === base || (key.startsWith(base) && /^([2-9]|[1-9]\d+)$/.test(key.slice(base.length))) ? held : key;
+  return (group as { bundle?: string }).bundle ?? key;
 }
 
 /** The id of the preset a bundle group was made from, which no edit changes; `undefined` for one made in the editor. */
@@ -51,16 +48,6 @@ export type AtomRecord = Pick<PresetDescription, 'id' | 'actions' | 'tools' | 'i
 
 /** Every atom the presets `root` was made from describe, placed in the tree or not. */
 export const atomRecordsOf = (root: SchemaRoot): readonly AtomRecord[] => (root as { atoms?: readonly AtomRecord[] }).atoms ?? [];
-
-/** The edited id of each bundle group made from a preset, by that preset's id. */
-export function editedIds(root: SchemaRoot): Map<string, string> {
-  const out = new Map<string, string>();
-  for (const [key, group] of bundleGroupsOf(root)) {
-    const preset = presetOf(group);
-    if (preset !== undefined && !out.has(preset)) out.set(preset, bundleIdOf(key, group));
-  }
-  return out;
-}
 
 /** The tree path of each bundle group made from a preset, by that preset's id: the first, where a copy holds it too. */
 export function presetPaths(root: SchemaRoot): Map<string, string> {
@@ -77,15 +64,18 @@ function bundleGroupsOf(root: SchemaRoot): Array<[key: string, group: SchemaNode
   const out: Array<[string, SchemaNode, string, SchemaNode]> = [];
   for (const [pkgKey, pkg] of Object.entries(childrenOf(root) ?? {})) {
     if (isPrefLeaf(pkg)) continue;
-    for (const [key, group] of Object.entries(childrenOf(pkg) ?? {})) if (!isPrefLeaf(group)) out.push([key, group, pkgKey, pkg]);
+    for (const [key, group] of Object.entries(childrenOf(pkg) ?? {})) if (isBundleNode(group)) out.push([key, group, pkgKey, pkg]);
   }
   return out;
 }
 
+/** Whether `node`, sitting in a package's section, reads as a bundle: a group, not a leaf or a section. */
+export const isBundleNode = (node: SchemaNode): boolean => !isPrefLeaf(node) && !isPrefSection(node);
+
 /** Whether the node at `path` is a bundle: a group in a package's section. */
 export function isBundleAt(root: SchemaRoot, path: string): boolean {
   const node = nodeAt(root, path);
-  return keysOf(path).length === 2 && node !== undefined && !isPrefLeaf(node) && !isPrefSection(node);
+  return keysOf(path).length === 2 && node !== undefined && isBundleNode(node);
 }
 
 /** Whether `node` is an `atom` leaf: a preset whose parts only work together, placed as one. */
@@ -174,16 +164,31 @@ export function bundleTree(presets: readonly PresetDescription[]): PrefGroup {
 /** The member a leaf of `root` names, `undefined` for one that names none. A link names the bundle it reaches, and
  *  one reaching no bundle names none. */
 export function memberOf(root: SchemaRoot, leaf: SchemaNode): BundleMember | undefined {
+  const part = partOf(leaf);
+  if (part !== undefined) return part;
+  const path = linkedBundlePath(root, leaf);
+  return path === undefined ? undefined : { kind: 'bundle', id: bundleIdOf(keyOf(path), nodeAt(root, path)!) };
+}
+
+/** The tree path of the bundle a link leaf of `root` reaches; `undefined` for any other node, or a link reaching none. */
+export function linkedBundlePath(root: SchemaRoot, leaf: SchemaNode): string | undefined {
+  if (!isPrefLeaf(leaf) || leaf.kind !== 'alias') return undefined;
+  const path = pathOf(String((leaf as PrefAlias).of).split('.'));
+  return path !== null && isBundleAt(root, path) ? path : undefined;
+}
+
+/** The action, tool, or atom a leaf names, read from the leaf alone; `undefined` for any other node. */
+function partOf(leaf: SchemaNode): BundleMember | undefined {
   if (!isPrefLeaf(leaf)) return undefined;
   const held = leaf as unknown as Record<string, unknown>;
   if (leaf.kind === 'action' && typeof held.action === 'string') return { kind: 'action', id: held.action };
   if (leaf.kind === 'tool' && typeof held.tool === 'string') return { kind: 'tool', id: held.tool };
   if (leaf.kind === 'atom' && typeof held.atom === 'string') return { kind: 'atom', id: held.atom };
-  if (leaf.kind !== 'alias') return undefined;
-  const keys = String(held.of).split('.');
-  const path = pathOf(keys);
-  return path !== null && isBundleAt(root, path) ? { kind: 'bundle', id: bundleIdOf(keys.at(-1)!, nodeAt(root, path)!) } : undefined;
+  return undefined;
 }
+
+/** Whether `node`, sitting in a bundle, is a row {@link memberOf} can read: an action, a tool, an atom, or a link. */
+export const isMemberNode = (node: SchemaNode): boolean => partOf(node) !== undefined || (isPrefLeaf(node) && node.kind === 'alias');
 
 /** Every bundle `root` holds, in its order, each with its tree path. */
 export function readBundles(root: SchemaRoot): Array<Bundle & { path: string }> {

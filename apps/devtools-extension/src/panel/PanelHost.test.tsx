@@ -44,4 +44,15 @@ describe('the panel page', () => {
     await act(async () => { p.navigate(); await new Promise((r) => setTimeout(r, 10)); });
     expect(sent.at(-1)).toBe('yo');
   });
+
+  it('goes back to its note when the only frame with a hook goes without the page navigating', async () => {
+    const p = presence();
+    p.state.hook = true;
+    const { panel } = createInPageTransports();
+    render(<PanelHost presence={p.opts} transport={panel} />);
+    await act(() => new Promise((r) => setTimeout(r, 10)));
+    expect(screen.queryByText(NO_WEASEL)).toBeNull();
+    p.state.hook = false;
+    expect(await screen.findByText(NO_WEASEL)).toBeInTheDocument();
+  });
 });

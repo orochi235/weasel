@@ -3,11 +3,15 @@
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
   "packages/gestures/src/grammar/canonicalModifiers.ts",
+  "packages/gestures/src/grammar/collapseShiftPairs.ts",
   "packages/gestures/src/grammar/describeRoute.ts",
   "packages/gestures/src/grammar/gestures.ts",
+  "packages/gestures/src/grammar/inputRoute.ts",
   "packages/gestures/src/grammar/keyRouteGrammar.ts",
+  "packages/gestures/src/grammar/modifierNames.ts",
   "packages/gestures/src/grammar/routeGrammar.ts",
-  "packages/gestures/src/grammar/routeToSpec.ts"
+  "packages/gestures/src/grammar/routeToSpec.ts",
+  "packages/gestures/src/grammar/specKinds.ts"
  ],
  "occasions": [
   {
@@ -98,6 +102,61 @@
    "at": "2026-12-07T02:20:42.794Z",
    "matcher": "claude-opus-5-5",
    "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3642523,
+   "minutes": 1.30255,
+   "at": "2026-12-24T06:17:45.687Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.30335270000000003,
+   "minutes": 0.9622166666666666,
+   "at": "2026-12-24T06:18:44.683Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3289506,
+   "minutes": 1.2329500000000002,
+   "at": "2026-12-24T06:20:01.700Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3217746,
+   "minutes": 1.2942833333333335,
+   "at": "2026-12-24T06:21:22.347Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.3302794,
+   "minutes": 1.18955,
+   "at": "2026-12-24T06:22:35.163Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -509,6 +568,398 @@
      8
     ]
    }
+  },
+  {
+   "id": "D18",
+   "claim": "routeGestureForSpecKind looks up a plain object, so inherited keys (e.g. `toString`, `constructor`) resolve as spec kinds",
+   "where": "packages/gestures/src/grammar/specKinds.ts:36 (routeGestureForSpecKind)",
+   "severity": "low",
+   "scenario": "a spec read from persisted JSON (keySugar says a spec is stored as plain JSON) whose `kind` is `'constructor'` or `'toString'` makes `SPEC_KIND_TO_GESTURE[kind]` return `Object.prototype`'s function rather than `undefined`. Callers then treat it as a gesture name instead of \"no route gesture\". It should use `getOwn`, as keyLegendFromCode and keySugar already do.",
+   "size": "line",
+   "cause": "prototype-chain lookup on a kind-keyed table",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "gestures.recognizer",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "gestures",
+     "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+     "id": "D4",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Input route projection omits some input events that the matcher can match, so they get no route",
+   "where": "packages/gestures/src/grammar/inputRoute.ts:22 (gestureOf)",
+   "severity": "medium",
+   "scenario": "A Safari trackpad pinch with scale 1.1 matches a pinch-out spec, yet inputRouteOf returns null. Hover, held-key down, drop, carry, and paste events also fall through even when a corresponding spec matches.",
+   "size": "function",
+   "cause": "missing event arms",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   },
+   "fix": [
+    "packages/gestures/src/grammar/inputRoute.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "The end of a multitouch gesture is projected as a fresh gesture",
+   "where": "packages/gestures/src/grammar/inputRoute.ts:32 (gestureOf)",
+   "severity": "medium",
+   "scenario": "Lifting a finger at the end of a two-finger gesture emits a multitouch event with end set to commit. Its projected route is multiTouch(2), although the matcher rejects termination events for that spec.",
+   "size": "line",
+   "cause": "ignored termination flag",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   },
+   "fix": [
+    "packages/gestures/src/grammar/inputRoute.ts"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "Route parsing cuts off a MIME argument at a closing parenthesis inside a quoted parameter",
+   "where": "packages/gestures/src/grammar/routeGrammar.ts:209 (argClose)",
+   "severity": "medium",
+   "scenario": "A paste filter written as `[*:*] paste(text/plain; name=\"draft (1)+notes.txt\")` throws because the parser treats the filename's closing parenthesis as the end of the argument and reads `+notes` as a modifier. The runtime MIME matcher explicitly accepts parameterized filters and strips their parameters before matching.",
+   "size": "function",
+   "cause": "argument delimiter detection ignores quoted MIME parameters",
+   "confidence": "sure",
+   "recurs": "D13",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     12
+    ]
+   },
+   "fix": [
+    "packages/gestures/src/grammar/routeGrammar.ts"
+   ]
+  },
+  {
+   "id": "D22",
+   "claim": "A pipe inside a MIME parameter is split as an alternative, creating an unintended extra filter",
+   "where": "packages/gestures/src/grammar/routeToSpec.ts:97 (mimeTypes)",
+   "severity": "low",
+   "scenario": "`[*:*] paste(text/plain; name=\"draft|notes.txt\")` should filter on text/plain, as a spec with that one parameterized glob does. The route converter creates two globs and the second, `notes.txt\"`, can match an unrelated carried type that the single glob rejects. It also changes the list passed to inspectors and specificity calculations.",
+   "size": "function",
+   "cause": "unconditional pipe split inside quoted parameters",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Shift-pair collapse leaves key routes with equivalent spellings as separate rows",
+   "where": "packages/gestures/src/grammar/collapseShiftPairs.ts:54 (isShiftTwin)",
+   "severity": "low",
+   "scenario": "`[*:*] keyDown(Esc)` and `[*:*] keyDown(Escape) +shift` match the same key with complementary Shift requirements, yet both rows survive. The same happens for lowercase and uppercase spellings of a letter. The fold should produce one optional-Shift row.",
+   "size": "function",
+   "cause": "compares display spellings instead of matched key names",
+   "confidence": "sure",
+   "recurs": "D12",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   },
+   "fix": [
+    "packages/gestures/src/grammar/keyRouteGrammar.ts",
+    "packages/gestures/src/grammar/collapseShiftPairs.ts"
+   ]
+  },
+  {
+   "id": "D24",
+   "claim": "Hover descriptions omit the default button restriction",
+   "where": "packages/gestures/src/grammar/describeRoute.ts:93 (heldClause)",
+   "severity": "low",
+   "scenario": "`[*:*] hover => selected-body` is described as firing whenever the pointer moves on a selected node, but a move with a button held fails unless the route uses `?held` or `+held`. The omission also hides the restriction on crossing away from a concrete target with the default leave route.",
+   "size": "function",
+   "cause": "absent held requirement rendered as unrestricted",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Context-menu descriptions name only right-click, leaving out the other ways the gesture is triggered",
+   "where": "packages/gestures/src/grammar/describeRoute.ts:176 (actionClause)",
+   "severity": "low",
+   "scenario": "A user presses the ContextMenu key over a target eligible for `[*:*] contextMenu`. The resulting context-menu event can fire the binding, but the description tells users it fires when they right-click. A synthesized context menu from an unhandled long press also reaches this route.",
+   "size": "line",
+   "cause": "describes a single source of the normalized event",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     13
+    ]
+   },
+   "fix": [
+    "packages/gestures/src/grammar/describeRoute.test.ts"
+   ]
+  },
+  {
+   "id": "D26",
+   "claim": "Key folding treats Esc and Escape as different keys",
+   "where": "packages/gestures/src/grammar/keyRouteGrammar.ts:105 (foldKeyRoute)",
+   "severity": "low",
+   "scenario": "Pass `[*:*] keyDown(Esc)` and `[*:*] keyDown(Escape) +shift` to collapseShiftPairs. Both convert to the Escape event key, but the folded args remain Esc and Escape, so the pair stays separate instead of collapsing to optional Shift.",
+   "size": "line",
+   "cause": "alias normalization discards the resolved name when no escape is needed",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Shift-pair collapse fails when the two routes list the same phases in a different order",
+   "where": "packages/gestures/src/grammar/collapseShiftPairs.ts:66 (samePhases)",
+   "severity": "low",
+   "scenario": "Collapse `[initial,engaged] click` and `[engaged,initial] click +shift`. The matcher accepts the same phases for both lists because it uses union semantics, but the display keeps two entries because the atoms appear in a different order.",
+   "size": "function",
+   "cause": "positional comparison of a phase union",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A key route description omits the matching exception for a modifier key's own modifier",
+   "where": "packages/gestures/src/grammar/describeRoute.ts:27 (ROUTE_FIELD_DEFINITIONS)",
+   "severity": "low",
+   "scenario": "Inspect `[*:*] keyHeld(Shift)` with the exported modifier help. It says unlisted modifiers must not be held, but holding Shift sets shiftKey and still matches because matchSpec makes the pressed modifier's own flag optional. Readers cannot infer why the route fires with Shift held.",
+   "size": "line",
+   "cause": "modifier help omits the key-event exception",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Route descriptions mark the platform modifier as optional even when the route requires it",
+   "where": "packages/gestures/src/grammar/describeRoute.ts:223 (describeRouteParts)",
+   "severity": "low",
+   "scenario": "Describe `[*:*] click +mod ?ctrl`. The result says “Mod-clicks anywhere (Ctrl optional)”. On Windows and Linux Ctrl is required, as the same file's modifier glossary explains. The reverse combination `+ctrl ?mod` also labels the same physical key both required and optional off macOS.",
+   "size": "function",
+   "cause": "prose treats platform aliases as independent keys",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Parsed routes accept held-button constraints that conversion to a spec silently drops",
+   "where": "packages/gestures/src/grammar/routeGrammar.ts:101 (ParsedRoute)",
+   "severity": "low",
+   "scenario": "A caller constructing a parsed click route can set `held: 'required'` and pass it to either public conversion function. `formatRoute` outputs a click with `+held` that `parseRoute` rejects, while `routeToSpec` returns an ordinary click without the constraint. The type permits a field only hover routes implement.",
+   "fix": [
+    "packages/gestures/src/grammar/routeToSpec.ts",
+    "packages/gestures/src/grammar/collapseShiftPairs.ts",
+    "packages/gestures/src/grammar/inputRoute.ts",
+    "packages/routing/src/tools/routing/reflection/registry.ts"
+   ],
+   "size": "design",
+   "cause": "hover-only field is shared by every gesture variant",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Hover wildcard descriptions omit leave events",
+   "where": "packages/gestures/src/grammar/describeRoute.ts:184 (actionClause)",
+   "severity": "low",
+   "scenario": "Describing [*:*] hover(*) produces the same prose as [*:*] hover, even though the descriptor defaults an omitted argument to move and the wildcard names both move and leave.",
+   "fix": [
+    "packages/gestures/src/grammar/describeRoute.ts"
+   ],
+   "size": "function",
+   "cause": "wildcard treated as default motion in prose",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A carry argument is closed early when its payload type contains a closing parenthesis followed by a plus sign",
+   "where": "packages/gestures/src/grammar/routeGrammar.ts:209 (argClose)",
+   "severity": "low",
+   "scenario": "Bind a carry whose application-defined type is `Shapes (2D) + 3D`, via the documented `startCarry` type string and a matching `CarrySpec.types` entry. The formatter writes `[*:*] carry(Shapes (2D) + 3D)`. The parser closes at the inner parenthesis, tries to read the plus as a modifier, and throws. The complete parenthesized type should survive the round trip.",
+   "size": "function",
+   "cause": "delimiter lookahead accepts a sigil without validating the suffix",
+   "confidence": "sure",
+   "recurs": "D13",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A target whose affordance name contains a plus sign does not survive formatting and parsing back",
+   "where": "packages/gestures/src/grammar/routeGrammar.ts:153 (parseRoute)",
+   "severity": "low",
+   "scenario": "Route a click on an application layer whose widget affordance is `layer:search+replace`. The string target `affordance:layer:search+replace` works in the object spec, but the formatted route cuts the target at the plus and throws for unknown modifier `replace`, so the binding cannot be represented in route text.",
+   "size": "design",
+   "cause": "target delimiters lack an escaped representation",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Hover-leave descriptions omit the exception to the held-button rule at view boundaries",
+   "where": "packages/gestures/src/grammar/describeRoute.ts:93 (heldClause)",
+   "severity": "low",
+   "scenario": "Describe `[*:*] hover(leave) => kind:rect +held` on a surface with two views. Moving from a rect in one view to the other with no button down can fire the route, because the departing view emits an off event marked crossed and the matcher skips the held check. The description promises a held button unless the pointer leaves the surface, even though the pointer remains on it.",
+   "size": "line",
+   "cause": "description equates leaving a view with leaving the surface",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -571,8 +1022,64 @@
     "matcher": "claude-opus-5-5",
     "findings": 4
    }
-  ]
+  ],
+  "lines": 4641
  },
  "lines": 946,
- "firstArea": "gestures_1"
+ "firstArea": "gestures_1",
+ "reviewAt": "36791ba5979792316af70904ab407ca2a631b626",
+ "fixMoves": [
+  {
+   "run": 411,
+   "after": 8,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "3d45fdf8159ec2f94de4bc656436966c87baa8b1",
+   "changed": true
+  },
+  {
+   "run": 684,
+   "after": 8,
+   "from": "e401790388d3f9fce3adbe2e8ab91f7a09834644",
+   "to": "36791ba5979792316af70904ab407ca2a631b626",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "3d45fdf8159ec2f94de4bc656436966c87baa8b1",
+   "to": "e401790388d3f9fce3adbe2e8ab91f7a09834644",
+   "changed": false
+  },
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "e401790388d3f9fce3adbe2e8ab91f7a09834644",
+   "to": "e401790388d3f9fce3adbe2e8ab91f7a09834644",
+   "changed": false
+  },
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "e401790388d3f9fce3adbe2e8ab91f7a09834644",
+   "to": "e401790388d3f9fce3adbe2e8ab91f7a09834644",
+   "changed": false
+  },
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "e401790388d3f9fce3adbe2e8ab91f7a09834644",
+   "to": "e401790388d3f9fce3adbe2e8ab91f7a09834644",
+   "changed": false
+  }
+ ]
 }

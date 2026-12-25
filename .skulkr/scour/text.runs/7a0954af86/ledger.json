@@ -1,0 +1,802 @@
+{
+ "area": "text.runs",
+ "commit": "7a0954af86f0ae5ff120075ebd7bdd37cb2b7275",
+ "files": [
+  "packages/text/src/runs/codePointCuts.ts",
+  "packages/text/src/runs/delimiterRuns.ts",
+  "packages/text/src/runs/effectiveRangeStyle.ts",
+  "packages/text/src/runs/flagRange.ts",
+  "packages/text/src/runs/inheritedStyle.ts",
+  "packages/text/src/runs/markdownReader.ts",
+  "packages/text/src/runs/rangeStyle.ts",
+  "packages/text/src/runs/resolveRuns.ts",
+  "packages/text/src/runs/smallCaps.ts",
+  "packages/text/src/runs/textTransform.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.3941043000000001,
+   "minutes": 1.6774166666666666,
+   "at": "2026-12-24T02:03:53.011Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3216856,
+   "minutes": 1.1964000000000001,
+   "at": "2026-12-24T02:05:07.494Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.32840790000000003,
+   "minutes": 1.3506,
+   "at": "2026-12-24T02:06:30.825Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.33635329999999997,
+   "minutes": 1.4491833333333335,
+   "at": "2026-12-24T02:07:59.433Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3618161,
+   "minutes": 1.6245666666666667,
+   "at": "2026-12-24T02:09:39.786Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Turkish lowercase of I + combining dot above split across same-lang styled runs yields dotless i + dot instead of i, because piecesOf drops the contextual mapping when an empty piece opens the second run",
+   "where": "packages/text/src/runs/textTransform.ts:114 (piecesOf)",
+   "severity": "medium",
+   "scenario": "Turkish-language text with lowercase transform where U+0049 ends one styled run and U+0307 begins the next run with the same lang and transform; output is ı + U+0307 rather than i",
+   "fix": [
+    "packages/text/src/runs/textTransform.ts"
+   ],
+   "size": "function",
+   "cause": "contextual case mapping lost across run boundary",
+   "confidence": "sure",
+   "carried": {
+    "area": "text.styles",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D1",
+    "sightings": []
+   },
+   "sightings": [],
+   "sources": {}
+  },
+  {
+   "id": "D2",
+   "claim": "Fallback serialization discards neutral delimiters that can preserve style transitions",
+   "where": "packages/text/src/runs/delimiterRuns.ts:88 (toggleSpellings)",
+   "severity": "low",
+   "scenario": "Map '*', '**', and '***' to italic, bold, and underline respectively, and '~' to an empty flag list. An italic 'a' followed by a bold 'b' loses styling because the writer cannot find the italic-to-bold transition. The parser reads '*a*~**b**' with both styles intact. The neutral '~' keeps the delimiters on either side from merging into an underline marker.",
+   "size": "function",
+   "cause": "filtering out every zero-toggle delimiter streak",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "text_3",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D3",
+    "sightings": [
+     2,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A selection of different bold weights toggles bold on instead of off",
+   "where": "packages/text/src/runs/effectiveRangeStyle.ts:21 (rangeWeight)",
+   "severity": "medium",
+   "scenario": "Select adjacent spans at explicit weights 600 and 700 and press Cmd+B. Both spans already meet the renderer's bold threshold, but the range collapses their weights to MIXED and rangeWeight also returns MIXED for bold. The editor then applies bold again, replacing the chosen weights with 700. A selection whose weights are all bold should toggle off.",
+   "fix": [
+    "packages/text/src/runs/rangeStyle.ts",
+    "packages/text-dom/src/useTextEdit.ts",
+    "packages/text/src/runs/inheritedStyle.ts"
+   ],
+   "size": "design",
+   "cause": "collapsing numeric weights before checking whether all runs meet the bold threshold",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "text_3",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D4",
+    "sightings": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "An explicit no-fill run and inherited no-fill report mixed paint",
+   "where": "packages/text/src/runs/inheritedStyle.ts:29 (inheritedValue)",
+   "severity": "medium",
+   "scenario": "Select two spans in an outline-only node with no node fill. One span inherits fill and the other sets fill: null. Both render without fill, but the range compares undefined against null and the editor reports mixed fill.",
+   "size": "line",
+   "cause": "inherited no-fill and explicit no-fill use different comparison values",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "text_3",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D5",
+    "sightings": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Rejoining a surrogate pair across an empty mapped run shifts source offsets",
+   "where": "packages/text/src/runs/codePointCuts.ts:46 (rejoinSplitPairs)",
+   "severity": "low",
+   "scenario": "Pass layoutRuns a high surrogate in one resolved run, an empty resolved run with srcMap { length: 1, starts: [], ends: [] }, and a low surrogate followed by 'x' in a third run. The emoji joins, but its reported source span ends at offset 2, before the low surrogate at offset 2. It should reach offset 3 so a caret at the emoji's end does not land before its low surrogate.",
+   "size": "function",
+   "cause": "skipping intervening runs by display length while moving only one source unit",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "text_3",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D6",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "An unused long marker can stall fallback serialization of short text",
+   "where": "packages/text/src/runs/delimiterRuns.ts:86 (toggleSpellings)",
+   "severity": "low",
+   "scenario": "Define '*', '**', and '***' as italic, bold, and underline and add a 100,000-asterisk marker for overline. Serialize an italic 'a' followed by a bold 'b'. The transition invokes fallback, which reads all streak lengths up to 200,000, repeatedly consuming them in groups of three. A two-character serialization can spend billions of iterations on the unused marker.",
+   "size": "function",
+   "cause": "spelling enumeration scales with numeric repeat values and reparses every prefix",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "text_3",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D7",
+    "sightings": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A relative font size reads back as the unscaled node size.",
+   "where": "packages/text/src/runs/effectiveRangeStyle.ts:64 (effectiveRangeStyle)",
+   "severity": "medium",
+   "scenario": "Query a selected run with fontScale 0.5 and no absolute fontSize in a 24-unit node. The effective range reports fontSize 24, but resolveRuns renders it at 12. The effective reader copies the node size and the run scale as separate fields without computing the size that renders.",
+   "size": "function",
+   "cause": "effective size ignores the run multiplier",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "text_3",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D9",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Markdown fitting discards styles that can be reached and closed through neighboring runs.",
+   "where": "packages/text/src/runs/delimiterRuns.ts:150 (fittedMarkdown)",
+   "severity": "medium",
+   "scenario": "Give a grammar with one, two, and three asterisks toggling bold, italic, and underline respectively. For runs styled bold, bold+italic, then italic, `*a**b*c**` reads back perfectly. The fitter discards the middle bold+italic state because that combination cannot be toggled in a single delimiter string, even though the following run provides a legal way out.",
+   "size": "function",
+   "cause": "terminal closure required at intermediate states",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "text_3",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D11",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Markdown fitting stops before reaching valid spellings in a five-flag grammar.",
+   "where": "packages/text/src/runs/delimiterRuns.ts:95 (toggleSpellings)",
+   "severity": "low",
+   "scenario": "Assign one through five asterisks to bold, italic, underline, strikethrough, and overline respectively, and a tilde to overline. To write the first four flags together, any spelling needs at least four separate asterisk runs because each such run can toggle at most one of those four flags. Six stars, tilde, two stars, tilde, three stars, tilde, four stars works, but the six-run search cap excludes this seven-run spelling and export drops styling.",
+   "size": "function",
+   "cause": "fixed depth cap on a finite-state search",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "text_3",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D12",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Layout leaves mapped surrogate halves split when the low half spans multiple source units.",
+   "where": "packages/text/src/runs/codePointCuts.ts:49 (rejoinSplitPairs)",
+   "severity": "low",
+   "scenario": "A caller of layoutRuns supplies two resolved runs with drawn text `'\\ud83d'` and `'\\ude00'`, where the second run's source map has length 2, starts [0], and ends [2] because a following source unit had no drawn output. The visible text is one emoji, but the guard leaves the runs split, so layout measures each lone surrogate instead of one code point covering the combined source span.",
+   "size": "function",
+   "cause": "assumes a moved UTF-16 unit always maps to one source unit",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "text_3",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D13",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Turning Bold off can overwrite a run's existing regular weight.",
+   "where": "packages/text/src/runs/flagRange.ts:83 (setFlagOverRange)",
+   "severity": "medium",
+   "scenario": "On a default-weight node, select a run at weight 500 together with a run at weight 700 and set Bold off. The `{ bold: false }` patch deletes `fontWeight` on both runs, changing the already non-bold 500 run to 400. The 500 run should keep its existing weight when only Bold is turned off.",
+   "size": "function",
+   "cause": "uniform bold patch clears every numeric weight",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "text_3",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D15",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Effective range style drops inherited screen-pixel units.",
+   "where": "packages/text/src/runs/effectiveRangeStyle.ts:64 (effectiveRangeStyle)",
+   "severity": "medium",
+   "scenario": "Compare a selection inheriting node `fontSize: { px: 20 }` and `letterSpacing: { px: 2 }` with one explicitly setting those same values on a run. The inherited selection reports world-unit numbers 20 and 2 because node resolution uses scale 1. The run selection reports the pixel objects. At view scale 2 the two selections still render identically, but copying the inherited selection's reported styling back into a run produces twice the screen size and spacing.",
+   "size": "line",
+   "cause": "resolving inherited lengths at unit scale while retaining authored run lengths",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "text_3",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D16",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Range inspection reports styling from the discarded half of a split emoji",
+   "where": "packages/text/src/runs/rangeStyle.ts:142 (styleAtRange)",
+   "severity": "low",
+   "scenario": "Author a two-unit emoji across two runs, with bold on the high surrogate and regular on the low surrogate. Selecting the emoji reads mixed bold even though layout draws the whole emoji in the high surrogate's bold style. Selecting just the low unit gives the same result because the range is widened.",
+   "fix": [
+    "packages/text/src/runs/codePointCuts.ts",
+    "packages/text/src/runs/effectiveRangeStyle.ts"
+   ],
+   "size": "function",
+   "cause": "range reads widen endpoints but inspect unjoined runs",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A selection of different regular weights shows an indeterminate Bold state",
+   "where": "packages/text/src/runs/effectiveRangeStyle.ts:54 (rangeWeight)",
+   "severity": "medium",
+   "scenario": "Select two runs with explicit weights 300 and 400. With the source range supplied, the weight is correctly mixed but Bold also reads mixed, although both runs render nonbold.",
+   "size": "function",
+   "cause": "run scan recognizes unanimous bold but not unanimous regular",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/text/src/runs/effectiveRangeStyle.ts"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "Clearing an explicit weight can leave the Bold preset armed",
+   "where": "packages/text/src/runs/rangeStyle.ts:198 (supersededKey)",
+   "severity": "low",
+   "scenario": "A run authored with both fontWeight: 400 and bold: true renders at 400. The helper's documented either-key supersession drops bold when setting a numeric weight, but applying just { fontWeight: undefined } clears only the weight and revives the shadowed bold preset, rendering at 700 instead of inheriting weight.",
+   "size": "line",
+   "cause": "supersession checks value presence for weight and key presence for bold",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Adding a different-language run breaks contextual casing within an existing run",
+   "where": "packages/text/src/runs/textTransform.ts:189 (transformRunTexts)",
+   "severity": "medium",
+   "scenario": "Lowercase a Greek run containing ΟΣ with lang: 'el'. Alone it draws ος. Append a space and an English run tagged 'en', and the same Greek run draws οσ. The final sigma should remain final. A Turkish run containing I followed by U+0307 likewise retains the dot when another locale is present.",
+   "size": "function",
+   "cause": "mixed locales force isolated code-point mapping for every explicitly tagged run",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/text/src/runs/textTransform.ts"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "Lithuanian synthetic small caps retain a dot that uppercasing removes",
+   "where": "packages/text/src/runs/smallCaps.ts:86 (smallCapsText)",
+   "severity": "medium",
+   "scenario": "Render Lithuanian decomposed i + U+0307 + U+0301 with synthetic small caps. The whole grapheme uppercases to I + U+0301, but the result emits I + U+0307 + U+0301 and has no deletion map for the dot.",
+   "fix": [
+    "packages/text/src/runs/textTransform.ts"
+   ],
+   "size": "function",
+   "cause": "contextual uppercase is used to detect shrinking but isolated uppercase supplies output",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A redundant scale of one makes a uniform font size read as mixed",
+   "where": "packages/text/src/runs/effectiveRangeStyle.ts:74 (inheritedSize)",
+   "severity": "medium",
+   "scenario": "At node size 20 with no script, select one run with fontScale: 1 and one with no scale. Both inherit and render at 20. styleAtRange reports mixed fontScale and no authored fontSize, so the effective size reads MIXED despite the uniform rendered size.",
+   "fix": [
+    "packages/text/src/runs/rangeStyle.ts",
+    "packages/text/src/runs/inheritedStyle.ts"
+   ],
+   "size": "function",
+   "cause": "effective size is derived from aggregated primitives before resolving size per run",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Removing Bold across a split emoji can overwrite the high run's regular weight",
+   "where": "packages/text/src/runs/flagRange.ts:71 (unboldOverRange)",
+   "severity": "low",
+   "scenario": "Under a bold node, author an emoji split across runs with explicit weights 300 on the high half and 500 on the low half. It draws at 300. Removing Bold over the entire emoji applies the 300-preserving patch over both halves, then the 500-preserving patch over both halves, leaving the emoji at 500 instead of preserving its regular weight.",
+   "fix": [
+    "packages/text/src/runs/codePointCuts.ts"
+   ],
+   "size": "function",
+   "cause": "each raw run intersection independently expands over the same surrogate pair",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Removing Bold repeatedly scans and clones the entire rich-text document",
+   "where": "packages/text/src/runs/flagRange.ts:71 (unboldOverRange)",
+   "severity": "medium",
+   "scenario": "Select all in a pasted rich document with thousands of alternating style spans and turn Bold off. Every selected span calls applyStyleToRange again on the full run list, building and coalescing fresh arrays each time. A single edit does quadratic synchronous work and allocation while the per-span weight decisions can be applied in one pass.",
+   "fix": [
+    "packages/text/src/runs/rangeStyle.ts"
+   ],
+   "size": "function",
+   "cause": "full-document patch and normalization inside the selected-run loop",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Small-caps resolution ignores the shaper used for layout",
+   "where": "packages/text/src/runs/resolveRuns.ts:248 (resolveRunsInto)",
+   "severity": "medium",
+   "scenario": "Use a face with smcp and pass a capable shaper through LayoutRunsOptions.shaper without registering it globally. resolveRuns synthesizes smaller uppercase glyphs, so layout never receives the original lowercase text with smcp enabled. Conversely, a capable registered shaper can make resolution skip synthesis even when the explicit layout shaper cannot apply smcp.",
+   "fix": [
+    "packages/text/src/runs/smallCaps.ts",
+    "packages/text/src/layout/layoutOpts.ts",
+    "packages/text/src/layout/layoutRuns.ts"
+   ],
+   "size": "design",
+   "cause": "capability check uses the global shaper while layout can override it",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Mixed bold flags can report mixed weight when every run renders at 700",
+   "where": "packages/text/src/runs/effectiveRangeStyle.ts:54 (rangeWeight)",
+   "severity": "low",
+   "scenario": "On a weight-400 node, select a run with bold: true and a run with fontWeight: 700. The rendered-weight comparison can resolve this when styleAtRange receives the node, but styleAtRange without the optional node reports MIXED and rangeWeight keeps that result even when supplied the underlying runs. Both render at 700.",
+   "size": "function",
+   "cause": "the mixed branch only checks the bold threshold",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Capitalize skips titlecase forms of uppercase digraphs",
+   "where": "packages/text/src/runs/textTransform.ts:223 (transformRunTexts)",
+   "severity": "low",
+   "scenario": "Capitalize a word beginning with uppercase U+01C4 Ǆ. The titlecase table supplies U+01C5 ǅ, but the uppercase-equality guard skips the table and leaves Ǆ.",
+   "size": "line",
+   "cause": "uppercase equality is used to rule out a titlecase change",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/text/src/runs/textTransform.ts"
+   ]
+  },
+  {
+   "id": "D24",
+   "claim": "Casing of text with no language tag changes with the runtime locale",
+   "where": "packages/text/src/runs/textTransform.ts:197 (transformRunTexts)",
+   "severity": "medium",
+   "scenario": "Uppercase an untagged run containing i in a runtime whose default locale is Turkish. The locale-aware mapping with undefined can produce İ, while the same node produces I under an English default. The function documents locale-independent mapping for untagged runs.",
+   "fix": [
+    "packages/text/src/runs/smallCaps.ts"
+   ],
+   "size": "function",
+   "cause": "undefined locale selects the runtime default",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Superscript size reads mixed across runs whose faces use the same script scale",
+   "where": "packages/text/src/runs/effectiveRangeStyle.ts:81 (inheritedSize)",
+   "severity": "medium",
+   "scenario": "Select a 20-unit superscript node's two runs at weights 400 and 700 when neither face supplies script metrics. Both runs render at 20 × 0.583, but the reported size is MIXED because the weights differ even though the resolved scales agree.",
+   "size": "function",
+   "cause": "mixed face attributes stand in for mixed resolved metrics",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/text/src/runs/inheritedStyle.ts"
+   ]
+  },
+  {
+   "id": "D26",
+   "claim": "Clearing script over an empty range removes script inheritance",
+   "where": "packages/text/src/runs/flagRange.ts:139 (clearScriptOverRange)",
+   "severity": "medium",
+   "scenario": "Clear superscript at a collapsed range in a superscript node. Existing runs are assigned superscript and the node loses its preset, so later unstyled text renders at the normal baseline. An empty range should preserve the node preset.",
+   "size": "line",
+   "cause": "script migration ignores the empty range",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "An inherited empty fill and an explicit no-fill read as mixed paint",
+   "where": "packages/text/src/runs/inheritedStyle.ts:38 (inheritedValue)",
+   "severity": "low",
+   "scenario": "For outlined text with node paint `{ fill: {} }`, select one run that inherits the fill and another with `fill: null`. The canvas resolves the node's fill to null, so neither run has a fill. The range reader compares the empty record against null and reports mixed.",
+   "size": "line",
+   "cause": "inherited fill bypasses paint normalization",
+   "confidence": "sure",
+   "recurs": "D4",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "carried": {
+  "area": "text_3",
+  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.0125516,
+    "minutes": 0.16448333333333334,
+    "at": "2026-12-06T02:33:25.706Z",
+    "matcher": "gpt-6.2-sol",
+    "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "findings": 0
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.1800236,
+    "minutes": 1.4461,
+    "at": "2026-12-06T02:34:54.948Z",
+    "findings": 7
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.2662384,
+    "minutes": 2.539816666666667,
+    "at": "2026-12-06T02:37:27.805Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 6
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.2227636,
+    "minutes": 2.2543666666666664,
+    "at": "2026-12-06T02:39:43.601Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 7
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.22034440000000002,
+    "minutes": 2.1618333333333335,
+    "at": "2026-12-06T02:41:55.548Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 9
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.2550928,
+    "minutes": 2.244933333333333,
+    "at": "2026-12-06T02:44:12.675Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 10
+   }
+  ]
+ },
+ "reviewAt": "5815ea40ac9d0c8fcf63f032b5940434f356efc2",
+ "fixMoves": [
+  {
+   "run": 759,
+   "after": 0,
+   "from": "7a0954af86f0ae5ff120075ebd7bdd37cb2b7275",
+   "to": "9d73d01a88e0d397777d74011712d7ed72b6130d",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 0,
+   "from": "9d73d01a88e0d397777d74011712d7ed72b6130d",
+   "to": "5815ea40ac9d0c8fcf63f032b5940434f356efc2",
+   "kept": 0.928
+  }
+ ],
+ "lines": 1686
+}

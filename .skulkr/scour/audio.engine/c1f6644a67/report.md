@@ -4,8 +4,8 @@ Repeated blind reviews of the area `audio.engine` (11 files, 1287 lines) at the 
 `c1f6644a67`, with no fixes between them, from `claude`, `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $1.58. `skulkr scour report audio.engine` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
+Stopped: D14 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.14. `skulkr scour report audio.engine` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -26,6 +26,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   9 | claude |        2 |   0 |       10 |   6 |   2 |       18.0 |    8.0 |    32.6% | $1.09 |    $1.02 |     3.4 |
 |  10 | codex  |        0 |   0 |       10 |   6 |   2 |       18.1 |    8.1 |    32.9% | $0.00 |    $1.02 |     0.0 |
 |  11 | codex  |        1 |   1 |       11 |   7 |   2 |       22.1 |   11.1 |    36.8% | $0.14 |    $0.94 |     0.2 |
+|  12 | codex  |        7 |   7 |       18 |  14 |   2 |       62.9 |   44.9 |    54.6% | $0.28 |    $0.59 |     0.9 |
+|  13 | codex  |       10 |   5 |       23 |  14 |   7 |       35.9 |   12.9 |    36.9% | $0.36 |    $0.48 |     1.5 |
+|  14 | codex  |        7 |   2 |       25 |  14 |   6 |       40.2 |   15.2 |    31.3% | $0.30 |    $0.45 |     1.0 |
+|  15 | codex  |       10 |   3 |       28 |  16 |   3 |       67.8 |   39.8 |    30.0% | $0.31 |    $0.41 |     1.1 |
+|  16 | codex  |        9 |   2 |       30 |  18 |   2 |      105.9 |   75.9 |    29.1% | $0.30 |    $0.40 |     1.1 |
 
 ## Estimates
 
@@ -34,10 +39,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         3 |        1 |        1.0 |    0.0 |     0.0% |       – |
-| claude         | Chao2     |        19 |       11 |       20.9 |    9.9 |    32.8% |       – |
-| all sources    | Chao2     |        22 |       12 |       11.0 |   13.4 |    35.9% |       – |
-| claude × codex | Chapman   |         – |       11 |       21.0 |   10.0 |        – |       0 |
+| codex          | Chao2     |         5 |       19 |       63.0 |   44.0 |    24.4% |       – |
+| all sources    | Chao2     |        27 |       31 |       16.0 |  199.0 |    86.5% |       – |
+| claude × codex | Chapman   |         – |       30 |      230.0 |  200.0 |        – |       0 |
 
 ## Defects
 
@@ -57,3 +61,22 @@ Each source's column counts the occasions that found the defect.
 | D10 | An insert whose splice-in throws wedges the whole chain: every later edit rethrows it, and add never hands back the slot                                                                       | packages/audio/src/insertPump.ts:35 (pump)                                                             |     7 |      1 |     0 | medium   |
 | D11 | createAudioEngine silently runs an unknown synthVoices value as 'nodes' instead of rejecting it                                                                                                | packages/audio/src/createAudioEngine.ts:149 (engineSynth)                                              |     8 |      1 |     0 | low      |
 | D12 | A throw from a caller-supplied node disposal hook during patch-graph cleanup aborts dispose with the engine already marked disposed, so the remaining cleanup never runs and cannot be retried | packages/audio/src/createAudioEngine.ts:322 (dispose)                                                  |    11 |      0 |     1 | low      |
+| D13 | RMS reads silence for low-level signals that are exactly on the positive side of zero                                                                                                          | packages/audio/src/analyser.ts:68 (level)                                                              |    12 |      0 |     3 | medium   |
+| D14 | Muting a bus during a fade to zero leaves it audible until the fade finishes                                                                                                                   | packages/audio/src/buses.ts:119 (apply)                                                                |    12 |      0 |     5 | medium   |
+| D15 | Response coefficients shift high cutoffs that are still below Nyquist                                                                                                                          | packages/audio/src/biquad.ts:65 (biquadCoefficients)                                                   |    12 |      0 |     4 | low      |
+| D16 | Changing the caller's bus array after creation changes the default for graphs alone                                                                                                            | packages/audio/src/createAudioEngine.ts:329 (graph)                                                    |    12 |      0 |     5 | medium   |
+| D17 | One throwing insert cleanup skips all subsequent buses during disposal                                                                                                                         | packages/audio/src/buses.ts:142 (dispose)                                                              |    12 |      0 |     4 | medium   |
+| D18 | Existing insert settlement promises can hang after disposal                                                                                                                                    | packages/audio/src/insertPump.ts:72 (stop)                                                             |    12 |      0 |     3 | medium   |
+| D19 | Reordering two inserts can bypass the effect the caller never moved                                                                                                                            | packages/audio/src/insertPlan.ts:35 (nextStep)                                                         |    12 |      0 |     4 | medium   |
+| D20 | Scheduled callbacks can fire after disposal or cancellation in the same lookahead pass                                                                                                         | packages/audio/src/createAudioEngine.ts:303 (schedule)                                                 |    13 |      0 |     1 | medium   |
+| D21 | A throwing graph disposal hook leaves the disposed graph tracked by the engine                                                                                                                 | packages/audio/src/createAudioEngine.ts:188 (patchGraphs)                                              |    13 |      0 |     1 | medium   |
+| D22 | Disposing a delay disconnects consumer wiring on the exposed node                                                                                                                              | packages/audio/src/effects.ts:178 (createDelayEffect)                                                  |    13 |      0 |     1 | low      |
+| D23 | Zero-Q notch coefficients leave signal that the native filter removes                                                                                                                          | packages/audio/src/biquad.ts:69 (biquadCoefficients)                                                   |    13 |      0 |     1 | low      |
+| D24 | A zero-release envelope returns a nonzero level at its end time                                                                                                                                | packages/audio/src/envelope.ts:49 (envelopeLevel)                                                      |    13 |      0 |     4 | low      |
+| D25 | An invalid fade option makes createBusGraph throw after the master is connected, leaving the connected master behind                                                                           | packages/audio/src/buses.ts:85 (createBusGraph)                                                        |    14 |      0 |     1 | low      |
+| D26 | Disposing an analyser leaves it connected to outputs the consumer wired through its public node                                                                                                | packages/audio/src/analyser.ts:103 (dispose)                                                           |    14 |      0 |     1 | low      |
+| D27 | Constructing an engine on a closed context starts a scheduler with no possible audio output                                                                                                    | packages/audio/src/createAudioEngine.ts:251 (createAudioEngine)                                        |    15 |      0 |     1 | medium   |
+| D28 | Reverb rejects decoded impulses recorded at a different sample rate                                                                                                                            | packages/audio/src/effects.ts:103 (createReverbEffect)                                                 |    15 |      0 |     1 | medium   |
+| D29 | A canceled audio-clock wait leaves a custom timer armed when its handle is null                                                                                                                | packages/audio/src/audioTime.ts:42 (atAudioTime)                                                       |    15 |      0 |     1 | low      |
+| D30 | Delay feedback just below unity passes the check but can round to unity and repeat indefinitely                                                                                                | packages/audio/src/effects.ts:134 (checkFeedback)                                                      |    16 |      0 |     1 | low      |
+| D31 | Closing a running context leaves ramp completion waiting on wall time                                                                                                                          | packages/audio/src/audioTime.ts:62 (afterRamp)                                                         |    16 |      0 |     1 | low      |

@@ -13,7 +13,7 @@ function makeStore() {
   return createMarkStore({ targets: () => TARGETS });
 }
 
-const RING: AnnotationInit = {
+const RING = {
   target: 'naive',
   kind: 'rect',
   frac: { x: 0.3322, y: 0.3581, width: 0.02, height: 0.0861 },
@@ -21,7 +21,7 @@ const RING: AnnotationInit = {
   status: 'open',
   tags: ['geometry'],
   meta: { engines: ['naive'] },
-};
+} satisfies AnnotationInit;
 
 describe('the annotation store', () => {
   it('round-trips every field through add and get', () => {
@@ -443,13 +443,13 @@ const expectNear = (got: readonly FracPoint[], want: readonly FracPoint[]) => {
 };
 
 describe('a moved mark', () => {
-  const POINT: AnnotationInit = {
+  const POINT = {
     target: 'naive',
     kind: 'point',
     frac: { x: 0.25, y: 0.5, width: 0, height: 0 },
     points: [{ x: 0.25, y: 0.5 }],
-  };
-  const LINE: AnnotationInit = {
+  } satisfies AnnotationInit;
+  const LINE = {
     target: 'naive',
     kind: 'line',
     frac: { x: 0.1, y: 0.2, width: 0.5, height: 0.4 },
@@ -457,7 +457,7 @@ describe('a moved mark', () => {
       { x: 0.1, y: 0.6 },
       { x: 0.6, y: 0.2 },
     ],
-  };
+  } satisfies AnnotationInit;
 
   it('draws a point where the store hit-tests it after update moves it', () => {
     const store = makeStore();
@@ -645,11 +645,11 @@ describe('a mark on a long target', () => {
 });
 
 describe('a target with no content box', () => {
-  const RECT: AnnotationInit = {
+  const RECT = {
     target: 'naive',
     kind: 'rect',
     frac: { x: 0.25, y: 0.5, width: 0.25, height: 0.25 },
-  };
+  } satisfies AnnotationInit;
 
   it('reads its marks where they were once the instrument stops declaring it', () => {
     let targets: AnnotationTargetInfo[] = TARGETS;
@@ -726,5 +726,110 @@ describe('paintedMarks', () => {
     const store = makeStore();
     expect(store.paintedMarks('occt')).toEqual([]);
     expect(store.paintedMarks('nowhere')).toEqual([]);
+  });
+});
+
+describe('reads and spatial tests on exact geometry', () => {
+  const big = () =>
+    createMarkStore({ targets: () => [{ id: 'big', content: { width: 4000, height: 4000 } }] });
+
+  it('reads a vertex from the exact bounds, rounding it once', () => {
+    const store = big();
+    const id = store.add({
+      target: 'big',
+      kind: 'stroke',
+      frac: { x: 0.100049, y: 0.1, width: 0.099998, height: 0.1 },
+      points: [
+        { x: 0.100049, y: 0.1 },
+        { x: 0.14996, y: 0.15 },
+        { x: 0.200047, y: 0.2 },
+      ],
+    });
+    expect(store.get(id)?.points?.[1]).toEqual({ x: 0.15, y: 0.15 });
+  });
+
+  it('hit-tests and marquees on the exact bounds, not the rounded ones', () => {
+    const store = big();
+    const id = store.add({
+      target: 'big',
+      kind: 'rect',
+      frac: { x: 0.25004, y: 0.25, width: 0.1, height: 0.1 },
+    });
+    expect(store.get(id)?.frac.x).toBe(0.25);
+    expect(store.hitTest('big', { x: 0.25002, y: 0.3 })).toHaveLength(0);
+    expect(store.hitTest('big', { x: 0.25006, y: 0.3 }).map((a) => a.id)).toEqual([id]);
+    // The mark's right edge is at 0.35004, which rounds to 0.35.
+    expect(store.within('big', { x: 0.2, y: 0.2, width: 0.15002, height: 0.2 })).toHaveLength(0);
+    expect(store.within('big', { x: 0.2, y: 0.2, width: 0.15004, height: 0.2 })).toHaveLength(1);
+  });
+
+  it('keeps a mark a marquee shares an edge with, through the round trip to world units', () => {
+    const store = createMarkStore({
+      targets: () => [{ id: 't', content: { width: 3, height: 7 } }],
+    });
+    const frac = { x: 0.1, y: 0.3, width: 0.7, height: 0.1 };
+    store.add({ target: 't', kind: 'rect', frac });
+    expect(store.within('t', frac)).toHaveLength(1);
+    expect(store.hitTest('t', { x: 0.1, y: 0.3 })).toHaveLength(1);
+    expect(store.hitTest('t', { x: 0.8, y: 0.4 })).toHaveLength(1);
+  });
+});
+
+describe('a mark restored onto a target the instrument no longer declares', () => {
+  it('moves in the content box its scene recorded, as it reads', () => {
+    const store = createMarkStore({
+      targets: () => [{ id: 'gone', content: { width: 200, height: 100 } }],
+    });
+    const id = store.add({
+      target: 'gone',
+      kind: 'rect',
+      frac: { x: 0.1, y: 0.1, width: 0.2, height: 0.2 },
+    });
+    const revived = loadAnnotations(JSON.parse(JSON.stringify(store.toJSON())), () => []);
+    expect(revived.get(id)?.frac).toEqual({ x: 0.1, y: 0.1, width: 0.2, height: 0.2 });
+    revived.update(id, { frac: { x: 0.5, y: 0.5, width: 0.2, height: 0.2 } });
+    expect(revived.get(id)?.frac).toEqual({ x: 0.5, y: 0.5, width: 0.2, height: 0.2 });
+  });
+
+  it('still refuses a new mark on a target with neither a content box nor a recorded one', () => {
+    const revived = loadAnnotations(null, () => []);
+    expect(() =>
+      revived.add({
+        target: 'nowhere',
+        kind: 'rect',
+        frac: { x: 0, y: 0, width: 0.1, height: 0.1 },
+      }),
+    ).toThrow(/content box/);
+  });
+});
+
+describe('style fields a kind does not draw', () => {
+  const at = { x: 0.1, y: 0.1, width: 0.2, height: 0.2 };
+
+  it('are refused by the compiler on a new mark, and dropped at run time for a caller it did not see', () => {
+    const store = makeStore();
+    // @ts-expect-error a point's ring is sized on screen: it takes no width.
+    const point = store.add({ target: 'naive', kind: 'point', frac: at, width: 8 });
+    // @ts-expect-error a rectangle sets no text.
+    const rect = store.add({ target: 'naive', kind: 'rect', frac: at, fontSize: 24, width: 3 });
+    // @ts-expect-error a text mark draws no line.
+    const text = store.add({ target: 'naive', kind: 'text', frac: at, width: 3, fontSize: 20 });
+    expect(store.get(point)).not.toHaveProperty('width');
+    expect(store.get(rect)).not.toHaveProperty('fontSize');
+    expect(store.get(rect)?.width).toBe(3);
+    expect(store.get(text)).not.toHaveProperty('width');
+    expect(store.get(text)?.fontSize).toBe(20);
+  });
+
+  it('are dropped from an update, which writes nothing when nothing is left', () => {
+    const store = makeStore();
+    const id = store.add({ target: 'naive', kind: 'rect', frac: at, color: '#00f' });
+    const before = store.openScene('naive').historyEntries().length;
+    store.update(id, { fontSize: 30 });
+    expect(store.get(id)).not.toHaveProperty('fontSize');
+    expect(store.openScene('naive').historyEntries()).toHaveLength(before);
+    store.update(id, { fontSize: 30, color: '#0f0' });
+    expect(store.get(id)?.color).toBe('#0f0');
+    expect(store.get(id)).not.toHaveProperty('fontSize');
   });
 });

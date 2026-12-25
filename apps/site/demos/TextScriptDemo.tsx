@@ -2,14 +2,14 @@ import { useMemo, useState, useSyncExternalStore } from 'react';
 import { solid } from '@weasel-js/paint';
 import { DrawCanvas, textCommandFromRuns } from '@weasel-js/core';
 import { glyphGeneration, subscribeGlyphReady } from '@weasel-js/font';
-import { DEFAULT_TEXT_STYLE, scriptMetricsFor } from '@weasel-js/text';
+import { DEFAULT_TEXT_STYLE, SCRIPT_METRICS, scriptMetricsFor } from '@weasel-js/text';
 import type { StyledRun, TextStyle } from '@weasel-js/text';
 import { Field } from '@weasel-js/ui/components/Field';
 import { InlineRange } from '@weasel-js/ui/components/InlineRange';
 import styles from './TextScriptDemo.module.css';
 import { DemoStage } from './DemoStage';
 
-const W = 620, H = 320;
+const W = 620, H = 380;
 
 const INK = solid('#1a1a1a');
 const ACCENT = solid('#c0392b');
@@ -75,7 +75,10 @@ const ROWS = [
 
 ];
 
-const LIVE_Y = 252, LIVE_SIZE = 34;
+// Placed for the sliders' extremes at a 150% scale (a 51 px run, whose unshifted ascent sets the line's baseline
+// about 49 px below LIVE_Y). Raised 80% of the 34 px base, its ink tops out about 27 px above LIVE_Y, clear of the
+// 40 px row above, which ends near y = 244; lowered 80%, its descent ends about 89 px below LIVE_Y, inside H.
+const LIVE_Y = 280, LIVE_SIZE = 34;
 
 const drawRow = ({ y, fontSize, runs }: Row) => textCommandFromRuns(
   24, y, runs, { fontSize } as TextStyle, undefined, undefined, undefined, { fill: { paint: INK } },
@@ -123,8 +126,11 @@ export function TextScriptDemo() {
       <p className={styles.hint}>
         Both start at the <code>script: &apos;super&apos;</code> preset —{' '}
         {(preset.size * 100).toFixed(1)}% size,{' '}
-        {(preset.shift * 100).toFixed(1)}% rise, read from the font&apos;s{' '}
-        <code>OS/2</code> table.
+        {(preset.shift * 100).toFixed(1)}% rise,{' '}
+        {preset === SCRIPT_METRICS.super
+          // `scriptMetricsFor` hands back the kit's own preset until the face's metrics load, and for a face stating none.
+          ? <>the kit&apos;s default, until the font states its own.</>
+          : <>read from the font&apos;s <code>OS/2</code> table.</>}
       </p>
       <DemoStage width={W} height={H}>
         <DrawCanvas

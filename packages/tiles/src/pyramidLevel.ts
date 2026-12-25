@@ -4,9 +4,8 @@
  */
 import type { TileScheme, WantedTile } from './scheme';
 
-/** How many coarser levels with as many tiles on screen are passed over looking for one with fewer. */
-const SAME_COUNT_LEVELS = 8;
-/** The coarsest level tried. */
+/** The coarsest level tried: a thin view straddling an edge aligned over many levels keeps its count all
+ *  the way down to the level where the edge is no longer aligned, so the search goes this far. */
 const COARSEST = -64;
 
 /** What `scheme` wants of `view` at `level`, or null where the scheme has no such level (a `RangeError`). */
@@ -31,13 +30,13 @@ export function shownOrNull<K, V>(scheme: TileScheme<K, V>, view: V, level: numb
   }
 }
 
-/** From `level`, where `count` answers `n`, the coarser level whose count `fits` takes: each step goes to the
- *  nearest coarser level with fewer, passing over up to eight with as many, and the search
- *  stops at the last level taken once none has fewer, or one has none or more, or `count` answers null. */
+/** From `level`, where `count` answers `n`, the finest coarser level whose count `fits` takes: each step goes
+ *  to the nearest coarser level with fewer, passing over any number with as many down to `COARSEST`, and the
+ *  search stops at the last level taken once none has fewer, or one has none or more, or `count` answers null. */
 export function coarsenUntil(level: number, n: number, count: (z: number) => number | null, fits: (n: number) => boolean): number {
   let z = level;
   search: while (!fits(n)) {
-    for (let d = 1; d <= SAME_COUNT_LEVELS && z - d >= COARSEST; d++) {
+    for (let d = 1; z - d >= COARSEST; d++) {
       const m = count(z - d);
       if (m === null || m === 0 || m > n) break search;
       if (m < n) {

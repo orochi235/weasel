@@ -1,0 +1,491 @@
+{
+ "run": 1786,
+ "areas": [
+  {
+   "area": "stroke.markers",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 18,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b7db16ebd8c9b77aa3e6308a86fce49957bf1dd5",
+     "defects": [
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/stroke/src/markerHeads.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/stroke/src/markerHeads.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/stroke/src/markerHeads.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/stroke/src/markerHeads.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": true,
+       "files": [
+        "packages/stroke/src/markerHeads.ts",
+        "packages/stroke/src/markerSites.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": true,
+       "files": [
+        "packages/stroke/src/markerHeads.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/stroke/src/markerHeads.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/stroke/src/markerHeads.ts",
+        "packages/stroke/src/markerSites.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/stroke/src/markerSites.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/stroke/src/markerSites.ts",
+        "packages/stroke/src/markerHeads.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": true,
+       "files": [
+        "packages/stroke/src/offsetPath.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": true,
+       "files": [
+        "packages/stroke/src/strokeEdge.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/stroke/src/strokeEdge.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/stroke/src/strokeEdge.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/stroke/src/strokeEdge.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/stroke/src/strokeEdge.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/stroke/src/strokeEdge.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/stroke/src/strokeEdge.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed 820a7d8872 (guided)",
+       "sha": "820a7d8872"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed 820a7d8872 (guided)",
+       "sha": "820a7d8872"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed 766f2fb7ce (guided)",
+       "sha": "766f2fb7ce"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed 1d46e9e7f8 (guided)",
+       "sha": "1d46e9e7f8"
+      },
+      {
+       "id": "D7",
+       "verdict": "question",
+       "line": "[D7] (scour): question (Where should a fixed-orient head with an inset sit? Today the canvas puts its anchor (tip) inset along the cut shaft's direction from the cut, so the tip lands about where the uncut line ended and the head's back is off the shaft when the orient differs from the shaft; SVG export was made to match that on 2026-12-06 (24fadfebbc, 'seat a fixed-angle head along the shaft'). D7 says the back should sit on the shaft cut instead, i.e. anchor = cut + inset·(cos orient, sin orient), which would also mean reverting that SVG change (refX = -inset, no per-shaft --a defs). Keep the tip on the shaft line, or move the back onto the cut?)",
+       "sha": null
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed 22e9ff4e04 (guided)",
+       "sha": "22e9ff4e04"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed 367088ef28 (guided)",
+       "sha": "367088ef28"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed fb95cf47fb (guided)",
+       "sha": "fb95cf47fb"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed 0eaa4c8e78 (guided)",
+       "sha": "0eaa4c8e78"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed c616ee402d (guided)",
+       "sha": "c616ee402d"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed 52c43105ca (guided)",
+       "sha": "52c43105ca"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed 822ce2f41b (guided)",
+       "sha": "822ce2f41b"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed ba7a1e200e (guided)",
+       "sha": "ba7a1e200e"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed 5e0e1ee512 (guided)",
+       "sha": "5e0e1ee512"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed 5e0e1ee512 (guided)",
+       "sha": "5e0e1ee512"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed 5e0e1ee512 (guided)",
+       "sha": "5e0e1ee512"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed ca77315edc (guided)",
+       "sha": "ca77315edc"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed eb4a841f4e (guided)",
+       "sha": "eb4a841f4e"
+      }
+     ],
+     "commits": 30,
+     "branch": "scour1786-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 97.54766666666667,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "paint.patterns",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 15,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b7db16ebd8c9b77aa3e6308a86fce49957bf1dd5",
+     "defects": [
+      {
+       "id": "D5",
+       "recurrent": true,
+       "files": [
+        "packages/paint/src/paintPreview.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/paint/src/paintPreview.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/paint/src/paintPreview.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/paint/src/paintPreview.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/paint/src/paintPreview.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/paint/src/palette.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/paint/src/palette.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/paint/src/palette.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": true,
+       "files": [
+        "packages/paint/src/paintDefaults.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/paint/src/paintDefaults.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/paint/src/mix.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/paint/src/paint.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/paint/src/paintKey.ts",
+        "packages/text/src/glyphOutlines.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": true,
+       "files": [
+        "packages/paint/src/patternTransform.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/paint/src/hue.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D5",
+       "verdict": "not fixed",
+       "line": "[D5] (scour): not fixed (the guided session committed no fix for it)",
+       "sha": null
+      },
+      {
+       "id": "D6",
+       "verdict": "not fixed",
+       "line": "[D6] (scour): not fixed (the guided session committed no fix for it)",
+       "sha": null
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed be845484cd (guided)",
+       "sha": "be845484cd"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed 95c2b63e77 (guided)",
+       "sha": "95c2b63e77"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed 421f581c14 (guided)",
+       "sha": "421f581c14"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed 97a8b4fa76 (guided)",
+       "sha": "97a8b4fa76"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed 97a8b4fa76 (guided)",
+       "sha": "97a8b4fa76"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed 97a8b4fa76 (guided)",
+       "sha": "97a8b4fa76"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 6acfa4e49b (guided)",
+       "sha": "6acfa4e49b"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed 6acfa4e49b (guided)",
+       "sha": "6acfa4e49b"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed f8db952bd2 (guided)",
+       "sha": "f8db952bd2"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed c8f464b5a6 (guided)",
+       "sha": "c8f464b5a6"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed c10e848e78 (guided)",
+       "sha": "c10e848e78"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed e5fb526d9c (guided)",
+       "sha": "e5fb526d9c"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed e012e1fd4b (guided)",
+       "sha": "e012e1fd4b"
+      }
+     ],
+     "commits": 30,
+     "branch": "scour1786-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 97.54795,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "b7db16ebd8c9b77aa3e6308a86fce49957bf1dd5",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T12:50:04.536Z",
+ "landing": "main merged a8d62d82ab by hand",
+ "landedAt": "2026-12-25T13:13:31.000Z"
+}

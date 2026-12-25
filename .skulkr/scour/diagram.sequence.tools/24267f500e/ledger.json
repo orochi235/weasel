@@ -24,6 +24,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3285121,
+   "minutes": 1.4957666666666667,
+   "at": "2026-12-24T02:44:32.848Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3586472,
+   "minutes": 1.6631,
+   "at": "2026-12-24T02:46:14.446Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3237603,
+   "minutes": 1.16585,
+   "at": "2026-12-24T02:47:26.893Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3509046,
+   "minutes": 1.4935500000000002,
+   "at": "2026-12-24T02:48:57.669Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3114902,
+   "minutes": 1.24085,
+   "at": "2026-12-24T02:50:13.316Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
   }
  ],
  "defects": [
@@ -48,6 +103,438 @@
      1
     ]
    }
+  },
+  {
+   "id": "D2",
+   "claim": "The first activation inside a fragment can start above the fragment's border",
+   "where": "packages/diagram/src/sequence/rows.ts:180 (RowWalk.mark)",
+   "severity": "medium",
+   "scenario": "Put a message A → B immediately before a loop whose first step is `activate B`. The mark reuses the outside message's y because entering the loop leaves `last` set, so the bar begins above the loop header. It should start inside the loop at its mark.",
+   "fix": [
+    "packages/diagram/src/sequence/rows.ts"
+   ],
+   "size": "line",
+   "cause": "previous message carried across a fragment boundary",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Tall notes reserve less text height than they measure, so their text overflows the row",
+   "where": "packages/diagram/src/sequence/rows.ts:162 (RowWalk.note)",
+   "severity": "medium",
+   "scenario": "Add a note with four ordinary lines and one line wide enough for an 80-unit box. The row adds 12 units to measured text height, but noteSpecs takes the text rectangle from contentBox, which removes 20 units for the fold on a sufficiently tall and wide box. The text node is eight units shorter than the measured text. The row should reserve the entire measured block below the fold.",
+   "fix": [
+    "packages/diagram/src/sequence/rows.ts",
+    "packages/diagram/src/sequence/specs.ts",
+    "packages/diagram/src/sequence/columns.ts"
+   ],
+   "size": "function",
+   "cause": "note layout omits folded-corner inset",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Selection can resolve a note to a message that has the same model ID",
+   "where": "packages/diagram/src/sequence/select.ts:24 (sequencePartNodeOf)",
+   "severity": "medium",
+   "scenario": "Build a sequence with a message and note both named `request`, which sequenceSpecs accepts because their scene IDs have different prefixes. Click the note's body. The generic step lookup finds `msg:request` first, so the click selects the message rather than the note it hit.",
+   "fix": [
+    "packages/diagram/src/sequence/select.ts",
+    "packages/diagram/src/sequence/layer.ts"
+   ],
+   "size": "design",
+   "cause": "step hit scratch drops the step kind",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Deleting a selected note can also delete an unrelated message that shares its ID",
+   "where": "packages/diagram/src/sequence/select.ts:54 (removing)",
+   "severity": "medium",
+   "scenario": "Build a sequence with a message and note both named `request`, select the note by its scene ID `seq/note:request`, and press Delete. Although the selected part's kind is available, the deletion removes every step with that ID, including the message. It should remove only the selected note.",
+   "fix": [
+    "packages/diagram/src/sequence/select.ts",
+    "packages/diagram/src/sequence/authorSteps.ts"
+   ],
+   "size": "design",
+   "cause": "deletion discards the selected step kind",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Outer activation bars paint over the bars nested inside them",
+   "where": "packages/diagram/src/sequence/specs.ts:111 (participantSpecs)",
+   "severity": "medium",
+   "scenario": "Import a nested call on B with two activations, then close the inner and outer activations in order. The row walk emits the inner bar first because it closes first. The specs paint the opaque outer bar afterward, covering the left half and left outline of the inner bar. The nested bar should paint above the outer bar where they overlap.",
+   "fix": [
+    "packages/diagram/src/sequence/specs.ts"
+   ],
+   "size": "function",
+   "cause": "paint order follows stack pop order",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Activation marks leave insertion slots that can't be told apart",
+   "where": "packages/diagram/src/sequence/rows.ts:107 (RowWalk.steps)",
+   "severity": "medium",
+   "scenario": "Start with a standalone activation on B and use the Message tool to insert a call immediately before or after the mark. The slots on either side have identical y coordinates because the mark never advances the row cursor. Nearest-slot lookup therefore offers only one of the two positions at any pointer y, although their ordering determines whether the call meets the activation bar.",
+   "fix": [
+    "packages/diagram/src/sequence/rows.ts",
+    "packages/diagram/src/sequence/authorPlace.ts"
+   ],
+   "size": "design",
+   "cause": "distinct insertion positions share one coordinate",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Deleting a repeated destruction can bring its cross back",
+   "where": "packages/diagram/src/sequence/rows.ts:184 (RowWalk.mark)",
+   "severity": "medium",
+   "scenario": "Use the Mark tool to add two destruction marks for B with no intervening message involving B. Both insertions are allowed, but the single cross carries only the last mark's reference. Select the cross and delete it. The earlier mark now supplies the cross, so the supposedly deleted destruction stays visible and B remains destroyed.",
+   "fix": [
+    "packages/diagram/src/sequence/authorSteps.ts",
+    "packages/diagram/src/sequence/rows.ts",
+    "packages/diagram/src/sequence/specs.ts"
+   ],
+   "size": "design",
+   "cause": "multiple destruction marks collapse to one editable reference",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A destroy mark can end a lifeline on an outgoing message",
+   "where": "packages/diagram/src/sequence/rows.ts:146 (RowWalk.message)",
+   "severity": "medium",
+   "scenario": "With A, B, and C, put a destroy mark on B before B sends a final message to C and A sends the destruction message to B. The outgoing message consumes the pending mark and draws the cross one row early. The pending mark is documented to end the lifeline at the next message to B.",
+   "size": "line",
+   "cause": "pending destruction consumed by either endpoint",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A fragment's tab ignores its custom fill",
+   "where": "packages/diagram/src/sequence/specs.ts:199 (fragmentSpecs)",
+   "severity": "low",
+   "scenario": "Set a loop's colors to include a custom fill. Its body uses that fill and its tab uses the theme's container fill, although the specs API promises each part's own colors over the theme.",
+   "size": "line",
+   "cause": "tab fill bypasses the fragment color override",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A side note accepts multiple participants and silently drops all but the leftmost",
+   "where": "packages/diagram/src/sequence/types.ts:46 (SeqNote)",
+   "severity": "low",
+   "scenario": "A typed caller creates a note with `over: ['A', 'B']` and `side: 'right'`. The note draws next to the leftmost lifeline regardless of the other ID. The public type should enforce the documented single-participant form for side notes.",
+   "fix": [
+    "packages/diagram/src/sequence/rows.ts",
+    "packages/diagram/src/sequence/columns.ts"
+   ],
+   "size": "design",
+   "cause": "one participant-list type for side and spanning notes",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Deleting an unlocked sequence part can report an edit to a locked sequence",
+   "where": "packages/diagram/src/sequence/select.ts:109 (createSequenceDeleteAction)",
+   "severity": "medium",
+   "scenario": "Select an unlocked head, then lock a different child of the same sequence and press Delete in a DiagramView with an onEditSequence callback. Core checks the deletion of the selected node, and the sequence wrapper reports a root edit despite the locked sibling. A lock on any part is supposed to hold the whole sequence because the edit rebuilds its children.",
+   "size": "function",
+   "cause": "delete delegates to the custom commit without checking the sequence lock",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A newly opened activation can extend below its destruction cross",
+   "where": "packages/diagram/src/sequence/rows.ts:101 (RowWalk.close)",
+   "severity": "low",
+   "scenario": "Place a destroy mark on B immediately before a message to B whose receive end starts an activation. The same message starts the bar and terminates the lifeline, but the eight-unit minimum draws a bar below the cross. A bar open at destruction should end at the cross.",
+   "size": "function",
+   "cause": "minimum bar height overrides the terminal row",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Starting an activation at a self-message's receiving end also shifts the message's sending end",
+   "where": "packages/diagram/src/sequence/rows.ts:124 (RowWalk.message)",
+   "severity": "medium",
+   "scenario": "Draw a self-call on an already active participant with `activate: 'to'`. The nested bar starts at the outbound segment and both ends attach to its right edge. The outbound segment should leave the existing activation, and the return segment should reach the nested bar where the receive-side activation starts.",
+   "fix": [
+    "packages/diagram/src/sequence/specs.ts",
+    "packages/diagram/src/sequence/layout.ts",
+    "packages/diagram/src/sequence/layer.ts"
+   ],
+   "size": "design",
+   "cause": "self-loop shares the post-activation endpoint",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A participant creation placed after existing messages leaves those earlier messages attached to empty space where no lifeline exists yet",
+   "where": "packages/diagram/src/sequence/rows.ts:52 (RowWalk.constructor)",
+   "severity": "medium",
+   "scenario": "Draw a message to B and then use the Mark tool to insert a creation of B below it. The tool accepts the edit. The constructor suppresses B's original head and lifeline while the message walker still draws the earlier arrow to B's column. The edit needs to preserve a participant at the earlier endpoint or reject the creation at that slot.",
+   "fix": [
+    "packages/diagram/src/sequence/authorSteps.ts"
+   ],
+   "size": "function",
+   "cause": "creation placement ignores earlier participant references",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A destruction with no adjacent message is placed below unrelated later rows",
+   "where": "packages/diagram/src/sequence/rows.ts:184 (RowWalk.mark)",
+   "severity": "medium",
+   "scenario": "Use the Mark tool to destroy B between two A-to-C messages, with no subsequent message involving B. The pending entry stores null and walkRows puts the cross at the bottom of the entire diagram. It should fall at the destruction row when there is no message to anchor it.",
+   "size": "line",
+   "cause": "missing row fallback for a pending destruction",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Fragment and participant box borders drop their own dash and stroke width",
+   "where": "packages/diagram/src/sequence/specs.ts:188 (fragmentSpecs)",
+   "severity": "low",
+   "scenario": "Draw a colored region or participant box with colors containing strokeWidth: 3 and dash: [6, 4]. Both fragmentSpecs and boxSpecs merge the override, then pass a one-unit solid border to body. Those fields work on participant heads through the same body helper.",
+   "size": "line",
+   "cause": "hard-coded border settings take precedence over the merged style",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A mixed Delete hands selection clearing to a callback meant for unrelated nodes",
+   "where": "packages/diagram/src/sequence/select.ts:110 (createSequenceDeleteAction)",
+   "severity": "low",
+   "scenario": "Supply an others callback that removes ordinary nodes and a commit callback that reports sequence edits to a host. Delete a selected message and ordinary node together. With the message part still present while the host applies the report, the message stays selected. The action promises to empty selection and does so for the same commit callback when only the message is selected.",
+   "size": "line",
+   "cause": "selection clearing is conditional on having no ordinary operands",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A Delete that removes only sequence parts does not clear the selection, so the deleted operands stay selected",
+   "where": "packages/diagram/src/sequence/select.ts:110 (createSequenceDeleteAction)",
+   "severity": "medium",
+   "scenario": "Supply the operands dep that the Delete action requires, without a selection dep, and delete a sequence part through a custom commit. The edit runs, but the action clears only the optional selection dep. The operands still name the deleted part, whereas default Delete clears them.",
+   "size": "line",
+   "cause": "selection is cleared through a different dep than the one Delete reads",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Clearing a participant head label that shows its default text leaves the old text in the scene",
+   "where": "packages/diagram/src/sequence/textEdit.ts:26 (useSequenceTextEdit)",
+   "severity": "medium",
+   "scenario": "Open the in-place editor for participant A whose label defaults to its id. Clear the text and finish. The editor stores an empty string, but setSequenceText treats it as the existing fallback A and foldSequenceText returns without restoring the rendered A. The head is blank until the sequence is rebuilt.",
+   "fix": [
+    "packages/diagram/src/sequence/commit.ts"
+   ],
+   "size": "function",
+   "cause": "a normalized no-op leaves the editor's raw text committed",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -66,8 +553,27 @@
     "at": "2026-11-25T21:16:48.591Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 2818
  },
  "lines": 1031,
- "firstArea": "diagram.sequence_3"
+ "firstArea": "diagram.sequence_3",
+ "reviewAt": "f9d1f85f600b2d19058ab711591e5fee3a1dbeee",
+ "fixMoves": [
+  {
+   "run": 621,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "2cf36a52d78f0910d00c5ffba87378a61c9bb59c",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "2cf36a52d78f0910d00c5ffba87378a61c9bb59c",
+   "to": "f9d1f85f600b2d19058ab711591e5fee3a1dbeee",
+   "kept": 0.96
+  }
+ ]
 }

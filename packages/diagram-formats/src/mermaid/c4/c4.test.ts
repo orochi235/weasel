@@ -69,13 +69,59 @@ describe('reading a Mermaid C4 diagram', () => {
   });
 
   it('reads an argument named $__proto__ as data', () => {
-    const stmt = parseC4('C4Context\n  Person(a, "A", $__proto__="x")').stmts[0] as { args: { named: Record<string, string> } };
-    expect(Object.getPrototypeOf(stmt.args.named)).toBe(Object.prototype);
-    expect(Object.hasOwn(stmt.args.named, '__proto__') && stmt.args.named['__proto__']).toBe('x');
+    const stmt = parseC4('C4Context\n  Person(a, "A", $__proto__="x")').stmts[0] as { args: unknown };
+    expect(stmt.args).toEqual([{ value: 'a' }, { value: 'A' }, { name: '__proto__', value: 'x' }]);
+    expect(readC4('C4Context\n  Person(a, "A", $__proto__="x")').warnings).toEqual(['Mermaid C4 arguments a diagram does not hold were dropped: $__proto__.']);
+  });
+
+  it('reads every field a macro holds from its place or its name, and warns of an argument in place past them', () => {
+    const forms = [
+      'C4Container\n  Container(api, "API", "Go", "Handles orders")\n  Boundary(b, "B", "team") {\n  }\n  Person(p, "P")\n'
+        + '  Rel(p, api, "Uses", "HTTPS")\n  UpdateElementStyle(api, "red", "white", "black")\n  UpdateRelStyle(p, api, "blue", "green")',
+      'C4Container\n  Container(api, "API", $techn="Go", $descr="Handles orders")\n  Boundary(b, "B", $type="team") {\n  }\n  Person(p, "P")\n'
+        + '  Rel(p, api, "Uses", $techn="HTTPS")\n  UpdateElementStyle(api, $bgColor="red", $fontColor="white", $borderColor="black")\n'
+        + '  UpdateRelStyle(p, api, $textColor="blue", $lineColor="green")',
+    ];
+    const [placed, named] = forms.map((f) => readC4(f));
+    expect(onlyPage(named!.document)).toEqual(onlyPage(placed!.document));
+    expect(named!.warnings).toEqual([]);
+    const data = onlyPage(placed!.document).data;
+    expect(texts(data.nodes.find((n) => n.id === 'api')!)).toEqual(['<<container>>', 'API', '[Go]', 'Handles orders']);
+    expect(data.nodes.find((n) => n.id === 'api')!.colors).toEqual({ fill: 'red', stroke: 'black', text: 'white' });
+    expect(data.containers).toEqual([{ id: 'b', role: 'container', label: 'B [team]' }]);
+    expect(data.edges[0]).toMatchObject({ label: 'Uses [HTTPS]', colors: { label: 'blue', stroke: 'green' } });
+    expect(readC4('C4Context\n  Person(a, "A")\n  UpdateElementStyle(a, "red", "white", "black", "true")').warnings)
+      .toEqual(['Mermaid C4 sprites, tags, links, and descriptions a diagram does not hold were dropped.']);
+    // A named argument takes up its place, so the one after it is the next parameter.
+    expect(texts(onlyPage(readC4('C4Container\n  Container(api, "API", $techn="Go", "Handles orders")').document).data.nodes[0]!))
+      .toEqual(['<<container>>', 'API', '[Go]', 'Handles orders']);
+  });
+
+  it('keeps a quoted empty name empty, and names an element or boundary by its alias where it has none or a bare blank', () => {
+    const names = (src: string) => {
+      const data = onlyPage(readC4(src).document).data;
+      return [...data.nodes.map((n) => texts(n)[1]), ...(data.containers ?? []).map((c) => (c as { label?: string }).label)];
+    };
+    expect(names('C4Context\n  System(payments, "")\n  Boundary(b, "") {\n  }')).toEqual(['', '']);
+    expect(names('C4Context\n  System(payments)\n  System(pay2, )\n  Boundary(b, ) {\n  }')).toEqual(['payments', 'pay2', 'b']);
+    expect(names('C4Context\n  System(payments, $label="")')).toEqual(['']);
+    const blank = 'C4Context\n  System(payments, "")';
+    expect(names(writeC4(readC4(blank).document).text)).toEqual(['']);
+  });
+
+  it('reads a macro call wrapped over several lines as one statement', () => {
+    const data = onlyPage(readC4([
+      'C4Container', '  Boundary(b, "B",', '    "team") {', '  Container(api, "API",', '    "Node.js", "Handles (all) requests")', '  }',
+      '  Person(p, "P")', '  Rel(p, api,', '    "Uses")',
+    ].join('\n')).document).data;
+    expect(texts(data.nodes.find((n) => n.id === 'api')!)).toEqual(['<<container>>', 'API', '[Node.js]', 'Handles (all) requests']);
+    expect(data.containers).toEqual([{ id: 'b', role: 'container', label: 'B [team]', members: ['api'] }]);
+    expect(data.edges).toMatchObject([{ from: 'p', to: 'api', label: 'Uses' }]);
+    expect(() => parseC4('C4Context\n  Person(a, "A",\n  "desc"')).toThrow('Mermaid, line 2: a macro call opened here is never closed');
   });
 
   it('names the line it cannot read', () => {
-    expect(() => parseC4('C4Context\n  Person(a, "A"')).toThrow(/^Mermaid, line 2: cannot read/);
+    expect(() => parseC4('C4Context\n  Person(a, "A"')).toThrow('Mermaid, line 2: a macro call opened here is never closed');
     expect(() => parseC4('C4Context\n  Boundary(b, "B") {\n  Person(a, "A")')).toThrow('Mermaid, line 2: a boundary opened here is never closed');
     expect(() => parseC4('C4Diagram\n')).toThrow('Mermaid, line 1: expected a C4 header, found "C4Diagram"');
   });
@@ -112,6 +158,16 @@ describe('writing a Mermaid C4 diagram', () => {
     const { text, warnings } = writeC4(read.document);
     expect(text).toContain('  Container(a, "Api", "", "[beta]")\n  Person(u, "User", "[vip]")\n');
     expect(warnings).toEqual([]);
+  });
+
+  it('warns of an outline the macro its kind row names cannot draw, a rectangle on a store, a queue or a person among them', () => {
+    const LOST = 'Mermaid C4 draws an element by its kind; other outlines were dropped.';
+    const warns = (kindRow: string, outline?: DataNode['outline']) => writeC4({ pages: [{ kind: 'graph', id: 'p', width: 400, height: 300, notation: 'c4-context',
+      data: { nodes: [{ id: 'a', lines: [kindRow, 'A'], ...(outline !== undefined ? { outline } : {}) }], edges: [] } }], theme: 'paper' }).warnings.includes(LOST);
+    expect([warns('<<system_db>>', 'rect'), warns('<<system_queue>>', 'rect'), warns('<<person>>', 'rect'), warns('<<system>>', 'actor'), warns('<<system_db>>')])
+      .toEqual([true, true, true, true, true]);
+    expect([warns('<<system>>', 'rect'), warns('<<system>>', 'roundRect'), warns('<<system>>'), warns('<<person>>', 'actor'), warns('<<system_db>>', 'cylinder')])
+      .toEqual([false, false, false, false, false]);
   });
 
   it('writes a relationship\'s colors from its theme role', () => {

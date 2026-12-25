@@ -41,6 +41,34 @@ describe('the diagonal allowance', () => {
   });
 });
 
+describe('a press on the open submenu\'s row', () => {
+  it('drops a hover the diagonal allowance held back for a sibling', () => {
+    const { c, advance } = setup([sub('a', [item('a1')]), sub('b', [item('b1')]), item('c')]);
+    c.press(0, 0);
+    c.setPanel(1, { x: 100, y: 0, width: 100, height: 40 });
+    c.hover(0, 0, { x: 50, y: 10 });
+    c.hover(0, 1, { x: 60, y: 12 });
+    expect(c.stack()).toEqual([0, null]);
+    c.press(0, 0);
+    advance(400);
+    expect(c.stack()).toEqual([0, null]);
+  });
+});
+
+describe('a press on a row a click does not act on', () => {
+  it('leaves the open submenu and the highlight where they were', () => {
+    const off: MenuEntry = { kind: 'submenu', key: 'off', label: 'off', disabled: true, entries: [item('x')] };
+    const swatch: MenuEntry = { kind: 'color', key: 'ink', label: 'ink', value: '#000000' };
+    const { c } = setup([sub('a', [item('a1')]), off, swatch]);
+    c.press(0, 0);
+    expect(c.stack()).toEqual([0, null]);
+    c.press(0, 1);
+    expect(c.stack()).toEqual([0, null]);
+    c.press(0, 2);
+    expect(c.stack()).toEqual([0, null]);
+  });
+});
+
 describe('typeahead', () => {
   it('starts a new search in a submenu the pointer opened', () => {
     const { c, advance } = setup([item('open'), sub('share', [item('hide'), item('shout')])]);

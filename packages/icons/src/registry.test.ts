@@ -99,6 +99,16 @@ describe('createIconRegistry', () => {
     expect(r.entries()).toEqual([]);
   });
 
+  it('refuses a namespace no ref could qualify before the table holds a glyph, claiming nothing', () => {
+    const r = createIconRegistry();
+    for (const namespace of ['', 'my pack', 'a:b', ' ui']) {
+      expect(() => r.add({ namespace, owner: '@acme/pack', icons: {} })).toThrow(TypeError);
+      expect(r.owner(namespace)).toBeUndefined();
+    }
+    expect(r.add({ namespace: 'pack', owner: '@acme/pack', icons: {} })).toBeTypeOf('function');
+    expect(r.owner('pack')).toBe('@acme/pack');
+  });
+
   it('keeps a glyph in its place when its table is released and added back in the same tick', async () => {
     const r = createIconRegistry();
     const base = core({ undo: 'u' });
@@ -336,6 +346,66 @@ describe('variants', () => {
     await run;
     expect(r.variantState('all')).toBe('unknown');
     expect(r.get('core:redo')).toBeUndefined();
+  });
+
+  it('never runs the loader of a variant dropped before its load began', async () => {
+    const r = createIconRegistry();
+    const loader = vi.fn(async () => ({ default: [core({ redo: 'r' })] }));
+    r.provideVariants({ all: loader });
+    const run = r.loadVariant('all');
+    r.provideVariants({}, { replace: true });
+    await run;
+    expect(loader).not.toHaveBeenCalled();
+    expect(r.variantState('all')).toBe('unknown');
+  });
+
+  it('lets a listener load a variant the replacement supplied once the old one leaves', async () => {
+    const r = createIconRegistry();
+    r.provideVariants({ a: async () => ({ default: [core({ undo: 'u' })] }) });
+    await r.loadVariant('a');
+    const b = vi.fn(async () => ({ default: [core({ redo: 'r' })] }));
+    let asked: Promise<void> | undefined;
+    const off = r.subscribe(() => {
+      if (!asked && r.variantState('a') === 'unknown') asked = r.loadVariant('b');
+    });
+    r.provideVariants({ b }, { replace: true });
+    await asked;
+    off();
+    expect(b).toHaveBeenCalledTimes(1);
+    expect(r.variantState('b')).toBe('loaded');
+    expect(r.get('core:redo')).toBeDefined();
+    expect(r.get('core:undo')).toBeUndefined();
+  });
+
+  it('leaves only the nested set when a listener replaces the variants during a replacement', async () => {
+    const r = createIconRegistry();
+    r.provideVariants({ all: async () => ({ default: [core({ undo: 'u' })] }) });
+    await r.loadVariant('all');
+    let once = false;
+    const off = r.subscribe(() => {
+      if (once || r.get('core:undo')) return;
+      once = true;
+      r.provideVariants({ full: async () => ({ default: [] }) }, { replace: true });
+    });
+    r.provideVariants({ compact: async () => ({ default: [] }) }, { replace: true });
+    off();
+    expect(r.variantState('compact')).toBe('unknown');
+    expect(r.variantState('full')).toBe('idle');
+    expect(r.variantState('all')).toBe('unknown');
+  });
+
+  it('announces a replacement dropping two loaded variants once, with neither one\'s tables left', async () => {
+    const r = createIconRegistry();
+    r.provideVariants({ a: async () => ({ default: [core({ undo: 'u' })] }), b: async () => ({ default: [core({ redo: 'r' })] }) });
+    await Promise.all([r.loadVariant('a'), r.loadVariant('b')]);
+    const listener = vi.fn(() => {
+      expect(r.get('core:undo')).toBeUndefined();
+      expect(r.get('core:redo')).toBeUndefined();
+    });
+    r.subscribe(listener);
+    r.provideVariants({}, { replace: true });
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(r.entries()).toEqual([]);
   });
 
   it('releases what a load added when a listener drops its variant during the notice the add sends', async () => {

@@ -1,7 +1,7 @@
 import { createEmitter } from '@weasel-js/registry';
 import { createNumberValues } from './numberValues';
 import { createHeldValues } from './heldValues';
-import { entriesAt, isRow, type MenuColorEntry, type MenuEntry, type MenuNumberEntry, type MenuTextEntry } from './entries';
+import { entriesAt, isChoosable, isRow, type MenuColorEntry, type MenuEntry, type MenuNumberEntry, type MenuTextEntry } from './entries';
 import { firstRow, type KeyEffect, type MenuStack } from './keys';
 import { EMPTY_TYPEAHEAD, timerScheduler, type Scheduler, type TypeaheadBuffer } from '@weasel-js/ui-input';
 import { planKey } from './keyPlan';
@@ -25,8 +25,8 @@ export interface MenuControllerOptions {
   beforeClose?(): void;
   /** An arrow key ran off the menu: back from the first level (-1), or forward from a row with no submenu (1). */
   onEdge?(dir: -1 | 1): void;
-  /** Enter or Space on an enabled value row of `level`, with no typeahead search taking the key: open its field or
-   *  picker. */
+  /** Enter or Space on an enabled value row of `level` (a color row only with a `set`), with no typeahead search
+   *  taking the key: open its field or picker. */
   onEdit?(level: number, index: number): void;
   /** The entries are being redrawn, heard before any subscriber: `carried` maps each old row still in the menu to the
    *  row it is now, as {@link MenuController.setEntries} pairs them, submenus' rows included. What a host keeps about
@@ -113,6 +113,8 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
   const panels = new Map<number, MenuRect>();
   let typed: TypeaheadBuffer = EMPTY_TYPEAHEAD;
   let closed = false;
+  /** In `beforeClose`: value rows still take writes, but nothing that moves, chooses or closes the menu again. */
+  let closing = false;
   const notify = () => listeners.emit();
   const { carry: carryNumbers, ...numbers } = createNumberValues(notify, () => closed);
   const { carry: carryHeld, ...held } = createHeldValues(notify, () => closed);
@@ -127,11 +129,12 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
   const pending = createPending(sched, () => closed);
   const { cancel } = pending;
   const entryAt = (level: number, index: number) => entriesAt(root, stack, level)[index];
-  const isRowAt = (level: number, index: number) => {
-    const e = entryAt(level, index);
-    return e !== undefined && isRow(e);
+  const finish = () => {
+    if (closing || closed) return;
+    closing = true;
+    try { opts.beforeClose?.(); } finally { closing = false; }
+    closed = true; cancel(); onClose();
   };
-  const finish = () => { opts.beforeClose?.(); closed = true; cancel(); onClose(); };
   const choose = (level: number, index: number) => {
     const e = entryAt(level, index);
     if (e?.kind !== 'item' || e.disabled) return;
@@ -151,13 +154,13 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
     const base = [...stack.slice(0, level), index];
     set(e?.kind === 'submenu' && !e.disabled ? [...base, null] : base);
   };
-  const pointer = createHover({ stack: () => stack, entryAt, set, openAt, panels, pending });
+  const pointer = createHover({ stack: () => stack, rows: (level) => entriesAt(root, stack, level), entryAt, set, openAt, panels, pending });
 
   return {
     stack: () => stack,
     entriesAt: (level) => entriesAt(root, stack, level),
     key(key, dir) {
-      if (closed) return false;
+      if (closed || closing) return false;
       const plan = planKey(root, stack, typed, key, sched.now(), dir);
       if (!plan) return false;
       // A key that moves nothing leaves a pending submenu open, and the pointer's diagonal, as they were.
@@ -171,18 +174,22 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
       return true;
     },
     hover(level, row, point) {
-      if (closed || level >= stack.length) return;
+      if (closed || closing || level >= stack.length) return;
       pointer.hover(level, row, point);
     },
     press(level, index) {
-      if (closed || level >= stack.length || !isRowAt(level, index)) return;
-      if (stack[level] === index && stack.length > level + 1) return;
+      const e = level < stack.length ? entryAt(level, index) : undefined;
+      if (closed || closing || e === undefined || !isRow(e)) return;
+      // Any press ends pending pointer work, a held-back hover's switch to a sibling included.
       cancel();
-      if (entryAt(level, index)?.kind === 'item') choose(level, index);
+      // A row a click does not act on keeps the highlight and the open child where they are.
+      if (!isChoosable(e)) return;
+      if (stack[level] === index && stack.length > level + 1) return;
+      if (e.kind === 'item') choose(level, index);
       else openAt(level, index);
     },
     collapse(level) {
-      if (closed || level < 0 || level >= stack.length - 1) return;
+      if (closed || closing || level < 0 || level >= stack.length - 1) return;
       cancel();
       pointer.dropDeferred();
       set(stack.slice(0, level + 1));
@@ -190,14 +197,18 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
     setPanel(level, rect) { panels.set(level, rect); },
     setEntries(entries) {
       if (closed) return;
-      pointer.carry(root, entries);
       const moved = carriedRows(root, entries);
       carryNumbers(moved);
       carryHeld(moved);
       const next = carryStack(root, entries, stack);
       root = entries;
+      // A search found the highlighted row of the top level: once that row is gone, so is the search.
+      const top = stack.length - 1;
+      const lost = stack[top] != null && next.length === stack.length && next[top] == null;
       // Carried rows are the rows they were, so their panels stand until the renderer places them again.
       move(next, next.length);
+      if (lost) typed = EMPTY_TYPEAHEAD;
+      pointer.carry(moved);
       opts.onCarry?.(moved);
       notify();
     },

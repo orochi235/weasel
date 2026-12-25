@@ -4,46 +4,59 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## Merging weasel by hand (2026-12-25, msb account): the fifteenth batch landed, the sixteenth is in its last run, start here
+## Merging weasel by hand (2026-12-25, msb account): the twenty-first batch landed and none is open, start here
 
 Mike, word for word:
 
 - 2026-12-24 ~22:40 "kill the merge drain for weasel and just do the merges manually, starting with the current worktree"
 - ~22:55 "make sure the ledgers get updated too"
 - 2026-12-25 ~00:06 "y", to pushing `main` once the second batch landed. That is pushed.
-- 08:59 "push", said in the "Push and resume" session: `main` is pushed through 1dcc9039da, the third to fifteenth batches. It does not cover the sixteenth or later.
+- 08:59 "push", said in the "Push and resume" session: `main` is pushed through 1dcc9039da, the third to fifteenth batches.
+- 12:11 "push main and kill the stray yes on studio". Both are done: `main` is pushed through 08ca07895c, the sixteenth to twenty-first batches. Later batches need a new go.
 - ~00:35 "keep things flowing"
 
-**The number this moves:** scour branches not on `main`, `git branch --no-merged main | grep -c ' scour17'`: 27 before the fifth batch, 7 after the tenth,
+**The number this moves:** scour branches not on `main`, `git branch --no-merged main | grep -cE ' scour1[78]'` (the pattern was ` scour17` until the 1800s began): 27 before the fifth batch, 7 after the tenth,
 7 after the eleventh,
-8 after the twelfth, 7 after the thirteenth, 7 after the fourteenth, and 11 after the fifteenth, of which the sixteenth takes five. 1705's old `-b1` and `-b2` never merge.
+8 after the twelfth, 7 after the thirteenth, 7 after the fourteenth, 11 after the fifteenth, 8 after the sixteenth, 7 after the seventeenth, 10 after the eighteenth, 7 after the nineteenth, 3 after the twentieth, and 2 after the twenty-first, both of them 1705's, replaced by its repair and deleted in the tidy below.
 
-**On `main` and pushed through the fifteenth:** the third batch (5cbec00955), the fourth (efb3dfa199), the fifth (31f27442fa), the sixth (2a0c3e1a43), the seventh (896348efd3: 1764 and
-1768), the eighth (aa48514a83: 1769, 1770, and 1771), the ninth (e44b553343: 1772 and 1774), the tenth (24f7c10298: 1773 and 1776), the eleventh (7cb3b33019: 1775 and 1778), the twelfth (f9aacbce67: 1777 and 1779), the thirteenth (ad2e2c674a: 1780 and 1781), the fourteenth (3ae3ec4fde: 1782 and 1783), and the fifteenth (1dcc9039da: 1784 and 1785), all with ledgers recorded. The seventh's full run found nine failures, all from 1764, fixed in 22dedc328f and 11ff2cb4b6 and confirmed green at 4d75f9bf0a.
+**Tidied 2026-12-25 ~12:30 (Mike: "tidy"):** 43 merged worktrees, 77 merged branches, and 15 replaced ones (1316, 1331, 1411, 1696, 1705, and seven old batches) are deleted; names and shas are in `~/.local/state/weasel-skulkr/deleted-branches-2026-12-25.txt`.
 
-**Waiting on Mike:** 1770's D13 (should draw-style XML warn that a header band and its dividers are lost,
+**On `main`, pushed through the twenty-first:** the third batch (5cbec00955), the fourth (efb3dfa199), the fifth (31f27442fa), the sixth (2a0c3e1a43), the seventh (896348efd3: 1764 and
+1768), the eighth (aa48514a83: 1769, 1770, and 1771), the ninth (e44b553343: 1772 and 1774), the tenth (24f7c10298: 1773 and 1776), the eleventh (7cb3b33019: 1775 and 1778), the twelfth (f9aacbce67: 1777 and 1779), the thirteenth (ad2e2c674a: 1780 and 1781), the fourteenth (3ae3ec4fde: 1782 and 1783), the fifteenth (1dcc9039da: 1784 and 1785), the sixteenth (e2e249087c: 1786, 1763, 1789, and 1787), the seventeenth (1aa903fff8: 1791), the eighteenth (d1af4b5903: 1793, 1794, and 1792), the nineteenth (dfefe74bdf: 1790, 1796, 1795, and 1798), the twentieth (96b0e25c81: 1797, 1801, and 1799), and the twenty-first (5f8114256c: 1800), all with ledgers recorded. The seventh's full run found nine failures, all from 1764, fixed in 22dedc328f and 11ff2cb4b6 and confirmed green at 4d75f9bf0a.
+
+**Waiting on Mike:** 1786's stroke.markers D7, 1796's text-dom.overlay D14, 1797's labkit.canvas.camera D38, and 1801's ui.components.Tree D33 (each asks one question), 1770's D13 (should draw-style XML warn that a header band and its dividers are lost,
 draw them, or stay silent as DOT and Mermaid do), and the departures from rulings in `docs/unruled.md`: 1751 D33, 1757 D27 and D22, 1758 D24 (asks Mike outright),
-1759 D4 and D20, 1762's two, 1773's D43 and F32, 1783's (react.testing D20 paints in the same frame, ui-input D12 has `at(1)` return the end as given, and ui-input D15), 1786's (D10 and D3), and 1789's D17 and D10 (unstyled sequence fragments stay solid, 1 unit wide, since the theme's container style is dashed and the ruling taken literally would dash every fragment; not in `docs/unruled.md` yet, so add it when the sixteenth lands). 1786 also asks one question, stroke.markers D7: where a fixed-orient head with an inset should sit. 1775's scene recording costs more on a no-op `update(data)` over 300 nodes, 0.374 to 0.743 ms (runs in
+1759 D4 and D20, 1762's two, 1773's D43 and F32, 1783's (react.testing D20 paints in the same frame, ui-input D12 has `at(1)` return the end as given, and ui-input D15), 1786's (D10 and D3), and 1789's D17 and D10 (unstyled sequence fragments stay solid, 1 unit wide, since the theme's container style is dashed and the ruling taken literally would dash every fragment). 1786 also asks one question, stroke.markers D7: where a fixed-orient head with an inset should sit. 1775's scene recording costs more on a no-op `update(data)` over 300 nodes, 0.374 to 0.743 ms (runs in
 `tests/perf/recorded/scene-samevalue-2026-12-25/`), argued in its changeset as the price of comparing correctly: tell him when it lands.
 
-**Sixteenth batch:** `batch/2026-12-25-hand16`, in `.worktrees/batch-2026-12-25-hand16`, closed at c2c7d3c2b6 with 1786 (stroke markers and paint patterns, 30 fixed), 1763 (Mermaid C4, class, and gantt, 26 fixed), 1789
-(sequence tools, `-b2`, 19 fixed: batch 1's 10 are already in its record), and 1787 (audio engine and clock, 36 fixed). Its preflight is green: the gate, and 1,921 jsdom, 94 property, and 34 browser tests. Both halves started at ~09:05 (`$S/hand16-full.log` on studio, `$S/hand16-postbuild.log` on msb-uai,
-`.exit` when done). Green, land it with `$S/land16.txt`, then the ledgers for 1786, 1763, 1789, and 1787; 1763's preview counts `main`'s commits too (1284), so set `commits` in its `record.json` to its own.
+**Eighteenth batch:** landed at d1af4b5903, ledgers in f1b6067684. Its full run failed on `scripts/lib/fleet-triggers.test.ts` alone (plus a timeout): the test read `git ls-files`, and a node's index still named the file 1793 deleted. fd0e41a1e4 skips files that are gone. Any batch that deletes a trigger file would have met it.
 
-**Seventeenth batch:** opens with the next green call; 1790, 1791, 1792, and 1793 are under way. `$S/pre16all.sh` runs the whole preflight: give it `BASE`, and `EXTRA` with the tests in other packages that use what the branch changed, since all of 1784's failures were in files its fixer never ran.
-The fifteenth's last full run failed three tests by timeout under load (`SandLabDemo`, `LabLightbox.browser`, and the chart's `audio.browser`), and all three passed on the rerun.
+**Nineteenth batch:** landed at dfefe74bdf, ledgers in f1c684ad89, with 1796's overlay D14 recorded as asked. 1790's new `Scene.childrenVersion` stood still when a child derived from a node elsewhere, or when a child hugging its own children changed; 295dbfbca4 and 5576ddd8d7 fix both (runs in `tests/perf/recorded/children-version-2026-12-25/`).
+A full half never runs the property suites: `vitest.config.ts` leaves `*.pbt.test` out unless `WEASEL_PBT=1`, yet the runner counts them as sent (205 sent, 46 files run). Only the preflight's `pbt` job covers them, so run it whenever a batch changes one or what one tests.
+
+**Twentieth batch:** landed at 96b0e25c81 with 1797, 1801, and 1799 (p-touch and gestures.grammar, 30 fixed), ledgers in e35e7ff799, with 1801's Tree D33 recorded as asked. Its halves passed the first time: 33,046 tests on msb-uai in about ten minutes, and the post-build half on teitou in four.
+1797 leaves one design change unmeasured: labkit's target tracking keeps a `MutationObserver` on while any target is declared, and its callback scans only added subtrees.
+
+**Twenty-first batch:** landed at 5f8114256c with 1800 (prefs-schema.status, ui.components.Prefs.leaves, and prefs.edit.assets, 50 fixed), ledger in 8bba1db10a. Its halves passed the first time: 21,922 tests on msb-uai, and the post-build half on studio in six minutes. Its browser preflight sat unplaced on teitou, whose job list was past onto's 8 MiB limit again ("did not list its jobs"), and passed once moved to msb-uai.
+
+**Next:** no batch is open. The next green call opens the twenty-second: a worktree from `main`, the scripts copied with `22` in the name, then the steps below. The calls come from the "Weasel skulkr guided fix drives" session (`uds:/tmp/cc-socks/63148.sock` since its ninth baton pass; older sessions share the name, so answer the address its messages come from).
+
+**The preflight and full-run scripts:** `$S/pre21.sh` runs one preflight job and `$S/startpre21.sh` all four detached: give it `BASE`, and `EXTRA` with
+the tests in other packages that use what the branch changed, since all of 1784's failures were in files its fixer never ran. Keep `EXTRA` to direct users of what changed: a loose search for 1792 matched 1,206 files. To rerun a full half alone, copy `$S/start-full18.sh`; `FULL_NODE` and `POST_NODE` choose the nodes.
+
+**studio was slow on 2026-12-25:** the last full runs of the fifteenth and sixteenth failed only by timeouts there (3 and 9 tests), and every one passed alone and on the rerun. It had 8.6 GB in swap, Spotlight was indexing, onto was upgrading itself, and a stray `yes` (pid 62226), left by a Claude session on 2026-11-21, held a whole core until it was killed at 12:11. Look at a node's load and swap before sending a full half to it. The seventeenth's full half went to msb-uai instead and passed the first time, 27,101 tests in about 13 minutes.
 - 1783 met `main` in `useLayerGesture.ts` and `segmentSweep.tsx`, and the merge kept `main`'s side of both: it already passes on an explicit `undefined`, and its sweep puts back only the segments it changed after a reorder.
 - 1784 left one cost unmeasured: `resamplePath.enabled` now computes the resample on each enabled check.
 - 1781's keyframe path costs 2.7 to 3.7 times what it did, at worst 0.13 ms per pointer move (runs in `tests/perf/recorded/keyframe-path-1781-2026-12-25/`). Most of the hit test's share is probably
   `keyframeHitAt` rebuilding its segments on every call; the guided session has caching them pinned for the next CurveEditor pool.
 
-S = `/private/tmp/claude-501/s/454743705953/scratchpad/`, which holds each batch's scripts, the newest ending in 16.
-`$S/mergeall16.sh <branch>@<10-digit sha>...`, run in the batch worktree, merges pinned tips; `$S/half16.sh <name> <command...>` runs a command there with `$S/<name>.log` and `.exit`;
-`$S/pre16.sh <gen|gate|jsdom|browser|pbt>` runs its preflight on the fleet, each on a node of its own (`jsdom` skips the property suites, so run `pbt` when one changed); `NODE="--node studio" $S/r16.sh <name> <expect> <dir> <command>` runs one fleet job, on a named node if given, and prints its failures;
-`$S/start-halves16.sh` starts both halves detached; `$S/watch.sh $S half16.sh hand16-full hand16-postbuild`, under a Monitor, prints each new failure and then the exits. Read a job's `.exit` file, never the exit code of a script or a `grep` that ran after it. For the
-next batch, copy them with `sed s/hand16/hand17/g`. `checks:gate` goes to studio or keiei (`GATE_NODE=studio $S/pre16.sh gate`; four minutes on either when idle), after a vitest start: four of its checks read stale packages on any node without `CI=1`, so run the gate with it. Run the property and browser jobs on keiei (`PBT_NODE`, `JSDOM_NODE`, and `BROWSER_NODE` choose): studio would not admit a browser job beside its render service. The full half goes the other way: on keiei it ran at 25 tests a second, and on teitou
-(`npm run test:fleet -- HEAD --node teitou`) the whole of it, 27,447 tests, took 5.6 minutes; studio took about 17 for 43,398. `BASE=<sha>` limits `pre15.sh`'s jsdom, browser, and pbt jobs to what changed since that commit, and `EXTRA="<files>"` adds test files to the first two. `check:unnameable` runs only in the post-build half, so a type declared but not exported shows up there first.
-A batch worktree has no install, so no vitest runs in it here: send even one file to the fleet with `r15.sh`, but not to a node a run of the batch is on, since it ships the working tree. An `index.lock` that is empty, minutes old, and held by no process (`lsof`) was left by a killed git and can be removed.
+S = `/private/tmp/claude-501/s/454743705953/scratchpad/`, which holds each batch's scripts, the newest ending in 21.
+`$S/mergeall21.sh <branch>@<10-digit sha>...`, run in the batch worktree, merges pinned tips; `$S/half21.sh <name> <command...>` runs a command there with `$S/<name>.log` and `.exit`;
+`$S/pre21.sh <gen|gate|jsdom|browser|pbt>` runs its preflight on the fleet, each on a node of its own (`jsdom` skips the property suites, so run `pbt` when one changed); `NODE="--node studio" $S/r21.sh <name> <expect> <dir> <command>` runs one fleet job, on a named node if given, and prints its failures;
+`$S/start-halves21.sh` starts both halves detached; `$S/watch.sh $S half21.sh hand21-full hand21-postbuild`, under a Monitor, prints each new failure and then the exits. Read a job's `.exit` file, never the exit code of a script or a `grep` that ran after it. For the
+next batch, copy them with `sed s/hand21/hand22/g`. `checks:gate` goes to studio or keiei (`GATE_NODE=studio $S/pre21.sh gate`; four minutes on either when idle), after a vitest start: four of its checks read stale packages on any node without `CI=1`, so run the gate with it. Run the property and browser jobs on keiei (`PBT_NODE`, `JSDOM_NODE`, and `BROWSER_NODE` choose): studio would not admit a browser job beside its render service. The full half goes the other way: on keiei it ran at 25 tests a second, and on teitou
+(`npm run test:fleet -- HEAD --node teitou`) the whole of it, 27,447 tests, took 5.6 minutes; studio took about 17 for 43,398. `BASE=<sha>` limits `pre21.sh`'s jsdom, browser, and pbt jobs to what changed since that commit, and `EXTRA="<files>"` adds test files to the first two. `check:unnameable` runs only in the post-build half, so a type declared but not exported shows up there first.
+A batch worktree has no install, so no vitest runs in it here: send even one file to the fleet with `r21.sh`, but not to a node a run of the batch is on, since it ships the working tree. An `index.lock` that is empty, minutes old, and held by no process (`lsof`) was left by a killed git and can be removed.
 
 **For the report to Mike, the breaking changes a release would carry:** `LodSkips.rungOf` names every rung but full (1767, on `main`); `ViewMarkerHost.canSetAim` is required
 (1764), and `TimeScale.tickUnit` is required, a backward or fractional packet field throws, and a gantt date-format change that would lose information is refused (1768), both on `main`
@@ -58,8 +71,9 @@ ancestor moves it advertises those keys only when told through `ancestorNudges`.
 `show-data-field-reads-node`, `momentum-sparse-sample-throw`, `history-journal-resume-journal`, `scene-batch-refuses-stack-steps`, and `scene-untracked-refuses-record-entry`. 1777, on `main` since the twelfth, adds three: `diagram-layout-pin-list-or-set`,
 `diagram-generated-loop-stop`, and `diagram-route-edit-drops-stale-route`. 1781 and 1780, on `main` since the thirteenth, add five: `set-curve-op-coalesces-per-curve`, `token-panel-scale-input-carries-steps`,
 `token-panel-shadow-by-browser`, `button-icon-only-refuses-labeled-options`, and `dom-button-measure-refuses-sizing-style`; and 1782 and 1783, on `main` since the fourteenth, add five: `debug-override-follows-url`, `edit-cancel-explicit-undefined`,
-`grid-key-null-when-focus-stays`, `kit-setting-path-no-dotted-keys`, and `sweep-step-lands-on-end`; and 1784, on `main` since the fifteenth, adds `scalebar-reports-places` and `spacing-hints-readout-per-canvas`, and 1785, with it, two more (`isCharacterChrome` no longer claims unrelated menus, and text's `supersededKeys` replaces `supersededKey`); and the sixteenth's four add eight: 1786's `scaled-dash-widened-type` (`scaledDash` returns the new `ScaledDash<T>`), 1789's `diagram-sequence-create-after-use`,
-`diagram-sequence-destroyed-by-all`, `diagram-sequence-side-note-one`, and `diagram-sequence-step-ids-unique`, and 1787's `audio-delay-feedback-float32`, `clock-handle-step-readonly`, and `clock-mix-ownership-check`. Their changesets say major. The release level is his call.
+`grid-key-null-when-focus-stays`, `kit-setting-path-no-dotted-keys`, and `sweep-step-lands-on-end`; and 1784, on `main` since the fifteenth, adds `scalebar-reports-places` and `spacing-hints-readout-per-canvas`, and 1785, with it, two more (`isCharacterChrome` no longer claims unrelated menus, and text's `supersededKeys` replaces `supersededKey`); and the sixteenth's four, on `main`, add eight: 1786's `scaled-dash-widened-type` (`scaledDash` returns the new `ScaledDash<T>`), 1789's `diagram-sequence-create-after-use`,
+`diagram-sequence-destroyed-by-all`, `diagram-sequence-side-note-one`, and `diagram-sequence-step-ids-unique`, and 1787's `audio-delay-feedback-float32`, `clock-handle-step-readonly`, and `clock-mix-ownership-check`; and 1791, on `main` since the seventeenth, adds six: `measure-ends-strict`, `measure-hit-on-screen`, `quantity-grouped-exponent`, `quantity-instant-earlier-repeat`, `quantity-instant-fields-union`, and `quantity-retag-withinfinity-types`; and on `main` since the eighteenth, 1794 adds ten (`cursor-D44-scour1794`, `cursor-D45-scour1794`, `cursor-D46-scour1794`, `cursor-D49-scour1794`, `cursor-D50-scour1794`,
+`icons-namespace-checked-empty`, `icons-scope-empty-tables`, `menu-disabled-number-cannot-step`, `menu-on-carry-by-key`, and `menu-rtl-neither-side`) and 1792 three (`tool-reflection-routed-entries`, `tools-api-hotkey-stack`, and `ui-logic-layout-label-text`); 1793 has none; and on `main` since the nineteenth, 1790 adds three (`scene-update-refuses-no-data`, `radar-short-curve-stays-short`, and a group's box drawn under its rungs) and 1796 and 1795 several each, across bidi, text, export, pdf, font, core, and tiles; and on `main` since the twentieth, 1797 several in labkit's annotations (`AnnotationInit` is a union on `kind`, among others), and 1801 one in core (`paint-into-input-touch-action`: a page can no longer be scrolled by touch from a shared-surface canvas's `inputElement`), and 1799 a dozen or so across gestures' route grammar (a backslash escape, `routeToSpec` throwing on a foreign slot, new `describeRoute` texts) and p-touch (`printableBand` throwing on a cassette that isn't the label's tape, and eight changes to `.lbx` output); and on `main` since the twenty-first, 1800 about 36 across prefs, prefs-kernel, ui, and labkit. Their changesets say major. The release level is his call.
 
 **Next, for each batch:**
 
@@ -117,6 +131,8 @@ rank it.
 
 ## Shared source for Stoat's guide steps, and subscribe-blits (2026-12-24, msb account, from ~13:05 EST)
 
+**1798 meets this branch (2026-12-25, in the nineteenth hand batch).** `guide-shared-2` deletes `apps/guide-stoat/src/steps/30-kit/edits.ts` and `link.ts` and moves `BoxColorSlider.tsx` to `23-containers/`. 1798 edits `30-kit/edits.ts` (D8, Add box refuses a full lane, b3110ab880) and adds `edits.test.ts`, `link.test.ts`, `file.test.ts`, and `BoxColorSlider.test.tsx` beside it. Merging this branch has to carry D8 and those tests into the shared source.
+
 Mike, word for word: "start it now in a worktree and reconcile later. if anything you'll have some bugfixes you can apply if
 needed" (about the P2 "Give Stoat's guide steps one source for the code they share", while guide runs 1677, 1680, 1682, and 1683
 were open); then "also can we merge subscribe-blits to main as soon as practical?".
@@ -137,6 +153,22 @@ were open); then "also can we merge subscribe-blits to main as soon as practical
   step 6's tree panel batches an Alt-click (the batched panel moved from 07 to 06, Chapter 6 quotes its `write` section);
   `canRecolor` and `canAddBox` (locked box, locked layer or lane) everywhere they were missing; step 26's `link.ts` got
   c115903025's outline fix. Already fixed before this branch, verified: list indent, failed Open's status, group lock.
+
+**Rebuilt on 2026-12-25 as `guide-shared-2`, worktree `.worktrees/guide-shared-2`; use that one.** `guide-shared` was 2,413 commits behind
+`main` and conflicted in 111 files, so the moves were replayed on `main` (924d32369b) with the same scripts instead of merging. The steps
+went from 1,177 files to 763, and `check:guide-step-copies` passes. `guide-shared` stays as the reference for its hand-written fixes; never merge it.
+`main` had already fixed the link outlines (step 40 included), the lowest-free-number boxes, and steps 6 to 15's lock checks. Left:
+- Items 2, 4, and 5 below, on the new branch. Items 1 and 3 are done by the rebuild.
+
+Done since, at 0e019d0896: Add box's and Recolor's lock checks from step 16 on; `BoxColorSlider` in steps 19, 22, 23, and 26 to 28; step 6's
+Alt-click as one undo entry, which Chapter 6 now shows. `steps/editLocks.test.ts` and `steps/BoxColorSlider.test.tsx` run every step's edits and
+slider, in place of per-step copies. `check:guide-step-copies` now compares what an import reaches, not its spelling, which turned up more
+copies: 744 files now. Green on the fleet: root typecheck, eslint, 396 guide includes, the copy check, 656 jsdom tests, and 351 browser tests
+(the two test suites at 50d59f0992; only two tests' types changed after, and those were rerun).
+Other sessions sync into the same `weasel-wt1` tree on a node: two typechecks failed with hundreds of errors in other packages that way. Print
+`git rev-parse HEAD` before and after a job, and rerun one whose tree moved. The dedupe script to use is
+`/private/tmp/claude-501/s/957010529273/scratchpad/dedupe2.mjs <absolute repo path> --write`; given `.` it deletes copies without repointing imports.
+`/private/tmp/claude-501/s/957010529273/scratchpad/job.sh <name> <node> <kind> <expect> <command>` runs one job on the branch.
 
 **Next on `guide-shared`, in order:**
 1. Step 40's `link.ts`: apply c115903025 by hand (`git apply --3way` conflicted; the diff is that commit's `link.ts` hunk, and
@@ -192,24 +224,59 @@ scarce while many land at once) just needs `--land` again: `<scratchpad>/retry-t
 per drive, run as a Monitor. A stale `.git/index.lock` (no process in `lsof`, minutes old) failed 1722's final
 fast-forward at 22:10; removed, relaunched.
 
-State at 2026-12-25 ~08:10 by the clock (`skulkr scour drive ls --tenant weasel` for live state; a drive stays "fixing"
-until the hand merger records its ledger, so "fixing" there is not a live fixer). The driving session is "Weasel skulkr
-guided fix drives" (scratchpad /private/tmp/claude-501/s/721522159294/scratchpad/); its four fixers are its own
-background subagents, so it stays open after the pass and forwards each report to its successor, which fills a slot
-only as one reports. If it has closed with a fixer unreported, check that branch (`git log`, the worktree's status)
-and repair or re-call from what is committed.
-- **Merging is by hand; whoever messaged last owns it.** Now "Weasel eleventh hand batch" (uds:/tmp/cc-socks/76866.sock),
-  which says it will pass its own baton after the thirteenth lands and the new merger will message. It wants each
-  green call as it is called: branch, full tip sha, what ran, changeset levels, departures, conflicts.
-  Batches 9-12 are on main, unpushed (twelfth f9aacbce67, records 630d50d4ce). Thirteenth (1781, 1780) in its full
-  run. Fourteenth (batch/2026-12-25-hand14) holds 1782 and has room: keep every called branch frozen until landed.
-- Fixing: **1763** mermaid c4Class+gantt, a REPAIR (`repair-1763.md`: two fixers stalled; 7/28 committed, main merged at
-  b7f16ab86c, don't merge again; an uncommitted c4/parse.ts to keep or drop); **1783** react.testing+ui-input;
-  **1784** guides+path-tools.part3; and **ui-canvas.panels+ui-canvas.inspector** (just launched, number not yet seen).
-- Scratch files in that scratchpad (copy forward): `fixer-brief.md` (now also: checks:gate on a fleet node, root eslint
-  on changed files, check:listener-sets, check:unnameable with the packages built, scripts under `f<N>/`, long runs on
-  studio or msb-uai, not teitou, whose onto job list is over its 8 MiB limit), `green-ledger.md` (every call and
-  merger reply), `next-pools.md` (remaining pools of 12+ at its end), `repair-*.md`, `held-areas.txt`.
+**State at 2026-12-25 ~11:20 (supersedes the ~09:20 block below for live state).** Controller: "Weasel skulkr guided fix
+drives" (ccm, successor of [94df59]), scratchpad `/private/tmp/claude-501/s/072171656102/scratchpad/` (copy forward:
+`fixer-brief.md`, `green-ledger.md`, `next-pools.md`, `held-areas.txt`, `repair-*.md`, `ctl/`, `found/`). [94df59] stays
+open until 1800 reports and forwards it; the controller checks levels and calls.
+- **Mike, 2026-12-25 ~10:10: "you can batch areas into one fix round"** (cross-family pools are fine). **~10:15: "12? i
+  thought the number was either 16 or 32 lol"**: pools are 16 open defects, or 32; 16 is the floor. Never open under 16.
+- **Merger now "Weasel hand batches 19 and 20"** (uds:/tmp/cc-socks/76740.sock). Wants per call: branch, 10-digit tip,
+  what was fixed, what was asked. Nineteenth on main dfefe74bdf. Twentieth closed at 5cb36d0de8 (1797, 1801, 1799
+  5aecb3c2a2), frozen until it says landed; then `git worktree remove` clean worktrees, keep branches. 1800 opens the
+  twenty-first.
+- **In flight:** 1800 prefs-schema.status+ui.components.Prefs.leaves+prefs.edit.assets (50 defects), under [94df59].
+- **Queue is down to asks.** There were no stale holders: 1735, 1747, 1758, and 1779 are `stage: landed`, and
+  renderer.paints, diagram.effect.looks, ui.components.Segmented (and devtools-extension, viewHooks, pages,
+  editing.actions.edit, serialization, routing matching, camera, plot.part1_1, stroke.markers, drawXml) have only asks
+  left, so a drive refuses them. `skulkr scour fix <area> --dry` shows which. Fixable non-guide defects left: diagram.body
+  D24, core.canvas.nodeShapes.painters D20, pdf.text D41 D42, text-dom.overlay D14 (asked of Mike): 5, no pool of 16.
+  Slots 2-4 stay empty. The bulk left is guide-stoat chapters, off until guide-shared-2 lands (merger put 1798's
+  30-kit/edits.ts D8 conflict note in this file); prefs-editor (21) skipped, transport parked.
+- **Levels standard used this session:** a changeset is major when an exported function returns something different for
+  input callers already pass (including behavior/visual output and newly refused input), or a required member is added to
+  an exported interface; new features are minor. Raised: 1791 x2, 1794 x7, 1792 x2, 1790 x1, 1796 x8, 1795 x9, 1797 (5 major,
+  2 minor), 1801 x1. Brief now also says: a branch adding a Scene method runs all of packages/core/src/core/scene.
+- **Asked of Mike (new):** text-dom.overlay D14 (trailing spaces in the editing overlay: per-line spans, transparent overlay
+  text, or accept the shift); ui.components.Tree D33 (draggable rows: touch-action none vs long-press drag).
+
+State at 2026-12-25 ~09:20 by the clock (`skulkr scour drive ls --tenant weasel` for live state; a drive stays "fixing"
+until the hand merger records its ledger, so "fixing" there is not a live fixer). The driving session is "Weasel guided
+skulkr fix drives" (scratchpad /private/tmp/claude-501/s/473375739970/scratchpad/); its four fixers are its own
+background subagents, so it stays open after the pass and forwards each report to its successor, which checks levels
+and calls. If it has closed with a fixer unreported, check that branch (`git log`, the worktree's status) and repair or
+re-call from what is committed.
+- **Merging is by hand; whoever messaged last owns it.** Now "Weasel hand batches 15 and 16"
+  (uds:/tmp/cc-socks/85658.sock). A call carries: branch, full tip sha, what ran at which sha, changesets at major,
+  departures, conflicts, and **every moved file** (renames or delete+add; a move broke a clean merge). Fifteenth (1784,
+  1785) on main 1dcc9039da, unpushed. Sixteenth (1786, 1763, 1789 -b2, 1787) closed, in its last runs: keep those four
+  branches and worktrees frozen until the merger says landed. The next call opens the seventeenth.
+- Fixing (four slots): **1790 repair** plot.pie (`repair-1790.md`: D6 summary per-frame scan 2.4-3.6 ms at 40k children,
+  was 0.005; replace with a change signal, bench before/after, check whether `scene.update(id, { pose })` drops a plot
+  root's data, then `--next` for D8 D10); **1791** quantity.format+measure; **hud.widgets.list+devtools.toolkit+devtools**
+  and **apps.draw+apps.theme-editor.src.workbench+apps.theme-editor** (numbers 1792/1793 or so).
+- Next pools are at the end of `next-pools.md` (H text.runs+bidi+text-dom.overlay 17; I menu+cursor+icons 29;
+  J labkit.annotations.part2+canvas.camera+lab.workspace 14; K tiles+export+pdf.fonts 27; prefs family 35 only after
+  checking the pw prefs-lineage session isn't in those files). Recheck counts first.
+- Stale holders refuse areas: renderer.paints (guided 1735), diagram.body (1758), diagram.effect.looks (1747). Unlooked.
+- Scratch files in that scratchpad (copy forward): `fixer-brief.md` (now also: moved files in the report; onEnd
+  re-reading the scene tested with the preview held through `scene.overrides.hold()`; 0x0 canvas is not "no space";
+  never a bare `skulkr scour drive`; a check failing only on untouched code is rerun on keiei), `green-ledger.md`,
+  `next-pools.md`, `repair-*.md`, `held-areas.txt`, `ctl/` (my own fleet scripts).
+- **Levels this session raised** (fixers keep missing these): 1783 rovingGridTarget null + rangeSweep end step; 1784
+  ScaleBar.places required; 1787 createClock foreign-transport mix + float32 delay feedback (newly refused input); 1789
+  diagram-formats missing from the side-note changeset; 1790 setRadarValue NaN.
+- Found, unowned: blits pbt at 2000 runs (calls.pbt ramp NaN after sync ~1.8e308; clock.pbt subnormal seek reads 0):
+  fix in blits. Asked of Mike: stroke.markers D7 (fixed-orient head with inset: tip on shaft or back on cut).
 - **Fleet gate runs need `CI=1`.** A plain `onto do` of checks:gate/unnameable resolves packages from the node's own
   stale `~/src/weasel/packages/*/dist` and fails on untouched code (audio-worklet, engine-boundary, token-reads,
   proto-index, "no exported member getOwn"). Fixers rerun with CI=1; treat the non-CI failures as void.
@@ -247,26 +314,6 @@ Landed at 80f4557f72 (`test:batch` green at 16af2973d9, then `--since` green ove
 land (kouhai t-1448).
 
 The automatic fix drain runs (pid 19347, 4 lanes, started ~14:16 EST by another session) and pushes what it lands.
-
-## Second session's guided rounds (2026-12-24, msb account): 1665 and 1666
-
-Mike, word for word: "push. start running guided fix rounds. note that the other account is also running them; make sure you
-don't overlap". Pushed `main` at c8b3a17fdb. 1665 and 1666 landed by hand (batch `msb1`, fleet green, recorded at
-fae980ac14). This session (the msb account) holds 1668 (draw recording, shell: fixed, ready), 1669 (draw replay, surfaces),
-and 1670 (site demos_10, _13); the other account holds 1657, 1658, and batch `hand2`. Pick with
-`hybrid.mjs --open`, which skips held areas; never touch the other's runs or batch. Land ours by hand in our own `batch/<date>-msb`.
-The windease 3 upgrade is landed and pushed (labkit and ui take `^3.0.0`).
-
-## This account's guided rounds (2026-12-24, pw account, from 12:25 EST): 1686 and 1687
-
-Mike: "let's start doing guided fix sessions, making sure we're not stepping on the other account's". 1678 and 1679 landed and are
-recorded (968c8fbd69). 1686 (pdf.objects, pdf.resources) and 1687 (labkit.undo, labkit.dragging) landed and are recorded
-(8e559514fd). This account holds no guided run. `skulkr scour drive ls --json` names each run's holder. `hybrid.mjs --open` offers guide chapters first, which
-the msb account is unifying on `guide-shared`, so pick areas by hand with `group.sh`. To record a hand-landed guided run:
-`record-guided.mjs <session> <run>:<first area>` (path under "Open" below), then `skulkr scour land --hand`.
-
-Delves are paused (`skulkr scour pause delve`, 12:27 EST): Codex is out of quota, by its own log until 2026-12-26 22:11 UTC. Clear with
-`skulkr scour pause delve --clear` once it is back.
 
 ## Failing tests and guided rounds (2026-12-24, from about 09:45 EST): shared source next, start here
 
@@ -313,8 +360,6 @@ leaves them alone). Open no guided rounds on guide chapters before then. Its tes
 - `diagram.releaseMembers` reads `deps.canDropInto` without declaring it in `requires`. A selected box inside a collapsed group keeps live
   rotate and resize zones (core).
 - Seen once in CI, not looked at: `growOffset.test.ts`, `NodeShape.dash.test.ts`, and the `Motion`, `LabFit`, and `presentation` browser tests.
-- Branches left because they hold commits not on `main`: `batch/2026-12-24-scour1628`, `scour1331-editing.actions-b1`, `scour1411-svg.smil-b1` and
-  `-b2`. Worktree `.claude/worktrees/upstream-majors` is landed; `subscribe-blits` landed in batch msb6.
 - The drain is on, with 4 fix lanes, and pushes what it lands; that carries any unpushed commits on `main` with it. Don't push otherwise unless
   Mike says. The msb account's session is running guided rounds 1668 to 1670: leave them alone.
 
@@ -339,113 +384,6 @@ These change an approved spec, a public contract or how something feels. None of
 | 11 | How do you reorder tree rows by touch? | From a grip only |
 | 12 | Can pages be rotated? | No, pages stay upright |
 | 13 | Should the devtools extension request `webNavigation` to reach every frame? | No, document the limit |
-
-## Hand-landing again (2026-12-24): batch landed; two records and cleanup left
-
-Mike, word for word (2026-12-24 ~04:45 EST): "are merges all back up again? if so, let's just do them manually again". Earlier
-(12-23 ~21:20): "yes to restart, then do the two filed items", then (~22:55) "let's do a dep upgrade sweep".
-
-- **Why landings stalled:** a stale `.git/index.lock` in the main checkout (mtime 02:16, no holder) blocked every commit to `main` from
-  02:11 to 04:55, and three auto batches had gone red on keiei noise or on the two failures fixed in 386e005acd (dashed pick region kept)
-  and afb20b7ad6 (KeyBank.perf counts the fitter's reads only).
-- **The drain runs with `--ready`** (pid 71202, log `~/.local/state/weasel-skulkr/fix-drain-ready.log`): fixes stop at ready; land them
-  by hand in batches. Runs 1483 girth, 1487 outlines, 1508 Tree, 1512 dither, 1519 instrument, and 1531 surface died mid-verify when
-  the old drain was killed and are the new drain's to redo.
-- **Landed:** batch `batch/2026-12-23-upstream` (windease 3, blits 3, the deps sweep, and scour 1411, 1435, 1444, 1449, 1454, 1466, 1471,
-  1475) went green in run 5 (48,067 passed, postbuild passed, teitou) and `main` fast-forwarded to it (3bfe81e741). `scour land --hand`
-  recorded six runs (e98f0a8b7f).
-- **Not recorded: 1471 and 1475.** Their capstone repairs rewrote the branches after their auto batches, so `main` holds their content
-  (every commit but one is patch-equivalent: `git cherry main scour1471-core.core.scene.history-b2`) but not their tips. The extra commit on
-  each is redundant: 1471's 77cae8b3d7 duplicates 386e005acd, and 1475's ec7b4e2fbc duplicates 18924be8ac. Record them as landed some
-  other way (skulkr's `land --hand` matches tips only; fix it there, or reset each branch to the batch commit `main` merged:
-  a114fb9a7e^ and 8bcef3e808^), then delete the branches.
-- **KeyBank.perf's cap is back at two measurements a key** (8d4d3c40d3, green alone on teitou), now that 18924be8ac fixed the
-  sub-pixel font re-measure.
-- **Cleanup owed:** worktrees `batch-upstream`, `deps-sweep`, `.claude/worktrees/upstream-majors`, the five `batch-2026-12-24-scour*`;
-  branches `upstream-majors`, `deps-2026-12-23`, `batch/2026-12-23-upstream`, `batch/2026-12-24-scour*`, and the landed `scour*` branches.
-  Then retire the "Ready and waiting on those two" paragraph below, and merge `subscribe-blits` (alpo 0.5), which waited on windease 3.
-- **The 1471 merge** conflicted with 1411 in `core/scene/nodeAsShown.ts`: 1411 added `hidden` overrides, 1471 `nodeAsStored`. Kept both;
-  the shown copy's marker is the stored node itself, and `nodeAsStored` restores the stored `hidden` too (new test in nodeAsShown.test.ts).
-- **Pin batch runs off keiei.** It timed out `forge/.../CssVarsPanel.test.tsx` and site demos twice, and its DNS failed a postbuild.
-- **upstream-majors merge:** the one conflict was `ui/src/components/FloatingPanel/dragPlacement.ts`: `main` used windease 2's
-  `meta`, windease 3 reads `placement`; `main`'s `NEVER_SNAPS` guard kept (windease 3 still reads an empty `snapCorners` as every corner).
-- **The sweep** (commit messages have the list): rolldown held at `~1.5.1` to match vite's own pin (`^` resolved a second copy at 1.6).
-  Held: typescript 7, `@types/node` 26, jsdom 31.3 (vitest still 5.1.2). Dependabot alerts 1 and 5 (minimatch, via typedoc) stay open:
-  an override to minimatch 11 broke typedoc (`Minimatch#matchOne` is gone; run 3's postbuild died in the demo build) and neither has a
-  10.x fix, so they wait for typedoc to move. Run 4 log: `/private/tmp/claude-501/s/213985268066/scratchpad/batch-upstream-4.log`.
-- **t-1429 done:** skulkr `3d5354c0`. The scour queue's ghost rule `[inert]:has(.scope)` matched the whole page a modal leaves inert.
-- **Draw's snap buttons:** "Snapping" (all snapping) and "Snap to grid" (the grid as a target) share the `ui:snap` glyph. Offered Mike
-  a distinct glyph for Snap to grid (his sketch, or a first draft); no answer yet.
-- Nothing pushed by me; auto landings before 02:11 pushed themselves.
-
-## Hand-landing the scour backlog (2026-12-23): done; automated landing has it
-
-Mike, word for word (2026-12-23, about 08:50 EST): "this is so fucking stupid. stop all the merge work. pick it up in this
-session and just fucking do it that way", then "time how long it takes". The clock started 08:55:11 EST
-(`/private/tmp/claude-501/s/272394542801/scratchpad/merge-start`, epoch). Report the total once every ready branch is on `main`.
-
-- **skulkr fixes run again, landings stay manual** (Mike, 2026-12-23 ~10:45 EST: "restart it for fixes; it's landings that i want to
-  keep manual"). The drain runs as `scour fix drain --ready --config .skulkr/config.mjs` (log
-  `~/.local/state/weasel-skulkr/fix-drain-ready.log`): fixes stop at ready, and I land them by hand in batches.
-- **Batch 1** landed at c36441cb34 (45 min). 78a6962eb0 on `main` fixed a `landing.test.ts` typecheck error that 17680a4654 left.
-- **Batch 2 (routing)** landed at eb39e2f580 (118 min): 1138, 1146, 1147, 1148, and 1149-b2-v. Fixes: the drop preview again sees
-  pending items (`inputFacts.ts`), and scopeNode.test's helper no longer shadows the node's new `leave()`.
-- **Batch 3** landed at 298eebb73a (123 min, the total reported): 1153 geom.paths.simplify-b2 (its train landed every branch but
-  this one) and 1166 ui.components.part4_2. The branches still unmerged are earlier versions of ones that landed (1126-b1, 1149-b1,
-  1160-b1, and the rest) or were dropped.
-- **Pushed** 2026-12-23 ~11:20 EST at 5cd25e20e7 (Mike: "tidy. push. keep landing fixes. pass the baton as necessary"). Tidied:
-  every batch worktree and `batch/2026-12-23-*` branch removed; skulkr's `audit-scour-fix*` and `.spare-*` are its own, left alone.
-- **Hand loop ended (2026-12-23 ~21:10 EST):** every held and ready fix is on `main`; automated landing (the drain, no `--ready`)
-  has the rest. Batch 21 (1273, 1285, 1292, held 1184) merged at de5b6e5025, recorded at 5815ea40ac; batch 22 (held 1175 and 1107)
-  merged at 69df338817, recorded at 52067a5df7. All `held/*` and `batch/*-hand-*` worktrees and branches are removed. Fixed at batch 21:
-  1184's `useBarReorderKeys` shortcut `WeakMap` allowlisted in `check:part-caches` (4624d5374e). Unexplained: batch 21's two pre-runs failed
-  `Keycaps/KeyBank.perf.browser.test.tsx` at exactly 2.0808 reads per key (limit 2, 126 reads over), yet it passed alone on the fleet at
-  `main`+1184, `main`+the other three, and the batch tip, and passed in the batch run. If it fails again, it is real and suite-only. Not pushed.
-- **The held-fix calls (mine, per Mike's ~20:45 "you decide whether those versions are better and/or worth partially adopting"):**
-  1175 adopt the branch's `PasteRun` (main's re-snapshot design fails on a partial paste, a React-state adapter's late flush, and edits to
-  or deletion of the pasted nodes), keeping main's rule that an OS drop neither reads nor writes the run. 1184 adopt, keeping both sides'
-  changes (main's later edits were additive). 1081 dropped as a branch: it is inside 1184 (its branches deleted, shas in
-  `deleted-branches.txt`). 1107 adopt the GLSL tokenizer and unique injected uniform names, keeping main's 942e466405 rule that a shader
-  declaring `u_weaselId` writes its own ids (`kitUniform` falls back to the plain name). Full reasoning:
-  `/private/tmp/claude-501/s/932583107991/scratchpad/held-fixes-verdicts.md`.
-- **Pushed by Mike** 2026-12-23 ~21:15 EST (`git push` himself, up to 0d20fe1c1b): batches 4–20 are on origin. Push nothing yourself.
-- **Filed, not started:** t-1429 #skulkr-prefs-modal-aspect (Mike: "opening the prefs modal in skulkr changes the viewport's aspect ratio
-  somehow") and t-1430 #finish-windease-three-arc (Mike: "windease 3.0 is out so we can finally finish that arc"; branch `upstream-majors`,
-  worktree `.claude/worktrees/upstream-majors`). GitHub reports 2 moderate Dependabot alerts on origin; not looked at.
-- **Automated landing is back on** (Mike, 2026-12-23 ~20:25 EST: "let's try turning the automated landing back on"). The drain runs as
-  `scour fix drain --config .skulkr/config.mjs`, without `--ready` (pid 40868, log `~/.local/state/weasel-skulkr/fix-drain.log`). Three runs the
-  old `--ready` drain started (cursor, prefs.store, forge.shell.cssVars) still stop at ready: land them by hand with the loop below, then the
-  loop ends. 
-- **The held fixes are mine to decide** (Mike, ~20:45 EST: "you decide whether those versions are better and/or worth partially adopting"):
-  1175 editing.booleans, 1184 and 1081 ui.components.Bar, 1107 renderer.shaders.glsl. A read-only comparison of each against `main` writes
-  `/private/tmp/claude-501/s/932583107991/scratchpad/held-fixes-verdicts.md`; act on its verdicts (adopt, port pieces, redo on `main`, or drop)
-  through a batch.
-- **Tidied** ~20:35 EST: the 104 merged scour branches deleted, and 40 unmerged ones whose runs skulkr records as landed (plus 1064, which
-  never reached ready); their names and shas are in `/private/tmp/claude-501/s/932583107991/scratchpad/deleted-branches.txt`.
-- **Batches 4–20** landed 11:35–20:50 EST (pushed by Mike at ~21:15), 46 fixes, 1171 through 1277 less 1175 and 1184; batch 20 (1251, 1262, 1277) merged
-  at f4db76d3d2, recorded at 9336ee5989. Batch 19 (1230, 1240,
-  1247) merged at 18842839e0, recorded at 891b11dec6. 1230's merge with `main` was fixed at the batch: `main`'s pick-walk gate (`layerIsPainted`,
-  `layerRanks`) and 1230's `ChromeState.layerRank` sit side by side in `useViewLayerGate`, and `useScenePicking` keeps `main`'s whole-gate
-  read. b0fb9e3fae gave `headless/protocol.test.ts`'s million-node test 30 s; it timed out on keiei twice. Batch 18 (1238 alone,
-  after 30 min) merged at e65faab442, recorded at c7e0efada5. Batch 17 (1222, 1227, 1233)
-  merged at f643b07281, recorded at c2771414c4. Batch 16 (1204, 1209, 1217,
-  1218) merged at 71c128ca90, recorded at ce790c6185, with 1209's import clash in `text-dom/src/overlayOpen.ts` joined at the batch. Its first pre-run died silently on teitou beside a 31 GB verify job; the rerun passed. `git log --grep 'batch/2026-12-23-hand-'` lists them. Fixes made at the batch: core's exports inventory twice
-  (`StorePath` in 9, `SceneHistory` in 10), and 1193's merge with `main` in `devtools/src/page/session.ts` in 11 (`main`'s `refuse` and its
-  `served()` guard kept, given 1193's optional `code`). Since 7d8a689ead the fixers' verify runs `scripts/core-inventory.test.ts`.
-- **Left out of batch 8: 1184 ui.components.Bar-b2.** It conflicts with `main` in six Bar/Along files. Its `useBarReorder` drag rewrite (`unitAt`, `fold`, each unit's `center` and `turned`) overlaps changes `main` made meanwhile (`measure` answering null while a transform flattens the bar, `dir` as a thunk, `past` on run items, and `hold.focus` on the popover trigger). That's a redesign, not a merge fix, like 1175.
-- **Skulkr's records of hand landings** (e9eeb3714b): 45 fix runs whose branches `main` held read as open in skulkr, because a hand landing writes no record. Each run's state `record.json` now says `main merged <sha> by hand`, and their records, ledgers, and registry lines are committed, as skulkr's own landing would. After each batch lands, run `node ~/src/skulkr/bin/skulkr.mjs scour land --hand --config .skulkr/config.mjs` on `main` (skulkr 325baf8; c3c6f80 also sets `landedAt`). It commits the records and fast-forwards `main` itself, and never pushes; `--dry` lists what it would record.
-- **Left out of batch 5: 1175 editing.booleans-b2.** It reworks paste cascades with its own `PasteRun` (`clipboard/pasteRun.ts`),
-  against the `pasteAgainSource`/`rememberPaste` design already on `main` in `clipboardOps.ts` and `weaselJsonHandler.ts`.
-  That's a redesign, not a merge fix: one of the two designs has to be picked, or the fix redone on `main`.
-- **The hand loop, retired 2026-12-23 (kept for when landing stops):** `bash /private/tmp/claude-501/s/932583107991/scratchpad/ready.sh` lists ready branches not on `main`
-  (from the `ready:` lines in `~/.local/state/weasel-skulkr/scour/fix-*.log`); leave out 1175 and 1184. At 3 ready, or 30 min:
-  `bash /private/tmp/claude-501/s/932583107991/scratchpad/mkbatch.sh <N> <branch>…` makes `.worktrees/batch-hand-<N>` off `main` (next N is
-  21), run `scripts/core-inventory.test.ts` there, then `npm run test:fleet -- HEAD --since main` and `npm run test:batch`, each to its own log
-  and only with a clean tree. Green → `git merge --no-edit batch/…` on `main`, confirm with `git merge-base --is-ancestor` before removing
-  anything (another process often holds the index lock: retry), remove the worktree and branch, then `skulkr scour land --hand`. Push only
-  when Mike says to. Dropped and waiting on Mike: 1081 ui.components.Bar and 1107 renderer.shaders.glsl, both stale against `main`.
-- **Landed today:** skulkr 5fb60dd (a landing train frees the fleet gate when it closes), and weasel 13b0a6a902 (skulkr's
-  verify sets `WEASEL_RELATED_AS_SOURCE`, so a change to a config-loaded module runs its importers, not the whole suite).
 
 ## Left from three TODO picks, and Codex's permissions (2026-12-20)
 
@@ -686,16 +624,6 @@ Calls made without a ruling:
 Left open, with no entry yet: no test starts a spring part-way (`handle.seek`). The paste channel's shadow-root read
 is tested only through `inModalOver`. `docs/unruled.md` (`loop` and `tweenLoop` drop each pass's leftover time)
 could use the new `ahead` argument on `starting`.
-
-## Draw migration: done and pushed (2026-12-04)
-
-What stayed in draw, and why, is in `docs/retained.md`. Raise with Mike: path-tools `usePathEditMode` breaks (major changeset); 3e renamed
-color actions (`color.swapFocus`, `color.toggleNone`); 3b renamed `record.*` ids to `replay.record`/`replay.play`;
-`@weasel-js/replay` is my naming; unmounting `useModeMachine` now leaves the machine in its
-mode (StrictMode fix, `bfaa5aa918`). Delete this section once he has.
-
-**Load rules Mike restated 2026-12-04, hard:** no test, typecheck or build runs on this machine; at most two agents at
-once, asking before more than one; `npm install` always takes `--ignore-scripts`.
 
 ## Open from the animation import (2026-12-03)
 

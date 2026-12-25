@@ -1,11 +1,11 @@
 # gestures.grammar: saturation
 
-Repeated blind reviews of the area `gestures.grammar` (6 files, 946 lines) at the frozen commit
+Repeated blind reviews of the area `gestures.grammar` (10 files, 946 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
-Stopped: D1 has been found 8 times, so it goes to a spot fix first. The next defect should cost about $0.22. `skulkr scour report gestures.grammar` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
+Stopped: D19 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.16. `skulkr scour report gestures.grammar` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -23,6 +23,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   6 | codex  |        7 |   1 |       14 |   7 |   1 |       22.8 |    8.8 |    18.9% | $0.47 |    $0.11 |     1.9 |
 |   7 | codex  |        6 |   0 |       14 |   7 |   0 |       32.0 |   18.0 |    16.2% | $0.44 |    $0.14 |     1.7 |
 |   8 | codex  |        6 |   3 |       17 |  10 |   0 |       56.4 |   39.4 |    20.6% | $0.45 |    $0.14 |     1.8 |
+|   9 | codex  |        7 |   7 |       24 |  17 |   0 |      144.9 |  120.9 |    31.0% | $0.36 |    $0.11 |     1.3 |
+|  10 | codex  |        7 |   3 |       27 |  16 |   4 |       55.8 |   28.8 |    24.8% | $0.30 |    $0.11 |     1.0 |
+|  11 | codex  |        6 |   2 |       29 |  18 |   0 |      168.1 |  139.1 |    26.6% | $0.33 |    $0.12 |     1.2 |
+|  12 | codex  |        8 |   1 |       30 |  18 |   1 |      100.1 |   70.1 |    24.8% | $0.32 |    $0.12 |     1.3 |
+|  13 | codex  |        7 |   3 |       33 |  21 |   1 |      129.9 |   96.9 |    26.4% | $0.33 |    $0.12 |     1.2 |
 
 ## Estimates
 
@@ -31,9 +36,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         9 |       17 |       57.0 |   40.0 |    20.7% |       – |
-| claude      | Chao2     |         4 |        0 |        0.0 |    0.0 |     0.0% |       – |
-| all sources | Chao2     |        13 |       17 |        8.0 |   41.5 |    20.9% |       – |
+| codex       | Chao2     |         5 |       16 |       38.0 |   22.0 |    32.9% |       – |
+| all sources | Chao2     |        18 |       34 |       13.0 |  109.1 |    27.4% |       – |
 
 ## Defects
 
@@ -58,3 +62,20 @@ Each source's column counts the occasions that found the defect.
 | D15 | The asterisk key is treated as a wildcard only when the route has no inline optional modifiers, so otherwise identical routes match differently   | packages/gestures/src/grammar/routeToSpec.ts:28 (routeToSpec)                                                       |     8 |     1 | low      |
 | D16 | Formatting a runtime binding whose phase list is empty emits a route that does not parse                                                          | packages/gestures/src/grammar/routeGrammar.ts:357 (formatRoute)                                                     |     8 |     1 | low      |
 | D17 | The context-menu description says a menu opens even when the route suppresses it                                                                  | packages/gestures/src/grammar/describeRoute.ts:183 (actionClause)                                                   |     8 |     1 | low      |
+| D18 | routeGestureForSpecKind looks up a plain object, so inherited keys (e.g. `toString`, `constructor`) resolve as spec kinds                         | packages/gestures/src/grammar/specKinds.ts:36 (routeGestureForSpecKind)                                             |     – |     0 | low      |
+| D19 | Input route projection omits some input events that the matcher can match, so they get no route                                                   | packages/gestures/src/grammar/inputRoute.ts:22 (gestureOf)                                                          |     9 |     5 | medium   |
+| D20 | The end of a multitouch gesture is projected as a fresh gesture                                                                                   | packages/gestures/src/grammar/inputRoute.ts:32 (gestureOf)                                                          |     9 |     5 | medium   |
+| D21 | Route parsing cuts off a MIME argument at a closing parenthesis inside a quoted parameter                                                         | packages/gestures/src/grammar/routeGrammar.ts:209 (argClose)                                                        |     9 |     2 | medium   |
+| D22 | A pipe inside a MIME parameter is split as an alternative, creating an unintended extra filter                                                    | packages/gestures/src/grammar/routeToSpec.ts:97 (mimeTypes)                                                         |     9 |     1 | low      |
+| D23 | Shift-pair collapse leaves key routes with equivalent spellings as separate rows                                                                  | packages/gestures/src/grammar/collapseShiftPairs.ts:54 (isShiftTwin)                                                |     9 |     5 | low      |
+| D24 | Hover descriptions omit the default button restriction                                                                                            | packages/gestures/src/grammar/describeRoute.ts:93 (heldClause)                                                      |     9 |     1 | low      |
+| D25 | Context-menu descriptions name only right-click, leaving out the other ways the gesture is triggered                                              | packages/gestures/src/grammar/describeRoute.ts:176 (actionClause)                                                   |     9 |     4 | low      |
+| D26 | Key folding treats Esc and Escape as different keys                                                                                               | packages/gestures/src/grammar/keyRouteGrammar.ts:105 (foldKeyRoute)                                                 |    10 |     1 | low      |
+| D27 | Shift-pair collapse fails when the two routes list the same phases in a different order                                                           | packages/gestures/src/grammar/collapseShiftPairs.ts:66 (samePhases)                                                 |    10 |     1 | low      |
+| D28 | A key route description omits the matching exception for a modifier key's own modifier                                                            | packages/gestures/src/grammar/describeRoute.ts:27 (ROUTE_FIELD_DEFINITIONS)                                         |    10 |     1 | low      |
+| D29 | Route descriptions mark the platform modifier as optional even when the route requires it                                                         | packages/gestures/src/grammar/describeRoute.ts:223 (describeRouteParts)                                             |    11 |     1 | low      |
+| D30 | Parsed routes accept held-button constraints that conversion to a spec silently drops                                                             | packages/gestures/src/grammar/routeGrammar.ts:101 (ParsedRoute)                                                     |    11 |     1 | low      |
+| D31 | Hover wildcard descriptions omit leave events                                                                                                     | packages/gestures/src/grammar/describeRoute.ts:184 (actionClause)                                                   |    12 |     1 | low      |
+| D32 | A carry argument is closed early when its payload type contains a closing parenthesis followed by a plus sign                                     | packages/gestures/src/grammar/routeGrammar.ts:209 (argClose)                                                        |    13 |     1 | low      |
+| D33 | A target whose affordance name contains a plus sign does not survive formatting and parsing back                                                  | packages/gestures/src/grammar/routeGrammar.ts:153 (parseRoute)                                                      |    13 |     1 | low      |
+| D34 | Hover-leave descriptions omit the exception to the held-button rule at view boundaries                                                            | packages/gestures/src/grammar/describeRoute.ts:93 (heldClause)                                                      |    13 |     1 | low      |

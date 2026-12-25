@@ -310,6 +310,27 @@ describe('picking and deleting parts', () => {
     expect(held).toEqual([]);
   });
 
+  it('hands a host commit no edit to a sequence a sibling part locks', () => {
+    const scene = sceneOf();
+    scene.setLocked('seq/msg:m5' as never, true);
+    const commit = vi.fn();
+    run(createSequenceDeleteAction({ commit }), { scene, operands: { ...selectionOf(['seq/head:a']), adapterMethods: {} } }, {});
+    expect(commit).not.toHaveBeenCalled();
+  });
+
+  it('empties the operands Delete read when a host commits the edit and others only removes', () => {
+    const scene = sceneOf();
+    scene.add({ id: 'loose', kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 1, height: 1 }, data: {} } as never);
+    for (const picked of [['seq/msg:m1', 'loose'], ['seq/msg:m1']]) {
+      const held = [...picked];
+      const others = vi.fn();
+      const commit = vi.fn();
+      run(createSequenceDeleteAction({ commit, others }), { scene, operands: { ...selectionOf(held), adapterMethods: {} } }, {});
+      expect(commit).toHaveBeenCalledTimes(1);
+      expect(held).toEqual([]);
+    }
+  });
+
   it('is one undo entry over several sequences and other nodes, which puts the selection back', () => {
     const scene = sceneOf();
     for (const spec of sequenceSpecs(data, { id: 'other', at: { x: 2000, y: 0 } })) scene.add(spec as never);

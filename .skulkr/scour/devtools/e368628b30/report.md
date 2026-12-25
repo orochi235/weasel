@@ -4,8 +4,8 @@ Repeated blind reviews of the area `devtools` (18 files, 911 lines) at the froze
 `e368628b30`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.26, or 40 occasions have run.
-Stopped: the next defect would cost about $0.31, over the limit of $0.26 (4× the $0.07 going rate). The next defect should cost about $0.31. `skulkr scour report devtools` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.32. `skulkr scour report devtools` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -43,7 +43,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         5 |       11 |       14.3 |    3.3 |    17.5% |       – |
 | all sources    | Chao2     |        20 |       36 |       20.0 |   28.0 |    43.8% |       – |
 | codex × claude | Chapman   |         – |       36 |       64.0 |   28.0 |        – |       5 |
 

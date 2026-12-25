@@ -106,7 +106,10 @@ function paintedWriter(): (painted: PaintedCursorState | undefined, want: Painte
     if (superseded()) return false;
     if (want.override) writeOverride(painted, at, want.override);
     else clearOverride(painted, at);
-    return !superseded();
+    if (superseded()) return false;
+    // Holding neither slot, the sink has nothing there to give back, and must not keep the state alive.
+    if (!at.base && !at.override && attachments.get(painted) === at) attachments.delete(painted);
+    return true;
   };
 }
 
@@ -118,6 +121,10 @@ const cssOf = (cursor: ResolvedCursor, layer = true): string =>
 const shown = (cursor: ResolvedCursor | null): ResolvedCursor | null =>
   (cursor !== null && cssOf(cursor) !== '' ? cursor : null);
 
+/** How many CSS strings a sink remembers the element's verdict on. The hover pump writes on every move, mostly the
+ *  same few strings; a brush resized continuously bakes a new one each step. */
+const VERDICTS = 64;
+
 /**
  * A sink over `target`. Until `setBase` is called it owns only what it wrote:
  * an override is written and later removed, putting back the cursor it replaced
@@ -125,7 +132,8 @@ const shown = (cursor: ResolvedCursor | null): ResolvedCursor | null =>
  * the element or the painted state is otherwise left alone. When `element()`
  * starts answering another element, the one it wrote to is given back what it
  * showed before the sink wrote there; when `painted()` starts answering another state, the slots it
- * set on the old one are cleared.
+ * set on the old one are cleared. A CSS cursor the element refuses counts as none, on both tiers: a refused override
+ * shows the base, and a refused base shows `rest`.
  */
 export function createCursorSink(target: CursorSinkTarget): CursorSink {
   type El = NonNullable<ReturnType<CursorSinkTarget['element']>>;
@@ -143,23 +151,48 @@ export function createCursorSink(target: CursorSinkTarget): CursorSink {
   let written: { el: El; prior: Declaration; wrote: Declaration } | null = null;
   const writePainted = paintedWriter();
 
+  const restore = (el: El, to: Declaration): void => {
+    if (to.priority && el.style.setProperty) el.style.setProperty('cursor', to.css, to.priority);
+    else el.style.cursor = to.css;
+  };
   const giveBack = (): void => {
     if (!written) return;
     const { el, prior, wrote } = written;
     written = null;
-    if (!matches(read(el), wrote)) return;
-    if (prior.priority && el.style.setProperty) el.style.setProperty('cursor', prior.css, prior.priority);
-    else el.style.cursor = prior.css;
+    if (matches(read(el), wrote)) restore(el, prior);
+  };
+
+  const verdicts = new Map<string, boolean>();
+  /** Whether the element takes `css` as its cursor. A refused assignment and an unchanged value look alike, so the
+   *  value is cleared first, and what the element showed is put back after. With no element, every value is taken. */
+  const takes = (el: El | null | undefined, css: string): boolean => {
+    if (!el) return true;
+    const known = verdicts.get(css);
+    if (known !== undefined) return known;
+    const before = read(el);
+    el.style.cursor = '';
+    el.style.cursor = css;
+    const taken = el.style.cursor !== '';
+    restore(el, before);
+    if (verdicts.size >= VERDICTS) verdicts.delete(verdicts.keys().next().value!);
+    verdicts.set(css, taken);
+    return taken;
   };
 
   const write = (): void => {
     const painted = target.painted();
-    if (!writePainted(painted, { ownsBase, base, override })) return;
     const el = target.element();
+    const layer = painted !== undefined;
+    // A cursor the element refuses is no cursor, as an empty one is: a refused override falls through to the base, a
+    // refused base to `rest`. Decided before either tier is written, so both follow it.
+    const taken = (cursor: ResolvedCursor | null): ResolvedCursor | null =>
+      (cursor && takes(el, cssOf(cursor, layer)) ? cursor : null);
+    const over = taken(override);
+    const under = taken(base);
+    if (!writePainted(painted, { ownsBase, base: under, override: over })) return;
     if (written && written.el !== el) giveBack();
     if (!el) return;
-    const layer = painted !== undefined;
-    const css = override ? cssOf(override, layer) : ownsBase ? (base ? cssOf(base, layer) : rest) : null;
+    const css = over ? cssOf(over, layer) : ownsBase ? (under ? cssOf(under, layer) : rest) : null;
     if (css === null) {
       giveBack();
       return;

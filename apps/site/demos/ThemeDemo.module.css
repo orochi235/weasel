@@ -3,10 +3,13 @@
   flex-direction: column;
   gap: var(--wzl-space-6);
   width: 440px;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--wzl-space-4);
 }
@@ -36,5 +39,7 @@
 
 .table td {
   font-family: var(--wzl-font-mono);
+  /* The resolved values are long color-mix() expressions with no spaces to break at. */
+  overflow-wrap: anywhere;
   color: var(--wzl-fg-muted);
 }

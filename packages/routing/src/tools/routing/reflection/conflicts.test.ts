@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { findConflicts, findScopedConflicts, formatConflict, reportRouteConflicts } from './conflicts';
+import { conflictRoute, findConflicts, findScopedConflicts, formatConflict, reportRouteConflicts } from './conflicts';
 import type { Tool } from '../../types';
 import { activeModeOf, createModeRegistry, type ModeDefinition } from '@weasel-js/modes';
 import { createModeShortcutsContribution } from '../../../contributions/modeShortcuts';
@@ -140,6 +140,14 @@ describe('formatConflict', () => {
     const b = tool('b', [{ spec: { kind: 'click', target: 'empty', mods: { shift: true } }, actionId: 'y' }]);
     const [c] = findConflicts([a, b]);
     expect(formatConflict(c)).toBe('[*:*] click => empty +shift — declared by a, b');
+  });
+
+  it('spells the route alone, and without its modifiers when asked', () => {
+    const a = tool('a', [{ spec: { kind: 'click', target: 'empty', mods: { shift: true } }, actionId: 'x' }]);
+    const b = tool('b', [{ spec: { kind: 'click', target: 'empty', mods: { shift: true } }, actionId: 'y' }]);
+    const [c] = findConflicts([a, b]);
+    expect(conflictRoute(c)).toBe('[*:*] click => empty +shift');
+    expect(conflictRoute(c, { modifiers: false })).toBe('[*:*] click => empty');
   });
 
   it('prints a phase-restricted conflict with its phase slot', () => {

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { formatCompact, formatNumber, parseNumber } from './localized';
 import { MINUS_SIGN, parseSignedNumber } from './number';
+import { resolveUnit, type UnitSystem } from './units';
 import { parseAs, present } from './present';
 import { qty } from './view';
 import { bytes, unit } from './kinds/measure';
@@ -261,6 +262,33 @@ describe('parseNumber with compound values', () => {
   it('is NaN when a term names a unit the field does not accept', () => {
     expect(parseNumber('5ft 3in', metricInCm)).toBeNaN();
   });
+
+  it('gives a unit name ending in a digit its digit back when the longer number leaves no unit before it', () => {
+    const area = { m2: 10_000, cm2: 1 };
+    expect(parseNumber('2m23cm2', area, 'en-US')).toBe(20_003);
+    expect(parseNumber('2m2 300cm2', area, 'fr-FR')).toBe(20_300);
+    expect(parseNumber('2m2 1 300cm2', area, 'fr-FR')).toBe(21_300);
+  });
+
+  it('keeps the longest number where it already reads as a whole', () => {
+    expect(parseNumber("5'300\"", { in: 1, ft: 12 }, 'de-CH')).toBe(5300);
+  });
+
+  it('reads an exponent in a term as a single term does', () => {
+    const mm = { mm: 1, cm: 10 };
+    expect(parseNumber('1e3mm', mm, 'en-US')).toBe(1000);
+    expect(parseNumber('1e3mm 5cm', mm, 'en-US')).toBe(1050);
+    expect(parseNumber('5cm 2.5e-1mm', mm, 'en-US')).toBe(50.25);
+    expect(parseNumber('1,5e1mm 5cm', mm, 'de-DE')).toBe(65);
+  });
+});
+
+describe('parseNumber sums compound terms as decimals', () => {
+  it('reads two spellings of one length as the same number', () => {
+    const mm = { mm: 0.1, cm: 1 };
+    expect(parseNumber('1mm 0.2cm', mm, 'en-US')).toBe(0.3);
+    expect(parseNumber('1mm 0.2cm', mm, 'en-US')).toBe(parseNumber('3mm', mm, 'en-US'));
+  });
 });
 
 describe('parseNumber with inch and foot marks', () => {
@@ -302,6 +330,16 @@ describe('parseNumber with offset units', () => {
 
   it('is NaN for a compound value whose terms disagree about zero', () => {
     expect(parseNumber('1K 2degC', inDegC)).toBeNaN();
+  });
+
+  it('adds an offset as the unit system does, so a typed value commits what its tag resolves to', () => {
+    const kelvin: UnitSystem = { base: 'K', units: { K: 1, degC: { factor: 1, offset: 273.15 } } };
+    expect(parseNumber('0.2degC', kelvin.units, 'en-US')).toBe(273.35);
+    expect(parseNumber('0.2degC', kelvin.units, 'en-US')).toBe(resolveUnit({ value: 0.2, unit: 'degC' }, kelvin));
+  });
+
+  it('is NaN past the double range, offset or not', () => {
+    expect(parseNumber('1e308degC', { degC: { factor: 10, offset: 1 } }, 'en-US')).toBeNaN();
   });
 });
 
@@ -345,6 +383,13 @@ describe('parseNumber in a locale', () => {
     expect(parseNumber('1234', undefined, 'ar-EG')).toBe(1234);
     expect(parseNumber('١,٢٣٤.٥', undefined, 'ar-EG')).toBe(1234.5);
     expect(parseNumber('𝟏,𝟐𝟑𝟒,𝟓𝟔𝟕.𝟓', undefined, 'en-US-u-nu-mathbold')).toBe(1_234_567.5);
+  });
+
+  it('refuses a grouped exponent', () => {
+    expect(parseNumber('1e0,003', undefined, 'en-US')).toBeNaN();
+    expect(parseNumber('1e1,000', undefined, 'en-US')).toBeNaN();
+    expect(parseNumber('1e0 003', undefined, 'fr-FR')).toBeNaN();
+    expect(parseNumber('1,5e3', undefined, 'de-DE')).toBe(1500);
   });
 
   it('does not take two-digit groups where the locale has none', () => {

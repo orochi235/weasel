@@ -53,8 +53,21 @@ export interface LbxResult {
   skipped: readonly LbxSkip[];
 }
 
-/** `source` is the command as the caller wrote it, `raster` that command placed in the page's frame. */
-type Item = { object: LabelObject } | { raster: DrawCommand; source: DrawCommand };
+/**
+ * `source` is the command as the caller wrote it, `raster` that command placed in the page's frame. A mapped object
+ * keeps both, so a group composite after it can draw it into its run instead; a carried object has neither, having
+ * no paint to draw.
+ */
+type Item = { object: LabelObject; raster?: undefined; source?: DrawCommand; draw?: DrawCommand } | { raster: DrawCommand; source: DrawCommand };
+
+/** What one walk of a page's commands shares: where the label ends under auto length (undefined at a fixed length),
+ *  whether a rasterizer can draw objects back into a composite's run, and what it gathers. */
+interface Walk {
+  end: number | undefined;
+  rasterizes: boolean;
+  out: Item[];
+  skipped: LbxSkip[];
+}
 
 /** A clip above the commands being walked, with the transform it is drawn under. */
 interface Clip {
@@ -76,13 +89,23 @@ function readsBackdrop(cmd: DrawCommand): boolean {
   return cmd.children.some(readsBackdrop);
 }
 
+/** Whether `cmd`, under `alpha`, paints nothing: no opacity is left, and no composite reading the backdrop (some clear
+ *  it) or color matrix (whose bias can add alpha) can still change the label. A carrier there carries nothing, as
+ *  `placeCarried` drops its objects at alpha 0. */
+function drawsNothing(cmd: DrawCommand, alpha: number): boolean {
+  if (cmd.kind !== 'group') return alpha <= 0;
+  return alpha * (cmd.alpha ?? 1) <= 0 && !readsBackdrop(cmd) && !cmd.colorMatrix;
+}
+
+/** Whether any of `commands`, or anything under them, is a carrier. */
 function hasCarrier(commands: readonly DrawCommand[]): boolean {
   return commands.some((c) => carriedObjects(c) !== undefined || (c.kind === 'group' && hasCarrier(c.children)));
 }
 
+/** How many of `commands`, and of what is under them, are carriers. */
 function countCarriers(commands: readonly DrawCommand[]): number {
   let n = 0;
-  for (const c of commands) n += carriedObjects(c) ? 1 : c.kind === 'group' ? countCarriers(c.children) : 0;
+  for (const c of commands) n += (carriedObjects(c) ? 1 : 0) + (c.kind === 'group' ? countCarriers(c.children) : 0);
   return n;
 }
 
@@ -100,17 +123,16 @@ function placed(cmd: DrawCommand, state: DrawState, clips: readonly Clip[]): Dra
 
 const CLIP_EPS = 1e-6;
 
-/** Whether every object, in the page's frame, lies inside every clip, each an axis-aligned rect. */
-function insideClips(objects: readonly LabelObject[], clips: readonly Clip[]): boolean {
+/** Whether `object`, in the page's frame, lies inside every clip, each an axis-aligned rect. */
+function insideClips(object: LabelObject, clips: readonly Clip[]): boolean {
+  if (clips.length === 0) return true;
+  const ink = inkBox(object);
   return clips.every(({ path, transform }) => {
     if (path.kind !== 'rect' || !keepsAxes(transform)) return false;
     const [ax, ay] = mat3.transformPoint(transform, path.x, path.y);
     const [bx, by] = mat3.transformPoint(transform, path.x + path.width, path.y + path.height);
     const x0 = Math.min(ax, bx), y0 = Math.min(ay, by), x1 = Math.max(ax, bx), y1 = Math.max(ay, by);
-    return objects.every((object) => {
-      const ink = inkBox(object);
-      return ink.x0 >= x0 - CLIP_EPS && ink.y0 >= y0 - CLIP_EPS && ink.x1 <= x1 + CLIP_EPS && ink.y1 <= y1 + CLIP_EPS;
-    });
+    return ink.x0 >= x0 - CLIP_EPS && ink.y0 >= y0 - CLIP_EPS && ink.x1 <= x1 + CLIP_EPS && ink.y1 <= y1 + CLIP_EPS;
   });
 }
 
@@ -121,51 +143,88 @@ function finiteObject(v: unknown): boolean {
   return Object.values(v).every(finiteObject);
 }
 
-/** Whether an object lies along the tape within `[0, end]`, the stretch the rasterizer draws. */
-function withinLength(object: LabelObject, end: number): boolean {
+/** Whether an object lies along the tape within `[0, end]`, the stretch the rasterizer draws; always, at a fixed length. */
+function withinLength(object: LabelObject, end: number | undefined): boolean {
+  if (end === undefined) return true;
   const { x0, x1 } = inkBox(object);
   return x0 >= -CLIP_EPS && x1 <= end + CLIP_EPS;
 }
 
-/** `end`: under auto length, the label's length, past which P-touch would grow the label for an object. */
-function collect(
-  commands: readonly DrawCommand[], state: DrawState, clips: readonly Clip[], end: number, out: Item[], skipped: LbxSkip[],
-): void {
-  const raster = (cmd: DrawCommand) => {
-    const at = placed(cmd, state, clips);
-    if (!at) return;
-    // A run of raster commands is drawn onto a clear image, without the objects before it.
-    if (readsBackdrop(cmd) && out.some((item) => 'object' in item)) {
+/** Why a carried object, placed in the page's frame, cannot go in the file, or undefined when it can. */
+function carriedSkip(object: LabelObject, end: number | undefined, clips: readonly Clip[]): string | undefined {
+  if (!finiteObject(object)) return 'lbxObjectsCommand placed at a position no number can say';
+  if (!withinLength(object, end)) return 'lbxObjectsCommand reaching past the end of an auto-length label';
+  if (!insideClips(object, clips)) return 'lbxObjectsCommand not wholly inside an axis-aligned rect clip';
+  return undefined;
+}
+
+/** A carrier's objects under `state`, in paint order, each one that cannot go in the file reported on its own. */
+function placeCarriedItems(carried: readonly LabelObject[], state: DrawState, clips: readonly Clip[], walk: Walk): void {
+  const { end, out, skipped } = walk;
+  // A transform collapsed to a line hides them, as it hides the paint under a clip `placed` drops.
+  if (!mat3.invert(state.transform)) return;
+  const placed = placeCarried(carried, state);
+  if (typeof placed === 'string') {
+    skipped.push({ kind: 'group', detail: placed });
+    return;
+  }
+  // One that cannot be written takes none of the others with it.
+  for (const object of placed) {
+    const unwritable = carriedSkip(object, end, clips);
+    if (unwritable) skipped.push({ kind: 'group', detail: unwritable });
+    else out.push({ object });
+  }
+}
+
+/**
+ * Draw the mapped objects since the last carried one as the commands they came from, so a group composite pushed
+ * next shares their raster run and composites onto them. A carried object has no paint, so it stays an object and
+ * ends the run.
+ */
+function demoteSinceCarrier(out: Item[]): void {
+  let from = out.length;
+  while (from > 0 && !isCarried(out[from - 1]!)) from--;
+  const tail: Item[] = [];
+  for (const item of out.splice(from)) {
+    if (item.raster !== undefined) tail.push(item);
+    // One command can map to several objects; it is drawn once.
+    else if (item.draw && tail.at(-1)?.raster !== item.draw) tail.push({ raster: item.draw, source: item.source! });
+  }
+  out.push(...tail);
+}
+
+const isCarried = (item: Item): boolean => item.raster === undefined && item.draw === undefined;
+
+/** Push `cmd`, placed under `state` and `clips`, to be rasterized; nothing when a collapsed clip hides it. */
+function pushRaster(cmd: DrawCommand, state: DrawState, clips: readonly Clip[], walk: Walk): void {
+  const at = placed(cmd, state, clips);
+  if (!at) return;
+  const { out, skipped } = walk;
+  if (readsBackdrop(cmd)) {
+    // A run of raster commands is drawn onto a clear image, so what it composites onto must be in it.
+    if (walk.rasterizes) demoteSinceCarrier(out);
+    if (out.some((item) => item.raster === undefined)) {
       skipped.push({ kind: cmd.kind, detail: 'group composite over .lbx objects drawn before it, which an image cannot composite onto' });
     }
-    out.push({ raster: at, source: cmd });
-  };
+  }
+  out.push({ raster: at, source: cmd });
+}
+
+function collect(commands: readonly DrawCommand[], state: DrawState, clips: readonly Clip[], walk: Walk): void {
+  const { end, out, skipped } = walk;
+  const raster = (cmd: DrawCommand) => pushRaster(cmd, state, clips, walk);
   for (const cmd of commands) {
-    const carried = carriedObjects(cmd);
-    if (carried) {
-      // A transform collapsed to a line hides them, as it hides the paint under a clip `placed` drops.
-      if (!mat3.invert(state.transform)) continue;
-      const placed = placeCarried(carried, state);
-      if (typeof placed === 'string') skipped.push({ kind: 'group', detail: placed });
-      else if (!placed.every(finiteObject)) skipped.push({ kind: 'group', detail: 'lbxObjectsCommand placed at a position no number can say' });
-      else if (Number.isFinite(end) && !placed.every((o) => withinLength(o, end))) {
-        skipped.push({ kind: 'group', detail: 'lbxObjectsCommand reaching past the end of an auto-length label' });
-      }
-      else if (placed.length > 0 && !insideClips(placed, clips)) {
-        skipped.push({ kind: 'group', detail: 'lbxObjectsCommand not wholly inside an axis-aligned rect clip' });
-      } else for (const object of placed) out.push({ object });
-      continue;
-    }
+    if (drawsNothing(cmd, state.alpha)) continue;
     if (cmd.kind === 'group' && rasterWhole(cmd)) {
       raster(cmd);
-      for (let n = countCarriers(cmd.children); n > 0; n--) {
+      for (let n = countCarriers([cmd]); n > 0; n--) {
         skipped.push({ kind: 'group', detail: 'lbxObjectsCommand under a group effect, isolate, color matrix or blend' });
       }
       continue;
     }
     // Under a clip only the carriers can be objects, so a subtree without one stays whole.
     const clipped = clips.length > 0 || (cmd.kind === 'group' && !!cmd.clip);
-    if (clipped && !(cmd.kind === 'group' && hasCarrier(cmd.children))) {
+    if (clipped && !hasCarrier([cmd])) {
       raster(cmd);
       continue;
     }
@@ -173,7 +232,11 @@ function collect(
       // Without an isolate, a clipped group's children paint one by one, so each carries the clip on its own.
       const transform = cmd.transform ? mat3.multiply(state.transform, cmd.transform) : state.transform;
       const inner = cmd.clip ? [...clips, { path: cmd.clip, transform }] : clips;
-      collect(cmd.children, { transform, alpha: state.alpha * (cmd.alpha ?? 1) }, inner, end, out, skipped);
+      const innerState = { transform, alpha: state.alpha * (cmd.alpha ?? 1) };
+      // A carrier is a group, so its own transform, opacity and clip reach its objects as a wrapping group's would.
+      const carried = carriedObjects(cmd);
+      if (carried) placeCarriedItems(carried, innerState, inner, walk);
+      collect(cmd.children, innerState, inner, walk);
       continue;
     }
     const mapped =
@@ -183,7 +246,10 @@ function collect(
     // A position past the double range, under a scale or a stroke that overflows it, is the rasterizer's to draw.
     const objects = mapped === undefined ? undefined : Array.isArray(mapped) ? mapped : [mapped];
     if (!objects || !objects.every((o) => finiteObject(o) && withinLength(o, end))) raster(cmd);
-    else for (const object of objects) out.push({ object });
+    else if (objects.length > 0) {
+      const draw = placed(cmd, state, clips)!;
+      for (const object of objects) out.push({ object, draw, source: cmd });
+    }
   }
 }
 
@@ -221,9 +287,16 @@ async function rasterObject(
   const img = await rasterize(commands, { x: 0, y: 0, width: page.length, height: page.tape.widthPt }, scale, page.view);
   const box = inkBounds(img);
   if (!box) return undefined;
+  // A rasterizer rounds the label's size to whole pixels, so the last column or row can reach past the label; the
+  // image ends where the label does, or P-touch would grow an auto-length label for it.
+  const x = box.x / scale, y = box.y / scale;
   return {
     type: 'image',
-    position: { x: box.x / scale, y: box.y / scale, width: box.width / scale, height: box.height / scale },
+    position: {
+      x, y,
+      width: Math.min(box.width / scale, page.length - x),
+      height: Math.min(box.height / scale, page.tape.widthPt - y),
+    },
     imageData: encodeBmp32(crop(img, box), box.width, box.height),
   };
 }
@@ -243,7 +316,7 @@ async function settle(items: Item[], page: LbxPage, opts: WriteLbxOptions, skipp
     run = [];
   };
   for (const item of items) {
-    if ('raster' in item) run.push(item);
+    if (item.raster !== undefined) run.push(item);
     else {
       await flush();
       objects.push(item.object);
@@ -268,7 +341,8 @@ export async function lbxConfig(page: LbxPage, opts: WriteLbxOptions = {}): Prom
   }
   const items: Item[] = [];
   const skipped: LbxSkip[] = [];
-  collect(page.commands, { transform: mat3.identity(), alpha: 1 }, [], page.autoLength ? page.length : Infinity, items, skipped);
+  const walk: Walk = { end: page.autoLength ? page.length : undefined, rasterizes: !!opts.rasterize, out: items, skipped };
+  collect(page.commands, { transform: mat3.identity(), alpha: 1 }, [], walk);
   const objects = await settle(items, page, opts, skipped);
   const paper = {
     width: page.tape.widthPt,

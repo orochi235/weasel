@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExtensionApi } from '../browserApi';
+import type { TabWeasel } from '../tabWeasel';
 import { BADGE_DELAYS, watchBadges } from './badge';
+
+const weasel = (roots: number): TabWeasel => ({ kitVersions: ['1.0.0'], roots, frames: 1 });
 
 type Listener = (tabId: number, info: { status?: string }) => void;
 
@@ -94,5 +97,39 @@ describe('watchBadges', () => {
     expect(currents.map((c) => c())).toEqual([false, true]);
     await badges.probe(4);
     expect(currents.map((c) => c())).toEqual([false, false, true]);
+  });
+
+  it('answers an overtaken probe with the probe that overtook it', async () => {
+    const { api } = fakeApi();
+    const answers: ((tab: TabWeasel | null) => void)[] = [];
+    const badges = watchBadges(api, () => new Promise((resolve) => { answers.push(resolve); }));
+    const first = badges.probe(4);
+    const second = badges.probe(4);
+    answers[0]!(weasel(2));
+    answers[1]!(null);
+    await expect(first).resolves.toBeNull();
+    await expect(second).resolves.toBeNull();
+  });
+
+  it('probes the new page for a probe a navigation dropped', async () => {
+    const { api, update } = fakeApi();
+    const answers: ((tab: TabWeasel | null) => void)[] = [];
+    const badges = watchBadges(api, () => new Promise((resolve) => { answers.push(resolve); }));
+    const asked = badges.probe(4);
+    update(4, 'loading');
+    answers[0]!(weasel(2));
+    await vi.waitFor(() => expect(answers).toHaveLength(2));
+    answers[1]!(null);
+    await expect(asked).resolves.toBeNull();
+  });
+
+  it('answers null for a tab that closed while it was probed', async () => {
+    const { api, remove } = fakeApi();
+    const answers: ((tab: TabWeasel | null) => void)[] = [];
+    const badges = watchBadges(api, () => new Promise((resolve) => { answers.push(resolve); }));
+    const asked = badges.probe(4);
+    remove(4);
+    answers[0]!(weasel(2));
+    await expect(asked).resolves.toBeNull();
   });
 });

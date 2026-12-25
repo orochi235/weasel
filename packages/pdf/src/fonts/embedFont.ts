@@ -19,12 +19,18 @@ export interface EmbeddedFont {
    * a further reading once every two-byte code is taken.
    */
   useGlyph(gid: number, text: string, width?: number): number | null;
+  /** Whether `useGlyph` can draw glyph `gid`: not `.notdef`, and not past the face's last glyph. */
+  hasGlyph(gid: number): boolean;
   /** The text `/ToUnicode` reads code `code` back as: `''` for one that reads as nothing. */
   readsAs(code: number): string | undefined;
   /** A code's advance in 1000/em units. */
   widthOf(code: number): number;
   /** A glyph's advance in 1000/em units. */
   glyphWidth(gid: number): number;
+  /** Where its glyphs, codes and font object stand, for `rollback`. */
+  mark(): FaceMark;
+  /** Takes back every glyph, code and font object since `mark` answered `m`. */
+  rollback(m: FaceMark): void;
 }
 
 const encoder = new TextEncoder();
@@ -35,8 +41,10 @@ const MAX_CODE = 0xffff;
 /** U+2060 WORD JOINER: format character, no width, no break. */
 const NOTHING = '\u2060';
 
+/** A font name with only the characters a PostScript name may hold: printable ASCII but `[](){}<>/%`
+ *  (OpenType `name` ID 6). The PDF name writer escapes the rest of them, such as `#`, and reads them back. */
 function baseFontName(e: FaceEmbedding, family: string, weight: number, style: FontStyle): string {
-  const safe = (s: string) => s.replace(/[^A-Za-z0-9._-]/g, '');
+  const safe = (s: string) => s.replace(/[^\x21-\x7e]|[[\](){}<>/%]/g, '');
   return safe(e.postScriptName) || safe(`${family}-${weight}-${style}`);
 }
 
@@ -51,7 +59,7 @@ function subsetTag(baseFont: string, gids: Iterable<number>, salt: number): stri
   return tag;
 }
 
-interface FaceMark {
+export interface FaceMark {
   used: number;
   codes: number;
   spare: number;
@@ -99,8 +107,12 @@ class Face implements EmbeddedFont {
     return gid === null ? null : this.useGlyph(gid, String.fromCodePoint(cp));
   }
 
+  hasGlyph(gid: number): boolean {
+    return gid !== 0 && gid < this.glyphs;
+  }
+
   useGlyph(gid: number, text: string, width?: number): number | null {
-    if (gid === 0 || gid >= this.glyphs) return null;
+    if (!this.hasGlyph(gid)) return null;
     if (width === this.glyphWidth(gid)) width = undefined;
     const key = `${gid}|${width ?? ''}|${text}`;
     let code = this.codeOf.get(key);

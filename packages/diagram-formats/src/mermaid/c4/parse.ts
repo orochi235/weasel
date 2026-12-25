@@ -1,13 +1,16 @@
 /** A Mermaid C4 diagram's grammar: macro calls, boundaries opened by `{`, and a title, each with its line. */
-import { setOwn } from '@weasel-js/registry';
 import { lineError } from '../../lineError';
 import { statementsOf, type MermaidSource } from '../common/lines';
 
-/** A macro's arguments: positional ones in order, and `$name=value` ones by name. */
-export interface C4Args {
-  positional: string[];
-  named: Record<string, string>;
+/** One argument of a macro call: a value in its place, or a `$name=value` one, which takes its place among the others
+ *  and names the parameter it sets. A bare blank one has no value, and so gives nothing; a quoted empty one gives `''`. */
+export interface C4Arg {
+  name?: string;
+  value?: string;
 }
+
+/** A macro call's arguments, in order. */
+export type C4Args = readonly C4Arg[];
 
 export type C4Stmt =
   | { kind: 'call'; macro: string; args: C4Args; body?: C4Stmt[]; line: number }
@@ -37,23 +40,46 @@ export function argsOf(text: string): C4Args {
     } else at += c;
   }
   if (at.trim() !== '' || parts.length > 0) parts.push(at);
-  const value = (v: string) => (/^".*"$/s.test(v) ? v.slice(1, -1) : v);
-  const args: C4Args = { positional: [], named: {} };
-  for (const p of parts.map((s) => s.trim())) {
+  const value = (v: string) => (/^".*"$/s.test(v) ? { value: v.slice(1, -1) } : v === '' ? {} : { value: v });
+  return parts.map((s) => s.trim()).map((p) => {
     const named = /^\$(\w+)\s*=\s*(.*)$/s.exec(p);
-    if (named !== null) setOwn(args.named, named[1]!, value(named[2]!.trim()));
-    else args.positional.push(value(p));
-  }
-  return args;
+    return named !== null ? { name: named[1]!, ...value(named[2]!.trim()) } : value(p);
+  });
 }
 
 const CALL = /^(\w+)\s*\((.*)\)\s*(\{)?$/s;
+
+/** How far `text` leaves a macro call's parentheses open, counting only those outside double quotes, as argsOf reads
+ *  quotes. */
+function openParens(text: string): number {
+  let depth = 0;
+  let quoted = false;
+  for (const c of text) {
+    if (c === '"') quoted = !quoted;
+    else if (!quoted && c === '(') depth++;
+    else if (!quoted && c === ')') depth--;
+  }
+  return depth;
+}
+
+/** The statement starting at `lines[at.i]`: one line, or a macro call wrapped over several, its lines joined by line
+ *  breaks until its parenthesis closes, with the first line's number. Throws, naming that line, on a call never closed. */
+function statementAt(lines: MermaidSource['body'], at: { i: number }): { text: string; line: number } {
+  const { line } = lines[at.i]!;
+  let { text } = lines[at.i++]!;
+  if (!/^\w+\s*\(/.test(text)) return { text, line };
+  while (openParens(text) > 0) {
+    if (at.i >= lines.length) throw lineError('Mermaid', line, 'a macro call opened here is never closed');
+    text += `\n${lines[at.i++]!.text}`;
+  }
+  return { text, line };
+}
 
 /** Statements up to the `}` closing a boundary opened on line `opened`, or to the end when `opened` is null. */
 function block(lines: MermaidSource['body'], at: { i: number }, opened: number | null): C4Stmt[] {
   const out: C4Stmt[] = [];
   while (at.i < lines.length) {
-    const { text, line } = lines[at.i++]!;
+    const { text, line } = statementAt(lines, at);
     if (text === '}') {
       if (opened === null) throw lineError('Mermaid', line, '"}" closes no boundary');
       return out;

@@ -181,6 +181,21 @@ describe('a run of tabs', () => {
     expect(onSelect).toHaveBeenCalledTimes(2);
   });
 
+  it("scrolls to an open tab's panel, which carries its mark, when the tab is selected from outside", () => {
+    const roles: Array<string | null> = [];
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function scrollIntoView(this: Element) { roles.push(this.getAttribute('role')); };
+    try {
+      const { rerender } = render(<PrefsForm layout="rail" schema={TABS} onChange={() => {}} selected={[]} />);
+      fireEvent.click(screen.getByRole('tab', { name: 'Dark' }));
+      roles.length = 0;
+      rerender(<PrefsForm layout="rail" schema={TABS} onChange={() => {}} selected={['dark']} />);
+      expect(roles).toEqual(['tabpanel']);
+    } finally {
+      Element.prototype.scrollIntoView = original;
+    }
+  });
+
   it('marks a selected tab on its panel while it is open, and on the tab once the reader leaves it', () => {
     const { container } = render(<PrefsForm layout="rail" schema={TABS} onChange={() => {}} selected={['dark']} />);
     expect(marked(container).length).toBe(1);

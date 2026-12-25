@@ -71,6 +71,6 @@ export function createAliasTargets(
     disabledAt: (path) => get().disabled.has(path),
     ...(markHidden ? { hiddenAt: (path: string) => get().hidden.has(path) } : {}),
     activeAt: (path) => get().active.has(path),
-    entryAt: (item, path, value) => applyPrefEntryConditions(item, path, judge({ item, value }), { keepHidden: markHidden }),
+    entryAt: (item, path, value) => applyPrefEntryConditions(item, path, judge({ item, value }), { keepHidden: markHidden, aliasOver: over, aliasHolds: holds }),
   };
 }

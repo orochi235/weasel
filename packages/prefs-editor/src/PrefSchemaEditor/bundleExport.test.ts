@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { describePresets, type PresetDescription } from '@weasel-js/core';
 import { FEATURE_PRESETS } from '@weasel-js/editing';
 import {
-  addNode, bundleChanges, bundlesDocument, bundleTree, moveNodes, nodeAt, presetsHash, removeNodes, renameKey, type SchemaNode,
+  addNode, bundleChanges, bundlesDocument, bundleTree, copyNodes, moveNodes, nodeAt, presetsHash, removeNodes, renameBundle, type SchemaNode,
   setAttribute,
 } from '@weasel-js/prefs/edit';
 
@@ -20,7 +20,8 @@ describe('bundlesDocument', () => {
   it('makes one move of one action from one bundle to another, and lists the package it touched as edited', () => {
     const moved = moveNodes(BASE, ['core/delete/delete'], { parentPath: 'core/edit', index: 0 }).root;
     const doc = bundlesDocument(CORE, BASE, moved);
-    expect(doc.changes).toEqual([{ op: 'move', kind: 'action', id: 'delete', from: 'delete', to: 'edit' }]);
+    expect(doc.changes.slice(0, 1)).toEqual([{ op: 'move', kind: 'action', id: 'delete', from: 'delete', to: 'edit' }]);
+    expect(doc.changes.slice(1)).toEqual([{ op: 'order', kind: 'bundle', id: 'edit', members: doc.bundles.find((b) => b.id === 'edit')!.members.map((m) => `${m.kind}:${m.id}`) }]);
     expect(doc.bundles.find((b) => b.id === 'edit')!.members[0]).toEqual({ kind: 'action', id: 'delete' });
     expect(doc.bundles.every((b) => b.package === '@weasel-js/core')).toBe(true);
   });
@@ -31,7 +32,10 @@ describe('bundlesDocument', () => {
     const tree = bundleTree(two);
     const moved = moveNodes(tree, ['q/a1/inc'], { parentPath: 'q/a2', index: 0 }).root;
     const doc = bundlesDocument(two, tree, moved);
-    expect(doc.changes).toEqual([{ op: 'move', kind: 'bundle', id: 'inc', from: 'a1', to: 'a2' }]);
+    expect(doc.changes).toEqual([
+      { op: 'move', kind: 'bundle', id: 'inc', from: 'a1', to: 'a2' },
+      { op: 'order', kind: 'bundle', id: 'a2', members: ['bundle:inc', 'action:y'] },
+    ]);
     expect(doc.bundles.map((b) => b.id)).toEqual(['a1', 'a2']);
   });
 
@@ -63,25 +67,25 @@ describe('bundleChanges', () => {
   const base = bundleTree(all);
 
   it('says a bundle was renamed, relabeled, made, and removed', () => {
-    let tree = renameKey(base, 'pkg/a', 'alpha');
+    let tree = renameBundle(base, 'pkg/a', 'alpha');
     tree = setAttribute(tree, 'pkg/c', 'name', 'Sea');
     tree = addNode(tree, 'pkg', 'fresh', { name: 'Fresh', description: '', children: {} });
     tree = removeNodes(tree, ['pkg/b']);
     expect(bundleChanges(base, tree)).toEqual([
-      { op: 'create', kind: 'bundle', id: 'fresh', package: 'pkg', label: 'Fresh' },
+      { op: 'remove', kind: 'bundle', id: 'b' },
       { op: 'rename', kind: 'bundle', id: 'a', to: 'alpha' },
       { op: 'rename', kind: 'bundle', id: 'c', label: 'Sea' },
-      { op: 'remove', kind: 'bundle', id: 'b' },
+      { op: 'create', kind: 'bundle', id: 'fresh', package: 'pkg', label: 'Fresh' },
     ]);
   });
 
   it('says a bundle given both a new key and a new label was renamed, with no origins to go by', () => {
-    const tree = setAttribute(renameKey(base, 'pkg/a', 'alpha'), 'pkg/alpha', 'name', 'Alpha');
+    const tree = setAttribute(renameBundle(base, 'pkg/a', 'alpha'), 'pkg/alpha', 'name', 'Alpha');
     expect(bundleChanges(base, tree)).toEqual([{ op: 'rename', kind: 'bundle', id: 'a', to: 'alpha', label: 'Alpha' }]);
   });
 
   it('says a member joined or left a bundle, and an include of a renamed bundle by its new id', () => {
-    let tree = renameKey(base, 'pkg/a', 'alpha');
+    let tree = renameBundle(base, 'pkg/a', 'alpha');
     tree = removeNodes(tree, ['pkg/c/rect']);
     expect(bundleChanges(base, tree)).toEqual([
       { op: 'rename', kind: 'bundle', id: 'a', to: 'alpha' },
@@ -90,13 +94,47 @@ describe('bundleChanges', () => {
   });
 
   it('takes a bundle made at a renamed bundle\'s old key for a new one, where origins say which is which', () => {
-    const renamed = renameKey(base, 'pkg/a', 'b2');
+    const renamed = renameBundle(base, 'pkg/a', 'b2');
     const tree = addNode(renamed, 'pkg', 'a', { name: 'a', description: '', children: {} });
     const moved = nodeAt(tree, 'pkg/b2');
     const originOf = (node: SchemaNode) => (node === moved ? 'pkg/a' : undefined);
     expect(bundleChanges(base, tree, originOf)).toEqual([
-      { op: 'create', kind: 'bundle', id: 'a', package: 'pkg', label: 'a' },
       { op: 'rename', kind: 'bundle', id: 'a', to: 'b2' },
+      { op: 'create', kind: 'bundle', id: 'a', package: 'pkg', label: 'a' },
     ]);
+  });
+
+  it('includes a second copy of a member, which a set of members would drop', () => {
+    const tree = copyNodes(base, ['pkg/a/x'], { parentPath: 'pkg/a', index: 1 }).root;
+    expect(bundleChanges(base, tree)).toEqual([{ op: 'include', kind: 'action', id: 'x', bundle: 'a' }]);
+  });
+
+  it('orders a bundle whose new member does not go at its end', () => {
+    const three = [d('a', { actions: ['p', 'q'] }), d('src', { actions: ['c'] })];
+    const tree = bundleTree(three);
+    const moved = moveNodes(tree, ['pkg/src/c'], { parentPath: 'pkg/a', index: 1 }).root;
+    expect(bundleChanges(tree, moved)).toEqual([
+      { op: 'move', kind: 'action', id: 'c', from: 'src', to: 'a' },
+      { op: 'order', kind: 'bundle', id: 'a', members: ['action:p', 'action:c', 'action:q'] },
+    ]);
+  });
+
+  it('keeps a removed bundle apart from the one renamed to its id, and removes it first', () => {
+    const pair = [d('a', { actions: ['x'] }), d('b', { actions: ['y'] })];
+    const tree = bundleTree(pair);
+    const next = renameBundle(removeNodes(tree, ['pkg/a']), 'pkg/b', 'a');
+    expect(bundleChanges(tree, next)).toEqual([
+      { op: 'remove', kind: 'bundle', id: 'a' },
+      { op: 'rename', kind: 'bundle', id: 'b', to: 'a' },
+    ]);
+  });
+
+  it('lists the package of each renamed bundle, when another takes its old id', () => {
+    const pair = [d('a', { package: 'p' }), d('b', { package: 'q' })];
+    const tree = bundleTree(pair);
+    const next = renameBundle(renameBundle(tree, 'p/a', 'c'), 'q/b', 'a');
+    const doc = bundlesDocument(pair, tree, next);
+    expect(doc.changes).toEqual([{ op: 'rename', kind: 'bundle', id: 'a', to: 'c' }, { op: 'rename', kind: 'bundle', id: 'b', to: 'a' }]);
+    expect(doc.bundles.map((b) => b.id).sort()).toEqual(['a', 'c']);
   });
 });

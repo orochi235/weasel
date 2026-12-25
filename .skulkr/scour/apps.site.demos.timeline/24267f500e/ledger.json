@@ -8,10 +8,7 @@
   "apps/site/demos/TextShapingDemo.tsx",
   "apps/site/demos/ThemeDemo.module.css",
   "apps/site/demos/ThemeDemo.tsx",
-  "apps/site/demos/TiledSurfaceDemo.tsx",
-  "apps/site/demos/TimelineDemo.tsx",
-  "apps/site/demos/TimelineFramesDemo.tsx",
-  "apps/site/demos/ToolReflectionDemo.module.css"
+  "apps/site/demos/TiledSurfaceDemo.tsx"
  ],
  "occasions": [
   {
@@ -48,6 +45,61 @@
    "at": "2026-12-05T00:34:48.442Z",
    "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
    "findings": 0
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3589818,
+   "minutes": 1.5132666666666665,
+   "at": "2026-12-24T08:08:19.058Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.31845330000000005,
+   "minutes": 1.2134,
+   "at": "2026-12-24T08:09:33.362Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.27266900000000005,
+   "minutes": 0.9879,
+   "at": "2026-12-24T08:10:34.023Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3088976,
+   "minutes": 1.2129833333333333,
+   "at": "2026-12-24T08:11:48.062Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3108667,
+   "minutes": 1.1032166666666667,
+   "at": "2026-12-24T08:12:55.771Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -72,6 +124,281 @@
      1,
      2
     ]
+   },
+   "movedTo": {
+    "area": "apps.site.demos_17",
+    "id": "D6"
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The separate-character row promises one glyph per character but runs full shaping",
+   "where": "apps/site/demos/TextShapingDemo.tsx:71 (TextShapingDemo)",
+   "severity": "low",
+   "scenario": "Select بيت. The upper row shapes each character separately, and the demo description itself notes that Noto can emit a letter body and dots as separate glyphs. The count sums all emitted glyphs, so the label should describe separate shaping rather than promise one glyph per character.",
+   "size": "line",
+   "cause": "label conflates separate shaping with one-to-one glyph mapping",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "apps/site/demos/TextShapingDemo.tsx"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "Leaving the shaping demo leaves both font requests running",
+   "where": "apps/site/demos/TextShapingDemo.tsx:45 (TextShapingDemo)",
+   "severity": "low",
+   "scenario": "Open the demo on a slow connection and switch demos while its font requests are pending. Cleanup suppresses state updates but leaves both requests and response-body reads running. Unmount should cancel the requests started by that mount.",
+   "size": "function",
+   "cause": "cleanup only clears the live flag",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     8
+    ]
+   },
+   "fix": [
+    "apps/site/demos/TextShapingDemo.tsx"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "Shaping labels drift away from their glyph rows when the canvas is resized",
+   "where": "apps/site/demos/TextShapingDemo.module.css:16 (.rows)",
+   "severity": "medium",
+   "scenario": "Drag the canvas's bottom resize handle down. The two label groups redistribute over the taller flex row, but the glyph baselines stay at 1.1 and 2.7 em with a fixed 72-pixel scale. A large resize moves the upper label next to the lower word and the lower label into empty space. Labels should track the drawn rows.",
+   "fix": [
+    "apps/site/demos/TextShapingDemo.tsx"
+   ],
+   "size": "function",
+   "cause": "labels use proportional flex spacing while glyphs use fixed coordinates",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The script demo credits fallback metrics to the font",
+   "where": "apps/site/demos/TextScriptDemo.tsx:123 (TextScriptDemo)",
+   "severity": "low",
+   "scenario": "Open the demo before the lazy Inter atlas loads. The hint reports 58.3% size and 33.3% rise as values read from the OS/2 table, although scriptMetricsFor returns the kit defaults until face metrics arrive. The hint should identify the fallback while showing it.",
+   "size": "function",
+   "cause": "unconditional source attribution",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "apps/site/demos/TextScriptDemo.tsx"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "The theme specimen overflows a narrow phone viewport",
+   "where": "apps/site/demos/ThemeDemo.module.css:5 (.demo)",
+   "severity": "low",
+   "scenario": "Open the theme demo in a 375 CSS-pixel viewport. The fixed 440-pixel wrapper exceeds even the viewport before the page padding, and the control row has no wrapping. The specimen should fit the available width with controls wrapping as needed.",
+   "size": "line",
+   "cause": "unconditional fixed width and nonwrapping controls",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Neither tiled input pane shows keyboard focus",
+   "where": "apps/site/demos/TiledSurfaceDemo.tsx:102 (Pane)",
+   "severity": "medium",
+   "scenario": "Tab into the shared surface and then tab to its second pane. Both transparent divs are separate tab stops, but the site rule for ckd-tile-pane removes the outline and supplies no focus-visible indicator. The reader should be able to tell which pane has focus.",
+   "fix": [
+    "apps/site/canvas-kit-demo.css"
+   ],
+   "size": "line",
+   "cause": "suppressed focus outline on transparent input targets",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A failed font download blanks samples using the other font",
+   "where": "apps/site/demos/TextShapingDemo.tsx:49 (TextShapingDemo)",
+   "severity": "low",
+   "scenario": "The Arabic subset fails to download while HarfBuzz and the Devanagari subset load → the initial Devanagari sample and both Devanagari selections show an empty canvas and zero counts. Only the samples that need the failed font should be unavailable.",
+   "fix": [
+    "apps/site/demos/TextShapingDemo.tsx"
+   ],
+   "size": "function",
+   "cause": "one aggregate promise gates readiness for both faces",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The initial canvas clips the live run at the lower slider extreme",
+   "where": "apps/site/demos/TextScriptDemo.tsx:78 (TextScriptDemo)",
+   "severity": "medium",
+   "scenario": "Set font scale to 150% and baseline shift to -80% at the initial stage size → the 51 px run contributes to the line's unshifted ascent at y=252, then its baseline is lowered another 27.2 px. The lowered glyphs extend through the 320 px bottom edge. The initial stage should fit the demo's slider range.",
+   "fix": [
+    "apps/site/demos/TextScriptDemo.tsx"
+   ],
+   "size": "line",
+   "cause": "fixed live-row placement and canvas height leave too little descent room",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Light custom accents make the Confirm label hard to read",
+   "where": "apps/site/demos/ThemeDemo.tsx:53 (ThemeDemo)",
+   "severity": "medium",
+   "scenario": "Pick white as the accent → Confirm paints its body from the white accent while keeping the built-in near-white foreground. The demo should pair an editable background with a foreground that stays readable for the selected color.",
+   "fix": [
+    "apps/site/demos/ThemeDemo.tsx"
+   ],
+   "size": "function",
+   "cause": "accent background pins retain the built-in foreground for the original ramp",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The shaping demo presents samples whose font has not loaded as zero-glyph results",
+   "where": "apps/site/demos/TextShapingDemo.tsx:56 (TextShapingDemo)",
+   "severity": "low",
+   "scenario": "Open the demo on a slow connection and select سلام before the shaper and fonts finish loading. Both rows display 0 and a blank canvas even though no shaping has run. A loading state should stand in for the glyph totals until there is a result.",
+   "fix": [
+    "apps/site/demos/TextShapingDemo.tsx"
+   ],
+   "size": "function",
+   "cause": "pending state rendered as an empty result",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Touch panning can cancel rectangle drags on the shared tiled surface",
+   "where": "apps/site/demos/TiledSurfaceDemo.tsx:100 (Pane)",
+   "severity": "medium",
+   "scenario": "On a touch device, drag a rectangle vertically while the demo is inside the site's scrollable panel. The transparent input div has the browser's automatic touch action, so the browser can take over the gesture to scroll and cancel the pointer stream. The normal canvas sets touch-action to none on its own input element. The demo needs to apply it to the external pane inputs.",
+   "fix": [
+    "apps/site/canvas-kit-demo.css"
+   ],
+   "size": "line",
+   "cause": "external input overlay omits touch-action",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
    }
   }
  ],
@@ -91,8 +418,28 @@
     "at": "2026-11-25T21:12:58.974Z",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 4335
  },
  "lines": 911,
- "firstArea": "apps.site.demos.part5_5"
+ "firstArea": "apps.site.demos.part5_5",
+ "reviewAt": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "fixMoves": [
+  {
+   "run": 666,
+   "after": 3,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "b97818590d803be1bd408f25002fb493c3b3e2b0",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "b97818590d803be1bd408f25002fb493c3b3e2b0",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "kept": 1,
+   "lost": 3
+  }
+ ]
 }

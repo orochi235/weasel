@@ -17,8 +17,8 @@ bridges the two without making the painter async:
 
 So the first frame draws nothing for that node and the next one draws the
 image. No promise ever crosses into the render path. A render with no next
-frame — an export, a headless render — waits on `imageLoadsSettled()` instead,
-which `warmRender` does for it.
+frame — an export, a headless render — waits on `imageLoadsSettled(srcs)` instead,
+for the pictures it draws, which `warmRender` does for it.
 
 ## Why the bitmap isn't in node data
 

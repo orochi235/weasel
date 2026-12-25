@@ -1,4 +1,4 @@
-import { polylineFromPoints } from '@weasel-js/geom';
+import { polylineFromPoints, type Scale2, standoff } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { isRectPose, type NodeShapeEntry } from '@weasel-js/core';
 import { measureEndsOf, type MeasurePoint } from './measurement';
@@ -12,21 +12,21 @@ export const MEASURE_TICK_PX = 5;
 
 /**
  * A measurement's line and a tick across each end, as the measure painter
- * and the measurements layer draw it. `perPx` is world units per screen pixel, so the
- * line and its ticks keep their screen size at any zoom.
+ * and the measurements layer draw it. `scale` is the view's zoom on each
+ * axis, screen pixels per world unit, so the ticks keep their screen length
+ * and stand perpendicular to the line as it lands on screen at any zoom,
+ * equal or not; the layer, drawing screen points, gives 1 on both.
  */
-export function measureDrawCommands(start: MeasurePoint, end: MeasurePoint, perPx: number): DrawCommand[] {
+export function measureDrawCommands(start: MeasurePoint, end: MeasurePoint, scale: Scale2): DrawCommand[] {
   const stroke = { paint: { color: MEASURE_COLOR }, width: { px: 1 } };
   const len = Math.hypot(end.x - start.x, end.y - start.y);
-  // The ticks run across the line; with no length yet they stand upright.
-  const nx = len > 0 ? -(end.y - start.y) / len : 0;
-  const ny = len > 0 ? (end.x - start.x) / len : 1;
-  const half = MEASURE_TICK_PX * perPx;
-  const tick = (p: MeasurePoint): DrawCommand => ({
-    kind: 'path',
-    path: polylineFromPoints([{ x: p.x - nx * half, y: p.y - ny * half }, { x: p.x + nx * half, y: p.y + ny * half }]),
-    stroke,
-  });
+  // The line's world normal; `standoff` turns it into the on-screen one. With no length yet the ticks stand upright.
+  const normal = len > 0 ? { x: -(end.y - start.y) / len, y: (end.x - start.x) / len } : { x: 0, y: 1 };
+  const tick = (p: MeasurePoint): DrawCommand => {
+    const a = standoff(p, normal, -MEASURE_TICK_PX, scale);
+    const b = standoff(p, normal, MEASURE_TICK_PX, scale);
+    return { kind: 'path', path: polylineFromPoints([{ x: a.x, y: a.y }, { x: b.x, y: b.y }]), stroke };
+  };
   const out: DrawCommand[] = [tick(start), tick(end)];
   if (len > 0) out.unshift({ kind: 'path', path: polylineFromPoints([start, end]), stroke });
   return out;
@@ -42,6 +42,7 @@ export const MEASURE_PAINTER: NodeShapeEntry = {
   paint: (node, _pose, ctx) => {
     const ends = measureEndsOf(node);
     if (!ends) return [];
-    return measureDrawCommands(ends.start, ends.end, 1 / (ctx?.scale ?? 1));
+    const k = ctx?.scale ?? 1;
+    return measureDrawCommands(ends.start, ends.end, ctx?.viewScale ?? { x: k, y: k });
   },
 };

@@ -117,6 +117,20 @@ describe('derive', () => {
     expect(() => derive(def, { mode: 'light' })).toThrow(/gray-900/);
   });
 
+  it("does not fault a pin with no branch here on a step its ramp declares only at other selections", () => {
+    const def = {
+      name: 'x',
+      axes: T.axes,
+      ramps: { gray: { ...GRAY, steps: { by: 'mode', dark: ['50', '900'], light: ['50'] } } },
+      pins: { 'gray-900': { by: 'mode', dark: { value: '#141820', type: 'color' } }, p: { by: 'mode', dark: { value: '1px', type: 'dimension' } } },
+    } as unknown as ThemeDefinition;
+    expect(derive(def).tokens['gray-900']!.value).toBe('#141820');
+    const light = derive(def, { mode: 'light' });
+    expect(light.tokens['gray-900']).toBeUndefined();
+    // Any other pin missing its branch is still reported.
+    expect(light.issues).toEqual([{ kind: 'missing-axis-value', path: 'pins.p', axis: 'mode', value: 'light' }]);
+  });
+
   it('does not report a pin untyped when what it references is already reported missing', () => {
     const { issues } = derive(
       {

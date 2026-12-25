@@ -44,7 +44,10 @@ export function createPlotScene(data: PlotData, opts: CreatePlotSceneOptions = {
 /** What a {@link PlotView} shows: a chart it keeps in a scene of its own, or a scene its host keeps. */
 export type PlotViewSource =
   | {
-    /** The chart. A new value redraws it, with no undo entry. The view's history lives and dies with the view. */
+    /** The chart. A new value redraws it, with no undo entry. One that differs in structure from the chart in view
+     *  is another chart and clears the view's history, whose entries edited the one it replaced; a copy equal to what
+     *  `onChange` reported keeps it. So a host that rewrites each reported spec into a different one drops undo. The
+     *  view's history lives and dies with the view. */
     data: PlotData;
     scene?: undefined;
   }

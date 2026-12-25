@@ -15,7 +15,7 @@ import { spinKey } from '@weasel-js/quantity';
 import { foldText } from '@weasel-js/registry';
 import { accessLetter } from './access';
 import { createMenuController, SUBMENU_OPEN_MS, type MenuController, type Scheduler } from './controller';
-import { isRow, type MenuEntry, type MenuNumberEntry } from './entries';
+import { isChoosable, isRow, type MenuEntry, type MenuNumberEntry } from './entries';
 import type { MenuDirection } from './placement';
 import { typeaheadStep } from './typeahead';
 import { entries, runs, tally, timeoutFor } from './pbt.fixture';
@@ -158,7 +158,7 @@ function keyModel(m: Model, key: string, dir: MenuDirection): boolean {
     case 'Enter':
     case ' ':
       if (enabledSub(e)) return nav([...m.stack, firstRowOf(e.entries)]);
-      nav(m.stack, e !== undefined && e.kind !== 'separator' && !e.disabled);
+      nav(m.stack, e !== undefined && isChoosable(e));
       if (e?.kind === 'item' && !e.disabled) choose(m, level, at!);
       return true;
   }
@@ -212,8 +212,9 @@ function pressModel(m: Model, level: number, index: number): void {
   if (m.closed || level >= m.stack.length) return;
   const rows = levelOf(m.root, m.stack, level);
   if (!(rows[index] !== undefined && isRow(rows[index]!))) return;
-  if (m.stack[level] === index && m.stack.length > level + 1) return;
   m.pending = null;
+  if (!isChoosable(rows[index]!)) return;
+  if (m.stack[level] === index && m.stack.length > level + 1) return;
   if (rows[index]!.kind === 'item') choose(m, level, index);
   else openAt(m, level, index);
 }

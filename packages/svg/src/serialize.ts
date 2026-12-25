@@ -11,8 +11,9 @@ import { idsInMeta, metaAttrList, metaAttrsXml, metaElementsXml } from './metaXm
 import type { SerializeOptions } from './serializeOptions';
 import type {
   SvgGroupNode, SvgInherits,
-  SvgNode, SvgPaint, SvgImageNode, SvgPathNode, SvgTextNode,
+  SvgNode, SvgPaint, SvgImageNode, SvgPathNode, SvgStroke, SvgTextNode,
 } from './types';
+import { midSitesPath, midsNeedOwnPath } from './midMarks';
 import { paintOnWhole, withoutEndMarkers } from './openSubpathFill';
 import { formatMatrix, trimNumber } from './transform';
 import { WEASEL_NS, WEASEL_NS_PREFIX } from './gradients';
@@ -361,10 +362,17 @@ function pathXml(
   );
   const after = copied ? copy()
     : outlined ? strokeOutlineXml(node.path, node.stroke!, strokePaintAsFillAttrs(onPath(), registry), transform, headPaint)
-    : midApart ? strokeMarksXml(node.seat!.authored, strokeAttrsFor(withoutEndMarkers(node.stroke!), registry, () => {}), transform)
+    : midApart ? midMarksXml(node.seat?.authored ?? node.path, node.stroke!, strokeAttrsFor(withoutEndMarkers(node.stroke!), registry, () => {}), transform)
     : '';
   if (!after) return xml;
   return opacity ? strokeGroupXml(opacity, xml + after) : xml + after;
+}
+
+/** The path drawing `stroke`'s mid markers alone on `path`, where the kit puts them: the line itself, or where
+ *  its corners are cut, a path through the kit's sites (`midSitesPath`); none with no site. */
+function midMarksXml(path: Path, stroke: SvgStroke, strokeAttrs: readonly string[], transform: string | null): string {
+  const sites = midsNeedOwnPath(path, stroke) ? midSitesPath(path, stroke) : path;
+  return sites ? strokeMarksXml(sites, strokeAttrs, transform) : '';
 }
 
 /** `transform="rotate(...)"` about the center of `path`, or null. */

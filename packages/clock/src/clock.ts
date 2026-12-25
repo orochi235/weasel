@@ -1,4 +1,4 @@
-import { transport as createTransport } from '@msb235/blits';
+import { transport as createTransport, type Transport } from '@msb235/blits';
 import { createHistory } from '@weasel-js/history';
 import { createEmitter } from '@weasel-js/registry';
 import { passesOf } from './place';
@@ -20,13 +20,15 @@ import {
   setDuration,
 } from './run';
 import { runForward, syncTo } from './sync';
-import type { Clock, ClockHandle, ClockPosition, ClockSpec } from './types';
+import type { Clock, ClockedMix, ClockHandle, ClockPosition, ClockSpec } from './types';
 import { checkDuration, checkLoop, checkOrigin, checkRampTime, checkKeep, checkKeepEvery, checkRate, checkSpeed, speedsOf } from './validate';
 
 export { declaredSpeed } from './run';
 
 /** Where `clock` stands, for a record to reopen it at; `declared` is the
- *  duration its spec gave, `declaredOrigin` the origin, and `declaredLoop` the loop. */
+ *  duration its spec gave, `declaredOrigin` the origin, and `declaredLoop` the loop. `duration`, `origin` and `loop`
+ *  are left out where they equal those, which a reopen reads as "the declaration's"; `measured`, `pass` and
+ *  `shownOrigin` say where it stood in its own run whatever was declared, which a hold reads. */
 export function clockPosition(
   clock: Clock,
   declared: number | undefined,
@@ -39,6 +41,8 @@ export function clockPosition(
     rate: clock.rate,
     ...(clock.duration !== duration ? { duration: clock.duration } : {}),
     measured: Number.isFinite(clock.duration) ? clock.duration : null,
+    pass: clock.pass,
+    shownOrigin: clock.origin,
     ...(clock.origin !== declaredOrigin ? { origin: clock.origin } : {}),
     ...(clock.loop !== declaredLoop ? { loop: clock.loop } : {}),
     ...(clock.phase === 1 && !clock.ended ? { passEnd: true as const } : {}),
@@ -117,7 +121,9 @@ function createClockView(run: Run, hub: Hub, seekable: boolean, speeds: readonly
       const { pass, into } = passOf(run);
       run.loop = next;
       run.span = run.duration * passesOf(run.loop);
-      if (!run.seekable) run.elapsed = clamp(run, run.elapsed);
+      const to = clamp(run, run.elapsed);
+      run.refit();
+      if (!run.seekable) run.elapsed = to;
       else if (Number.isFinite(run.duration)) placeIn(run, pass, into);
       change(run, hub);
       hub.subs.emit();
@@ -164,6 +170,16 @@ function createClockView(run: Run, hub: Hub, seekable: boolean, speeds: readonly
   return clock;
 }
 
+/** Whether `mix` moves with `t`, which stands at 0 with history reaching back `keep` ms: a mix on a fresh transport
+ *  of its own stands at 0 too, so `t` is moved a step inside what it keeps, read, and put back. A `ClockedMix` need
+ *  not be a blits `Mix` itself, only follow one, so its time is what is asked rather than the transport's members. */
+function follows(t: Transport, mix: ClockedMix, keep: number): boolean {
+  t.seek(Math.min(1, keep / 2));
+  const moved = t.now > 0 && Object.is(mix.now, t.now);
+  t.seek(0);
+  return moved && Object.is(mix.now, t.now);
+}
+
 /** The transport `spec`'s clock runs on, standing at 0, and the mix it makes there. */
 function openTransport(spec: ClockSpec, keep: number) {
   // A transport with no mix seeks and runs back as a clock alone. One with a mix seeks it by restoring, which needs
@@ -175,7 +191,7 @@ function openTransport(spec: ClockSpec, keep: number) {
   // Nothing seeks to before the first sync: the run's 0 is that sync's time.
   t.sync(0);
   t.rebase();
-  if (mix && !Object.is(mix.now, t.now)) throw new Error("ClockSpec.mix makes its mix on the transport it is given");
+  if (mix && !follows(t, mix, keep)) throw new Error('ClockSpec.mix makes its mix on the transport it is given');
   return { t, mix };
 }
 
@@ -202,6 +218,14 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
   if (spec.keep !== undefined) checkKeep(spec.keep);
   const { t, mix: made } = openTransport(spec, keepFor(spec, duration * passesOf(loop), duration));
   let mix = made;
+  /** Makes the mix again on a transport of its own, standing at 0 as it first opened, for the run as it now is. Told
+   *  the host's time, so the next sync counts from the one before this. */
+  const remake = (): void => {
+    const opened = openTransport(spec, keepFor(spec, run.span, run.duration));
+    if (!Number.isNaN(run.last)) opened.t.sync(run.last);
+    run.t = opened.t;
+    mix = opened.mix;
+  };
   const run: Run = {
     duration,
     loop,
@@ -227,6 +251,14 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
     wakeFired: false,
     seekable,
     t,
+    refit() {
+      // While the history still reaches inside the new run, a place before it lands on the earliest time kept.
+      if (!mix || !(run.t.horizon > run.span)) return;
+      const { rate, ramping } = run.t;
+      remake();
+      run.t.ramp(rate, 0);
+      if (ramping) run.t.ramp(ramping.to, ramping.left);
+    },
   };
   // The end of the declared run, where a run made endless since (a loop toggle, a duration write, an override)
   // opens at `'end'`; `declare` refuses a declaration that has none.
@@ -258,13 +290,7 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
   /** Starts a run over at `at`, the opening rate with it. Where a mix's history no longer reaches `at`, the mix is
    *  made again on a transport of its own, standing at 0 as it first opened. */
   const startOver = (at: number): void => {
-    if (mix && at < run.t.horizon) {
-      const opened = openTransport(spec, keepFor(spec, run.span, run.duration));
-      // Told the host's time, so the next sync counts from the one before this.
-      if (!Number.isNaN(run.last)) opened.t.sync(run.last);
-      run.t = opened.t;
-      mix = opened.mix;
-    }
+    if (mix && at < run.t.horizon) remake();
     run.elapsed = at;
     // An end on a pass line of a run made endless is that pass's end, not the next one's start.
     run.edge = spec.start === 'end' && at > 0;
@@ -275,21 +301,26 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
 
   let declared: Declared = declaredOf(spec);
   let override: SpanOverride = null;
+  // The opening declaration's, which `runTo` and the `step` getter both read; `declare` does not take it up.
+  const step = spec.step;
 
   return {
     clock,
     get mix() {
       return mix;
     },
-    step: spec.step,
+    get step() {
+      return step;
+    },
     reset: () => startOver(hub.opening()),
     restart() {
       const at = hub.opening();
       startOver(seekable && at >= run.span ? 0 : at);
     },
-    runTo: (elapsed, { step = spec.step ?? Number.NaN, speed = run.speed, line = 'start' } = {}) =>
-      runForward(run, hub, clock, elapsed, { step, speed, line }),
-    // `applyRun` checks before it writes, so a declaration or override it refuses is not kept either.
+    runTo: (elapsed, { step: every = step ?? Number.NaN, speed = run.speed, line = 'start' } = {}) =>
+      runForward(run, hub, clock, elapsed, { step: every, speed, line }),
+    // `applyRun` checks before it writes, so a declaration or override it refuses is not kept either; what it takes
+    // is stored before anyone hears of it, and nothing is written after.
     declare(next) {
       const taken = declaredOf(next);
       // Checked under an override too, which would otherwise hand a bad duration to the call that lifts it.
@@ -301,15 +332,17 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
       const rate = next.rate ?? 0;
       checkRate(rate, seekable);
       // A declaration that keeps its loop leaves one set since, as a transport's toggle.
-      applyRun(run, hub, { ...taken, loop: taken.loop !== declared.loop ? taken.loop : run.loop }, override);
-      declared = taken;
-      declaredEnd = end;
-      openRate = rate;
+      applyRun(run, hub, { ...taken, loop: taken.loop !== declared.loop ? taken.loop : run.loop }, override, () => {
+        declared = taken;
+        declaredEnd = end;
+        openRate = rate;
+      });
     },
     override(next) {
       const taken = next ? { ...next } : null;
-      applyRun(run, hub, { ...declared, loop: run.loop }, taken);
-      override = taken;
+      applyRun(run, hub, { ...declared, loop: run.loop }, taken, () => {
+        override = taken;
+      });
     },
     onFrame: hub.frames.subscribe,
   };

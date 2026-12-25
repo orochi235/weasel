@@ -105,6 +105,8 @@ export function createListNav(
     },
     focus(f) {
       focused = f;
+      // A visit's typed query ends with it, as the menu's buffer ends when its stack changes.
+      if (!f) typed = EMPTY_TYPEAHEAD;
       if (f && active === null) active = home();
       return true;
     },

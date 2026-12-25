@@ -53,6 +53,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
    "findings": 1
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.40066379999999996,
+   "minutes": 1.98055,
+   "at": "2026-12-24T04:59:29.644Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.36793390000000004,
+   "minutes": 1.81705,
+   "at": "2026-12-24T05:01:26.975Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5110475,
+   "minutes": 2.5626333333333333,
+   "at": "2026-12-24T05:04:16.990Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3387635,
+   "minutes": 1.4666833333333333,
+   "at": "2026-12-24T05:05:54.523Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.29372909999999997,
+   "minutes": 1.13545,
+   "at": "2026-12-24T05:07:23.032Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -80,25 +135,458 @@
    "id": "D2",
    "claim": "Index keyed by bare name keeps the first declaration, so same-named declarations in different packages resolve to the wrong one",
    "where": "apps/draw/vite-plugin-source-index/exportInfo.ts:36 (and sourceLookup.ts:10)",
-   "severity": "",
+   "severity": "low",
    "scenario": "Looking up `Point` from the gesture or SVG animation package returns the geometry `Point` declaration (whichever was indexed first)",
    "fix": [
     "apps/draw/vite-plugin-source-index/exportInfo.ts",
-    "apps/draw/src/dev/sourceLookup.ts"
+    "apps/draw/src/dev/sourceLookup.ts",
+    "apps/draw/src/dev/sourceIndex.types.ts"
    ],
    "size": "design",
    "cause": "index keyed by bare name, first wins",
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3
+    3,
+    5
    ],
    "sources": {
     "codex": [
-     3
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The delete-and-undo test describes itself as manual-only even though CI runs it",
+   "where": "apps/draw/tests-e2e/delete-undo-zorder.spec.ts:5 (file header)",
+   "severity": "low",
+   "scenario": "A contributor relies on the header when changing the spec → the regression can fail CI because .github/workflows/ci.yml runs test:e2e:draw and its config includes this spec.",
+   "size": "line",
+   "cause": "stale CI documentation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Parallel Draw Playwright runs share the same Vite optimizer cache",
+   "where": "apps/draw/vite.config.ts:30 (Draw Vite config)",
+   "severity": "medium",
+   "scenario": "Run the local Draw suite twice from one checkout or run it beside an active Draw dev server → separate ports and WAKE_EXTRA keep both processes alive, but both still write node_modules/.vite-draw. An optimizer rebuild can replace the files another server's browser is requesting, producing the outdated-dependency failures the cache override is intended to avoid.",
+   "fix": [
+    "apps/draw/tests-e2e/playwright.config.ts"
+   ],
+   "size": "function",
+   "cause": "shared cache across server instances",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Factory-built actions are indexed under export names instead of their runtime IDs",
+   "where": "apps/draw/vite-plugin-trait-schemas/extract-actions.ts:57 (extractActions)",
+   "severity": "medium",
+   "scenario": "Extract editing's nudgeUpAction → the factory returns id `nudge.${dir}` and label `Nudge ${NUDGE_LABEL[dir]}`. The extractor never binds the actual argument 'up', so the ID becomes nudgeUpAction and the label is absent. The directional Align, Distribute and Pathfinder factories likewise index under export names when their indexed ID expressions are unresolved.",
+   "size": "design",
+   "cause": "factory arguments lost during extraction",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The path schema loses the painted fill type when it reads the open-path override",
+   "where": "apps/draw/vite-plugin-trait-schemas/extract-shapes.ts:72 (propertiesOfLiteral)",
+   "severity": "low",
+   "scenario": "Inspect the path shape schema for pen paths → insert.ts can carry the painted fill on closed paths and sets fill to null on open paths. The optional fill property from the conditional spread replaces the earlier painted descriptor wholesale, so the displayed type loses Fill. The schema should describe both outcomes.",
+   "size": "function",
+   "cause": "conditional spread overwrites prior property descriptor",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The narrow-preview regression test accepts a side-by-side layout",
+   "where": "apps/draw/tests-e2e/asset-editor.spec.ts:126 (in a narrower window the panes give way rather than run off the edge)",
+   "severity": "low",
+   "scenario": "Grid density and Accent every remain side by side with a gap in the 1100px preview → the second disjunct is true and the test passes even though the rows did not stack as the test requires.",
+   "size": "line",
+   "cause": "horizontal separation accepted as vertical stacking",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Source index invalidation leaves existing inspector tabs with stale source links",
+   "where": "apps/draw/vite-plugin-source-index.ts:57 (sourceIndexPlugin)",
+   "severity": "low",
+   "scenario": "Open an inspector tab and edit or add a TypeScript source that Vite has not loaded into the browser graph, such as an unused package export taking precedence in the index → the watcher clears the server cache but sends no update for the virtual index, so the tab keeps its old index until a reload.",
+   "size": "function",
+   "cause": "cache invalidation without client update",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The createArrangeOp schema omits the callable parameter used for computed arrangements",
+   "where": "apps/draw/vite-plugin-trait-schemas/extract-ops.ts:49 (paramsOf)",
+   "severity": "low",
+   "scenario": "Inspect createArrangeOp while tracing the scene arrival path → it lists only fields of ArrangeArgs and hides the optional compute callback that arrivalWindow.ts passes as the second argument to decide where nodes land on first apply.",
+   "fix": [
+    "apps/draw/src/dev/traitSchemas.types.ts",
+    "apps/draw/src/dev/detail/OpDetail.tsx"
+   ],
+   "size": "design",
+   "cause": "factory schema models only the first argument",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The Prefs reorder test passes when the moved row disappears",
+   "where": "apps/draw/tests-e2e/asset-editor.spec.ts:142 (dragging a row above another reorders the group test)",
+   "severity": "medium",
+   "scenario": "If the drag drops Snap to grid from the tree while Show grid remains, the assertion accepts -1 as an earlier position and the next step never checks Snap to grid. The Alt+Up assertion uses the same comparison for Spacing hints.",
+   "size": "line",
+   "cause": "missing indices accepted in order assertion",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The delete-and-undo test can capture the canvas before import completes",
+   "where": "apps/draw/tests-e2e/delete-undo-zorder.spec.ts:82 (multi-delete + undo preserves paint order test)",
+   "severity": "low",
+   "scenario": "When SVG import takes longer than two frames plus 300 ms, the before image can represent the previous scene or a blank canvas, so a correct delete and undo can fail the pixel comparison.",
+   "size": "function",
+   "cause": "fixed delay in place of import completion",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Valid shape schemas omit the inserted minimum size",
+   "where": "apps/draw/vite-plugin-trait-schemas/extract-shapes.ts:36 (extractShapes)",
+   "severity": "low",
+   "scenario": "The built-in insert path adds minSize after kitData returns whenever the tool supplies minimum-size extras. The inspector derives its schema exclusively from the case literal, so inspecting a sized shape omits a field present on its inserted data.",
+   "size": "function",
+   "cause": "extraction stops before shared insert processing",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Shape schemas label required input expressions as defaults",
+   "where": "apps/draw/vite-plugin-trait-schemas/extract-shapes.ts:67 (propertiesOfLiteral)",
+   "severity": "low",
+   "scenario": "For a pen path the inspector lists e.path as a default even though that expression reads the path supplied by the caller. A rectangle similarly lists a constructor call using the current bounds as a default.",
+   "size": "function",
+   "cause": "source length substitutes for checking whether an initializer is a default",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Removing a schema entry module disables the entire inspector index",
+   "where": "apps/draw/vite-plugin-trait-schemas/extract.ts:43 (extractTraitSchemas)",
+   "severity": "medium",
+   "scenario": "In a development refactor that removes or renames an entry such as packages/gestures/src/ui/spec.ts, Vite invalidates the cached index on unlink. The next load throws while adding that file before any per-surface error handler runs, so the unrelated shape, op, and export panels also lose their data.",
+   "size": "function",
+   "cause": "entry loading bypasses extractor error isolation",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The z-order comparison ignores swaps between neighboring colors",
+   "where": "apps/draw/tests-e2e/delete-undo-zorder.spec.ts:142 (multi-delete + undo preserves paint order test)",
+   "severity": "low",
+   "scenario": "Undo restores all rectangles with the first two reversed → the second rectangle's visible area changes from RGB (220, 77, 60) to (220, 60, 60), a 17-point green difference that pixelmatch's 0.1 threshold ignores. The test passes with a changed stacking order.",
+   "size": "line",
+   "cause": "pixel threshold exceeds adjacent fixture color differences",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Documented callback-source opt-in misses bundled package callbacks",
+   "where": "apps/draw/vite.config.ts:41 (Draw Vite config)",
+   "severity": "medium",
+   "scenario": "Run the documented WEASEL_CALLBACK_SOURCE=1 npm run dev:draw and inspect a kit action such as viewport.dragPan → the ordinary workspace prebundle compiles the package with its own optimizer plugins, outside the dev transform that attaches __source, so the inspector receives the callback without its source link.",
+   "size": "line",
+   "cause": "instrumentation enabled independently of workspace prebundling",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The z-order test can pass after deleting only one rectangle",
+   "where": "apps/draw/tests-e2e/delete-undo-zorder.spec.ts:117 (multi-delete + undo preserves paint order test)",
+   "severity": "medium",
+   "scenario": "Select All regresses to selecting just the top rectangle → Delete changes the screenshot, undo restores it, and both assertions pass without exercising batch deletion.",
+   "size": "function",
+   "cause": "cleared-state assertion checks for any pixel change",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "An empty remote URL starts a local server but leaves Playwright without its base URL",
+   "where": "apps/draw/tests-e2e/playwright.config.ts:19 (Playwright config)",
+   "severity": "low",
+   "scenario": "Run the local suite with DRAW_E2E_URL='' to clear a saved remote target → the config picks a local port and starts Vite, but baseURL stays an empty string, so the specs' relative page.goto URLs cannot resolve.",
+   "size": "line",
+   "cause": "mixed truthiness and nullish checks for remote URL",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The path schema omits the representation field inserted by Spiro",
+   "where": "apps/draw/vite-plugin-trait-schemas/extract-shapes.ts:73 (propertiesOfLiteral)",
+   "severity": "low",
+   "scenario": "Commit a Spiro path → useSpiroTool supplies data: { representation }, and boxKindData spreads it onto the node. The schema only enumerates named properties of the spread's generic Record<string, unknown> and omits representation from the path data table.",
+   "size": "design",
+   "cause": "open-ended spread inspected without caller data",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Pencil shape schema shows the fitter for every stroke length",
+   "where": "apps/draw/vite-plugin-trait-schemas/extract-shapes.ts:45 (returnedLiteral)",
+   "severity": "low",
+   "scenario": "Insert a two-sample pencil stroke → the kit uses polylineFromPoints, but the inspector reports schneiderFit(samples, 2.0) as the path initializer for pencil because the extractor keeps the first conditional return. The short-stroke rectangle fallback is lost too.",
+   "size": "design",
+   "cause": "first return selected without its branch condition",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The asset opening test never checks the preview it claims to verify, so a missing or broken preview passes",
+   "where": "apps/draw/tests-e2e/asset-editor.spec.ts:109 (opening each asset draws its structure and preview)",
+   "severity": "low",
+   "scenario": "Opening Arrange with a broken or empty preview can pass as long as the tree has a row and its Name field appears. The scenario claims to cover the preview for each selected asset.",
+   "size": "function",
+   "cause": "missing preview assertion",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
     ]
    }
   }
  ],
- "lines": 1342
+ "lines": 1342,
+ "reviewAt": "1c0ab45c6f36ea49c5d680e395fd27570add9f3f",
+ "fixMoves": [
+  {
+   "run": 557,
+   "after": 3,
+   "from": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "to": "e453bdb14cd984fecb7eb14a7f0e6fa9aede6e31",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "e453bdb14cd984fecb7eb14a7f0e6fa9aede6e31",
+   "to": "1c0ab45c6f36ea49c5d680e395fd27570add9f3f",
+   "kept": 0.987
+  }
+ ]
 }

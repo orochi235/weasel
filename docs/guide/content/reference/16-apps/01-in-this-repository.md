@@ -68,9 +68,9 @@ Rules every app's Vite config follows:
   tiers, the MSDF atlas and the TTF outlines, fetched on first use.
 - **One React root.** Each app's entry keeps its root on the container element (`__reactRoot`) and reuses it, so a hot
   reload does not call `createRoot` twice on one node.
-- **Stale chunks.** draw, the site, forge, the theme editor, and the UI lab call `reloadOnStaleChunks()`
-  (`@shared/chunkReload`), which reloads the page once when a dynamic import's chunk is gone after a deploy, and
-  refuses a second reload within `RELOAD_WINDOW_MS` (30 s).
+- **Stale chunks.** draw, the site, forge, the theme editor, the UI lab, and Stoat call `reloadOnStaleChunks()`
+  (`@shared/chunkReload`), which reloads the page once when a dynamic import's chunk is gone after a deploy. It
+  allows one reload per app and build, so a chunk still missing after it reaches the page's error screen.
 
 ## WeaselDraw (`apps/draw`) { .react }
 
@@ -92,7 +92,8 @@ Three dev pages are hash routes beside the editor, each loaded only when opened 
 `LabShell` (`src/dev/DevShell.tsx`): `#/dev/toolkits` (Toolkit Builder), `#/dev/registry` (Bundle Inspector), and
 `#/dev/assets` (Assets). They have no `EditorShell`, so `main.tsx` gives them a `WeaselProvider` and `DEV_DEVTOOLS`.
 Debug › `debug.open` opens one in a new tab. Setting `WEASEL_CALLBACK_SOURCE=1` before `npm run dev:draw` adds source
-links to the dev inspector's callback rows; it rewrites every module on every transform, so it is off by default.
+links to the dev inspector's callback rows; it rewrites every module on every transform, and turns off the workspace
+prebundling so the packages' modules reach that transform too, so it is off by default.
 
 `apps/draw/examples/` holds one SVG per feature, to open with File › Open: each lays out the cases the feature acts
 on, labeled with what to try. `apps/draw/tests-e2e/` holds its Playwright specs.

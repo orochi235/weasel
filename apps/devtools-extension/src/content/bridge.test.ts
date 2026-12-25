@@ -125,3 +125,23 @@ describe('the content-script bridge', () => {
     expect(heard).toEqual([]);
   });
 });
+
+describe('stopping the content-script bridge', () => {
+  it('says bye to the page for the panel’s session, as a lost port does', async () => {
+    const [local, background] = portPair('page');
+    let closes = 0;
+    const stop = createContentBridge(window, local, () => { closes++; });
+    background.postMessage({ type: 'yo', protocol: 7, session: 's1' });
+    await drain();
+    const heard: unknown[] = [];
+    const listen = (e: MessageEvent) => { if (e.data?.source === ENVELOPE) heard.push(e.data.message); };
+    window.addEventListener('message', listen);
+    stop();
+    stop();
+    await drain();
+    window.removeEventListener('message', listen);
+    expect(heard).toEqual([{ type: 'bye', protocol: 7, session: 's1' }]);
+    expect(background.closed).toBe(true);
+    expect(closes).toBe(1);
+  });
+});

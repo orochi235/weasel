@@ -135,10 +135,12 @@ stroked; a glyph in a face without outlines is drawn from a distance field and r
 
 ## Resolving runs
 
-`resolveRuns(runs, style, viewScale = 1)` resolves each run against a `ResolvedTextStyle`, giving a
+`resolveRuns(runs, style, viewScale = 1, shaper?)` resolves each run against a `ResolvedTextStyle`, giving a
 `ResolvedRun` with every field set. `style` must already be resolved, with the same view scale: inherited
-`{ px }` lengths arrive resolved on it, and `viewScale` resolves only the run's own.
-`resolveRunsInto(out, runs, style, viewScale = 1)` refills `out` in place and returns it, rewriting a run
+`{ px }` lengths arrive resolved on it, and `viewScale` resolves only the run's own. `shaper` decides whether
+small caps come from the face's own `smcp` or are synthesized, and defaults to the registered one, as
+`layoutRuns` does; a caller handing `layoutRuns` its own `opts.shaper` passes the same one here.
+`resolveRunsInto(out, runs, style, viewScale = 1, shaper?)` refills `out` in place and returns it, rewriting a run
 object already at an index when it has the same optional fields as its replacement. It is for a caller that
 owns `out` and hands none of its runs to anyone who keeps them; one whose runs the layout caches have seen calls
 `evictRunsForRefill` first ([§7.2](02-layout-and-paint.md)).
@@ -200,7 +202,7 @@ source text, so a transform that changes a character's length reports a `RunSour
 | `smallCapsScale(face?)` | The small size as a fraction of the run's: the face's x-height over its cap height, else `SMALL_CAPS_SCALE`. |
 | `SMALL_CAPS_SCALE` | 0.7. |
 | `smallCapsScaleFor(family, weight, style)` | `smallCapsScale` of the face the registry finds. |
-| `hasOwnSmallCaps(family, weight, style)` | Whether a registered shaper finds the face's own `smcp` glyphs. Then the run is drawn with `fontFeatures: ['smcp']` and not synthesized. The canvas and the edit overlay both ask here. |
+| `hasOwnSmallCaps(family, weight, style, shaper?)` | Whether `shaper`, by default the registered one, finds the face's own `smcp` glyphs. Then the run is drawn with `fontFeatures: ['smcp']` and not synthesized. The canvas and the edit overlay both ask here. |
 | `isSmallCapsLetter(ch, lang?)` | Whether `ch` has a capital other than itself under `lang`. |
 
 ## Styling a range of runs

@@ -76,8 +76,13 @@ class SequenceReader {
       case 'message': return this.message(s);
       case 'note': {
         const side = s.place === 'over' ? undefined : s.place === 'left of' ? 'left' as const : 'right' as const;
-        const over = s.over.map((id) => this.named(id));
-        this.list.push({ kind: 'note', id: this.id('n'), over, ...(side ? { side } : {}), text: plainText(s.text) });
+        const [first, ...more] = s.over.map((id) => this.named(id));
+        if (first === undefined) throw lineError('Mermaid', s.line, 'this note names no participant');
+        const id = this.id('n');
+        const text = plainText(s.text);
+        if (side === undefined) this.list.push({ kind: 'note', id, over: [first, ...more], text });
+        else if (more.length > 0) throw lineError('Mermaid', s.line, `a note ${s.place} stands beside one participant, not ${more.length + 1}`);
+        else this.list.push({ kind: 'note', id, over: [first], side, text });
         return;
       }
       case 'activate': case 'deactivate': case 'destroy':

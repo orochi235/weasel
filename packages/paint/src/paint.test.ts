@@ -3,8 +3,10 @@ import {
   dashForStrokeStyle,
   dashPattern,
   MAX_DASH_RUNS,
+  scaledDash,
   strokeDashStyleOf,
   STROKE_DASH_RATIOS,
+  type Stroke,
 } from './paint';
 
 describe('stroke dash styles', () => {
@@ -90,5 +92,21 @@ describe('dashPattern', () => {
     expect(dashPattern(dash, MAX_DASH_RUNS)).toBe(dash);
     expect(dashPattern(dash, MAX_DASH_RUNS + 2)).toBe('solid');
     expect(dashPattern([1e-9, 1e-9], 100)).toBe('solid');
+  });
+});
+
+describe('scaledDash', () => {
+  it('types a scaled dash and offset as plain numbers, every other field as it was', () => {
+    const preset: { dash: [4, 2]; dashOffset: 2; cap: 'round' } = { dash: [4, 2], dashOffset: 2, cap: 'round' };
+    const scaled = scaledDash(preset, 3);
+    const offset: number = scaled.dashOffset;
+    const dash: number[] = scaled.dash;
+    // @ts-expect-error a scaled offset holds 6, not the literal 2 it was given
+    const two: 2 = scaled.dashOffset;
+    const cap: 'round' = scaled.cap;
+    expect([offset, dash, two, cap]).toEqual([6, [12, 6], 6, 'round']);
+    // A `Stroke` scales to a `Stroke`, its optional fields still optional.
+    const stroke: Stroke = scaledDash({ width: 1 } as Stroke, 2);
+    expect(stroke).toEqual({ width: 1 });
   });
 });

@@ -20,18 +20,29 @@ export class ExportRevisionError extends Error {
 export interface ExportCaptureSteps<T> {
   /** Load what drawing `regions` of `doc` needs: fonts, paint kinds, pictures. */
   warm(doc: ExportScene, regions: readonly ExportRegion[], report: RenderDiagnosticSink): Promise<void>;
-  /** Read everything the file is written from, synchronously, into values the document cannot change. */
-  read(doc: ExportScene, regions: readonly ExportRegion[], report: RenderDiagnosticSink): T;
+  /** Read everything the file is written from, synchronously, into values the document cannot change. A promise is
+   *  refused, by its type and by a `TypeError` at run time: what it read after the revision check could belong to
+   *  another revision. */
+  read(doc: ExportScene, regions: readonly ExportRegion[], report: RenderDiagnosticSink): T & (Extract<T, PromiseLike<unknown>> extends never ? unknown : never);
 }
+
+const isThenable = (value: unknown): boolean =>
+  value != null && (typeof value === 'object' || typeof value === 'function') && typeof (value as Partial<PromiseLike<unknown>>).then === 'function';
 
 /** One region source as the {@link ExportRegions} {@link captureExport} takes. */
 export const regionsOfOne = (region: ExportRegionSource): ExportRegions =>
   typeof region === 'function' ? (doc) => [region(doc)] : [region];
 
-/** `regions` as of `doc`: each a copy, so a caller's later edit to one reaches no export in flight. */
+/** `regions` as of `doc`: each a copy of its declared fields, so a caller's later edit to one reaches no export in
+ *  flight, and a rect whose fields are accessors, a `DOMRect`, keeps them. */
 export function exportRegionsOf(regions: ExportRegions, doc: ExportScene): readonly ExportRegion[] {
   const list = typeof regions === 'function' ? regions(doc) : regions;
-  return Object.freeze(list.map((r) => Object.freeze({ ...r })));
+  return Object.freeze(list.map(copyRegion));
+}
+
+function copyRegion(r: ExportRegion): ExportRegion {
+  const { x, y, width, height, name } = r;
+  return Object.freeze(name === undefined ? { x, y, width, height } : { x, y, width, height, name });
 }
 
 /**
@@ -42,7 +53,10 @@ export function exportRegionsOf(regions: ExportRegions, doc: ExportScene): reado
  * regions read again when they are a function of the document, so the bounds
  * and the content come from the same revision. After
  * {@link EXPORT_CAPTURE_ATTEMPTS} attempts it rejects with
- * {@link ExportRevisionError}.
+ * {@link ExportRevisionError}. A warm that fails restarts it the same way when
+ * the document changed while it loaded, and otherwise rejects with its error.
+ * A `read` that answers a promise rejects with a `TypeError`, and nothing is
+ * reported.
  *
  * What a gesture or an open edit shows is never read, and a change of
  * selection restarts nothing. The painters, paint kinds and fonts registered
@@ -59,11 +73,23 @@ export async function captureExport<T>(
     const heard: RenderDiagnostic[] = [];
     const hear = (d: RenderDiagnostic) => { heard.push(d); };
     const list = exportRegionsOf(source, doc);
-    await steps.warm(doc, list, hear);
+    try {
+      await steps.warm(doc, list, hear);
+    } catch (err) {
+      // A load that failed for a revision since replaced says nothing about the one now drawn.
+      if (scene.getContentVersion() === revision) throw err;
+      if (attempt >= EXPORT_CAPTURE_ATTEMPTS) throw new ExportRevisionError(attempt);
+      continue;
+    }
     if (scene.getContentVersion() === revision) {
-      const read = steps.read(doc, list, hear);
+      const read: unknown = steps.read(doc, list, hear);
+      if (isThenable(read)) {
+        // Its own failure is not this export's to report: the TypeError is.
+        Promise.resolve(read).catch(() => {});
+        throw new TypeError('captureExport: `read` answered a promise; it must read the document synchronously');
+      }
       heard.forEach(report);
-      return read;
+      return read as T;
     }
     if (attempt >= EXPORT_CAPTURE_ATTEMPTS) throw new ExportRevisionError(attempt);
   }

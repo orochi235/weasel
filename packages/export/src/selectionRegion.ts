@@ -9,7 +9,8 @@ export interface SelectionRegionOptions {
   /** What the region is called: a PDF page's label, an SVG's `<title>`. */
   name?: string;
   /** The output pixels per world unit the export draws at, which a screen-pixel (`{ px }`) stroke is
-   *  measured at. Default 1. Pass the export's `scale` so such a stroke is not cut at its edge. */
+   *  measured at. Default 1. Pass the export's `scale` so such a stroke is not cut at its edge; a negative one,
+   *  which flips the image, measures as its magnitude. */
   scale?: number;
 }
 
@@ -25,7 +26,9 @@ export interface SelectionRegionOptions {
 export function selectionRegion(
   scene: ExportScene, ids: readonly string[], opts?: string | SelectionRegionOptions,
 ): ExportRegion | null {
-  const { name, scale } = typeof opts === 'string' ? { name: opts, scale: undefined } : opts ?? {};
+  const { name, scale: signed } = typeof opts === 'string' ? { name: opts, scale: undefined } : opts ?? {};
+  // A negative scale flips the image; a stroke is measured at its density, which has no sign.
+  const scale = signed === undefined ? undefined : Math.abs(signed);
   const doc = documentOf(scene);
   const world = keptWorldPoses(doc);
   const drawn = exportedLayers(drawnBoundsScene(doc), doc);

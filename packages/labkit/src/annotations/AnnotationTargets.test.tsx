@@ -204,6 +204,148 @@ describe('AnnotationTargets', () => {
     expect(observed.has(pane)).toBe(true);
   });
 
+  it('keeps hearing a shadow scroller two targets share after the inner one stops being declared', () => {
+    stubObserver();
+    const asked = vi.fn();
+    const store = createMarkStore({ targets: () => [] });
+    const host = document.createElement('div');
+    const scroller = document.createElement('div');
+    host.attachShadow({ mode: 'open' }).append(scroller);
+    let dropInner: () => void = () => {};
+    function Host() {
+      const outer = useRef<HTMLDivElement | null>(null);
+      const inner = useRef<HTMLDivElement | null>(null);
+      const [both, setBoth] = useState(true);
+      dropInner = () => setBoth(false);
+      const capability: AnnotationsCapability = {
+        targets: () => {
+          asked();
+          const content = { width: 10, height: 10 };
+          return both
+            ? [
+                { id: 'outer', ref: outer, content },
+                { id: 'inner', ref: inner, content },
+              ]
+            : [{ id: 'outer', ref: outer, content }];
+        },
+      };
+      return (
+        <>
+          <div ref={outer}>
+            <div
+              ref={(el) => {
+                inner.current = el;
+                el?.append(host);
+              }}
+            />
+          </div>
+          <AnnotationTargets
+            capability={capability}
+            state={null}
+            config={null}
+            trial={{ id: 't', view: null }}
+            annotations={store}
+            activeToolId={null}
+          />
+        </>
+      );
+    }
+    render(<Host />);
+    act(() => dropInner());
+    const before = asked.mock.calls.length;
+    act(() => {
+      scroller.dispatchEvent(new Event('scroll', { bubbles: false, composed: false }));
+    });
+    expect(asked.mock.calls.length).toBe(before + 1);
+  });
+
+  it('hears a scroller that mounts inside a new shadow root after its target attached', async () => {
+    stubObserver();
+    const asked = vi.fn();
+    const store = createMarkStore({ targets: () => [] });
+    function Host() {
+      const ref = useRef<HTMLDivElement | null>(null);
+      const capability: AnnotationsCapability = {
+        targets: () => {
+          asked();
+          return [{ id: 'box', ref, content: { width: 10, height: 10 } }];
+        },
+      };
+      return (
+        <>
+          <div ref={ref} data-testid="box" />
+          <AnnotationTargets
+            capability={capability}
+            state={null}
+            config={null}
+            trial={{ id: 't', view: null }}
+            annotations={store}
+            activeToolId={null}
+          />
+        </>
+      );
+    }
+    const { getByTestId } = render(<Host />);
+    const host = document.createElement('div');
+    const scroller = document.createElement('div');
+    host.attachShadow({ mode: 'open' }).append(scroller);
+    getByTestId('box').append(host);
+    // The mutation observer reports on a microtask.
+    await act(async () => {});
+    const before = asked.mock.calls.length;
+    act(() => {
+      scroller.dispatchEvent(new Event('scroll', { bubbles: false, composed: false }));
+    });
+    expect(asked.mock.calls.length).toBe(before + 1);
+  });
+
+  it('asks again when a 0x0 target leaves on its own and when its replacement arrives', async () => {
+    const { observed } = stubObserver();
+    const asked = vi.fn();
+    const store = createMarkStore({ targets: () => [] });
+    let show: (n: number | null) => void = () => {};
+    function Body({ paneRef }: { paneRef: RefObject<HTMLSpanElement | null> }) {
+      const [which, setWhich] = useState<number | null>(1);
+      show = setWhich;
+      return which === null ? <p>hidden</p> : <span key={which} ref={paneRef} data-testid="pane" />;
+    }
+    function Host() {
+      const ref = useRef<HTMLSpanElement | null>(null);
+      const capability: AnnotationsCapability = {
+        targets: () => {
+          asked();
+          return [{ id: 'pane', ref, content: { width: 0, height: 0 } }];
+        },
+      };
+      return (
+        <>
+          <Body paneRef={ref} />
+          <AnnotationTargets
+            capability={capability}
+            state={null}
+            config={null}
+            trial={{ id: 't', view: null }}
+            annotations={store}
+            activeToolId={null}
+          />
+        </>
+      );
+    }
+    const { getByTestId, findByTestId } = render(<Host />);
+    const first = getByTestId('pane');
+    expect(observed.has(first)).toBe(true);
+    let before = asked.mock.calls.length;
+    act(() => show(null));
+    await waitFor(() => expect(asked.mock.calls.length).toBeGreaterThan(before));
+    expect(observed.has(first)).toBe(false);
+    before = asked.mock.calls.length;
+    act(() => show(2));
+    const second = await findByTestId('pane');
+    await waitFor(() => expect(asked.mock.calls.length).toBeGreaterThan(before));
+    expect(second).not.toBe(first);
+    expect(observed.has(second)).toBe(true);
+  });
+
   it('tells its owner when a target resizes, so chrome reading the targets reads them again', () => {
     const { fire } = stubObserver();
     const changed = vi.fn();

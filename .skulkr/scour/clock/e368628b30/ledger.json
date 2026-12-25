@@ -5,13 +5,14 @@
   "packages/clock/src/clock.ts",
   "packages/clock/src/hold.ts",
   "packages/clock/src/index.ts",
-  "packages/clock/src/mixFollow.ts",
   "packages/clock/src/pbt.fixture.ts",
   "packages/clock/src/place.ts",
-  "packages/clock/src/ramp.ts",
   "packages/clock/src/react.ts",
+  "packages/clock/src/reading.ts",
   "packages/clock/src/registry.ts",
+  "packages/clock/src/run.ts",
   "packages/clock/src/speeds.ts",
+  "packages/clock/src/sync.ts",
   "packages/clock/src/types.ts",
   "packages/clock/src/useClockLoop.ts",
   "packages/clock/src/validate.ts"
@@ -171,6 +172,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "de0cefd2b21863013c47074631217af414c4082a",
    "findings": 1
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.3011259,
+   "minutes": 1.2743833333333332,
+   "at": "2026-12-24T02:20:51.421Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.3244452,
+   "minutes": 1.2319333333333333,
+   "at": "2026-12-24T02:22:10.775Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.3284211,
+   "minutes": 1.5628833333333334,
+   "at": "2026-12-24T02:23:49.848Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.2846055,
+   "minutes": 0.9976,
+   "at": "2026-12-24T02:24:53.082Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.37934140000000005,
+   "minutes": 1.8193666666666668,
+   "at": "2026-12-24T02:26:52.726Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
   }
  ],
  "defects": [
@@ -606,6 +662,443 @@
      14
     ]
    }
+  },
+  {
+   "id": "D19",
+   "claim": "A mix on a different transport passes the ownership check",
+   "where": "packages/clock/src/clock.ts:178 (openTransport)",
+   "severity": "medium",
+   "scenario": "Supply a blits mix on its own fresh transport at time zero. Its initial time equals the clock transport's time, so initialization accepts it. Subsequent clock syncs drive the supplied transport while the mix stays on its own. The declaration promises to throw for a mix on a different transport.",
+   "fix": [
+    "packages/clock/src/types.ts"
+   ],
+   "size": "design",
+   "cause": "matching timestamps used as proof of ownership",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     17,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Reset called from a declaration subscriber uses the preceding opening rate",
+   "where": "packages/clock/src/clock.ts:304 (declare)",
+   "severity": "medium",
+   "scenario": "Create a paused clock and subscribe a listener that unsubscribes itself and resets on the next declaration. Declare rate 2. The listener sees the new declaration event but reset opens paused because the opening rate is assigned only after the event.",
+   "fix": [
+    "packages/clock/src/run.ts"
+   ],
+   "size": "function",
+   "cause": "synchronous notification before the declaration is fully committed",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     17,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Assigning the handle's frame step has no effect on runTo",
+   "where": "packages/clock/src/clock.ts:290 (createClock)",
+   "severity": "medium",
+   "scenario": "Create a handle without a step, set its public writable step to 16, and call runTo(100). The displayed step is 16 but runTo still defaults to NaN and throws. An implementation that treats the step as fixed would need a readonly declaration.",
+   "fix": [
+    "packages/clock/src/types.ts"
+   ],
+   "size": "design",
+   "cause": "separate writable handle field and captured spec default",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Holding a recorded pass start can restore it into the previous pass",
+   "where": "packages/clock/src/hold.ts:96 (elapsedOn)",
+   "severity": "medium",
+   "scenario": "Record the start of pass two at elapsed 100 on a three-pass clock of duration 100. Hold that record on a one-pass clock of duration 200. The destination's pass count makes the source reading look ended, so the hold seeks to elapsed 100 and reports no pending time. The recorded pass would start at 200 and the hold promises to retain its pass and shown time.",
+   "fix": [
+    "packages/clock/src/types.ts",
+    "packages/clock/src/clock.ts"
+   ],
+   "size": "design",
+   "cause": "destination pass count used to infer source end",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A recorded default origin inherits the destination clock's new origin",
+   "where": "packages/clock/src/hold.ts:87 (elapsedOn)",
+   "severity": "medium",
+   "scenario": "Record elapsed 300 at declared origin 0 and duration 1000 using clockPosition, then hold the record on a clock with origin 100 and the same duration. The record omits origin, so the restored clock shows 400. Keeping the recorded shown time of 300 requires elapsed 200.",
+   "fix": [
+    "packages/clock/src/clock.ts",
+    "packages/clock/src/types.ts",
+    "packages/clock/src/hold.ts"
+   ],
+   "size": "design",
+   "cause": "records omit the effective origin when it equals the declaration",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A span shrink can leave a mixed clock beyond its new end",
+   "where": "packages/clock/src/run.ts:130 (applyRun)",
+   "severity": "medium",
+   "scenario": "Play a mixed clock of duration 1000 to elapsed 900 with keep 100, long enough for the history horizon to move beyond 500. Declare duration 500. The placement requests elapsed 500 but seekTransport clamps it up to the horizon of the old transport. The clock therefore reports elapsed past the new run's end despite the declaration's clamping contract.",
+   "fix": [
+    "packages/clock/src/clock.ts",
+    "packages/clock/src/run.ts",
+    "packages/clock/src/sync.ts"
+   ],
+   "size": "design",
+   "cause": "run clamping conflicts with the transport history floor",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    17,
+    19
+   ],
+   "sources": {
+    "codex": [
+     15,
+     17,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "The property-test tolerance accepts any finite position on an endless run",
+   "where": "packages/clock/src/pbt.fixture.ts:32 (near)",
+   "severity": "medium",
+   "scenario": "The clock model check passes the run span as scale. For a run with no duration or with endless looping that scale is Infinity, so even elapsed 100 versus expected elapsed 500 passes the comparison. Model checks on these declarations should detect a finite discrepancy.",
+   "size": "line",
+   "cause": "infinite scale disables the tolerance bound",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     17,
+     18,
+     19
+    ]
+   },
+   "fix": [
+    "packages/clock/src/clock.pbt.test.ts",
+    "packages/clock/src/pbt.fixture.ts"
+   ]
+  },
+  {
+   "id": "D26",
+   "claim": "Removing a clock during another clock's frame still lets the removed clock advance once",
+   "where": "packages/clock/src/useClockLoop.ts:98 (useClockLoop)",
+   "severity": "medium",
+   "scenario": "Register playing clocks A and B in that order. In A's onFrame callback release B's registration. Registry attachment replaces entries.current synchronously, but the current frame still iterates the previous array and syncs B after its release.",
+   "size": "function",
+   "cause": "iteration continues over registrations removed during a sync",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     15,
+     17
+    ]
+   },
+   "fix": [
+    "packages/clock/src/useClockLoop.ts"
+   ]
+  },
+  {
+   "id": "D27",
+   "claim": "Visibility targets in popout windows bypass clock gating",
+   "where": "packages/clock/src/useClockLoop.ts:28 (outOfSight)",
+   "severity": "low",
+   "scenario": "Mount the frame loop in the main window and register a target in a same-origin popout. The target is a valid Element in its own window and can be outside the viewport. Both the observation and visibility checks use the main window's Element constructor, so the clock treats the popout target as always visible.",
+   "size": "function",
+   "cause": "realm-local instanceof checks",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    19
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A failed sync can strand the only playing clock",
+   "where": "packages/clock/src/useClockLoop.ts:108 (useClockLoop)",
+   "severity": "medium",
+   "scenario": "Provide the hook's injected frame clock and send one invalid timestamp followed by valid timestamps on subsequent requests. The sole playing clock rejects the invalid timestamp. The catch skips its liveness check and the loop requests no subsequent frame, so playback remains stranded even though the clock still needs frames.",
+   "size": "line",
+   "cause": "failed sync bypasses the reschedule check",
+   "confidence": "sure",
+   "recurs": "D14",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    19
+   ],
+   "sources": {
+    "codex": [
+     15,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Seeking to the end of a pass with a fractional duration can land in the next pass",
+   "where": "packages/clock/src/hold.ts:23 (seekInPass)",
+   "severity": "low",
+   "scenario": "With duration 0.1 and endless looping, seek to pass index 12 at elapsed 1.25 and then call seekInPass(clock, 0.1). Adding the duration to the pass start gives 1.3000000000000003, past the actual boundary at 1.3. The end flag cannot select the earlier pass because elapsed is already inside pass 13. The helper should land on the boundary as the end of pass 12.",
+   "size": "line",
+   "cause": "pass boundary calculated by addition instead of multiplication",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A recorded pass end can reopen in the following pass after the loop count changes",
+   "where": "packages/clock/src/hold.ts:96 (elapsedOn)",
+   "severity": "medium",
+   "scenario": "Record elapsed 200 at the end of a two-pass run with 100 ms passes and a runtime loop override of 2. Hold that record on a three-pass clock with 200 ms passes. clockPosition records measured 100 and loop 2 but no passEnd because the source ended. The hold uses the destination's three passes to decide whether the source ended and goes to elapsed 400, the start of pass 2. Preserving the source's pass and shown time gives elapsed 300 in pass 1.",
+   "fix": [
+    "packages/clock/src/hold.ts"
+   ],
+   "size": "function",
+   "cause": "source end inferred from destination loop count",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A held position with a legacy record that has no duration changes its source duration as the clock resizes",
+   "where": "packages/clock/src/hold.ts:86 (elapsedOn)",
+   "severity": "medium",
+   "scenario": "Hold a legacy record containing elapsed 1500 and no duration or measured fields on a two-pass clock with 1000 ms passes. Its position is pass 1 at 500 ms into the pass. Change the duration to 2000 ms. The hold now treats 1500 as a time originally recorded on a 2000 ms pass and seeks to pass 0, where keeping the original pass and shown time would seek to 2500.",
+   "fix": [
+    "packages/clock/src/hold.ts"
+   ],
+   "size": "function",
+   "cause": "legacy source duration resolved again on every span change",
+   "confidence": "sure",
+   "recurs": "D17",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "runTo rejects a negative target that seek clamps to zero",
+   "where": "packages/clock/src/sync.ts:92 (runForward)",
+   "severity": "low",
+   "scenario": "Call runTo(Number.NEGATIVE_INFINITY) on a playing clock with a configured step. The target should clamp to the run start and the clock should pause in place if it has already passed that point. runTo clamps only the upper bound, so it throws and leaves the clock playing. The paired seek API already accepts the same input as the lower endpoint.",
+   "fix": [
+    "packages/clock/src/sync.ts"
+   ],
+   "size": "line",
+   "cause": "missing lower clamp before target validation",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A nested override can leave a different override stored from the one applied",
+   "where": "packages/clock/src/clock.ts:311 (override)",
+   "severity": "medium",
+   "scenario": "With a 100 ms declaration, subscribe with a one-shot listener that unsubscribes and overrides duration to 300 ms. Call override with 200 ms. The clock reads 300 ms, then the outer call stores 200 ms. The next declare reapplies 200 ms even though the latest override was 300 ms.",
+   "fix": [
+    "packages/clock/src/run.ts"
+   ],
+   "size": "function",
+   "cause": "override assignment after notification",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A ramp that touches the end and reverses stops the run only if a frame lands on the turn",
+   "where": "packages/clock/src/sync.ts:18 (endPassed)",
+   "severity": "medium",
+   "scenario": "On a 100 ms run at elapsed 75 and rate 1, sync at host time 0 and ramp to -1 over 100 ms. Sync at 50 and playback stops at elapsed 100. Sync directly at 100 instead and the peak is exactly 100, so the strict overshoot check misses it and playback returns to 75 at rate -1. Both frame schedules reach the same run end and should stop there.",
+   "size": "function",
+   "cause": "exact boundary contact omitted from turn detection",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Property-test comparisons accept a finite and an infinite reading as equal",
+   "where": "packages/clock/src/pbt.fixture.ts:32 (near)",
+   "severity": "low",
+   "scenario": "Comparing a finite reading with Infinity gives Infinity on both sides of the tolerance comparison, so the comparison passes. A check of an endless span can therefore pass when it got a finite result.",
+   "size": "line",
+   "cause": "nonfinite values included in tolerance",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Running to a position already reached leaves the host timestamp anchored",
+   "where": "packages/clock/src/sync.ts:116 (runForward)",
+   "severity": "low",
+   "scenario": "Sync a playing clock through 100 ms, call runTo at the current elapsed with a valid step, then resume before the next real sync. The no-advance path pauses without rebasing, so the next sync counts from the previous host timestamp. The advancing path rebases on completion and the API promises that the next real sync counts from nothing.",
+   "size": "line",
+   "cause": "missing rebase on early path",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
   }
  ],
  "lines": 1078,
@@ -630,5 +1123,24 @@
    "to": "0714f31dbf96e3b2364bb8ee6c32c22c3eebf148"
   }
  ],
- "reviewAt": "0714f31dbf96e3b2364bb8ee6c32c22c3eebf148"
+ "reviewAt": "acac2d7c4d38a1d5dd0d7b56ee9c6f94897bf939",
+ "fixMoves": [
+  {
+   "run": 763,
+   "after": 14,
+   "from": "0714f31dbf96e3b2364bb8ee6c32c22c3eebf148",
+   "to": "8471a4897a42dfe65280620fab0e25d064b6a2b8",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 14,
+   "from": "8471a4897a42dfe65280620fab0e25d064b6a2b8",
+   "to": "acac2d7c4d38a1d5dd0d7b56ee9c6f94897bf939",
+   "kept": 0.833,
+   "gained": 3,
+   "lost": 2
+  }
+ ]
 }

@@ -1,5 +1,5 @@
 import {
-  anchorsToPath, offsetCornerTraces, pathToAnchors, resolveCorners, restoreCorners, simplifyPath,
+  anchorsToPath, offsetCornerTraces, pathCrossings, pathToAnchors, resolveCorners, restoreCorners, simplifyPath,
   type Path, type PolygonPath,
 } from '@weasel-js/geom';
 import { pathSubtract, pathUnion } from '@weasel-js/geom/booleans';
@@ -30,7 +30,8 @@ export interface OffsetPathOptions {
  */
 export function offsetPath(path: Path, distance: number, opts: OffsetPathOptions = {}): PolygonPath {
   if (distance === 0) return closedRegion(path);
-  const region = closedRegion(resolveCorners(path));
+  // The band follows the filled region's outline, not every authored contour: an edge inside the fill is no edge.
+  const region = filledRegion(closedRegion(resolveCorners(path)));
   const tolerance = opts.tolerance ?? 0.1;
   const band = strokeToPath(region, {
     width: Math.abs(distance) * 2,
@@ -55,4 +56,11 @@ function closedRegion(path: Path): PolygonPath {
   const { anchors, closed } = pathToAnchors(path);
   if (closed.every(Boolean)) return path;
   return anchorsToPath(anchors, closed.map(() => true), path);
+}
+
+/** The region `path` fills, as contours that bound it: `path` itself when it is one contour that does not cross
+ *  itself, and otherwise its union, which resolves overlaps and crossings under its fill rule and keeps curves. */
+function filledRegion(path: PolygonPath): PolygonPath {
+  if (pathToAnchors(path).anchors.length <= 1 && pathCrossings([path]).length === 0) return path;
+  return pathUnion(path);
 }

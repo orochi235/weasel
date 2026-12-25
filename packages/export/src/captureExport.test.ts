@@ -10,6 +10,7 @@ import { asNodeId, createScene, type DerivedDep, type RectPose } from '@weasel-j
 import type { Path } from '@weasel-js/geom';
 import { plainScene, RED, GREEN } from './testing/plainScene';
 import { captureExport, EXPORT_CAPTURE_ATTEMPTS, ExportRevisionError } from './captureExport';
+import type { ExportRegion } from './exportTypes';
 import { capturePngRegion } from './regionPng';
 import { pageRegion } from './exportPages';
 import { selectionRegion } from './selectionRegion';
@@ -101,6 +102,62 @@ describe('captureExport', () => {
     expect(warms).toBe(EXPORT_CAPTURE_ATTEMPTS);
   });
 
+  it('discards a warm that failed for a revision since replaced, and reads the new one', async () => {
+    const { scene, pages } = plainScene();
+    let warms = 0;
+    const read = captureExport(scene, [pageRegion(pages[0]!)], {
+      warm: async () => {
+        warms++;
+        await tick();
+        if (warms === 1) {
+          scene.setPose(asNodeId('r'), { x: 30, y: 20, width: 60, height: 40 });
+          throw new Error('the replaced picture did not decode');
+        }
+      },
+      read: (doc) => doc.get(asNodeId('r'))!.pose.x,
+    });
+    expect(await read).toBe(30);
+    expect(warms).toBe(2);
+  });
+
+  it('rejects with the error of a warm that failed for the revision it reads', async () => {
+    const { scene, pages } = plainScene();
+    const failure = new Error('the picture did not decode');
+    let warms = 0;
+    const read = captureExport(scene, [pageRegion(pages[0]!)], {
+      warm: async () => { warms++; await tick(); throw failure; },
+      read: () => 'read',
+    });
+    await expect(read).rejects.toBe(failure);
+    expect(warms).toBe(1);
+  });
+
+  it('gives up with an ExportRevisionError when every warm fails for a revision since replaced', async () => {
+    const { scene, pages } = plainScene();
+    let x = 21;
+    const read = captureExport(scene, [pageRegion(pages[0]!)], {
+      warm: async () => { await tick(); scene.setPose(asNodeId('r'), { x: x++, y: 20, width: 60, height: 40 }); throw new Error('stale'); },
+      read: () => 'read',
+    });
+    await expect(read).rejects.toBeInstanceOf(ExportRevisionError);
+  });
+
+  it('refuses a read that answers a promise, by its type and at run time, reporting nothing', async () => {
+    const { scene, pages } = plainScene();
+    const heard: unknown[] = [];
+    const read = captureExport(scene, [pageRegion(pages[0]!)], {
+      warm: async (_doc, _r, hear) => { hear({ kind: 'image', subject: 's', message: 'm' }); },
+      // @ts-expect-error read is synchronous: a promise would finish outside the revision checked.
+      read: async () => 'late',
+    }, (d) => heard.push(d));
+    await expect(read).rejects.toThrow(TypeError);
+    await expect(read).rejects.toThrow(/`read`/);
+    expect(heard).toEqual([]);
+    // A synchronous read still infers what it answers.
+    const sync: Promise<{ n: number }> = captureExport(scene, [pageRegion(pages[0]!)], { warm: tick, read: () => ({ n: 1 }) });
+    expect(await sync).toEqual({ n: 1 });
+  });
+
   it('restarts for no change of selection or of what a gesture shows', async () => {
     const { scene, pages } = plainScene();
     let warms = 0;
@@ -123,6 +180,23 @@ describe('captureExport', () => {
     const read = captureExport(scene, [region], { warm: tick, read: (_doc, [r]) => r! });
     region.x = 99;
     expect(await read).toEqual({ x: 1, y: 2, width: 3, height: 4 });
+  });
+
+  it('copies a rect whose fields are prototype accessors, as a DOMRect holds them', async () => {
+    const { scene } = plainScene();
+    class AccessorRect {
+      readonly #r = { x: 1, y: 2, width: 3, height: 4 };
+      get x() { return this.#r.x; }
+      get y() { return this.#r.y; }
+      get width() { return this.#r.width; }
+      get height() { return this.#r.height; }
+    }
+    const read = captureExport(scene, [new AccessorRect()], { warm: tick, read: (_doc, [r]) => r! });
+    expect(await read).toEqual({ x: 1, y: 2, width: 3, height: 4 });
+    const named = captureExport(scene, (): ExportRegion[] => [Object.assign(Object.create({ x: 5, y: 6, width: 7, height: 8 }), { name: 'n' })], {
+      warm: tick, read: (_doc, [r]) => r!,
+    });
+    expect(await named).toEqual({ x: 5, y: 6, width: 7, height: 8, name: 'n' });
   });
 
   it('reads the regions it warmed, even when a resolver would answer differently by then', async () => {

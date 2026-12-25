@@ -84,7 +84,7 @@ export function ThemePrefs({ theme = weaselTheme, storage = localStorageAdapter 
             />
           </div>
           <div className={styles.preview}>
-            <ThemePreview variants={[{ label: 'Pinned', theme: themeFromPrefs(store, theme) }]} selection={selection} />
+            <ThemePreview variants={[{ id: 'prefs', label: 'Pinned', theme: themeFromPrefs(store, theme) }]} selection={selection} />
           </div>
         </div>
       </div>

@@ -1,5 +1,5 @@
 import type { Contribution } from '../../../contributions/types';
-import { keyRouteName, matchKey, routeGestureForSpecKind, routeToSpec, specKindForRouteGesture } from '@weasel-js/gestures';
+import { encodeMimeList, keyRouteName, matchKey, routeGestureForSpecKind, routeToSpec, specKindForRouteGesture } from '@weasel-js/gestures';
 import type { GestureSpec, ModSpec, TargetSpec, PhaseSpec } from '@weasel-js/gestures';
 import type { ParsedModifiers, ModifierKey, PhaseAtom } from '../routeGrammar';
 import { formatRoute, parseRoute } from '../routeGrammar';
@@ -105,9 +105,9 @@ export function buildRouteRegistry(
  * One string per arg alternative — a spec bound to `['ArrowUp','ArrowDown']`
  * yields two routes, because each is separately conflictable and separately
  * readable. Returns `[]` for spec kinds the grammar can't name, and leaves
- * out a route that would read back as another binding: one whose target holds
- * whitespace or a sigil (`kind:rating+shift` reads as kind `rating` with
- * Shift), or whose key the grammar cannot spell.
+ * out a route that would read back as another binding, such as one whose key
+ * the grammar cannot spell. A target holding whitespace or a sigil is written
+ * escaped: `kind:rating+shift` is `=> kind:rating\+shift`.
  *
  * This is the display counterpart to {@link buildRouteRegistry}: same
  * projection of a spec onto the grammar, rendered as text instead of as a
@@ -236,7 +236,7 @@ function routeArgsForSpec(
   if ('direction' in spec) return [spec.direction ?? fallback];
   if (spec.kind === 'hover') return [spec.motion ?? fallback];
   if (spec.kind === 'drag') return [spec.button ?? fallback];
-  if ('types' in spec) return [spec.types?.length ? spec.types.join('|') : fallback];
+  if ('types' in spec) return [spec.types?.length ? encodeMimeList(spec.types) : fallback];
   return [fallback];
 }
 

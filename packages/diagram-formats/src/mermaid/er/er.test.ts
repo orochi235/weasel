@@ -164,6 +164,15 @@ describe('writing a box whose name is its header row', () => {
   });
 });
 
+describe('an explicit top-to-bottom ER direction', () => {
+  it('round-trips, and an unset one stays unset', () => {
+    const first = page('erDiagram\n  direction TB\n  A ||--o{ B : has');
+    expect(first.direction).toBe('down');
+    expect(page(writeErDiagram({ pages: [first] }).text).direction).toBe('down');
+    expect(page(writeErDiagram({ pages: [page('erDiagram\n  A ||--o{ B : has')] }).text).direction).toBeUndefined();
+  });
+});
+
 describe('ER entity names', () => {
   const graph = (nodes: DataNode[], edges: { from: string; to: string }[] = []) =>
     ({ pages: [{ kind: 'graph' as const, id: 'p', width: 100, height: 100, data: {

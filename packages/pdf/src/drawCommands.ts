@@ -143,7 +143,7 @@ type Leaf = Extract<DrawCommand, { kind: 'path' | 'image' | 'sprites' | 'text' }
 
 /** Draws an image or sprites. Answers whether it did. */
 async function writeBitmaps(ctx: PageCtx, cmd: ImageDrawCommand | SpritesDrawCommand, state: DrawState): Promise<boolean> {
-  if (imageBlendsWrong(cmd, state)) {
+  if (imageBlendsWrong(ctx, cmd, state)) {
     if (ctx.opts.rasterize) return rasterCommand(ctx, cmd, state, 'image color matrix');
     skip(ctx, MATRIX_BEFORE_SAMPLING);
   }

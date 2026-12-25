@@ -5,7 +5,7 @@ import s from '../RegistryInspector.module.css';
 import { SchemaTable } from '../SchemaTable';
 import type { OpFactoryEntry, OpKindEntry } from '../registryEntries';
 import { opFactoryFor, opFactoryNameFor, opFactorySourceNameFor } from '../registryData';
-import { findSourceMatch } from '../sourceLookup';
+import { useSourceMatch } from '../sourceLookup';
 import { KindBadge, Jsdoc, type Props } from './shared';
 import { SourceLink } from './sourceLinks';
 
@@ -15,7 +15,7 @@ export function OpKindDetail({ entry }: { entry: OpKindEntry; onNavigate: Props[
   // A kind registered through `registerOpFactory` has no `ops` export; the
   // rows below describe that export, so they go when it isn't there.
   const hasFactory = typeof fn === 'function';
-  const match = hasFactory ? findSourceMatch(opFactorySourceNameFor(factoryId)) : undefined;
+  const match = useSourceMatch(hasFactory ? opFactorySourceNameFor(factoryId) : null);
   const arity = hasFactory ? fn.length : undefined;
   return (
     <div>
@@ -47,7 +47,7 @@ export function OpKindDetail({ entry }: { entry: OpKindEntry; onNavigate: Props[
   );
 }
 
-/** Args-object property table for the `@weasel-js/core/ops` factory `factoryId`. Pulled from the kit's
+/** Args-object property table for the `@weasel-js/core/ops` factory `factoryId`, and its further parameters. Pulled from the kit's
  *  TypeScript source by the trait-schemas Vite plugin, so it stays current
  *  without per-op handwritten docs. */
 export function OpSchemaPanel({ factoryId }: { factoryId: string }) {
@@ -57,6 +57,12 @@ export function OpSchemaPanel({ factoryId }: { factoryId: string }) {
     <>
       <h3 className={s.subHeading}>Arguments</h3>
       <SchemaTable rows={schema.params} empty="Factory takes no arguments." />
+      {schema.trailingParams.length > 0 && (
+        <>
+          <h3 className={s.subHeading}>Further parameters</h3>
+          <SchemaTable rows={schema.trailingParams} />
+        </>
+      )}
       <DetailList>
         <DetailRow label="returns"><Code variant="plain" emphasis="high" size="xs">{schema.returnType}</Code></DetailRow>
       </DetailList>
@@ -78,7 +84,7 @@ export function collectOpKindsTargeting(_kindId: string): readonly string[] {
 
 export function OpFactoryDetail({ entry }: { entry: OpFactoryEntry }) {
   const fn = opFactoryFor(entry.id);
-  const match = findSourceMatch(opFactorySourceNameFor(entry.id));
+  const match = useSourceMatch(opFactorySourceNameFor(entry.id));
   const arity = typeof fn === 'function' ? fn.length : undefined;
   return (
     <div>

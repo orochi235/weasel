@@ -59,6 +59,7 @@ describe.each(SLIDERS)('%s', (_step, { BoxColorSlider, boxColorOf }) => {
       thumb, drag,
       release: (x: number) => fireEvent.pointerUp(document, { clientX: x, clientY: 12, pointerId: 1 }),
       escape: () => fireEvent.keyDown(thumb(), { key: 'Escape' }),
+      cancel: () => fireEvent.pointerCancel(document, { clientX: 0, clientY: 12, pointerId: 1 }),
     };
   }
 
@@ -118,11 +119,13 @@ describe.each(SLIDERS)('%s', (_step, { BoxColorSlider, boxColorOf }) => {
     expect(scene.overrides.has(START)).toBe(false);
   });
 
-  it('puts the first swatch on an off-palette fill directly, by key', () => {
+  it('puts the first swatch on an off-palette fill directly, by key, as one entry', () => {
     const scene = sceneWith(GRADIENT);
+    scene.history.clear();
     const slider = mount(scene);
     fireEvent.keyDown(slider.thumb(), { key: 'ArrowRight' });
     expect(fillOf(scene)).toEqual({ color: BOX_COLORS[0] });
+    expect(scene.history.entries().undo.map((e) => e.label)).toEqual(['Color']);
   });
 
   it('gives up the drag when the box is locked under it, keeping the lock', () => {
@@ -154,11 +157,13 @@ describe.each(SLIDERS)('%s', (_step, { BoxColorSlider, boxColorOf }) => {
     const scene = sceneWith(paint);
     const slider = mount(scene);
     expect(slider.thumb().getAttribute('aria-valuetext')).toBe('A fill outside the palette');
-    slider.drag(0, 200);
-    expect(scene.overrides.has(START)).toBe(true);
-    slider.escape();
-    expect(scene.overrides.has(START)).toBe(false);
-    expect(fillOf(scene)).toEqual(paint);
+    for (const giveUp of [slider.escape, slider.cancel]) {
+      slider.drag(0, 200);
+      expect(scene.overrides.has(START)).toBe(true);
+      giveUp();
+      expect(scene.overrides.has(START)).toBe(false);
+      expect(fillOf(scene)).toEqual(paint);
+    }
     slider.drag(0, 200);
     slider.release(200);
     expect(fillOf(scene)).toEqual({ color: BOX_COLORS.at(-1) });

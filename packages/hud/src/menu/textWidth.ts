@@ -17,17 +17,21 @@ export interface TextLine {
   readonly cells: readonly TextCell[];
 }
 
-/** How the hud lays out a run of text at `fontSize` in `fontFamily` and `weight` (400 when not given). */
-export type TextMeasure = (text: string, fontSize: number, fontFamily: string, weight?: number) => TextLine;
+/** A face's slant, as CSS `font-style` names it. */
+export type TextFaceStyle = 'normal' | 'italic';
+
+/** How the hud lays out a run of text at `fontSize` in `fontFamily`, `weight` (400 when not given), and `style`
+ *  (`'normal'` when not given). */
+export type TextMeasure = (text: string, fontSize: number, fontFamily: string, weight?: number, style?: TextFaceStyle) => TextLine;
 
 const STYLE: ResolvedTextStyle = { ...DEFAULT_TEXT_STYLE };
 const OPTS: LayoutRunsOptions = { maxWidth: Infinity, lineHeight: 1, align: 'left' };
 
 /** `text` laid out as the renderer lays it out, by the registered bidi engine and shaper, drawing what its face
  *  lacks from the fallback faces; null before the face loads. Read it before the next call into the text caches. */
-function laidOut(text: string, fontSize: number, fontFamily: string, weight: number): LaidOutRuns | null {
-  if (!glyphMetricsOf(cachedFontVariant(fontFamily, weight, 'normal'))) return null;
-  resolveTextStyleInto(STYLE, { fontFamily, fontSize, fontWeight: weight }, { fill: DEFAULT_TEXT_FILL });
+function laidOut(text: string, fontSize: number, fontFamily: string, weight: number, style: TextFaceStyle): LaidOutRuns | null {
+  if (!glyphMetricsOf(cachedFontVariant(fontFamily, weight, style))) return null;
+  resolveTextStyleInto(STYLE, { fontFamily, fontSize, fontWeight: weight, fontStyle: style }, { fill: DEFAULT_TEXT_FILL });
   return cachedLayoutRuns(resolveRuns([{ text }], STYLE), OPTS, 'read');
 }
 
@@ -48,14 +52,14 @@ export function estimateWidth(text: string, fontSize: number): number {
   return estimatedLine(text, fontSize).width;
 }
 
-/** Width of `text` at `fontSize` in `fontFamily` and `weight`, as the text command lays it out: shaped by the
- *  registered shaper, with what the face lacks drawn from the fallback faces. A face not loaded yet gives an
+/** Width of `text` at `fontSize` in `fontFamily`, `weight`, and `style`, as the text command lays it out: shaped by
+ *  the registered shaper, with what the face lacks drawn from the fallback faces. A face not loaded yet gives an
  *  estimate; `faceGeneration` moves when it lands. */
-export function textWidth(text: string, fontSize: number, fontFamily: string, weight = 400): number {
-  const key = keyOf(text, fontSize, fontFamily, weight);
+export function textWidth(text: string, fontSize: number, fontFamily: string, weight = 400, style: TextFaceStyle = 'normal'): number {
+  const key = keyOf(text, fontSize, fontFamily, weight, style);
   const hit = keptAt(key);
   if (hit !== undefined) return hit.width;
-  const laid = laidOut(text, fontSize, fontFamily, weight);
+  const laid = laidOut(text, fontSize, fontFamily, weight, style);
   let width = 0;
   if (laid === null) width = estimateWidth(text, fontSize);
   else for (const l of laid.lines) width = Math.max(width, l.x1 - l.x0);
@@ -63,14 +67,14 @@ export function textWidth(text: string, fontSize: number, fontFamily: string, we
   return width;
 }
 
-/** `text` at `fontSize` in `fontFamily` and `weight` as the text command lays it out ({@link textWidth}), with
+/** `text` at `fontSize` in `fontFamily`, `weight`, and `style` as the text command lays it out ({@link textWidth}), with
  *  where each code point landed: what a caret, a selection, or a click in drawn text is placed by. A code point
  *  the layout gives no room (a line break) sits at the end of the one before it. */
-export const textLine: TextMeasure = (text, fontSize, fontFamily, weight = 400) => {
-  const key = keyOf(text, fontSize, fontFamily, weight);
+export const textLine: TextMeasure = (text, fontSize, fontFamily, weight = 400, style = 'normal') => {
+  const key = keyOf(text, fontSize, fontFamily, weight, style);
   const hit = keptAt(key)?.line;
   if (hit !== undefined) return hit;
-  const line = layLine(text, fontSize, fontFamily, weight);
+  const line = layLine(text, fontSize, fontFamily, weight, style);
   keep(key, { width: line.width, line });
   return line;
 };
@@ -86,8 +90,8 @@ interface Measured { width: number; line?: TextLine; read: boolean }
 const kept = new Map<string, Measured>();
 const keptUnder = { faces: -1, engines: -1 };
 
-const keyOf = (text: string, fontSize: number, fontFamily: string, weight: number) =>
-  `${weight}\u0000${fontSize}\u0000${fontFamily}\u0000${text}`;
+const keyOf = (text: string, fontSize: number, fontFamily: string, weight: number, style: TextFaceStyle) =>
+  `${weight}\u0000${style}\u0000${fontSize}\u0000${fontFamily}\u0000${text}`;
 
 /** What is kept at `key`, marked read; nothing once a face, the shaper, or the bidi engine has changed. */
 function keptAt(key: string): Measured | undefined {
@@ -116,8 +120,8 @@ function keep(key: string, measured: Omit<Measured, 'read'>): void {
 }
 
 /** {@link textLine}, laid out afresh. */
-function layLine(text: string, fontSize: number, fontFamily: string, weight: number): TextLine {
-  const laid = laidOut(text, fontSize, fontFamily, weight);
+function layLine(text: string, fontSize: number, fontFamily: string, weight: number, style: TextFaceStyle): TextLine {
+  const laid = laidOut(text, fontSize, fontFamily, weight, style);
   if (laid === null) return estimatedLine(text, fontSize);
   // The code point each UTF-16 offset falls in.
   const cpAt = new Array<number>(text.length);

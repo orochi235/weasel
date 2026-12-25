@@ -6,7 +6,7 @@ import { addOnPages, insertLayerOf, worldPoses, type InvocationCtx, type RectPos
 import type { MeasureRowText } from '../body';
 import { diagramThemeOf, themeFont } from '../theme/resolve';
 import type { DiagramTheme } from '../theme/types';
-import { mapSteps, setSequenceText, stepListOf } from './edit';
+import { mapSteps, sequenceTextOf, setSequenceText, stepListOf } from './edit';
 import { sequenceLocked } from './layer';
 import { sequenceSpecs } from './specs';
 import { sequencePartOf, sequenceRootOf, type SeqPartTrait } from './trait';
@@ -157,7 +157,9 @@ export interface SequenceEdit {
  * parts into its root's data: the edit is undone and `commit` gets the
  * sequence with the new text, so the change is one entry on the data, not a
  * part that the next build would overwrite. Does nothing for any other node,
- * or text that did not change.
+ * or text that did not change. Text that changes nothing in the data (an
+ * emptied head label, which falls back to the participant's id) is undone
+ * without a commit, so the part shows what the sequence draws again.
  */
 export function foldSequenceText(scene: AnyScene, textId: string, commit: (edit: SequenceEdit) => void): void {
   const node = scene.get(textId as never);
@@ -168,7 +170,10 @@ export function foldSequenceText(scene: AnyScene, textId: string, commit: (edit:
   const text = (node!.data as { text?: unknown }).text;
   if (typeof text !== 'string') return;
   const next = setSequenceText(held.sequence, part.target, text);
-  if (next === held.sequence) return;
+  if (next === held.sequence) {
+    if (text !== sequenceTextOf(held.sequence, part.target)) scene.undo();
+    return;
+  }
   scene.undo();
   commit({ id: part.root, data: next, label: 'Edit text' });
 }
@@ -180,10 +185,17 @@ export interface SequenceEditOptions extends SequenceDrawOptions {
   id?: string;
 }
 
-/** `opts.commit`, or {@link commitSequence} against the scene the edit's deps hold, drawn with `opts`. */
+/**
+ * `opts.commit`, or {@link commitSequence} against the scene the edit's deps hold, drawn with `opts`. An edit to a
+ * root the deps' scene holds locked, by the root or any part, is dropped before either sees it: a lock on any part
+ * holds the whole sequence, whoever commits the edit.
+ */
 export function sequenceCommitOf(opts: SequenceEditOptions): (edit: SequenceEdit, ctx: Pick<InvocationCtx, 'deps'>) => void {
-  return opts.commit ?? ((edit, ctx) => {
+  const commit = opts.commit;
+  return (edit, ctx) => {
     const scene = ctx.deps.scene as AnyScene | undefined;
-    if (scene !== undefined) commitSequence(scene, edit.id, edit.data, edit.label, opts);
-  });
+    if (scene !== undefined && scene.get(edit.id as never) !== undefined && sequenceLocked(scene, edit.id)) return;
+    if (commit !== undefined) commit(edit, ctx);
+    else if (scene !== undefined) commitSequence(scene, edit.id, edit.data, edit.label, opts);
+  };
 }

@@ -2,7 +2,7 @@ import { lerp } from '@weasel-js/geom';
 import { getOwn, hasOwnKey, setOwn } from '@weasel-js/registry';
 import { lerpHueDeg } from '@weasel-js/paint';
 import { DEFAULT_CONSTRAINTS, generate, type Anchor, type Constraints } from './color/generate.ts';
-import { toHex, toLch } from './color/oklch.ts';
+import { solidHex, toHex, toLch } from './color/oklch.ts';
 
 /** A lightness ramp with every `by` and seed already settled. See {@link lightnessRamp}. */
 export interface LightnessParams {
@@ -21,6 +21,19 @@ export interface LightnessParams {
 const MAX_CHROMA = 0.4;
 /** Below this OKLCH chroma an anchor is a neutral: white, black, or a gray. */
 const ACHROMATIC = 1e-4;
+const chromatic = (C: number) => C >= ACHROMATIC;
+
+/**
+ * Whether a lightness ramp's `anchor` map leaves its `hue` and `peak` unused: true once one anchor is an opaque color
+ * with chroma, false for none or only neutrals (white, black, grays), which take `hue` and `peak` from the ramp.
+ * Anything not an opaque hex color counts for nothing, as `derive` rejects it.
+ */
+export function anchorSetsHueAndPeak(anchor: Readonly<Record<string, unknown>>): boolean {
+  return Object.values(anchor).some((v) => {
+    const hex = typeof v === 'string' ? solidHex(v) : undefined;
+    return hex !== undefined && chromatic(toLch(hex).C);
+  });
+}
 
 const smoothstep = (t: number) => t * t * (3 - 2 * t);
 const envelope = (t: number, lightBias: number, darkBias: number) => Math.sin(Math.PI * t) + lightBias * (1 - t) + darkBias * t;
@@ -53,10 +66,10 @@ export function lightnessRamp(p: LightnessParams): Record<string, string> {
     const { C, H } = toLch(hex);
     return [{ i, hue: H, peak: C }];
   });
-  const chromatic = measured.filter((a) => a.peak >= ACHROMATIC);
+  const colored = measured.filter((a) => chromatic(a.peak));
   const anchors = measured.map((a) => {
-    if (a.peak >= ACHROMATIC) return a;
-    const near = chromatic.reduce<(typeof a) | undefined>((best, b) => (best && Math.abs(best.i - a.i) <= Math.abs(b.i - a.i) ? best : b), undefined);
+    if (chromatic(a.peak)) return a;
+    const near = colored.reduce<(typeof a) | undefined>((best, b) => (best && Math.abs(best.i - a.i) <= Math.abs(b.i - a.i) ? best : b), undefined);
     return { ...a, hue: near?.hue ?? p.hue, peak: near?.peak ?? p.peak };
   });
   const hueAndPeak = (i: number): { hue: number; peak: number } => {

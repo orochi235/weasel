@@ -1,19 +1,31 @@
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { COPIC_COLORS } from '../src/palette/copicColors';
 import { PALETTE_FILES, copicCodeOrder, decodeEntities, get, parseCopic, parseLego, renderCopic, renderLego, writeTogether } from './brand-colors.mjs';
 
-/** A target whose move into place the next `writeTogether` is refused, as a full disk or a lock would. */
-const refused = vi.hoisted(() => ({ path: null as string | null }));
+/**
+ * Failures the next `writeTogether` meets, as a full disk or a lock would: `path`, a target whose move into
+ * place is refused; `restore`, a target whose backup cannot be moved back; `partial`, a staging write that
+ * creates its file and then fails.
+ */
+const refused = vi.hoisted(() => ({ path: null as string | null, restore: null as string | null, partial: null as string | null }));
 vi.mock('node:fs', async (importOriginal) => {
   const fs = await importOriginal<typeof import('node:fs')>();
   return {
     ...fs,
     renameSync: (from: string, to: string) => {
       if (to === refused.path && from.endsWith('.tmp')) throw new Error(`rename to ${to} refused`);
+      if (to === refused.restore && from.endsWith('.bak')) throw new Error(`restore of ${to} refused`);
       fs.renameSync(from, to);
+    },
+    writeFileSync: (path: string, text: string) => {
+      if (refused.partial && path.startsWith(`${refused.partial}.`)) {
+        fs.writeFileSync(path, text.slice(0, 1));
+        throw new Error(`no space left writing ${path}`);
+      }
+      fs.writeFileSync(path, text);
     },
   };
 });
@@ -53,6 +65,45 @@ describe('decodeEntities', () => {
   it('decodes a LEGO name before deduping and sorting it', () => {
     const html = legoBlock('Sand &amp; Blue', '90,113,132') + legoBlock('Sand & Blue', '90,113,132');
     expect(parseLego(html)).toEqual([{ name: 'Sand & Blue', hex: '#5a7184' }]);
+  });
+});
+
+describe('parseLego eligibility', () => {
+  it('skips an excluded card before decoding its title', () => {
+    const html = legoBlock('Pearl Gold&reg;', '170,127,46', 'Pearl') + legoBlock('Coral', '255,128,102');
+    expect(parseLego(html)).toEqual([{ name: 'Coral', hex: '#ff8066' }]);
+  });
+
+  it('does not take a Solid link from after the card', () => {
+    const html =
+      legoBlock('Trans Red', '200,0,0', 'Transparent') +
+      `<aside><a href='/colours/type-Solid'></a></aside>` +
+      legoBlock('Coral', '255,128,102');
+    expect(parseLego(html)).toEqual([{ name: 'Coral', hex: '#ff8066' }]);
+  });
+
+  it('throws on a card with no closing tag', () => {
+    expect(() => parseLego(`<article class='set'><a title="Coral"></a>`)).toThrow(/no <\/article>/);
+  });
+
+  it('reads a solid colour written with CSS whitespace', () => {
+    const html = `<article class='set'><a title="Coral"></a><div style="background-color: rgb( 255, 128, 102 )"></div><a href='/colours/type-Solid'></a></article>`;
+    expect(parseLego(html)).toEqual([{ name: 'Coral', hex: '#ff8066' }]);
+  });
+
+  it('throws on a solid card whose colour it cannot read', () => {
+    const html = `<article class='set'><a title="Coral"></a><div style="background-color:#ff8066"></div><a href='/colours/type-Solid'></a></article>`;
+    expect(() => parseLego(html)).toThrow(/LEGO Coral has no readable rgb\(\) background colour/);
+  });
+
+  it('throws on a solid card with no title', () => {
+    const html = `<article class='set'><div style="background-color:rgb(255,128,102)"></div><a href='/colours/type-Solid'></a></article>`;
+    expect(() => parseLego(html)).toThrow(/solid LEGO colour card has no title/);
+  });
+
+  it('prints the rgb() text of a spaced colour with a channel past 255', () => {
+    const html = `<article class='set'><a title="Coral"></a><div style="background-color: rgb(256, 128, 102)"></div><a href='/colours/type-Solid'></a></article>`;
+    expect(() => parseLego(html)).toThrow(/Coral's colour rgb\(256, 128, 102\) has a channel/);
   });
 });
 
@@ -103,6 +154,16 @@ describe('parseCopic', () => {
     expect(() => parseCopic([marker, { ...marker, name: 'Other' }])).toThrow(/Copic B00 appears twice/);
   });
 
+  it('throws on a numbered marker with no sampled colour rather than dropping it', () => {
+    for (const extractedColor of [undefined, null, '']) {
+      expect(() => parseCopic([{ ...marker, extractedColor }])).toThrow(/Copic B00 has no sampled colour/);
+    }
+  });
+
+  it('passes over a row with no number', () => {
+    expect(parseCopic([{ name: 'Blender', extractedColor: '' }, marker])).toEqual([{ name: 'Frost Blue', code: 'B00', hex: '#c4fafe' }]);
+  });
+
   it('throws on a sampled colour that is not a 6-digit hex', () => {
     expect(() => parseCopic([{ ...marker, extractedColor: 'rgb(1,2,3)' }])).toThrow(/B00.*not a #rrggbb hex/);
     expect(() => parseCopic([{ ...marker, extractedColor: '#fff' }])).toThrow(/not a #rrggbb hex/);
@@ -143,6 +204,33 @@ describe('get', () => {
     vi.stubGlobal('fetch', (_url: string, init: RequestInit) => new Promise((_, reject) => init.signal?.addEventListener('abort', () => reject(init.signal?.reason))));
     await expect(get('https://example.test/', {}, 10)).rejects.toThrow(/gen-brand-colors: https:\/\/example.test\/ gave no answer in 10 ms/);
   });
+
+  const hanging = (_url: string, init: RequestInit) =>
+    new Promise((_, reject) => {
+      if (init.signal?.aborted) reject(init.signal.reason);
+      init.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+    });
+
+  it("rejects with the caller's reason when the caller aborts before the timeout", async () => {
+    vi.stubGlobal('fetch', hanging);
+    const caller = new AbortController();
+    const reason = new Error('caller gave up');
+    const pending = get('https://example.test/', { signal: caller.signal }, 10_000);
+    caller.abort(reason);
+    await expect(pending).rejects.toBe(reason);
+  });
+
+  it('rejects at once on a signal that is already aborted', async () => {
+    const fetch = vi.fn(hanging);
+    vi.stubGlobal('fetch', fetch);
+    const reason = new Error('already cancelled');
+    await expect(get('https://example.test/', { signal: AbortSignal.abort(reason) }, 10_000)).rejects.toBe(reason);
+  });
+
+  it("does not report a caller's own timeout as this function's", async () => {
+    vi.stubGlobal('fetch', hanging);
+    await expect(get('https://example.test/', { signal: AbortSignal.timeout(5) }, 10_000)).rejects.toMatchObject({ name: 'TimeoutError' });
+  });
 });
 
 describe('writeTogether', () => {
@@ -172,6 +260,68 @@ describe('writeTogether', () => {
       expect(readdirSync(dir).sort()).toEqual(['copic.ts', 'lego.ts']);
     } finally {
       refused.path = null;
+      rmSync(dir, { recursive: true });
+    }
+  });
+
+  it('removes a staging file whose write created it and then failed', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'brand-colors-'));
+    const lego = join(dir, 'lego.ts');
+    const copic = join(dir, 'copic.ts');
+    try {
+      writeFileSync(lego, 'old');
+      refused.partial = copic;
+      expect(() => writeTogether([[lego, 'new'], [copic, 'new']])).toThrow(/no space left/);
+      expect(readFileSync(lego, 'utf8')).toBe('old');
+      expect(readdirSync(dir).sort()).toEqual(['lego.ts']);
+    } finally {
+      refused.partial = null;
+      rmSync(dir, { recursive: true });
+    }
+  });
+
+  it('refuses a target that is a directory, touching neither path', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'brand-colors-'));
+    const lego = join(dir, 'lego.ts');
+    const copic = join(dir, 'copic.ts');
+    try {
+      writeFileSync(lego, 'old');
+      mkdirSync(copic);
+      expect(() => writeTogether([[lego, 'new'], [copic, 'new']])).toThrow(/copic\.ts exists and is not a regular file/);
+      expect(readFileSync(lego, 'utf8')).toBe('old');
+      expect(statSync(copic).isDirectory()).toBe(true);
+      expect(readdirSync(dir).sort()).toEqual(['copic.ts', 'lego.ts']);
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  });
+
+  it('still restores the first target and cleans up when the second cannot be restored', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'brand-colors-'));
+    const lego = join(dir, 'lego.ts');
+    const copic = join(dir, 'copic.ts');
+    try {
+      writeFileSync(lego, 'old');
+      writeFileSync(copic, 'old');
+      refused.path = copic;
+      refused.restore = copic;
+      let thrown: unknown;
+      try {
+        writeTogether([[lego, 'new'], [copic, 'new']]);
+      } catch (e) {
+        thrown = e;
+      }
+      expect(thrown).toBeInstanceOf(AggregateError);
+      const errors = (thrown as AggregateError).errors as Error[];
+      expect(errors[0].message).toMatch(/rename to .*copic\.ts refused/);
+      expect(errors[1].message).toMatch(/could not put .*copic\.ts back; its old text is still in .*copic\.ts\.\d+\.bak/);
+      expect(readFileSync(lego, 'utf8')).toBe('old');
+      const left = readdirSync(dir).sort();
+      expect(left.filter((f) => f.endsWith('.tmp'))).toEqual([]);
+      expect(left.filter((f) => f.startsWith('copic.ts.') && f.endsWith('.bak'))).toHaveLength(1);
+    } finally {
+      refused.path = null;
+      refused.restore = null;
       rmSync(dir, { recursive: true });
     }
   });

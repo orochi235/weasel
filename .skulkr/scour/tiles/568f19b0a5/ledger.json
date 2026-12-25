@@ -2,9 +2,14 @@
  "area": "tiles",
  "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
  "files": [
+  "packages/tiles/src/bakeLedger.ts",
   "packages/tiles/src/cache.ts",
   "packages/tiles/src/index.ts",
+  "packages/tiles/src/levelFade.ts",
   "packages/tiles/src/pyramid.ts",
+  "packages/tiles/src/pyramidFiner.ts",
+  "packages/tiles/src/pyramidLevel.ts",
+  "packages/tiles/src/pyramidPicture.ts",
   "packages/tiles/src/scheme.ts",
   "packages/tiles/src/stream.ts"
  ],
@@ -295,6 +300,61 @@
    "at": "2026-12-05T19:36:58.491Z",
    "matcher": "gpt-6.2-sol",
    "findings": 14
+  },
+  {
+   "n": 27,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/27-codex.md",
+   "costUsd": 0.3261298,
+   "minutes": 1.4288166666666668,
+   "at": "2026-12-23T22:13:58.044Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 28,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/28-codex.md",
+   "costUsd": 0.34861890000000006,
+   "minutes": 1.5569833333333334,
+   "at": "2026-12-23T22:15:33.437Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 29,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/29-codex.md",
+   "costUsd": 0.2946023,
+   "minutes": 1.2098833333333334,
+   "at": "2026-12-23T22:16:48.662Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 30,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/30-codex.md",
+   "costUsd": 0.3190757,
+   "minutes": 1.3892499999999999,
+   "at": "2026-12-23T22:18:13.141Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 31,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/31-codex.md",
+   "costUsd": 0.3176046,
+   "minutes": 1.2294999999999998,
+   "at": "2026-12-23T22:19:28.395Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -407,8 +467,7 @@
     15,
     16,
     18,
-    20,
-    24
+    20
    ],
    "sources": {
     "claude": [
@@ -428,13 +487,13 @@
      16,
      18,
      20
-    ],
-    "codex": [
-     24
     ]
    },
    "fix": [
     "packages/tiles/src/pyramid.ts"
+   ],
+   "late": [
+    24
    ]
   },
   {
@@ -495,9 +554,9 @@
    "where": "packages/tiles/src/pyramid.ts:142 (run)",
    "severity": "medium",
    "scenario": "An async baker answers null until its worker finishes, and `budget.tiles` is 4. Each frame the four nearest missing keys head `order`. Each bake(key) answers null, `baked` reaches 4, and the loop breaks. Keys 5 and on are never asked for until one of the first four arrives, so a screen of 40 tiles bakes 4 at a time. The doc says `tiles` \"caps the GPU work the clock cannot see\", but a null answer for a bake already in flight did no work. The fix is to skip keys already in `inFlight` when counting the cap, or not count a repeat null.",
-   "size": "function",
+   "size": "design",
    "cause": "null answers counted as baked work",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 4,
    "sightings": [
     4,
@@ -505,7 +564,9 @@
     10,
     17,
     19,
-    21
+    21,
+    28,
+    29
    ],
    "sources": {
     "claude": [
@@ -516,11 +577,14 @@
      19
     ],
     "codex": [
-     21
+     21,
+     28,
+     29
     ]
    },
    "fix": [
-    "packages/tiles/src/pyramid.ts"
+    "packages/tiles/src/pyramid.ts",
+    "packages/tiles/src/bakeLedger.ts"
    ]
   },
   {
@@ -1327,6 +1391,329 @@
      26
     ]
    }
+  },
+  {
+   "id": "D43",
+   "claim": "Restarting a bake can still mark its new payload stale when it arrives",
+   "where": "packages/tiles/src/bakeLedger.ts:70 (BakeLedger.restart)",
+   "severity": "medium",
+   "scenario": "Pan through enough slow bakes to overflow both ledger bounds, edit content, then cancel and explicitly restart a bake. Its next ask falls into the global forgotten-bake heuristic and marks the new payload stale, even though restart promises that this bake starts after all prior edits.",
+   "size": "design",
+   "cause": "restart drops per-key state without overriding the global fallback",
+   "confidence": "sure",
+   "recurs": "D14",
+   "firstOccasion": 27,
+   "sightings": [
+    27,
+    31
+   ],
+   "sources": {
+    "codex": [
+     27,
+     31
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "When releasing the replaced payload throws, the new tile payload is left unowned by the cache",
+   "where": "packages/tiles/src/cache.ts:88 (TileCache.put)",
+   "severity": "medium",
+   "scenario": "A rebake produces a new payload, and the cache's release callback throws while disposing of the old one. The old entry has already been deleted, and the new payload never enters the cache or reaches its release callback. A later clear cannot free it.",
+   "size": "function",
+   "cause": "replacement ownership transfer happens after a fallible callback",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27,
+    31
+   ],
+   "sources": {
+    "codex": [
+     27,
+     31
+    ]
+   },
+   "fix": [
+    "packages/tiles/src/pyramid.ts"
+   ]
+  },
+  {
+   "id": "D45",
+   "claim": "A fade destination drawn at zero weight can appear in the stale list",
+   "where": "packages/tiles/src/pyramidPicture.ts:139 (Painter.draw)",
+   "severity": "low",
+   "scenario": "During a level switch, the last needed destination bake arrives stale because of an edit during its bake. The switch starts at mix zero. The painter records that tile as stale even though it emits no quad for it, while TileFrame.stale promises stale tiles drawn on screen.",
+   "size": "function",
+   "cause": "stale bookkeeping runs before the positive-share check",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27,
+    28,
+    30,
+    31
+   ],
+   "sources": {
+    "codex": [
+     27,
+     28,
+     30,
+     31
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Distinct area-and-payload pairs can collapse into one quad, so one of them is not drawn",
+   "where": "packages/tiles/src/pyramidPicture.ts:150 (Painter.draw)",
+   "severity": "low",
+   "scenario": "In a custom scheme whose unique IDs contain spaces, a fade emits area `west upper` with ancestor `sheet` and area `west` with ancestor `upper sheet`. Both quad keys become `west upper sheet`. The painter adds the second area's weight to the first quad and omits the second area.",
+   "size": "function",
+   "cause": "ambiguous concatenation of two unrestricted IDs",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27,
+    29,
+    30
+   ],
+   "sources": {
+    "codex": [
+     27,
+     29,
+     30
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A flight destination (look-ahead view) also queues its offscreen ring of tiles",
+   "where": "packages/tiles/src/stream.ts:82 (TileStream.update)",
+   "severity": "low",
+   "scenario": "Update a stream with a current plane view and a distant, single-tile flight destination at the same level. With the default ring the destination adds nine requested tiles instead of the one visible tile described by update, using load slots and increasing the effective retention bound.",
+   "size": "line",
+   "cause": "destination path includes ring entries",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27,
+    29,
+    31
+   ],
+   "sources": {
+    "codex": [
+     27,
+     29,
+     31
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "An update made from an abort listener is overwritten by the older view when the outer update resumes",
+   "where": "packages/tiles/src/stream.ts:88 (TileStream.update)",
+   "severity": "medium",
+   "scenario": "A load's abort listener immediately updates the stream to a new view, as an adapter can do when cancellation synchronously changes application state. The nested update installs its wanted keys. When it returns, the outer update replaces them with its older keys, queues obsolete loads and can stamp them with the newer update counter.",
+   "size": "function",
+   "cause": "update commits after invoking synchronous abort listeners without checking its generation",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27,
+    28,
+    29,
+    30,
+    31
+   ],
+   "sources": {
+    "codex": [
+     27,
+     28,
+     29,
+     30,
+     31
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "The stream stops coarsening before reaching a coarser level that would meet its tile cap",
+   "where": "packages/tiles/src/pyramidLevel.ts:42 (coarsenUntil)",
+   "severity": "medium",
+   "scenario": "A plane stream at level 0 with maxHeld 9 and the default ring views [524287, 100, 524289, 102] at one pixel per unit. At levels 0 through -10 the viewport straddles the x tile boundary, yielding 12 tiles with the ring. At -11 it fits one tile and its eight neighbors. The search stops after eight equal counts and keeps 12 at level 0, although the stream promises the finest coarser level that fits.",
+   "fix": [
+    "packages/tiles/src/stream.ts"
+   ],
+   "size": "design",
+   "cause": "fixed plateau limit conflicts with the stream's level-selection contract",
+   "confidence": "sure",
+   "recurs": "D30",
+   "firstOccasion": 27,
+   "sightings": [
+    27,
+    28,
+    30
+   ],
+   "sources": {
+    "codex": [
+     27,
+     28,
+     30
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A full cache leaves no room for prefetch after a pan, so prefetch can be suppressed indefinitely",
+   "where": "packages/tiles/src/pyramid.ts:139 (TilePyramid.run)",
+   "severity": "medium",
+   "scenario": "A one-tile viewport with no floor has a byte budget of four payloads. After moving through several tiles, the cache is full with the current tile and three old payloads outside the new ring and parent coverage. The room calculation yields zero, so neither the new ring nor the new parent can replace those old tiles. Trimming leaves the old payloads in place because the cache is already within budget, and subsequent frames repeat the same decision.",
+   "size": "design",
+   "cause": "prefetch budgets only unused bytes and trim only reclaims excess bytes",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27,
+    28,
+    29,
+    30
+   ],
+   "sources": {
+    "codex": [
+     27,
+     28,
+     29,
+     30
+    ]
+   },
+   "fix": [
+    "packages/tiles/src/cache.ts"
+   ]
+  },
+  {
+   "id": "D51",
+   "claim": "Forgotten bake history makes fresh bakes arrive marked stale indefinitely",
+   "where": "packages/tiles/src/bakeLedger.ts:53 (BakeLedger.ask)",
+   "severity": "medium",
+   "scenario": "Pan over enough tiles with unfinished bakes to overflow the forgotten ledger, then edit once and pan to a never-requested tile. Its synchronous first bake is marked stale and scheduled again. This continues for new tiles even after every old bake settles, because the earliest forgotten frame is never retired. An explicit restart also clears the per-key exemption and leaves the same false stale decision.",
+   "size": "design",
+   "cause": "permanent global fallback for expired bake records",
+   "confidence": "sure",
+   "recurs": "D21",
+   "firstOccasion": 28,
+   "sightings": [
+    28,
+    29,
+    30,
+    31
+   ],
+   "sources": {
+    "codex": [
+     28,
+     29,
+     30,
+     31
+    ]
+   },
+   "fix": [
+    "packages/tiles/src/pyramid.ts"
+   ]
+  },
+  {
+   "id": "D52",
+   "claim": "A stale stand-in can hide a completed edit when the old level's tile is missing",
+   "where": "packages/tiles/src/pyramidPicture.ts:101 (Painter.atLevel)",
+   "severity": "medium",
+   "scenario": "Zoom in and pan into a region whose old-level tile is absent but covered by a stale floor tile. While other target tiles are still missing, bake the edited target tile in one spot. The missing old-level tile sends painting through the ordinary tile fade, so at arrival the fresh tile contributes zero and the stale floor is still shown. With a held stale old-level tile, the adjacent branch already displays the completed edit at full weight.",
+   "size": "function",
+   "cause": "fresh edit bypass only checks the direct level tile",
+   "confidence": "sure",
+   "firstOccasion": 28,
+   "sightings": [
+    28
+   ],
+   "sources": {
+    "codex": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A byte-forced downshift to a coarser level can stick after the finer level fits the byte budget again",
+   "where": "packages/tiles/src/pyramid.ts:127 (TilePyramid.run)",
+   "severity": "low",
+   "scenario": "Start the plane pyramid slightly above 1 device pixel per world unit, so its initial level is 1. Choose a byte limit where the viewport needs too many level-1 tiles while straddling tile boundaries but fits at level 0. Pan at the same scale to a position where level 1 would fit. Its log scale is still within the hysteresis band for level 0, which was saved as the prior level, so the finer level is never reconsidered.",
+   "size": "line",
+   "cause": "byte-constrained level becomes the scale hysteresis input",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29
+   ],
+   "sources": {
+    "codex": [
+     29
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A reentrant cache replacement leaves phantom bytes in the cache",
+   "where": "packages/tiles/src/cache.ts:92 (TileCache.put)",
+   "severity": "low",
+   "scenario": "Put B over A and let A's release callback put C at the same key. The outer put overwrites C without freeing it or subtracting its size. The cache should retain one correctly accounted payload and release displaced payloads.",
+   "size": "function",
+   "cause": "release callback runs before replacement is installed",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30
+   ],
+   "sources": {
+    "codex": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A throwing release or error callback during load settlement produces an unhandled rejection",
+   "where": "packages/tiles/src/stream.ts:166 (TileStream.pump)",
+   "severity": "low",
+   "scenario": "Dispose a stream while a fetch is finishing, then let its late payload resolve and let release throw while cleaning up that payload. The finally block runs, but the exception rejects the discarded promise returned by then. The same happens when onError throws while reporting a load failure. The rejection reaches the host's unhandled-rejection handler instead of a stream-owned error path.",
+   "size": "design",
+   "cause": "no error path for exceptions in asynchronous settlement handlers",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30
+   ],
+   "sources": {
+    "codex": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Calling update from the load error callback loses the failed tile's retry",
+   "where": "packages/tiles/src/stream.ts:179 (TileStream.pump)",
+   "severity": "medium",
+   "scenario": "A transient failure calls onError and the callback updates the stream with the current stationary view to retry. The failed key is still in loading when update builds the queue. The rejection handler then frees the slot and pumps without that key, leaving it unloaded until another update.",
+   "size": "function",
+   "cause": "failure notification precedes removal from the in-flight map",
+   "confidence": "sure",
+   "firstOccasion": 31,
+   "sightings": [
+    31
+   ],
+   "sources": {
+    "codex": [
+     31
+    ]
+   }
   }
  ],
  "lines": 778,
@@ -1380,7 +1767,70 @@
    "from": "4021aee876423183dbfef9bb027a012f76024c1e",
    "to": "4021aee876423183dbfef9bb027a012f76024c1e",
    "changed": false
+  },
+  {
+   "id": "D19",
+   "run": null,
+   "verdict": "fixed",
+   "after": 26,
+   "from": "bdab476575f8f116c4e4e45c7d8eb4bf8e7c0e63",
+   "to": "d3f728ef06c8c1a6cc3009a2d6c8a386d19fd61f",
+   "changed": false
+  },
+  {
+   "id": "D20",
+   "run": null,
+   "verdict": "fixed",
+   "after": 26,
+   "from": "d3f728ef06c8c1a6cc3009a2d6c8a386d19fd61f",
+   "to": "d3f728ef06c8c1a6cc3009a2d6c8a386d19fd61f",
+   "changed": false
+  },
+  {
+   "id": "D25",
+   "run": null,
+   "verdict": "fixed",
+   "after": 26,
+   "from": "d3f728ef06c8c1a6cc3009a2d6c8a386d19fd61f",
+   "to": "d3f728ef06c8c1a6cc3009a2d6c8a386d19fd61f",
+   "changed": false
+  },
+  {
+   "id": "D26",
+   "run": null,
+   "verdict": "fixed",
+   "after": 26,
+   "from": "d3f728ef06c8c1a6cc3009a2d6c8a386d19fd61f",
+   "to": "d3f728ef06c8c1a6cc3009a2d6c8a386d19fd61f",
+   "changed": false
+  },
+  {
+   "id": "D27",
+   "run": null,
+   "verdict": "fixed",
+   "after": 26,
+   "from": "d3f728ef06c8c1a6cc3009a2d6c8a386d19fd61f",
+   "to": "d3f728ef06c8c1a6cc3009a2d6c8a386d19fd61f",
+   "changed": false
   }
  ],
- "reviewAt": "4021aee876423183dbfef9bb027a012f76024c1e"
+ "reviewAt": "9579736f3fc17e2147b2940fb5fe477951a07898",
+ "fixMoves": [
+  {
+   "run": 745,
+   "after": 26,
+   "from": "4021aee876423183dbfef9bb027a012f76024c1e",
+   "to": "bdab476575f8f116c4e4e45c7d8eb4bf8e7c0e63",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 26,
+   "from": "d3f728ef06c8c1a6cc3009a2d6c8a386d19fd61f",
+   "to": "9579736f3fc17e2147b2940fb5fe477951a07898",
+   "kept": 0.758,
+   "gained": 5
+  }
+ ]
 }

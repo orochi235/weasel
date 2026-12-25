@@ -1,5 +1,6 @@
 /** How the writer draws a path node: the passes its stroke goes through, and what elements it is then written as. */
 import { headsEatShaft } from './seatCut';
+import { midsNeedOwnPath } from './midMarks';
 import { isFrameGroup, withFramesWrapped } from './framedWrite';
 import { withDashesResolved } from './resolvedDashes';
 import { pathAsSvgDraws } from './openSubpathFill';
@@ -24,9 +25,11 @@ export function pathDrawn(node: SvgPathNode): SeatedPathNode | SvgGroupNode {
 export const drawsOutline = (node: SeatedPathNode): boolean =>
   writesOutlineOn(node.path, node.stroke) || (!node.seat && headsEatShaft(node.path, node.stroke));
 
-/** Whether a cut shaft's mid markers are drawn by a path of the line as authored after it (`withSeatedHeads`). */
+/** Whether `node`'s mid markers are drawn by a path of their own after it (`midSitesPath`): a cut shaft's
+ *  (`withSeatedHeads`), and a line whose cut corners would put two on one vertex. */
 export const drawsMidApart = (node: SeatedPathNode): boolean =>
-  !drawsOutline(node) && node.seat?.midApart === true && node.stroke !== undefined;
+  !drawsOutline(node) && node.stroke !== undefined
+  && (node.seat?.midApart === true || midsNeedOwnPath(node.path, node.stroke));
 
 /** Whether elements after `node`'s own `<path>` draw its stroke, or part of it. */
 export const drawsStrokeApart = (node: SeatedPathNode): boolean => drawsOutline(node) || drawsMidApart(node);

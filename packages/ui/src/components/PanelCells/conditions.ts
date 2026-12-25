@@ -110,7 +110,7 @@ export function conditionedSections(
     const judges = judged.map(({ schema, read }) => selectionJudge(schema, read, entry, over));
     return (condition, field) =>
       field === 'showIf' ? judges.some((holds) => holds(condition, field)) : judges.every((holds) => holds(condition, field));
-  }, keepHidden);
+  }, keepHidden, over && shared ? { aliasOver: over, aliasHolds: shared.holds } : {});
   return { sections, disabled, hidden: keepHidden ? hidden : NONE, active, entryAt, ...(shared ? { targets: shared } : {}) };
 }
 

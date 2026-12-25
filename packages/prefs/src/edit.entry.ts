@@ -7,7 +7,7 @@
  * @packageDocumentation
  */
 export { actionCatalog, dissolve, fileActions, firedBy, keyTails, NO_CATALOG } from './edit/actionCatalog';
-export { actionLeaf, actionLeafKey, deadActionPaths, type SchemaAction } from './edit/actionLeaves';
+export { actionLeaf, actionLeafKey, deadActionPaths, type ActionIdentity, type SchemaAction } from './edit/actionLeaves';
 export { exportOf, type AssetExport } from './edit/assetExport';
 export { pathsIn, scopedPath } from './edit/assetScope';
 export {
@@ -21,7 +21,7 @@ export {
   membership, readBundles, type Bundle, type BundleMember, type PrefAtom,
 } from './edit/bundleTree';
 export { bundleTakes } from './edit/bundleShape';
-export { freeBundleKey } from './edit/bundleEdit';
+export { freeBundleKey, renameBundle, withOwnBundleIds } from './edit/bundleEdit';
 export {
   CONDITION_FLOW_END, CONDITION_FLOW_START, prefConditionFlow, type ConditionFlow, type ConditionFlowEdge,
   type ConditionFlowCluster, type ConditionFlowNode, type ConditionFlowOptions,
@@ -83,4 +83,4 @@ export {
 } from './edit/assetSet';
 export { changedAsset, assetSetChanges, type AssetChanges } from './edit/assetSetChanges';
 export { assetSetCodec } from './edit/assetSetCodec';
-export { editAsset, moveInAsset, NO_MOVES, removeInAsset, renameInAsset } from './edit/assetSetEdit';
+export { copyInAsset, editAsset, moveInAsset, NO_MOVES, removeInAsset, renameInAsset } from './edit/assetSetEdit';

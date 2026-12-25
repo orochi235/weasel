@@ -1,3 +1,4 @@
+import { kit, mix as makeMix, type Transport } from '@msb235/blits';
 import { act, renderHook } from '@testing-library/react';
 import type { RecordCache } from '@weasel-js/storage';
 import { StrictMode } from 'react';
@@ -25,7 +26,7 @@ describe('useLabClocks', () => {
     rerender({ spec: { duration: 2000 } });
     act(() => result.current.shared?.clock.seek(500));
     const [position] = [...records.values.values()];
-    expect(position).toEqual({ elapsed: 500, rate: 0, measured: 1000 });
+    expect(position).toEqual({ elapsed: 500, rate: 0, measured: 1000, pass: 0, shownOrigin: 0 });
   });
 
   it('comes back where its record stood once a shorter span grows to reach it', () => {
@@ -97,7 +98,7 @@ describe('useLabClocks', () => {
   });
 
   it('calls its mix factory once under StrictMode', () => {
-    const mix = vi.fn(() => ({ sync() {}, seek() {}, now: 0 }));
+    const mix = vi.fn((transport: Transport) => makeMix(kit({}), { transport }));
     renderHook(() => useLabClocks({ duration: 1000, mix }, memoryRecords()), {
       wrapper: StrictMode,
     });
@@ -119,6 +120,8 @@ describe('useLabClocks', () => {
       elapsed: clock.elapsed,
       rate: 1,
       measured: 10_000,
+      pass: 0,
+      shownOrigin: 0,
     });
     expect(clock.elapsed).toBeGreaterThan(0);
   });

@@ -5,7 +5,8 @@
  * lifelines destroyed — and collects what each fragment's box must take in.
  */
 import { maxOf, minOf, type Rect } from '@weasel-js/geom';
-import type { Columns } from './columns';
+import { boxForContent, contentBox } from '../outline';
+import { createdHeads, type Columns } from './columns';
 import type {
   SeqActivationPlace, SeqFragmentPlace, SeqHeadPlace, SeqMessagePlace, SeqNotePlace, SeqSlot,
 } from './layout';
@@ -26,7 +27,43 @@ export interface Rows {
 }
 
 /** A lifeline as the walk tracks it; `y1` is `null` while it runs to the foot. */
-type Lifeline = { id: string; x: number; y0: number; y1: number | null; destroyedBy?: StepPlace };
+type Lifeline = { id: string; x: number; y0: number; y1: number | null; destroyedBy?: StepPlace[] };
+
+/**
+ * The least height a note `width` wide takes so that the box its outline keeps clear of the fold
+ * ({@link contentBox}, where the specs set its text) is at least `content` tall. Searched between `content` and the
+ * outline's own conservative inverse, since the fold grows with the box.
+ */
+function noteHeight(width: number, content: number): number {
+  const fits = (h: number) => contentBox('note', { x: 0, y: 0, width, height: h }).height >= content;
+  let lo = content;
+  let hi = Math.max(content, boxForContent('note', { width, height: content }).height);
+  if (fits(lo)) return lo;
+  for (let i = 0; i < 40 && hi - lo > 1e-3; i++) {
+    const mid = (lo + hi) / 2;
+    if (fits(mid)) hi = mid;
+    else lo = mid;
+  }
+  return Math.ceil(hi * 1000) / 1000;
+}
+
+/** How far apart the slots either side of a step that takes no row (a mark) stand, so each can be aimed at. */
+export const SLOT_STEP = 3;
+
+/**
+ * Each run of `slots` (one list's, in order) sharing a y spread about it, `SLOT_STEP` apart and in order, the whole
+ * run kept within half a row gap so it never reaches a neighboring row's slot.
+ */
+function spreadSlots(slots: readonly SeqSlot[]): void {
+  for (let i = 0; i < slots.length;) {
+    let j = i + 1;
+    while (j < slots.length && slots[j]!.y === slots[i]!.y) j++;
+    const k = j - i;
+    const step = Math.min(SLOT_STEP, SEQ.rowGap / 2 / Math.max(k - 1, 1));
+    for (let n = i; n < j; n++) slots[n]!.y += (n - i - (k - 1) / 2) * step;
+    i = j;
+  }
+}
 
 const spanOf = (rects: readonly Rect[]) => {
   const x0 = minOf(rects, (r) => r.x);
@@ -39,8 +76,8 @@ class RowWalk {
   readonly created: Set<string>;
   readonly lifeline = new Map<string, Lifeline>();
   readonly bars = new Map<string, { y: number; opener: SeqMarkRef }[]>();
-  /** Lifelines a `destroy` ends at the next message to them, each with where it ends if none comes. */
-  readonly destroying = new Map<string, number | null>();
+  /** Lifelines a `destroy` ends at the next message to them, each with where it ends if none comes: the mark's own row. */
+  readonly destroying = new Map<string, number>();
   readonly frames: Rect[][] = [];
   last: { y: number; ends: readonly string[] } | null = null;
   number: number | undefined;
@@ -48,7 +85,7 @@ class RowWalk {
 
   constructor(readonly data: SequenceData, readonly m: SeqMeasure, readonly cols: Columns, top: number) {
     this.index = new Map(data.participants.map((p, i) => [p.id, i]));
-    this.created = new Set(flatMarks(data.steps, 'create'));
+    this.created = createdHeads(data.steps);
     this.number = data.autonumber;
     const shown = data.participants.filter((p) => !this.created.has(p.id));
     const tall = Math.max(SEQ.headMinHeight, maxOf(shown, (p) => cols.heads[this.index.get(p.id)!]!.height));
@@ -91,26 +128,34 @@ class RowWalk {
     this.bars.set(id, stack);
   }
 
-  close(id: string, y: number, closer?: SeqMarkRef): void {
+  /** The innermost bar on `id` ended at `y`: at least 8 tall, unless `y` is where its lifeline is destroyed, which it never passes. */
+  close(id: string, y: number, closer?: SeqMarkRef, atCross = false): void {
     const stack = this.bars.get(id);
     const bar = stack?.pop();
     if (bar === undefined) return;
     const start = bar.y;
     const depth = stack!.length;
     const x = this.cx(id) - SEQ.barWidth / 2 + depth * SEQ.barStep;
-    const box = { x, y: start, width: SEQ.barWidth, height: Math.max(y, start + 8) - start };
+    const box = { x, y: start, width: SEQ.barWidth, height: Math.max(y, atCross ? start : start + 8) - start };
     this.out.activations.push({ participant: id, depth, box, opener: bar.opener, ...(closer ? { closer } : {}) });
   }
 
   steps(list: readonly SeqStep[], parent: StepPlace['parent']): void {
+    const own: SeqSlot[] = [];
+    const slot = (index: number) => {
+      const s = { y: this.y, place: { parent, index } };
+      own.push(s);
+      this.out.slots.push(s);
+    };
     list.forEach((step, index) => {
-      this.out.slots.push({ y: this.y, place: { parent, index } });
+      slot(index);
       if (step.kind === 'message') this.message(step);
       else if (step.kind === 'note') this.note(step);
       else if (step.kind === 'fragment') this.fragment(step);
       else this.mark(step, { parent, index });
     });
-    this.out.slots.push({ y: this.y, place: { parent, index: list.length } });
+    slot(list.length);
+    spreadSlots(own);
   }
 
   message(s: SeqMessage): void {
@@ -121,11 +166,15 @@ class RowWalk {
     const badge = n === undefined ? 0 : Math.max(16, this.m.text(String(n), { fontSize: Math.max(8, this.m.font.fontSize - 2) }).width + 6);
     const labelGap = Math.max(SEQ.textGap, badge / 2 + (badge > 0 ? SEQ.textGap : 0));
     const lineY = this.y + Math.max(badge / 2, text === null ? 0 : text.height + labelGap, 6);
-    if (s.activate !== undefined) this.open(s[s.activate], lineY, { message: s.id, flag: 'activate' });
     const self = s.from === s.to;
     const dir = self ? 1 : Math.sign(this.cx(s.to) - this.cx(s.from)) as 1 | -1;
+    // Each end meets the bar open when it arrives: a bar started at the `to` end takes the line's arrival, not its
+    // departure, so a self-message's loop leaves the bar it was on and returns to the new one.
+    const opener = { message: s.id, flag: 'activate' } as const;
+    if (s.activate === 'from') this.open(s.from, lineY, opener);
     const x1 = this.endX(s.from, dir);
-    const x2 = self ? x1 : this.endX(s.to, -dir as 1 | -1);
+    if (s.activate === 'to') this.open(s.to, lineY, opener);
+    const x2 = this.endX(s.to, self ? 1 : -dir as 1 | -1);
     const place: SeqMessagePlace = { id: s.id, y: lineY, x1, x2 };
     if (self) place.loopY = lineY + SEQ.loopHeight;
     if (text !== null) {
@@ -143,9 +192,9 @@ class RowWalk {
     this.touch(this.headRect(s.to));
     if (self) this.touch({ x: x1, y: lineY, width: SEQ.loopWidth, height: 0 });
     if (s.deactivate !== undefined) this.close(s[s.deactivate], self ? place.loopY! : lineY, { message: s.id, flag: 'deactivate' });
-    for (const id of new Set([s.from, s.to])) {
-      if (!this.destroying.delete(id)) continue;
-      const line = this.lifeline.get(id);
+    // A destruction ends its lifeline at the next message to it; one the participant sends leaves it alive.
+    if (this.destroying.delete(s.to)) {
+      const line = this.lifeline.get(s.to);
       if (line !== undefined) line.y1 = self ? place.loopY! : lineY;
     }
     const endY = place.loopY ?? lineY;
@@ -159,14 +208,15 @@ class RowWalk {
     this.y += SEQ.rowGap;
     const t = this.m.text(s.text);
     const width = Math.max(SEQ.noteMinWidth, t.width + SEQ.notePad * 2);
-    const height = t.height + SEQ.notePad * 2;
     const xs = over.map((id) => this.cx(id));
     const [lo, hi] = [minOf(xs), maxOf(xs)];
     const x = s.side === 'right' ? lo + SEQ.barWidth / 2 + SEQ.noteGap
       : s.side === 'left' ? lo - SEQ.barWidth / 2 - SEQ.noteGap - width
       : lo === hi ? lo - width / 2
       : Math.min(lo - SEQ.noteOverhang, (lo + hi) / 2 - width / 2);
-    const box = { x, y: this.y, width: s.side === undefined && lo !== hi ? Math.max(width, hi - lo + SEQ.noteOverhang * 2) : width, height };
+    const boxWidth = s.side === undefined && lo !== hi ? Math.max(width, hi - lo + SEQ.noteOverhang * 2) : width;
+    const height = noteHeight(boxWidth, t.height + SEQ.notePad * 2);
+    const box = { x, y: this.y, width: boxWidth, height };
     this.out.notes.push({ id: s.id, box });
     this.touch(box);
     for (const id of over) this.touch(this.headRect(id));
@@ -181,10 +231,10 @@ class RowWalk {
     if (s.kind === 'activate') this.open(s.participant, y, { place: at });
     else if (s.kind === 'deactivate') this.close(s.participant, y, { place: at });
     else if (s.kind === 'destroy') {
-      this.destroying.set(s.participant, this.last?.ends.includes(s.participant) ? this.last.y : null);
+      this.destroying.set(s.participant, y);
       const line = this.lifeline.get(s.participant);
-      if (line !== undefined) line.destroyedBy = at;
-    } else if (this.out.heads.every((h) => h.id !== s.participant)) {
+      if (line !== undefined) (line.destroyedBy ??= []).push(at);
+    } else if (this.created.has(s.participant) && this.out.heads.every((h) => h.id !== s.participant)) {
       this.y = this.placeHead(s.participant, this.y + SEQ.rowGap, true);
       this.last = null;
     }
@@ -206,6 +256,8 @@ class RowWalk {
         sections.push({ y: this.y, height: 0 });
         this.y += (labels[k]?.height ?? 0) + 4;
       } else sections.push({ y: top, height: 0 });
+      // A mark never anchors to a message across the fragment's border, in or out.
+      this.last = null;
       this.steps(sec.steps, { fragment: s.id, section: k });
       this.last = null;
     });
@@ -237,16 +289,6 @@ class RowWalk {
   }
 }
 
-/** The participants every `kind` mark names, in order. */
-function flatMarks(steps: readonly SeqStep[], kind: SeqMark['kind']): string[] {
-  const out: string[] = [];
-  for (const s of steps) {
-    if (s.kind === kind) out.push((s as SeqMark).participant);
-    if (s.kind === 'fragment') for (const sec of s.sections) out.push(...flatMarks(sec.steps, kind));
-  }
-  return out;
-}
-
 /** Each step's row, from `top` down, under heads placed at `top`. */
 export function walkRows(data: SequenceData, m: SeqMeasure, cols: Columns, top: number): Rows {
   const walk = new RowWalk(data, m, cols, top);
@@ -254,13 +296,15 @@ export function walkRows(data: SequenceData, m: SeqMeasure, cols: Columns, top: 
   const bottom = walk.y + SEQ.rowGap;
   for (const [id, fallback] of walk.destroying) {
     const line = walk.lifeline.get(id);
-    if (line !== undefined) line.y1 = fallback ?? bottom;
+    if (line !== undefined) line.y1 = fallback;
   }
   // A bar still open where its lifeline was destroyed ends at the cross; the rest run to the foot.
   for (const [id, stack] of walk.bars) {
-    const end = walk.lifeline.get(id)?.y1 ?? bottom + SEQ.footer;
-    while (stack.length > 0) walk.close(id, end);
+    const cross = walk.lifeline.get(id)?.y1 ?? null;
+    while (stack.length > 0) walk.close(id, cross ?? bottom + SEQ.footer, undefined, cross !== null);
   }
+  // Bars close inner first; drawn in that order an outer bar would cover the one nested in it. Outer ones go first.
+  walk.out.activations.sort((p, q) => p.depth - q.depth);
   walk.out.bottom = bottom;
   return walk.out;
 }

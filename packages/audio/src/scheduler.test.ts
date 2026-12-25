@@ -391,6 +391,63 @@ describe('createScheduler stopping and clearing mid-batch', () => {
   });
 });
 
+describe('createScheduler canceling mid-batch', () => {
+  it('a callback that cancels a key drops a sibling under it that came due alongside', () => {
+    const h = harness();
+    const second = vi.fn();
+    const other = vi.fn();
+    h.scheduler.start();
+    h.scheduler.schedule(10, () => h.scheduler.cancelKey('k'));
+    h.scheduler.schedule(20, second, 'k');
+    h.scheduler.schedule(30, other, 'j');
+    h.tick();
+    expect(second).not.toHaveBeenCalled();
+    expect(other).toHaveBeenCalledWith(30);
+    expect(h.scheduler.pending()).toBe(0);
+  });
+
+  it("a callback that runs a sibling's own cancel keeps it from firing", () => {
+    const h = harness();
+    const second = vi.fn();
+    h.scheduler.start();
+    let cancelSecond = (): void => {};
+    h.scheduler.schedule(10, () => cancelSecond());
+    cancelSecond = h.scheduler.schedule(20, second);
+    h.tick();
+    expect(second).not.toHaveBeenCalled();
+  });
+
+  it('a canceled sibling is not put back in the queue by a stop that follows', () => {
+    const h = harness();
+    const second = vi.fn();
+    h.scheduler.start();
+    h.scheduler.schedule(10, () => { h.scheduler.cancelKey('k'); h.scheduler.stop(); });
+    h.scheduler.schedule(20, second, 'k');
+    h.tick();
+    expect(h.scheduler.pending()).toBe(0);
+    h.scheduler.start();
+    h.tick();
+    expect(second).not.toHaveBeenCalled();
+  });
+
+  it('an onLate that cancels the late event keeps it from firing', () => {
+    const fired = vi.fn();
+    const clock = { now: 0, pass: (): void => {} };
+    let cancel = (): void => {};
+    const scheduler = createScheduler({
+      now: () => clock.now,
+      setTimer: (cb) => { clock.pass = cb; return 1; },
+      clearTimer: () => { clock.pass = () => {}; },
+      onLate: () => cancel(),
+    });
+    scheduler.start();
+    cancel = scheduler.schedule(500, fired);
+    clock.now = 1000;
+    clock.pass();
+    expect(fired).not.toHaveBeenCalled();
+  });
+});
+
 describe('createScheduler on a timer whose handle is null', () => {
   function nullTimer() {
     let armed: (() => void) | null = null;

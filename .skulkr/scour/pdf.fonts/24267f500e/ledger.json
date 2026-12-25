@@ -4,11 +4,13 @@
  "files": [
   "packages/pdf/src/color.ts",
   "packages/pdf/src/content.ts",
+  "packages/pdf/src/coverage.ts",
   "packages/pdf/src/deflate.ts",
   "packages/pdf/src/drawCommands.ts",
   "packages/pdf/src/export.ts",
   "packages/pdf/src/fonts/embedFont.ts",
   "packages/pdf/src/fonts/fontSource.ts",
+  "packages/pdf/src/fonts/sfnt.fixture.ts",
   "packages/pdf/src/fonts/subset.ts",
   "packages/pdf/src/fonts/toUnicode.ts"
  ],
@@ -68,6 +70,61 @@
    "at": "2026-12-06T04:17:09.572Z",
    "matcher": "gpt-6.2-sol",
    "findings": 13
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3196148,
+   "minutes": 1.2307,
+   "at": "2026-12-24T08:15:08.432Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3094787,
+   "minutes": 1.0102,
+   "at": "2026-12-24T08:16:11.109Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3014228,
+   "minutes": 1.0099166666666668,
+   "at": "2026-12-24T08:17:12.775Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3385726,
+   "minutes": 1.3688,
+   "at": "2026-12-24T08:18:36.130Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.391078,
+   "minutes": 1.6344666666666667,
+   "at": "2026-12-24T08:20:15.239Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -350,15 +407,20 @@
    "sightings": [
     3,
     4,
-    5
+    5,
+    6
    ],
    "sources": {
     "codex": [
      3,
      4,
-     5
+     5,
+     6
     ]
-   }
+   },
+   "fix": [
+    "packages/pdf/src/images.ts"
+   ]
   },
   {
    "id": "D13",
@@ -475,6 +537,279 @@
      5
     ]
    }
+  },
+  {
+   "id": "D18",
+   "claim": "An abandoned shaped cluster can leave an unused font object in the PDF",
+   "where": "packages/pdf/src/fonts/embedFont.ts:102 (Face.useGlyph)",
+   "severity": "low",
+   "scenario": "A shaped cluster contains a supported base glyph followed by glyph 0 for a missing mark. The first useGlyph call reserves the font object and records a CID, then the second returns null and segmentGlyph falls back for the whole cluster. Even when that is the only cluster for this face, finish embeds the font and its unused CID. If the face is used elsewhere, the subset and ToUnicode also include the abandoned reading.",
+   "fix": [
+    "packages/pdf/src/textOps.ts"
+   ],
+   "size": "function",
+   "cause": "glyph registration commits before cluster acceptance",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "TrueType validation accepts a simple glyph whose flag run exceeds its point count",
+   "where": "packages/pdf/src/fonts/subset.ts:82 (checkSimple)",
+   "severity": "low",
+   "scenario": "A registered TrueType face contains a glyph whose contour ends at point zero and whose flag repeats twice. The validator clamps that run to one point, so the malformed record can pass and be copied unchanged into the embedded font. The writer should reject the face and take its outline fallback.",
+   "fix": [
+    "packages/pdf/src/fonts/subset.ts"
+   ],
+   "size": "line",
+   "cause": "excess flag repetitions are clipped during validation",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "TrueType validation accepts cyclic composite glyphs",
+   "where": "packages/pdf/src/fonts/subset.ts:203 (checkTrueType)",
+   "severity": "low",
+   "scenario": "A registered TrueType face has two composite glyphs referencing each other. Both references pass the range check, and closure stops revisiting them but copies both unchanged when either is used. The embedded font then contains a glyph with no resolvable outline instead of recording the embedding failure and trying the fallback.",
+   "fix": [
+    "packages/pdf/src/fonts/subset.ts",
+    "packages/pdf/src/fonts/subset.check.test.ts"
+   ],
+   "size": "function",
+   "cause": "component references checked individually without checking for cycles",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A composite replay can bring back an image the PDF writer skipped",
+   "where": "packages/pdf/src/drawCommands.ts:158 (writeCommand)",
+   "severity": "medium",
+   "scenario": "A page draws a bitmap and then a group with a rasterized backdrop composite. The supplied readPixels callback throws for the bitmap, but the independent renderer used for rasterize can still sample it. writeImage reports the skip and returns without marking the command dropped. pageThrough includes it in the later composite backdrop, so it can reappear inside the rasterized area even though the direct export skipped it.",
+   "fix": [
+    "packages/pdf/src/images.ts",
+    "packages/pdf/src/strokeOps.ts",
+    "packages/pdf/src/groupOps.ts"
+   ],
+   "size": "design",
+   "cause": "image skip is recorded only as a diagnostic",
+   "confidence": "sure",
+   "recurs": "D4",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Composite instruction validation only consults the last component",
+   "where": "packages/pdf/src/fonts/subset.ts:113 (componentsOf)",
+   "severity": "low",
+   "scenario": "A two-component glyph sets WE_HAVE_INSTRUCTIONS on the first component and omits the instruction length and bytes after the second one. The font package's glyph reader treats the flag on any component as requiring the trailer. PDF validation only inspects the last component's flags, then embeds the truncated glyph.",
+   "fix": [
+    "packages/pdf/src/fonts/subset.ts"
+   ],
+   "size": "function",
+   "cause": "earlier components' instruction flags are discarded",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A skipped group occurrence suppresses later valid occurrences of the same group in backdrop replay",
+   "where": "packages/pdf/src/drawCommands.ts:73 (kept)",
+   "severity": "low",
+   "scenario": "A caller reuses one group command as both a child of a deeply nested imported group and a top-level stamp on the same PDF page. The deep occurrence hits the nesting cap and the top-level occurrence writes successfully. A later backdrop-reading composite omits both because the shared command object is in `dropped`, so it composites against a backdrop missing the visible stamp.",
+   "size": "design",
+   "cause": "drops keyed by object identity instead of occurrence",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "The TrueType fixture writes a maximum-profile (maxp) table for a different outline format",
+   "where": "packages/pdf/src/fonts/sfnt.fixture.ts:16 (tinySfnt)",
+   "severity": "low",
+   "scenario": "A test uses tinySfnt to supply a minimal glyf-based TrueType font to the embedding path. Its maxp table declares version 0.5 and is six bytes long, the form used for CFF outlines. A TrueType rasterizer requiring the version 1.0 profile and its additional fields can reject the fixture, even when all of the synthetic glyph records are valid.",
+   "size": "function",
+   "cause": "CFF maxp version and length in TrueType fixture",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   },
+   "fix": [
+    "packages/pdf/src/fonts/sfnt.fixture.ts"
+   ]
+  },
+  {
+   "id": "D25",
+   "claim": "Whole-font embedding changes valid PostScript names",
+   "where": "packages/pdf/src/fonts/embedFont.ts:38 (baseFontName)",
+   "severity": "low",
+   "scenario": "Register a TrueType face whose internal PostScript name is `Brand+Text` and export with `subsetFonts: false`. The PDF calls it `BrandText` in both font dictionaries and the descriptor while the original embedded program still calls it `Brand+Text`. The plus is valid in the TrueType PostScript name, and the PDF's name writer can serialize it.",
+   "size": "line",
+   "cause": "valid name characters stripped before PDF name encoding",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Composite backdrops replay groups the writer already skipped",
+   "where": "packages/pdf/src/drawCommands.ts:70 (kept)",
+   "severity": "medium",
+   "scenario": "Export with a raster hook that rejects an effects group on its first call but accepts a later backdrop composite. The first group leaves no operators and is reported skipped, yet the later hook receives it as a backdrop child and can paint it into the PDF. The backdrop should exclude the group whose raster failed.",
+   "fix": [
+    "packages/pdf/src/groupOps.ts"
+   ],
+   "size": "design",
+   "cause": "raster skips never enter the dropped set",
+   "confidence": "sure",
+   "recurs": "D4",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "TrueType validation accepts a maxp table for the wrong outline format",
+   "where": "packages/pdf/src/fonts/subset.ts:188 (checkTrueType)",
+   "severity": "low",
+   "scenario": "A glyf-based face with a maxp table truncated to its six-byte prefix passes validation. The subset preserves that short table and publishes a TrueType font without the required version 1.0 maxima. The fixture also masks this by constructing a six-byte version 0.5 maxp for every glyf-based test face.",
+   "fix": [
+    "packages/pdf/src/fonts/sfnt.fixture.ts"
+   ],
+   "size": "function",
+   "cause": "maxp checked only through numGlyphs",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Color matrices change the interpolation of scaled texture fills",
+   "where": "packages/pdf/src/color.ts:36 (foldPixels)",
+   "severity": "medium",
+   "scenario": "Enlarge a linearly sampled opaque black-to-white texture inside a group whose color matrix doubles RGB. At the midpoint the renderer samples gray first and doubles it to white. PDF doubles and clamps the source texels first, leaving the same black and white endpoints, then interpolates back to gray. This leaves a visible dark band where the renderer already reaches white.",
+   "fix": [
+    "packages/pdf/src/images.ts"
+   ],
+   "size": "design",
+   "cause": "clamped color transform baked before texture filtering",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -493,8 +828,28 @@
     "at": "2026-11-26T05:17:29.240Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 3543
  },
  "lines": 815,
- "firstArea": "pdf_1"
+ "firstArea": "pdf_1",
+ "reviewAt": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "fixMoves": [
+  {
+   "run": 432,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "85ab896b6aa17e310f12e5b00518663114ff1ca9",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "85ab896b6aa17e310f12e5b00518663114ff1ca9",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "kept": 0.932,
+   "gained": 2
+  }
+ ]
 }

@@ -44,10 +44,13 @@ const heldLevel = (e: ResolvedEnvelope, t: number): number => {
 };
 
 /** The level `t` ms after the start. With `gate`, the release begins that many
- *  ms in, from whatever level the envelope had reached. */
+ *  ms in, from whatever level the envelope had reached, and the level is 0 from
+ *  `gate + release` on: with no release, at the gate itself, where the curve
+ *  steps to 0 as `envelopePoints` ends. */
 export function envelopeLevel(e: ResolvedEnvelope, t: number, gate?: number): number {
-  if (gate === undefined || t <= gate) return heldLevel(e, t);
+  if (gate === undefined) return heldLevel(e, t);
   if (t >= gate + e.release) return 0;
+  if (t <= gate) return heldLevel(e, t);
   return Math.max(0, heldLevel(e, gate) * (1 - (t - gate) / e.release));
 }
 

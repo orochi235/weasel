@@ -10,6 +10,9 @@ import { asNodeId } from 'core/scene/types';
 import type { RectPose } from 'core/scene/composePose';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { getImageBitmap, imageStatus, type ImageRasterSize } from '@weasel-js/renderer';
+import { registerMarker } from '@weasel-js/stroke';
+import { pathFromD } from '@weasel-js/geom';
+import type { RenderDiagnostic } from './renderDiagnostics';
 import { __setImageLoaderForTests, _resetImageCacheForTests } from '@weasel-js/renderer/test-seams';
 import { warmRender } from './renderSceneToPixels';
 import { renderNeeds } from './renderNeeds';
@@ -224,6 +227,54 @@ describe('warmRender', () => {
       await warmRender({ render: imageScene('logo.svg'), families: [], paintKinds: [] });
       expect(getImageBitmap('logo.svg')?.width).toBe(40);
       expect(imageStatus('slow.png')).toBe('loading');
+    });
+
+    /** A render whose one node draws what `draw` answers, asked again on every plan. */
+    function drawnBy(draw: () => DrawCommand[]) {
+      const pose = { x: 0, y: 0, width: 40, height: 40 };
+      const scene = createScene<null, 'main', RectPose>({
+        systemLayers: [{ id: 'main' }],
+        initial: [{ id: asNodeId('art'), kind: 'mark', layer: 'main', pose, data: null }],
+      });
+      return { scene, sourceRect: pose, scale: { x: 1, y: 1 }, drawOne: () => draw() };
+    }
+
+    const square: DrawCommand = { kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 4, height: 4 }, fill: { paint: { kind: 'solid', color: '#000' } } };
+
+    it('waits for a picture a painter asks for only once its paint kind has loaded', async () => {
+      __setImageLoaderForTests(async (_src, size) => raster(size));
+      registerPaintKindLoader('test-late', async () => ({ ...getPaintKind('solid')!, id: 'test-late' }));
+      const late = { kind: 'test-late', color: '#000' } as unknown as CommandPaint;
+      const render = drawnBy(() => {
+        if (getPaintKind('test-late')) getImageBitmap('after-kind.png');
+        return [{ kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 4, height: 4 }, fill: { paint: late } }];
+      });
+      await warmRender({ render, families: [] });
+      expect(imageStatus('after-kind.png')).toBe('ready');
+    });
+
+    it('plans no more than once when nothing had to load', async () => {
+      __setImageLoaderForTests(async (_src, size) => raster(size));
+      let plans = 0;
+      await warmRender({ render: drawnBy(() => { plans++; return [square]; }) });
+      expect(plans).toBe(1);
+    });
+
+    it('reports from its last plan only, so a loss the first plan had and a later one does not is not reported', async () => {
+      let land!: () => void;
+      const landed = new Promise<void>((r) => { land = r; });
+      __setImageLoaderForTests(async (_src, size) => { await landed; return raster(size); });
+      const head = { kind: 'path', path: pathFromD('M0 0 L10 0'), stroke: { paint: { kind: 'solid', color: '#000' }, width: 1, markerEnd: 'warm-late-head' } } as DrawCommand;
+      const heard: RenderDiagnostic[] = [];
+      const warm = warmRender({
+        render: drawnBy(() => { getImageBitmap('slow.png'); return [head]; }), families: [], report: (d) => heard.push(d),
+      });
+      await new Promise((r) => setTimeout(r, 0));
+      const drop = registerMarker({ id: 'warm-late-head', path: () => pathFromD('M0 0 L-1 1 L-1 -1 Z') });
+      land();
+      await warm;
+      drop();
+      expect(heard).toEqual([]);
     });
 
     it('waits for the picture an image pattern tiles', async () => {

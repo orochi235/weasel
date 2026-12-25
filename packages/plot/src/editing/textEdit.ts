@@ -8,9 +8,9 @@ import { isTextData } from '@weasel-js/text';
 import { type CanvasTextEditorOptions } from '@weasel-js/text-tools';
 import { useMemo } from 'react';
 import type { PlotDatum } from '../marks/types';
-import { textMeasure, type PlotMeasure } from '../measure';
+import type { PlotMeasure } from '../measure';
 import { compilePlot } from '../plotData';
-import { plotMarkKeyOf, plotMarkOf, plotRootOf, plotSizeOf } from '../plotScene';
+import { plotMarkKeyOf, plotMarkOf, plotMeasureOf, plotRootOf, plotSizeOf } from '../plotScene';
 import type { PlotEdit } from './dragAction';
 import { plotEditorOf } from './editors';
 
@@ -20,12 +20,12 @@ export function plotTextDatumOf(node: { data: unknown } | undefined): PlotDatum 
   return mark?.kind === 'text' && typeof mark.datum?.edit === 'string' ? mark.datum : null;
 }
 
-/** The text the spec gives the mark, as compiled with `measure`: what it showed before an edit. */
-function compiledText(scene: AnyScene, rootId: string, node: NonNullable<ReturnType<AnyScene['get']>>, measure: PlotMeasure): string | undefined {
+/** The text the spec gives the mark, as compiled with `measure` (else the root's own): what it showed before an edit. */
+function compiledText(scene: AnyScene, rootId: string, node: NonNullable<ReturnType<AnyScene['get']>>, measure: PlotMeasure | undefined): string | undefined {
   const root = scene.get(rootId as NodeId)!;
   const trait = plotRootOf(root)!;
   const key = plotMarkKeyOf(node);
-  return compilePlot(trait.data, plotSizeOf(root), trait.theme, measure).find((m) => m.key === key)?.data.text;
+  return compilePlot(trait.data, plotSizeOf(root), trait.theme, plotMeasureOf(trait, measure)).find((m) => m.key === key)?.data.text;
 }
 
 /** Whether `data` is a chart's text an edit can set. */
@@ -39,10 +39,10 @@ export const isPlotText = (data: unknown): boolean => isTextData(data) && plotTe
  * showed it. Text that changes nothing in the spec, or does not read (a value
  * that is not a number), is undone with nothing left to redo, so the mark
  * shows the spec again. `measure` is the one the chart was compiled with,
- * {@link textMeasure} by default.
+ * by default the one its root keeps ({@link plotMeasureOf}).
  */
 export function foldPlotText(
-  scene: AnyScene, textId: string, commit: (edit: PlotEdit & { label: string }) => void, measure: PlotMeasure = textMeasure,
+  scene: AnyScene, textId: string, commit: (edit: PlotEdit & { label: string }) => void, measure?: PlotMeasure,
 ): void {
   const node = scene.get(textId as NodeId);
   const datum = plotTextDatumOf(node);
@@ -63,10 +63,10 @@ export function foldPlotText(
 /**
  * The `<SceneCanvas textEditor>` options that open on a chart's text and, as
  * the edit closes, fold it into one edit of the spec for `commit`. `measure`
- * is the one the chart was compiled with.
+ * is the one the chart was compiled with, by default the one its root keeps.
  */
 export function usePlotTextEdit(
-  scene: AnyScene, commit: (edit: PlotEdit & { label: string }) => void, measure: PlotMeasure = textMeasure,
+  scene: AnyScene, commit: (edit: PlotEdit & { label: string }) => void, measure?: PlotMeasure,
 ): Exclude<CanvasTextEditorOptions<unknown>, false> {
   const latest = useLatest(commit);
   const latestMeasure = useLatest(measure);

@@ -67,6 +67,11 @@ describe('insertNote and insertMark', () => {
     expect(insertMark(next, { kind: 'create', participant: 'c' }, top(0))).toBe(next);
     expect(insertMark(data, { kind: 'destroy', participant: 'zed' }, top(0))).toBe(data);
   });
+
+  it('refuses a creation below a step that already names its participant', () => {
+    expect(insertMark(data, { kind: 'create', participant: 'b' }, top(1))).toBe(data);
+    expect(insertMark(data, { kind: 'create', participant: 'b' }, top(0)).steps[0]).toEqual({ kind: 'create', participant: 'b' });
+  });
 });
 
 describe('removing steps', () => {

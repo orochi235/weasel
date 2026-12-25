@@ -1,7 +1,9 @@
 /**
  * ts-morph based extractor that reads the @weasel-js/core kit source and
- * produces a TraitSchemaIndex describing shape kinds, op factories, actions,
- * gestures, and the SceneNode discriminated union. The source refs it emits
+ * produces a TraitSchemaIndex describing shape kinds, op factories, gestures,
+ * and the SceneNode discriminated union. Actions are not among them: the
+ * inspector lists the registered actions themselves, which carry their real
+ * id, label and group. The source refs it emits
  * are repo-relative, like the rest of the inspector's citations.
  */
 import { Project, type Node, SyntaxKind, type SourceFile } from 'ts-morph';
@@ -15,7 +17,6 @@ import type {
 } from '../src/dev/traitSchemas.types.ts';
 import { extractShapes, SHAPES_SOURCE } from './extract-shapes.ts';
 import { extractOps, OPS_BARREL, OPS_READS } from './extract-ops.ts';
-import { extractActions, ACTION_BARRELS, ACTION_READS } from './extract-actions.ts';
 import { extractGestures, GESTURE_SPEC_FILE } from './extract-gestures.ts';
 import { extractNode, NODE_ENTRY, NODE_READS } from './extract-node.ts';
 
@@ -23,7 +24,7 @@ import { extractNode, NODE_ENTRY, NODE_READS } from './extract-node.ts';
  *  plugin can wire them into the dev-server file watcher. */
 export function watchedFilesFor(repoRoot: string): readonly string[] {
   return [
-    SHAPES_SOURCE, ...OPS_READS, ...ACTION_READS, GESTURE_SPEC_FILE, ...NODE_READS, EXPORTS_INVENTORY,
+    SHAPES_SOURCE, ...OPS_READS, GESTURE_SPEC_FILE, ...NODE_READS, EXPORTS_INVENTORY,
   ].map((rel) => resolve(repoRoot, rel));
 }
 
@@ -34,28 +35,29 @@ export function isWatched(watched: readonly string[], file: string): boolean {
 
 const EXPORTS_INVENTORY = 'packages/core/exports.inventory.json';
 
-export function extractTraitSchemas(repoRoot: string): TraitSchemaIndex {
+/** The files the extractors start from, repo-relative; the program holds these and what they import. */
+export const SCHEMA_ENTRIES: readonly string[] = [SHAPES_SOURCE, OPS_BARREL, GESTURE_SPEC_FILE, NODE_ENTRY];
+
+export function extractTraitSchemas(repoRoot: string, entries: readonly string[] = SCHEMA_ENTRIES): TraitSchemaIndex {
   // Not the root tsconfig's file list, every app and package: the same index from it took 3.4 GB of heap and 9-12 s
   // where the entries' imports take 0.5 GB and 2 s, in the vitest process serving this module (2026-12-14).
   const project = new Project({ tsConfigFilePath: resolve(repoRoot, 'tsconfig.json'), skipAddingFilesFromTsConfig: true });
-  // The files the extractors start from; the program holds these and what they import.
-  for (const rel of [SHAPES_SOURCE, OPS_BARREL, ...ACTION_BARRELS, GESTURE_SPEC_FILE, NODE_ENTRY]) {
-    project.addSourceFileAtPath(resolve(repoRoot, rel));
-  }
-  project.resolveSourceFileDependencies();
+  // An entry that cannot be read (renamed or removed mid-refactor) costs only the surfaces that need it: their
+  // extractors find it missing inside `safe` below, and the rest of the index is still served.
+  for (const rel of entries) safe(`entry ${rel}`, () => project.addSourceFileAtPath(resolve(repoRoot, rel)));
+  safe('entry imports', () => project.resolveSourceFileDependencies());
 
   // Each surface is extracted on its own so a failure in one doesn't blow up
   // the others.
   const shapes = safe('shapes', () => extractShapes(project, repoRoot)) ?? {};
   const ops = safe('ops', () => extractOps(project, repoRoot)) ?? {};
-  const actions = safe('actions', () => extractActions(project, repoRoot)) ?? {};
   const gestures = safe('gestures', () => extractGestures(project, repoRoot)) ?? {};
   const node = safe('node', () => extractNode(project, repoRoot)) ?? FALLBACK_NODE;
   const exports = safe('exports', () =>
     JSON.parse(readFileSync(resolve(repoRoot, EXPORTS_INVENTORY), 'utf8')) as TraitSchemaIndex['exports']) ?? {};
 
   return {
-    shapes, ops, actions, gestures, node, exports,
+    shapes, ops, gestures, node, exports,
     extractedAt: Date.now(),
   };
 }

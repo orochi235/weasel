@@ -332,3 +332,12 @@ describe('writing what a Mermaid state pool holds outside its lanes', () => {
     expect(back.data.containers?.some((k) => (k.members ?? []).includes('s1') || (k.members ?? []).includes('inner'))).toBe(false);
   });
 });
+
+describe('an explicit top-to-bottom state direction', () => {
+  it('round-trips, and an unset one stays unset', () => {
+    const first = page('stateDiagram-v2\n  direction TB\n  [*] --> A');
+    expect(first.direction).toBe('down');
+    expect(page(writeStateDiagram({ pages: [first] }).text).direction).toBe('down');
+    expect(page(writeStateDiagram({ pages: [page('stateDiagram-v2\n  [*] --> A')] }).text).direction).toBeUndefined();
+  });
+});

@@ -18,6 +18,12 @@ export const ICON_SLOTS = {
 /** The width of the band cleared around a mark, on the frame. */
 const GAP = 1.5;
 
+/** A tag, stepping over quoted values so a `>` inside one does not end it. */
+const TAG = /<(?:[^>"']|"[^"]*"|'[^']*')*>/g;
+/** An attribute and the space before it: its name, then its value in double or single quotes. */
+const ATTR = /(\s+)([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+const valueOf = (double: string | undefined, single: string | undefined) => (double ?? single ?? '').trim();
+
 /** Markup for a group: the attributes its `<g>` carries, and what it holds. */
 export interface GlyphLayer {
   attrs: string;
@@ -45,11 +51,16 @@ export function markLayers(markBody: string, box: IconBox = ICON_SLOTS.mark): Ma
   const k = box.size / ICON_FRAME;
   // A part drawn without a stroke gets one as wide as the band alone, and a hole, by fill rule or none, closes up.
   const band = `stroke-width="${(2 * GAP) / k}"`;
-  const silhouette = markBody.replace(/<[^>]*>/g, (tag) => {
-    const closed = tag.replaceAll(' fill-rule="evenodd"', '').replaceAll(' fill="none"', '');
-    return closed.includes('stroke="none"')
-      ? closed.replace(/ stroke-width="[^"]*"/g, '').replaceAll('stroke="none"', band)
-      : closed;
+  const silhouette = markBody.replace(TAG, (tag) => {
+    const strokeless = [...tag.matchAll(ATTR)].some((a) => a[2] === 'stroke' && valueOf(a[3], a[4]) === 'none');
+    // Read by name and value, so either quote and any spacing decide alike; every other byte stays as written.
+    return tag.replace(ATTR, (whole: string, space: string, name: string, dq?: string, sq?: string) => {
+      const value = valueOf(dq, sq);
+      if ((name === 'fill-rule' && value === 'evenodd') || (name === 'fill' && value === 'none')) return '';
+      if (strokeless && name === 'stroke-width') return '';
+      if (name === 'stroke' && value === 'none') return `${space}${band}`;
+      return whole;
+    });
   });
   return {
     box,

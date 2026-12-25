@@ -18,6 +18,30 @@ export function* flatSteps(steps: readonly SeqStep[]): Iterable<SeqStep> {
   }
 }
 
+/** The participants `s` draws on: a message's ends, a note's span, a mark's participant (a `create` names none). */
+function namedBy(s: SeqStep): readonly string[] {
+  if (s.kind === 'message') return [s.from, s.to];
+  if (s.kind === 'note') return s.over;
+  if (s.kind === 'fragment' || s.kind === 'create') return [];
+  return [s.participant];
+}
+
+/**
+ * The participants whose head a `create` draws at its row: each whose first `create` comes before any step that
+ * names it. A `create` below a step naming its participant is no creation, since that step needs the lifeline
+ * already there; its head stays at the top. Authoring refuses to make one, and layout reads one this way.
+ */
+export function createdHeads(steps: readonly SeqStep[]): Set<string> {
+  const named = new Set<string>();
+  const created = new Set<string>();
+  for (const s of flatSteps(steps)) {
+    if (s.kind === 'create' && !named.has(s.participant)) created.add(s.participant);
+    if (s.kind === 'create') named.add(s.participant);
+    for (const id of namedBy(s)) named.add(id);
+  }
+  return created;
+}
+
 /** The room a note needs between lifelines, or past the first or last. */
 function noteNeeds(over: readonly number[], side: 'left' | 'right' | undefined, width: number, half: (i: number) => number): Need[] {
   const [a, b] = [minOf(over), maxOf(over)];

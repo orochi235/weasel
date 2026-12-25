@@ -34,9 +34,9 @@ export function layerEntries(layer: LayerId, def: ThemeDefinition, result: Deriv
       type: token.type,
       group: groupOf(name),
       value: serializeTokenValue(textTypeOf(token.type, token.value), token.value),
-      // A pin of the definition's own that applies here is itself the override, which a reset drops; in any other layer
-      // only one that replaced a generated value is.
-      overridden: layer === 'pins' ? ownPinAt(def, result, name, selection) : p.pinned === true && p.generated !== undefined,
+      // Reset clears the definition's own pin at this selection, so only that is offered: on Pins, the own pin that applies
+      // here; in any other layer, one that also replaced a generated value. An inherited pin is not this theme's to reset.
+      overridden: ownPinAt(def, result, name, selection) && (layer === 'pins' || (p.pinned === true && p.generated !== undefined)),
     }];
   });
 }

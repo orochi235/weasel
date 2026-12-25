@@ -2,9 +2,14 @@
  * What an `.lbx` object states of a stroke and of a run of text. A command that sets anything `lost` here is drawn as an
  * image instead, so nothing reports the sentences. `coverage.test.ts` holds the writer to them.
  */
-import { dashPattern, strokeHasInk, type CommandStroke } from '@weasel-js/paint';
+import { dashPattern, strokeHasInk, type CommandStroke, type TrimAt } from '@weasel-js/paint';
 import type { Coverage } from '@weasel-js/registry';
 import type { ResolvedRun } from '@weasel-js/text';
+
+/** Whether a trim end at `at` sits at or past the path's `edge` end (0 or 1); a length, anchor or subpath needs the path to say. */
+function drawsWhole(at: TrimAt, edge: 0 | 1): boolean {
+  return typeof at === 'number' && (edge === 0 ? at <= 0 : at >= 1);
+}
 
 const HEADS = { lost: 'no marker is a P-touch line end' } as const;
 const ONE_WIDTH = 'a pen has one width';
@@ -14,7 +19,8 @@ export const STROKE: Coverage<CommandStroke> = {
   paint: 'kept', width: 'kept', cap: 'kept', join: 'kept', miterLimit: 'kept', align: 'kept',
   dash: { lost: 'a pen\'s dashes are P-touch\'s own', unless: (v) => dashPattern(v) === 'solid' },
   dashOffset: { inert: 'shifts a dash, and a dashed stroke is an image' },
-  trim: { lost: 'a pen draws all of its line', unless: (v) => v.start === 0 && v.end === 1 },
+  // Read as the renderer's resolveTrim reads it: omitted ends default to 0 and 1, and a number clamps to the path.
+  trim: { lost: 'a pen draws all of its line', unless: (v) => drawsWhole(v.start ?? 0, 0) && drawsWhole(v.end ?? 1, 1) },
   markerStart: HEADS, markerMid: HEADS, markerEnd: HEADS,
   vertexColors: { lost: 'a pen has one color', unless: (v) => v.length === 0 },
   vertexWidths: { lost: ONE_WIDTH, unless: (v) => v.length === 0 },

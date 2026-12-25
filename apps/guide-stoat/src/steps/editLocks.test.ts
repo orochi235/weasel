@@ -58,4 +58,8 @@ describe.each(LANE_STEPS)('%s', (_step, { canAddBox, addBox }) => {
     ['the lane', (scene) => scene.setLocked(LANE, true)],
     ['the group it is in', (scene) => scene.setLocked(PAGE, true)],
   ])('refuses Add box with %s locked', (...lock) => expectRefused(lock, canAddBox, addBox));
+  it('refuses Add box with the lane full', () => {
+    const fill: Lock = ['the lane', (scene) => { for (let i = 0; i < 4; i++) addBox(scene); }];
+    expectRefused(fill, canAddBox, addBox);
+  });
 });

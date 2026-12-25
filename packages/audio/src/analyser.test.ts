@@ -79,6 +79,22 @@ describe('createAnalyserTap', () => {
     for (const b of bands) expect(b).toBeCloseTo(1, 6);
   });
 
+  it('reads a quiet signal at the same level whichever side of zero it sits', () => {
+    const levels = [0.004, -0.004].map((v) => {
+      const ctx = createFakeAudioContext();
+      ctx._analyserFloats = v;
+      return createAnalyserTap(ctx as never, ctx.createGain() as never).level();
+    });
+    expect(levels[0]).toBeCloseTo(0.004, 6);
+    expect(levels[1]).toBeCloseTo(0.004, 6);
+  });
+
+  it('keeps the level at most 1 for samples past full scale', () => {
+    const ctx = createFakeAudioContext();
+    ctx._analyserFloats = (i) => (i % 2 ? 3 : -3);
+    expect(createAnalyserTap(ctx as never, ctx.createGain() as never).level()).toBe(1);
+  });
+
   it('reports silence as zero level', () => {
     const ctx = createFakeAudioContext();
     ctx._analyserBytes = 128;   // 128 is the zero point for time-domain bytes

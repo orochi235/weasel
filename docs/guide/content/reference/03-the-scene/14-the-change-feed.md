@@ -55,6 +55,21 @@ A reader keeps the token of its last read and passes it to the next.
   cleared since the token is in `ids`, though no edit ran.
 - **Calling it without a token answers `'unknown'`,** which is how a reader starts.
 
+### `childrenVersion(parent)`
+
+`scene.childrenVersion(parent)` narrows the feed to one container's children, for a reader that makes one answer
+from many of them. It is a number, with `null` standing for the roots.
+
+- **Two equal answers mean every child reads as it did.** It moves when a child is added, removed, reordered, or
+  moved in or out; when a child is edited, previewed, or scrolled; and when something a child derives from changes.
+- **It can move with nothing changed.** Whatever makes `changesSince` answer `'unknown'` moves every container's.
+- **Moving the container leaves it alone,** unless a child derives from other nodes, which it reads in the
+  container's frame.
+- **A write pays nothing for it.** A read catches up with the changes since the last one.
+
+A level-of-detail rung's `keeps` is handed its node's as `childrenVersion`
+([§4.6](../04-drawing/06-painters.md)).
+
 ### When the answer is `'unknown'`
 
 `'unknown'` means "rebuild from the whole scene." It is the answer when:

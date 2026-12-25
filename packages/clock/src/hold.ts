@@ -17,11 +17,12 @@ export function seekInPass(clock: Clock, ms: number): void {
     clock.seek(within);
     return;
   }
-  const passStart = clock.pass * clock.duration;
-  // A fractional loop count makes the last pass the shorter rest of the run.
-  const length = Math.min(clock.duration, clock.duration * passesOf(clock.loop) - passStart);
-  if (within >= length) clock.seek(passStart + length, 'end');
-  else clock.seek(passStart + within);
+  // The pass's line as the clock draws it, `(pass + 1) * duration`, not the pass's start plus a duration.
+  const { elapsed, end } = passPoint(clock.pass, Math.min(within, clock.duration), clock.duration);
+  // A fractional loop count makes the last pass the shorter rest of the run, which ends at the run's own span.
+  const span = clock.duration * passesOf(clock.loop);
+  if (end || elapsed >= span) clock.seek(Math.min(elapsed, span), 'end');
+  else clock.seek(elapsed);
 }
 
 /** A clock held at a time its span may not reach yet. */
@@ -54,7 +55,10 @@ export function holdAt(handle: ClockHandle, shown: number | null): PlayheadHold 
 }
 
 /** A recorded position `holdPosition` holds at. */
-export type HeldPosition = Pick<ClockPosition, 'elapsed' | 'passEnd' | 'duration' | 'measured' | 'origin'>;
+export type HeldPosition = Pick<
+  ClockPosition,
+  'elapsed' | 'passEnd' | 'duration' | 'measured' | 'origin' | 'pass' | 'shownOrigin'
+>;
 
 /**
  * As {@link holdAt}, but at a recorded position across the whole run, so a
@@ -65,46 +69,85 @@ export type HeldPosition = Pick<ClockPosition, 'elapsed' | 'passEnd' | 'duration
  * {@link holdAt}'s does.
  */
 export function holdPosition(handle: ClockHandle, at: HeldPosition): PlayheadHold {
+  const source = sourceOf(handle.clock, at);
   return holdWhere(
     handle,
     (clock) => {
-      const [elapsed, line] = elapsedOn(clock, at);
+      const [elapsed, line] = elapsedOn(clock, at, source(clock));
       return [elapsed, line];
     },
     (clock) => {
-      const [target, , wanted] = elapsedOn(clock, at);
+      const [target, , wanted] = elapsedOn(clock, at, source(clock));
       return clock.elapsed === target && target === wanted ? null : wanted;
     },
   );
 }
 
-/** Where `at` stands on `clock`'s span: the same pass, and the same time shown in it, clamped to the pass; and
- *  where it would stand unclamped, which a pass too short or starting too late does not reach yet. */
-function elapsedOn(clock: Clock, at: HeldPosition): [elapsed: number, line: Line, wanted: number] {
-  const line: Line = at.passEnd ? 'end' : 'start';
-  const measured = at.measured === null ? Number.POSITIVE_INFINITY : at.measured;
-  const from = at.duration ?? measured ?? clock.duration;
-  const origin = at.origin ?? clock.origin;
-  if (from === clock.duration && origin === clock.origin) return [at.elapsed, line, at.elapsed];
-  if (!Number.isFinite(from) || !Number.isFinite(clock.duration)) {
-    const elapsed = at.elapsed + origin - clock.origin;
-    return [elapsed, line, elapsed];
+/** Where a recorded position stood in its own run: the duration and origin it was counted in, the pass, how far into
+ *  that pass, and whether it stood at the pass's end. */
+interface Source {
+  duration: number;
+  origin: number;
+  pass: number;
+  into: number;
+  end: boolean;
+}
+
+/** Resolves where `at` stood, once. A record that names its duration (`duration` or `measured`) is resolved at once;
+ *  one that names neither was counted in a duration the clock's declaration gave, so it takes the clock's duration the
+ *  first time the clock's run reaches its elapsed, and until then follows the span, as a hold waiting for a longer run
+ *  must. An origin the record does not name is the one `start` shows as the hold begins. */
+function sourceOf(start: Clock, at: HeldPosition): (clock: Clock) => Source {
+  const origin = at.shownOrigin ?? at.origin ?? start.origin;
+  const named = at.duration ?? (at.measured === null ? Number.POSITIVE_INFINITY : at.measured);
+  let fixed: Source | null = named === undefined ? null : split(at, named, origin, start);
+  return (clock) => {
+    if (fixed) return fixed;
+    const now = split(at, clock.duration, origin, clock);
+    if (at.elapsed <= clock.duration * passesOf(clock.loop)) fixed = now;
+    return now;
+  };
+}
+
+/** `at` split into its pass and the time into it, counted in `duration`. A record that names its pass is read by it:
+ *  on the pass's line it stands at that pass's end, and at its start 0 into it. One that does not keeps the older reading, which takes a
+ *  position at the end of `clock`'s run for that run ended. */
+function split(at: HeldPosition, duration: number, origin: number, clock: Clock): Source {
+  if (!Number.isFinite(duration)) return { duration, origin, pass: 0, into: at.elapsed, end: false };
+  if (at.pass !== undefined) {
+    // At the pass's end as the clock read it (`passEnd`, which takes a hair short of the line as on it), or on or
+    // past the line it draws, `(pass + 1) * duration`: a difference from the pass's start can round short there.
+    if (at.passEnd || at.elapsed >= (at.pass + 1) * duration)
+      return { duration, origin, pass: at.pass, into: duration, end: true };
+    return { duration, origin, pass: at.pass, into: Math.max(0, at.elapsed - at.pass * duration), end: false };
   }
   const passes = passesOf(clock.loop);
   // A position at the end of the clock's run is that run ended, the end of its last pass as `placeOf` reads it, not
   // the start of a pass past it; one beyond came from a run of more passes, and keeps its pass.
-  const ended = at.elapsed === from * passes;
+  const ended = at.elapsed === duration * passes;
   // Split as the clock splits its own elapsed, so a quotient that rounds up a pass does not land a pass off.
-  let pass = ended ? Math.ceil(passes) - 1 : placeOf(at.elapsed, from, Number.POSITIVE_INFINITY, false).pass;
-  let into = at.elapsed - pass * from;
+  let pass = ended ? Math.ceil(passes) - 1 : placeOf(at.elapsed, duration, Number.POSITIVE_INFINITY, false).pass;
+  let into = at.elapsed - pass * duration;
   if (!ended && at.passEnd && into === 0 && pass > 0) {
     pass -= 1;
-    into = from;
+    into = duration;
   }
-  const shown = origin + into - clock.origin;
+  return { duration, origin, pass, into, end: at.passEnd === true };
+}
+
+/** Where `source` stands on `clock`'s span: the same pass, and the same time shown in it, clamped to the pass; and
+ *  where it would stand unclamped, which a pass too short or starting too late does not reach yet. */
+function elapsedOn(clock: Clock, at: HeldPosition, source: Source): [elapsed: number, line: Line, wanted: number] {
+  const line: Line = source.end ? 'end' : 'start';
+  if (source.duration === clock.duration && source.origin === clock.origin) return [at.elapsed, line, at.elapsed];
+  if (!Number.isFinite(source.duration) || !Number.isFinite(clock.duration)) {
+    const elapsed = at.elapsed + source.origin - clock.origin;
+    return [elapsed, line, elapsed];
+  }
+  const shown = source.origin + source.into - clock.origin;
   const within = Math.min(Math.max(0, shown), clock.duration);
-  const { elapsed, end } = passPoint(pass, within, clock.duration);
-  return [elapsed, end ? 'end' : 'start', within === shown ? elapsed : pass * clock.duration + shown];
+  const { elapsed, end } = passPoint(source.pass, within, clock.duration);
+  return [elapsed, end ? 'end' : 'start', within === shown ? elapsed : source.pass * clock.duration + shown];
 }
 
 type Line = 'start' | 'end';

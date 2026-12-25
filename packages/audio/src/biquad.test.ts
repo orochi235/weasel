@@ -59,6 +59,32 @@ describe('biquadCoefficients', () => {
     expect(() => flat('wobble' as BiquadFilterType, 0)).toThrow(RangeError);
   });
 
+  it('puts a notch just under Nyquist exactly where it is asked for', () => {
+    const c = biquadCoefficients('notch', 22048, 44100, 30);
+    expect(biquadResponseDb(c, 22048, 44100)).toBeLessThan(-100);
+    const low = biquadCoefficients('notch', 1e-4, 44100, 30);
+    expect(Object.values(low).every(Number.isFinite)).toBe(true);
+  });
+
+  it('runs the flat limit a node runs at a plain Q of 0 or below, and the formula for one just above', () => {
+    const coeffs = (type: BiquadFilterType, Q: number, gain = 0) => biquadCoefficients(type, 1000, RATE, Q, gain);
+    const flat = (b0: number) => ({ b0, b1: 0, b2: 0, a1: 0, a2: 0 });
+    expect(coeffs('notch', 0)).toEqual(flat(0));
+    expect(coeffs('bandpass', -1)).toEqual(flat(1));
+    expect(coeffs('allpass', 0)).toEqual(flat(-1));
+    expect(coeffs('peaking', 0, 12).b0).toBeCloseTo(10 ** (12 / 20), 9);
+    expect(coeffs('peaking', 0, 12).a1).toBe(0);
+    // Just above 0 the formula holds: a notch this wide still passes nothing at its center but much elsewhere.
+    const wide = coeffs('notch', 1e-6);
+    expect(wide.a2).toBeLessThan(0);
+    expect(biquadResponseDb(wide, 1000, RATE)).toBeLessThan(-100);
+    // A positive Q too small for the formula takes the limit, and stays finite.
+    expect(coeffs('notch', Number.MIN_VALUE)).toEqual(flat(0));
+    // Lowpass and highpass read Q as dB: 0 and below are ordinary there.
+    expect(coeffs('lowpass', 0).a1).not.toBe(0);
+    expect(coeffs('highpass', -6).a1).not.toBe(0);
+  });
+
   it('refuses a NaN frequency, Q or gain', () => {
     expect(() => biquadCoefficients('lowpass', Number.NaN, RATE)).toThrow(RangeError);
     expect(() => biquadCoefficients('lowpass', 1000, RATE, Number.NaN)).toThrow(RangeError);

@@ -3,10 +3,12 @@
  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
  "files": [
   "packages/menu/src/access.ts",
+  "packages/menu/src/carryStack.ts",
   "packages/menu/src/controller.ts",
   "packages/menu/src/dismiss.ts",
   "packages/menu/src/entries.ts",
   "packages/menu/src/heldValues.ts",
+  "packages/menu/src/hover.ts",
   "packages/menu/src/index.ts",
   "packages/menu/src/keyPlan.ts",
   "packages/menu/src/keys.ts",
@@ -171,6 +173,73 @@
    "at": "2026-12-04T18:10:54.385Z",
    "matcher": "claude-opus-5-5",
    "findings": 1
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.1393532,
+   "minutes": 0.09088333333333333,
+   "at": "2026-12-24T01:07:03.947Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 0
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.2943597,
+   "minutes": 1.3732666666666666,
+   "at": "2026-12-24T01:08:44.013Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.31559309999999996,
+   "minutes": 1.4832166666666666,
+   "at": "2026-12-24T01:10:17.873Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.3029342,
+   "minutes": 1.28145,
+   "at": "2026-12-24T01:11:43.556Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.2671279,
+   "minutes": 1.2335166666666668,
+   "at": "2026-12-24T01:13:11.837Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.2861552,
+   "minutes": 1.1392333333333333,
+   "at": "2026-12-24T01:14:27.076Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -212,11 +281,13 @@
     3,
     6,
     8,
-    9
+    9,
+    18
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     18
     ],
     "claude": [
      3,
@@ -442,6 +513,382 @@
     "packages/menu/src/controller.ts",
     "packages/menu/src/carryStack.ts"
    ]
+  },
+  {
+   "id": "D12",
+   "claim": "Enter and Space request editing a read-only color row",
+   "where": "packages/menu/src/keys.ts:70 (keyStep)",
+   "severity": "medium",
+   "scenario": "Highlight an enabled color swatch declared without a setter and press Enter or Space. The controller calls the host's onEdit even though isChoosable rejects the row and setColor cannot write it.",
+   "size": "line",
+   "cause": "missing setter check",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     18,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A before-close hook can recursively close the menu",
+   "where": "packages/menu/src/controller.ts:127 (finish)",
+   "severity": "medium",
+   "scenario": "A host commits a field in beforeClose via setText. A subscriber responding to that write forwards Tab to the controller to dismiss the menu. The controller still accepts close requests during beforeClose and calls the hook again. Even if the subscriber forwards Tab only once, onClose runs twice instead of once.",
+   "size": "function",
+   "cause": "no closing guard during callbacks",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     18,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A redraw through setEntries can carry an edited number beyond the row's new bounds",
+   "where": "packages/menu/src/controller.ts:188 (setEntries)",
+   "severity": "medium",
+   "scenario": "A row opens at 10 with maximum 100, is edited to 80, then is redrawn with the same key and initial value but maximum 50 after another option changes. numberValue still returns 80, even though a fresh setNumber call on that row clamps the same value to 50.",
+   "fix": [
+    "packages/menu/src/numberValues.ts",
+    "packages/menu/src/heldValues.ts"
+   ],
+   "size": "function",
+   "cause": "carry ignores changed bounds",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     18,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Replacing the highlighted root row in a redraw leaves its typeahead query active",
+   "where": "packages/menu/src/controller.ts:193 (setEntries)",
+   "severity": "medium",
+   "scenario": "Type “s” to highlight Save, then have a live redraw replace the root rows with Open and Settings and remove Save. The highlight clears to null, but typing “o” within the reset window searches for “so” and fails to highlight Open. Losing the highlighted row should discard the query that selected it.",
+   "size": "function",
+   "cause": "redraw always reports the surviving stack as unchanged",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Diagonal grace can still act after a redraw closes its submenu",
+   "where": "packages/menu/src/hover.ts:109 (createHover.carry)",
+   "severity": "medium",
+   "scenario": "Move from an open submenu's root row diagonally across another root row so the second hover is deferred. A redraw disables the submenu's root row, closing its panel, but keeps the second row. The old grace callback can still move the highlight or queue opening another submenu after the panel it was protecting has disappeared.",
+   "fix": [
+    "packages/menu/src/controller.ts",
+    "packages/menu/src/hover.ts"
+   ],
+   "size": "function",
+   "cause": "deferred hover tracked without validating the protected panel",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    19
+   ],
+   "sources": {
+    "codex": [
+     16,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A redraw through setEntries can leave a pending hover timer armed for a submenu row the redraw disabled",
+   "where": "packages/menu/src/controller.ts:184 (createMenuController.setEntries)",
+   "severity": "low",
+   "scenario": "Hover an enabled submenu and redraw it disabled before the opening timer expires. The timer still calls openAt, which republishes the same highlight and notifies subscribers even though the pending open is no longer valid.",
+   "fix": [
+    "packages/menu/src/hover.ts"
+   ],
+   "size": "function",
+   "cause": "timer validates stack depth but does not validate the target row",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A queued diagonal hover clears the highlight when its root target row has been removed",
+   "where": "packages/menu/src/hover.ts:46 (carryDeferred)",
+   "severity": "medium",
+   "scenario": "Open a root submenu and move diagonally across its sibling, queuing that sibling's hover. Redraw with the open submenu still present and the sibling removed. carryStack returns its root fallback of [null], which is mistaken for a carried hover over padding. If the redraw also removes the highlighted child and closes its panel, the timer clears the surviving root highlight. The removed hover should be dropped.",
+   "size": "line",
+   "cause": "missing root row and intentional null hover share the same carry result",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Pressing the already open submenu row leaves a queued hover switch to a sibling armed",
+   "where": "packages/menu/src/controller.ts:172 (createMenuController.press)",
+   "severity": "medium",
+   "scenario": "Open a submenu, move diagonally over a sibling to defer its hover, then press the open submenu row before the timer expires. A host that sends the press without a new hover gets an unexpected switch to the sibling when the grace expires.",
+   "size": "line",
+   "cause": "already-open press returns before canceling pending pointer work",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Rollback after a throwing setter misses a value that a redraw carried to a replacement row, so the rejected value stays held",
+   "where": "packages/menu/src/heldValues.ts:19 (createHeld.write)",
+   "severity": "medium",
+   "scenario": "A setter synchronously redraws its row with the same opening value and key, then throws. The prewritten value is carried to the new object during the setter, but the catch restores or deletes only the old key. The failed value remains visible on the replacement row.",
+   "size": "design",
+   "cause": "rollback uses pre-redraw object identity after carry replaces the map",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     17,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Pressing a disabled submenu row closes the currently open child submenu",
+   "where": "packages/menu/src/controller.ts:175 (createMenuController.press)",
+   "severity": "low",
+   "scenario": "In a headless host press a disabled submenu sibling while another submenu is open. The disabled press highlights the sibling and closes the open child, while pressing a disabled item or applying the disabled submenu's access letter has no effect. isChoosable rejects the disabled submenu for presses.",
+   "size": "line",
+   "cause": "non-item press bypasses the common choosability check",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A synchronous redraw during a hover can prevent the hovered submenu from opening",
+   "where": "packages/menu/src/hover.ts:79 (createHover.hoverNow)",
+   "severity": "medium",
+   "scenario": "Hover a submenu at index 0. A subscriber redraws the menu on highlight, moving that submenu to index 1 and putting a regular item at index 0. The highlight carries to index 1, but hoverNow inspects index 0 after notifying and never starts the submenu timer.",
+   "size": "function",
+   "cause": "hover reads the old index after synchronous notification",
+   "confidence": "sure",
+   "recurs": "D11",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    20
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A delayed field commit can write through a row that has since been disabled or removed",
+   "where": "packages/menu/src/heldValues.ts:12 (write)",
+   "severity": "medium",
+   "scenario": "A host keeps the text field's blur callback across a redraw that disables or removes its row. Calling the captured setText with the old enabled entry invokes the old setter and stores a value against an entry that is no longer shown. A disabled or removed row should no longer accept edits.",
+   "fix": [
+    "packages/menu/src/controller.ts"
+   ],
+   "size": "design",
+   "cause": "write eligibility comes from the captured entry instead of the active menu",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Stepping a blank number row can jump straight to negative infinity",
+   "where": "packages/menu/src/numberValues.ts:18 (stepFrom)",
+   "severity": "medium",
+   "scenario": "Open a number row with value undefined, min 0, step 1 and endless 'min'. Press minus. The synthetic starting value is -1 and spinKey returns negative infinity. The documented first step for a blank bounded row should land on the minimum.",
+   "size": "function",
+   "cause": "the synthetic blank starting point coincides with the endless stop",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A redraw can carry the highlight to a row while leaving that same row out of onCarry",
+   "where": "packages/menu/src/carryStack.ts:42 (carriedRows)",
+   "severity": "low",
+   "scenario": "A host redraws a highlighted item as a submenu with the same key when more choices become available. The controller preserves the highlight on it by key, but onCarry reports the old row as gone. A host tracking the anchor by that callback loses the row that the controller still treats as the same anchor.",
+   "size": "function",
+   "cause": "highlight and redraw callback pair rows by different identity rules",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A pending hover can open a replacement row's submenu after the original submenu row was removed",
+   "where": "packages/menu/src/hover.ts:66 (openHovered)",
+   "severity": "low",
+   "scenario": "Hover submenu A, redraw the same key as a normal item, then redraw that item as submenu B before the original 200 ms expires. The timer opens B without a fresh hover or a full dwell on B.",
+   "fix": [
+    "packages/menu/src/controller.ts"
+   ],
+   "size": "line",
+   "cause": "delayed open checks depth but misses row eligibility",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Right-to-left placement shifts the menu to the opposite viewport edge when neither side fits",
+   "where": "packages/menu/src/placement.ts:21 (flipOrShiftBack)",
+   "severity": "low",
+   "scenario": "In a 300px-wide viewport, open a 200px-wide context menu at x=150. LTR shifts the menu to x=100. With the same centered anchor RTL also chooses x=100, leaving the menu mostly to the right of the anchor. The mirrored result is x=0, preserving the preferred leftward direction as far as the viewport allows.",
+   "size": "line",
+   "cause": "mirrored placement reuses the forward fallback edge",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A disabled number row reports that its step control can move it",
+   "where": "packages/menu/src/numberValues.ts:23 (menuNumberCanStep)",
+   "severity": "low",
+   "scenario": "Ask whether a disabled number row holding 5 with bounds 0 and 10 can step up. The helper returns true, while spin on the same row returns false and leaves it at 5. A renderer consulting the helper can offer a step the controller rejects.",
+   "size": "line",
+   "cause": "step availability ignores disabled state",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
   }
  ],
  "lines": 826,
@@ -456,5 +903,23 @@
    "changed": true
   }
  ],
- "reviewAt": "8fd8ff4d7f275e4e5f226e9ee6ef30501ee98c56"
+ "reviewAt": "5078e47a46d048e348ce8702b3f6ba396d3f292f",
+ "fixMoves": [
+  {
+   "run": 731,
+   "after": 14,
+   "from": "8fd8ff4d7f275e4e5f226e9ee6ef30501ee98c56",
+   "to": "1e4753141e6d1dba7604923d28a312a7b83ba153",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 14,
+   "from": "1e4753141e6d1dba7604923d28a312a7b83ba153",
+   "to": "5078e47a46d048e348ce8702b3f6ba396d3f292f",
+   "kept": 0.969,
+   "gained": 2
+  }
+ ]
 }

@@ -90,3 +90,102 @@ it('slides nothing where the theme sets --wzl-motion-fast to zero, and for 120 m
     }
   });
 });
+
+/** An outer form holding a row `a`, and in its row `b` a form of its own holding a row `x`. */
+function Nesting({ on = true, root = 'root' }: { on?: boolean; root?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useDropMotion(ref, on, null, root, 'page');
+  return (
+    <div ref={ref} data-pref-form="">
+      <div {...{ [PATH_ATTR]: 'a' }} data-test-row="" />
+      <div {...{ [PATH_ATTR]: 'b' }}><div data-pref-form=""><div {...{ [PATH_ATTR]: 'x' }} data-inner-row="" /></div></div>
+    </div>
+  );
+}
+
+/** Gives `form` a running reflow slide on each of `targets`, each with its `cancel` spied on, and returns them. */
+function slidesOn(form: Element, targets: Element[]) {
+  const slides = targets.map((target) => ({ id: 'pref-drop-reflow', effect: { target }, cancel: vi.fn() }));
+  const getAnimations = vi.fn(() => slides);
+  Object.defineProperty(form, 'getAnimations', { configurable: true, value: getAnimations });
+  vi.stubGlobal('DOMMatrixReadOnly', class { m41 = 0; m42 = 0; });
+  return { slides, getAnimations };
+}
+
+it("leaves a nested form's slide running when the outer form is resized, and cancels its own", () => {
+  withLayout(() => {
+    try {
+      const view = render(<Nesting />);
+      const form = view.container.firstElementChild!;
+      const { slides: [own, inner] } = slidesOn(form, [form.querySelector('[data-test-row]')!, form.querySelector('[data-inner-row]')!]);
+      Object.defineProperty(form, 'clientWidth', { configurable: true, value: 300 });
+      view.rerender(<Nesting />);
+      expect(own!.cancel).toHaveBeenCalled();
+      expect(inner!.cancel).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+it("stops the form's own slides when motion is turned off, once, and leaves a nested form's", () => {
+  withLayout(() => {
+    try {
+      const view = render(<Nesting />);
+      const form = view.container.firstElementChild!;
+      const { slides: [own, inner], getAnimations } = slidesOn(form, [form.querySelector('[data-test-row]')!, form.querySelector('[data-inner-row]')!]);
+      view.rerender(<Nesting on={false} />);
+      expect(own!.cancel).toHaveBeenCalledTimes(1);
+      expect(inner!.cancel).not.toHaveBeenCalled();
+      const asked = getAnimations.mock.calls.length;
+      view.rerender(<Nesting on={false} />);
+      expect(getAnimations.mock.calls.length).toBe(asked);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+/** Runs `body` with each element drawn at the top its `data-y` names, which `tops` can move, and `animate` given. */
+function withTops(body: (tops: Record<string, number>, animate: ReturnType<typeof vi.fn>) => void): void {
+  const animate = vi.fn();
+  const tops: Record<string, number> = {};
+  const original = HTMLElement.prototype.getBoundingClientRect;
+  HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
+    const name = this.dataset.y;
+    return DOMRect.fromRect(name === undefined ? { x: 0, y: 0, width: 400, height: 400 } : { x: 0, y: tops[name] ?? 0, width: 200, height: 20 });
+  };
+  try {
+    Object.defineProperty(HTMLElement.prototype, 'animate', { configurable: true, value: animate });
+    body(tops, animate);
+  } finally {
+    HTMLElement.prototype.getBoundingClientRect = original;
+    delete (HTMLElement.prototype as Partial<HTMLElement>).animate;
+  }
+}
+
+/** A framed group `g` holding its row `x` inside `depth` nested fragments. */
+function Framed({ depth }: { depth: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useDropMotion(ref, true, null, 'root', 'page');
+  let inner = <div {...{ [PATH_ATTR]: 'g.x' }} data-y="x" />;
+  for (let i = depth; i > 0; i--) inner = <div {...{ [PATH_ATTR]: `g.f${i}` }} data-pref-fragment="" style={{ display: 'contents' }}>{inner}</div>;
+  return <div ref={ref}><div {...{ [PATH_ATTR]: 'g' }} data-y="g">{inner}</div></div>;
+}
+
+it('slides a row inside a fragment only with the group that carries it, a fragment inside a fragment too', () => {
+  for (const depth of [1, 2]) {
+    withTops((tops, animate) => {
+      tops.g = 40;
+      tops.x = 60;
+      const view = render(<Framed depth={depth} />);
+      tops.g = 80;
+      tops.x = 100;
+      view.rerender(<Framed depth={depth} />);
+      const slid = animate.mock.contexts.map((el) => (el as HTMLElement).getAttribute(PATH_ATTR));
+      expect(slid).toEqual(['g']);
+      expect(animate.mock.calls[0]?.[0]?.[0]).toEqual({ transform: 'translate(0px, -40px)' });
+      view.unmount();
+    });
+  }
+});

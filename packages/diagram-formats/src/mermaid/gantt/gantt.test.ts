@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { GanttData } from '@weasel-js/plot';
+import { scheduleGantt, type GanttData } from '@weasel-js/plot';
 import { describe, expect, it } from 'vitest';
 import type { PlotPage } from '../../document';
 import { DIAGRAM_MERMAID } from '../format';
@@ -145,10 +145,33 @@ describe('writing a Mermaid gantt', () => {
     expect(text).toBe('gantt\n  Plan :3d\n  Build :3d\n  Ship :1d\n');
     expect(warnings).toEqual([
       'Mermaid gives no id to a first task, or one after a task with none, unless it has a start of its own; those ids were dropped.',
-      'Tasks starting after or ending at a task whose id was dropped follow the task before them, or last a day.',
+      'Tasks starting after or ending at only tasks whose ids were dropped follow the task before them, or last a day.',
     ]);
     const tasks = ganttOf(text).sections[0]!.tasks;
     expect(tasks.map((t) => t.start)).toEqual([{ kind: 'previous' }, { kind: 'previous' }, { kind: 'previous' }]);
+  });
+
+  it('warns of a dependency a dropped id leaves naming other tasks apart from one it leaves naming none', () => {
+    const day = { kind: 'duration', amount: 1, unit: 'd' } as const;
+    const data: GanttData = { kind: 'gantt', sections: [{ tasks: [
+      { name: 'A', id: 'a', start: { kind: 'previous' }, end: day },
+      { name: 'B', id: 'b', start: { kind: 'date', date: '2024-01-05' }, end: day },
+      { name: 'C', start: { kind: 'after', ids: ['a', 'b'] }, end: day },
+    ] }] };
+    const { text, warnings } = writeMermaidGantt(pageOf(data));
+    expect(text).toContain('\n  C :after b, 1d\n');
+    expect(warnings).toEqual([
+      'Mermaid gives no id to a first task, or one after a task with none, unless it has a start of its own; those ids were dropped.',
+      'Tasks whose ids were dropped were left out of the dependencies naming them; the other tasks named were kept.',
+    ]);
+    // Emptied over two drops: `until a, b` loses a, then b.
+    const chain: GanttData = { kind: 'gantt', sections: [{ tasks: [
+      { name: 'A', id: 'a', start: { kind: 'previous' }, end: day },
+      { name: 'B', id: 'b', start: { kind: 'previous' }, end: day },
+      { name: 'C', start: { kind: 'date', date: '2024-01-05' }, end: { kind: 'until', ids: ['a', 'b'] } },
+    ] }] };
+    expect(writeMermaidGantt(pageOf(chain)).warnings).toContain(
+      'Tasks starting after or ending at only tasks whose ids were dropped follow the task before them, or last a day.');
   });
 
   it('renames a task id that is a tag word, with a warning, and the starts naming it', () => {
@@ -195,6 +218,69 @@ describe('writing a Mermaid gantt', () => {
       + '    Build#59; test :a_1, 2024-01-01, 3d\n    B :b_c, after a_1, 1d\n');
     expect(ganttOf(text)).toMatchObject({ title: 'Plan; v2', sections: [{ name: 'Build; ship', tasks: [{ name: 'Build; test' }, {}] }] });
     expect(warnings).toContain('Mermaid task ids hold no commas, spaces, `#`, or `;`; those ids were renamed.');
+  });
+
+  it('keeps every dependency on the task it named: a reference no task holds stays unheld, and an id two tasks hold names the first', () => {
+    const d = (date: string) => ({ kind: 'date', date }) as const;
+    const day = { kind: 'duration', amount: 1, unit: 'd' } as const;
+    const unheld: GanttData = { kind: 'gantt', sections: [{ tasks: [
+      { name: 'Draft', id: 'draft#1', start: d('2024-01-01'), end: { kind: 'duration', amount: 5, unit: 'd' } },
+      { name: 'Review', start: { kind: 'after', ids: ['draft_1'] }, end: day },
+    ] }] };
+    const shared: GanttData = { kind: 'gantt', sections: [{ tasks: [
+      { name: 'Build', id: 'build', start: d('2024-01-01'), end: day },
+      { name: 'Build again', id: 'build', start: d('2024-02-01'), end: day },
+      { name: 'Ship', id: 'ship', start: { kind: 'previous' }, end: day },
+      { name: 'Party', start: { kind: 'after', ids: ['build'] }, end: day },
+    ] }] };
+    for (const data of [unheld, shared]) {
+      const { text } = writeMermaidGantt(pageOf(data));
+      expect(scheduleGantt(ganttOf(text), 0).spans).toEqual(scheduleGantt(data, 0).spans);
+    }
+    expect(ganttOf(writeMermaidGantt(pageOf(unheld)).text).sections[0]!.tasks.map((t) => [t.id, t.start])).toEqual([
+      ['draft_1_1', d('2024-01-01')], [undefined, { kind: 'after', ids: ['draft_1'] }],
+    ]);
+    const { text, warnings } = writeMermaidGantt(pageOf(shared));
+    expect(text).toContain('\n  Ship :ship, after build_1, 1d\n  Party :after build, 1d\n');
+    expect(warnings).toContain('Mermaid follows the first of the tasks sharing an id; the later ones were given ids of their own.');
+  });
+
+  it('spells a reference no task holds so it reads back as one id', () => {
+    const data: GanttData = { kind: 'gantt', sections: [{ tasks: [
+      { name: 'A', start: { kind: 'after', ids: ['a,b'] }, end: { kind: 'until', ids: ['a,b'] } },
+    ] }] };
+    expect(ganttOf(writeMermaidGantt(pageOf(data)).text).sections[0]!.tasks[0]).toMatchObject({
+      start: { kind: 'after', ids: ['a_b'] }, end: { kind: 'until', ids: ['a_b'] },
+    });
+  });
+
+  it('writes a chart in a date format Mermaid can write where its own format would split a task or read a duration as a date', () => {
+    const d3 = { kind: 'duration', amount: 3, unit: 'd' } as const;
+    const charts: GanttData[] = [
+      { kind: 'gantt', dateFormat: 'MMM D, YYYY', excludes: ['Jan 7, 2026', 'weekends'], sections: [{ tasks: [
+        { name: 'A', id: 'a', start: { kind: 'date', date: 'Jan 5, 2026' }, end: d3 },
+        { name: 'B', start: { kind: 'previous' }, end: { kind: 'date', date: 'Jan 20, 2026' } },
+      ] }] },
+      { kind: 'gantt', dateFormat: 'D[d]', sections: [{ tasks: [{ name: 'A', start: { kind: 'date', date: '2d' }, end: d3 }] }] },
+      { kind: 'gantt', dateFormat: 'X[d]', sections: [{ tasks: [{ name: 'A', start: { kind: 'date', date: '1767272400d' }, end: d3 }] }] },
+    ];
+    for (const data of charts) {
+      const { text, warnings } = writeMermaidGantt(pageOf(data));
+      const back = ganttOf(text);
+      expect(scheduleGantt(back, 0).spans).toEqual(scheduleGantt(data, 0).spans);
+      expect(back.sections[0]!.tasks[0]!.end).toEqual(d3);
+      if (data.dateFormat === 'MMM D, YYYY') expect(warnings).toContain('Mermaid\'s task lines cannot hold this chart\'s dates or durations in its date format; they were written in YYYY-MM-DD.');
+    }
+    expect(ganttOf(writeMermaidGantt(pageOf(charts[0]!)).text)).toMatchObject({ dateFormat: 'YYYY-MM-DD', excludes: ['2026-01-07', 'weekends'] });
+    const timed: GanttData = { kind: 'gantt', dateFormat: 'D MMM, YYYY HH:mm', sections: [{ tasks: [
+      { name: 'A', start: { kind: 'date', date: '5 Jan, 2026 13:30' }, end: d3 },
+      { name: 'B', start: { kind: 'date', date: 'not a date, really' }, end: d3 },
+    ] }] };
+    const { text, warnings } = writeMermaidGantt(pageOf(timed));
+    expect(text).toContain('dateFormat YYYY-MM-DD[T]HH:mm:ss.SSS\n  A :2026-01-05T13:30:00.000, 3d\n  B :not a date  really, 3d\n');
+    expect(warnings).toContain('Dates that do not read in the date format had commas, `#`, `;`, and line breaks written as spaces.');
+    const plain: GanttData = { kind: 'gantt', dateFormat: 'DD/MM/YYYY', sections: [{ tasks: [{ name: 'A', start: { kind: 'date', date: '05/01/2026' }, end: d3 }] }] };
+    expect(writeMermaidGantt(pageOf(plain))).toEqual({ text: 'gantt\n  dateFormat DD/MM/YYYY\n  A :05/01/2026, 3d\n', warnings: [] });
   });
 
   it('writes no title or section line for an empty one, joining that section\'s tasks to the one before', () => {

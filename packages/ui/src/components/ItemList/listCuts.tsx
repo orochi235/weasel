@@ -1,13 +1,13 @@
 import { useLayoutEffect, useRef, useState, type ReactElement, type ReactNode, type RefObject } from 'react';
 import {
-  LIST_END, cutPlacesIn, cutRangeIn, groupsOf, withCut, withCutMoved, withoutCut, type CutGroup, type CutPlace, type RowSpan,
+  LIST_END, cutPlacesIn, cutRangeIn, groupsOf, sameCuts, withCut, withCutMoved, withoutCut,
+  type CutDrag, type CutGroup, type CutPlace, type RowSpan,
 } from '@weasel-js/ui-logic';
 import { activeNear, focusIsNowhere } from '../../focusNear';
 import { REORDER_SKIP } from '../../useReorderDragList';
 import type { CutKey } from '@weasel-js/ui-input';
 import { CutBar } from './CutBar';
 import { CutDragger, type CutPreview } from './cutDrag';
-import { sameCuts, type CutDrag } from './cutDragSession';
 import { useCutKeys } from './cutKeys';
 import s from './CutBar.module.css';
 

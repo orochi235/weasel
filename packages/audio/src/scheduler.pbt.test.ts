@@ -27,6 +27,8 @@ interface Model {
   /** The depth of the flush firing, 0 when none is: what a nested flush's callbacks book waits for a pass. */
   flushing: number;
   queue: Entry[];
+  /** The rest of the batch being fired: a callback's cancel reaches these as it does the queue. */
+  batch: Entry[];
   booked: Map<number, Entry>;
   dropped: Set<number>;
   nextId: number;
@@ -41,10 +43,11 @@ interface Real {
 
 const seen = tally();
 
-/** Drop every queued event with `key` from the model, as `cancelKey` does. */
+/** Drop every event with `key` not yet fired from the model, queued or in the batch being fired, as `cancelKey` does. */
 function dropKey(m: Model, key: string): void {
-  for (const q of m.queue) if (q.key === key) m.dropped.add(q.id);
+  for (const q of [...m.queue, ...m.batch]) if (q.key === key) m.dropped.add(q.id);
   m.queue = m.queue.filter((q) => q.key !== key);
+  m.batch = m.batch.filter((q) => q.key !== key);
 }
 
 /** Book an event on both sides: the model's queue and the real scheduler. Its callback acts on both too. */
@@ -61,6 +64,7 @@ function book(m: Model, r: Real, offset: number, key: string | undefined, report
   }
   r.scheduler.schedule(when, (w) => {
     r.fired.push({ id, when: w, at: r.clock.now });
+    m.batch = m.batch.filter((q) => q.id !== id);
     if (child.kind === 'cancel') {
       r.scheduler.cancelKey(child.key);
       dropKey(m, child.key);
@@ -71,7 +75,8 @@ function book(m: Model, r: Real, offset: number, key: string | undefined, report
 }
 
 /** What the model has due now when `batch` is set, taken out of its queue; the check returned holds the real
- *  scheduler to having fired exactly that since. Taken before the firing, so a callback's own effects land after. */
+ *  scheduler to having fired exactly that since, less what a sibling's callback canceled before its turn. Taken
+ *  before the firing, so a callback's own effects land after. */
 function expectBatch(m: Model, r: Real, batch: boolean): () => void {
   const fromFired = r.fired.length;
   const fromLate = r.late.length;
@@ -81,10 +86,15 @@ function expectBatch(m: Model, r: Real, batch: boolean): () => void {
     due = m.queue.filter((e) => e.when <= horizon).sort((a, b) => a.when - b.when);
     m.queue = m.queue.filter((e) => e.when > horizon);
   }
-  const expectedLate = due.filter((e) => e.waited && e.when < m.now).map((e) => ({ lateMs: m.now - e.when, when: e.when }));
+  m.batch = [...due];
+  const now = m.now;
   return () => {
+    m.batch = [];
+    const fired = due.filter((e) => !m.dropped.has(e.id));
+    const expectedLate = fired.filter((e) => e.waited && e.when < now).map((e) => ({ lateMs: now - e.when, when: e.when }));
+    if (fired.length < due.length) seen.count('sibling canceled');
     const got = r.fired.slice(fromFired);
-    expect(got.map((f) => f.id)).toEqual(due.map((e) => e.id));
+    expect(got.map((f) => f.id)).toEqual(fired.map((e) => e.id));
     for (const f of got) {
       expect(f.when).toBe(m.booked.get(f.id)!.when);
       expect(f.at).toBeGreaterThanOrEqual(f.when - LOOKAHEAD);
@@ -206,7 +216,7 @@ const commands = fc.commands([
 describe('createScheduler', () => {
   it('fires each event once, due and in order, none early and none lost, as its model does', async () => {
     await fc.assert(fc.property(commands, async (cmds) => {
-      const model: Model = { now: 0, running: false, flushQueued: false, nextDepth: 1, flushing: 0, queue: [], booked: new Map(), dropped: new Set(), nextId: 0 };
+      const model: Model = { now: 0, running: false, flushQueued: false, nextDepth: 1, flushing: 0, queue: [], batch: [], booked: new Map(), dropped: new Set(), nextId: 0 };
       const real: Real = { scheduler: null as never, clock: { now: 0 }, armed: null, fired: [], late: [] };
       real.scheduler = createScheduler({
         now: () => real.clock.now,

@@ -10,11 +10,11 @@ import { useLatest } from '@weasel-js/react';
 import { useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
 import { REORDER_SKIP } from '../../useReorderDragList';
 import { inlineDirection } from '../../useRovingTabIndex';
-import { canDragCut, cutWall, startCutDrag, type CutDrag, type CutDragHost } from './cutDragSession';
+import { canDragCut, cutWall, startCutDrag, type CutDrag, type CutDragHost } from '@weasel-js/ui-logic';
 import { edgeScrollBoxes } from '../../edgeScrollBoxes';
 import { useEdgeAutoScroll, type EdgeAutoScrollRun } from '../../useEdgeAutoScroll';
 
-export type { CutPreview } from './cutDragSession';
+export type { CutPreview } from '@weasel-js/ui-logic';
 
 /** The attribute naming a cut bar's slot in the list's `cuts`. */
 export const CUT_SLOT_ATTR = 'data-cut-slot';

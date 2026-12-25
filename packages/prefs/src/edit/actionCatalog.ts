@@ -1,7 +1,7 @@
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { isPrefLeaf, type PrefAction, type PrefGroup } from '../index';
 import { minOf } from '@weasel-js/geom';
-import { actionLeaf, actionLeafKey, liveActionsFor, type SchemaAction } from './actionLeaves';
+import { actionLeaf, actionLeafKey, liveActionsFor, type ActionIdentity, type SchemaAction } from './actionLeaves';
 import { childrenOf, joinPath, keyOf, nodeAt, outermost, parentPath, removeNode, uniqueKey, type ChildMap, type SchemaNode } from './schemaEdit';
 import { editChildren, insertAt } from './schemaTree';
 
@@ -36,8 +36,8 @@ function fileUnder(group: PrefGroup, parts: readonly string[], action: SchemaAct
     const keys = keysUnder(group);
     return keys.length === 0 || keys.some((held) => held.slice(0, depth + 1).join('') === prefix);
   };
-  // By name too: a group made beside a pref that had its key took another.
-  const at = [key, ...Object.keys(kids)].find((k) => Object.hasOwn(kids, k) && !isPrefLeaf(kids[k]!) && ((k === key && ours(kids[k]!)) || kids[k]!.name === title(head)))
+  // By name too: a group made beside a pref that had its key took another. Either way only a group of this namespace.
+  const at = [key, ...Object.keys(kids)].find((k) => Object.hasOwn(kids, k) && !isPrefLeaf(kids[k]!) && ours(kids[k]!) && (k === key || kids[k]!.name === title(head)))
     ?? uniqueKey(kids, key);
   const under = (getOwn(kids, at) as PrefGroup | undefined) ?? { name: title(head), description: '', children: {} };
   return { ...group, children: { ...group.children, [at]: fileUnder(under, rest, action, depth + 1) } };
@@ -96,11 +96,11 @@ export function keyTails(catalog: PrefGroup): Map<string, string> {
 
 /**
  * `catalog` with the nodes at `paths` taken out of it, as far as each can be: a group gives what it holds to the
- * group above it, where it sat, and a pref goes only if it fires none of the registered `keys`, nor the bare id of
- * one, since every registered action stays listed. `catalog` itself where nothing goes.
+ * group above it, where it sat, and a pref goes only if it fires none of the registered `actions`' keys, nor the
+ * bare id of a variant, since every registered action stays listed. `catalog` itself where nothing goes.
  */
-export function dissolve(catalog: PrefGroup, paths: readonly string[], keys: ReadonlySet<string>): PrefGroup {
-  const live = liveActionsFor(keys);
+export function dissolve(catalog: PrefGroup, paths: readonly string[], actions: Iterable<ActionIdentity>): PrefGroup {
+  const live = liveActionsFor(actions);
   return outermost(paths).reduce((root, path) => {
     const node = nodeAt(root, path);
     if (!node) return root;

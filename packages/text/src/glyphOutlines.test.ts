@@ -2,7 +2,8 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { loadFontOutlines, registerFontOutlines, type BmFont, type BmFontChar, type ResolveResult } from '@weasel-js/font';
 import { _resetFontOutlinesForTests } from '@weasel-js/font/test-seams';
 import type { PlacedGlyph } from './layout/layoutRuns';
-import { placedGlyphOutline, TextOutlinesError } from './glyphOutlines';
+import type { ResolvedRun } from './runs/resolveRuns';
+import { paintsOf, placedGlyphOutline, TextOutlinesError } from './glyphOutlines';
 
 beforeEach(() => { _resetFontOutlinesForTests(); });
 
@@ -37,5 +38,21 @@ describe('placedGlyphOutline', () => {
     await loadFontOutlines('system-fallback');
     expect(() => placedGlyphOutline(fallbackDash(0), 0, 0, 'textToPath'))
       .toThrow(expect.objectContaining({ reason: 'outlines-failed' }));
+  });
+});
+
+describe('paintsOf', () => {
+  const fill = { paint: { color: '#000' } };
+  const heads = { markerEnd: 'arrow' };
+  const run = (stroke?: ResolvedRun['stroke']): ResolvedRun => ({ fill, ...(stroke ? { stroke } : {}) }) as unknown as ResolvedRun;
+
+  it('gives a run whose stroke draws only heads a paint of its own, whichever run comes first', () => {
+    for (const runs of [[run(heads), run()], [run(), run(heads)]]) {
+      const { paints, paintOf } = paintsOf(runs);
+      expect(new Set(paintOf).size).toBe(2);
+      const withHeads = runs.findIndex((r) => r.stroke !== undefined);
+      expect(paints[paintOf[withHeads]!]!.stroke).toBe(heads);
+      expect(paints[paintOf[1 - withHeads]!]!.stroke).toBeUndefined();
+    }
   });
 });

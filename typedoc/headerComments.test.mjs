@@ -47,5 +47,6 @@ describe('package sources', () => {
       }
     }
     expect(found).toEqual([]);
-  });
+    // It reads every package's source, which outlasts the default 5 s on a loaded node.
+  }, 30_000);
 });

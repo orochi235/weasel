@@ -54,9 +54,13 @@ export function mixRgbaWeighted(
   hue: HueInterpolation = 'shorter',
 ): [number, number, number, number] {
   if (members.length === 0) throw new Error('mixRgbaWeighted: no colors');
-  let mixed: [number, number, number, number] = [...members[0]!.color];
-  let total = members[0]!.weight;
-  for (const { color, weight } of members.slice(1)) {
+  // Left out before reducing: a member weighing nothing would seed the mix, or meet a clear one at a share of 0,
+  // and either way take a clear color's hue with it.
+  const weighed = members.filter(({ weight }) => weight !== 0);
+  if (weighed.length === 0) return [0, 0, 0, 0];
+  let mixed: [number, number, number, number] = [...weighed[0]!.color];
+  let total = weighed[0]!.weight;
+  for (const { color, weight } of weighed.slice(1)) {
     total += weight;
     if (total > 0) mixed = mixRgba(color, mixed, weight / total, space, hue);
   }

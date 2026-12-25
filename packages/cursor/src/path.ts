@@ -17,7 +17,7 @@ const arityOf = (cmd: string): number | undefined => {
 };
 
 /**
- * The commands of an authored cursor path: absolute `M`, `L`, `A` and `Z`, opening with `M`. Throws on anything else,
+ * The commands of an authored cursor path: absolute `M`, `L`, circular `A` and `Z`, opening with `M`. Throws on anything else,
  * and wherever SVG would stop drawing partway, so no reader sees geometry another one leaves out.
  */
 export function readCursorPath(d: string): readonly CursorPathCommand[] {
@@ -31,6 +31,54 @@ export function readCursorPath(d: string): readonly CursorPathCommand[] {
       throw new Error(`cursor path '${cmd}' has ${args.length} numbers, which are not whole points: ${d}`);
     }
     if (stray) throw new Error(`cursor path '${cmd}' is followed by a character SVG cannot read: ${d}`);
+    // Arcs are circles: no reader bounds an ellipse. A zero radius draws a line; a negative one reads by its size.
+    for (let i = 0; cmd === 'A' && i < args.length; i += 7) {
+      const rx = Math.abs(args[i]!);
+      const ry = Math.abs(args[i + 1]!);
+      if (rx !== ry && rx !== 0 && ry !== 0) throw new Error(`cursor path has an elliptical arc (${args[i]} by ${args[i + 1]}): ${d}`);
+    }
     return { cmd: cmd as CursorPathCommand['cmd'], args };
   });
+}
+
+/**
+ * `d` as SVG draws it: an arc whose ends meet, which SVG omits and Chromium strokes as a zero-length line, is left
+ * out, so a round cap paints no dot the fit guards do not measure. `d` itself when it holds none. Throws as
+ * {@link readCursorPath} does.
+ */
+export function drawnCursorPath(d: string): string {
+  let cx = 0;
+  let cy = 0;
+  let sx = 0;
+  let sy = 0;
+  let omitted = false;
+  const kept = readCursorPath(d).map(({ cmd, args }): CursorPathCommand => {
+    if (cmd === 'Z') {
+      cx = sx;
+      cy = sy;
+      return { cmd, args };
+    }
+    if (cmd === 'M') [sx, sy] = args as [number, number];
+    if (cmd !== 'A') {
+      [cx, cy] = args.slice(-2) as [number, number];
+      return { cmd, args };
+    }
+    const drawn: number[] = [];
+    for (let i = 0; i + 7 <= args.length; i += 7) {
+      const [x, y] = args.slice(i + 5, i + 7) as [number, number];
+      if (x === cx && y === cy) {
+        omitted = true;
+        continue;
+      }
+      drawn.push(...args.slice(i, i + 7));
+      cx = x;
+      cy = y;
+    }
+    return { cmd, args: drawn };
+  });
+  if (!omitted) return d;
+  return kept
+    .filter(({ cmd, args }) => cmd === 'Z' || args.length > 0)
+    .map(({ cmd, args }) => (args.length === 0 ? cmd : `${cmd} ${args.join(' ')}`))
+    .join(' ');
 }

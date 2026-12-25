@@ -6,16 +6,19 @@ import { buildSceneLayer } from './buildSceneLayer';
 import { sceneToAdapter } from './sceneAdapter';
 import { planPixelRender } from './renderSceneToPixels';
 import { sceneViewFrame } from './sceneViewRender';
+import type { NodePaintCtx } from './nodeShapeTypes';
 
 // A painter recording the density it was told it paints at.
 const seen: (number | undefined)[] = [];
+const ctxs: (NodePaintCtx | undefined)[] = [];
 let dispose: () => void = () => {};
 const dprDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'devicePixelRatio');
 
 beforeEach(() => {
   seen.length = 0;
+  ctxs.length = 0;
   dispose = registerNodeShape(
-    { id: 'test:pixel-scale', matches: () => true, paint: (_n, _p, ctx) => { seen.push(ctx?.pixelScale); return []; } },
+    { id: 'test:pixel-scale', matches: () => true, paint: (_n, _p, ctx) => { seen.push(ctx?.pixelScale); ctxs.push(ctx); return []; } },
     { priority: 'high' },
   );
   // The window's density, which none of these paint at.
@@ -59,5 +62,29 @@ describe("a painter's pixelScale", () => {
   it("is the window's density times the view's scale when nothing says another", () => {
     defaultDrawOne(oneNodeScene().only(), { x: 0, y: 0, width: 10, height: 10 }, VIEW);
     expect(seen).toEqual([6]);
+  });
+});
+
+describe("a painter's per-axis view scale", () => {
+  const UNEQUAL = { x: 0, y: 0, scale: { x: 4, y: -1 } };
+  const POSE = { x: 0, y: 0, width: 10, height: 10 };
+
+  it("is the view's own, beside its mean", () => {
+    defaultDrawOne(oneNodeScene().only(), POSE, UNEQUAL);
+    expect(ctxs[0]).toMatchObject({ scale: 2, viewScale: { x: 4, y: -1 } });
+  });
+
+  it("is a detached render's view's", () => {
+    sceneViewFrame({ scene: oneNodeScene(), view: UNEQUAL, width: 100, height: 100, drawOne: defaultDrawOne, dpr: 1 });
+    expect(ctxs[0]?.viewScale).toEqual({ x: 4, y: -1 });
+  });
+
+  it("is never the view's beside a caller's own scale", () => {
+    const only = oneNodeScene().only();
+    defaultDrawOne(only, POSE, UNEQUAL, { scale: 7 });
+    expect(ctxs[0]?.scale).toBe(7);
+    expect(ctxs[0]?.viewScale).toBeUndefined();
+    defaultDrawOne(only, POSE, UNEQUAL, { scale: 7, viewScale: { x: 7, y: 7 } });
+    expect(ctxs[1]).toMatchObject({ scale: 7, viewScale: { x: 7, y: 7 } });
   });
 });

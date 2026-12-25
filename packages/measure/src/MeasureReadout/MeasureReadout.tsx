@@ -5,15 +5,14 @@ import {
   type Action,
   type ActionItem,
   type Scene,
-  shownLookup,
 } from '@weasel-js/core';
 import { RAD_TO_DEG } from '@weasel-js/geom';
 import { decimal, qty } from '@weasel-js/quantity';
 import { reasonLabel, useActionStates } from '@weasel-js/ui/components/ActionBar';
 import { ActionButton } from '@weasel-js/ui/components/ActionButton';
 import { MEASURE_ACTION_IDS } from '../actionIds';
-import { measureMagnification, measurementOf } from '../measurement';
-import { currentMeasureId, type Measurements } from '../measurements';
+import { measureMagnification } from '../measurement';
+import { shownMeasurement, type Measurements } from '../measurements';
 import s from './MeasureReadout.module.css';
 
 const COMMANDS: readonly [string, string][] = [
@@ -63,13 +62,12 @@ export function MeasureReadout({ scene, measurements: ms, className }: MeasureRe
   useSyncExternalStore(scene.subscribe, scene.getVersion, scene.getVersion);
   // A drag editing a measurement publishes it as an override until it commits.
   useSyncExternalStore(scene.overrides.subscribe, scene.overrides.getGeneration, scene.overrides.getGeneration);
-  // Read through `currentMeasureId` below; subscribed so a new pick re-renders.
+  // Read through `shownMeasurement` below; subscribed so a new pick or draft re-renders.
   useSyncExternalStore(ms.picked.subscribe, ms.picked.get, ms.picked.get);
-  const draft = useSyncExternalStore(ms.draft.subscribe, ms.draft.get, ms.draft.get);
+  useSyncExternalStore(ms.draft.subscribe, ms.draft.get, ms.draft.get);
   const { items, trigger } = useCommands();
   const states = useActionStates(items);
-  const id = currentMeasureId(scene, ms);
-  const m = draft ?? (id === null ? null : measurementOf(shownLookup(scene).get(id)));
+  const m = shownMeasurement(scene, ms)?.measurement;
   if (!m) return null;
   const mag = measureMagnification(scene, m.frames);
   const cells: [string, string][] = [

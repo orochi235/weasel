@@ -1,4 +1,4 @@
-import { kit, type Mix, mix, patch, sum } from '@msb235/blits';
+import { kit, type Mix, mix, patch, sum, transport as createTransport } from '@msb235/blits';
 import { describe, expect, it } from 'vitest';
 import { createClock } from './clock';
 
@@ -207,5 +207,148 @@ describe('a clock with a mix started over past the history it keeps', () => {
     handle.restart();
     expect(clock.elapsed).toBe(0);
     expect(handle.mix).toBe(made[1]);
+  });
+});
+
+describe('a clock with a mix whose span shrinks past the history it keeps', () => {
+  type Change = 'duration' | 'loop' | 'declare' | 'override';
+  /** Played to elapsed 9000 of a 10 s run in 100 ms frames, keeping its last second, or the 3 s a run that grew to
+   *  10 s after opening keeps; paused there or left playing. The loop case runs two 5 s passes. */
+  function played(change: Change, opts: { seekable: boolean; playing: boolean; grew: boolean }) {
+    const made: Mix<string, Pose>[] = [];
+    const pass = change === 'loop' ? 5000 : 10_000;
+    const handle = createClock({
+      duration: opts.grew ? (pass * 3) / 10 : pass,
+      loop: change === 'loop' ? 2 : false,
+      rate: 1,
+      seekable: opts.seekable,
+      ...(opts.grew ? {} : { keep: 1000 }),
+      mix: (transport) => {
+        const m = mix<string, Pose>(K, { transport });
+        made.push(m);
+        return m;
+      },
+    });
+    if (opts.grew) handle.clock.duration = pass;
+    for (let t = 0; t <= 9000; t += 100) handle.clock.sync(t);
+    if (!opts.playing) handle.clock.rate = 0;
+    return { handle, made };
+  }
+  const shrink = (handle: ReturnType<typeof createClock>, change: Change): void => {
+    if (change === 'duration') handle.clock.duration = 5000;
+    else if (change === 'loop') handle.clock.loop = 1;
+    else if (change === 'declare') handle.declare({ duration: 5000, rate: 1 });
+    else handle.override({ duration: 5000 });
+  };
+  /** Where each change leaves a seekable clock at 9000: a duration write keeps the phase, a loop write the time into
+   *  the pass, and a declaration or override the time shown, clamped. One that is not seekable keeps 9000, clamped. */
+  const seekableAt: Record<Change, number> = { duration: 4500, loop: 4000, declare: 5000, override: 5000 };
+
+  const cases = (['duration', 'loop', 'declare', 'override'] as const).flatMap((change) =>
+    [true, false].flatMap((seekable) =>
+      [true, false].flatMap((playing) => [false, true].map((grew) => ({ change, seekable, playing, grew }))),
+    ),
+  );
+
+  it.each(cases)('$change, seekable $seekable, playing $playing, grown $grew: stands inside the new run', (c) => {
+    const { handle, made } = played(c.change, c);
+    const { clock } = handle;
+    expect(clock.elapsed).toBe(9000);
+    // The history no longer reaches inside the run it shrinks to.
+    expect(made[0]!.horizon).toBeGreaterThan(5000);
+    const rate = clock.rate;
+    let heard = 0;
+    clock.subscribe(() => heard++);
+    shrink(handle, c.change);
+    const at = c.seekable ? seekableAt[c.change] : 5000;
+    expect(clock.elapsed).toBe(at);
+    expect(clock.rate).toBe(rate);
+    expect(made).toHaveLength(2);
+    expect(handle.mix).toBe(made[1]);
+    expect(made[1]!.now).toBe(at);
+    expect(heard).toBe(1);
+    // It plays on from there, counting the next frame from the last.
+    clock.sync(9100);
+    expect(clock.elapsed).toBe(c.playing ? Math.min(at + 100, 5000) : at);
+    expect(made[1]!.now).toBe(clock.elapsed);
+  });
+
+  it('keeps the mix where the history still reaches inside the new run', () => {
+    const { handle, made } = played('declare', { seekable: true, playing: true, grew: false });
+    handle.declare({ duration: 20_000, rate: 1 });
+    expect(made).toHaveLength(1);
+    expect(handle.clock.elapsed).toBe(9000);
+  });
+
+  it('carries a ramp under way onto the new mix', () => {
+    const { handle } = played('duration', { seekable: true, playing: true, grew: false });
+    handle.clock.ramp(2, 100);
+    handle.clock.duration = 5000;
+    expect(handle.clock.heading).toEqual({ to: 2, left: 100 });
+  });
+});
+
+describe('ClockSpec.mix and the transport it is given', () => {
+  it('throws for a mix on a transport of its own, though both stand at 0', () => {
+    const foreign = (): Mix<string, Pose> => {
+      const own = createTransport({});
+      const m = mix<string, Pose>(K, { transport: own });
+      own.sync(0);
+      own.rebase();
+      return m;
+    };
+    expect(() => createClock({ duration: 1000, mix: foreign })).toThrow('on the transport it is given');
+    expect(() => createClock({ duration: 1000, mix: () => mix<string, Pose>(K) })).toThrow('on the transport it is given');
+  });
+
+  it('takes a mix that follows one on the transport it is given, which a blits mix need not be', () => {
+    let inner: Mix<string, Pose> | undefined;
+    const handle = createClock({
+      duration: 1000,
+      mix: (transport) => {
+        inner = mix<string, Pose>(K, { transport });
+        return {
+          get now() {
+            return inner!.now;
+          },
+        };
+      },
+    });
+    handle.clock.seek(300);
+    expect(handle.mix?.now).toBe(300);
+  });
+
+  it('opens at 0, or where it starts, with history kept too short for the step it checks the mix by', () => {
+    for (const keep of [1e-6, 1e-300]) {
+      for (const start of [0, 500]) {
+        let made: Mix<string, Pose> | undefined;
+        const handle = createClock({
+          duration: 1000,
+          keep,
+          start,
+          mix: (transport) => (made = mix<string, Pose>(K, { transport })),
+        });
+        expect(handle.clock.elapsed).toBe(start);
+        expect(made!.now).toBe(start);
+      }
+    }
+  });
+
+  it('takes a mix on the transport it is given, and plays a cue made as it is made', () => {
+    let made: Mix<string, Pose> | undefined;
+    const handle = createClock({
+      duration: 2000,
+      rate: 1,
+      mix: (transport) => {
+        made = mix<string, Pose>(K, { transport });
+        made.cue({ patch: climb, loop: false });
+        return made;
+      },
+    });
+    expect(handle.mix).toBe(made);
+    handle.clock.sync(0);
+    handle.clock.sync(400);
+    expect(made!.now).toBe(400);
+    expect(made!.probe(part).x).toBeCloseTo(40);
   });
 });

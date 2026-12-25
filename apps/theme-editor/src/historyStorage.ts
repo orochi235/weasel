@@ -61,11 +61,13 @@ export function fitted(saved: SerializedHistory, budget = SAVED_CHARS): Serializ
     const [farthest, ...redoStack] = out.redoStack;
     const cut = oldest ?? farthest;
     if (!cut) break;
-    size -= JSON.stringify(cut).length;
+    // The entry and, while its stack keeps others, the comma beside it: a lower bound, since the counters only grow.
+    const left = oldest ? undoStack.length : redoStack.length;
+    size -= JSON.stringify(cut).length + (left > 0 ? 1 : 0);
     out = oldest
       ? { ...out, undoStack, floor: oldest.id, droppedEntries: out.droppedEntries + 1 }
       : { ...out, redoStack, droppedEntries: out.droppedEntries + 1 };
-    // The estimate leaves out the commas and the counters, so a fit is only taken once measured.
+    // The estimate leaves out the counters' growth, so a fit is only taken once measured.
     if (size <= budget) size = JSON.stringify(out).length;
   }
   return out;

@@ -21,8 +21,9 @@ picks one.
 import { createBrotherPrinter, Printers, printLabel, renderLabel, tapeForWidthMm } from '@weasel-js/p-touch';
 
 const printer = createBrotherPrinter();
-const tape = tapeForWidthMm(12)!;
-const media = (await printer.queryMedia()) ?? Printers.ptP710bt.media(tape.widthMm);
+// Lay the label out for the cassette that is loaded; with no printer to ask, for 12mm.
+const media = (await printer.queryMedia()) ?? Printers.ptP710bt.media(12);
+const tape = tapeForWidthMm(media.tapeWidthMm)!;
 
 const image = await renderLabel({ scene, drawOne, length: 144, tape, media });
 await printLabel({ printer, image, media, cuts: [72], requestDevice: true });
@@ -30,6 +31,8 @@ await printLabel({ printer, image, media, cuts: [72], requestDevice: true });
 
 `renderLabel` draws the label through the same renderer as the canvas, at one pixel per printer
 dot, over the band the printhead reaches (`printableBand`); content outside it does not print.
+`media` must be for `tape`'s cassette: a label laid out for 12mm and a printer holding 24mm tape
+throws a `RangeError` rather than print the scene around the label.
 `printLabel` turns gray into dots through `@weasel-js/dither` (`dither`, default a plain
 threshold; `labelRaster` is that step alone). To keep a barcode and its quiet zone out of the
 dither, pass a `protect` mask: `protectRects(items, rectOf, labelGrid({ tape, media }))` puts rects
@@ -58,8 +61,10 @@ Written as objects P-touch Editor can edit:
 Each holds only under a transform with no rotation, skew or mirror, at full opacity. Everything
 else — curves, gradients, images, translucency, clips, effects — is drawn through a raster session
 at `rasterDpi` (default 180) and placed as an image, one per run of such commands, so the file keeps
-the scene's paint order. P-touch sets text again in its own copy of the face, so lines can break
-where the canvas did not.
+the scene's paint order. A group whose composite reads what is under it, such as an eraser's
+`destination-out`, is drawn in one image with the objects since the last `lbxObjectsCommand`, which
+stop being editable, so it composites onto them as it does on the canvas. P-touch sets text again in
+its own copy of the face, so lines can break where the canvas did not.
 
 A node whose object its paint cannot say, such as a barcode drawn as bars, is written as that
 object by the `drawOne` passed to `sceneToLbx` returning `lbxObjectsCommand([...])`: a command that draws

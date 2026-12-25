@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { cssUnescape } from '@weasel-js/registry';
 import { solid } from './paintDefaults';
 import { paintChipColor, paintPreviewCss, sampledCssStops } from './paintPreview';
 import type { GradStop, Paint } from './paint';
@@ -45,7 +46,14 @@ describe('paintPreviewCss', () => {
 
   it('shows an image pattern\'s picture whole', () => {
     expect(paintPreviewCss({ kind: 'image', src: 'data:image/png;base64,AAAA' }))
-      .toBe('url("data:image/png;base64,AAAA") center / cover no-repeat');
+      .toBe('url("data:image/png;base64,AAAA") center / contain no-repeat');
+  });
+
+  it('asks CSS for the very URI the image paint holds, whatever it carries', () => {
+    const src = 'data:image/svg+xml,<svg\txmlns="http://www.w3.org/2000/svg"\nclass=\'a\\b\'/>';
+    const css = paintPreviewCss({ kind: 'image', src })!;
+    const quoted = /^url\("((?:[^"\\]|\\[^])*)"\)/.exec(css)!;
+    expect(cssUnescape(quoted[1]!)).toBe(src);
   });
 
   it('reads a left-to-right gradient as CSS 90deg', () => {
@@ -204,6 +212,28 @@ describe('a gradient preview\'s hard transitions', () => {
     });
     expect(css).toMatch(/#ff0000\w* 50%, #0000ff\w* 50%/);
   });
+
+  it('keeps a hard stop at either end of the ramp hard', () => {
+    const at = (stops: GradStop[]) => paintPreviewCss({ kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 }, units: 'bounds', stops })!;
+    const [r, b] = ['#ff0000ff', '#0000ffff'];
+    expect(at([{ offset: 0, color: r }, { offset: 1, color: r }, { offset: 1, color: b }])).toMatch(/#ff0000 100%, #0000ff 100%\)$/);
+    // At 0 the later of two stops wins, so the blue listed first pads only what lies before the strip.
+    const start = at([{ offset: 0, color: b }, { offset: 0, color: r }, { offset: 1, color: r }]);
+    expect(start).toMatch(/\(90\.0deg, #ff0000 0%/);
+    expect(start).not.toContain('#0000ff');
+  });
+
+  it('keeps a stripe narrower than a tenth of a percent apart at its two edges', () => {
+    const css = paintPreviewCss({
+      kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 }, units: 'bounds',
+      stops: [
+        { offset: 0, color: '#000000ff' }, { offset: 0.5001, color: '#000000ff' }, { offset: 0.5001, color: '#ffffffff' },
+        { offset: 0.5004, color: '#ffffffff' }, { offset: 0.5004, color: '#000000ff' }, { offset: 1, color: '#000000ff' },
+      ],
+    })!;
+    expect(css).toContain('#000000 50.01%, #ffffff 50.01%');
+    expect(css).toContain('#ffffff 50.04%, #000000 50.04%');
+  });
 });
 
 describe('sampledCssStops', () => {
@@ -249,5 +279,10 @@ describe('paintChipColor', () => {
 
   it('has no color for an image', () => {
     expect(paintChipColor({ kind: 'image', src: 'a.png' } as Paint)).toBeUndefined();
+  });
+
+  it('has no color, rather than throwing, for a gradient with a stop it cannot read', () => {
+    const paint: Paint = { kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 }, stops: [STOPS[0]!, { offset: 1, color: 'var(--accent)' }] };
+    expect(paintChipColor(paint)).toBeUndefined();
   });
 });

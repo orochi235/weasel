@@ -41,7 +41,8 @@ describe('the fleet triggers', () => {
 
   it('cover nothing vitest does not load', () => {
     const loaded = new Set(ENTRIES.flatMap(reached));
-    const tracked = execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 26 }).split('\n').filter(Boolean);
+    // A fleet node's index can be another commit's, naming files this one deleted.
+    const tracked = execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 26 }).split('\n').filter((path) => path && existsSync(join(ROOT, path)));
     const unloaded = tracked.filter((path) => !isTestFile(path) && !loaded.has(path) && LOADED.some((glob) => matchesGlob(path, glob)));
     expect(unloaded).toEqual([]);
   });

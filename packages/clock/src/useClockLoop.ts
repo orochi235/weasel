@@ -18,6 +18,10 @@ const entriesOf = (registry: ClockRegistry): Entry[] =>
     targets: registry.targets(handle),
   }));
 
+/** Whether `target` is an element, of this window or another's: a popout's elements fail `instanceof Element`. */
+const isElement = (target: object | null): target is Element =>
+  target !== null && (target as { nodeType?: unknown }).nodeType === 1;
+
 /** Whether `entry`'s clock is out of sight: not the shared clock, every
  *  registration of it names an element, and none intersects the viewport. A
  *  target not yet resolved or not an element counts as seen. */
@@ -25,7 +29,7 @@ function outOfSight(entry: Entry, seen: ReadonlyMap<Element, boolean>): boolean 
   if (entry.shared || entry.targets.length === 0) return false;
   return entry.targets.every((target) => {
     const el = target();
-    return el instanceof Element && seen.get(el) === false;
+    return isElement(el) && seen.get(el) === false;
   });
 }
 
@@ -40,33 +44,84 @@ function surfaced(entries: readonly Entry[], seen: ReadonlyMap<Element, boolean>
   );
 }
 
-/** Has `io` observe every element a registration names, and lets go of the
- *  rest; `named` is scratch, reused across calls. */
+/** The intersection observers watching the targets: one per document, made from that document's own window, so a
+ *  target in a popout is judged against the popout's viewport. */
+interface Observers {
+  /** The observer for `el`'s document as it stands, made on first asking; null where that window has none. */
+  of(el: Element): IntersectionObserver | null;
+  /** Which observer watches each element. */
+  readonly watching: Map<Element, IntersectionObserver>;
+  /** Lets go of the observers that watch nothing. */
+  prune(): void;
+  disconnect(): void;
+}
+
+function createObservers(report: (entries: IntersectionObserverEntry[], io: IntersectionObserver) => void): Observers {
+  const byDoc = new Map<Document, IntersectionObserver>();
+  const watching = new Map<Element, IntersectionObserver>();
+  return {
+    watching,
+    of(el) {
+      const doc = el.ownerDocument;
+      const io = byDoc.get(doc);
+      if (io) return io;
+      const Observer = doc.defaultView?.IntersectionObserver ?? globalThis.IntersectionObserver;
+      if (Observer === undefined) return null;
+      const made: IntersectionObserver = new Observer((entries) => report(entries, made));
+      byDoc.set(doc, made);
+      return made;
+    },
+    prune() {
+      const used = new Set(watching.values());
+      for (const [doc, io] of byDoc) {
+        if (used.has(io)) continue;
+        io.disconnect();
+        byDoc.delete(doc);
+      }
+    },
+    disconnect() {
+      for (const io of byDoc.values()) io.disconnect();
+      byDoc.clear();
+      watching.clear();
+    },
+  };
+}
+
+/** Has an observer watch every element a registration names, each by its own document's, and lets go of the rest,
+ *  and of one adopted into another document since; `named` is scratch, reused across calls. */
 function syncObserved(
   entries: readonly Entry[],
-  io: IntersectionObserver | null,
+  observers: Observers | null,
   seen: Map<Element, boolean>,
   named: Set<Element>,
 ): void {
-  if (!io) return;
+  if (!observers) return;
   named.clear();
   for (const { targets } of entries) {
     for (const target of targets) {
       const el = target();
-      if (el instanceof Element) named.add(el);
+      if (isElement(el)) named.add(el);
     }
   }
+  let dropped = false;
   for (const el of seen.keys()) {
-    if (named.has(el)) continue;
-    io.unobserve(el);
+    const io = observers.watching.get(el);
+    if (named.has(el) && io === observers.of(el)) continue;
+    io?.unobserve(el);
+    observers.watching.delete(el);
     seen.delete(el);
+    dropped = true;
   }
   for (const el of named) {
     if (seen.has(el)) continue;
+    const io = observers.of(el);
+    if (!io) continue;
     // Read by its place until the observer first reports, which can come after a frame has run.
     seen.set(el, !outsideViewport(el));
     io.observe(el);
+    observers.watching.set(el, io);
   }
+  if (dropped) observers.prune();
 }
 
 /**
@@ -85,17 +140,21 @@ export function useClockLoop(
 ): void {
   const seen = useRef(new Map<Element, boolean>());
   const named = useRef(new Set<Element>());
-  const observer = useRef<IntersectionObserver | null>(null);
+  const observers = useRef<Observers | null>(null);
   const entries = useRef<readonly Entry[]>([]);
   const watch = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const loop = useVisibleRaf(
     (timestamp, loop) => {
-      syncObserved(entries.current, observer.current, seen.current, named.current);
+      syncObserved(entries.current, observers.current, seen.current, named.current);
       let live = false;
       let skipped = false;
       let failed: { error: unknown } | null = null;
-      for (const entry of entries.current) {
+      const listed = entries.current;
+      for (const was of listed) {
+        // A sync's subscribers can release a registration further down the list: that clock is no longer the loop's.
+        const entry = entries.current === listed ? was : entries.current.find((e) => e.handle === was.handle);
+        if (!entry) continue;
         const { clock } = entry.handle;
         if (outOfSight(entry, seen.current)) {
           clock.rebase();
@@ -106,9 +165,9 @@ export function useClockLoop(
         try {
           clock.sync(timestamp);
         } catch (error) {
-          // Thrown once every other clock has synced and the loop is kept running for them.
+          // Thrown once every other clock has synced. A clock that still needs frames asks for one, whether or not
+          // its own sync threw, so one bad frame does not strand it.
           failed ??= { error };
-          continue;
         }
         if (!clock.inert) live = true;
       }
@@ -135,22 +194,22 @@ export function useClockLoop(
 
   useEffect(() => {
     const seenNow = seen.current;
-    if (typeof IntersectionObserver !== 'undefined') {
-      observer.current = new IntersectionObserver((entries) => {
-        let returned = false;
-        for (const entry of entries) {
-          if (!seenNow.has(entry.target)) continue;
-          if (entry.isIntersecting && seenNow.get(entry.target) === false) returned = true;
-          seenNow.set(entry.target, entry.isIntersecting);
-        }
-        if (returned) loop.request();
-      });
-    }
+    const tracked = createObservers((reports, io) => {
+      let returned = false;
+      for (const entry of reports) {
+        // A report from the observer of a document the element has left is stale.
+        if (!seenNow.has(entry.target) || tracked.watching.get(entry.target) !== io) continue;
+        if (entry.isIntersecting && seenNow.get(entry.target) === false) returned = true;
+        seenNow.set(entry.target, entry.isIntersecting);
+      }
+      if (returned) loop.request();
+    });
+    observers.current = tracked;
     return () => {
       if (watch.current !== null) clearTimeout(watch.current);
       watch.current = null;
-      observer.current?.disconnect();
-      observer.current = null;
+      tracked.disconnect();
+      observers.current = null;
       seenNow.clear();
     };
   }, [loop]);
@@ -162,7 +221,7 @@ export function useClockLoop(
       unwakes = [];
       const before = new Set(entries.current.map((entry) => entry.handle));
       entries.current = entriesOf(registry);
-      syncObserved(entries.current, observer.current, seen.current, named.current);
+      syncObserved(entries.current, observers.current, seen.current, named.current);
       for (const { handle } of entries.current) {
         const { clock } = handle;
         // A clock joining the loop, or back from under a registration that shadowed its id, owes no time from before.

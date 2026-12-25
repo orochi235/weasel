@@ -4,7 +4,7 @@
  */
 import type { GlMat3 } from '@weasel-js/geom';
 import { lossesOf } from '@weasel-js/registry';
-import { DEFAULT_MITER_LIMIT, isSolidPaint, parseColor, resolveScreenLength, rgbaToHex, type CommandStroke, type Fill } from '@weasel-js/paint';
+import { DEFAULT_MITER_LIMIT, hasMarker, isSolidPaint, parseColor, resolveScreenLength, rgbaToHex, type CommandStroke, type Fill } from '@weasel-js/paint';
 import { STROKE } from './coverage';
 
 /** The transform and opacity a command draws under. */
@@ -39,15 +39,18 @@ export function uniformScale(map: AxisMap): number | undefined {
   return Math.abs(map.sx - map.sy) <= EPS * Math.max(map.sx, map.sy) ? map.sx : undefined;
 }
 
-/** `#rrggbb` for a color painted fully opaque, or undefined: `.lbx` objects have no opacity. */
-function opaqueHex(color: string, opacity: number): string | undefined {
-  const [r, g, b, a] = parseColor(color);
-  if (Math.abs(a * opacity - 1) > 1e-3) return undefined;
-  return rgbaToHex([r, g, b]);
-}
-
 /** A field's solid color: `null` for none, undefined for a paint `.lbx` cannot carry. */
 type Solid = string | null | undefined;
+
+/** `#rrggbb` for a color painted fully opaque, `null` for one painted fully transparent, which paints nothing, or
+ *  undefined between: `.lbx` objects have no opacity. */
+function opaqueHex(color: string, opacity: number): Solid {
+  const [r, g, b, a] = parseColor(color);
+  const ink = a * opacity;
+  if (ink <= 0) return null;
+  if (!(Math.abs(ink - 1) <= 1e-3)) return undefined;
+  return rgbaToHex([r, g, b]);
+}
 
 export function fillColor(fill: Fill | null | undefined, alpha: number): Solid {
   if (fill?.paint === undefined) return null;
@@ -72,9 +75,11 @@ export function mitersAt(stroke: PlainStroke, ratio: number): boolean {
 
 export function plainStroke(stroke: CommandStroke | undefined, alpha: number, scale: number): PlainStroke | null | undefined {
   if (stroke?.paint === undefined) return null;
-  if (!isSolidPaint(stroke.paint) || lossesOf(STROKE, stroke).length > 0) return undefined;
+  if (!isSolidPaint(stroke.paint)) return undefined;
   const color = opaqueHex(stroke.paint.color, (stroke.paint.opacity ?? 1) * alpha);
-  if (color === undefined) return undefined;
+  // A pen that paints nothing is no pen, whatever its dashes say; its heads are `drawsOnlyHeads`' to judge.
+  if (color === null && !hasMarker(stroke)) return null;
+  if (!color || lossesOf(STROKE, stroke).length > 0) return undefined;
   const width = resolveScreenLength(stroke.width ?? 1, scale) * scale;
   if (!(width > 0)) return null;
   if (!Number.isFinite(width)) return undefined;

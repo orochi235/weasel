@@ -1,5 +1,5 @@
 import { defaultTimers, type Timers } from './audioTime';
-import { nextStep } from './insertPlan';
+import { nextStep, type Step } from './insertPlan';
 import { checkSpan } from './param';
 import { createInsertPump } from './insertPump';
 import { createInsertRoute } from './insertRoute';
@@ -109,9 +109,18 @@ export function createInsertChain(
 
   const fade = (): number => (ctx.state === 'running' ? fadeMs : 0);
   const route = createInsertRoute(ctx, head, tail);
-  const { pump, settled, hold, stop, release } = createInsertPump(
-    ctx, timers, fade, () => nextStep(order, route.live), route.begin,
-  );
+  // A move's mark lasts until the slot is taken out or spliced back in, or the graph matches the chain: a slot moved
+  // away and back must not read as moved in a later edit.
+  const next = (): Step | null => {
+    const step = nextStep(order, route.live);
+    if (!step) for (const s of order) s.moved = 0;
+    return step;
+  };
+  const begin = (step: Step, ms: number): (() => void) => {
+    step.slot.moved = 0;
+    return route.begin(step, ms);
+  };
+  const { pump, settled, hold, stop } = createInsertPump(ctx, timers, fade, next, begin);
 
   const slotOf = (effect: InsertEffect, bypassed: boolean): Slot => {
     const s: Slot = { effect, bypassed, removed: false, moved: 0, nodes: null, handle: null as never };
@@ -132,7 +141,8 @@ export function createInsertChain(
         const to = clampIndex(index, order.length - 1);
         if (to === from) return;
         moves += 1;
-        s.moved = moves;
+        // Only a slot the graph routes through has a place to leave; one not yet spliced in goes straight to its new one.
+        if (route.live.includes(s)) s.moved = moves;
         order.splice(from, 1);
         order.splice(to, 0, s);
         pump();
@@ -186,11 +196,7 @@ export function createInsertChain(
       const held = route.drop();
       const gone = new Set([...held.live, ...order, ...(held.leaving ? [held.leaving] : [])]);
       order.length = 0;
-      try {
-        runEach(gone, retireSlot);
-      } finally {
-        release();
-      }
+      runEach(gone, retireSlot);
     },
   };
 }

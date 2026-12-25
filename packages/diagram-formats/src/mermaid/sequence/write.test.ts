@@ -189,7 +189,7 @@ describe('writing sequence boxes and regions', () => {
   });
 
   it('drops a note over no participant, with a warning, so the text reads back', () => {
-    const out = writeMermaidSequence(page({ participants: [{ id: 'A' }], steps: [{ kind: 'note', id: 'n', over: [], text: 'x' }] }));
+    const out = writeMermaidSequence(page({ participants: [{ id: 'A' }], steps: [{ kind: 'note', id: 'n', over: [] as unknown as [string], text: 'x' }] }));
     expect(out.warnings).toContain('Mermaid notes stand beside or over a participant; notes over none were dropped.');
     expect(pageOf(out.text).data.steps).toEqual([]);
   });

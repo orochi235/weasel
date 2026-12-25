@@ -1138,6 +1138,7 @@
     "SavedScene": "type",
     "ScalarOrXY": "type",
     "Scale2": "type",
+    "ScaledDash": "type",
     "Scene": "type",
     "SceneAdapterSelection": "type",
     "SceneArrivalHandler": "type",

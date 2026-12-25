@@ -4,7 +4,8 @@
  * its change notices. The views, the extension and tests all drive this.
  */
 import {
-  DEVTOOLS_PROTOCOL, isPageMessage, type DevtoolsArea, type DevtoolsHistorySlice, type DevtoolsNodeDetail, type DevtoolsNodeSummary,
+  DEVTOOLS_HANDSHAKE_TIMEOUT_MS, DEVTOOLS_PROTOCOL, isPageMessage, type DevtoolsArea, type DevtoolsHistorySlice,
+  type DevtoolsNodeDetail, type DevtoolsNodeSummary,
   type DevtoolsRegistry, type DevtoolsRequest, type DevtoolsRootInfo, type DevtoolsRootState, type DevtoolsTraceSlice,
   type PageMessage, type PanelTransport, type SerializedValue,
 } from './protocol';
@@ -31,7 +32,9 @@ export interface DevtoolsResultMap {
 }
 
 /** Where a connection stands. `error` holds a message the page sent about no request, such as a protocol mismatch,
- *  or says another panel's connection replaced this one; requests reject in it until the client is closed and opened again. */
+ *  or says another panel's connection replaced this one, or that no page answered the handshake in time; requests
+ *  reject in it. The first two are final until the client is closed and opened again; a `sup` that comes late after
+ *  the third still connects it. */
 export interface DevtoolsClientState {
   status: 'connecting' | 'connected' | 'error' | 'closed';
   kitVersion: string | null;
@@ -61,7 +64,8 @@ export interface DevtoolsClient {
   request<B extends DevtoolsRequestBody>(rootId: string, body: B): Promise<DevtoolsResultMap[B['type']]>;
   /** Say `yo` and start listening. Called again after {@link DevtoolsClient.close}, it reconnects. A `yo` whose send
    *  throws leaves the client in `error`, holding the transport's message, and a later call tries again. A page that
-   *  says no `sup` within 5 seconds leaves it in `error` too, rejecting what is pending. */
+   *  says no `sup` within 5 seconds leaves it in `error` too, rejecting what is pending, until a late `sup` from the
+   *  page connects it after all. */
   open(): void;
   /** Say `bye` and stop listening. Pending requests reject. It closes even when sending the `bye` throws. */
   close(): void;
@@ -87,8 +91,6 @@ function takeAll(pending: Map<number, Pending>, match = (_rootId: string): boole
 
 const messageOf = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
-/** How long an opened connection waits for the page's `sup` before ending with {@link NO_HOOK}. */
-const HANDSHAKE_TIMEOUT_MS = 5000;
 const NO_HOOK = 'no devtools hook on the page answered';
 
 /** Reject what is pending about a root that went: the page never answers one, and the relay drops one in flight to a
@@ -176,10 +178,14 @@ export function createDevtoolsClient(transport: PanelTransport): DevtoolsClient 
     stopHandshake = null;
   };
 
-  // The page will not answer this connection again: it refused it, serves another panel in its place, or never answered.
+  // The page will not answer this connection again: it refused it, or serves another panel in its place.
   let ended = false;
-  const end = (message: string): void => {
-    ended = true;
+  // No page answered the handshake in time. Not final: a page whose main thread was busy may still say `sup`, and
+  // nothing else it says means anything until then.
+  let timedOut = false;
+  const end = (message: string, final = true): void => {
+    ended = final;
+    timedOut = !final;
     settleHandshake();
     const lost = takeAll(pending);
     set({ status: 'error', kitVersion: null, roots: [], error: message });
@@ -189,12 +195,14 @@ export function createDevtoolsClient(transport: PanelTransport): DevtoolsClient 
 
   const receive = (m: unknown): void => {
     if (!off || ended || !isPageMessage(m)) return;
+    if (timedOut && m.type !== 'sup') return;
     if (m.session === session) tagged = true;
     else if (m.session !== undefined || tagged) {
       // Another panel's traffic on a channel this one shares. Its `sup` after ours means the page serves it instead.
       if (m.type === 'sup' && state.status === 'connected') replaced();
       return;
     }
+    timedOut = false;
     handlePageMessage(m, {
       state, set, pending, settleHandshake, end, onChanged: changeListeners.emit,
     });
@@ -224,12 +232,13 @@ export function createDevtoolsClient(transport: PanelTransport): DevtoolsClient 
     open() {
       if (off) return;
       ended = false;
+      timedOut = false;
       tagged = false;
       session = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
       off = transport.onMessage(receive);
       const before = state;
       // A page with no hook never answers the yo; requests made meanwhile wait on the handshake, so it must end.
-      stopHandshake = after(HANDSHAKE_TIMEOUT_MS, () => end(NO_HOOK));
+      stopHandshake = after(DEVTOOLS_HANDSHAKE_TIMEOUT_MS, () => end(NO_HOOK, false));
       try {
         transport.send({ type: 'yo', protocol: DEVTOOLS_PROTOCOL, session });
       } catch (err) {
