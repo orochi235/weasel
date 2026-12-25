@@ -9,6 +9,7 @@
  */
 
 import { wzlAttr, wzlValue } from '../model/axes';
+import { themedScrollbarRules } from './scrollbars';
 
 /** Where an element's styles come from. */
 export type StyleRoot = Document | ShadowRoot;
@@ -20,6 +21,8 @@ interface Variant {
    *  different definition held at once under the same name and selection gets its own. */
   id: number;
   body: string;
+  /** Whether the body sets scrollbar tokens, so the sheet writes the rules putting them to work. */
+  scrollbars: boolean;
   holds: number;
 }
 
@@ -73,7 +76,10 @@ const only = (id: number): string => (id === 0 ? ':where(:not([data-wzl-variant]
 function write(root: StyleRoot, held: RootSheet): void {
   const css = [...held.rules]
     .flatMap(([selector, { variants }]) =>
-      [...variants].sort((a, b) => a.id - b.id).map((v) => `${selector}${only(v.id)} { ${v.body} }`))
+      [...variants].sort((a, b) => a.id - b.id).flatMap((v) => [
+        `${selector}${only(v.id)} { ${v.body} }`,
+        ...(v.scrollbars ? themedScrollbarRules(`${selector}${only(v.id)}`) : []),
+      ]))
     .join('\n');
   // Not `@weasel-js/react`'s `adoptCss`: this entry loads without React.
   const win = documentOf(root).defaultView;
@@ -108,14 +114,15 @@ function overlaps(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
 }
 
 /**
- * Hold the rule matching `pairs` with `body` in `root`'s sheet. Returns the variant id the holder's element is
+ * Hold the rule matching `pairs` with `body` in `root`'s sheet, with the rules putting its scrollbar tokens to
+ * work when `scrollbars` says it sets any. Returns the variant id the holder's element is
  * to carry (0 for none) and the release, which takes the rule out of the sheet once nothing else holds it.
  *
  * A new body takes the lowest id no other body uses under a selector that overlaps its own, one whose pairs
  * are a subset or a superset of these: an element stamping `[theme][mode][density]` matches a
  * `[theme][mode]` rule too, so the two must not share an id. An id stays fixed for the life of its rule.
  */
-export function holdRule(root: StyleRoot, pairs: ThemePairs, body: string): { variant: number; release: () => void } {
+export function holdRule(root: StyleRoot, pairs: ThemePairs, body: string, scrollbars = false): { variant: number; release: () => void } {
   const selector = pairs.map(([a, v]) => wzlAttr(a, v)).join('');
   let held = sheets.get(root);
   if (!held) {
@@ -139,7 +146,7 @@ export function holdRule(root: StyleRoot, pairs: ThemePairs, body: string): { va
     }
     let id = 0;
     while (taken.has(id)) id++;
-    variant = { id, body, holds: 1 };
+    variant = { id, body, scrollbars, holds: 1 };
     rule.variants = [...rule.variants, variant];
     held.rules.set(selector, rule);
     write(root, held);

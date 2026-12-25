@@ -2,7 +2,7 @@ import { axisScheme, fullAxisChoice, valuesOf, wzlValue, type AxisDefs, type Axi
 import { blendTheme, heaviestAxisChoice, type AxisWeights } from '../values/blendTheme';
 import { resolveTheme, themeAxes } from '../model/resolveTheme';
 import type { Theme } from '../model/theme';
-import { SCROLLBAR_COLOR_DECL, stylesScrollbars } from './scrollbars';
+import { stylesScrollbars } from './scrollbars';
 import { holdRule, styleRootOf } from './themeSheet';
 import { warnThemeOnce } from './warnOnce';
 import { getOwn } from '@weasel-js/registry';
@@ -118,13 +118,10 @@ export function applyTheme(el: HTMLElement, theme: Theme, selection: AxisChoice 
   const leaning = options.weights ? heaviestAxisChoice(theme, options.weights, sel) : sel;
   const scheme = Object.entries(leaning).map(([a, v]) => axisScheme(axes, a, v)).find((s) => s !== undefined);
   const tokens = options.weights ? blendTheme(theme, options.weights, sel) : resolveTheme(theme, sel);
-  const body = [
-    ...(scheme ? [`color-scheme: ${scheme};`] : []),
-    ...(stylesScrollbars(Object.keys(tokens).map((k) => k.slice('--wzl-'.length))) ? [SCROLLBAR_COLOR_DECL] : []),
-    ...declarations(theme, tokens),
-  ].join(' ');
+  const body = [...(scheme ? [`color-scheme: ${scheme};`] : []), ...declarations(theme, tokens)].join(' ');
+  const scrollbars = stylesScrollbars(Object.keys(tokens).map((k) => k.slice('--wzl-'.length)));
   // Held before the last one is let go, so re-applying the same rule rewrites nothing.
-  const { variant, release: releaseRule } = holdRule(styleRootOf(el), [['theme', theme.name], ...picked], body);
+  const { variant, release: releaseRule } = holdRule(styleRootOf(el), [['theme', theme.name], ...picked], body, scrollbars);
   const prior = holds.get(el);
   prior?.letGo();
   // An axis the last application stamped and this one has not would still match that theme's rules.
