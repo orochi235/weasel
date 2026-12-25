@@ -20,6 +20,11 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   at any depth, rather than making dotted keys readable: `{ 'a.b': 1, a: { b: 2 } }` gives two leaves one path, so no
   lookup could answer both. The same call forge made for its URL params on 2026-11-10.
 
+- 2026-12-25 (the ruling's direction, scour fix 1783): an update-phase `useVisibleRaf` loop asked for after a frame on
+  its clock has begun runs in the next frame, not early from a paint later in this one. Only the first paint on a clock
+  at a frame's time runs the updates due, and an update asked for from inside any frame callback on its clock is left
+  out of that frame's drains, whether a paint follows or not.
+
 ## Audit scour fix 1774 (2026-12-25): labkit lens routing
 
 - 2026-12-25 (the ruling's direction, scour fix 1774): a routed lens source no longer guesses the document a slotless
