@@ -50,7 +50,8 @@ describe('an open span', () => {
   it("inks what runs past its end in the track's foreground, though the span is inked for its own fill", () => {
     const spans = [{ id: 'y', label, ms: 4, start: 0, state: 'done' as const, color: 'black', ink: 'white' }];
     render(<div style={{ width: 600 }}><SpanStrips window={{ from: 0, to: 40 }} rows={[{ id: 'r', 'aria-label': 'r', spans }]} /></div>);
-    const [plain, filled] = [...screen.getByRole('meter', { name: 'r' }).querySelectorAll('[data-open]')] as HTMLElement[];
+    const plain = screen.getByRole('meter', { name: 'r' }).querySelector<HTMLElement>('[data-open]')!;
+    const filled = plain.querySelector<HTMLElement>('[data-fill]')!;
     const fg = getComputedStyle(document.documentElement).getPropertyValue('--wzl-fg').trim();
     const probe = document.createElement('i');
     probe.style.color = fg;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createScene } from 'core/scene/scene';
+import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
 import type { RectPose } from 'core/scene/types';
 import type { AnyScene } from 'core/scene/anyScene';
 import { defaultCommitAdapter } from './defaultCommitAdapter';
@@ -82,6 +83,40 @@ describe('moveEachOps', () => {
 
   it('writes one op for a group moved alone, carrying what it holds', () => {
     const { scene, group } = nested();
+    const ops = moveNodesOps(scene, [group], { dx: 10, dy: 0 });
+    expect(ops.map((op) => (op.args as { id: string }).id)).toEqual([group]);
+  });
+});
+
+// Under the identity composition a container carries nothing, so moving it writes everything under it too.
+describe('moveNodesOps under the identity composition', () => {
+  function absolute(composition?: typeof IDENTITY_POSE_COMPOSITION) {
+    const scene = createScene<object, 'main', RectPose>({
+      systemLayers: [{ id: 'main' }],
+      ...(composition ? { composition: composition as never } : {}),
+    });
+    const group = scene.add({ kind: 'group', layer: 'main', data: {}, pose: { x: 100, y: 100, width: 40, height: 40 } });
+    const inner = scene.add({ kind: 'group', layer: 'main', parent: group, data: {}, pose: { x: 110, y: 110, width: 20, height: 20 } });
+    const leaf = scene.add({ kind: 'mark', layer: 'main', parent: inner, data: {}, pose: { x: 115, y: 115, width: 5, height: 5 } });
+    return { scene: scene as unknown as AnyScene, group, inner, leaf };
+  }
+  const nudge = (scene: AnyScene, ids: string[]) =>
+    scene.applyBatch(moveNodesOps(scene, ids, { dx: 10, dy: 0 }), 'Move', defaultCommitAdapter(scene));
+
+  it('moves a stored group\'s children and grandchildren with it', () => {
+    const { scene, group, inner, leaf } = absolute(IDENTITY_POSE_COMPOSITION);
+    nudge(scene, [group]);
+    expect([group, inner, leaf].map((id) => worldOf(scene, id))).toEqual([[110, 100], [120, 110], [125, 115]]);
+  });
+
+  it('moves a nested group\'s child with it, and the child once when both are named', () => {
+    const { scene, inner, leaf } = absolute(IDENTITY_POSE_COMPOSITION);
+    nudge(scene, [inner, leaf]);
+    expect([inner, leaf].map((id) => worldOf(scene, id))).toEqual([[120, 110], [125, 115]]);
+  });
+
+  it('writes only the group in a composing scene', () => {
+    const { scene, group } = absolute();
     const ops = moveNodesOps(scene, [group], { dx: 10, dy: 0 });
     expect(ops.map((op) => (op.args as { id: string }).id)).toEqual([group]);
   });

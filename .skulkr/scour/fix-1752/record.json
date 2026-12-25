@@ -1,0 +1,449 @@
+{
+ "run": 1752,
+ "areas": [
+  {
+   "area": "ui.components.NumberField_2",
+   "ledgerCommit": "7fb9c6e320441c07dff34a0c2daf81de933b8937",
+   "size": 14,
+   "batches": [
+    {
+     "n": 1,
+     "on": "7c3c027bc14d4e061856acc399ed6453b8901df1",
+     "defects": [
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/useTypedDraft.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/useUnitTyping.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/useUnitTyping.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/useUnitTyping.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/useUnitTyping.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/useUnitTyping.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/useNativeLabel.ts",
+        "packages/ui/src/components/NumberField/UnitField.tsx"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/useNativeLabel.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/useNativeLabel.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/NumberField/useNativeLabel.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/stepperLabels.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/stepperLabels.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/typedNumber.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/useRequiredValue.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed bdaf2f580b (guided)",
+       "sha": "bdaf2f580b"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] (scour): fixed bdaf2f580b (guided)",
+       "sha": "bdaf2f580b"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] (scour): fixed fcac888c94 (guided)",
+       "sha": "fcac888c94"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] (scour): fixed a6a2fdf381 (guided)",
+       "sha": "a6a2fdf381"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed a6a2fdf381 (guided)",
+       "sha": "a6a2fdf381"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] (scour): fixed f1122d6f9d (guided)",
+       "sha": "f1122d6f9d"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] (scour): fixed d9ee0c5355 (guided)",
+       "sha": "d9ee0c5355"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed d9ee0c5355 (guided)",
+       "sha": "d9ee0c5355"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] (scour): fixed d9ee0c5355 (guided)",
+       "sha": "d9ee0c5355"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed d9ee0c5355 (guided)",
+       "sha": "d9ee0c5355"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed 1046904629 (guided)",
+       "sha": "1046904629"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] (scour): fixed fbce636d2b (guided)",
+       "sha": "fbce636d2b"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] (scour): fixed 432f2fa74c (guided)",
+       "sha": "432f2fa74c"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed 9472150a28 (guided)",
+       "sha": "9472150a28"
+      }
+     ],
+     "commits": 29,
+     "branch": "scour1752-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 160.0801,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "ui.components.PanelCells.cells",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "7c3c027bc14d4e061856acc399ed6453b8901df1",
+     "defects": [
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/PanelCells/conditions.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/ui-canvas/src/components/inspector/SelectionPanel/SelectionPanel.tsx"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/PanelCells/conditions.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/PanelCells/conditions.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/PanelCells/ObjectLeaf.tsx"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/PanelCells/ObjectLeaf.tsx"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/PanelCells/ObjectLeaf.tsx"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/PanelCells/ObjectLeaf.tsx"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/PanelCells/cells.tsx"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/PanelCells/cells.tsx"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Segmented/segmentSweep.tsx"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Segmented/SegmentedBar.tsx"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/PanelCells/model.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/PanelCells/model.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/PanelCells/objectField.tsx"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/PanelCells/PanelCells.module.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed 16188b583e (guided)",
+       "sha": "16188b583e"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed 0c88c80e15 (guided)",
+       "sha": "0c88c80e15"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed 0c88c80e15 (guided)",
+       "sha": "0c88c80e15"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed 0c88c80e15 (guided)",
+       "sha": "0c88c80e15"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed 592c53419b (guided)",
+       "sha": "592c53419b"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed 592c53419b (guided)",
+       "sha": "592c53419b"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed 592c53419b (guided)",
+       "sha": "592c53419b"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed de0a68be50 (guided)",
+       "sha": "de0a68be50"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed 894eff4783 (guided)",
+       "sha": "894eff4783"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed 894eff4783 (guided)",
+       "sha": "894eff4783"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed 0cb5ce5c61 (guided)",
+       "sha": "0cb5ce5c61"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed 0cb5ce5c61 (guided)",
+       "sha": "0cb5ce5c61"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed 14cb72bc57 (guided)",
+       "sha": "14cb72bc57"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed d813cabd8b (guided)",
+       "sha": "d813cabd8b"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed 0708174a28 (guided)",
+       "sha": "0708174a28"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed 1164e5731a (guided)",
+       "sha": "1164e5731a"
+      }
+     ],
+     "commits": 29,
+     "branch": "scour1752-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 160.0804,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "7c3c027bc14d4e061856acc399ed6453b8901df1",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T06:41:55.615Z",
+ "landing": "main merged fb95cb1959 by hand",
+ "landedAt": "2026-12-25T07:15:42.000Z"
+}

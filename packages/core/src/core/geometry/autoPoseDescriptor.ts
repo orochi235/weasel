@@ -3,13 +3,15 @@ import { pathPoseDescriptor } from './pathPoseDescriptor';
 import { RECT_POSE_DESCRIPTOR, type PoseDescriptor } from './poseDescriptor';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 
-/** True for Path-shaped poses (`{kind: 'polygon' | 'rect'}`). Useful for
- *  callers that need to fork between `pathPoseDescriptor` and
- *  `RECT_POSE_DESCRIPTOR` without forcing the consumer to wire
- *  `poseDescriptor` explicitly. */
+/** True for Path-shaped poses: a `{kind: 'rect'}`, or a `{kind: 'polygon'}`
+ *  holding the packed `commands` and `coords` a geom polygon has, so a pose of
+ *  its own that only borrows the discriminator is not one. Useful for callers
+ *  that need to fork between `pathPoseDescriptor` and `RECT_POSE_DESCRIPTOR`
+ *  without forcing the consumer to wire `poseDescriptor` explicitly. */
 export function isPathLike(p: unknown): p is Path {
-  return !!p && typeof p === 'object' && 'kind' in p
-    && ((p as { kind: unknown }).kind === 'polygon' || (p as { kind: unknown }).kind === 'rect');
+  if (!p || typeof p !== 'object' || !('kind' in p)) return false;
+  const r = p as { kind: unknown; commands?: unknown; coords?: unknown };
+  return r.kind === 'rect' || (r.kind === 'polygon' && r.commands != null && r.coords != null);
 }
 
 /** True for a pose with numeric top-level `x`/`y`/`width`/`height` — the only

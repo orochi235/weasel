@@ -1,5 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { createHostedAnimator } from './createHostedAnimator';
+import { createTarget } from './target';
+import type { TargetTweenOptions, TweenOptions } from './types';
 
 describe('tween onCancel', () => {
   const host = () => {
@@ -40,5 +42,16 @@ describe('tween onCancel', () => {
     step(50);
     expect(onCancel).toHaveBeenCalledTimes(1);
     error.mockRestore();
+  });
+
+  it('is refused by the type of a target tween, as an options object built apart', () => {
+    const { animator } = host();
+    const target = createTarget<number>({ get: () => 0, set: () => {} });
+    const options: TweenOptions<number> = { from: 0, to: 1, ms: 100, onTick: () => {}, onCancel: () => {} };
+    const moved = { target, to: options.to, ms: options.ms, onCancel: options.onCancel };
+    // @ts-expect-error -- a target tween has no cancel callback.
+    const handle = animator.tween(moved);
+    handle.cancel();
+    expectTypeOf<TargetTweenOptions<number>['onCancel']>().toEqualTypeOf<undefined>();
   });
 });

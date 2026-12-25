@@ -21,6 +21,13 @@ const draw = (path: PolygonPath, view: View, selected: number[] = []) =>
 const square = (x: number, y: number) => squarePath(x, y, STYLE.anchorSizePx);
 const dot = (x: number, y: number) => circlePath(x, y, STYLE.denseDotRadiusPx);
 
+describe('pathOverlayStyleOf', () => {
+  it('fills a selected anchor in the anchor stroke a style sets, unless it sets that fill too', () => {
+    expect(pathOverlayStyleOf(null, { anchorStroke: 'red' }).anchorFillSelected).toBe('red');
+    expect(pathOverlayStyleOf(null, { anchorStroke: 'red', anchorFillSelected: 'blue' }).anchorFillSelected).toBe('blue');
+  });
+});
+
 describe('anchorMarkerCommands', () => {
   it('draws the outline first, on screen, a thin accent line', () => {
     const [outline] = draw(row(3, 40), at(2, 5, 0));

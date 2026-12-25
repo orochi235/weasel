@@ -2,6 +2,7 @@ import { getOwn, hasOwnKey, setOwn } from '@weasel-js/registry';
 import { refTarget } from '../model/dtcg/resolve.ts';
 import type { RawToken, TokenValue } from '../model/dtcg/types.ts';
 import type { Issue, Provenance } from './types.ts';
+import { cycleOf, ThemeReferenceError } from './referenceError.ts';
 
 /** The type of a token nothing has typed yet. */
 export const UNTYPED = 'unknown';
@@ -15,11 +16,24 @@ export function checkReferences(tokens: Readonly<Record<string, RawToken>>, fail
     const trail: string[] = [];
     let name: string | undefined = start;
     while (name !== undefined && !done.has(name)) {
-      if (trail.includes(name)) throw new Error(`Reference cycle at token "${name}" (${[...trail, name].join(' → ')})`);
+      if (trail.includes(name)) {
+        throw new ThemeReferenceError(`Reference cycle at token "${name}" (${[...trail, name].join(' → ')})`, {
+          kind: 'cycle',
+          scope: 'token',
+          members: cycleOf(trail, name),
+        });
+      }
       trail.push(name);
       const target = refName(getOwn(tokens, name)!.value);
       if (target !== undefined && !hasOwnKey(tokens, target)) {
-        if (!failed.has(target)) throw new Error(`Token "${name}" references "${target}", which is not defined`);
+        if (!failed.has(target)) {
+          throw new ThemeReferenceError(`Token "${name}" references "${target}", which is not defined`, {
+            kind: 'dangling',
+            scope: 'token',
+            members: [name],
+            target,
+          });
+        }
         name = undefined;
       } else {
         name = target;

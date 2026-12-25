@@ -103,14 +103,17 @@ export interface CurveLayer<S> {
    *  on a positive hit-test. `e.preventDefault()` keeps the browser's menu
    *  shut; publish a one-shot edit with `extra.commit(next)`, which is one
    *  undo step like any other. Pointer menus go to the topmost layer claiming the point.
-   *  Keyboard menus go to the layer containing the focused mark. */
+   *  Keyboard menus go to the layer containing the focused mark. Return
+   *  `false` where the hit is no menu target, a point claimed only because a
+   *  press there would insert, say: a pointer menu then goes on to the next
+   *  layer down claiming the point. Any other return keeps the claim. */
   onContextMenu?(
     state: S,
     hit: LayerHit,
     e: MouseEvent,
     ctx: LayerCtx,
     extra: EmptyDownArgs<S>,
-  ): void;
+  ): boolean | void;
 
   /** Pointerdown landed where no layer claimed a hit. Layers get a
    *  turn top-to-bottom; first non-void return wins. Either start a

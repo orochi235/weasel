@@ -61,3 +61,14 @@ it('reloads on Reload', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
   expect(reload).toHaveBeenCalledTimes(1);
 });
+
+it('reloads through the handler passed now, when it changes while the notice shows', async () => {
+  const first = vi.fn();
+  const second = vi.fn();
+  const { rerender } = await renderSettled(<StaleNotice reload={first} />, { wrapper: withIcons });
+  await edited();
+  rerender(<StaleNotice reload={second} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
+  expect(first).not.toHaveBeenCalled();
+  expect(second).toHaveBeenCalledTimes(1);
+});

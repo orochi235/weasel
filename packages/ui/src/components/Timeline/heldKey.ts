@@ -125,11 +125,14 @@ export function isStillAt(held: HeldKey, list: readonly Track[]): boolean {
   return (!place || samePath(placeOf(place), placeOf(sel))) && isCopy(held, list, sel);
 }
 
-/** Whether `entry` can be the key `held` is of with an edit of `fields` under way: it agrees in those fields, or in all
- *  the others it has. One with no others agrees in one of those. One that agrees in neither is another key. */
+/** Whether `entry` can be the key `held` is of with an edit of `fields` under way: where either has an `id`, it has the
+ *  same; otherwise it agrees in those fields, or in all the others it has. One with no others agrees in one of those. One
+ *  that agrees in neither is another key. */
 export function mayBe(held: HeldKey, entry: object, fields: readonly string[]): boolean {
   const was: Fields = entryAt(held.tracks, held.sel) ?? {};
   const now = entry as Fields;
+  // A key that names itself is the one with its id, and no other.
+  if (getOwn(was, 'id') !== undefined || getOwn(now, 'id') !== undefined) return getOwn(was, 'id') === getOwn(now, 'id');
   const same = (f: string): boolean => deepEqual(getOwn(was, f), getOwn(now, f));
   const others = [...new Set([...Object.keys(was), ...Object.keys(now)])]
     .filter((f) => !fields.includes(f) && (getOwn(was, f) !== undefined || getOwn(now, f) !== undefined));

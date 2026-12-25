@@ -7,6 +7,11 @@ import { useKitSetting, useLatest } from '@weasel-js/react';
 import { modKey, isInControlWithin, pastDragThreshold, type EventModifiers } from '@weasel-js/gestures';
 import type { SelectModifiers, SelectPolicy } from '@weasel-js/select';
 import { holdPointer } from './holdPointer';
+import { startReorderScroll } from './reorderEdgeScroll';
+import { REORDER_SKIP, draggedIdsFor, indicesOf, rowElements, unlockedSegment } from './reorderRows';
+import { useEdgeAutoScroll, type EdgeAutoScrollRun, type StartEdgeAutoScroll } from './useEdgeAutoScroll';
+
+export { REORDER_SKIP };
 
 /** One row in a reorderable list. */
 export interface ReorderItem {
@@ -125,23 +130,6 @@ export interface ReorderDragHandlers {
   nudge(id: string, index: number, delta: -1 | 1): boolean;
 }
 
-/**
- * The half-open run of indices a row at `sourceIndex` may be dropped into:
- * bounded by the nearest locked row above and below it, so a locked row is a
- * wall in both directions rather than a global ceiling.
- */
-function unlockedSegment(items: readonly ReorderItem[], sourceIndex: number): [number, number] {
-  let lo = 0;
-  for (let i = sourceIndex - 1; i >= 0; i--) {
-    if (items[i]?.locked) { lo = i + 1; break; }
-  }
-  let hi = items.length;
-  for (let i = sourceIndex + 1; i < items.length; i++) {
-    if (items[i]?.locked) { hi = i; break; }
-  }
-  return [lo, hi];
-}
-
 interface Point { x: number; y: number }
 const client = (p: Point): { clientX: number; clientY: number } => ({ clientX: p.x, clientY: p.y });
 
@@ -154,41 +142,6 @@ function screenLine(across: boolean): ReorderLine {
     },
     pointer: (client) => (across ? client.clientX : client.clientY),
   };
-}
-
-/** Marks a child of a reorderable list's container that is not one of its rows, such as an overlay drawn among them,
- *  unless the list's `rowSelector` names it. */
-export const REORDER_SKIP = 'data-reorder-skip';
-
-function rowElements(
-  container: HTMLElement,
-  { rowSelector, groupSelector }: Pick<UseReorderDragListOptions, 'rowSelector' | 'groupSelector'>,
-): HTMLElement[] {
-  const children = Array.from(container.children)
-    .filter((el) => !el.hasAttribute(REORDER_SKIP) || (rowSelector !== undefined && el.matches(rowSelector)));
-  const rows = groupSelector
-    ? children.flatMap((el) => (el.matches(groupSelector) ? Array.from(el.children) : [el]))
-    : children;
-  return (rowSelector ? rows.filter((el) => el.matches(rowSelector)) : rows) as HTMLElement[];
-}
-
-/** What a drag of the row at `index` carries: the selection within its segment if the row is selected, else the row. */
-function draggedIdsFor(
-  items: readonly ReorderItem[],
-  selectedIds: readonly string[],
-  id: string,
-  index: number,
-): string[] {
-  const [lo, hi] = unlockedSegment(items, index);
-  return (selectedIds.includes(id) ? [...selectedIds] : [id]).filter((x) => {
-    const i = items.findIndex((it) => it.id === x);
-    return i >= lo && i < hi;
-  });
-}
-
-/** Where `ids` stand in `items`; an id not there is left out. */
-function indicesOf(items: readonly ReorderItem[], ids: readonly string[]): number[] {
-  return ids.map((id) => items.findIndex((it) => it.id === id)).filter((i) => i >= 0);
 }
 
 /**
@@ -231,10 +184,12 @@ interface RowDragHost {
   /** The list's options as last rendered, its threshold settled. */
   opts: RefObject<UseReorderDragListOptions>;
   show(state: ReorderDragState): void;
+  /** Scrolls the list's scrolling boxes while the pointer dwells at an edge. */
+  autoScroll: StartEdgeAutoScroll;
 }
 
 /** The drag of the row `id`, pressed at `index` through a handler on `handle`. */
-const rowDrag = ({ container: list, pressed, refused, opts, show }: RowDragHost, id: string, index: number, handle: Element): ControlDrag => ({
+const rowDrag = ({ container: list, pressed, refused, opts, show, autoScroll }: RowDragHost, id: string, index: number, handle: Element): ControlDrag => ({
   id: 'list.row.reorder',
   label: 'Reorder',
   // Its threshold is the list's own, which a locked row's press never passes.
@@ -288,6 +243,16 @@ const rowDrag = ({ container: list, pressed, refused, opts, show }: RowDragHost,
       if (target instanceof Node && (target.contains(container) || container.contains(target))) refresh();
     };
     const doc = container.ownerDocument;
+    let scroll: EdgeAutoScrollRun | null = null;
+    const startScroll = () => startReorderScroll(autoScroll, container, opts.current.line ? 'line' : opts.current.axis ?? 'y', {
+      pointer: () => (refused.current ? null : lastMove ?? null),
+      rows: () => rowElements(container, opts.current),
+      segment: () => {
+        const [lo, hi] = unlockedSegment(opts.current.items, sourceIndex());
+        return { lo, hi, count: opts.current.items.length };
+      },
+      onScroll: refresh,
+    });
     return {
       move(to) {
         if (refused.current) return;
@@ -296,12 +261,15 @@ const rowDrag = ({ container: list, pressed, refused, opts, show }: RowDragHost,
         if (!lastMove) {
           observer.observe(container, { attributes: true, childList: true, subtree: true });
           doc.addEventListener('scroll', onScroll, true);
+          scroll = startScroll();
         }
         lastMove = to;
         previewIndex = destination(ids, to);
         show({ draggedIds: ids, targetIndex: previewIndex, ghost: ghostAt(client(to)) });
+        scroll?.poke();
       },
       end(_, release, why) {
+        scroll?.stop();
         observer.disconnect();
         doc.removeEventListener('scroll', onScroll, true);
         letGo();
@@ -342,6 +310,9 @@ const rowDrag = ({ container: list, pressed, refused, opts, show }: RowDragHost,
  * anywhere still drops, and a release the window never delivered still ends
  * the drag. It is the container's rather than the row's because rows come
  * and go as the list re-renders, and a drag must outlive the row it grabbed.
+ *
+ * A drag held near an edge of a box the list scrolls in scrolls it, faster nearer the edge and at full speed past it,
+ * innermost box first and the document last, but never past a locked row's wall.
  */
 export function useReorderDragList(opts: UseReorderDragListOptions): ReorderDragHandlers {
   const dragPx = useKitSetting('gestures.dragPx');
@@ -363,6 +334,7 @@ export function useReorderDragList(opts: UseReorderDragListOptions): ReorderDrag
   }, []);
 
   const start = useControlDrags(containerRef, NO_DRAGS);
+  const autoScroll = useEdgeAutoScroll(containerRef);
 
   const nudge = useCallback((id: string, index: number, delta: -1 | 1): boolean => {
     const { items, selectedIds, onReorder, reorderRefused } = optsRef.current;
@@ -379,7 +351,7 @@ export function useReorderDragList(opts: UseReorderDragListOptions): ReorderDrag
   return {
     nudge,
     rowProps: (id, index) => ({
-      onPointerDown: (e) => { start(e, [rowDrag({ container: containerRef, pressed: pressedRef, refused: refusedRef, opts: optsRef, show: setState }, id, index, e.currentTarget)]); },
+      onPointerDown: (e) => { start(e, [rowDrag({ container: containerRef, pressed: pressedRef, refused: refusedRef, opts: optsRef, show: setState, autoScroll }, id, index, e.currentTarget)]); },
     }),
     containerProps: {
       ref: refCb,

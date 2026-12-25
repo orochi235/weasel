@@ -133,9 +133,12 @@ describe('lanes', () => {
     const { drawn, specs } = built(P);
     const run = { stages: { src: {}, q: { taken: 'yes' }, blur: {}, mix: {}, out: {}, osc: {}, cut: {} } };
     const painted = paintRun(P, specs, run, drawn.exits);
-    const opacity = (from: string, to: string) => strokeOpacity(painted.find((s) => s.id === `edge:q.${from}->${to}:${from}`)!);
-    expect(opacity('yes', 'blur.in')).toBeUndefined();
-    expect(opacity('no', 'mix.base')).toBeLessThan(1);
+    const opacity = (port: string) => {
+      const id = drawn.data.edges.find((e) => e.from === 'q' && e.fromPort === port)!.id;
+      return strokeOpacity(painted.find((s) => s.id === id)!);
+    };
+    expect(opacity('yes')).toBeUndefined();
+    expect(opacity('no')).toBeLessThan(1);
   });
 
   it('draws a pipeline with no stages, and stages with no ports', () => {

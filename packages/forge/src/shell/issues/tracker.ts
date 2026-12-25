@@ -51,51 +51,28 @@ function code(text: string): string {
   return `${fence}${pad}${text}${pad}${fence}`;
 }
 
-/** Whether `line` closes the code fence `fence` opened: the same mark, at least as long, and nothing after it. */
-const closesFence = (line: string, fence: string): boolean => {
-  const run = /^ {0,3}(`{3,}|~{3,})\s*$/.exec(line)?.[1];
-  return run !== undefined && run[0] === fence[0] && run.length >= fence.length;
-};
-
-/** `text` with a code fence or HTML comment it leaves open closed, so the Markdown after it is not swallowed. */
-function closeBlocks(text: string): string {
-  let fence: string | null = null;
-  let comment = false;
-  for (const line of text.split('\n')) {
-    if (fence !== null) {
-      if (closesFence(line, fence)) fence = null;
-      continue;
-    }
-    if (comment) {
-      comment = !line.includes('-->');
-      continue;
-    }
-    const open = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
-    // A backtick fence's info string holds no backtick; one that does is inline code.
-    if (open && !(open[1]![0] === '`' && open[2]!.includes('`'))) fence = open[1]!;
-    else if (/^ {0,3}<!--/.test(line)) comment = !line.slice(line.indexOf('<!--') + 4).includes('-->');
-  }
-  if (fence !== null) return `${text}\n${fence}`;
-  return comment ? `${text}\n-->` : text;
-}
+/** Where the reporter pastes the screenshot. */
+const SCREENSHOT = '<!-- Paste a screenshot here. -->';
 
 /** `url` as a Markdown autolink, whose end the brackets mark: GitHub leaves trailing punctuation out of a bare one. */
 const autolink = (url: string): string => `<${url.replace(/[<>\s]/g, (c) => encodeURIComponent(c))}>`;
 
-/** An issue body: what the reporter wrote, then the story, the link back to it and the checkout. */
+/**
+ * An issue body: the story, the link back to it and the checkout, the screenshot's place, then what the reporter wrote.
+ * The reporter's text goes last so that a block it leaves open (a fence, a comment, raw HTML) has nothing after it to
+ * swallow.
+ */
 export function reportBody(report: IssueReport, context: ReportContext): string {
   const checkout = [
     context.branch === null ? null : `**Branch:** ${code(context.branch)}`,
     context.commit === null ? null : `**Commit:** ${context.commit}`,
   ].filter((line) => line !== null);
+  const text = report.body.trim();
   return [
-    closeBlocks(report.body.trim()),
-    '---',
     [`**Story:** ${code(report.storyId)}`, `**Reopen:** ${autolink(context.link)}`, ...checkout].join('\n'),
-    '<!-- Paste a screenshot here. -->',
-  ]
-    .filter((part) => part !== '')
-    .join('\n\n');
+    SCREENSHOT,
+    ...(text === '' ? [] : ['---', text]),
+  ].join('\n\n');
 }
 
 /** GitHub's new-issue page for `repo`, with the report's title, body and component label filled in. */

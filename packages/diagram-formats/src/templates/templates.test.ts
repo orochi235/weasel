@@ -57,7 +57,8 @@ describe('page templates', () => {
     expect((scene.doc.get(DIAGRAM_TYPE_DOC_KEY) as DiagramTypeDoc).type).toBe(id);
     const page = documentFromScene(scene).pages[0] as GraphPage;
     const notation = DIAGRAM_TYPES[id]!.notations?.[0];
-    expect(page.notation).toBe(notation === 'flowchart' ? undefined : notation);
+    // A template keeps its page's notation as its own, a flowchart's included, so the page says it.
+    expect(page.notation).toBe(notation ?? 'flowchart');
     expect(page.type).toBe(notation === undefined ? id : undefined);
   });
 
@@ -67,7 +68,8 @@ describe('page templates', () => {
     const flow = addTemplatePage(scene, PAGE_TEMPLATES.flowchart!, { theme: THEME, index: 0, size: { width: 500, height: 400 } });
     const doc: DiagramDocument = documentFromScene(scene);
     expect(doc.pages.map((p) => [p.id, p.kind])).toEqual([[flow, 'graph'], ['page-1', 'graph'], [pie, 'plot']]);
-    expect((doc.pages[0] as GraphPage).notation).toBeUndefined();
+    // The flowchart page keeps its own notation among the class chart's pages, so it reopens as a flowchart.
+    expect((doc.pages[0] as GraphPage).notation).toBe('flowchart');
     expect((doc.pages[1] as GraphPage).notation).toBe('class');
     expect(placedPagesOf(scene)[0]).toMatchObject({ width: 500, height: 400 });
     scene.undo();

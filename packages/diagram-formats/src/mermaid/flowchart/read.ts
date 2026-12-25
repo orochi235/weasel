@@ -21,7 +21,7 @@ const DIRECTIONS: Readonly<Record<string, LayoutDirection>> = {
 export const SHAPE_OUTLINES: Readonly<Partial<Record<MermaidShape, Outline>>> = {
   rect: 'rect', rounded: 'roundRect', stadium: 'stadium', circle: 'ellipse', 'double-circle': 'doubleEllipse', diamond: 'diamond',
   cylinder: 'cylinder',
-  hexagon: 'hexagon', 'lean-right': 'parallelogram', 'lean-left': 'parallelogram', trapezoid: 'trapezoid', 'inv-trapezoid': 'trapezoid',
+  hexagon: 'hexagon', 'lean-right': 'parallelogram', 'lean-left': 'parallelogram', trapezoid: 'trapezoid', 'inv-trapezoid': 'manualOperation',
 };
 
 const META_OUTLINES: Readonly<Record<string, Outline>> = {
@@ -32,14 +32,14 @@ const META_OUTLINES: Readonly<Record<string, Outline>> = {
   diam: 'diamond', diamond: 'diamond', decision: 'diamond', question: 'diamond', hex: 'hexagon', hexagon: 'hexagon',
   prepare: 'hexagon', 'lean-r': 'parallelogram', 'lean-right': 'parallelogram', 'in-out': 'parallelogram',
   'lean-l': 'parallelogram', 'lean-left': 'parallelogram', 'out-in': 'parallelogram', 'trap-b': 'trapezoid',
-  trapezoid: 'trapezoid', priority: 'trapezoid', 'trap-t': 'trapezoid', 'inv-trapezoid': 'trapezoid', manual: 'trapezoid',
+  trapezoid: 'trapezoid', priority: 'trapezoid', 'trap-t': 'manualOperation', 'inv-trapezoid': 'manualOperation', manual: 'manualOperation',
 };
 
 /** The fields of a node's `@{ … }` metadata a diagram is read from. */
 export const META_KEYS = vocabulary({ shape: 'read', label: 'read' });
 
 /** Shapes, bracketed and named in metadata, whose outline is the mirror image of the one they read as. */
-const MIRRORED: ReadonlySet<string> = new Set(['lean-left', 'inv-trapezoid', 'lean-l', 'out-in', 'trap-t', 'manual']);
+const MIRRORED: ReadonlySet<string> = new Set(['lean-left', 'lean-l', 'out-in']);
 
 /** Warns, through `warnings`, where the shape `name` reads as its mirror image. */
 export function warnMirrored(name: string, warnings: Warnings): void {
@@ -50,7 +50,12 @@ export function warnMirrored(name: string, warnings: Warnings): void {
 export const DOTTED_DASH = MERMAID_DASH;
 
 interface NodeDraft { lines: string[]; outline: Outline; classes: string[] }
-interface EdgeDraft { edge: DataEdge; index: number }
+/** What a reference resolved to: a node, or a subgraph (`container`), by its id in the file. */
+interface Item { id: string; container: boolean }
+interface EdgeDraft { edge: DataEdge; index: number; from: Item; to: Item }
+
+/** The style key of a subgraph's container, apart from a node of its id; no id holds a line break. */
+const containerKey = (id: string) => `${id}\n`;
 
 
 class MermaidReader {
@@ -65,16 +70,25 @@ class MermaidReader {
   accDescr: string | undefined;
   links = 0;
 
-  constructor(readonly subgraphIds: ReadonlySet<string>, readonly edgeIds: ReadonlySet<string>) {}
+  constructor(
+    readonly subgraphIds: ReadonlySet<string>, readonly edgeIds: ReadonlySet<string>,
+    /** The ids given subgraphs a file names none for. */
+    readonly anonymous: ReadonlyMap<MermaidStmt, string>,
+  ) {}
 
-  mention(ref: MermaidNodeRef, cluster: string | null): void {
-    if (this.edgeIds.has(ref.id) && ref.shape === undefined && ref.meta !== undefined) {
+  /**
+   * Reads a reference and answers what it names: a subgraph where it is a plain reference to a subgraph's id, else a
+   * node, which a shape or metadata always makes it. `id@{ … }` names a link's metadata, and nothing, only in a
+   * statement with no links (`endpoint` false); as a link's end it is a node. An inline class goes to that item alone.
+   */
+  mention(ref: MermaidNodeRef, cluster: string | null, endpoint: boolean): Item | null {
+    if (!endpoint && this.edgeIds.has(ref.id) && ref.shape === undefined && ref.meta !== undefined) {
       this.warnings.add('Mermaid edge metadata was dropped.');
-      return;
+      return null;
     }
     if (this.subgraphIds.has(ref.id) && ref.shape === undefined && ref.meta === undefined) {
-      for (const c of ref.classes) this.addClass(ref.id, c);
-      return;
+      for (const c of ref.classes) this.styles.assign(containerKey(ref.id), c);
+      return { id: ref.id, container: true };
     }
     let draft = this.nodes.get(ref.id);
     if (draft === undefined) {
@@ -88,7 +102,8 @@ class MermaidReader {
       warnMirrored(ref.shape, this.warnings);
     }
     if (ref.meta !== undefined) this.meta(ref.meta, draft);
-    for (const c of ref.classes) this.addClass(ref.id, c);
+    for (const c of ref.classes) this.styles.assign(ref.id, c);
+    return { id: ref.id, container: false };
   }
 
   meta(pairs: Readonly<Record<string, string>>, draft: NodeDraft): void {
@@ -108,8 +123,10 @@ class MermaidReader {
     return 'rect';
   }
 
+  /** A `class` statement's: it names an id, so it applies to a node and a subgraph of that id alike. */
   addClass(id: string, name: string): void {
     this.styles.assign(id, name);
+    this.styles.assign(containerKey(id), name);
   }
 
   marker(head: LinkHead | undefined): MarkerRef | null {
@@ -120,7 +137,7 @@ class MermaidReader {
   }
 
   /** `id` is the link's own, for the first edge it makes. */
-  link(link: MermaidLink, from: string, to: string, id?: string): void {
+  link(link: MermaidLink, from: Item, to: Item, id?: string): void {
     const index = this.links++;
     if (link.stroke === 'invisible') {
       this.warnings.add('Mermaid invisible links were dropped.');
@@ -137,30 +154,33 @@ class MermaidReader {
     const label = link.text === undefined ? [] : labelLines(link.text);
     this.edges.push({
       edge: {
-        ...(id !== undefined ? { id } : {}), from, to,
+        ...(id !== undefined ? { id } : {}), from: from.id, to: to.id,
         ...(label.length > 0 ? { label: label.join('\n') } : {}), ...(Object.keys(colors).length > 0 ? { colors } : {}),
       },
-      index,
+      index, from, to,
     });
   }
 
   walk(stmts: readonly MermaidStmt[], cluster: string | null): void {
     for (const s of stmts) {
       if (s.kind === 'chain') {
-        for (const g of s.groups) for (const ref of g) this.mention(ref, cluster);
+        const endpoint = s.links.length > 0;
+        const items = s.groups.map((g) => g.flatMap((ref) => this.mention(ref, cluster, endpoint) ?? []));
         s.links.forEach((link, k) => {
           let id = link.id;
-          for (const from of s.groups[k]!) {
-            for (const to of s.groups[k + 1]!) {
-              this.link(link, from.id, to.id, id);
+          for (const from of items[k]!) {
+            for (const to of items[k + 1]!) {
+              this.link(link, from, to, id);
               id = undefined;
             }
           }
         });
       } else if (s.kind === 'subgraph') {
-        this.membership.openCluster(s.id, cluster);
-        if (!this.subgraphs.has(s.id)) this.subgraphs.set(s.id, s.title);
-        this.walk(s.stmts, s.id);
+        const id = this.anonymous.get(s) ?? s.id;
+        this.membership.openCluster(id, cluster);
+        if (!this.subgraphs.has(id)) this.subgraphs.set(id, s.title);
+        else this.warnings.list('Mermaid subgraphs declared twice were joined under the first, its title and place kept', id);
+        this.walk(s.stmts, id);
       } else if (s.kind === 'direction') {
         this.warnings.add('Mermaid subgraph directions were dropped; the page runs one way.');
       } else if (s.kind === 'classDef') {
@@ -169,6 +189,7 @@ class MermaidReader {
         for (const id of s.ids) this.addClass(id, s.className);
       } else if (s.kind === 'style') {
         this.styles.style(s.id, s.props);
+        this.styles.style(containerKey(s.id), s.props);
       } else if (s.kind === 'linkStyle') {
         if (s.curve !== undefined) this.warnings.add('Mermaid link curves (linkStyle … interpolate) were dropped.');
         styleBag([s.props], this.warnings);
@@ -209,7 +230,39 @@ function edgeIdsOf(stmts: readonly MermaidStmt[], out = new Set<string>()): Set<
 }
 
 function subgraphIdsOf(stmts: readonly MermaidStmt[], out = new Set<string>()): Set<string> {
-  for (const s of stmts) if (s.kind === 'subgraph') subgraphIdsOf(s.stmts, out.add(s.id));
+  for (const s of stmts) if (s.kind === 'subgraph') subgraphIdsOf(s.stmts, s.anonymous ? out : out.add(s.id));
+  return out;
+}
+
+/** Every id the file names: its nodes', its links', and its named subgraphs'. */
+function namedIdsOf(stmts: readonly MermaidStmt[], out = new Set<string>()): Set<string> {
+  for (const s of stmts) {
+    if (s.kind === 'subgraph') namedIdsOf(s.stmts, s.anonymous ? out : out.add(s.id));
+    if (s.kind === 'chain') {
+      for (const g of s.groups) for (const ref of g) out.add(ref.id);
+      for (const l of s.links) if (l.id !== undefined) out.add(l.id);
+    }
+  }
+  return out;
+}
+
+/** An id for each subgraph declared by a title holding whitespace: its title where that is free, else the first free
+ *  `title-n`, free of every id the file names. */
+function anonymousIdsOf(stmts: readonly MermaidStmt[]): Map<MermaidStmt, string> {
+  const taken = namedIdsOf(stmts);
+  const out = new Map<MermaidStmt, string>();
+  const visit = (list: readonly MermaidStmt[]): void => {
+    for (const s of list) {
+      if (s.kind !== 'subgraph') continue;
+      if (s.anonymous) {
+        const id = freshId(s.id, taken, { bare: true });
+        taken.add(id);
+        out.set(s, id);
+      }
+      visit(s.stmts);
+    }
+  };
+  visit(stmts);
   return out;
 }
 
@@ -228,23 +281,29 @@ function subgraphContainerIds(subgraphs: readonly string[], nodes: ReadonlyMap<s
 /** Reads a Mermaid flowchart into a one-page document, its `notation` unset. Throws, naming the line, on text that is not one. */
 export function readFlowchart(text: string): ImportResult {
   const chart = parseFlowchart(text);
-  const r = new MermaidReader(subgraphIdsOf(chart.stmts), edgeIdsOf(chart.stmts));
+  const r = new MermaidReader(subgraphIdsOf(chart.stmts), edgeIdsOf(chart.stmts), anonymousIdsOf(chart.stmts));
   r.walk(chart.stmts, null);
+  for (const i of r.linkStyles.keys()) {
+    if (i !== 'default' && i >= r.links) r.warnings.list('Mermaid linkStyle numbers that match no link were dropped', String(i));
+  }
   const name = readPageName({ ...chart, ...(r.accTitle !== undefined ? { accTitle: r.accTitle } : {}), ...(r.accDescr !== undefined ? { accDescr: r.accDescr } : {}) }, r.warnings);
   const nodes: DataNode[] = [...r.nodes].map(([id, d]) => {
     const colors = r.styles.colorsOf(id);
     return { id, lines: d.lines, outline: d.outline, ...(colors !== undefined ? { colors } : {}) };
   });
-  const edges = r.edges.map(({ edge, index }) => {
-    const props = [...(r.linkStyles.get('default') ?? []), ...(r.linkStyles.get(index) ?? [])];
+  const containerIds = subgraphContainerIds([...r.subgraphs.keys()], r.nodes);
+  const end = (item: Item) => (item.container ? containerIds.get(item.id) ?? item.id : item.id);
+  const edges = r.edges.map(({ edge, index, from, to }) => {
+    const classes = edge.id !== undefined ? r.styles.classPropsOf(edge.id) : [];
+    const props = [...classes, ...(r.linkStyles.get('default') ?? []), ...(r.linkStyles.get(index) ?? [])];
     const colors = edgeColors(edge.colors, props, r.warnings);
-    const { colors: _c, ...rest } = edge;
+    const { colors: _c, ...own } = edge;
+    const rest = { ...own, from: end(from), to: end(to) };
     return colors !== undefined ? { ...rest, colors } : rest;
   });
-  const containerIds = subgraphContainerIds([...r.subgraphs.keys()], r.nodes);
   const containers: DataContainer[] = [...r.subgraphs].map(([id, title]) => {
     const members = r.membership.members(id, containerIds);
-    const colors = r.styles.colorsOf(id, false);
+    const colors = r.styles.colorsOf(containerKey(id), false);
     return {
       id: containerIds.get(id)!, role: 'container', label: title !== undefined ? labelLines(title).join('\n') : id,
       ...(members.length > 0 ? { members } : {}),

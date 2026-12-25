@@ -3,6 +3,7 @@ import { prefIsCompound, type PrefAction, type PrefActions, type PrefLeaf } from
 import { resolveIcon } from '../Icon/resolveIcon';
 import type { PropertyControlProps } from '../Properties/PropertyField';
 import { ActionLeaf } from '../Prefs/ActionLeaf';
+import type { ActionSource } from '../Prefs/useLeafAction';
 import { ActionsLeaf } from '../Prefs/ActionsLeaf';
 import { BarField, BarLabel, barLabels } from './BarField';
 import { BarPopover } from './BarPopover';
@@ -22,6 +23,8 @@ export interface BarLeaf {
   disabled?: boolean;
   /** An action leaf's `activeIf` holds: its button is drawn pressed. */
   active?: boolean;
+  /** The surface's values, which an action's `run` reads and writes. */
+  source?: ActionSource;
   /** Identifies the current selection: a paint's kind memory is scratch for one, so its field remounts when it changes. */
   selectionKey?: string;
   /** The leaf's row form: what a popover holds for a leaf whose value is made
@@ -33,13 +36,13 @@ export interface BarLeaf {
  * A leaf's bar form: the one place a kind's control in a bar is decided, for
  * a bar in a form and a bar over a selection alike.
  */
-export function renderBarLeaf({ leaf, path, name, field, disabled, active, selectionKey, row }: BarLeaf): ReactNode {
+export function renderBarLeaf({ leaf, path, name, field, disabled, active, source, selectionKey, row }: BarLeaf): ReactNode {
   if (field !== null) {
     // A flag's icon is already its button's face.
     const icon = field.kind === 'boolean' ? undefined : resolveIcon(leaf.icon);
     return <BarField key={field.kind === 'paint' ? selectionKey : undefined} {...field} name={name} short={leaf.short} icon={icon} />;
   }
-  if (leaf.kind === 'action') return <ActionLeaf leaf={leaf as PrefAction} path={path} disabled={disabled} active={active} />;
+  if (leaf.kind === 'action') return <ActionLeaf leaf={leaf as PrefAction} path={path} disabled={disabled} active={active} source={source} />;
   if (leaf.kind === 'actions') return <ActionsLeaf leaf={leaf as PrefActions} path={path} disabled={disabled} />;
   if (leaf.kind === 'label') return <span className={s.words}>{leaf.name}</span>;
   const body = row();

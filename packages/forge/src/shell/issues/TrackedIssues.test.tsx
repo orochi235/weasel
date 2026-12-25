@@ -1,4 +1,4 @@
-import { LabContext, type LabContextValue } from '@weasel-js/labkit';
+import { LabContextProvider, type LabContextValue } from '@weasel-js/labkit';
 import { f } from '@weasel-js/labkit/config';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
@@ -19,20 +19,28 @@ const lab = {
   focusedTrialId: 't1',
 } as unknown as LabContextValue;
 
+const JSON_HEADERS = { headers: { 'Content-Type': 'application/json' } };
+
 function serve(answer: IssuesAnswer, status = 200) {
-  const fetch = vi.fn(async () => new Response(JSON.stringify(answer), { status, headers: { 'Content-Type': 'application/json' } }));
+  const fetch = vi.fn(async () => new Response(JSON.stringify(answer), { status, ...JSON_HEADERS }));
   vi.stubGlobal('fetch', fetch);
   return fetch;
 }
 
 function mount() {
   return renderWithIcons(
-    <LabContext.Provider value={lab}>
+    <LabContextProvider value={lab}>
       <StoryGlobalsContext.Provider value={{ mode: 'dark' }}>
         <TrackedIssues base="/" storyId="slider--basic" trialId="t1" component="Slider" />
       </StoryGlobalsContext.Provider>
-    </LabContext.Provider>,
+    </LabContextProvider>,
   );
+}
+
+/** Opens the report form and waits out the checkout read it asks for. */
+async function openReport() {
+  fireEvent.click(screen.getByRole('button', { name: 'Report an issue…' }));
+  await waitFor(() => expect(screen.queryByText('Reading the checkout…')).toBeNull());
 }
 
 afterEach(() => {
@@ -52,7 +60,7 @@ describe('TrackedIssues', () => {
     serve({ ...CHECKOUT, unavailable: 'The GitHub CLI (gh) is not installed.' });
     mount();
     expect(await screen.findByText('The GitHub CLI (gh) is not installed.')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Report an issue…' }));
+    await openReport();
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Thumb drifts' } });
     expect(screen.getByRole('button', { name: 'Report' }).hasAttribute('disabled')).toBe(false);
   });
@@ -68,7 +76,7 @@ describe('TrackedIssues', () => {
     const open = vi.spyOn(window, 'open').mockImplementation(() => null);
     mount();
     await screen.findByText('No open issues for Slider.');
-    fireEvent.click(screen.getByRole('button', { name: 'Report an issue…' }));
+    await openReport();
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Thumb drifts' } });
     fireEvent.click(screen.getByRole('button', { name: 'Report' }));
     expect(open).toHaveBeenCalledTimes(1);
@@ -86,7 +94,7 @@ describe('TrackedIssues', () => {
     const open = vi.spyOn(window, 'open').mockImplementationOnce(() => null).mockImplementationOnce(() => tab);
     mount();
     await screen.findByText('No open issues for Slider.');
-    fireEvent.click(screen.getByRole('button', { name: 'Report an issue…' }));
+    await openReport();
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Thumb drifts' } });
     fireEvent.click(screen.getByRole('button', { name: 'Report' }));
     const link = screen.getByRole('link', { name: 'Open the report on GitHub' });
@@ -105,12 +113,12 @@ describe('TrackedIssues', () => {
       trials: [...lab.trials, { id: 't2', instrumentName: 'slider--basic', config: { max: 3 } }],
     } as unknown as LabContextValue;
     renderWithIcons(
-      <LabContext.Provider value={two}>
+      <LabContextProvider value={two}>
         <TrackedIssues base="/" storyId="slider--basic" trialId="t2" component="Slider" />
-      </LabContext.Provider>,
+      </LabContextProvider>,
     );
     await screen.findByText('No open issues for Slider.');
-    fireEvent.click(screen.getByRole('button', { name: 'Report an issue…' }));
+    await openReport();
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Thumb drifts' } });
     fireEvent.click(screen.getByRole('button', { name: 'Report' }));
     const body = new URL(open.mock.calls[0]![0] as string).searchParams.get('body')!;
@@ -123,11 +131,11 @@ describe('TrackedIssues', () => {
     await screen.findByText('No open issues for Slider.');
     vi.stubGlobal('fetch', vi.fn(async () => new Response('down', { status: 502 })));
     view.rerender(
-      <LabContext.Provider value={lab}>
+      <LabContextProvider value={lab}>
         <StoryGlobalsContext.Provider value={{ mode: 'dark' }}>
           <TrackedIssues base="/other/" storyId="slider--basic" trialId="t1" component="Slider" />
         </StoryGlobalsContext.Provider>
-      </LabContext.Provider>,
+      </LabContextProvider>,
     );
     await screen.findByText(/^Could not list issues/);
     fireEvent.click(screen.getByRole('button', { name: 'Report an issue…' }));
@@ -147,6 +155,49 @@ describe('TrackedIssues', () => {
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Thumb drifts' } });
     fireEvent.click(screen.getByRole('button', { name: 'Report' }));
     expect(new URL(open.mock.calls[0]![0] as string).searchParams.get('body')).toContain('**Commit:** def5678');
+  });
+
+  it('disables Report while the checkout asked for on opening the form is still being read', async () => {
+    serve({ ...CHECKOUT, issues: [] });
+    const open = vi.spyOn(window, 'open').mockImplementation(() => ({}) as Window);
+    mount();
+    await screen.findByText('No open issues for Slider.');
+    let answer!: (response: Response) => void;
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((resolve) => (answer = resolve))));
+    fireEvent.click(screen.getByRole('button', { name: 'Report an issue…' }));
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Thumb drifts' } });
+    const report = screen.getByRole('button', { name: 'Report' });
+    expect(report.hasAttribute('disabled')).toBe(true);
+    expect(screen.getByText('Reading the checkout…')).toBeTruthy();
+    expect(screen.queryByText('Reporting is not connected yet.')).toBeNull();
+    expect(screen.getByText('No open issues for Slider.')).toBeTruthy();
+    fireEvent.click(report);
+    expect(open).not.toHaveBeenCalled();
+    await act(async () => answer(new Response(JSON.stringify({ ...CHECKOUT, branch: 'b', commit: 'def5678', issues: [] }), JSON_HEADERS)));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Report' }).hasAttribute('disabled')).toBe(false));
+    fireEvent.click(screen.getByRole('button', { name: 'Report' }));
+    const body = new URL(open.mock.calls[0]![0] as string).searchParams.get('body')!;
+    expect(body).toContain('**Commit:** def5678');
+    expect(body).toContain('**Branch:** `b`');
+  });
+
+  it('keeps an open draft when the page regains focus, and reports the checkout read then', async () => {
+    serve({ ...CHECKOUT, issues: [] });
+    const open = vi.spyOn(window, 'open').mockImplementation(() => ({}) as Window);
+    mount();
+    await screen.findByText('No open issues for Slider.');
+    fireEvent.click(screen.getByRole('button', { name: 'Report an issue…' }));
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Thumb drifts' } });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Report' }).hasAttribute('disabled')).toBe(false));
+    let answer!: (response: Response) => void;
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((resolve) => (answer = resolve))));
+    fireEvent.focus(window);
+    expect(screen.getByRole('button', { name: 'Report' }).hasAttribute('disabled')).toBe(true);
+    await act(async () => answer(new Response(JSON.stringify({ ...CHECKOUT, commit: 'fed9876', issues: [] }), JSON_HEADERS)));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Report' }).hasAttribute('disabled')).toBe(false));
+    expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('Thumb drifts');
+    fireEvent.click(screen.getByRole('button', { name: 'Report' }));
+    expect(new URL(open.mock.calls[0]![0] as string).searchParams.get('body')).toContain('**Commit:** fed9876');
   });
 
   it('asks for the checkout again when the page regains focus', async () => {

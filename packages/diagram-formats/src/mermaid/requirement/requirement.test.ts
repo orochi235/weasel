@@ -97,6 +97,30 @@ describe('writing a Mermaid requirement diagram', () => {
     expect(warnings).toContain('Mermaid requirement names hold no double quotes; they were written as single ones.');
   });
 
+  it('numbers only later duplicates, never taking a name another block has, and warns', () => {
+    const { text, warnings } = writeRequirementDiagram(graph([{ id: 'a', lines: ['Login'] }, { id: 'b', lines: ['Login'] }, { id: 'c', lines: ['Login 2'] }]));
+    expect(page(text).data.nodes.map((n) => n.id)).toEqual(['Login', 'Login_2', 'Login 2']);
+    expect(warnings).toEqual(['Mermaid names a requirement block by its name; blocks sharing one were numbered.']);
+  });
+
+  it('keeps the fill of a one-word block numbered apart from its namesake', () => {
+    const { text } = writeRequirementDiagram(graph([{ id: 'a', lines: ['Safety'] }, { id: 'b', lines: ['Safety'], colors: { fill: '#ff0000' } }]));
+    expect(text).toContain('style Safety_2 fill:#ff0000');
+    expect(page(text).data.nodes.find((n) => n.id === 'Safety_2')?.colors).toMatchObject({ fill: '#ff0000' });
+  });
+
+  it('names a block by a sole <<word>> label that is no block kind, and by its id under a sole known kind', () => {
+    const { text, warnings } = writeRequirementDiagram(graph([
+      { id: 'approval', lines: ['<<Approved>>'] },
+      { id: 'r1', lines: ['<<requirement>>'] },
+      { id: 'x', lines: ['<<stereo>>', 'Named'] },
+    ]));
+    expect(text).toContain('requirement "<<Approved>>" {');
+    expect(text).toContain('requirement r1 {');
+    expect(text).toContain('requirement Named {');
+    expect(warnings).toEqual(['Mermaid has six requirement kinds and elements; others were written as requirements.']);
+  });
+
   it('warns of colors on a block whose name is not one word, which a style cannot name', () => {
     const { text, warnings } = writeRequirementDiagram(graph([{ id: 'a', lines: ['Login page'], colors: { fill: '#f00' } }]));
     expect(text).not.toContain('style');
@@ -112,6 +136,20 @@ describe('writing a Mermaid requirement diagram', () => {
       'Mermaid requirements hold a name and named fields; text rows before the divider past the name were dropped.',
       'Mermaid requirements hold text and fields only; other rows were dropped.',
     ]);
+  });
+});
+
+describe('a requirement field named accTitle or accDescr', () => {
+  it('stays a field of its block, while an accTitle outside every block still names the page', () => {
+    const text = 'requirementDiagram\n  accTitle: Shop\n  requirement r {\n    accTitle: Checkout\n    accDescr: Pay\n  }';
+    const read = page(text);
+    expect(read.name).toBe('Shop');
+    expect(read.data.nodes[0]!.rows).toEqual([
+      { kind: 'label', text: '<<requirement>>' }, { kind: 'label', text: 'r' }, { kind: 'divider' },
+      { kind: 'field', label: 'accTitle', value: 'Checkout' }, { kind: 'field', label: 'accDescr', value: 'Pay' },
+    ]);
+    const written = writeRequirementDiagram(readRequirementDiagram(text).document).text;
+    expect(page(written).data.nodes[0]!.rows).toEqual(read.data.nodes[0]!.rows);
   });
 });
 

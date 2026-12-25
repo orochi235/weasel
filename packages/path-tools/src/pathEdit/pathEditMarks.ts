@@ -2,23 +2,26 @@
  *  lands on, and deleting the selected one. */
 
 import type { ActionDeps } from '@weasel-js/routing';
-import { pathToAnchors, viewWorldToScreen, type AnchorSet, type PolygonPath } from '@weasel-js/geom';
-import type { EditAnchorsDep, PathEditMark, PathEditTarget } from '@weasel-js/core';
+import { viewWorldToScreen, type PolygonPath } from '@weasel-js/geom';
+import { pathEditTarget, type EditAnchorsDep, type PathEditMark, type PathEditTarget } from '@weasel-js/core';
 
-/** The open path as extensions read it, or null with none open. */
-export function editTargetOf(dep: EditAnchorsDep): PathEditTarget | null {
+/** The open path as extensions read it, or null with none open. `scale` is the view's world-to-screen scale, where
+ *  the caller has a view. */
+export function editTargetOf(dep: EditAnchorsDep, scale?: { x: number; y: number }): PathEditTarget | null {
   const node = dep.editingId ? dep.getNodeShape(dep.editingId) : null;
   const path = node ? (dep.getEditablePath(dep.editingId) as PolygonPath | null | undefined) : null;
   if (!node || path?.kind !== 'polygon') return null;
-  return { id: dep.editingId, node, path, anchors: pathToAnchors(path) as AnchorSet };
+  return pathEditTarget(dep.editingId, node, path, scale ? { scale } : {});
 }
 
 /** The extension mark under the world point `(wx, wy)`, or null. */
 export function markUnder(dep: EditAnchorsDep, deps: ActionDeps | undefined, wx: number, wy: number): PathEditMark | null {
   const extensions = dep.extensions?.filter((e) => e.markAt) ?? [];
-  const target = extensions.length > 0 ? editTargetOf(dep) : null;
+  const seen = deps?.view?.get();
+  // With no view dep, no scale: the 1:1 fallback below only places the press, and claims no zoom.
+  const target = extensions.length > 0 ? editTargetOf(dep, seen?.scale) : null;
   if (!target) return null;
-  const view = deps?.view?.get() ?? { x: 0, y: 0, scale: { x: 1, y: 1 } };
+  const view = seen ?? { x: 0, y: 0, scale: { x: 1, y: 1 } };
   const toScreen = (p: { x: number; y: number }) => viewWorldToScreen(view, p);
   const screen = toScreen({ x: wx, y: wy });
   for (const ext of [...extensions].reverse()) {

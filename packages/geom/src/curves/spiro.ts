@@ -1,5 +1,5 @@
 import type { CurveRepresentation, Discriminator, SharedAnchor } from './types';
-import { segmentAt } from './anchorHandles';
+import { segmentAt, segmentsThroughAnchors } from './anchorHandles';
 import { eulerCurvatureAt, eulerPointAt } from '../paths/eulerSpiral';
 import { SPIRO_KINDS, solveSpiro, type SpiroPoint, type SpiroSegment } from '../paths/spiro';
 import { spiroToPath } from '../paths/spiroPath';
@@ -24,6 +24,7 @@ export const spiro: CurveRepresentation = {
     if (seg.spiral) return eulerPointAt(seg.spiral, s);
     return { x: lerp(seg.from.x, seg.to.x, s), y: lerp(seg.from.y, seg.to.y, s) };
   },
+  segmentCount: segmentsThroughAnchors,
   toPath(anchors) {
     if (anchors.length < 2) {
       return { kind: 'polygon', commands: new Uint8Array(), coords: new Float32Array(), fillRule: 'nonzero' };

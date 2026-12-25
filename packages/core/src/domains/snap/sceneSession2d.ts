@@ -13,6 +13,7 @@ import { createSnapOutcomeStore, type SnapOutcomeStore } from './outcomeStore';
 import { buildProbes, subjectOf } from './probes2d';
 import { sceneProbeReads, sceneRotations, sceneSnapFrames, withSubtrees } from './sceneReads';
 import { pxPerUnit } from './screen';
+import { snapDetail } from './detail';
 import { createSession2d, DEFAULT_SNAP_PX } from './session2d';
 import type { SnapAnchors, SnapGesture, SnapSource } from './types';
 import type { AnyScene } from 'core/scene/anyScene';
@@ -30,7 +31,8 @@ export interface SceneSessionInputs {
   store: SnapOutcomeStore;
   /** Where a move's `geometry` probe sits. Default, when a source answering
    *  the gesture takes that role: the subject's own outline nearest the press
-   *  (`ownGeometryAt`), within `reachPx`. */
+   *  (`ownGeometryAt`), within the widest reach of those sources (each its own `reachPx`, else this one), and
+   *  only where the view draws the outline. */
   geometryAt?: (press: WorldPoint, ids: readonly string[]) => WorldPoint | null;
   /** How a pose's origin is read. Default `AUTO_ORIGIN_PROJECTION`. */
   originProjection?: OriginProjection<unknown>;
@@ -46,11 +48,7 @@ export interface SceneSessionInputs {
 
 /** A 2D session whose probes are the subject's, read from the scene at press. */
 export function createSceneSession2d(i: SceneSessionInputs): SnapSession {
-  const geometryAt = i.geometryAt ?? (snapSourcesFor(i.sources, i.req.gesture).some((s) => s.roles.includes('geometry'))
-    ? (press: WorldPoint, ids: readonly string[]) => ownGeometryAt(
-      i.scene, press, withSubtrees(i.scene, ids), pxPerUnit(i.view(), i.req.plane?.() ?? null), i.reachPx,
-    )
-    : undefined);
+  const geometryAt = i.geometryAt ?? defaultGeometryAt(i);
   const reads = sceneProbeReads({
     scene: i.scene, boxes: i.boxes,
     ...(geometryAt ? { geometryAt } : {}),
@@ -79,6 +77,18 @@ export function createSceneSession2d(i: SceneSessionInputs): SnapSession {
     ...(i.debug ? { debug: i.debug } : {}),
     ...(i.lod ? { lod: i.lod } : {}),
   });
+}
+
+/** Where a move's `geometry` probe sits by default: the subject's outline nearest the press, searched as the
+ *  sources taking that role ask, within the widest of their reaches and over what the view draws. */
+function defaultGeometryAt(i: SceneSessionInputs): SceneSessionInputs['geometryAt'] {
+  const geometry = snapSourcesFor(i.sources, i.req.gesture).filter((s) => s.roles.includes('geometry'));
+  if (geometry.length === 0) return undefined;
+  const reachPx = Math.max(...geometry.map((s) => s.reachPx ?? i.reachPx));
+  return (press, ids) => ownGeometryAt(
+    i.scene, press, withSubtrees(i.scene, ids), pxPerUnit(i.view(), i.req.plane?.() ?? null),
+    reachPx, snapDetail(i).drawnAs,
+  );
 }
 
 /** Options for {@link createSnapSession2d}. */

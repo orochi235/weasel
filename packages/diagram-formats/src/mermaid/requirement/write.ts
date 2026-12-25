@@ -4,7 +4,7 @@ import type { DataNode, LayoutDirection, Row } from '@weasel-js/diagram';
 import type { DiagramDocument, ExportResult, WriteOptions } from '../../document';
 import { trimmedLine } from '../../graphRead';
 import { edgeStyleIn, graphOut } from '../../graphWrite';
-import { sameList, type Warnings } from '@weasel-js/registry';
+import { freshId, sameList, type Warnings } from '@weasel-js/registry';
 import { titleLines } from '../common/lines';
 import { MERMAID_DASH, markerKey, styleProps } from '../common/styles';
 import { fieldName, oneLine } from '../common/text';
@@ -24,7 +24,7 @@ const fieldValue = (v: string): string => (/^".*"$/s.test(v) || v !== v.trim() ?
  *  before it other than the kind and the name is dropped. */
 function writeBlock(node: DataNode, warnings: Warnings): { type: string; fields: [string, string][] } {
   const rows: readonly Row[] = node.rows ?? (node.lines ?? []).map((text) => ({ kind: 'label', text }));
-  const kind = rows.find((r) => r.kind === 'label' && /^<<\w+>>$/.test(r.text)) as { text: string } | undefined;
+  const kind = kindRow(rows);
   const type = kind?.text.slice(2, -2);
   const known = BLOCK_KINDS.find((k) => k === type);
   if (type !== undefined && known === undefined) warnings.add('Mermaid has six requirement kinds and elements; others were written as requirements.');
@@ -45,11 +45,26 @@ function writeBlock(node: DataNode, warnings: Warnings): { type: string; fields:
   return { type: known ?? 'requirement', fields };
 }
 
-/** The row naming a box: its first text row past the `<<kind>>` one, before any divider. */
-function nameRow(rows: readonly Row[]): Row | undefined {
+/** A box's text rows before its first divider. */
+function headLabels(rows: readonly Row[]): Extract<Row, { kind: 'label' }>[] {
   const divider = rows.findIndex((r) => r.kind === 'divider');
-  const labels = rows.slice(0, divider < 0 ? rows.length : divider).filter((r) => r.kind === 'label');
-  return labels[0] !== undefined && /^<<\w+>>$/.test(labels[0].text) ? labels[1] : labels[0];
+  return rows.slice(0, divider < 0 ? rows.length : divider).filter((r): r is Extract<Row, { kind: 'label' }> => r.kind === 'label');
+}
+
+/** The row giving a box's block kind: its first text row before the divider, where that is `<<kind>>` naming one of
+ *  {@link BLOCK_KINDS}, or any other `<<word>>` with a text row after it to name the box. A sole `<<word>>` naming no
+ *  kind is the box's name. */
+function kindRow(rows: readonly Row[]): Extract<Row, { kind: 'label' }> | undefined {
+  const [first, second] = headLabels(rows);
+  const word = first !== undefined ? /^<<(\w+)>>$/.exec(first.text)?.[1] : undefined;
+  if (word === undefined) return undefined;
+  return BLOCK_KINDS.some((k) => k === word) || second !== undefined ? first : undefined;
+}
+
+/** The row naming a box: its first text row past the {@link kindRow}, before any divider. */
+function nameRow(rows: readonly Row[]): Row | undefined {
+  const labels = headLabels(rows);
+  return kindRow(rows) !== undefined ? labels[1] : labels[0];
 }
 
 /** A box's name: its name row, else its id, on one line with its `"` written as `'`, which a quoted name cannot hold. */
@@ -62,15 +77,22 @@ function blockName(node: DataNode, warnings: Warnings): string {
   return name.replace(/"/g, "'");
 }
 
-/** Each box's name, a name two boxes share made distinct by a number. */
+/** Each box's name. The first box with a name keeps it, and so does every box whose name no other box has; a later one
+ *  sharing a name is numbered, with a warning, after `_` where the name is one word, so a style can still name it, else
+ *  after a space, never to a name another box has. */
 function blockNames(nodes: readonly DataNode[], warnings: Warnings): Map<string, string> {
-  const taken = new Set<string>();
-  return new Map(nodes.map((n) => {
-    const base = blockName(n, warnings);
-    let name = base;
-    for (let k = 2; taken.has(name); k++) name = `${base} ${k}`;
+  const bases = nodes.map((n) => [n.id, blockName(n, warnings)] as const);
+  const taken = new Set(bases.map(([, base]) => base));
+  const seen = new Set<string>();
+  return new Map(bases.map(([id, base]) => {
+    if (!seen.has(base)) {
+      seen.add(base);
+      return [id, base];
+    }
+    const name = freshId(base, taken, { from: 2, sep: /^[\w-]+$/.test(base) ? '_' : ' ' });
     taken.add(name);
-    return [n.id, name];
+    warnings.add('Mermaid names a requirement block by its name; blocks sharing one were numbered.');
+    return [id, name];
   }));
 }
 

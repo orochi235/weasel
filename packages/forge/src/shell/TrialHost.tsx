@@ -1,4 +1,3 @@
-import { withStoryGlobals } from './globals';
 import { useLatest } from '@weasel-js/core';
 import { LabBoundary, TrialIdContext } from '@weasel-js/labkit';
 import { OverlayPortalProvider } from '@weasel-js/ui/portal-host';
@@ -10,7 +9,6 @@ import {
   useEffect,
   useId,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -23,6 +21,8 @@ import { useNearViewport } from '@weasel-js/react';
 import { IN_VIEW_MARGIN } from './inViewMargin';
 import type { A11yOutcome, StoryGlobals, StoryLayout, ToFrame } from '../protocol/messages';
 import { useCssOverrides } from './cssVars/overrides';
+import { createHighlightHold } from './highlightHold';
+import { useHostReveal } from './hostReveal';
 import { GLOBALS_KEY } from './globals';
 import { useHostConditions } from './hostConditions';
 import { useTrialGlobals } from './StoryGlobalsContext';
@@ -66,6 +66,23 @@ function StoryContent({ host, children }: { host: HTMLElement; children: ReactNo
 }
 
 /**
+ * Asks `vars` to scan, once per task however many times it is called. The host's globals sheet sits in the document's
+ * head, outside what the vars watch observes, so each write of it asks; a globals change removes one sheet and writes
+ * the next.
+ */
+function useScanSoon(vars: RefObject<CssVarsWatch | null>): () => void {
+  const queued = useRef(false);
+  return useCallback(() => {
+    if (queued.current) return;
+    queued.current = true;
+    queueMicrotask(() => {
+      queued.current = false;
+      vars.current?.scan();
+    });
+  }, [vars]);
+}
+
+/**
  * One story's box in the workshop document: what a frame document was, as an element. It applies the globals to
  * itself, keeps its CSS variable overrides on itself, contains fixed-position descendants and portals, reports its
  * vars and audits to the trial's frame registry, and unmounts its content while out of view unless something holds it shown.
@@ -73,12 +90,7 @@ function StoryContent({ host, children }: { host: HTMLElement; children: ReactNo
 export function TrialHost({ layout, setup, config, children, hostRef, onRendered, copy, storyGlobals }: TrialHostProps) {
   const trialId = useContext(TrialIdContext);
   const frames = useContext(TrialFramesContext);
-  const computed = useTrialGlobals((config as Record<string, unknown> | null | undefined)?.[GLOBALS_KEY]);
-  const base = copy?.globals ?? computed;
-  const globals = useMemo(
-    () => withStoryGlobals(base, storyGlobals),
-    [base, storyGlobals],
-  );
+  const globals = useTrialGlobals((config as Record<string, unknown> | null | undefined)?.[GLOBALS_KEY], storyGlobals, copy?.globals);
   const [persisted] = useCssOverrides();
   const reactId = useId();
   const hostId = copy?.id ?? trialId ?? reactId;
@@ -87,11 +99,14 @@ export function TrialHost({ layout, setup, config, children, hostRef, onRendered
   const inView = useNearViewport(elementRef, IN_VIEW_MARGIN);
   const { live, show } = useStoryShow(host, inView);
   const [pending, setPending] = useState(true);
-  const latest = useLatest({ onRendered: copy ? undefined : onRendered, pending });
+  const latest = useLatest({ onRendered: copy ? undefined : onRendered, live });
+
+  const whenRevealed = useHostReveal(host, pending);
 
   const varsRef = useRef<CssVarsWatch | null>(null);
   const onOverridden = useCallback((names: readonly string[]) => varsRef.current?.revise(names), []);
-  const overridesRef = useHostConditions(host, { hostId, globals, overrides: persisted, setup, onOverridden });
+  const onStyled = useScanSoon(varsRef);
+  const overridesRef = useHostConditions(host, { hostId, globals, overrides: persisted, setup, onOverridden, onStyled });
 
   // The registry connection: the host's vars and audits, reported to the trial. A copy has none.
   useLayoutEffect(() => {
@@ -104,44 +119,41 @@ export function TrialHost({ layout, setup, config, children, hostRef, onRendered
     });
     varsRef.current = vars;
 
-    const highlighter = createA11yHighlighter(doc);
+    const highlighter = createA11yHighlighter(doc, host);
+    let connected = true;
+    const highlights = createHighlightHold(highlighter, show, () => latest.current.live);
     const send = (msg: ToFrame) => {
-      if (msg.type === 'a11y.highlight') highlighter.show(msg.targets);
+      if (msg.type === 'a11y.highlight') highlights.request(msg.targets);
     };
-    // Held shown for its length, so an audit judges the story whether or not the host is in view.
+    // Held shown for its length, so an audit judges the story whether or not the host is in view. It runs once the
+    // host is revealed, not merely painted: axe must see neither an inert host nor one still faded out.
     const audit = async () => {
       const release = await show();
-      // An audit reads an inert subtree as hidden from assistive technology, so a pending host is audited live.
-      host.removeAttribute('inert');
       try {
-        const outcome: A11yOutcome = host.isConnected
-          ? await auditElement(host, { page: false })
-          : { ok: false, message: 'The story went away' };
+        const stillThere = await whenRevealed();
+        const outcome: A11yOutcome =
+          stillThere && host.isConnected
+            ? await auditElement(host, { page: false })
+            : { ok: false, message: 'The story went away' };
         // Only while this connection is the trial's: an audit outlasting a story swap must not land on the next story.
         if (trialId && connected) frames?.reportA11y(trialId, outcome);
         return outcome;
       } finally {
-        host.toggleAttribute('inert', latest.current.pending);
         release();
       }
     };
     const disconnect = frames && trialId ? frames.connect(trialId, { send, audit }) : () => {};
-    let connected = true;
 
     return () => {
       connected = false;
+      highlights.dispose();
       disconnect();
       highlighter.dispose();
       vars.dispose();
       varsRef.current = null;
     };
     // `cssVarsScope` replaces the overrides `useHostConditions` holds, so the connection follows it to the new rule.
-  }, [host, hostId, trialId, frames, copy, overridesRef, show, setup.cssVarsScope, latest]);
-
-  // Unseen while pending, so out of the tab order too: focus must not land on controls nobody can see.
-  useLayoutEffect(() => {
-    host?.toggleAttribute('inert', pending);
-  }, [host, pending]);
+  }, [host, hostId, trialId, frames, copy, overridesRef, show, setup.cssVarsScope, whenRevealed, latest]);
 
   useStoryHost(trialId, copy ? null : host, show);
   // The host is hidden until its first commit has painted with its fonts, so a new trial never shows a jump.

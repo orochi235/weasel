@@ -11,6 +11,7 @@ export type ShapeIconName =
   | 'diamond'
   | 'parallelogram'
   | 'trapezoid'
+  | 'trapezoidInverted'
   | 'trapezoidSide'
   | 'kite'
   | 'pentagon'
@@ -60,6 +61,7 @@ export const ICON_GROUPS: readonly { label: string; names: readonly ShapeIconNam
       "diamond",
       "parallelogram",
       "trapezoid",
+      "trapezoidInverted",
       "trapezoidSide",
       "kite",
       "pentagon",
@@ -106,6 +108,7 @@ export interface ShapeIconNames {
   'shape:diamond': true;
   'shape:parallelogram': true;
   'shape:trapezoid': true;
+  'shape:trapezoidInverted': true;
   'shape:trapezoidSide': true;
   'shape:kite': true;
   'shape:pentagon': true;

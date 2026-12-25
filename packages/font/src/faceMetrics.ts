@@ -156,7 +156,7 @@ export function faceMetricsFromTables(t: FaceMetricTables): FaceMetrics | undefi
  */
 export function parseFaceMetrics(raw: unknown): FaceMetrics | undefined {
   if (raw === undefined) return undefined;
-  if (typeof raw !== 'object' || raw === null) throw new Error('parseBmFont: faceMetrics must be an object');
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) throw new Error('parseBmFont: faceMetrics must be an object');
   const r = raw as Record<string, unknown>;
   const out: Record<string, FaceRuleMetrics | FaceScriptMetrics | number> = {};
   if (r.ascent !== undefined || r.descent !== undefined) {
@@ -171,7 +171,7 @@ export function parseFaceMetrics(raw: unknown): FaceMetrics | undefined {
     const v = r[key];
     if (v === undefined) return;
     const e = v as Record<string, unknown> | null;
-    if (typeof e !== 'object' || e === null || !isFiniteNumber(e[a]) || !isFiniteNumber(e[b]) || (e[positive] as number) <= 0) {
+    if (typeof e !== 'object' || e === null || Array.isArray(e) || !isFiniteNumber(e[a]) || !isFiniteNumber(e[b]) || (e[positive] as number) <= 0) {
       throw new Error(`parseBmFont: malformed faceMetrics.${key}`);
     }
     out[key] = { [a]: e[a], [b]: e[b] } as unknown as FaceRuleMetrics | FaceScriptMetrics;

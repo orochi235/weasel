@@ -32,15 +32,18 @@ const fromTrack = (v: number): number => 2 ** v;
 
 const PERCENT: Intl.NumberFormatOptions = { style: 'percent', maximumFractionDigits: 0 };
 
+/** The slider's part of an edit, over the range it opened with. Ending where it began gives back the exact starting
+ *  zoom, even one outside the range: that track position is taken once, at the start, so a range that narrows
+ *  mid-edit cannot move it onto the new end and turn a release there into the old zoom. */
 function trackPart(min: number, max: number): EditPart<number, number> {
-  let start: number | undefined;
+  let start: { zoom: number; track: number } | undefined;
   const trackAt = (zoom: number) => toTrack(clamp(zoom, min, max));
   return {
     read: (zoom) => {
-      start ??= zoom;
+      start ??= { zoom, track: trackAt(zoom) };
       return trackAt(zoom);
     },
-    write: (_, track) => start !== undefined && track === trackAt(start) ? start : clamp(fromTrack(track), min, max),
+    write: (_, track) => start !== undefined && track === start.track ? start.zoom : clamp(fromTrack(track), min, max),
   };
 }
 
@@ -73,6 +76,10 @@ export function ZoomControl({
   const shown = clamp(draft, min, max);
   // The track runs on log2, so the slider speaks the percentage the field shows rather than its coordinate.
   const percent = new Intl.NumberFormat(locale, PERCENT).format(shown);
+  // The range as this render has it: a drag whose range narrows under it commits inside the range now shown.
+  const lo = toTrack(min);
+  const hi = toTrack(max);
+  const inRange = (track: number): number => clamp(track, lo, hi);
 
   return (
     <div className={className ? `${s.zoom} ${className}` : s.zoom}>
@@ -82,12 +89,12 @@ export function ZoomControl({
         thumbShape="dot"
         trackHeight="var(--wzl-slider-track-h)"
         thumbSize="var(--wzl-slider-thumb-size)"
-        min={toTrack(min)}
-        max={toTrack(max)}
+        min={lo}
+        max={hi}
         stops={zoomStops(min, max)}
         thumbs={[{ value: toTrack(shown), valueText: percent }]}
-        onInput={(next) => track.onInput(next[0].value)}
-        onChange={(next) => track.onChange(next[0].value)}
+        onInput={(next) => track.onInput(inRange(next[0].value))}
+        onChange={(next) => track.onChange(inRange(next[0].value))}
         onCancel={track.onCancel}
         readoutPlacement="none"
       />

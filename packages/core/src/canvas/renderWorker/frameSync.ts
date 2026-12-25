@@ -12,8 +12,9 @@ export interface FrameSync {
   /** Send the next frame, at `at`, or mark one owed while one is in flight. */
   sync(write: () => FrameMessage, at: FrameTime): void;
   /** An animator call to send with the next frame, folded into those already waiting: what a
-   *  later call makes moot is dropped, so a stopped frame loop holds one call per run played
-   *  and not cancelled, beside one per state. */
+   *  later call makes moot is dropped. A queued play keeps the states set before it, which its
+   *  program can read, so a stopped frame loop holds one call per run played and not cancelled,
+   *  beside one per state between each two plays: bounded by the number of plays held. */
   queue(op: AnimationOp): void;
   /** The next frame says the page's frames are back after time nobody saw. */
   resume(): void;

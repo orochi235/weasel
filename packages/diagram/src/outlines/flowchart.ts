@@ -1,6 +1,7 @@
 /**
  * The flowchart vocabulary: a decision is a diamond, an I/O step a
- * parallelogram, a terminator a stadium, a demultiplexer a trapezoid, a
+ * parallelogram, a terminator a stadium, a demultiplexer a trapezoid on its
+ * side, a manual operation a trapezoid with its wide edge on top, a
  * preparation step a hexagon, a connector an ellipse, and `rect` for
  * everything else.
  */
@@ -55,6 +56,7 @@ const parallelogram: OutlineDef = {
   boxForContent: (c) => ({ width: c.width / (1 - LEAN * 2), height: c.height }),
 };
 
+/** A demultiplexer: a trapezoid on its side, its narrow end west. */
 const trapezoid: OutlineDef = {
   path: ({ x, y, width: w, height: h }) => polygonFromPoints([
     { x, y: y + h / 4 },
@@ -64,6 +66,25 @@ const trapezoid: OutlineDef = {
   ]),
   content: ({ x, y, width: w, height: h }) => ({ x, y: y + h / 4, width: w, height: h / 2 }),
   boxForContent: (c) => ({ width: c.width, height: c.height * 2 }),
+};
+
+/** A manual operation: upright, its top edge the box's width and its bottom inset at each end by the lean a
+ *  parallelogram takes. Its rows sit over the bottom edge, full height. */
+const manualOperation: OutlineDef = {
+  path: ({ x, y, width: w, height: h }) => {
+    const lean = w * LEAN;
+    return polygonFromPoints([
+      { x, y },
+      { x: x + w, y },
+      { x: x + w - lean, y: y + h },
+      { x: x + lean, y: y + h },
+    ]);
+  },
+  content: ({ x, y, width: w, height: h }) => {
+    const lean = w * LEAN;
+    return { x: x + lean, y, width: w - lean * 2, height: h };
+  },
+  boxForContent: (c) => ({ width: c.width / (1 - LEAN * 2), height: c.height }),
 };
 
 const hexagon: OutlineDef = {
@@ -157,4 +178,4 @@ function stadiumPath(x: number, y: number, w: number, h: number): Path {
     .build();
 }
 
-export const FLOWCHART_OUTLINES = { rect, diamond, stadium, ellipse, parallelogram, trapezoid, hexagon };
+export const FLOWCHART_OUTLINES = { rect, diamond, stadium, ellipse, parallelogram, trapezoid, manualOperation, hexagon };

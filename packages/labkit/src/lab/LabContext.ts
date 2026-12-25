@@ -12,15 +12,17 @@ export interface LabContextValue {
   trials: TrialRecord[];
   /** Open a trial running `instrumentName`. `options.config` is written over
    *  that instrument's defaults, which is where a trial opened on a subject
-   *  says which subject. */
-  addTrial: (instrumentName: string, options?: AddTrialOptions) => void;
+   *  says which subject. Returns the new trial's id, or null when none was
+   *  opened. */
+  addTrial: (instrumentName: string, options?: AddTrialOptions) => string | null;
   cloneTrial: (id: string) => void;
   closeTrial: (id: string) => void;
   resetTrial: (id: string) => void;
   reorderTrials: (ids: readonly string[]) => void;
   /** Put a fresh trial running `instrumentName` in trial `id`'s place, at its
-   *  size. The replacement has a new id, and takes the focus if `id` had it. */
-  swapTrial: (id: string, instrumentName: string, options?: AddTrialOptions) => void;
+   *  size. The replacement has a new id, and takes the focus if `id` had it.
+   *  Returns the replacement's id, or null when nothing was swapped. */
+  swapTrial: (id: string, instrumentName: string, options?: AddTrialOptions) => string | null;
   /** The trial last pointed at or focused, counting focus that moved into a
    *  frame inside it. A trial `addTrial` or `cloneTrial` opens takes it. Falls
    *  back to the first trial; null only when there are none. */
@@ -50,20 +52,20 @@ export interface LabContextValue {
   renderers?: Record<string, LeafRenderer>;
 }
 
-/** Context carrying the surrounding lab. Prefer `useLabContext`. */
+/** Context carrying the surrounding lab. Provide it through `LabContextProvider`, never alone: `useLabCommands`
+ *  reads {@link LabCommandsContext}, and the two must name one lab. */
 export const LabContext = createContext<LabContextValue | null>(null);
 
 /** A lab without its `trials`: its commands, and what changes far less often
  *  than a trial's record does. */
 export type LabCommands = Omit<LabContextValue, 'trials'>;
 
-/** Context carrying {@link LabCommands}. Prefer `useLabCommands`. */
+/** Context carrying {@link LabCommands}. Provided with {@link LabContext}, by `LabContextProvider`. */
 export const LabCommandsContext = createContext<LabCommands | null>(null);
 
-/** The surrounding lab's commands, or null outside one. Under a bare
- *  `LabContext.Provider` it reads that, and re-renders with it. */
+/** The surrounding lab's commands, or null outside one. */
 export function useLabCommandsOptional(): LabCommands | null {
-  return use(LabCommandsContext) ?? use(LabContext);
+  return use(LabCommandsContext);
 }
 
 /**
@@ -80,9 +82,14 @@ export function useLabCommands(): LabCommands {
   return ctx;
 }
 
+/** The surrounding lab, or null outside one, for a component that also renders on its own. */
+export function useLabContextOptional(): LabContextValue | null {
+  return useContext(LabContext);
+}
+
 /** The surrounding lab. Throws outside a `<Lab>`. */
 export function useLabContext(): LabContextValue {
-  const ctx = useContext(LabContext);
+  const ctx = useLabContextOptional();
   if (ctx === null) {
     throw new Error('useLabContext must be used inside <Lab>');
   }

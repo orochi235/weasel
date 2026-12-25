@@ -35,11 +35,13 @@ export function createPoseHold<TPose, TData = unknown>(
       if (existing) {
         existing.pose = shown.pose;
         existing.data = shown.data;
+        if (shown.hidden === undefined) delete existing.hidden;
+        else existing.hidden = shown.hidden;
         // The table drops a node's plies on its own when the node goes; put back the node, and the frame goes back too.
         if (!table.has(id, existing)) table.set(id, existing);
         continue;
       }
-      const entry: PoseOverride<TPose, TData> = { pose: shown.pose, data: shown.data };
+      const entry: PoseOverride<TPose, TData> = { pose: shown.pose, data: shown.data, ...(shown.hidden === undefined ? {} : { hidden: shown.hidden }) };
       held.set(id, entry);
       table.set(id, entry);
     }

@@ -264,3 +264,70 @@ describe('createNoiseNode color check', () => {
     expect(() => createNoiseNode({} as BaseAudioContext, { color: 'blue' as never })).toThrow(RangeError);
   });
 });
+
+describe('a source disposed while a node is told to stop later', () => {
+  it.each([
+    ['oscillator', (ctx: ReturnType<typeof setup>) => createOscillatorNode(ctx as never, {}), (ctx: ReturnType<typeof setup>) => ctx._oscillators],
+    ['file', (ctx: ReturnType<typeof setup>) => createFileSourceNode(ctx as never, { buffer: ctx.createBuffer(1, 100, 100) as never }), (ctx: ReturnType<typeof setup>) => ctx._sources],
+    ['noise', (ctx: ReturnType<typeof setup>) => createNoiseNode(ctx as never, { color: 'white' }), (ctx: ReturnType<typeof setup>) => ctx._sources],
+  ] as const)('the %s stops and disconnects that node now, and drops its handler', (_name, make, made) => {
+    const ctx = setup();
+    const node = make(ctx);
+    node.start!(0);
+    node.stop!(1);
+    node.dispose!();
+    const [n] = made(ctx);
+    expect(n.stopped).toEqual([1, 0]);
+    expect(n.connectedTo).toHaveLength(0);
+    expect(n.onended).toBeNull();
+  });
+});
+
+describe('a file source restarted ahead of a booked stop', () => {
+  const tenSeconds = (ctx: ReturnType<typeof setup>) => ctx.createBuffer(1, 1000, 100);
+
+  it('resumes where the file is at the restart, and moves the old stop up to it', () => {
+    const ctx = setup();
+    const node = createFileSourceNode(ctx as never, { buffer: tenSeconds(ctx) as never });
+    node.start!(0);
+    node.stop!(5);
+    ctx._advance(2000);
+    node.start!(2);
+    const [first, second] = ctx._sources;
+    expect(second.offsets).toEqual([2]);
+    expect(first.stopped).toEqual([5, 2]);
+  });
+
+  it('a rate write before a booked restart rebooks it from the offset the new rate reaches', () => {
+    const ctx = setup();
+    const node = createFileSourceNode(ctx as never, { buffer: tenSeconds(ctx) as never });
+    node.start!(0);
+    node.stop!(1);
+    node.start!(1);
+    ctx._advance(500);
+    node.params.rate(2, 0);
+    const [first, booked, rebooked] = ctx._sources;
+    expect(first.playbackRate.value).toBe(2);
+    expect(booked.onended).toBeNull();
+    expect(booked.connectedTo).toHaveLength(0);
+    expect(rebooked.started).toEqual([1]);
+    expect(rebooked.offsets[0]).toBeCloseTo(1.5, 9);
+    expect(rebooked.playbackRate.value).toBe(2);
+    expect(rebooked.connectedTo).toContain(node.output);
+    // The rebooked node plays on from there, and its end reports as the first's would.
+    ctx._advance(1000);
+    node.stop!(ctx.currentTime);
+    node.start!(ctx.currentTime);
+    expect(ctx._sources[3].offsets[0]).toBeCloseTo(2.5, 9);
+  });
+
+  it('a rate write before a first start booked ahead leaves its offset at 0', () => {
+    const ctx = setup();
+    const node = createFileSourceNode(ctx as never, { buffer: tenSeconds(ctx) as never });
+    node.start!(1);
+    ctx._advance(500);
+    node.params.rate(2, 0);
+    expect(ctx._sources).toHaveLength(1);
+    expect(ctx._sources[0].offsets).toEqual([0]);
+  });
+});

@@ -6,7 +6,7 @@ import {
   type Rulers,
   useGuides,
 } from '@weasel-js/guides';
-import { createClaims } from '@weasel-js/registry';
+import { createClaims, createEmitter } from '@weasel-js/registry';
 import { createContext, useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { Point } from '../instrument/types';
 import { TRIAL_GUIDES_OP } from '../trial/trialEditOp';
@@ -26,6 +26,9 @@ export interface TrialGuides {
   shown: TrialGuidesShown;
   /** `shown` as it stands now, ahead of the render that shows it. */
   shownNow: () => TrialGuidesShown;
+  /** Calls `listener` after each change to `shownNow()`, as it happens rather than at the render. Returns the
+   *  unsubscribe. */
+  subscribeShown: (listener: () => void) => () => void;
   toggle: (which: keyof TrialGuidesShown) => void;
   /** Where the rulers write: placing a guide while they are hidden shows the guides. */
   store: GuideStore;
@@ -66,10 +69,15 @@ function guidesStep(ops: readonly Op[], label: string): Op {
 export function useTrialGuides(snapshot: TrialSnapshot): TrialGuides {
   const [shown, setShown] = useState(NONE_SHOWN);
   const live = useRef(shown);
-  const write = useCallback((next: TrialGuidesShown) => {
-    live.current = next;
-    setShown(next);
-  }, []);
+  const [shownChanges] = useState(() => createEmitter());
+  const write = useCallback(
+    (next: TrialGuidesShown) => {
+      live.current = next;
+      setShown(next);
+      shownChanges.emit();
+    },
+    [shownChanges],
+  );
   const { addGuide, removeGuide, getGuides, subscribe } = useGuides();
   const [offers] = useState(() => createClaims<RulersTarget>());
   const isOffered = useCallback(() => offers.current() !== undefined, [offers]);
@@ -100,6 +108,7 @@ export function useTrialGuides(snapshot: TrialSnapshot): TrialGuides {
     const shownNow = (): TrialGuidesShown => live.current;
     return {
       shownNow,
+      subscribeShown: shownChanges.subscribe,
       snapping: (): boolean => live.current.snap && live.current.guides,
       toggle: (which: keyof TrialGuidesShown) =>
         write({ ...live.current, [which]: !live.current[which] }),
@@ -118,7 +127,7 @@ export function useTrialGuides(snapshot: TrialSnapshot): TrialGuides {
         return { x: out.x, y: out.y * t.yDir };
       },
     };
-  }, [getGuides, write, snapshotRef, offers]);
+  }, [getGuides, write, snapshotRef, offers, shownChanges]);
 
   return useMemo<TrialGuides>(
     () => ({ ...stable, shown, store, getGuides, subscribe, offered, offer }),

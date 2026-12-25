@@ -465,6 +465,7 @@ and sends a ping.
 | An error before the worker's first message | `failed`, reason `'startup'` |
 | No context on the canvas | `failed`, `'init'` |
 | A ping unanswered for another timeout | `failed`, `'unresponsive'` |
+| No `ready` within the timeout of handing over the canvas, then a ping unanswered too | `failed`, `'unresponsive'` |
 | An error after it started, or one the worker caught; a frame it could not take in | `running`: what waited is answered as missing or lost, and later frames go |
 
 A failed worker is terminated and every request after it answers as missing. A canvas can be handed over only

@@ -164,6 +164,12 @@ A drag near the edge of a scrolling box scrolls it. `edgePush(span, p, margin)` 
 until the pointer is within `margin` of an end, full strength at the end and past it. `edgeScroll(bounds, point)`
 reads both axes of a box; multiply by a top speed.
 
+`createEdgeAutoScroll({ boxes, pointer, wall, onScroll })` runs that scroll for a drag: step its `frame(time)` from a
+frame loop while it answers true, and it scrolls the innermost box the pointer pushes that can still move, at
+`EDGE_SCROLL_SPEED` px/s at full push scaled by frame time, by whole pixels. A `wall` stops a box once the end of what
+the drag can land on shows. `rebase()` after the loop was suspended, so the gap scrolls nothing. `@weasel-js/ui`'s
+`useEdgeAutoScroll` runs it on the DOM's scrolling ancestors, and every reorder drag there takes it.
+
 ## Presses
 
 `pressStep(state, input)` is a press's hover-and-hold state machine, from `IDLE_PRESS`: a press completes on a

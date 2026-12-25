@@ -53,9 +53,8 @@ That is replay's entry (`packages/replay/src/depSchemaAugmentation.ts`). Rules t
 - **An entry is optional (`?`) unless every host sources it.** `ActionDeps` is `Partial<DepSchema>` either way,
   so an action guards every read.
 - **An entry erases what it cannot name.** `scene` is `Scene<unknown, string, unknown>`; an action needing its
-  own types casts (`deps.scene as Scene<MyData, MyLayer, MyPose>`). `resizePolicy` is
-  `ResizePolicy<unknown>` for the same reason; its constraints are typed on `Bounds`, the box a resize shapes
-  whatever the pose, so they need no cast.
+  own types casts (`deps.scene as Scene<MyData, MyLayer, MyPose>`). `resizePolicy` names no pose at all: its
+  constraints are typed on `Bounds`, the box a resize shapes whatever the pose, so they need no cast.
 - An augmentation that stops merging still compiles. Replay's file pins it with a typed constant,
   `const _merged: import('@weasel-js/routing').DepName = 'recording'`, which fails when the key is missing.
 
@@ -196,7 +195,7 @@ whose subject has its own section gets its shape here and the rest there.
 | `canSwap?` | `CanSwapDep`: which two nodes may trade places | A host |
 | `clipboard?` | `ClipboardDep`. Absent: `clipboard.copy` and `clipboard.cut` do nothing. | A host |
 | `applyOps?` | `(ops: Op[], label: string) => void`: a commit hook. Present, `move` and other default actions submit their committed ops through it instead of `scene.applyBatch`. | A host with its own history integration |
-| `resizePolicy?` | `ResizePolicy<unknown>`: `constraints`, `expandIds`. Absent: identity defaults. | editing's `resizePreset`, from `<SceneCanvas selectTool.resize>` and the presets' `resizeBehaviors` |
+| `resizePolicy?` | `ResizePolicy`: `constraints`, `expandIds`. Absent: identity defaults. | editing's `resizePreset`, from `<SceneCanvas selectTool.resize>` and the presets' `resizeBehaviors` |
 | `poseDescriptor?` | `PoseDescriptor<unknown>`: how every built-in action reads and rewrites a pose | The canvas; `AUTO_POSE_DESCRIPTOR` when its prop is unset |
 | `boundsIncludeStroke?` | `boolean`; absent means `true` | The canvas, from `geometry.boundsIncludeStroke` |
 | `drawnBoxes?` | `DrawnBoxesSource` | The canvas |

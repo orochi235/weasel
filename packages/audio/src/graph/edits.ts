@@ -4,8 +4,9 @@ import { blocked, drop, findLive, logical, reaches, touches, type Edge } from '.
 import { createFader } from './fader';
 import { replaceDef } from './replace';
 import type { GraphNodeDef, GraphTarget } from './types';
-import { closesCycle, defInUse, duplicateNode, noNode, noParam, noPort } from './errors';
-import type { GraphView } from './validate';
+import { checkAttach, checkFree, held } from './claims';
+import { closesCycle, duplicateNode, noNode, noParam, noPort } from './errors';
+import { viewNode, type GraphView } from './validate';
 import { createWrapper, releaseWrapper, runEach, type NodeWrapper } from './wrapper';
 
 export interface EditsDeps {
@@ -29,25 +30,21 @@ function target(live: (id: string) => NodeWrapper, to: GraphTarget): [NodeWrappe
   return [w, to.port];
 }
 
-/** Every def `ws` hold: each one's live def and those a replace is fading out. */
-function heldDefs(ws: Iterable<NodeWrapper>): Set<GraphNodeDef> {
-  const defs = new Set<GraphNodeDef>();
-  for (const w of ws) {
-    defs.add(w.def);
-    for (const o of w.outgoing) defs.add(o.def);
+function viewOf(
+  ctx: BaseAudioContext, nodes: ReadonlyMap<string, NodeWrapper>, edges: readonly Edge[], fadeMs: number,
+): GraphView {
+  const closing = new Set<string>();
+  for (const e of edges) {
+    if (e.state !== 'closing') continue;
+    for (const w of [e.from, e.to]) if (w && nodes.get(w.id) === w) closing.add(w.id);
   }
-  return defs;
-}
-
-function checkFree(id: string, def: GraphNodeDef, ws: Iterable<NodeWrapper>): void {
-  if (heldDefs(ws).has(def)) throw defInUse(id);
-}
-
-function viewOf(nodes: ReadonlyMap<string, NodeWrapper>, leaving: ReadonlySet<NodeWrapper>, edges: readonly Edge[]): GraphView {
   return {
-    defs: heldDefs([...nodes.values(), ...leaving]),
-    nodes: new Map([...nodes].map(([id, w]) => [id, { ports: new Set(w.ins.keys()), params: w.def.params }])),
+    context: ctx,
+    held,
+    nodes: new Map([...nodes].map(([id, w]) => [id, viewNode(w.run.def, [...w.outgoing].map((o) => o.run.def))])),
     edges: edges.filter(logical).map((e) => ({ from: e.from.id, to: e.to?.id ?? null, port: e.port })),
+    fade: fadeMs,
+    closing,
   };
 }
 
@@ -58,20 +55,10 @@ function takeUntouched(leaving: Set<NodeWrapper>, edges: readonly Edge[]): NodeW
   return free;
 }
 
-/** The graph's nodes and edges: every structural edit, and the bookkeeping that
- *  lets a removed node finish fading out after its id is free again. */
-export function createEdits(deps: EditsDeps) {
+/** How an edge opens and closes: through its own fader, a close sweeping once it lands, which wires what is no longer
+ *  blocked and releases the leaving wrappers nothing touches, then wakes `settled`. */
+function edgeLife(deps: EditsDeps, edges: Edge[], leaving: Set<NodeWrapper>) {
   const { ctx, timers, fade, output } = deps;
-  const nodes = new Map<string, NodeWrapper>();
-  /** Out of `nodes` at once, released once no edge touches them. */
-  const leaving = new Set<NodeWrapper>();
-  const edges: Edge[] = [];
-
-  const live = (id: string): NodeWrapper => {
-    const w = nodes.get(id);
-    if (!w) throw noNode(id);
-    return w;
-  };
 
   /** Open `e` through a new fader; an edge whose fader cannot be built leaves the graph. */
   const wire = (e: Edge): void => {
@@ -111,22 +98,44 @@ export function createEdits(deps: EditsDeps) {
     });
   };
 
+  return { wire, sweep, close };
+}
+
+/** The graph's nodes and edges: every structural edit, and the bookkeeping that
+ *  lets a removed node finish fading out after its id is free again. */
+export function createEdits(deps: EditsDeps) {
+  const { ctx, timers, fade } = deps;
+  const nodes = new Map<string, NodeWrapper>();
+  /** Out of `nodes` at once, released once no edge touches them. */
+  const leaving = new Set<NodeWrapper>();
+  const edges: Edge[] = [];
+
+  const live = (id: string): NodeWrapper => {
+    const w = nodes.get(id);
+    if (!w) throw noNode(id);
+    return w;
+  };
+
+  const { wire, sweep, close } = edgeLife(deps, edges, leaving);
+
   return {
     live,
     has: (id: string) => nodes.has(id),
     ids: () => [...nodes.keys()],
     liveNodes: () => [...nodes.values()],
+    isLive: (w: NodeWrapper): boolean => nodes.get(w.id) === w,
     /** Live and leaving: every wrapper whose def has not been released. */
     allNodes: () => [...nodes.values(), ...leaving],
     /** The live nodes and the edges a caller can see, by id, for `validatePatches`. */
-    view: (): GraphView => viewOf(nodes, leaving, edges),
+    view: (): GraphView => viewOf(ctx, nodes, edges, fade()),
     /** An edge is fading in or out or waiting to be wired, or a replaced def is fading out. */
     busy: () =>
       edges.some((e) => e.state !== 'open' || e.fader!.opening()) ||
       [...nodes.values(), ...leaving].some((w) => w.outgoing.size > 0),
     add(id: string, def: GraphNodeDef): void {
       if (nodes.has(id)) throw duplicateNode(id);
-      checkFree(id, def, [...nodes.values(), ...leaving]);
+      checkFree(id, def);
+      checkAttach(ctx, id, def);
       const w = createWrapper(ctx, timers, id, def);
       nodes.set(id, w);
       deps.onAdd(w);
@@ -136,17 +145,24 @@ export function createEdits(deps: EditsDeps) {
       if (!w) return;
       nodes.delete(id);
       leaving.add(w);
-      for (const e of edges.filter((x) => touches(x, w))) close(e);
-      sweep();
+      // At a zero fade each close sweeps at once, and a sweep can throw: every edge still closes, and the sweep runs.
+      runEach([
+        () => runEach(edges.filter((x) => touches(x, w)), close),
+        sweep,
+      ], (step) => step());
     },
     /** Crossfade `id` into `def`; edges into a port `def` lacks close with it. */
     replace(id: string, def: GraphNodeDef, playing: boolean): void {
       const w = live(id);
-      checkFree(id, def, [...nodes.values(), ...leaving]);
+      checkFree(id, def);
+      checkAttach(ctx, id, def);
       try {
         replaceDef(ctx, timers, w, def, fade(), playing, {
-          closePort: (port) => {
-            for (const e of edges.filter((x) => x.to === w && x.port === port)) close(e);
+          closePorts: (ports) => {
+            // A deferred edge goes first and at once, so no sweep a close runs wires it into a port that is gone.
+            const doomed = edges.filter((x) => x.to === w && ports.includes(x.port));
+            for (const e of doomed) if (e.state === 'deferred') drop(edges, e);
+            runEach(doomed.filter((e) => e.state !== 'deferred'), close);
           },
           onSettle: deps.onSettle,
         });
@@ -176,9 +192,9 @@ export function createEdits(deps: EditsDeps) {
     },
     set(id: string, param: string, value: number, rampMs?: number): void {
       const w = live(id);
-      if (!Object.hasOwn(w.def.params, param)) throw noParam(id, param);
+      if (!Object.hasOwn(w.run.def.params, param)) throw noParam(id, param);
       checkParam(value, rampMs);
-      w.def.params[param](value, rampMs ?? fade());
+      w.run.def.params[param](value, rampMs ?? fade());
     },
     /** Cut every edge, canceling its close, then release every def. */
     dispose(): void {

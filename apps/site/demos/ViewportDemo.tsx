@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { solid } from '@weasel-js/paint';
 import { SceneCanvas, asNodeId, useScene } from '@weasel-js/core';
+import { formatShortcut } from '@weasel-js/gestures';
 import * as corePresets from '@weasel-js/core/presets';
 import type { RectPose } from '@weasel-js/core';
 import { createTextPreset, type TextNodeData } from '@weasel-js/text-tools';
@@ -36,6 +37,9 @@ type Boundary = 'none' | 'stop' | 'bounce';
 const BOUNDARY_ITEMS = (['none', 'stop', 'bounce'] as const).map((b) => ({ value: b, label: b }));
 const BOUNDS = { minX: -20, maxX: 300, minY: -20, maxY: 200 };
 const TEXT = createTextPreset({ editor: false });
+
+// The default zoom bindings use the platform's primary modifier, so the hint names it as this platform prints it.
+const ZOOM_KEYS = ['=', '-', '0'].map((key) => formatShortcut({ key, mod: true })).join(' / ');
 
 export function ViewportDemo() {
   const [boundary, setBoundary] = useState<Boundary>('none');
@@ -89,7 +93,7 @@ export function ViewportDemo() {
         />
       </DemoStage>
       <div className="ckd-hint">
-        H / space = hand · drag fast + release = inertia · ⌘+= / ⌘+- / ⌘+0 = animated zoom (pan to interrupt) · pinch = zoom (touch multitouch; trackpad via ctrl+wheel, or Safari's gesture events)
+        H / space = hand · drag fast + release = inertia · {ZOOM_KEYS} = animated zoom (pan to interrupt) · pinch = zoom (touch multitouch; trackpad via ctrl+wheel, or Safari's gesture events)
       </div>
     </div>
   );

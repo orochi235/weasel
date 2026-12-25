@@ -40,6 +40,17 @@ describe('focus on a key an arrow moves past its neighbor', () => {
     expect(last.keys.map((k) => [k.t, k.value])).toEqual([[450, 2], [600, 1], [1000, 3]]);
   });
 
+  it('follows the key before the next frame, so a second press right after the first moves the same key', () => {
+    const onCommit = vi.fn();
+    render(<Controlled keys={[{ t: 400, value: 1 }, { t: 450, value: 2 }, { t: 1000, value: 3 }]} onCommit={onCommit} />);
+    mark(0).focus();
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight' });
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(mark(1));
+    const last = onCommit.mock.calls[1][0] as KeyframeLayerState;
+    expect(last.keys.map((k) => [k.t, k.value])).toEqual([[450, 2], [600, 1], [1000, 3]]);
+  });
+
   it('stays on the key when the consumer declines the edit', async () => {
     const onCommit = vi.fn();
     render(<Declining keys={[{ t: 400, value: 1 }, { t: 500, value: 2 }]} onCommit={onCommit} />);

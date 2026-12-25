@@ -27,7 +27,7 @@ export { ActionsLeaf, type ActionsLeafProps } from './ActionsLeaf';
 export { actionLeafVariants, actionsLeafActions, prefDrawsActionRow, useRegisteredActions, type ActionsLeafOptions } from './registeredActions';
 export { PrefMixed } from './PrefMixed';
 export { PrefLabelLine, PrefRule, PrefWords, prefDrawsNoControl } from './PrefWords';
-export { useLeafAction, type LeafAction } from './useLeafAction';
+export { useLeafAction, type ActionSource, type LeafAction } from './useLeafAction';
 export { PrefControl, type PrefControlProps } from './PrefControl';
 export { entriesDisabled, entryApplier, entryDisabledAt, type EntryAt, type EntryConditions } from './entry';
 export { PrefTextList, prefListEntry, prefListIsText, prefListTexts } from './ListLeaf';

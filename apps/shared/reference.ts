@@ -14,7 +14,10 @@ export type Prose = readonly MarkdownBlock[];
 export interface ReferenceParam {
   name: string;
   type: Code;
+  /** Marked `?`. Never set on a rest parameter. */
   optional: boolean;
+  /** A rest parameter, `...paths`: callers pass its elements as separate arguments. */
+  rest: boolean;
   doc: Prose;
 }
 
@@ -101,3 +104,90 @@ export interface PackageReference {
   /** The root entry first. */
   modules: ReferenceModule[];
 }
+
+/**
+ * The reference is fetched, so the page checks it is one before drawing any of it. Each object's check
+ * is spelled out per key of its type (`Fields<T>`), so adding a field to a type above fails to compile
+ * until its check is written here.
+ */
+type Check = (value: unknown) => boolean;
+type Fields<T> = { readonly [K in keyof Required<T>]: Check };
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const isString: Check = (v) => typeof v === 'string';
+const isNumber: Check = (v) => typeof v === 'number';
+const isBoolean: Check = (v) => typeof v === 'boolean';
+const optional = (check: Check): Check => (v) => v === undefined || check(v);
+const nullable = (check: Check): Check => (v) => v === null || check(v);
+const arrayOf = (check: Check): Check => (v) => Array.isArray(v) && v.every(check);
+const oneOf = <T extends string>(names: Readonly<Record<T, true>>): Check =>
+  (v) => typeof v === 'string' && Object.prototype.hasOwnProperty.call(names, v);
+const shape = <T>(fields: Fields<T>): Check => {
+  const checks = Object.entries(fields as unknown as Record<string, Check>);
+  return (v) => isRecord(v) && checks.every(([key, check]) => check(v[key]));
+};
+/** A union told apart by its `kind`: the check its `kind` names. */
+const byKind = <K extends string>(checks: Readonly<Record<K, Check>>): Check => (v) =>
+  isRecord(v) && typeof v.kind === 'string' && Object.prototype.hasOwnProperty.call(checks, v.kind)
+  && checks[v.kind as K](v);
+
+const isProse = arrayOf(byKind<MarkdownBlock['kind']>({
+  html: shape<Extract<MarkdownBlock, { kind: 'html' }>>({ kind: isString, html: isString }),
+  code: shape<Extract<MarkdownBlock, { kind: 'code' }>>({ kind: isString, code: isString, language: isString }),
+}));
+const isCode = arrayOf((v) => isString(v) || shape<Exclude<CodeToken, string>>({ text: isString, to: isString })(v));
+
+const isParam = shape<ReferenceParam>({ name: isString, type: isCode, optional: isBoolean, rest: isBoolean, doc: isProse });
+const isReturns = nullable(shape<NonNullable<ReferenceSignature['returns']>>({ type: isCode, doc: isProse }));
+const isSignature = shape<ReferenceSignature>({ code: isCode, doc: isProse, params: arrayOf(isParam), returns: isReturns });
+
+const MEMBER_KINDS: Record<MemberKind, true> = {
+  constructor: true, property: true, method: true, accessor: true, index: true, call: true, value: true,
+};
+const isMember = shape<ReferenceMember>({
+  name: isString,
+  kind: oneOf(MEMBER_KINDS),
+  code: isCode,
+  doc: isProse,
+  params: optional(arrayOf(isParam)),
+  returns: optional(isReturns),
+  inheritedFrom: optional(isCode),
+});
+
+const base: Fields<SymbolBase> = {
+  name: isString,
+  summary: isString,
+  doc: isProse,
+  deprecated: optional(isProse),
+  source: optional(shape<NonNullable<SymbolBase['source']>>({ file: isString, line: isNumber, url: optional(isString) })),
+};
+const typeSymbol = shape<TypeSymbol>({ ...base, kind: isString, code: isCode, members: arrayOf(isMember) });
+const SYMBOL_CHECKS: Record<SymbolKind, Check> = {
+  function: shape<FunctionSymbol>({ ...base, kind: isString, signatures: arrayOf(isSignature) }),
+  interface: typeSymbol,
+  type: typeSymbol,
+  variable: typeSymbol,
+  enum: typeSymbol,
+  class: shape<ClassSymbol>({ ...base, kind: isString, code: isCode, members: arrayOf(isMember) }),
+  alias: shape<AliasSymbol>({ ...base, kind: isString, to: nullable(isString) }),
+};
+const SYMBOL_KINDS = Object.fromEntries(Object.keys(SYMBOL_CHECKS).map((k) => [k, true])) as Record<SymbolKind, true>;
+
+type Group = ReferenceModule['groups'][number];
+const isModule = shape<ReferenceModule>({
+  name: isString,
+  specifier: isString,
+  doc: isProse,
+  groups: arrayOf(shape<Group>({
+    title: isString,
+    exports: arrayOf(shape<Group['exports'][number]>({ name: isString, kinds: arrayOf(oneOf(SYMBOL_KINDS)) })),
+  })),
+  symbols: arrayOf(byKind(SYMBOL_CHECKS)),
+});
+
+/** True when `value` is a `PackageReference` all the way down. */
+export const isPackageReference = shape<PackageReference>({
+  package: isString,
+  specifier: isString,
+  modules: arrayOf(isModule),
+}) as (value: unknown) => value is PackageReference;

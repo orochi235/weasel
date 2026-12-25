@@ -1,12 +1,31 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { ButtonTooltip, tooltipContent } from './buttonTooltip';
+import { Focusable } from './Focusable';
+import { Tooltip, TooltipTrigger } from './Tooltip';
+
+/** What a tooltip of `content` reads. */
+const read = (content: ReactNode) => {
+  const { unmount } = render(
+    <TooltipTrigger defaultOpen><Focusable><button type="button">x</button></Focusable><Tooltip>{content}</Tooltip></TooltipTrigger>,
+  );
+  const text = screen.getByRole('tooltip').textContent;
+  unmount();
+  return text;
+};
 
 describe('tooltipContent', () => {
   it('names the shortcut after ariaLabel, else a string label', () => {
-    expect(tooltipContent({ ariaLabel: 'Bold', label: 'B', shortcut: '⌘B' })).toBe('Bold (⌘B)');
-    expect(tooltipContent({ label: 'Undo', shortcut: '⌘Z' })).toBe('Undo (⌘Z)');
-    expect(tooltipContent({ label: <svg />, shortcut: '⌘Z' })).toBe('⌘Z');
+    expect(read(tooltipContent({ ariaLabel: 'Bold', label: 'B', shortcut: '⌘B' }))).toBe('Bold (⌘B)');
+  });
+
+  it('names the shortcut after a string label, and alone after any other label', () => {
+    expect(read(tooltipContent({ label: 'Undo', shortcut: '⌘Z' }))).toBe('Undo (⌘Z)');
+  });
+
+  it('gives the shortcut alone for a label that is not a string', () => {
+    expect(read(tooltipContent({ label: <svg />, shortcut: '⌘Z' }))).toBe('⌘Z');
   });
 
   it('lets tooltip override the default, and gives nothing without either field', () => {
@@ -15,10 +34,22 @@ describe('tooltipContent', () => {
   });
 
   it('reads a description in place of the name, shortcut after it', () => {
-    expect(tooltipContent({ ariaLabel: 'Bold', description: 'Make it heavier', shortcut: '⌘B' })).toBe('Make it heavier (⌘B)');
+    expect(read(tooltipContent({ ariaLabel: 'Bold', description: 'Make it heavier', shortcut: '⌘B' }))).toBe('Make it heavier (⌘B)');
     expect(tooltipContent({ description: 'Make it heavier' })).toBe('Make it heavier');
     expect(tooltipContent({ description: '' })).toBeUndefined();
     expect(tooltipContent({ description: 'Heavier', tooltip: 'Override' })).toBe('Override');
+  });
+
+  it('reads a name and a shortcut as written, though they look like markdown', () => {
+    expect(read(tooltipContent({ ariaLabel: '[draft](backup)', shortcut: '*' }))).toBe('[draft](backup) (*)');
+  });
+
+  it('reads a name beside a reason as written', () => {
+    expect(read(tooltipContent({ ariaLabel: '*layer*', reason: 'Locked' }))).toBe('*layer*: Locked');
+  });
+
+  it('still reads a description as markdown beside a shortcut', () => {
+    expect(read(tooltipContent({ description: 'Save *all*', shortcut: '`' }))).toBe('Save all (`)');
   });
 });
 

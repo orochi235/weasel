@@ -35,6 +35,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "024e8ad90a8ccacac043993f5f762b56c97d94fd",
    "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.33075319999999997,
+   "minutes": 1.1397833333333334,
+   "at": "2026-12-23T21:44:53.475Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.32634019999999997,
+   "minutes": 1.0388666666666666,
+   "at": "2026-12-23T21:45:56.967Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.31351640000000003,
+   "minutes": 1.1584333333333332,
+   "at": "2026-12-23T21:47:10.020Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.27805979999999997,
+   "minutes": 0.9575833333333333,
+   "at": "2026-12-23T21:48:08.604Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.32927,
+   "minutes": 1.0817666666666665,
+   "at": "2026-12-23T21:49:14.968Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -57,6 +112,347 @@
    "sources": {
     "codex": [
      2
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Narrow windows squeeze the palette preview out of the editor",
+   "where": "apps/theme-editor/src/PaletteLab.module.css:12 (.layout)",
+   "severity": "medium",
+   "scenario": "Open the palette lab in a 320 CSS-pixel viewport or zoom until the available width is 320 pixels. The constraints track alone takes 320 pixels and the gap takes additional space, leaving a zero-width preview track. The preview and its copy button should remain reachable.",
+   "size": "design",
+   "cause": "fixed sidebar width without a narrow layout",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Changing the hash within the same route skips canonicalization",
+   "where": "apps/theme-editor/src/App.tsx:16 (App)",
+   "severity": "low",
+   "scenario": "While on `#/palette`, navigate to `#palette` or an unknown hash. The hash hook still returns `palette`, so the effect does not run and the stale hash remains. Loading either hash directly normalizes it to `#/palette`.",
+   "fix": [
+    "apps/shared/hashRoute.ts"
+   ],
+   "size": "function",
+   "cause": "effect depends on the resolved route only",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "All anchor edits share one undo coalescing key",
+   "where": "apps/theme-editor/src/PaletteLab.tsx:40 (PaletteLab)",
+   "severity": "medium",
+   "scenario": "Pin two different swatches in quick succession within the 500 ms history coalescing window. Both operations use `anchors` and collapse into one history step. Undo removes both pins instead of undoing the most recent pin.",
+   "fix": [
+    "apps/theme-editor/src/AnchorList.tsx",
+    "apps/theme-editor/src/SwatchPanel.tsx",
+    "apps/theme-editor/src/useLabHistory.ts"
+   ],
+   "size": "design",
+   "cause": "one history key for unrelated anchor operations",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Canceling a color pick can change an anchor's numeric settings",
+   "where": "apps/theme-editor/src/AnchorList.tsx:44 (AnchorList)",
+   "severity": "medium",
+   "scenario": "Pin a color, set its lightness to 0.50, then preview another color in the picker and cancel. ColorField restores the starting hex through onInput. AnchorList converts that 8-bit hex back into coordinates, overwriting the exact lightness and hue and potentially replacing a chroma that had been clipped for display. Cancel should restore the original anchor, including its exact numeric settings.",
+   "size": "function",
+   "cause": "picker rollback round-trips through a lossy preview",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Recoloring an anchor bypasses the one-pin-per-color rule",
+   "where": "apps/theme-editor/src/AnchorList.tsx:25 (AnchorList)",
+   "severity": "medium",
+   "scenario": "Pin two colors and edit the second pin to the first pin's exact hex. The anchor list accepts it even though the color-source panel rejects that duplicate. Both pins consume palette slots and produce identical colors, and toggling that color in the source panel once leaves it pinned.",
+   "fix": [
+    "apps/theme-editor/src/SwatchPanel.tsx",
+    "apps/theme-editor/src/PaletteLab.tsx"
+   ],
+   "size": "design",
+   "cause": "duplicate-color validation only runs on addition",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Pin repair misses broken group-qualified references",
+   "where": "apps/theme-editor/src/PinRepair.tsx:41 (named)",
+   "severity": "low",
+   "scenario": "Open a theme with a pin value of `{color.old-accent}` after old-accent has been renamed. The resolver strips the group and reports that the pin references `old-accent`. Repair searches the message for `color.old-accent`, so the responsible pin does not get marked or moved to the top.",
+   "size": "function",
+   "cause": "repair compares raw reference spelling with resolved token names",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Pin repair hides the suspect markers for reference cycles",
+   "where": "apps/theme-editor/src/PinRepair.tsx:82 (PinRepair)",
+   "severity": "low",
+   "scenario": "Open a theme whose pins a and b refer to each other. Derive reports a reference cycle and names both pins, but neither receives a suspect marker or priority because named excludes every reference to an existing pin. Repair should identify the pins named in the cycle.",
+   "size": "function",
+   "cause": "blanket exclusion of references between pins",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Removing an earlier pin remounts every later pin's controls",
+   "where": "apps/theme-editor/src/AnchorList.tsx:41 (AnchorList)",
+   "severity": "low",
+   "scenario": "Edit a later anchor and remove an earlier one while working on the list. The surviving row's index changes its React key, so its controls lose DOM identity and any in-progress control state despite still representing the same anchor.",
+   "size": "function",
+   "cause": "row identity depends on array position",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The infeasible banner claims the preview is the closest attempt",
+   "where": "apps/theme-editor/src/PaletteLab.tsx:109 (PaletteLab)",
+   "severity": "low",
+   "scenario": "Keep a pin whose contrast is below the requested floor and leave several free slots. After the search fails, generate discards the candidates it evaluated and fills the slots with a fixed evenly spaced ring. The banner describes that ring as the closest attempt even though the engine never selects it by closeness. The same banner also attributes an excess of pins to the gates when the search was skipped entirely.",
+   "size": "line",
+   "cause": "one message overstates what the fallback and search establish",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Token copy failures produce no feedback",
+   "where": "apps/theme-editor/src/PalettePreview.tsx:167 (PalettePreview)",
+   "severity": "low",
+   "scenario": "Click Copy as tokens in a browser that denies clipboard access. copyText resolves false and the interface silently leaves the clipboard untouched. After a recent successful copy of the same palette the button can even continue to say Copied while the new attempt fails.",
+   "size": "function",
+   "cause": "clipboard failure result is ignored",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Typing a repair can dismiss the field before the replacement is complete",
+   "where": "apps/theme-editor/src/PinRepair.tsx:64 (PinField)",
+   "severity": "medium",
+   "scenario": "With a color pin set to a dangling reference, backspace the closing brace to correct the reference. The intermediate string is no longer a whole-token reference, so it no longer triggers the dangling-reference error. The parent derives again and replaces the repair view before the user can finish typing the replacement.",
+   "fix": [
+    "apps/theme-editor/src/ThemeWorkbench.tsx"
+   ],
+   "size": "design",
+   "cause": "intermediate text is published immediately to the derivation that controls field lifetime",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Canceled anchor recolors enter undo history",
+   "where": "apps/theme-editor/src/AnchorList.tsx:44 (AnchorList)",
+   "severity": "medium",
+   "scenario": "Adjust an anchor in the color picker, pause longer than the history's 500ms coalescing window, then cancel. ColorField sends the starting hex through onInput on cancellation. Both that restoration and the intermediate colors go through PaletteLab's committed update, so Undo can bring back a canceled color. Cancel should restore the anchor without recording the gesture.",
+   "fix": [
+    "apps/theme-editor/src/PaletteLab.tsx"
+   ],
+   "size": "design",
+   "cause": "picker preview and cancellation use the committed history path",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The over-capacity warning blames palette gates",
+   "where": "apps/theme-editor/src/PaletteLab.tsx:109 (PaletteLab)",
+   "severity": "low",
+   "scenario": "Pin six colors, reduce the color count to five, and turn off the gates. The generator keeps the first five anchors and skips the hue search, yet the warning still says no arrangement satisfies the gates and that the preview is the closest attempt. The warning should identify that the requested count excludes a pin, as the following diagnostic already does.",
+   "size": "line",
+   "cause": "all infeasibility uses a gate-specific heading",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Pin repair highlights bystander pins that are not part of the problem",
+   "where": "apps/theme-editor/src/PinRepair.tsx:82 (PinRepair)",
+   "severity": "low",
+   "scenario": "A draft contains a → {b} and b → {a}. The engine names both tokens in its reference-cycle error, but the repair screen highlights neither because it ignores references to existing pins and never checks the owning token. With two pins referencing the same missing token, both rows are instead highlighted even when the engine explicitly names only one as the failing owner. Use the named owner or cycle members when the diagnostic identifies them.",
+   "size": "function",
+   "cause": "suspect detection uses only missing-reference text",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Pin repair writes number text as a string for a typed number alias",
+   "where": "apps/theme-editor/src/PinRepair.tsx:20 (edit)",
+   "severity": "low",
+   "scenario": "Repair a number pin declared as { value: \"{missing}\", type: \"number\" } by replacing the dangling reference with 4. The repair writes a string value because the previous value was a string. The regular token editor uses tokenValueFromText and writes a number for this typed edit.",
+   "size": "line",
+   "cause": "scalar repair ignores the declared token type",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
     ]
    }
   }
@@ -208,8 +604,27 @@
     "matcher": "claude-opus-5-5",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 5879
  },
  "lines": 956,
- "firstArea": "apps.theme-editor.src_1"
+ "firstArea": "apps.theme-editor.src_1",
+ "reviewAt": "a2285c217d746992f1995a53d2641fb8d4077ab1",
+ "fixMoves": [
+  {
+   "run": 456,
+   "after": 2,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "2d4120344667e75b8b4b8446a2a14e30db00ce35",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 2,
+   "from": "2d4120344667e75b8b4b8446a2a14e30db00ce35",
+   "to": "a2285c217d746992f1995a53d2641fb8d4077ab1",
+   "kept": 1
+  }
+ ]
 }

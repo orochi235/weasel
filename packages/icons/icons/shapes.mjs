@@ -113,7 +113,14 @@ const RAW = {
     [1.4, 1],
     [0, 1],
   ]),
-  // On its side, narrow end west: a flowchart's manual operation.
+  // Wide edge on top: a flowchart's manual operation.
+  'trapezoid-inverted': fit([
+    [0, 0],
+    [1.4, 0],
+    [1.14, 1],
+    [0.26, 1],
+  ]),
+  // On its side, narrow end west: a demultiplexer.
   'trapezoid-side': fit([
     [0, 0.25],
     [1.6, 0],
@@ -251,6 +258,7 @@ const MITER = new Set([
   'diamond',
   'parallelogram',
   'trapezoid',
+  'trapezoid-inverted',
   'trapezoid-side',
   'kite',
   'pentagon',

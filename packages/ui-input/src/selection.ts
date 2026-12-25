@@ -46,6 +46,9 @@ export type SelectionSpec<V> = SingleSelection<V> | MultipleSelection<V>;
 export interface OwnSelection {
   selected: boolean;
   onChange: (next: boolean) => void;
+  /** Neither on nor off: the sources it aggregates disagree. `selected` is not read while it is. A press turns it
+   *  on, and setting it off, as a solo or a sweep does, reports `false`. Default false. */
+  mixed?: boolean;
 }
 
 /** A run of changes to a selection, each from where the last left it: a sweep's. */
@@ -167,30 +170,34 @@ export function createSelectionModel<V>(spec: SelectionSpec<V>, values: readonly
   };
 }
 
-/** The selection of items that each own their state: any number on, and nothing mixed. */
+/** The selection of items that each own their state: any number on, and any mixed. */
 export function createEachSelectionModel(items: readonly OwnSelection[]): SelectionModel {
+  const stateOf = (item: OwnSelection | undefined): SelectState => (item?.mixed ? 'mixed' : item?.selected ? 'on' : 'off');
   return {
     mode: 'multiple',
     followsFocus: false,
-    stateOf: (i) => (items[i]?.selected ? 'on' : 'off'),
-    press: (i) => items[i]!.onChange(!items[i]!.selected),
+    stateOf: (i) => stateOf(items[i]),
+    press: (i) => items[i]!.onChange(stateOf(items[i]) !== 'on'),
     edit: (from) => {
-      const initial = startFrom<readonly boolean[]>(from, 'each', items.map((it) => it.selected));
-      const working = items.map((it) => it.selected);
+      const initial = startFrom<readonly SelectState[]>(from, 'each', items.map(stateOf));
+      const working = items.map(stateOf);
       // An index past the list is an item gone since the edit began, and is left alone.
       const set = (i: number, to: boolean): void => {
         const item = items[i];
-        if (item === undefined || working[i] === to) return;
-        working[i] = to;
+        const state = to ? 'on' : 'off';
+        if (item === undefined || working[i] === state) return;
+        working[i] = state;
         item.onChange(to);
       };
       return begun({
         set,
         apply: (changes) => { for (const [i, to] of changes) set(i, to); },
+        // An item that started mixed has no one value to report, so it is left as the edit left it.
         revert: () => {
-          working.forEach((to, i) => {
-            if (i >= initial.length || to === initial[i]) return;
-            set(i, initial[i]!);
+          working.forEach((state, i) => {
+            const was = initial[i];
+            if (was === undefined || was === 'mixed' || state === was) return;
+            set(i, was === 'on');
           });
         },
       }, 'each', initial);

@@ -165,11 +165,12 @@ matrix in force and the paint's `opacity`, so a paint's alpha, its opacity, and 
 A gradient fill clips to the path and paints the shading under it. The ramp is written as linear pieces, flat past the
 end stops.
 
-- **Interpolation.** A ramp with `interpolate` other than `'rgb'` is sampled into 64 stops, which PDF blends in RGB
-  between them.
+- **Interpolation.** A ramp with `interpolate` other than `'rgb'`, or a span with an `ease`, is cut into as many pieces as
+  keep PDF's own RGB blend within about two 8-bit levels of it: 24 over the whole ramp to begin with, and more wherever
+  it bends, up to a limit an `ease` that turns many times or overshoots far can run past. A `steps` easing stays hard.
 - **Alpha.** When every stop shares one alpha, it becomes the fill's constant alpha. Otherwise the alpha goes in a soft
   mask: a luminosity group painting a `DeviceGray` copy of the shading. A span between two different nonzero alphas is
-  sampled into 16 pieces, since the renderer blends premultiplied. A transparent stop lends no color: each side of it
+  sampled into at least 16 pieces, since the renderer blends premultiplied. A transparent stop lends no color: each side of it
   takes its neighbor's.
 - **Units.** `local` paint is in the path's own frame; `world` paint resolves through the page's `view`; anything
   else is in the page's frame. A paint space with no inverse paints nothing.
@@ -317,7 +318,8 @@ allocated are dropped, and a raster of the page made later leaves it out too.
 - A `vertexColors` stroke is drawn in its single paint; a `vertexColors` fill in its solid fill, gradient, or texture.
   A fill in a registered paint kind is rasterized with its vertex colors.
 - An isolated group's color matrix alpha offset is not drawn.
-- A conic gradient is 360 wedges, and a ramp interpolated in a space other than RGB is 64 stops blended in RGB.
+- A conic gradient is 360 wedges, and a ramp interpolated in a space other than RGB, or with an `ease`, is
+  sampled into stops blended in RGB.
 - A `tile` command is not written: a baked tile lives in one renderer's textures, so an export draws its layer live
   instead. This is not reported.
 

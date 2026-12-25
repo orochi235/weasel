@@ -3,8 +3,11 @@ import {
   type PrefCondition,
   type PrefGroup,
   type PrefLeaf,
+  type PrefList,
+  type PrefMap,
   type PrefObject,
   type PrefSection,
+  type PrefUnion,
   prefConditionPaths,
   resolvePrefGroupConditions,
 } from '@weasel-js/prefs';
@@ -14,9 +17,7 @@ import { ownAt, setOwn } from './path';
 export type Owner = { showIf?: PrefCondition; enableIf?: PrefCondition };
 
 /** Every condition of each kind a node sits under, outermost first. */
-export type Conditions = { showIf: readonly PrefCondition[]; enableIf: readonly PrefCondition[] };
-
-export const NONE: Conditions = { showIf: [], enableIf: [] };
+type Conditions = { showIf: readonly PrefCondition[]; enableIf: readonly PrefCondition[] };
 
 const under = (at: string, key: string): string => (at === '' ? key : `${at}.${key}`);
 
@@ -61,12 +62,137 @@ function resolvedLeaf(leaf: PrefLeaf, group: string, path: string): PrefLeaf {
   return { ...resolvedIn(own, path), children } as PrefLeaf;
 }
 
-const withOwn = (above: Conditions, { showIf, enableIf }: Owner): Conditions => ({
-  showIf: showIf === undefined ? above.showIf : [...above.showIf, showIf],
-  enableIf: enableIf === undefined ? above.enableIf : [...above.enableIf, enableIf],
-});
+/** An enclosing section's `enableIf`, read from the root: what it says, the paths it reads, and the paths of the
+ *  leaves it holds, through any sections inside it. */
+export interface Gate {
+  readonly when: PrefCondition;
+  readonly reads: readonly string[];
+  readonly holds: readonly string[];
+}
 
-/** `leaf` answering to the conditions of the sections above it as well as its own, each kind folded into one. */
+/** What a leaf sits under: every enclosing section's `showIf`, and every enclosing `enableIf` as a {@link Gate},
+ *  outermost first. */
+export interface Seat {
+  readonly showIf: readonly PrefCondition[];
+  readonly gates: readonly Gate[];
+}
+
+export const NO_SEAT: Seat = { showIf: [], gates: [] };
+
+/** Whether one of `reads` is `path` (`'at'`) or a path inside it (`'inside'`). A `*` step, an entry of a list or a
+ *  map, matches any step. */
+function readOf(reads: readonly string[], path: string): 'at' | 'inside' | undefined {
+  const ours = path.split('.');
+  let found: 'at' | 'inside' | undefined;
+  for (const read of reads) {
+    const theirs = read.split('.');
+    if (theirs.length < ours.length) continue;
+    if (!ours.every((step, i) => step === theirs[i] || step === '*')) continue;
+    if (theirs.length === ours.length) return 'at';
+    found = 'inside';
+  }
+  return found;
+}
+
+/** The paths of every leaf among `members`, through any sections, under `at`. */
+function leafPathsIn(members: PrefSection['members'], at: string): string[] {
+  return Object.entries(members).flatMap(([key, child]) =>
+    isPrefLeaf(child) ? [under(at, key)] : leafPathsIn(child.members, at),
+  );
+}
+
+/** `seat` inside a section, at `at`, whose own conditions read from the root are `own`. */
+function seatIn(seat: Seat, own: Owner, members: PrefSection['members'], at: string): Seat {
+  const showIf = own.showIf === undefined ? seat.showIf : [...seat.showIf, own.showIf];
+  if (own.enableIf === undefined) return { showIf, gates: seat.gates };
+  const gate: Gate = {
+    when: own.enableIf,
+    reads: prefConditionPaths(own.enableIf),
+    holds: leafPathsIn(members, at),
+  };
+  return { showIf, gates: [...seat.gates, gate] };
+}
+
+/**
+ * A gate's condition as it lands on a leaf under `gates`, from `gates[i]`, as prefs judges it. Each inner gate out to
+ * the innermost whose section holds what this one reads is on the way to this one's switch, so while one of them
+ * fails, this one leaves the leaf to it: the leaf then answers to that inner gate's own landing, which spares only the
+ * way to its switch in turn. Otherwise a chain of switches, each sitting in the next one's section, could lock each
+ * other off. Inside a leaf holding this one's switch, the nearest failing gate is the one whose way is spared.
+ */
+function landing(gates: readonly Gate[], i: number): PrefCondition {
+  const gate = gates[i] as Gate;
+  for (let j = gates.length - 1; j > i; j -= 1) {
+    const inner = gates[j] as Gate;
+    if (!inner.holds.some((held) => readOf(gate.reads, held) !== undefined)) continue;
+    const between = gates.slice(i + 1, j + 1).map((g): PrefCondition => ({ not: g.when }));
+    return { any: [gate.when, ...between] };
+  }
+  return gate.when;
+}
+
+/** One gate's condition with the paths it reads, as it stands at a leaf. */
+interface Landing {
+  when: PrefCondition;
+  reads: readonly string[];
+}
+
+/** `leaf`, at `path`, under `landings` and the `showIf`s given: each lands on the leaf but one that reads it, which
+ *  spares its switch, and one that reads a field inside it, which goes inside to land on everything but the way to
+ *  that field: an object's fields, the sections among them, each variant's of a union, and a list's or a map's item. */
+function landed(
+  leaf: PrefLeaf,
+  path: string,
+  landings: readonly Landing[],
+  showIf: readonly PrefCondition[],
+): PrefLeaf {
+  const on = landings.filter((l) => readOf(l.reads, path) === undefined).map((l) => l.when);
+  const inside = landings.filter((l) => readOf(l.reads, path) === 'inside');
+  const out = conditioned(leaf, { showIf, enableIf: on });
+  return inside.length === 0 ? out : within(out, path, inside);
+}
+
+/** `leaf`'s fields, at `path`, each under the landings that go inside it. */
+function within(leaf: PrefLeaf, path: string, landings: readonly Landing[]): PrefLeaf {
+  const fields = (members: PrefSection['members'], at: string): PrefSection['members'] => {
+    const out: PrefSection['members'] = {};
+    for (const [key, child] of Object.entries(members)) {
+      const kept = isPrefLeaf(child)
+        ? landed(child, under(at, key), landings, [])
+        : { ...child, members: fields(child.members, at) };
+      setOwn(out, key, kept);
+    }
+    return out;
+  };
+  if (leaf.kind === 'object') {
+    const { children } = leaf as Partial<PrefObject>;
+    return children === undefined
+      ? leaf
+      : ({ ...leaf, children: fields(children, path) } as PrefLeaf);
+  }
+  if (leaf.kind === 'union') {
+    const { variants } = leaf as Partial<PrefUnion>;
+    if (variants === undefined) return leaf;
+    const next: Record<string, PrefObject> = {};
+    for (const [key, variant] of Object.entries(variants)) {
+      const { children } = variant;
+      setOwn(
+        next,
+        key,
+        children === undefined ? variant : { ...variant, children: fields(children, path) },
+      );
+    }
+    return { ...leaf, variants: next } as PrefLeaf;
+  }
+  if (leaf.kind === 'list' || leaf.kind === 'map') {
+    const { item } = leaf as Partial<PrefList | PrefMap>;
+    if (item === undefined) return leaf;
+    return { ...leaf, item: landed(item, `${path}.*`, landings, []) } as PrefLeaf;
+  }
+  return leaf;
+}
+
+/** `leaf`, answering to the conditions above it as well as its own, each kind folded into one. */
 function conditioned(leaf: PrefLeaf, above: Conditions): PrefLeaf {
   const out = { ...leaf };
   for (const field of ['showIf', 'enableIf'] as const) {
@@ -76,84 +202,39 @@ function conditioned(leaf: PrefLeaf, above: Conditions): PrefLeaf {
   return out;
 }
 
-/** `members`, at `at`, with `enableIf` on each leaf but the way to a path among `reads`. */
-function sparedMembers(
-  members: PrefSection['members'],
-  at: string,
-  reads: readonly string[],
-  enableIf: PrefCondition,
-): PrefSection['members'] {
-  const out: PrefSection['members'] = {};
-  for (const [key, child] of Object.entries(members)) {
-    const path = under(at, key);
-    const kept = !isPrefLeaf(child)
-      ? { ...child, members: sparedMembers(child.members, at, reads, enableIf) }
-      : reads.includes(path)
-        ? child
-        : reads.some((read) => read.startsWith(`${path}.`))
-          ? sparedToward(child, path, reads, enableIf)
-          : conditioned(child, { showIf: [], enableIf: [enableIf] });
-    setOwn(out, key, kept);
-  }
-  return out;
-}
-
-/** `leaf`, at `path`, holding a field a switch's `enableIf` reads: that condition on each of its fields but the way
- *  to the switch, as prefs keeps only the way enabled. */
-function sparedToward(
-  leaf: PrefLeaf,
-  path: string,
-  reads: readonly string[],
-  enableIf: PrefCondition,
-): PrefLeaf {
-  const { children } = leaf as Partial<PrefObject>;
-  if (leaf.kind !== 'object' || children === undefined) return leaf;
-  return { ...leaf, children: sparedMembers(children, path, reads, enableIf) } as PrefLeaf;
-}
-
 /**
- * `child`, a leaf directly at `path` in a section or a schema whose own conditions are `own`, under those and the
- * `above` ones, with its tests read from the root. A section's `enableIf` passes over a leaf directly in it that the
- * condition reads, its switch, and over one holding a field it reads, whose other fields it lands on instead.
+ * `child`, a leaf at `path`, under the sections of `seat`, with its tests read from the root as prefs reads them in
+ * the group at `group`. Every `showIf` lands on it. Each `enableIf` lands on it as prefs judges it
+ * (`prefStatusIn`, `prefSectionOwner`): it passes over a leaf it reads, at any depth below its section, goes inside a
+ * leaf holding a field it reads, and leaves a leaf to any inner gate on the way to its switch while that gate fails.
  */
-export function seated(
-  child: PrefLeaf,
-  path: string,
-  own: Owner,
-  above: Conditions,
-  group: string,
-): PrefLeaf {
+export function seated(child: PrefLeaf, path: string, seat: Seat, group: string): PrefLeaf {
   const leaf = resolvedLeaf(child, group, path);
-  const within = withOwn(above, own);
-  if (own.enableIf === undefined) return conditioned(leaf, within);
-  const reads = prefConditionPaths(own.enableIf);
-  const spared = { ...within, enableIf: above.enableIf };
-  if (reads.includes(path)) return conditioned(leaf, spared);
-  if (reads.some((read) => read.startsWith(`${path}.`)))
-    return conditioned(sparedToward(leaf, path, reads, own.enableIf), spared);
-  return conditioned(leaf, within);
+  const landings = seat.gates.map((gate, i) => ({
+    when: landing(seat.gates, i),
+    reads: gate.reads,
+  }));
+  return landed(leaf, path, landings, seat.showIf);
 }
 
-/** Each leaf in `section` at its key, under its own and every enclosing section's `showIf` and `enableIf`, read from
- *  the root as prefs reads them in the group at `group`. Keys are relative to `at`. */
+/** Each leaf in `section` at its key, under its own and every enclosing section's conditions, read from the root as
+ *  prefs reads them in the group at `group`. Keys are relative to `at`. */
 export function sectionLeaves(
   section: PrefSection,
   at: string,
-  above: Conditions,
+  seat: Seat,
   group: string,
 ): Array<[string, PrefLeaf]> {
-  const own = ownConditions(section, group);
-  const within = withOwn(above, own);
+  const inner = seatIn(seat, ownConditions(section, group), section.members, at);
   return Object.entries(section.members).flatMap(
     ([key, child]): Array<[string, PrefLeaf]> =>
       isPrefLeaf(child)
-        ? [[key, seated(child, under(at, key), own, above, group)]]
-        : sectionLeaves(child, at, within, group),
+        ? [[key, seated(child, under(at, key), inner, group)]]
+        : sectionLeaves(child, at, inner, group),
   );
 }
 
-/** The root of a prefs schema's own conditions, read from the root, and what its sections sit under. */
-export function rootConditions(root: PrefSection): { own: Owner; within: Conditions } {
-  const own = ownConditions(root, '');
-  return { own, within: withOwn(NONE, own) };
+/** What the members of a prefs schema's root sit under: its own conditions, read from the root. */
+export function rootSeat(root: PrefSection): Seat {
+  return seatIn(NO_SEAT, ownConditions(root, ''), root.members, '');
 }

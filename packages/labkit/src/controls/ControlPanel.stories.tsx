@@ -5,6 +5,8 @@ import { f, resolveConfigSchema, withConfigValueAt } from '@weasel-js/labkit/con
 import { ControlPanel, type ControlPanelProps } from '@weasel-js/labkit/controls';
 import { type PrefGroup, type PrefNumberUnit, prefUnit } from '@weasel-js/prefs';
 import { compact } from '@weasel-js/quantity';
+import { UnitField } from '@weasel-js/ui/components/NumberField';
+import type { LeafContext } from '@weasel-js/ui/components/PrefsSource';
 import { PropertyRow } from '@weasel-js/ui/components/Properties';
 import { useState } from 'react';
 import type { ConfigRule, ConfigSchema } from '../config/types';
@@ -137,25 +139,27 @@ export const Stops: Story = {
   render: (args) => <StopsHarness {...args} />,
 };
 
-/** The same schema with a control supplied for `vector2`. */
+/** The same schema with a control supplied for `vector2`: two of the kit's number fields in one row, each named for its
+ *  coordinate. They keep what is typed as a draft until it reads as a number, and the panel's hold reaches them. */
 export const CustomControl: Story = {
   render: (args) => (
     <SchemaHarness
       {...args}
       renderers={{
-        vector2: ({ pref, value, setValue }) => {
+        vector2: ({ pref, value, setValue, disabled }: LeafContext) => {
           const v = value as { x: number; y: number };
+          const name = (pref as { name: string }).name;
           return (
-            <PropertyRow label={(pref as { name: string }).name}>
-              <input
-                type="number"
+            <PropertyRow label={name} group disabled={disabled}>
+              <UnitField
+                aria-label={`${name} X`}
                 value={v.x}
-                onChange={(e) => setValue({ ...v, x: Number(e.target.value) })}
+                onChange={(x) => setValue({ ...v, x })}
               />
-              <input
-                type="number"
+              <UnitField
+                aria-label={`${name} Y`}
                 value={v.y}
-                onChange={(e) => setValue({ ...v, y: Number(e.target.value) })}
+                onChange={(y) => setValue({ ...v, y })}
               />
             </PropertyRow>
           );

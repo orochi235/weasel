@@ -9,7 +9,7 @@ import type { Libraries } from '../story/library';
 import type { StoryLoader } from '../story/load';
 import type { IndexEntry } from '../story/types';
 import type { Loaded } from './documentInstrument';
-import { type FileLoad, type Imports, prepareFile, publishEach, sourceKeys, trackedImports } from './storyFileLoads';
+import { type FileLoad, type Imports, prepareFile, publishEach, sourceKeys, storySourceKey, trackedImports } from './storyFileLoads';
 import { type LoadStates, useLoadStates } from './storyLoadStates';
 
 export { pruned } from './storyLoadStates';
@@ -72,12 +72,13 @@ function requestFile(entry: IndexEntry, asking: Asking, fileLoads: Map<string, F
   const siblings = source.index.filter((e) => e.file === entry.file && !isIndexId(e.id));
   const ids = siblings.map((e) => e.id);
   const module = reads.importOf(entry.file);
-  const key = ids.join('\n');
+  // What each sibling is loaded from, not only its id: an index naming another export under the same id loads again.
+  const sources = JSON.stringify(siblings.map((e) => [e.id, storySourceKey(e)]));
   let shared = fileLoads.get(entry.file);
-  const fresh = !shared || shared.module !== module || shared.ids !== key || shared.setup !== setup || shared.load !== load;
+  const fresh = !shared || shared.module !== module || shared.sources !== sources || shared.setup !== setup || shared.load !== load;
   if (!shared || fresh) {
     const result = module.then((mod) => prepareFile(mod, entry, siblings, setup, load));
-    shared = { module, ids: key, setup, load, result };
+    shared = { module, sources, setup, load, result };
     fileLoads.set(entry.file, shared);
   }
   const answered = shared;

@@ -90,7 +90,7 @@ describe('resizeAction — behaviors[] via resizePolicy dep', () => {
       start: { x: 100, y: 100 },
       deps: {
         resizePolicy: {
-          constraints: [clampMinSize<RectPose>({ minWidth: 40, minHeight: 40 })] as BoundsConstraint<Bounds>[],
+          constraints: [clampMinSize({ minWidth: 40, minHeight: 40 })],
          
           expandIds: (ids: string[]) => ids,
         },

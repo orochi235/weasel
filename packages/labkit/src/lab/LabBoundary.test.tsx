@@ -13,6 +13,7 @@ import { interstellarTheme } from '../theme/interstellar';
 import { LabActions } from './LabActions';
 import { LabBoundary } from './LabBoundary';
 import { LabContext, type LabContextValue } from './LabContext';
+import { LabContextProvider } from './LabContextProvider';
 import { LabRoot } from './LabRoot';
 
 function Probe() {
@@ -42,14 +43,14 @@ describe('LabBoundary', () => {
       <ThemeProvider theme={interstellarTheme} selection={{ mode: 'dark' }}>
         <LabStoreProvider store={createLabStore({})}>
           <PersistenceContext.Provider value={{} as RecordCache}>
-            <LabContext.Provider value={fakeLab}>
+            <LabContextProvider value={fakeLab}>
               <TrialIdContext.Provider value="t1">
                 <Probe />
                 <LabBoundary>
                   <Probe />
                 </LabBoundary>
               </TrialIdContext.Provider>
-            </LabContext.Provider>
+            </LabContextProvider>
           </PersistenceContext.Provider>
         </LabStoreProvider>
       </ThemeProvider>,

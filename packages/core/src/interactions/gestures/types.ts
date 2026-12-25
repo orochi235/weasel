@@ -1,99 +1,15 @@
-import type { PlaneMap } from 'core/viewport/parallax';
 import type { Op } from 'core/ops/types';
-import type { MoveAdapter, SnapTarget } from 'core/adapters/types';
+import type { SnapTarget } from 'core/adapters/types';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
-import type { View } from 'core/viewport/view';
-import type { KitSettingsStore } from '@weasel-js/react';
 
 import type { ModifierState, OngoingOverlay } from '@weasel-js/routing';
 import type { CursorSpec } from '@weasel-js/cursor';
 import type { GestureFrames } from './frames';
+import type { GestureContext, GestureContextBase, InsertGestureContext, LassoSelectGestureContext, ResizeGestureContext } from './contexts';
 export type { GestureFrames, ModifierState };
-
-/** Pointer position in world coords, and in client coords when the event carried them
- *  (a keystroke, a UI-driven trigger, and a synthetic probe do not). */
-export interface PointerState {
-  worldX: number;
-  worldY: number;
-  clientX?: number;
-  clientY?: number;
-}
-
-/**
- * Per-gesture context passed to behaviors. `current` is the running pose
- * map; behaviors mutate proposed poses by returning new TPose values from
- * onMove. `scratch` is per-gesture key/value storage that resets at the
- * next gesture start.
- */
-export interface GestureContext<TPose, TNode extends { id: string } = { id: string }> {
-  draggedIds: string[];
-  /**
-   * Each id's pose at the start. A move's is as the node stores it, which
-   * `frames.toWorld` reads in world; a clone's and a rotate's are already in
-   * world, in the plane the gesture is measured in, and go through no frame.
-   */
-  origin: Map<string, TPose>;
-  /** Each id's pose as the gesture has it now, in the same frame as `origin`. */
-  current: Map<string, TPose>;
-  snap: SnapTarget<TPose> | null;
-  modifiers: ModifierState;
-  pointer: PointerState;
-  /**
-   * Camera of the view the input landed in (a `<CanvasView>`'s own, not the
-   * surface's), current as of this frame; under a parallax `plane`, the view
-   * derived for that plane, so a screen-pixel length read through it is in the
-   * plane's units. `null` where no view answered; a screen-pixel length then
-   * reads as one world unit.
-   */
-  view: View | null;
-  /**
-   * How the camera's world maps into the world this gesture's poses are in,
-   * when that is a parallax plane; absent or null otherwise. The camera draws
-   * its guides and grid in its own world, so a snap strategy carries them
-   * through this before comparing them with a pose.
-   */
-  plane?: PlaneMap | null;
-  /**
-   * The kit settings of the canvas the gesture runs on (its `kitSettings` dep),
-   * for a behavior or snap strategy to read a reach or threshold the moment it
-   * uses one. Absent or null where nothing published a store.
-   */
-  kitSettings?: KitSettingsStore | null;
-  /**
-   * Frame math over the scene the gesture edits; see {@link GestureFrames}.
-   * Set by move, resize, rotate, and clone. Absent where no node is behind
-   * the gesture's poses: an insert's points, a lasso's.
-   */
-  frames?: GestureFrames<TPose>;
-  /**
-   * The translation that carries one pose's bounds onto another's, measured by
-   * the canvas's pose descriptor. Set by move and clone; a behavior that knows where a
-   * node should land returns it as its `transform`.
-   */
-  offset?: (from: TPose, to: TPose) => { dx: number; dy: number };
-  /**
-   * The ops that move the followers (nodes whose `dependsOn` places them) whose
-   * page changes when each id in `landed` is reparented under its value, read
-   * before the edit applies. Set by move; a behavior that reparents appends them.
-   * `null` when a follower would land in a singular frame, where it cannot
-   * keep its place: the behavior refuses its commit then.
-   */
-  followerOps?: (landed: ReadonlyMap<string, string | null>, label?: string) => Op[] | null;
-  adapter: MoveAdapter<TNode, TPose>;
-  /**
-   * Run the gesture's frame again at the pointer's last place and show it, for
-   * a behavior whose answer changed with no input to carry it: a dwell timer
-   * elapsing while the pointer is held still. Set by move and clone; a no-op
-   * before the first move.
-   */
-  refresh?: () => void;
-  /**
-   * Per-gesture mutable store. Keys should be namespaced by behavior name to avoid
-   * collisions: `'behaviorName'` for a single value, `'behaviorName.field'` for
-   * sub-keys. Two behaviors sharing a key will silently clobber each other.
-   */
-  scratch: Record<string, unknown>;
-}
+export type {
+  GestureContext, GestureContextBase, InsertGestureContext, LassoSelectGestureContext, PointerState, ResizeGestureContext,
+} from './contexts';
 
 /**
  * Generalized base behavior. Each hook defines an alias that pins the
@@ -103,26 +19,39 @@ export interface GestureContext<TPose, TNode extends { id: string } = { id: stri
  * defer); later answers are ignored. So a behavior holding state outside the
  * gesture (published guides, a timer) releases it in onEnd even when an
  * earlier behavior decides, or throws: every onEnd still runs, the first
- * error is rethrown after, and nothing commits. `end.answered` says one did
- * either: a behavior that acts on the scene itself from onEnd (starts an
- * animation, applies ops) only cleans up then. A canceled gesture (Esc, pointercancel) runs every
+ * error is rethrown after, and nothing commits. `end.answered` says the
+ * commit is already decided, by an earlier behavior answering or throwing or
+ * by the action claiming it before any behavior ran: a behavior that acts on
+ * the scene itself from onEnd (starts an animation, applies ops) only cleans
+ * up then. A canceled gesture (Esc, pointercancel) runs every
  * behavior's `onCancel` instead, which releases the same state. `TEnd` is
  * what `onEnd` is told; an action with more to offer than `BehaviorEnd`
- * extends it (`MoveEnd`).
+ * extends it (`MoveEnd`). `TCtx` is the context every hook receives, which
+ * each action fills in with what its gesture has (`GestureContext` for move,
+ * clone, and rotate; `ResizeGestureContext`; `InsertGestureContext`;
+ * `LassoSelectGestureContext`); it defaults to the fields they all share.
  *
  * `defaultTransient`: when one behavior of a move, resize, rotate or insert
  * sets it and the binding leaves `transient` unset, the gesture commits
  * through `scene.untracked` (no history entry); insert honors it only for
  * a commit a behavior's ops make. An explicit `transient` wins.
  */
-export interface ActionBehavior<TPose, TProposed, TMoveResult, TEnd extends BehaviorEnd = BehaviorEnd> {
+export interface ActionBehavior<
+  TPose,
+  TProposed,
+  TMoveResult,
+  TEnd extends BehaviorEnd = BehaviorEnd,
+  TCtx extends GestureContextBase<TPose> = GestureContextBase<TPose>,
+> {
   defaultTransient?: boolean;
-  onStart?(ctx: GestureContext<TPose>): void;
-  onMove?(ctx: GestureContext<TPose>, proposed: TProposed): TMoveResult | void;
-  onEnd?(ctx: GestureContext<TPose>, end: TEnd): Op[] | null | void;
-  onCancel?(ctx: GestureContext<TPose>): void;
+  onStart?(ctx: TCtx): void;
+  onMove?(ctx: TCtx, proposed: TProposed): TMoveResult | void;
+  onEnd?(ctx: TCtx, end: TEnd): Op[] | null | void;
+  onCancel?(ctx: TCtx): void;
   /**
-   * Called once per gesture, for every behavior whose `onStart` ran, after
+   * Called once per gesture, for every behavior the gesture started — each
+   * one before any whose `onStart` threw, whether or not it has an `onStart`
+   * of its own — after
    * the commit's ops have applied (or the cancel has run) and after the
    * gesture's preview overrides are dropped. `committed` is false when the
    * gesture was canceled, aborted by a behavior (`onEnd` returned `null`),
@@ -132,13 +61,15 @@ export interface ActionBehavior<TPose, TProposed, TMoveResult, TEnd extends Beha
    * included. For move, resize, and rotate it is the value `onRunEnd`
    * receives.
    */
-  onSettled?(ctx: GestureContext<TPose>, committed: boolean): void;
+  onSettled?(ctx: TCtx, committed: boolean): void;
 }
 
 /** What a behavior's `onEnd` is told about the commit, beside the gesture. */
 export interface BehaviorEnd {
-  /** An earlier behavior's `onEnd` already decided the commit, so this one's
-   *  answer is ignored. */
+  /** The commit is already decided, so this one's answer is ignored: an
+   *  earlier behavior's `onEnd` answered or threw, or the action claimed the
+   *  commit before any behavior ran (`runBehaviorEnd`), which tells even the
+   *  first behavior so. */
   answered: boolean;
 }
 
@@ -195,8 +126,9 @@ export interface MoveEnd extends BehaviorEnd {
 
 /** A behavior on a move — shapes the proposed transform during a drag.
  *  Behaviors receive a `GroupTransform` and return a `BehaviorResult` shaping
- *  it. */
-export interface MoveBehavior<TPose> extends ActionBehavior<TPose, GroupTransform, BehaviorResult<TPose>, MoveEnd> {
+ *  it. The `proposed` each `onMove` is handed carries the answers of the
+ *  behaviors before it; its context's `current` does not. */
+export interface MoveBehavior<TPose> extends ActionBehavior<TPose, GroupTransform, BehaviorResult<TPose>, MoveEnd, GestureContext<TPose>> {
   /** What this behavior does on an Alt-drag clone of the selection, whose
    *  binding the select tool gives the move's behaviors through this. A
    *  behavior without one does not run on a clone. */
@@ -225,11 +157,14 @@ export interface ResizeMoveResult<TPose extends Bounds> {
 
 /** A bounds-frame constraint plugged into `resizeAction`.
  *  Reads/writes `{x,y,width,height}` and can override the proposed pose
- *  on each frame (e.g. lock-aspect, clamp-min-size, snap-to-grid). */
+ *  on each frame (e.g. lock-aspect, clamp-min-size, snap-to-grid). Its
+ *  context holds the one box the resize shapes (`startBox`, `currentBox`). */
 export type BoundsConstraint<TPose extends Bounds> = ActionBehavior<
   TPose,
   ResizeProposed<TPose>,
-  ResizeMoveResult<TPose>
+  ResizeMoveResult<TPose>,
+  BehaviorEnd,
+  ResizeGestureContext<TPose>
 >;
 
 /** Live overlay state for rendering the in-flight resize ghost. */
@@ -270,7 +205,9 @@ export interface RotateMoveResult<TPose> {
 export type RotateBehavior<TPose> = ActionBehavior<
   TPose,
   RotateProposed<TPose>,
-  RotateMoveResult<TPose>
+  RotateMoveResult<TPose>,
+  BehaviorEnd,
+  GestureContext<TPose>
 >;
 
 /** Live overlay state for rendering the in-flight rotation ghost. */
@@ -308,11 +245,14 @@ export interface InsertMoveResult {
 }
 
 /** Behaviors operate over the two world points; bounds and pose are derived
- *  from the (possibly modified) points each frame. */
+ *  from the (possibly modified) points each frame. Its context's `adapter` is
+ *  absent when the insert has no scene. */
 export type InsertBehavior<TPose> = ActionBehavior<
   TPose,
   InsertProposed<TPose>,
-  InsertMoveResult
+  InsertMoveResult,
+  BehaviorEnd,
+  InsertGestureContext<TPose>
 >;
 
 /** Live overlay state for rendering the in-flight insert preview. */
@@ -356,7 +296,9 @@ export type LassoSelectMoveResult = void;
 export type LassoSelectBehavior = ActionBehavior<
   LassoSelectPose,
   LassoSelectProposed,
-  LassoSelectMoveResult
+  LassoSelectMoveResult,
+  BehaviorEnd,
+  LassoSelectGestureContext
 >;
 
 /** Live overlay state for rendering the in-progress polyline + dashed
@@ -381,7 +323,7 @@ export type CloneBehaviorResult<TPose> = Pick<BehaviorResult<TPose>, 'transform'
  * its own, which land in place of the copies, or abort it with `null`. A move
  * behavior that only reshapes the translation is one of these.
  */
-export type CloneBehavior<TPose> = ActionBehavior<TPose, GroupTransform, CloneBehaviorResult<TPose>, CloneEnd<TPose>>;
+export type CloneBehavior<TPose> = ActionBehavior<TPose, GroupTransform, CloneBehaviorResult<TPose>, CloneEnd<TPose>, GestureContext<TPose>>;
 
 /** What a clone behavior's `onEnd` is told. */
 export interface CloneEnd<TPose = unknown> extends BehaviorEnd {

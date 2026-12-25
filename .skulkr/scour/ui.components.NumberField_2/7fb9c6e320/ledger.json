@@ -1,0 +1,1059 @@
+{
+ "area": "ui.components.NumberField_2",
+ "commit": "7fb9c6e320441c07dff34a0c2daf81de933b8937",
+ "files": [
+  "packages/ui/src/components/NumberField/index.ts",
+  "packages/ui/src/components/NumberField/stepperLabels.ts",
+  "packages/ui/src/components/NumberField/typedNumber.ts",
+  "packages/ui/src/components/NumberField/useNativeLabel.ts",
+  "packages/ui/src/components/NumberField/useRequiredValue.ts",
+  "packages/ui/src/components/NumberField/useStepRepeat.ts",
+  "packages/ui/src/components/NumberField/useTypedDraft.ts",
+  "packages/ui/src/components/NumberField/useUnitTyping.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2989081,
+   "minutes": 1.3464,
+   "at": "2026-12-24T00:40:47.741Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.32977639999999997,
+   "minutes": 1.6034333333333333,
+   "at": "2026-12-24T00:42:29.507Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2766286,
+   "minutes": 1.1102166666666666,
+   "at": "2026-12-24T00:43:40.510Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3030249,
+   "minutes": 1.2027666666666668,
+   "at": "2026-12-24T00:44:57.925Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.29091,
+   "minutes": 1.3029333333333335,
+   "at": "2026-12-24T00:46:23.617Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "onClear fires for a field that began empty once an onInput preview has filled value",
+   "where": "packages/ui/src/components/NumberField/useUnitTyping.ts:97 (leave)",
+   "severity": "medium",
+   "scenario": "UnitField at `value=NaN` with `onInput` wired to the caller's state (as the `onInput` doc invites) and `onClear` set. Type `5`: `onInput(5)`, and the caller re-renders with `value=5`. Delete back to empty and blur. `leave` tests `!Number.isNaN(value)`, which is now the preview 5, so `onClear()` runs. The `onClear` doc says it is \"Not called ... for a field that showed no value to begin with\". The test should be against `began` (`typing.current?.from`), the value typing started from. Today the caller gets \"unset\" for a value it never had, and gets no `onInput(NaN)`/`onCancel` that would drop the preview.",
+   "fix": [
+    "packages/ui/src/components/NumberField/useUnitTyping.ts"
+   ],
+   "size": "line",
+   "cause": "tests live `value` instead of where typing began",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.NumberField",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D3",
+    "sightings": [
+     2,
+     3,
+     5,
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "UnitField steps on modified Home/End/arrow keys, so Shift+Home/Shift+End jump the value to a bound instead of selecting text",
+   "where": "packages/ui/src/components/NumberField/useUnitTyping.ts:132 (fieldKey)",
+   "severity": "medium",
+   "scenario": "a `UnitField` with `minValue={0}` showing `25`, focused. The user presses Shift+Home to select the text, or Cmd/Ctrl+ArrowUp to move the caret. `fieldKey` passes `e.key` to `spin` with no modifier check, so `spinKey('Home', …)` returns the min, `onChange(0)` commits, and the default (selection) is prevented. React Aria's `NumberField`, which `NumberField` wraps, leaves a key with Ctrl/Meta/Shift/Alt held to the browser, so the two number fields in this folder answer the same key two ways. Expected: a modified key keeps its text-editing meaning.",
+   "fix": [
+    "packages/ui/src/components/NumberField/useUnitTyping.ts"
+   ],
+   "size": "function",
+   "cause": "no modifier guard before spin",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.NumberField",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D6",
+    "sightings": [
+     3,
+     7,
+     8,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "After an idle settle, Escape no longer reverts what was typed, contrary to the docs",
+   "where": "packages/ui/src/components/NumberField/useUnitTyping.ts:56 (useUnitTyping, idle settle)",
+   "severity": "medium",
+   "scenario": "`UnitField` at `12`, with the default `settleWhenIdle` (the kit's `SETTLE_WHEN_IDLE` is `true`). The user types `50`, pauses for 800 ms, then presses Escape. The idle settle has already called `onChange(50)` and reset `typing.current` to `{ from: 50, sent: false }`, so `leave` → `commitTyped(NaN)` does nothing and the field stays at 50. `UnitField`'s doc (\"reverts on Escape\") and `onInput`'s (\"Typing that ends in Escape … sends the value it began from\") both promise the 12. Either the docs say Escape reverts only what has not settled yet, or the settle keeps the pre-typing value to restore.",
+   "fix": [
+    "packages/ui/src/components/NumberField/useUnitTyping.ts",
+    "packages/ui/src/components/NumberField/UnitField.tsx"
+   ],
+   "size": "function",
+   "cause": "idle settle overwrites typing origin",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.NumberField",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D9",
+    "sightings": [
+     3,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A draft typed before the field becomes refusing (disabled/read-only) still commits on blur or idle settle",
+   "where": "packages/ui/src/components/NumberField/useUnitTyping.ts:93 (leave) and :56 (idle settle)",
+   "severity": "low",
+   "scenario": "type `40` into a UnitField and, before blur, have its hold switch to disabled or read-only (the node is locked, or a `readOnly` scope wraps it). `spin` and `spent` refuse while `disabled`, but `leave` and the idle settle never check it, so blur (or the 800 ms pause) still calls `onChange(40)` on a field that now refuses input. They should drop the draft, as Escape does, when `disabled`.",
+   "size": "function",
+   "cause": "commit paths skip the disabled check",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.NumberField",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D11",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Stepping a mixed UnitField sets every value to one absolute number instead of offsetting each",
+   "where": "packages/ui/src/components/NumberField/useUnitTyping.ts:59 (from / stepStart) and :60 (spin)",
+   "severity": "medium",
+   "scenario": "a field with `mixed` and `onOffset`, standing for widths 10 and 30. ArrowUp, the wheel or a stepper: `value` is NaN, so `stepStart` returns 0, `spinKey` gives 1, and `spin` calls `onChange(1)` — both widths become 1. The field already routes relative input (`+=1`) to `onOffset` for exactly this case; an arrow/stepper/wheel step is a relative move by `±step` and should go to `onOffset(±step)` when the field is mixed and `onOffset` is given (Home/End stay absolute).",
+   "size": "function",
+   "cause": "mixed step starts from 0 and commits absolute",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.NumberField",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D14",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A UnitField unmounted mid-typing neither withdraws its onInput preview nor commits its draft, so the preview value is left in place",
+   "where": "packages/ui/src/components/NumberField/useUnitTyping.ts:48 (useUnitTyping)",
+   "severity": "low",
+   "scenario": "a caller previews `onInput` values into its model (the documented use); the person types `80` in a panel field, then the panel unmounts the field (selection changes by keyboard shortcut, a tab switch, the panel closes) before blur/Enter. Commit and revert live only in `leave`, reached through the input's `onBlur`, and React does not deliver a blur for an element it is removing; there is no unmount cleanup, so the caller is left holding the uncommitted preview with neither `onChange` nor `onInput(from)`/`onCancel`. Should be: unmount either commits or reverts what `onInput` sent.",
+   "fix": [
+    "packages/ui/src/components/NumberField/useUnitTyping.ts"
+   ],
+   "size": "function",
+   "cause": "no unmount path for a pending draft",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.NumberField",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D16",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The idle settle timer commits a parseable draft while an IME composition is still in progress, because the composition guard covers only keyboard commands",
+   "where": "packages/ui/src/components/NumberField/useUnitTyping.ts:56 (useUnitTyping, idle settle)",
+   "severity": "medium",
+   "scenario": "With idle settlement enabled, an input method publishes intermediate numeric text and the user pauses mid-composition; the idle timer settles the parseable draft and commits an edit, which stands even if the composition is then cancelled",
+   "cause": "the composition guard applies only to keyboard commands, not to input changes or the idle timer",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.NumberField",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D19",
+    "sightings": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A completed step repeat can leave its window blur listener attached",
+   "where": "packages/ui/src/components/NumberField/useStepRepeat.ts:33 (useStepRepeat)",
+   "severity": "low",
+   "scenario": "Hold Increment until it reaches max and the button becomes disabled. If the disabled button misses pointer-up, the timer stops itself on the spent check, but the window's blur listener remains until a later blur, another hold, or unmount.",
+   "fix": [
+    "packages/ui-input/src/stepRepeat.ts"
+   ],
+   "size": "function",
+   "cause": "internal repeat stop bypasses listener cleanup",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.NumberField",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D21",
+    "sightings": [
+     13,
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "An idle commit can leave the draft showing a value the controller rejected",
+   "where": "packages/ui/src/components/NumberField/useUnitTyping.ts:71 (useUnitTyping)",
+   "severity": "medium",
+   "scenario": "A controlled field shows 10 and its onChange rejects 20 for an application rule. Type 20 and wait. The hook marks 20 as settled before calling the host and keeps showing 20 even after the host renders 10 again. A subsequent arrow steps from 20, although the controller still supplies 10.",
+   "fix": [
+    "packages/ui/src/components/NumberField/UnitField.tsx"
+   ],
+   "size": "function",
+   "cause": "draft masking an authoritative value after settlement",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.NumberField",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D22",
+    "sightings": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Several wheel notches can step from the same draft, so steps are lost",
+   "where": "packages/ui/src/components/NumberField/useUnitTyping.ts:83 (useUnitTyping)",
+   "severity": "medium",
+   "scenario": "With 20 typed and still in the draft, two full upward wheel events arrive before React renders again. The first sends 21, and the second still reads the draft as 20, ignoring the carried 21. The second notch sends 21 again or is suppressed instead of reaching 22.",
+   "size": "function",
+   "cause": "render-captured draft takes priority over carried step",
+   "confidence": "sure",
+   "recurs": "D13",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.NumberField",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D23",
+    "sightings": [
+     13,
+     14,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Valid uppercase locale tags can produce English stepper names",
+   "where": "packages/ui/src/components/NumberField/stepperLabels.ts:51 (stepperLabelsFor)",
+   "severity": "low",
+   "scenario": "Set locale=\"FR-FR\" on a UnitField. Intl accepts the case-insensitive tag and the field formats in French, but both the exact key and language fallback miss, so the steppers speak English. The equivalent fr-FR gets French labels.",
+   "size": "line",
+   "cause": "case-sensitive locale lookup",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.NumberField",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D27",
+    "sightings": [
+     13,
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A released hold can restart after a bound is lifted",
+   "where": "packages/ui/src/components/NumberField/useStepRepeat.ts:30 (useStepRepeat)",
+   "severity": "medium",
+   "scenario": "Press increment at 9 with a max of 10 and release while the button is disabled at 10, in a browser that suppresses pointerup on disabled buttons. If the host raises max to 20 before the repeat delay ends, the timer finds the step available again and keeps stepping after release.",
+   "fix": [
+    "packages/ui/src/components/NumberField/Steppers.tsx"
+   ],
+   "size": "function",
+   "cause": "repeat waits to check the bound and relies on the disabled button to hear release",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.NumberField",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D33",
+    "sightings": [
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Relative temperature edits add the absolute unit origin",
+   "where": "packages/ui/src/components/NumberField/useUnitTyping.ts:188 (offsetIn)",
+   "severity": "medium",
+   "scenario": "Show kelvins with accepts={{ degC: { factor: 1, offset: 273.15 } }} and type +=2degC → the field applies or reports an increase of 275.15 K. A two-degree Celsius difference is a two-kelvin difference.",
+   "fix": [
+    "packages/ui/src/components/NumberField/UnitField.tsx"
+   ],
+   "size": "function",
+   "cause": "an offset uses the absolute quantity reader",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.NumberField",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D34",
+    "sightings": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "An empty bounded input can step by keyboard in a direction its button disables",
+   "where": "packages/ui/src/components/NumberField/useUnitTyping.ts:113 (useUnitTyping)",
+   "severity": "medium",
+   "scenario": "Start with an empty or mixed field with minValue=0 and no onOffset. ArrowDown commits 0, but Decrease is disabled for that same transition and the wheel passes it through.",
+   "size": "function",
+   "cause": "the stepper and wheel compare against the synthetic zero while the keyboard compares against the missing value",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.NumberField",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D35",
+    "sightings": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Slovenian decrement labels use the wrong verb",
+   "where": "packages/ui/src/components/NumberField/stepperLabels.ts:38 (LABELS)",
+   "severity": "low",
+   "scenario": "In sl-SI, the decrement stepper announces Upadati followed by the field name, an intransitive verb meaning to decline or fall, where the action should say to decrease the named value, as in Zmanjšajte.",
+   "size": "line",
+   "cause": "incorrect localized action string",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.NumberField",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D36",
+    "sightings": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Relative edits after an idle commit can be computed from a value the caller did not keep",
+   "where": "packages/ui/src/components/NumberField/useUnitTyping.ts:69 (useUnitTyping)",
+   "severity": "medium",
+   "scenario": "A controlled field's onChange rounds to the nearest even integer. Type 13 and pause so the caller keeps 14, then replace the draft with +=2 and blur. The retained typing baseline is 13, so the field calls onChange with 15 instead of 16. The baseline after the pause should be the value the caller kept.",
+   "size": "function",
+   "cause": "idle settle stores the requested number as the accepted baseline",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.NumberField",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D37",
+    "sightings": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "An arrow key at a bound discards an unreadable draft, while the stepper button refuses the same step",
+   "where": "packages/ui/src/components/NumberField/useUnitTyping.ts:100 (useUnitTyping)",
+   "severity": "low",
+   "scenario": "With value=maxValue=10, type \"1x\" and press ArrowUp. The stepper is disabled and upward wheel input does not step because the fallback starting value is already 10. ArrowUp still treats the identical result as a step, clears the draft and prevents the default key action. All three paths should agree whether a step is available.",
+   "size": "function",
+   "cause": "spin accepts a result that spent rejects",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.NumberField",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D38",
+    "sightings": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Escape from a typing edit also reaches the enclosing keyboard handler",
+   "where": "packages/ui/src/components/NumberField/useUnitTyping.ts:167 (fieldKey)",
+   "severity": "medium",
+   "scenario": "In a dialog with an Escape key handler on an ancestor, edit the field and press Escape. The field cancels the draft and blurs, and the same key still reaches the dialog handler and can close the dialog. The edit callback conventions say Escape ending an edit goes no further.",
+   "size": "function",
+   "cause": "Escape cancellation does not consume the key event",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.NumberField",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D40",
+    "sightings": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Settling an offset and immediately blurring can apply it twice",
+   "where": "packages/ui/src/components/NumberField/useUnitTyping.ts:132 (useUnitTyping)",
+   "severity": "medium",
+   "scenario": "Type \"+=2\" with onOffset supplied, then have a host finish the edit with settleRef.current() and move focus from the input in the same event. Settling clears the typing ref and queues a draft reset, but the synchronous blur still reads the previous render's draft and calls onOffset(2) again. The offset should apply once.",
+   "size": "function",
+   "cause": "blur reads a stale draft after explicit settlement",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.NumberField",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D41",
+    "sightings": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A region's numbering extension can change its stepper labels to another region's",
+   "where": "packages/ui/src/components/NumberField/stepperLabels.ts:49 (stepperLabelsFor)",
+   "severity": "low",
+   "scenario": "A zh-TW field with locale=\"zh-TW-u-nu-latn\" uses zh-CN stepper strings (\"提高\"/\"降低\") because the full tag misses and zh-CN is the first language match. Choosing Latin digits should preserve the zh-TW button strings (\"放大\"/\"縮小\").",
+   "size": "function",
+   "cause": "regional lookup fails to strip locale extensions",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.NumberField",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D42",
+    "sightings": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Adding or retargeting an external label can leave stepper names stale",
+   "where": "packages/ui/src/components/NumberField/useNativeLabel.ts:21 (useNativeLabel)",
+   "severity": "medium",
+   "scenario": "Mount a UnitField with steppers and id=\"width\", then insert an external label with htmlFor=\"width\" through an independently updating sibling. The input gains its native name, but the steppers retain their action-only names because the subscription captured an empty label list. Retargeting a label through its for attribute also produces no observed mutation.",
+   "size": "function",
+   "cause": "Subscription watches only the initial labels and only their text and children.",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/NumberField/useNativeLabel.ts"
+   ]
+  },
+  {
+   "id": "D22",
+   "claim": "Native naming puts hidden label text into stepper names",
+   "where": "packages/ui/src/components/NumberField/useNativeLabel.ts:9 (labelText)",
+   "severity": "medium",
+   "scenario": "An external label contains Width followed by a hidden span with internal help text. The input's native accessible name is Width, but the increase button's name includes the hidden text because the text walker excludes only the field frame.",
+   "size": "design",
+   "cause": "Raw text traversal ignores accessibility visibility.",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/NumberField/useNativeLabel.ts"
+   ]
+  },
+  {
+   "id": "D23",
+   "claim": "Serbian Cyrillic locales receive Latin-script stepper labels",
+   "where": "packages/ui/src/components/NumberField/stepperLabels.ts:41 (stepperLabelsFor)",
+   "severity": "low",
+   "scenario": "A field with locale sr-Cyrl-RS and a Cyrillic field name gets Increase and Decrease verbs written in Serbian Latin. The only Serbian entry supplies Latin text, so the lookup cannot return a label in the requested script.",
+   "size": "line",
+   "cause": "Serbian label content and locale tag do not distinguish scripts.",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/NumberField/stepperLabels.ts"
+   ]
+  },
+  {
+   "id": "D24",
+   "claim": "An arrow step ignores an infinity draft that the field clamps to a finite value",
+   "where": "packages/ui/src/components/NumberField/typedNumber.ts:24 (stepFor)",
+   "severity": "low",
+   "scenario": "A UnitField holds 5 with bounds 0–10 and no endless end. Paste ∞ and press ArrowDown. Preview and blur interpret the draft as 10 through settled, but stepping rejects the raw infinity, starts from 5, and commits 4. Stepping down from the number that draft represents should land at 9.",
+   "size": "function",
+   "cause": "Step origin checks representability before accounting for a clamped infinity.",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A nonfinite offset can commit an absolute value even when onOffset is provided",
+   "where": "packages/ui/src/components/NumberField/useUnitTyping.ts:87 (leave)",
+   "severity": "low",
+   "scenario": "In a UnitField at 5 with maxValue={10} and onOffset supplied, paste +=∞ and blur. The offset reader accepts ∞ but the finite-delta check rejects it, so the code adds it to 5, clamps the result to 10, and calls onChange. An unusable offset should cancel rather than replace the field with its maximum when the consumer requested offset semantics.",
+   "size": "function",
+   "cause": "Offsets rejected by the delta callback fall through to local absolute commits.",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/NumberField/useUnitTyping.ts"
+   ]
+  },
+  {
+   "id": "D26",
+   "claim": "Wheel and pointer steps can commit provisional input-method text during a composition",
+   "where": "packages/ui/src/components/NumberField/useUnitTyping.ts:60 (spin)",
+   "severity": "medium",
+   "scenario": "With the field focused, an input method produces a provisional numeric draft of 12 during composition. A wheel notch or a click on the increment stepper before composition ends reads that draft and commits 13. The draft can still change or be canceled by the input method and should not be used as a committed step origin during composition.",
+   "size": "function",
+   "cause": "Composition guards keyboard and idle paths but is ignored by wheel and stepper actions.",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/NumberField/useUnitTyping.ts"
+   ]
+  },
+  {
+   "id": "D27",
+   "claim": "Required-value cleanup clears custom validation the caller set on the input",
+   "where": "packages/ui/src/components/NumberField/useRequiredValue.ts:18 (useRequiredValue)",
+   "severity": "medium",
+   "scenario": "A form sets a server-side validation message via UnitField's forwarded input ref. On a required empty field, entering a draft replaces that message. Committing a number then clears custom validity, allowing submission while the server-side error still applies.",
+   "fix": [
+    "packages/ui/src/components/NumberField/useRequiredValue.ts"
+   ],
+   "size": "design",
+   "cause": "hook and caller share one custom validity slot",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A settled draft stays shown and hides later controlled value updates",
+   "where": "packages/ui/src/components/NumberField/useTypedDraft.ts:63 (useTypedDraft)",
+   "severity": "medium",
+   "scenario": "Type 15 and pause while the parent accepts 15. While the field remains focused and the user has made no further edits, undo or another control sets value to 10. The input keeps showing 15 indefinitely because the draft still overrides the formatted value and the layout effect stops watching after clearing asked. Blur finally reveals 10.",
+   "fix": [
+    "packages/ui/src/components/NumberField/useTypedDraft.ts"
+   ],
+   "size": "function",
+   "cause": "accepted draft is retained after its controlled value changes",
+   "confidence": "sure",
+   "recurs": "D9",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A typed offset is applied to a controlled value that has since been superseded",
+   "where": "packages/ui/src/components/NumberField/useUnitTyping.ts:91 (leave)",
+   "severity": "medium",
+   "scenario": "With value 10 and no onOffset callback, type +=2, then let another control update value to 20 before blur. UnitField commits 12, overwriting the newer value. The onOffset prop documentation says the fallback offset applies to value, which is now 20.",
+   "fix": [
+    "packages/ui/src/components/NumberField/useUnitTyping.ts"
+   ],
+   "size": "function",
+   "cause": "relative commit uses the first keystroke's baseline",
+   "confidence": "sure",
+   "recurs": "D16",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Native labels with adjacent block children lose word boundaries in stepper names",
+   "where": "packages/ui/src/components/NumberField/useNativeLabel.ts:9 (labelText)",
+   "severity": "low",
+   "scenario": "An external native label contains two adjacent block-styled spans with the text “Stroke” and “width”. The steppers announce “Increase Strokewidth” because the walker concatenates those text nodes without the boundaries present in the label’s rendered accessible name.",
+   "fix": [
+    "packages/ui/src/components/NumberField/useNativeLabel.ts"
+   ],
+   "size": "function",
+   "cause": "raw text-node concatenation",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Native image labels lose their alternative text in stepper names",
+   "where": "packages/ui/src/components/NumberField/useNativeLabel.ts:8 (labelText)",
+   "severity": "medium",
+   "scenario": "Give a UnitField with steppers the external label `<label htmlFor=\"width\"><img src=\"width.svg\" alt=\"Width\" /></label>`. The input is named Width, while the steppers only announce Increase and Decrease because the tree walker never visits the image alternative.",
+   "fix": [
+    "packages/ui/src/components/NumberField/useNativeLabel.ts",
+    "packages/ui/src/components/NumberField/UnitField.tsx"
+   ],
+   "size": "design",
+   "cause": "extracts text nodes in place of native label naming",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Removing a field during an IME composition commits the provisional composition text",
+   "where": "packages/ui/src/components/NumberField/useUnitTyping.ts:77 (leave)",
+   "severity": "medium",
+   "scenario": "Start composing a numeric reading in a UnitField inside a menu and close the menu before compositionend. The unmount cleanup takes the numeric draft and sends onChange even though the IME has never finalized it. Blur before compositionend has the same problem, and the wheel and pointer steppers can also use the provisional text as their starting value.",
+   "size": "design",
+   "cause": "composition state gates the idle timer alone",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Suspense hiding a field settles its unfinished edit as though the field had been unmounted",
+   "where": "packages/ui/src/components/NumberField/useUnitTyping.ts:36 (useUnitTyping)",
+   "severity": "medium",
+   "scenario": "Type a readable draft with settleWhenIdle disabled, then let a Suspense boundary above the field show its fallback during an urgent update. React cleans up the hidden subtree's layout effects while preserving its state. That cleanup invokes onChange and discards the draft even though the field is still mounted and can be revealed again.",
+   "size": "design",
+   "cause": "layout effect cleanup is treated as proof of unmount",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Japanese stepper names break a possessive particle away from the field name",
+   "where": "packages/ui/src/components/NumberField/stepperLabels.ts:54 (stepperName)",
+   "severity": "low",
+   "scenario": "In ja-JP a UnitField named by a label element reading 幅 gives the stepper a separately referenced label reading を拡大. ARIA concatenates the two references with a space, producing 幅 を拡大, while the same field named through aria-label produces 幅を拡大. Both naming paths should preserve the locale's particle attachment.",
+   "size": "design",
+   "cause": "self-reference concatenation inserts a word boundary",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "ui.components.NumberField",
+ "carried": {
+  "area": "ui.components.NumberField",
+  "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+  "reviewAt": "8076185b1932e608bd19a7a54a1f1244dfbdbc87",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.2209036,
+    "minutes": 0.25651666666666667,
+    "at": "2026-11-27T00:29:49.158Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.0769472,
+    "minutes": 2.5557166666666666,
+    "at": "2026-11-29T01:47:43.533Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.1588376,
+    "minutes": 2.752366666666667,
+    "at": "2026-11-29T01:50:28.973Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 6
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.9605024,
+    "minutes": 3.256266666666667,
+    "at": "2026-11-29T01:53:44.574Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.8653966000000001,
+    "minutes": 2.7401833333333334,
+    "at": "2026-11-29T01:56:29.307Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 0.8276000000000001,
+    "minutes": 2.8092166666666665,
+    "at": "2026-11-29T01:59:18.138Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 6
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 0.6576930000000001,
+    "minutes": 2.2986333333333335,
+    "at": "2026-11-29T02:01:36.395Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 0.7638482000000002,
+    "minutes": 2.3095,
+    "at": "2026-11-29T02:03:55.199Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 0.8362718,
+    "minutes": 2.5420833333333337,
+    "at": "2026-11-29T02:06:28.166Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 0.7722294,
+    "minutes": 2.420866666666667,
+    "at": "2026-11-29T02:08:53.646Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 0.8549597999999999,
+    "minutes": 2.4932,
+    "at": "2026-11-29T02:11:23.429Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 7
+   },
+   {
+    "n": 12,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/12-codex.md",
+    "costUsd": 0.1528242,
+    "minutes": 0.09646666666666667,
+    "at": "2026-12-23T01:24:03.345Z",
+    "matcher": "claude-opus-5-6",
+    "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "findings": 1
+   },
+   {
+    "n": 13,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/13-codex.md",
+    "costUsd": 0.2970802,
+    "minutes": 1.0969333333333333,
+    "at": "2026-12-23T01:25:11.205Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 14,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/14-codex.md",
+    "costUsd": 0.3451538,
+    "minutes": 1.3692833333333334,
+    "at": "2026-12-23T01:26:36.259Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 11
+   },
+   {
+    "n": 15,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/15-codex.md",
+    "costUsd": 0.3714241,
+    "minutes": 1.5444666666666667,
+    "at": "2026-12-23T01:28:10.403Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 12
+   },
+   {
+    "n": 16,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/16-codex.md",
+    "costUsd": 0.3240544,
+    "minutes": 1.3864166666666666,
+    "at": "2026-12-23T01:29:35.239Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 17,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/17-codex.md",
+    "costUsd": 0.31849380000000005,
+    "minutes": 1.2131166666666666,
+    "at": "2026-12-23T01:30:50.305Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 9
+   }
+  ],
+  "after": 17,
+  "lines": 891
+ },
+ "reviewAt": "bdaaf4c74c52ad09858d6c4b229f9fcbef617482",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "7fb9c6e320441c07dff34a0c2daf81de933b8937",
+   "to": "bdaaf4c74c52ad09858d6c4b229f9fcbef617482",
+   "kept": 1
+  }
+ ],
+ "lines": 494
+}

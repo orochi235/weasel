@@ -1,5 +1,5 @@
 import { solid } from '@weasel-js/paint';
-import { asNodeId, createScene, hasEditablePath, type NodeId, type PathEditHost, rectPath, type RectPose, type Scene, useActionsRegistry } from '@weasel-js/core';
+import { asNodeId, createScene, hasEditablePath, nodeShapesOf, type NodeId, type PathEditHost, rectPath, type RectPose, type Scene, useActionsRegistry } from '@weasel-js/core';
 import {
   defineInstrument,
   f,
@@ -58,7 +58,7 @@ function Panel({ scene, host }: { scene: LabScene; host: PathEditHost }) {
   const selected = scene.getSelection();
   const open = host.editingId();
   const editing = open && selected.includes(asNodeId(open)) ? open : null;
-  const target = selected.find((id) => hasEditablePath(scene.get(id)));
+  const target = selected.find((id) => hasEditablePath(scene.get(id), nodeShapesOf(scene)));
   // The buttons run what a double-click and Escape run. With no point, `enterPathEdit` opens the selection's path.
   const actions = useActionsRegistry();
   return (

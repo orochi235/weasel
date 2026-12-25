@@ -3,7 +3,7 @@ import type { RadarData } from '@weasel-js/plot';
 import type { ImportResult, PlotPage } from '../../document';
 import { Warnings } from '@weasel-js/registry';
 import { lineError } from '../../lineError';
-import { readPageName, statementsOf } from '../common/lines';
+import { chartTitle, readPageName, statementsOf } from '../common/lines';
 import { parseRadarBody } from './parse';
 
 /** The page a radar is read onto. */
@@ -17,7 +17,7 @@ export function readMermaidRadar(text: string): ImportResult {
   const parsed = parseRadarBody(src.body);
   // An empty title statement titles nothing, so the front matter's title or the accessible one still names the page.
   const own = parsed.title === '' ? undefined : parsed.title;
-  const title = own ?? (src.title === '' ? undefined : src.title);
+  const title = chartTitle(src, own);
   const name = readPageName(src, warnings, own);
   const data: RadarData = { ...parsed.data, ...(title !== undefined ? { title } : {}) };
   const page: PlotPage = { kind: 'plot', id: 'page-1', ...(name ? { name } : {}), ...RADAR_PAGE, data };

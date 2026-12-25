@@ -102,7 +102,6 @@ export {
   patternPlacementOf,
   tileSpecOf,
   isGradientPaint,
-  sampleGradientStops,
   withGradientKind,
   gradientGeometry,
   gradientForBounds,

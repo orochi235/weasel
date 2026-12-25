@@ -6,6 +6,7 @@ import { commands, page, userEvent } from 'vitest/browser';
 import { Bar, BarMenu, type BarOrientation } from '@weasel-js/ui/components/Bar';
 import { barNodeChildren } from '@weasel-js/ui/components/PrefsBar';
 import { ToolbarDock } from '@weasel-js/ui/components/ToolbarDock';
+import { rowSlots } from './dockDrop';
 import type { DockBar, DockSpec, ToolbarLayout } from './layout';
 import s from './ToolbarDock.browser.test.module.css';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
@@ -63,7 +64,7 @@ const to = (p: Pt) => ({ to: [p.x, p.y] as [number, number] });
 /** `n` steps from `a` to `b`, so the drag passes its threshold as a hand would rather than in one jump. */
 const line = (a: Pt, b: Pt, n = 12): Pt[] => Array.from({ length: n + 1 }, (_, i) => ({ x: a.x + ((b.x - a.x) * i) / n, y: a.y + ((b.y - a.y) * i) / n }));
 const handle = (label: string) => screen.getByRole('button', { name: `Move ${label} toolbar` });
-const rowIds = () => Array.from(document.querySelectorAll('[data-dock-row]'), (row) => Array.from(row.querySelectorAll(':scope > [data-dock-bar]'), (el) => el.getAttribute('data-dock-bar')));
+const rowIds = () => Array.from(document.querySelectorAll('[data-dock-row]'), (row) => rowSlots(row).map((el) => el.getAttribute('data-dock-bar')));
 /** A point just inside the far end of Shape's bar, in the second row. */
 const pastShape = (): Pt => {
   const r = document.querySelector('[data-dock-bar="shape"]')!.getBoundingClientRect();

@@ -1,12 +1,12 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { getOwn, isDev } from '@weasel-js/registry';
+import { createPart, getOwn, isDev } from '@weasel-js/registry';
 import type { BarOrientation } from '../Bar';
 import { useBarHosts } from './barHosts';
 import { DockBarContext } from './dockContext';
-import { DOCK_BAR, DOCK_END, DOCK_ROOT } from './dockDrop';
+import { DOCK_BAR, DOCK_END, DOCK_ENDS, DOCK_ROOT } from './dockDrop';
 import { FloatingLayer, floatPlaces } from './floatingLayer';
-import { dockRows, homeDock, isAtEnd, isVerticalEdge, resolveLayout, type DockBar, type DockEdge, type DockSpec, type ToolbarLayout } from './layout';
+import { dockRows, homeDock, isVerticalEdge, resolveLayout, startCount, type DockBar, type DockEdge, type DockSpec, type ToolbarLayout } from './layout';
 import { useDockDrag, type DockDrag, type DockDragView } from './useDockDrag';
 import s from './ToolbarDock.module.css';
 
@@ -107,17 +107,19 @@ export function ToolbarDock({ docks, bars, layout, onLayoutChange, movable = fal
                   {rows.map((row, i) => (
                     // biome-ignore lint/suspicious/noArrayIndexKey: a row has no id of its own; it is its place in the dock, as `index` says, and its bars come and go.
                     <DockRow key={i} index={i} dock={dock.id} view={view}>
-                      {row.map((id, at) => {
-                        const lifted = view?.barId === id && view.float !== null;
-                        const end = isAtEnd(shown, id);
-                        const spring = end && (at === 0 || !isAtEnd(shown, row[at - 1]!)) ? <div key="spring" className={s.spring} /> : null;
-                        if (!lifted && !drawn(id, orientation)) return spring;
-                        return [
-                          spring,
-                          <div key={id} ref={lifted ? undefined : hosts.attach(id)} className={s.slot} style={lifted ? undefined : leastSize(getOwn(leasts, id))} {...{ [DOCK_BAR]: lifted ? undefined : id, [DOCK_END]: end ? '' : undefined }} data-dock-held={lifted ? id : undefined} data-dock-dragging={view?.barId === id ? '' : undefined} data-dock-drop={dropSide(view, id)} data-dock-rtl={dropSide(view, id) && markRtl(view)}>
-                            {lifted && <div className={s.hold} style={holdSize(view)} />}
-                          </div>,
-                        ];
+                      {splitEnds(shown, row).map((group, g) => {
+                        const slots = group.flatMap((id) => {
+                          const lifted = view?.barId === id && view.float !== null;
+                          if (!lifted && !drawn(id, orientation)) return [];
+                          const end = g === 1;
+                          return [
+                            <div key={id} ref={lifted ? undefined : hosts.attach(id)} className={s.slot} style={lifted ? undefined : leastSize(getOwn(leasts, id))} {...{ [DOCK_BAR]: lifted ? undefined : id, [DOCK_END]: end ? '' : undefined }} data-dock-held={lifted ? id : undefined} data-dock-dragging={view?.barId === id ? '' : undefined} data-dock-drop={dropSide(view, id)} data-dock-rtl={dropSide(view, id) && markRtl(view)}>
+                              {lifted && <div className={s.hold} style={holdSize(view)} />}
+                            </div>,
+                          ];
+                        });
+                        // The end bars, packed against the row's far end as one group, after the open length that pushes them there.
+                        return g === 0 ? slots : group.length ? [<div key="spring" className={s.spring} />, <div key="ends" className={s.ends} {...{ [DOCK_ENDS]: '' }}>{slots}</div>] : [];
                       })}
                     </DockRow>
                   ))}
@@ -140,10 +142,26 @@ export function ToolbarDock({ docks, bars, layout, onLayoutChange, movable = fal
   );
 }
 
+/** What each bar object was found to draw, by orientation: its `render` is probed once per bar object and orientation. */
+const drawsOf = createPart((_bar: DockBar) => new Map<BarOrientation, boolean>());
+
+/** `row`'s start bars and its end bars, as `layout` lists them. */
+function splitEnds(layout: ToolbarLayout, row: readonly string[]): [readonly string[], readonly string[]] {
+  const starts = startCount(layout, row);
+  return [row.slice(0, starts), row.slice(starts)];
+}
+
 /** Whether `bar` draws anything in `orientation`. */
 function drawsIn(bar: DockBar | undefined, orientation: BarOrientation): boolean {
-  const out = bar?.render(orientation);
-  return out != null && out !== false;
+  if (!bar) return false;
+  const known = drawsOf(bar);
+  let draws = known.get(orientation);
+  if (draws === undefined) {
+    const out = bar.render(orientation);
+    draws = out != null && out !== false;
+    known.set(orientation, draws);
+  }
+  return draws;
 }
 
 /** The orientation each placed bar is drawn in where it is now: its dock's, or the one it floats with. */

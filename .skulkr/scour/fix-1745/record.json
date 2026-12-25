@@ -1,0 +1,366 @@
+{
+ "run": 1745,
+ "areas": [
+  {
+   "area": "core.domains.paths.anchors",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 11,
+   "batches": [
+    {
+     "n": 1,
+     "on": "9751642271e5193bfa10efacad3d8aae328da67e",
+     "defects": [
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/editablePath.ts",
+        "packages/core/src/canvas/deps/editAnchors.ts",
+        "packages/core/src/domains/paths/usePathEdit.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/publishPreviews.ts",
+        "packages/core/src/domains/paths/editablePath.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/deps/editAnchors.ts",
+        "packages/core/src/interactions/actions/editAnchorsDep.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/pathEditState.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/pathEditState.ts",
+        "packages/core/src/canvas/SceneCanvas/useSceneCanvasPathEdit.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/pathEditState.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/domains/paths/anchorData.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/domains/paths/anchorMarkers.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/nodeFrame.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/pathEditingOverlayLayer.ts",
+        "packages/path-tools/src/pathEdit/pathEditMarks.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/deps/pathEditCommits.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed ccf2e01ede (guided)",
+       "sha": "ccf2e01ede"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed d4e72b36c8 (guided)",
+       "sha": "d4e72b36c8"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed b13f86a86f (guided)",
+       "sha": "b13f86a86f"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed d8ff695716 (guided)",
+       "sha": "d8ff695716"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed d8ff695716 (guided)",
+       "sha": "d8ff695716"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed d8ff695716 (guided)",
+       "sha": "d8ff695716"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed 816463dfdb (guided)",
+       "sha": "816463dfdb"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed 816d78d5bc (guided)",
+       "sha": "816d78d5bc"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed c5399b8193 (guided)",
+       "sha": "c5399b8193"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed ecd4d798f2 (guided)",
+       "sha": "ecd4d798f2"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed 5178901f26 (guided)",
+       "sha": "5178901f26"
+      }
+     ],
+     "commits": 19,
+     "branch": "scour1745-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 214.66665,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "core.domains.snap",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 12,
+   "batches": [
+    {
+     "n": 1,
+     "on": "9751642271e5193bfa10efacad3d8aae328da67e",
+     "defects": [
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/snap/angle2d.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/snap/angle2d.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/snap/pointSnap.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/snap/outcomeStore.ts",
+        "packages/core/src/domains/snap/angle2d.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/snap/session2d.ts",
+        "packages/core/src/domains/snap/types.ts",
+        "packages/editing/src/actions/resize/aspect.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/domains/snap/session2d.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/pathSnap/pathSnapSource.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/snap/sceneSession2d.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/snap/gather.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/snap/readoutDraw.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/domains/snap/detail.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/domains/snap/spanSnap.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed 2d3ebc00dd (guided)",
+       "sha": "2d3ebc00dd"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed 2d3ebc00dd (guided)",
+       "sha": "2d3ebc00dd"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed cdd3c5067a (guided)",
+       "sha": "cdd3c5067a"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed cdd3c5067a (guided)",
+       "sha": "cdd3c5067a"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed 47b78a326d (guided)",
+       "sha": "47b78a326d"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed 104e6b791e (guided)",
+       "sha": "104e6b791e"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed 8341ede40f (guided)",
+       "sha": "8341ede40f"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed 8341ede40f (guided)",
+       "sha": "8341ede40f"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed a3c9b063bd (guided)",
+       "sha": "a3c9b063bd"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed a38e62b254 (guided)",
+       "sha": "a38e62b254"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed 36fc95200c (guided)",
+       "sha": "36fc95200c"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 7556358faa (guided)",
+       "sha": "7556358faa"
+      }
+     ],
+     "commits": 19,
+     "branch": "scour1745-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 214.66681666666668,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "9751642271e5193bfa10efacad3d8aae328da67e",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T05:30:28.286Z",
+ "landing": "main merged 8db56c4336 by hand",
+ "landedAt": "2026-12-25T06:10:15.000Z"
+}

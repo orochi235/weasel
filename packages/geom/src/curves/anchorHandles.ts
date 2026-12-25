@@ -2,6 +2,11 @@ import type { SharedAnchor } from './types';
 
 const DEFAULT_HANDLE_FRACTION = 1 / 3;
 
+/** The pieces of a curve drawn through every anchor: one per pair of neighbours. */
+export function segmentsThroughAnchors(anchors: readonly SharedAnchor[]): number {
+  return Math.max(0, anchors.length - 1);
+}
+
 /** Smooth tangent at anchor i derived from neighbor edges. Average the
  *  incoming and outgoing edge directions weighted by inverse edge length
  *  (centripetal-style) so short edges don't dominate. At endpoints the

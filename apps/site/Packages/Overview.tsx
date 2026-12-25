@@ -4,11 +4,13 @@ import { Prose } from '../Prose';
 import { Loading } from './Loading';
 import { PACKAGES_BY_NAME, loadDoc } from './catalog';
 import { useLoaded } from './useLoaded';
+import { useSectionScroll } from './useSectionScroll';
 import s from './Packages.module.css';
 
-/** A package's manifest facts, then its README. */
-export function Overview({ pkg }: { pkg: PackageEntry }) {
+/** A package's manifest facts, then its README, scrolled to `section` when the address names one. */
+export function Overview({ pkg, section = '' }: { pkg: PackageEntry; section?: string }) {
   const doc = useLoaded(loadDoc, pkg);
+  useSectionScroll(section && packageRoute(pkg.name, 'overview', '', section), doc !== null && doc !== 'failed');
   const uses = pkg.uses.filter((name) => PACKAGES_BY_NAME.has(name));
   return (
     <div className={s.body}>

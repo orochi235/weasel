@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, type KeyboardEvent } from 'react';
 import { imeKey, moveItems, movedIndex, nudgeGap, nudgeOf } from '@weasel-js/ui-input';
 import { activeNear, focusIsNowhere } from '../../focusNear';
 import { useReorderDragList, type ReorderDragHandlers, type ReorderItem } from '../../useReorderDragList';
-import type { EntryId, WriteEntries } from './entryIds';
+import type { EntryId, WriteEntries } from '../../entryIds';
 
 /** Where focus goes once the list has committed an edit: an `added` entry, one `moved` from inside its field, one's
  *  `handle`, or beside a `removed` one. */
@@ -69,7 +69,7 @@ export function useListFocus(landed: PendingFocus | null) {
 export function useEntryMoves<T>(
   value: readonly T[],
   ids: readonly EntryId[],
-  write: WriteEntries<T>,
+  write: WriteEntries<T, PendingFocus>,
   focus: ReturnType<typeof useListFocus>,
   enabled: boolean,
 ) {

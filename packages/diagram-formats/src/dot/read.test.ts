@@ -109,6 +109,10 @@ describe('reading DOT', () => {
     expect(readDot('graph g { a [shape=star]; b [shape=box3d] }').warnings).toContain('DOT shapes read as rectangles: star.');
   });
 
+  it('reads an inverted trapezium as a manual operation', () => {
+    expect(asGraph(readDot('digraph g { a [shape=invtrapezium] }').document.pages[0]!).data.nodes[0]!.outline).toBe('manualOperation');
+  });
+
   it('reads a record label\'s fields as lines, without their port tags', () => {
     const { document, warnings } = readDot('digraph { a [shape=record, label="<f0> left|<f1> mid\\|bar|{<f2> right|x}"]; b [shape=Mrecord, label="one|two"] }');
     const nodes = asGraph(document.pages[0]!).data.nodes;

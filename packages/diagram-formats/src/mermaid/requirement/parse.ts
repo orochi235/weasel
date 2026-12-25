@@ -31,7 +31,17 @@ const BACKWARD = new RegExp(`^${NAME}\\s*<-\\s*${TYPE}\\s*-\\s*${NAME}$`);
 
 /** Parses a Mermaid requirement diagram. Throws, naming the line, on text that is not one. */
 export function parseRequirementDiagram(text: string): RequirementDiagram {
-  const source = statementsOf(text);
+  // Lines inside a block are its fields, so one named accTitle or accDescr is a field rather than the page's.
+  let inBlock = false;
+  const source = statementsOf(text, (raw, k) => {
+    const t = raw[k]!.trim();
+    if (inBlock) {
+      if (t === '}') inBlock = false;
+      return t === '}' ? undefined : { text: t, last: k };
+    }
+    inBlock = BLOCK.test(t);
+    return undefined;
+  });
   if (source.header.text !== 'requirementDiagram') {
     throw lineError('Mermaid', source.header.line, `expected a requirementDiagram header, found "${source.header.text}"`);
   }

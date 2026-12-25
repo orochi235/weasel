@@ -23,6 +23,8 @@ const {
   enableMachineFontOutlines, disableMachineFontOutlines,
 } = await import('./machineFonts');
 
+const { fontFamilies } = await import('./cssFamily');
+
 const genreOf = (family: string) => MACHINE_FONT_CANDIDATES.find((c) => c.family === family)?.genre;
 
 const GENERIC_WIDTH: Record<string, number> = { monospace: 600, serif: 500, 'sans-serif': 520 };
@@ -109,6 +111,28 @@ describe('registerAvailableFonts', () => {
     expect(registerAvailableFonts().families).toEqual(['Times New Roman', 'Comic Sans MS']);
   });
 
+  it('writes a name holding a quote or a backslash as a CSS string the probe reads back', () => {
+    withInstalled([]);
+    const fonts: string[] = [];
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() => {
+      const ctx = {
+        clearRect(): void {}, fillText(): void {},
+        getImageData: () => ({ data: new Uint8ClampedArray(4) }),
+        measureText: () => ({ width: 500 }),
+        set font(f: string) { fonts.push(f); },
+        get font() { return fonts.at(-1) ?? ''; },
+      };
+      return ctx;
+    }) as never);
+    for (const family of ['Studio "Display"', 'Back\\slash']) {
+      fonts.length = 0;
+      installedFamiliesIn([family]);
+      const probes = fonts.filter((f) => !/^\d+px (monospace|serif|sans-serif)$/.test(f));
+      expect(probes.length).toBeGreaterThan(0);
+      for (const font of probes) expect(fontFamilies(font.replace(/^\d+px /, ''))[0]).toBe(family);
+    }
+  });
+
   it('enrolls a family that measures like one generic, by its difference from another', () => {
     // Helvetica is macOS's default sans-serif, so it differs only from serif and monospace.
     withInstalled(['Helvetica'], () => GENERIC_WIDTH['sans-serif']!);
@@ -149,6 +173,17 @@ describe('installedFamiliesIn', () => {
     expect(installedFamiliesIn(['Impact', 'Papyrus', 'Georgia'])).toEqual(['Impact', 'Georgia']);
     expect(registerCanvasFont).not.toHaveBeenCalled();
   });
+
+  it('leaves out a family the document loaded a web font for, which the probe would measure', () => {
+    // The web font measures as a face of its own, as an installed family would.
+    withInstalled(['Georgia', 'Impact']);
+    const faces = [{ family: '"georgia"' }];
+    Object.defineProperty(document, 'fonts', {
+      configurable: true,
+      value: { check: () => true, forEach: (fn: (face: { family: string }) => void) => faces.forEach((f) => fn(f)) },
+    });
+    expect(installedFamiliesIn(['Georgia', 'Impact'])).toEqual(['Impact']);
+  });
 });
 
 describe('machine-font outlines', () => {
@@ -184,6 +219,28 @@ describe('machine-font outlines', () => {
     listCanvasFonts.mockReturnValue([{ family: 'Impact', enrollment: 'explicit' }]);
     await enableMachineFontOutlines();
     disableMachineFontOutlines();
+    disableMachineFontOutlines();
+    expect(release).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps nothing from an enable still pending when switched off', async () => {
+    listCanvasFonts.mockReturnValue([{ family: 'Impact', enrollment: 'explicit' }]);
+    let grant!: (v: { families: string[]; faces: number }) => void;
+    enableLocalFontOutlines.mockReturnValue(new Promise((resolve) => { grant = resolve; }));
+    const pending = enableMachineFontOutlines();
+    disableMachineFontOutlines();
+    grant({ families: ['Impact'], faces: 1 });
+    await pending;
+    expect(release).toHaveBeenCalledTimes(1);
+    disableMachineFontOutlines();
+    expect(release).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps an enable that starts after a switch-off', async () => {
+    listCanvasFonts.mockReturnValue([{ family: 'Impact', enrollment: 'explicit' }]);
+    disableMachineFontOutlines();
+    await enableMachineFontOutlines();
+    expect(release).not.toHaveBeenCalled();
     disableMachineFontOutlines();
     expect(release).toHaveBeenCalledTimes(1);
   });

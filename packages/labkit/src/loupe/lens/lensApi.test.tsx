@@ -2,7 +2,8 @@ import { act, renderHook } from '@testing-library/react';
 import { asNodeId, effectivePose, type RectPose } from '@weasel-js/core';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { LabContext, type LabContextValue } from '../../lab/LabContext';
+import type { LabContextValue } from '../../lab/LabContext';
+import { LabContextProvider } from '../../lab/LabContextProvider';
 import { requireValue } from '../../testing/require';
 import { NO_HOST_READOUT } from '../sources/lensSource';
 import { MAX_LENSES } from './lensActionDefs';
@@ -242,9 +243,9 @@ describe('a host’s re-measuring', () => {
     const remeasure = live.remeasure as ReturnType<typeof vi.fn>;
     let trials = [{ id: 't1', view: { zoom: 1, pan: { x: 0, y: 0 } } }];
     const wrapper = ({ children }: { children: ReactNode }) => (
-      <LabContext.Provider value={{ trials, mode: 'light' } as unknown as LabContextValue}>
+      <LabContextProvider value={{ trials, mode: 'light' } as unknown as LabContextValue}>
         {children}
-      </LabContext.Provider>
+      </LabContextProvider>
     );
     const sources = [live];
     const { rerender } = renderHook(() => useLensRemeasure(sources, null, () => {}), { wrapper });
@@ -261,9 +262,9 @@ describe('a host’s re-measuring', () => {
     const host = body.appendChild(document.createElement('div'));
     host.setAttribute('data-pending', '');
     const wrapper = ({ children }: { children: ReactNode }) => (
-      <LabContext.Provider value={{ trials: [], mode: 'light' } as unknown as LabContextValue}>
+      <LabContextProvider value={{ trials: [], mode: 'light' } as unknown as LabContextValue}>
         {children}
-      </LabContext.Provider>
+      </LabContextProvider>
     );
     const sources = [live];
     renderHook(() => useLensRemeasure(sources, body, () => {}), { wrapper });

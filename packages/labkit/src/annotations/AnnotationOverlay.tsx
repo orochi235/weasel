@@ -11,6 +11,7 @@ import { createPortal } from 'react-dom';
 import { LabStoreContext } from '../state/context';
 import {
   useSurfaceCanvas,
+  useSurfaceContainer,
   useSurfaceOptional,
   useTileId,
   useTileInScope,
@@ -87,6 +88,7 @@ export function AnnotationOverlay({
   const registered = useOverlayTile(surface, tileId, target.ref);
   const { attach, redraw, repaintFor } = useOverlayCanvas(surface, tileId, canvas);
   useWheelHandOff(input, target.ref);
+  const container = useSurfaceContainer(surface);
   const placement = useOverlayPlacement(surface, tileId, repaintFor, registered);
   const view = useOverlayView(target, placement, redraw);
 
@@ -96,7 +98,6 @@ export function AnnotationOverlay({
     if (idle && input && input.ownerDocument.activeElement === input) input.blur();
   }, [idle, input]);
 
-  const container = surface?.getContainer() ?? null;
   if (!container || !placement || !view) return null;
   const { visible } = placement;
 

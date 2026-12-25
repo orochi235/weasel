@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { formatParam, stageFromType, type EffectStageType } from './stageTypes';
+import type { EffectStage } from './types';
 
 const blur: EffectStageType = {
   type: 'blur',
@@ -45,5 +46,23 @@ describe('formatParam', () => {
     expect(formatParam({ kind: 'boolean', value: true })).toBe('on');
     expect(formatParam({ kind: 'boolean', value: false })).toBe('off');
     expect(formatParam({ kind: 'string', value: 'hi' })).toBe('hi');
+  });
+});
+
+describe('many', () => {
+  it('is an input\'s alone: an output declaring it does not type', () => {
+    const mixer: EffectStage = {
+      id: 'mix', title: 'Mix',
+      inputs: [{ id: 'in', type: 'image', many: true }],
+      // @ts-expect-error -- how many wires an output feeds is never limited
+      outputs: [{ id: 'out', type: 'image', many: true }],
+    };
+    const entry: EffectStageType = {
+      type: 'mix', title: 'Mix',
+      inputs: [{ id: 'in', type: 'image', many: true }],
+      // @ts-expect-error -- as on a stage
+      outputs: [{ id: 'out', type: 'image', many: true }],
+    };
+    expect([mixer.inputs![0]!.many, entry.inputs![0]!.many]).toEqual([true, true]);
   });
 });

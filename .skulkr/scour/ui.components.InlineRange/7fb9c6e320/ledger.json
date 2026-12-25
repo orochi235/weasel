@@ -1,0 +1,1128 @@
+{
+ "area": "ui.components.InlineRange",
+ "commit": "7fb9c6e320441c07dff34a0c2daf81de933b8937",
+ "files": [
+  "packages/ui/src/components/InlineRange/InlineRange.module.css",
+  "packages/ui/src/components/InlineRange/InlineRange.stories.module.css",
+  "packages/ui/src/components/InlineRange/InlineRange.stories.tsx",
+  "packages/ui/src/components/InlineRange/InlineRange.tsx",
+  "packages/ui/src/components/InlineRange/index.ts",
+  "packages/ui/src/components/InlineRange/pressedRanges.ts",
+  "packages/ui/src/components/InlineRange/rangeDirection.ts",
+  "packages/ui/src/components/InlineRange/rangeSession.ts",
+  "packages/ui/src/components/InlineRange/thumbValue.ts",
+  "packages/ui/src/components/InlineRange/useRangeEdit.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.26569509999999996,
+   "minutes": 0.9528,
+   "at": "2026-12-24T00:35:44.411Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.34791,
+   "minutes": 2.1978666666666666,
+   "at": "2026-12-24T00:38:11.042Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.36116689999999996,
+   "minutes": 1.9364000000000001,
+   "at": "2026-12-24T00:40:12.107Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2874487,
+   "minutes": 1.2910333333333333,
+   "at": "2026-12-24T00:41:44.600Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2861081,
+   "minutes": 1.1394833333333334,
+   "at": "2026-12-24T00:42:55.483Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Releasing a native range thumb at its starting value ends the preview without a commit or cancel callback.",
+   "where": "packages/ui/src/components/InlineRange/useRangeEdit.ts:46",
+   "severity": "medium",
+   "scenario": "A consumer receives live input as the thumb moves. The user returns the thumb to its starting value and releases it, leaving the consumer's transaction open while it waits for an edit-ending callback.",
+   "cause": "Release clears the open edit and skips the commit branch when last equals from, without calling cancel.",
+   "size": "line",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_3",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D1",
+    "sightings": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A canceled drag can commit when the native change arrives after pointerup.",
+   "where": "packages/ui/src/components/InlineRange/useRangeEdit.ts:78 (onRelease)",
+   "severity": "medium",
+   "scenario": "Start at 5, drag to 9, and cancel with Escape. Before lifting, drag farther so the native input moves again. If the browser dispatches its final change after pointerup, the release has dropped the canceled edit and left no echo marker, so the late change opens and commits a new edit. Escape should suppress the entire drag's commit.",
+   "size": "function",
+   "cause": "cancellation state cleared before native change",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_3",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D3",
+    "sightings": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A second pointer can end a range drag started by another pointer.",
+   "where": "packages/ui/src/components/InlineRange/useRangeEdit.ts:92 (onPress)",
+   "severity": "medium",
+   "scenario": "Hold a range with one finger, move it, then lift a second finger elsewhere in the document → the document pointerup commits the first finger's unfinished edit and removes Escape handling. Only the pointer that pressed the range should end that edit.",
+   "size": "design",
+   "cause": "terminal events ignore pointer identity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_3",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D4",
+    "sightings": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Lost pointer capture leaves a range edit open.",
+   "where": "packages/ui/src/components/InlineRange/useRangeEdit.ts:108 (useRangeEdit)",
+   "severity": "low",
+   "scenario": "A touch drag previews a value, then its capture is transferred to an overlay that stops propagation of pointerup → the range never sees a terminal event and its document and window listeners and edit stay active. Losing the range's capture should cancel and clean up the edit.",
+   "size": "function",
+   "cause": "missing lostpointercapture handling",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_3",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D5",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A right-to-left range paints its fill and marks at left-to-right positions.",
+   "where": "packages/ui/src/components/InlineRange/InlineRange.tsx:27 (marksStyle)",
+   "severity": "medium",
+   "scenario": "Set dir=\"rtl\" on a range from 0 to 100 with value 25 and a mark at 0.25 → the native thumb is near the right, the mark near the left, and the accent starts at the left. The mark and fill edge should follow the native thumb in the resolved direction, including inherited direction.",
+   "fix": [
+    "packages/ui/src/components/InlineRange/InlineRange.module.css",
+    "packages/ui/src/components/InlineRange/InlineRange.tsx"
+   ],
+   "size": "function",
+   "cause": "physical left-to-right positioning",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_3",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D6",
+    "sightings": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "An invalid native step string can snap the painted fill to a different grid than the native range.",
+   "where": "packages/ui/src/components/InlineRange/InlineRange.tsx:44 (thumbValue)",
+   "severity": "low",
+   "scenario": "Render min=0, max=100, value=17, and step=\"0xA\" → Number(step) yields 10, so the fill ends at 20. The native step attribute rejects hexadecimal syntax and falls back to 1, leaving the thumb at 17. Fill should follow the thumb.",
+   "size": "function",
+   "cause": "JavaScript number syntax used to parse a native attribute",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_3",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D7",
+    "sightings": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Blurring a range during a drag can split one drag into two commits.",
+   "where": "packages/ui/src/components/InlineRange/useRangeEdit.ts:104 (onBlur)",
+   "severity": "medium",
+   "scenario": "Drag from 5 to 8, then move focus programmatically to a companion field before lifting the pointer. The blur commits 8 and clears the edit. If the native drag continues to 10, its next input opens another edit and the release commits 10. The drag should commit once, at release.",
+   "size": "function",
+   "cause": "blur settles a live pointer edit",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_3",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D8",
+    "sightings": [
+     2,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Range drag listeners attach to the wrong document for an iframe portal.",
+   "where": "packages/ui/src/components/InlineRange/useRangeEdit.ts:92 (onPress)",
+   "severity": "medium",
+   "scenario": "Portal a range into a same-origin iframe, then begin a drag and press Escape while another element in that iframe has focus → the capture listener is on the parent window and the range's own listener never sees the event. Pointer releases outside the input in the iframe likewise miss the parent document fallback. The listeners should follow the input's document and window.",
+   "size": "function",
+   "cause": "global document and window used for element events",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_3",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D9",
+    "sightings": [
+     2,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A range can commit a drag that returns to its displayed starting value.",
+   "where": "packages/ui/src/components/InlineRange/InlineRange.tsx:90 (InlineRange)",
+   "severity": "medium",
+   "scenario": "Set value to 4.2 with step 1. The thumb starts at 4. Drag to 6 and back to 4. The edit compares the final DOM value with raw prop 4.2 and commits 4 even though the displayed selection returned to its starting stop.",
+   "fix": [
+    "packages/ui/src/components/InlineRange/useRangeEdit.ts",
+    "packages/ui/src/components/InlineRange/InlineRange.tsx"
+   ],
+   "size": "function",
+   "cause": "no-op detection compares native and unsanitized values",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_3",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D13",
+    "sightings": [
+     3,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Changing a forwarded ref cancels an active drag while the range stays mounted.",
+   "where": "packages/ui/src/components/InlineRange/InlineRange.tsx:91 (InlineRange)",
+   "severity": "medium",
+   "scenario": "A previewing parent writes onValueInput back into state and passes an inline callback ref. The first preview rerenders the parent and changes the merged ref. React detaches the old callback, which runs the range edit teardown and fires onValueCancel even though the same input is still under the pointer.",
+   "fix": [
+    "packages/ui/src/components/InlineRange/useRangeEdit.ts"
+   ],
+   "size": "function",
+   "cause": "edit lifetime is tied to forwarded callback identity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_3",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D14",
+    "sightings": [
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Passing defaultValue to InlineRange produces a React warning.",
+   "where": "packages/ui/src/components/InlineRange/InlineRange.tsx:12 (InlineRangeProps)",
+   "severity": "low",
+   "scenario": "Render `<InlineRange value={20} defaultValue={10} />` → the public type accepts it and the spread sends both props to the native input, causing React's controlled/uncontrolled warning. The component always supplies a controlled value, so it should not offer the incompatible defaultValue prop.",
+   "size": "function",
+   "cause": "the controlled range props inherit the native uncontrolled initializer",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_3",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D20",
+    "sightings": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The painted fill snaps to a step grid when the native range treats uppercase ANY as allowing any step.",
+   "where": "packages/ui/src/components/InlineRange/InlineRange.tsx:46 (thumbValue)",
+   "severity": "low",
+   "scenario": "Set min={0}, max={1}, value={0.4}, and step=\"ANY\". HTML treats ANY as the case-insensitive keyword and draws the thumb at 40%, while thumbValue snaps it to the default grid and paints the fill edge at 0%.",
+   "size": "line",
+   "cause": "case-sensitive keyword check",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_3",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D22",
+    "sightings": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A held range still calls native pointer and keyboard handlers.",
+   "where": "packages/ui/src/components/InlineRange/InlineRange.tsx:94 (InlineRange)",
+   "severity": "low",
+   "scenario": "Use onPointerUp to finish an interaction or onKeyUp to handle an arrow shortcut, then render the range read-only or disabled with a reason. Both callbacks still fire from the held input because they survive the REFUSED overlay. The held range promises to drop input, and the tested suppression for pointerdown and keydown should extend through their corresponding release events.",
+   "size": "function",
+   "cause": "incomplete handler override for held controls",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_3",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D24",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A release missed after window blur leaves the range session open, so keyboard steps are suppressed.",
+   "where": "packages/ui/src/components/InlineRange/useRangeEdit.ts:110 (createRangeSession)",
+   "severity": "medium",
+   "scenario": "Start dragging, switch applications, release the mouse there, and return using the keyboard. Blur cancels the edit but opens another pointer session for the old press. Until a matching pointer event arrives, that session keeps the range marked pressed and prevents Arrow and Home/End keys even though the button is up.",
+   "size": "function",
+   "cause": "blur reopens an unobservable press",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_3",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D32",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A secondary-button press claims a native range drag.",
+   "where": "packages/ui/src/components/InlineRange/useRangeEdit.ts:103 (createRangeSession)",
+   "severity": "medium",
+   "scenario": "Right-click and hold on an enabled range. The browser opens its context menu instead of dragging the thumb, but the range registers a press and may consume Escape and suppress keyboard steps while that press is tracked.",
+   "size": "line",
+   "cause": "unchecked pointer button",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_3",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D33",
+    "sightings": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A read-only range still claims the pointer and takes Escape.",
+   "where": "packages/ui/src/components/InlineRange/useRangeEdit.ts:103 (createRangeSession)",
+   "severity": "medium",
+   "scenario": "Press and hold a read-only range in a dialog, then press Escape. The range blocks the native edit but still opens a pointer session that consumes Escape, so the dialog never receives the key even though there was no range edit to cancel.",
+   "fix": [
+    "packages/ui/src/components/InlineRange/InlineRange.tsx"
+   ],
+   "size": "function",
+   "cause": "press acquisition bypasses hold state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_3",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D34",
+    "sightings": [
+     7,
+     8,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The range's fill and marks run backward when right-to-left direction comes from CSS.",
+   "where": "packages/ui/src/components/InlineRange/InlineRange.module.css:87 (RTL range rule)",
+   "severity": "medium",
+   "scenario": "Render a range at 25% inside a panel styled with `direction: rtl` and no RTL `dir` attribute. The native thumb starts on the right, but `:dir(rtl)` follows HTML directionality, leaving the custom fill and quarter mark measured from the left.",
+   "fix": [
+    "packages/ui/src/components/InlineRange/InlineRange.tsx"
+   ],
+   "size": "design",
+   "cause": "HTML directionality used for CSS-directed geometry",
+   "confidence": "sure",
+   "recurs": "D6",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_3",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D35",
+    "sightings": [
+     7,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A held range still calls the caller's capture-phase input handlers.",
+   "where": "packages/ui/src/components/InlineRange/InlineRange.tsx:51 (REFUSED)",
+   "severity": "medium",
+   "scenario": "A read-only range has an `onKeyDownCapture` handler that updates a companion value on ArrowRight. That callback runs before the range's bubble handler prevents the native step. A pointer-down capture handler likewise still runs on a press, despite the documented refusal of the caller's press and key handlers.",
+   "size": "function",
+   "cause": "only bubble-phase handlers are overridden",
+   "confidence": "sure",
+   "recurs": "D24",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_3",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D36",
+    "sightings": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A drag that began while the range was held can start editing after the hold lifts.",
+   "where": "packages/ui/src/components/InlineRange/useRangeEdit.ts:75 (createRangeSession.onInput)",
+   "severity": "low",
+   "scenario": "An editable range is held while a toggle is off. Press while held, turn the toggle on during the press, and move the mouse if the browser's native drag is still active. Input received while held leaves `edit` null. The next native input can open a fresh edit under the same press. The same path applies when an enabled range is held and re-enabled before its first value movement.",
+   "fix": [
+    "packages/ui/src/components/InlineRange/InlineRange.tsx"
+   ],
+   "size": "function",
+   "cause": "refusal is checked at edit creation without latching it for the press",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_3",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D37",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Clicking an unset range at its displayed value leaves it unset.",
+   "where": "packages/ui/src/components/InlineRange/useRangeEdit.ts:103 (onPress)",
+   "severity": "medium",
+   "scenario": "A property with mixed values displays its representative value at 50. Click the center of that thumb without moving it. The native value stays 50 and emits no value events, so release has no edit to commit even though the control promises that landing on the displayed value sets it.",
+   "size": "function",
+   "cause": "edit starts only on a native value event",
+   "confidence": "sure",
+   "fix": [
+    "packages/ui/src/components/InlineRange/InlineRange.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_3",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D39",
+    "sightings": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Implicit pointer capture loss can cancel a valid range release.",
+   "where": "packages/ui/src/components/InlineRange/useRangeEdit.ts:121 (onLost)",
+   "severity": "medium",
+   "scenario": "Drag a range with touch in Chrome, changing its value, then release. If implicit capture is lost just before pointerup, as documented in pointerSession.ts, this listener aborts the edit and suppresses its trailing change instead of committing the release.",
+   "size": "function",
+   "cause": "all capture loss treated as cancellation",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_3",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D40",
+    "sightings": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "An idle range consumes Escape during a pointer press even though no edit is in progress to cancel.",
+   "where": "packages/ui/src/components/InlineRange/useRangeEdit.ts:108 (createRangeSession)",
+   "severity": "medium",
+   "scenario": "Hold down the primary button over a reason-held range or a range with no edit callbacks inside a dialog, then press Escape → the registered pointer session consumes Escape although there is no edit the range can cancel. Escape should remain available to the dialog.",
+   "size": "function",
+   "cause": "Escape registration does not depend on an editable gesture",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_3",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D41",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "An unfilled range paints its stop marks behind the track.",
+   "where": "packages/ui/src/components/InlineRange/InlineRange.module.css:94 (.range.marks)",
+   "severity": "medium",
+   "scenario": "Render a range with fill={false} and marks={[0.5]} on a theme with opaque track paint → the native track pseudo-element paints over the center of the mark. On a translucent track the track still tints the mark, unlike on a filled range. The mark should appear on the track using its specified paint.",
+   "size": "function",
+   "cause": "native track painted above the marks layer",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_3",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D42",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Canceling a range drag still reports later native input to the caller.",
+   "where": "packages/ui/src/components/InlineRange/useRangeEdit.ts:77 (createRangeSession.onInput)",
+   "severity": "medium",
+   "scenario": "Use both onValueCancel to discard a preview and native onChange to keep a readout in sync. Press Escape and keep moving the pointer with the button down. The dead-session branch ignores each input only in the edit protocol, so React onChange can still update the readout or controlled value during the canceled drag.",
+   "fix": [
+    "packages/ui/src/components/InlineRange/InlineRange.tsx"
+   ],
+   "size": "function",
+   "cause": "cancellation is only enforced in the native edit listener",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_3",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D43",
+    "sightings": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "InlineRange loses its painted track and marks in forced colors.",
+   "where": "packages/ui/src/components/InlineRange/InlineRange.module.css:91 (range paint rules)",
+   "severity": "medium",
+   "scenario": "Open the default filled range with Windows High Contrast enabled. Forced colors removes its gradient background images and bevel shadows, while the native track is explicitly transparent. The user loses the track and stop marks needed to read where the thumb sits.",
+   "size": "function",
+   "cause": "custom range paint has no forced-colors fallback",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_3",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D44",
+    "sightings": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Releasing a different key commits an unset range.",
+   "where": "packages/ui/src/components/InlineRange/rangeSession.ts:184 (createInPlace)",
+   "severity": "low",
+   "scenario": "On an unset range already at its minimum, hold Home, then press and release Shift while Home is still down. The Shift keyup consumes the armed Home and commits the value. The in-place edit should wait for Home's keyup.",
+   "fix": [
+    "packages/ui/src/components/InlineRange/rangeSession.ts"
+   ],
+   "size": "function",
+   "cause": "keyup is not matched to the pending key",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "An unset range keeps a pending key step after focus leaves.",
+   "where": "packages/ui/src/components/InlineRange/rangeSession.ts:132 (onBlur)",
+   "severity": "low",
+   "scenario": "On an unset range at its minimum, hold Home, Tab to the next control, and release Home there. Return by Shift+Tab. Releasing Tab or Shift on the range commits the old Home step even though the user only returned focus. Leaving the range should discard the unfinished in-place step.",
+   "fix": [
+    "packages/ui/src/components/InlineRange/rangeSession.ts"
+   ],
+   "size": "function",
+   "cause": "element blur leaves the in-place key armed",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A no-motion key step is lost on the first key after window blur.",
+   "where": "packages/ui/src/components/InlineRange/rangeSession.ts:127 (onKey)",
+   "severity": "low",
+   "scenario": "Start dragging an unset range whose controlled fallback is at the minimum, switch windows, release the mouse outside the document, and return focus by keyboard without moving the mouse. Press Home on the range. The first Home clears the old press but never arms the in-place key step, so its release leaves the range unset. The next Home commits at the minimum.",
+   "fix": [
+    "packages/ui/src/components/InlineRange/rangeSession.ts"
+   ],
+   "size": "function",
+   "cause": "blur recovery skips registration of the recovering key",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A native-only drag can resume after the range was held.",
+   "where": "packages/ui/src/components/InlineRange/rangeSession.ts:152 (hold)",
+   "severity": "medium",
+   "scenario": "Drag an enabled range using only its native onChange handler, as in the property-row story. Set readOnly during the drag, then clear readOnly before release, for example from keyboard shortcuts. The original press stays plain, so subsequent native input from the same drag reaches the caller after the hold clears. A press interrupted by a hold should stay dead through release.",
+   "fix": [
+    "packages/ui/src/components/InlineRange/rangeSession.ts"
+   ],
+   "size": "function",
+   "cause": "hold invalidates only presses with edit callbacks",
+   "confidence": "sure",
+   "recurs": "D19",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Canceling a drag can reinstall document listeners after unmount.",
+   "where": "packages/ui/src/components/InlineRange/rangeSession.ts:102 (track)",
+   "severity": "medium",
+   "scenario": "A host uses flushSync to close and unmount its property editor from onValueCancel. Preview a drag and press Escape. letGo invokes onValueCancel, unmount cleanup sees press already cleared, and the Escape callback then installs a dead pointer session and adds the detached input to PRESSED. Those references can persist when release lands outside the document. Unmount should leave no session or pressed entry.",
+   "size": "function",
+   "cause": "cancellation invokes caller before restarting tracking without a lifecycle check",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A temporarily held press stops blocking property-row steps before the press is released.",
+   "where": "packages/ui/src/components/InlineRange/rangeSession.ts:108 (track)",
+   "severity": "medium",
+   "scenario": "Drag a PropertyNumberField's InlineRange, disable the row, and re-enable it while the button is still down. Its dead session still prevents the native ArrowRight default, but its pressed mark was cleared at the hold and is never restored. SliderTrack's own key handler checks pressedRangeIn through p.pressed() and can commit the arrow step while the old press still owns the track.",
+   "size": "function",
+   "cause": "pressed registry snapshots hold state without updating when the hold lifts",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A prevented native press can still commit an unset value on click.",
+   "where": "packages/ui/src/components/InlineRange/rangeSession.ts:90 (letGo)",
+   "severity": "medium",
+   "scenario": "Give an unset InlineRange an onMouseDown that prevents the native slider action and an onValueChange that writes the value. Click the thumb. Preventing mousedown does not prevent click, and the fallback interprets the absence of input as a successful no-movement edit. The value should stay unset when the caller vetoes the press.",
+   "size": "function",
+   "cause": "click fallback ignores cancellation of the native press default",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A CSS-only direction change can put the fill and marks opposite the thumb.",
+   "where": "packages/ui/src/components/InlineRange/rangeDirection.ts:14 (useRangeDirection)",
+   "severity": "low",
+   "scenario": "A media query, or an ancestor class updated outside the slider's React subtree, switches computed direction from ltr to rtl while the HTML direction stays ltr. The native thumb moves to the right at min immediately. The fill and marks still start on the left until InlineRange happens to render again.",
+   "fix": [
+    "packages/ui/src/components/InlineRange/InlineRange.module.css"
+   ],
+   "size": "design",
+   "cause": "computed direction is sampled only after React renders",
+   "confidence": "sure",
+   "recurs": "D17",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A vertical native range still paints horizontal fill and mark positions.",
+   "where": "packages/ui/src/components/InlineRange/InlineRange.tsx:36 (marksStyle)",
+   "severity": "low",
+   "scenario": "Give the native range style={{ writingMode: 'vertical-rl', width: 24, height: 160 }}, value={25}, and marks={[0.25]}. On browsers that orient the native thumb along the vertical inline axis, the quarter mark and fill boundary still vary along the box's horizontal axis. They should meet the thumb at the quarter position on the vertical track.",
+   "fix": [
+    "packages/ui/src/components/InlineRange/InlineRange.module.css",
+    "packages/ui/src/components/InlineRange/rangeDirection.ts",
+    "packages/ui/src/components/InlineRange/InlineRange.tsx"
+   ],
+   "size": "design",
+   "cause": "fill and mark geometry hard-codes horizontal coordinates",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A drag that started without edit callbacks can acquire them mid-press and lose its commit.",
+   "where": "packages/ui/src/components/InlineRange/rangeSession.ts:67 (onInput)",
+   "severity": "medium",
+   "scenario": "Start a native-only drag, then enable `onValueInput` and `onValueChange` on the same range before the next move. That move starts a value edit and can preview, even though the press remains `plain`. Release takes the cancel path, rolls the preview back, and suppresses the following native change event. The press should keep the native-only behavior selected at pointerdown.",
+   "size": "function",
+   "cause": "input starts an edit using current callback availability while release uses the original press kind",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Implicit touch capture can cancel the range edit when the range is inside a closed shadow root.",
+   "where": "packages/ui/src/components/InlineRange/rangeSession.ts:120 (onTaken)",
+   "severity": "low",
+   "scenario": "Mount the range inside a web component's closed shadow root and drag it by touch in a browser that implicitly captures the pointer to the range. The document's capture listener sees a composed path that omits the range, treats its own capture as capture by another element, and cancels tracking. A capture held by the range should leave the drag active.",
+   "size": "function",
+   "cause": "capture ownership is inferred from the document-visible composed path",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A click on an unset range can be confirmed by a later unrelated activation.",
+   "where": "packages/ui/src/components/InlineRange/rangeSession.ts:91 (createRangeSession)",
+   "severity": "low",
+   "scenario": "Press the thumb of an unset range without moving it, move vertically outside the range without changing its value, and release over a different element in a browser that targets the click at their common ancestor. The range arms a click confirmation but never receives that click. A later pointerless activation, such as a call to click() through its forwarded ref, consumes the stale arm and commits. The arm should only accept the click belonging to the release that created it.",
+   "size": "function",
+   "cause": "click authorization outlives its pointer sequence",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A held slider leaves touch-driven native value changes enabled.",
+   "where": "packages/ui/src/components/InlineRange/InlineRange.tsx:56 (HELD)",
+   "severity": "medium",
+   "scenario": "On a touchscreen browser where a range moves on touchstart or touchmove, drag a read-only range or one disabled with a reason. Its native element remains enabled, and blocking mousedown does not block the touch default. The dead session suppresses callbacks but never prevents the native change or puts the held value back itself, so the thumb can move under the drag while the painted fill still shows the held value.",
+   "fix": [
+    "packages/ui/src/components/InlineRange/InlineRange.tsx",
+    "packages/ui/src/components/InlineRange/rangeSession.ts"
+   ],
+   "size": "function",
+   "cause": "immovability relies on canceling mouse and keyboard defaults",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A lost touch release can suppress a subsequent drag.",
+   "where": "packages/ui/src/components/InlineRange/rangeSession.ts:114 (onPress)",
+   "severity": "medium",
+   "scenario": "Start a touch drag on a range with edit callbacks, switch away so the window blurs, and lift the finger while the document is inactive. On return, touch the range with a new pointer ID. The unknown dead press still owns the session, so the new press is ignored and its input and change events are swallowed. Its release also cannot clear the old session, which tracks the original ID.",
+   "size": "function",
+   "cause": "an unknown press blocks new primary pointers",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A held range suppresses pointer focus along with value changes.",
+   "where": "packages/ui/src/components/InlineRange/InlineRange.tsx:62 (HELD.onMouseDown)",
+   "severity": "low",
+   "scenario": "With focus on another control, click a read-only range or one disabled with a reason. Preventing the entire mouse-down default action keeps the range from taking focus, so its focus handler and focus-based description are unavailable through that click. The reachable control should accept focus while refusing edits.",
+   "size": "function",
+   "cause": "mouse-down cancellation also suppresses native focus",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "carried": {
+  "area": "ui.components.part4_3",
+  "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+  "reviewAt": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.0087288,
+    "minutes": 0.14863333333333334,
+    "at": "2026-12-06T03:38:22.980Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 1
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.20450000000000002,
+    "minutes": 2.0514666666666668,
+    "at": "2026-12-06T03:40:30.416Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 11
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.2221616,
+    "minutes": 2.1264833333333333,
+    "at": "2026-12-06T03:42:38.588Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 11
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.23772520000000003,
+    "minutes": 2.05885,
+    "at": "2026-12-06T03:44:42.958Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 13
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.2344828,
+    "minutes": 2.22115,
+    "at": "2026-12-06T03:46:56.724Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 11
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.2147904,
+    "minutes": 1.7722833333333332,
+    "at": "2026-12-06T03:48:47.323Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 9
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.3166175,
+    "minutes": 1.2956,
+    "at": "2026-12-22T23:52:02.529Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.2757533,
+    "minutes": 0.8707499999999999,
+    "at": "2026-12-22T23:52:56.755Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.31728259999999997,
+    "minutes": 1.1396166666666667,
+    "at": "2026-12-22T23:54:09.690Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0.2754565,
+    "minutes": 1.09925,
+    "at": "2026-12-22T23:55:17.603Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/11-codex.md",
+    "costUsd": 0.2876575,
+    "minutes": 0.9539666666666667,
+    "at": "2026-12-22T23:56:18.049Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   }
+  ],
+  "after": 11,
+  "lines": 937
+ },
+ "reviewAt": "bdaaf4c74c52ad09858d6c4b229f9fcbef617482",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "7fb9c6e320441c07dff34a0c2daf81de933b8937",
+   "to": "bdaaf4c74c52ad09858d6c4b229f9fcbef617482",
+   "kept": 1
+  }
+ ],
+ "lines": 693
+}

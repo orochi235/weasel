@@ -17,8 +17,9 @@ export type FileOutcomes = Map<string, Promise<LoadOutcome>>;
 /** A file's stories, loaded and prepared once from one import of it, for every entry that asks while it holds. */
 export interface FileLoad {
   module: Promise<Record<string, unknown>>;
-  /** What it was loaded with: a change to any of them loads the file again. */
-  ids: string;
+  /** What it was loaded with: a change to any of them loads the file again. `sources` holds each story's id with
+   *  {@link storySourceKey}. */
+  sources: string;
   setup: FrameSetup;
   load: StoryLoader;
   result: Promise<FileOutcomes>;
@@ -79,6 +80,10 @@ export function publishEach(
   }, () => {});
 }
 
+/** What a story entry loads from: its file, the title and meta id its file is loaded under, and its export. */
+export const storySourceKey = (entry: IndexEntry): string =>
+  JSON.stringify([entry.file, entry.title, entry.exportName, entry.metaId ?? null]);
+
 /**
  * What each entry of `index` loads from, by id: a story's file and export, and an index page's member entries. An
  * entry whose source changes has to load again, and a load begun before the change must not land.
@@ -100,7 +105,7 @@ export function sourceKeys(index: readonly IndexEntry[]): Map<string, string> {
       entry.id,
       isIndexId(entry.id)
         ? stableStringify([members.get(entry.id) ?? [], named])
-        : JSON.stringify([entry.file, entry.title, entry.exportName, entry.metaId ?? null]),
+        : storySourceKey(entry),
     ]),
   );
 }

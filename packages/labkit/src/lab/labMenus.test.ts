@@ -118,6 +118,19 @@ describe('labMenuBar', () => {
     expect(Object.keys(bar.children)).toEqual(['lab', 'tools', 'view']);
   });
 
+  it("keeps a declared 'lab' or 'view' menu's own conditions on the merged menu", () => {
+    const showIf = { path: 'tools.on', is: true };
+    const enableIf = { path: 'tools.ok', is: true };
+    const declared = pref.group('', {
+      lab: { ...pref.group('Mine', {}, { as: 'menu' }), enableIf },
+      view: { ...pref.group('Mine', {}, { as: 'menu' }), showIf },
+    });
+    const bar = labMenuBar({ ...base, declared });
+    expect(menu(bar, 'lab').enableIf).toEqual(enableIf);
+    expect(menu(bar, 'view').showIf).toEqual(showIf);
+    expect(menu(labMenuBar(base), 'view').showIf).toBeUndefined();
+  });
+
   it("throws on a declared 'lab' or 'view' that is not a menu", () => {
     for (const key of ['lab', 'view']) {
       const declared = pref.group('', { [key]: pref.boolean('Flag', false) });

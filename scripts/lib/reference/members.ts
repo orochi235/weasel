@@ -4,7 +4,7 @@ import type { MemberKind, ReferenceMember, ReferenceParam, ReferenceSignature } 
 import { CodeWriter, type Links } from './code.ts';
 import { docOf, proseOf, tagProse } from './comments.ts';
 import { Kind } from './kinds.ts';
-import { isOptional, parameterName, typeCode, writeCall, writeIndex, writeType } from './types.ts';
+import { isOptional, isRest, parameterName, typeCode, writeCall, writeIndex, writeType } from './types.ts';
 
 type Declaration = JSONOutput.DeclarationReflection;
 type Signature = JSONOutput.SignatureReflection;
@@ -42,6 +42,7 @@ function readParameter(
     name: parameterName(parameter),
     type: typeCode(parameter.type, links),
     optional: isOptional(parameter),
+    rest: isRest(parameter),
     // TypeDoc moves a `@param` onto the parameter; one it could not match stays on the signature.
     doc: parameter.comment
       ? proseOf(parameter.comment.summary, links)

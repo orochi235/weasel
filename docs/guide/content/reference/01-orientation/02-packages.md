@@ -97,8 +97,8 @@ it.
 ## Outside kernels
 
 **blits** (`@msb235/blits`) is the innermost animation kernel: voices, clocks, easing, and mixing. It is not a
-`@weasel-js` package and has its own version. `animator`, `core`, and `react` take it as a peer, and `clock`,
-`geom`, and `ui` as a dependency. A timing or curve capability is built in blits first and carried by
+`@weasel-js` package and has its own version. `animator`, `core`, `paint`, and `react` take it as a peer, and
+`clock`, `geom`, and `ui` as a dependency. A timing or curve capability is built in blits first and carried by
 weasel, never reimplemented beside it. The animator is [§8.2](../08-motion/02-the-animator.md).
 
 ## The package map

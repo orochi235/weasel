@@ -1,0 +1,511 @@
+{
+  "schema": "weasel-perf-result/1",
+  "benchmark": "vitest-bench",
+  "git": {
+    "sha": "0e933cca19e29b81405b7990528e27315f37c12d",
+    "dirty": false
+  },
+  "timestamp": "2026-12-25T00:05:06.135Z",
+  "machine": {
+    "glRenderer": null,
+    "softwareGl": null,
+    "browser": null,
+    "cpu": "Apple M1 Max",
+    "cores": 10,
+    "os": "Darwin 27.0.0 arm64",
+    "node": "v26.8.1",
+    "loadavg": [
+      18.33,
+      24.02,
+      25.88
+    ]
+  },
+  "params": {
+    "filters": [
+      "tests/perf/bench/gradientRamp.bench.ts",
+      "tests/perf/bench/meshBake.bench.ts"
+    ]
+  },
+  "items": [
+    {
+      "id": "tests/perf/bench/gradientRamp.bench.ts > ramp bake — 256 texels > 2 stops, rgb",
+      "params": {
+        "file": "tests/perf/bench/gradientRamp.bench.ts",
+        "group": "ramp bake — 256 texels",
+        "name": "2 stops, rgb"
+      },
+      "metrics": {
+        "median": {
+          "value": 0.010333000000173342,
+          "unit": "ms",
+          "stat": "median of 93077 samples"
+        },
+        "min": {
+          "value": 0.009624999999687134,
+          "unit": "ms",
+          "stat": "min of 93077 samples"
+        },
+        "mean": {
+          "value": 0.010743865133169835,
+          "unit": "ms",
+          "stat": "mean of 93077 samples"
+        },
+        "rme": {
+          "value": 0.3065241176032694,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/gradientRamp.bench.ts > ramp bake — 256 texels > 8 stops, rgb",
+      "params": {
+        "file": "tests/perf/bench/gradientRamp.bench.ts",
+        "group": "ramp bake — 256 texels",
+        "name": "8 stops, rgb"
+      },
+      "metrics": {
+        "median": {
+          "value": 0.012041999999382824,
+          "unit": "ms",
+          "stat": "median of 80152 samples"
+        },
+        "min": {
+          "value": 0.01116699999965931,
+          "unit": "ms",
+          "stat": "min of 80152 samples"
+        },
+        "mean": {
+          "value": 0.012476335013474588,
+          "unit": "ms",
+          "stat": "mean of 80152 samples"
+        },
+        "rme": {
+          "value": 0.31473501752309163,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/gradientRamp.bench.ts > ramp bake — 256 texels > 32 stops, rgb",
+      "params": {
+        "file": "tests/perf/bench/gradientRamp.bench.ts",
+        "group": "ramp bake — 256 texels",
+        "name": "32 stops, rgb"
+      },
+      "metrics": {
+        "median": {
+          "value": 0.020125000000007276,
+          "unit": "ms",
+          "stat": "median of 48285 samples"
+        },
+        "min": {
+          "value": 0.019083000000136963,
+          "unit": "ms",
+          "stat": "min of 48285 samples"
+        },
+        "mean": {
+          "value": 0.0207104772082416,
+          "unit": "ms",
+          "stat": "mean of 48285 samples"
+        },
+        "rme": {
+          "value": 0.23969699050697627,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/gradientRamp.bench.ts > ramp bake — 256 texels > 2 stops, oklch",
+      "params": {
+        "file": "tests/perf/bench/gradientRamp.bench.ts",
+        "group": "ramp bake — 256 texels",
+        "name": "2 stops, oklch"
+      },
+      "metrics": {
+        "median": {
+          "value": 0.06787499999973079,
+          "unit": "ms",
+          "stat": "median of 14460 samples"
+        },
+        "min": {
+          "value": 0.06349999999929423,
+          "unit": "ms",
+          "stat": "min of 14460 samples"
+        },
+        "mean": {
+          "value": 0.06915792012448467,
+          "unit": "ms",
+          "stat": "mean of 14460 samples"
+        },
+        "rme": {
+          "value": 0.2899578799292503,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/gradientRamp.bench.ts > ramp bake — 256 texels > 8 stops, oklch",
+      "params": {
+        "file": "tests/perf/bench/gradientRamp.bench.ts",
+        "group": "ramp bake — 256 texels",
+        "name": "8 stops, oklch"
+      },
+      "metrics": {
+        "median": {
+          "value": 0.09195899999940593,
+          "unit": "ms",
+          "stat": "median of 10615 samples"
+        },
+        "min": {
+          "value": 0.08445899999969697,
+          "unit": "ms",
+          "stat": "min of 10615 samples"
+        },
+        "mean": {
+          "value": 0.09421378078192301,
+          "unit": "ms",
+          "stat": "mean of 10615 samples"
+        },
+        "rme": {
+          "value": 0.3087309839245264,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/gradientRamp.bench.ts > ramp bake — 256 texels > 32 stops, oklch",
+      "params": {
+        "file": "tests/perf/bench/gradientRamp.bench.ts",
+        "group": "ramp bake — 256 texels",
+        "name": "32 stops, oklch"
+      },
+      "metrics": {
+        "median": {
+          "value": 0.11429099999986647,
+          "unit": "ms",
+          "stat": "median of 8512 samples"
+        },
+        "min": {
+          "value": 0.10883300000023155,
+          "unit": "ms",
+          "stat": "min of 8512 samples"
+        },
+        "mean": {
+          "value": 0.11748537100564606,
+          "unit": "ms",
+          "stat": "mean of 8512 samples"
+        },
+        "rme": {
+          "value": 0.3641375312115269,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/gradientRamp.bench.ts > ramp atlas — 512 draws of baked ramps > one ramp, 2 stops",
+      "params": {
+        "file": "tests/perf/bench/gradientRamp.bench.ts",
+        "group": "ramp atlas — 512 draws of baked ramps",
+        "name": "one ramp, 2 stops"
+      },
+      "metrics": {
+        "median": {
+          "value": 0.1946250000000873,
+          "unit": "ms",
+          "stat": "median of 4921 samples"
+        },
+        "min": {
+          "value": 0.17770799999925657,
+          "unit": "ms",
+          "stat": "min of 4921 samples"
+        },
+        "mean": {
+          "value": 0.20321421072953186,
+          "unit": "ms",
+          "stat": "mean of 4921 samples"
+        },
+        "rme": {
+          "value": 1.1959419501311577,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/gradientRamp.bench.ts > ramp atlas — 512 draws of baked ramps > 64 ramps, 2 stops",
+      "params": {
+        "file": "tests/perf/bench/gradientRamp.bench.ts",
+        "group": "ramp atlas — 512 draws of baked ramps",
+        "name": "64 ramps, 2 stops"
+      },
+      "metrics": {
+        "median": {
+          "value": 0.22249999999985448,
+          "unit": "ms",
+          "stat": "median of 4401 samples"
+        },
+        "min": {
+          "value": 0.20924999999988358,
+          "unit": "ms",
+          "stat": "min of 4401 samples"
+        },
+        "mean": {
+          "value": 0.22724547943649617,
+          "unit": "ms",
+          "stat": "mean of 4401 samples"
+        },
+        "rme": {
+          "value": 0.4129666672641861,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/gradientRamp.bench.ts > ramp atlas — 512 draws of baked ramps > 64 ramps, 8 stops, oklch",
+      "params": {
+        "file": "tests/perf/bench/gradientRamp.bench.ts",
+        "group": "ramp atlas — 512 draws of baked ramps",
+        "name": "64 ramps, 8 stops, oklch"
+      },
+      "metrics": {
+        "median": {
+          "value": 0.7621039999994537,
+          "unit": "ms",
+          "stat": "median of 1276 samples"
+        },
+        "min": {
+          "value": 0.7020840000004682,
+          "unit": "ms",
+          "stat": "min of 1276 samples"
+        },
+        "mean": {
+          "value": 0.7839400783698832,
+          "unit": "ms",
+          "stat": "mean of 1276 samples"
+        },
+        "rme": {
+          "value": 1.0065012224189338,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/gradientRamp.bench.ts > ramp atlas — 512 draws of baked ramps > 64 ramps, 32 stops",
+      "params": {
+        "file": "tests/perf/bench/gradientRamp.bench.ts",
+        "group": "ramp atlas — 512 draws of baked ramps",
+        "name": "64 ramps, 32 stops"
+      },
+      "metrics": {
+        "median": {
+          "value": 2.613916000000245,
+          "unit": "ms",
+          "stat": "median of 371 samples"
+        },
+        "min": {
+          "value": 2.4126670000005106,
+          "unit": "ms",
+          "stat": "min of 371 samples"
+        },
+        "mean": {
+          "value": 2.701558730458266,
+          "unit": "ms",
+          "stat": "mean of 371 samples"
+        },
+        "rme": {
+          "value": 1.7804506530324928,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/meshBake.bench.ts > mesh bake — one patch > 64 texels a side, rgb",
+      "params": {
+        "file": "tests/perf/bench/meshBake.bench.ts",
+        "group": "mesh bake — one patch",
+        "name": "64 texels a side, rgb"
+      },
+      "metrics": {
+        "median": {
+          "value": 0.7713339999991149,
+          "unit": "ms",
+          "stat": "median of 1267 samples"
+        },
+        "min": {
+          "value": 0.7241250000006403,
+          "unit": "ms",
+          "stat": "min of 1267 samples"
+        },
+        "mean": {
+          "value": 0.7898253780584105,
+          "unit": "ms",
+          "stat": "mean of 1267 samples"
+        },
+        "rme": {
+          "value": 0.37369002815172286,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/meshBake.bench.ts > mesh bake — one patch > 64 texels a side, oklch",
+      "params": {
+        "file": "tests/perf/bench/meshBake.bench.ts",
+        "group": "mesh bake — one patch",
+        "name": "64 texels a side, oklch"
+      },
+      "metrics": {
+        "median": {
+          "value": 3.0600410000006377,
+          "unit": "ms",
+          "stat": "median of 327 samples"
+        },
+        "min": {
+          "value": 2.892417000000023,
+          "unit": "ms",
+          "stat": "min of 327 samples"
+        },
+        "mean": {
+          "value": 3.060580660550465,
+          "unit": "ms",
+          "stat": "mean of 327 samples"
+        },
+        "rme": {
+          "value": 0.27967294452446695,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/meshBake.bench.ts > mesh bake — one patch > 256 texels a side, rgb",
+      "params": {
+        "file": "tests/perf/bench/meshBake.bench.ts",
+        "group": "mesh bake — one patch",
+        "name": "256 texels a side, rgb"
+      },
+      "metrics": {
+        "median": {
+          "value": 3.052458000000115,
+          "unit": "ms",
+          "stat": "median of 326 samples"
+        },
+        "min": {
+          "value": 2.8792079999993803,
+          "unit": "ms",
+          "stat": "min of 326 samples"
+        },
+        "mean": {
+          "value": 3.072405947852768,
+          "unit": "ms",
+          "stat": "mean of 326 samples"
+        },
+        "rme": {
+          "value": 0.37837909947829446,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/meshBake.bench.ts > mesh bake — one patch > 256 texels a side, oklch",
+      "params": {
+        "file": "tests/perf/bench/meshBake.bench.ts",
+        "group": "mesh bake — one patch",
+        "name": "256 texels a side, oklch"
+      },
+      "metrics": {
+        "median": {
+          "value": 5.89410399999997,
+          "unit": "ms",
+          "stat": "median of 170 samples"
+        },
+        "min": {
+          "value": 5.499791000000187,
+          "unit": "ms",
+          "stat": "min of 170 samples"
+        },
+        "mean": {
+          "value": 5.885789705882326,
+          "unit": "ms",
+          "stat": "mean of 170 samples"
+        },
+        "rme": {
+          "value": 0.4224672520037934,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/meshBake.bench.ts > mesh bake — one patch > 1024 texels a side, rgb",
+      "params": {
+        "file": "tests/perf/bench/meshBake.bench.ts",
+        "group": "mesh bake — one patch",
+        "name": "1024 texels a side, rgb"
+      },
+      "metrics": {
+        "median": {
+          "value": 46.399521500000446,
+          "unit": "ms",
+          "stat": "median of 64 samples"
+        },
+        "min": {
+          "value": 43.80149999999958,
+          "unit": "ms",
+          "stat": "min of 64 samples"
+        },
+        "mean": {
+          "value": 46.86202867187497,
+          "unit": "ms",
+          "stat": "mean of 64 samples"
+        },
+        "rme": {
+          "value": 1.1590042213019882,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/meshBake.bench.ts > mesh bake — one patch > 1024 texels a side, oklch",
+      "params": {
+        "file": "tests/perf/bench/meshBake.bench.ts",
+        "group": "mesh bake — one patch",
+        "name": "1024 texels a side, oklch"
+      },
+      "metrics": {
+        "median": {
+          "value": 90.62006249999922,
+          "unit": "ms",
+          "stat": "median of 64 samples"
+        },
+        "min": {
+          "value": 87.82400000000052,
+          "unit": "ms",
+          "stat": "min of 64 samples"
+        },
+        "mean": {
+          "value": 91.65697396875005,
+          "unit": "ms",
+          "stat": "mean of 64 samples"
+        },
+        "rme": {
+          "value": 0.8244536558127492,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    }
+  ]
+}

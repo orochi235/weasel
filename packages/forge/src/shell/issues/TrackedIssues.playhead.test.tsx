@@ -1,6 +1,6 @@
 import { type ClockHandle, createClock } from '@weasel-js/clock';
 import { f } from '@weasel-js/labkit/config';
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { afterEach, expect, it, vi } from 'vitest';
 
@@ -11,7 +11,7 @@ vi.mock('@weasel-js/labkit', async (original) => ({
   useTrialClockHandle: (id: string) => clocks.get(id) ?? null,
 }));
 
-const { LabContext } = await import('@weasel-js/labkit');
+const { LabContextProvider } = await import('@weasel-js/labkit');
 const { TrackedIssues } = await import('./TrackedIssues');
 
 afterEach(() => {
@@ -40,13 +40,14 @@ it('links a report to the paused playhead of the trial it belongs to, whichever 
   };
   const open = vi.spyOn(window, 'open').mockImplementation(() => ({}) as Window);
   renderWithIcons(
-    <LabContext.Provider value={lab as never}>
+    <LabContextProvider value={lab as never}>
       <TrackedIssues base="/" storyId="timeline--basic" trialId="t2" component="Timeline" />
-    </LabContext.Provider>,
+    </LabContextProvider>,
   );
   await screen.findByText('No open issues for Timeline.');
   fireEvent.click(screen.getByRole('button', { name: 'Report an issue…' }));
   fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Jumps at two seconds' } });
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Report' }).hasAttribute('disabled')).toBe(false));
   fireEvent.click(screen.getByRole('button', { name: 'Report' }));
   const body = new URL(open.mock.calls[0]![0] as string).searchParams.get('body')!;
   expect(body).toContain('#/timeline--basic?t=2>');

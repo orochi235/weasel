@@ -1,0 +1,369 @@
+{
+ "run": 1744,
+ "areas": [
+  {
+   "area": "apps.site.demos_18",
+   "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "size": 13,
+   "batches": [
+    {
+     "n": 1,
+     "on": "80153938a2edc15fa0f973fd55ce8d593d233ef1",
+     "defects": [
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/animation/FlickSnapPanel.tsx"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/animation/FlickSnapPanel.tsx"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/animation/FlickSnapPanel.tsx"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/animation/FlickSnapPanel.tsx"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/curveLab/curveScene.ts",
+        "apps/site/demos/curveLab/RepresentationPanel.tsx",
+        "apps/site/demos/curveLab/presets.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/curveLab/presets.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/curveLab/RepresentationPanel.tsx"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": true,
+       "files": [
+        "packages/geom/src/curves/nurbs.ts",
+        "apps/site/demos/curveLab/ReadoutHud.tsx",
+        "packages/geom/src/curves/types.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": true,
+       "files": [
+        "apps/site/demos/customShaderPrograms.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/ditherDemoExport.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/ditherDemoScene.ts",
+        "apps/site/demos/DitherDemo.tsx"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/effectChartPictures.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/ViewportDemo.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed 67244ceff1 (guided)",
+       "sha": "67244ceff1"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed 67244ceff1 (guided)",
+       "sha": "67244ceff1"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed 67244ceff1 (guided)",
+       "sha": "67244ceff1"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed 67244ceff1 (guided)",
+       "sha": "67244ceff1"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed 6127bd1354 (guided)",
+       "sha": "6127bd1354"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed eaefc8a4da (guided)",
+       "sha": "eaefc8a4da"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed 14e8328751 (guided)",
+       "sha": "14e8328751"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed a5491eb919 (guided)",
+       "sha": "a5491eb919"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed a6f7fefa45 (guided)",
+       "sha": "a6f7fefa45"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed c643701367 (guided)",
+       "sha": "c643701367"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed cac183b52a (guided)",
+       "sha": "cac183b52a"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed 8e4ac4d16d (guided)",
+       "sha": "8e4ac4d16d"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed bfd49021f2 (guided)",
+       "sha": "bfd49021f2"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour1744-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 223.01415,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "apps.site.Packages",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 10,
+   "batches": [
+    {
+     "n": 1,
+     "on": "80153938a2edc15fa0f973fd55ce8d593d233ef1",
+     "defects": [
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "apps/site/Packages/reference/Reference.tsx"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "apps/site/Packages/reference/Reference.tsx"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": true,
+       "files": [
+        "apps/site/Packages/reference/Reference.tsx"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "scripts/vite-package-docs.ts",
+        "packages/core/README.md",
+        "scripts/lib/markdownBlocks.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "apps/site/WeaselDemos.tsx",
+        "scripts/vite-package-docs.ts",
+        "scripts/lib/markdownBlocks.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": true,
+       "files": [
+        "apps/site/Packages/Packages.module.css",
+        "apps/site/Packages/reference/Reference.module.css"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "apps/site/Packages/reference/Reference.module.css"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "apps/shared/packageRoutes.ts",
+        "apps/site/Packages/Guides.tsx"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "apps/site/Packages/Loading.tsx"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "apps/shared/reference.ts",
+        "scripts/lib/reference/members.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 84e9e5b963 (guided)",
+       "sha": "84e9e5b963"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed 84e9e5b963 (guided)",
+       "sha": "84e9e5b963"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed ae29f3189e (guided)",
+       "sha": "ae29f3189e"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed 1188aecf8c (guided)",
+       "sha": "1188aecf8c"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed 1188aecf8c (guided)",
+       "sha": "1188aecf8c"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed d95dd8ed34 (guided)",
+       "sha": "d95dd8ed34"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed d95dd8ed34 (guided)",
+       "sha": "d95dd8ed34"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed 43fcec6fd3 (guided)",
+       "sha": "43fcec6fd3"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed 71e115f28d (guided)",
+       "sha": "71e115f28d"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed 84c0c13422 (guided)",
+       "sha": "84c0c13422"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour1744-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 223.01431666666667,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "80153938a2edc15fa0f973fd55ce8d593d233ef1",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T05:22:07.319Z",
+ "landing": "main merged 9bd480ef24 by hand",
+ "landedAt": "2026-12-25T05:52:37.000Z"
+}

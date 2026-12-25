@@ -9,8 +9,11 @@ import {
   type PrefEntryApplied,
   type PrefGroup,
   type PrefLeaf,
+  type PrefObject,
   type PrefSection,
   type PrefStatus,
+  type PrefUnion,
+  prefAliasTarget,
   prefConditionInGroup,
   prefJudge,
   prefLeafAt,
@@ -23,22 +26,46 @@ import {
 } from '@weasel-js/prefs';
 import type { ConfigAsker } from './asker';
 import { withEnableFunctions } from './enableFunctions';
+import { schemaLeafAt } from './leaves';
 import { ownAt, schemaNodeAt, setOwn } from './path';
 import type { ConfigEntry, ResolvedConfig } from './types';
 
+/** The schema a panel's aliases point into: `over` where given, else the one the panel's schema is drawn over, else
+ *  the panel's own. */
+const aliasSchemaOf = (
+  resolved: ResolvedConfig,
+  over: PrefGroup | PrefSection | undefined,
+): PrefGroup | PrefSection => over ?? resolved.over ?? resolved.group;
+
 /**
  * The schema a panel's aliases point into, as its conditions leave it:
- * `over`, or the panel's own. Each is read as a form over it reads `config`:
- * a value it does not hold, `over`'s every value included, as its leaf's default.
+ * `over`, else the schema's own `over`, else the panel's own. Each is read as
+ * a form over it reads `config`: a value it does not hold, `over`'s every
+ * value included, as its leaf's default. Every reader of where an alias lands
+ * asks here, the panel's status, its pressed state and the row it draws alike,
+ * so they agree.
  */
 export function aliasTargetsOf(
   resolved: ResolvedConfig,
   config: Record<string, unknown>,
   over?: PrefGroup | PrefSection,
 ): PrefAliasTargets {
-  const of = over ?? resolved.group;
+  const of = aliasSchemaOf(resolved, over);
   const read = prefReader(of, config);
   return createAliasTargets(of, (entry) => prefJudge(of, read, entry), { showHidden: true });
+}
+
+/** Where the alias `alias` lands through `targets`, the conditioned tree its row is drawn from: the final target's
+ *  path and leaf, `'hidden'` where the chain reaches a leaf only through a node a condition hides, so the row
+ *  draws nothing there, or `undefined` for an alias of nothing, a wiring fault. */
+function aliasLanding(
+  alias: PrefAlias,
+  targets: PrefAliasTargets,
+  of: PrefGroup | PrefSection,
+): { path: string; leaf: PrefLeaf } | 'hidden' | undefined {
+  const target = targets.shown(alias);
+  if (target) return target;
+  return prefAliasTarget(alias, (at) => prefLeafAt(of, at)) ? 'hidden' : undefined;
 }
 
 /**
@@ -59,7 +86,10 @@ export function conditionReader(
  * Whether the node at a dotted path is shown and enabled, with every group
  * above it counted. The schema's own conditions and the `enableIf` functions
  * folded into them are `prefStatusAt`'s to answer; the `showIf` functions are
- * asked here, for the node and for each group on the way to it.
+ * asked here, for the node and for each group on the way to it. An alias is
+ * judged where it lands ({@link aliasTargetsOf}): hidden where its chain runs
+ * through a node a condition hides, as its row then draws nothing. A path only
+ * `over` holds, the target an alias expands to, answers as that schema has it.
  */
 function statusAt(
   resolved: ResolvedConfig,
@@ -69,12 +99,16 @@ function statusAt(
 ): PrefStatus {
   const over = overGiven ?? resolved.over;
   const targets = aliasTargetsOf(resolved, config, over);
+  if (over !== undefined && heldOnlyBy(resolved.group, over, path))
+    return prefStatusAt(over, path, targets.holds);
   const leaf = prefLeafAt(resolved.group, path);
-  // An alias answers for the leaf it shows as well. The functions are keyed by the panel's own paths, so they say
-  // nothing of a target in `over`.
-  const target =
-    leaf?.kind === 'alias' && over === undefined ? targets.shown(leaf as PrefAlias) : undefined;
-  const asked = target ? [path, target.path] : [path];
+  const landing =
+    leaf?.kind === 'alias'
+      ? aliasLanding(leaf as PrefAlias, targets, aliasSchemaOf(resolved, over))
+      : undefined;
+  if (landing === 'hidden') return { shown: false, enabled: false };
+  // The functions are keyed by the panel's own paths, so they say nothing of a target in `over`.
+  const asked = landing && over === undefined ? [path, landing.path] : [path];
   const judge = prefJudge(resolved.group, conditionReader(resolved, config, over), undefined, over);
   const group = withEnableFunctions(resolved, config, judge, asked);
   const status = prefStatusAt(group, path, judge, {
@@ -88,6 +122,11 @@ function statusAt(
       shown = resolved.showIf.get(steps.slice(0, i).join('.'))?.(config, resolved.asker) ?? true;
   }
   return { shown, enabled: status.enabled };
+}
+
+/** Whether `path` names a leaf of `over` and no node of `group`, the panel's own schema. */
+function heldOnlyBy(group: PrefGroup, over: PrefGroup | PrefSection, path: string): boolean {
+  return schemaNodeAt(group, path) === undefined && schemaLeafAt(over, path) !== undefined;
 }
 
 /**
@@ -127,7 +166,9 @@ export function isRowEnabled(
 /**
  * Whether the action at a dotted path is drawn pressed: it has an `activeIf`,
  * and that holds. `over` is the schema the panel is drawn over, which the
- * condition may read a setting of, and where an alias's target action sits.
+ * condition may read a setting of. An alias at the path is pressed as the
+ * action it lands on is ({@link aliasTargetsOf}), in the schema that holds it,
+ * and so is a path only `over` holds.
  */
 export function isRowActive(
   resolved: ResolvedConfig,
@@ -136,10 +177,19 @@ export function isRowActive(
   overGiven?: PrefGroup | PrefSection,
 ): boolean {
   const over = overGiven ?? resolved.over;
-  const leaf = prefLeafAt(resolvePrefGroupConditions(resolved.group), path);
-  // A path the panel's own schema holds no leaf at, or only an alias at, is an alias's target in `over`.
-  if ((leaf === undefined || leaf.kind === 'alias') && over !== undefined)
-    return aliasTargetsOf(resolved, config, over).activeAt(path);
+  const group = resolvePrefGroupConditions(resolved.group);
+  const own = prefLeafAt(group, path);
+  let at = path;
+  if (own === undefined || own.kind === 'alias') {
+    const targets = aliasTargetsOf(resolved, config, over);
+    if (own !== undefined) {
+      const landing = aliasLanding(own as PrefAlias, targets, aliasSchemaOf(resolved, over));
+      if (landing === undefined || landing === 'hidden') return false;
+      at = landing.path;
+    }
+    if (over !== undefined) return targets.activeAt(at);
+  }
+  const leaf = prefLeafAt(group, at);
   const { activeIf } = (leaf ?? {}) as Partial<PrefAction>;
   if (leaf?.kind !== 'action' || activeIf === undefined) return false;
   return prefJudge(
@@ -181,10 +231,16 @@ export function conditionedLeaf(
   if (external) return externalConditionedLeaf(over ?? resolved.group, path, leaf, config);
   const read = conditionReader(resolved, config, over);
   const judge = prefJudge(resolved.group, read, undefined, over);
-  const { shown, disabled } = applyPrefConditions(withRowShown(resolved.group, path), judge, {
-    keepEmpty: true,
-  });
-  const drawn = shown === null ? undefined : prefLeafAt(shown, path);
+  // The same conditions the row's status reads, an `enableIf` function's included, judged against the draft.
+  const group = withEnableFunctions(
+    resolved,
+    config,
+    judge,
+    [path],
+    withRowShown(resolved.group, path),
+  );
+  const { shown, disabled } = applyPrefConditions(group, judge, { keepEmpty: true });
+  const drawn = shown === null ? undefined : schemaLeafAt(shown, path);
   return {
     leaf: underOwnName(drawn, leaf),
     disabledAt: (at) => disabled.has(at),
@@ -224,35 +280,81 @@ function underOwnName(drawn: PrefLeaf | undefined, leaf: PrefLeaf): PrefLeaf {
     : leaf;
 }
 
-/** `root` with no `showIf` on the leaf at `path` or a group or section above it: an open dialog keeps its own leaf
- *  drawn while its draft turns off the condition its row is shown by, and applies every condition inside it. A
- *  section's key is no step of a path, a group's is. */
+/** `root` with no `showIf` on the node at `path` or anything above it, a group, a section, or the leaf a field
+ *  sits in: an open dialog keeps its own leaf drawn while its draft turns off the condition its row is shown by,
+ *  and applies every condition inside it. A section's key is no step of a path, a group's is, and a field's key in
+ *  an object leaf may be dotted. */
 function withRowShown(root: PrefGroup, path: string): PrefGroup;
 function withRowShown(root: PrefGroup | PrefSection, path: string): PrefGroup | PrefSection;
 function withRowShown(root: PrefGroup | PrefSection, path: string): PrefGroup | PrefSection {
   if ('members' in root) {
     const { showIf: _showIf, ...node } = root;
-    const members = { ...root.members };
-    for (const [key, child] of Object.entries(root.members)) {
-      if (isPrefLeaf(child) ? key !== path : prefNodeAt(child, path) === undefined) continue;
-      setOwn(
-        members,
-        key,
-        isPrefLeaf(child) ? withoutShowIf(child) : (withRowShown(child, path) as PrefSection),
-      );
-    }
-    return { ...node, members };
+    return { ...node, members: withinMembers(root.members, path) };
   }
   const [key, ...rest] = path.split('.');
   const { showIf: _showIf, ...node } = root;
   if (key === undefined || !Object.hasOwn(root.children, key)) return node;
   const child = ownAt(root.children, key) as PrefLeaf | PrefGroup;
   let next: PrefLeaf | PrefGroup = child;
-  if (isPrefLeaf(child)) next = withoutShowIf(child);
+  if (isPrefLeaf(child)) next = withFieldShown(child, rest.join('.'));
   else if (rest.length > 0) next = withRowShown(child, rest.join('.'));
   const children = { ...root.children };
   setOwn(children, key, next);
   return { ...node, children };
+}
+
+/** `members`, a section's or an object leaf's, each keyed by its whole path from there, with no `showIf` on the
+ *  way to `path`: on the leaf whose key it is or lies under, and on each section holding that leaf. */
+function withinMembers(members: PrefSection['members'], path: string): PrefSection['members'] {
+  let out: PrefSection['members'] | undefined;
+  for (const [key, child] of Object.entries(members)) {
+    let next: PrefLeaf | PrefSection = child;
+    if (isPrefLeaf(child)) {
+      if (key === path) next = withFieldShown(child, '');
+      else if (path.startsWith(`${key}.`)) next = withFieldShown(child, path.slice(key.length + 1));
+    } else if (holdsUnder(child.members, path)) {
+      next = withRowShown(child, path) as PrefSection;
+    }
+    if (next === child) continue;
+    out ??= { ...members };
+    setOwn(out, key, next);
+  }
+  return out ?? members;
+}
+
+/** Whether a leaf among `members`, through any sections, is the one at `path` or one it lies inside. */
+function holdsUnder(members: PrefSection['members'], path: string): boolean {
+  return Object.entries(members).some(([key, child]) =>
+    isPrefLeaf(child)
+      ? key === path || path.startsWith(`${key}.`)
+      : holdsUnder(child.members, path),
+  );
+}
+
+/** `leaf` with no `showIf` of its own, and none on the way to its field at `rest`, through an object's fields and
+ *  each variant of a union. */
+function withFieldShown(leaf: PrefLeaf, rest: string): PrefLeaf {
+  const bare = withoutShowIf(leaf);
+  if (rest === '') return bare;
+  if (leaf.kind === 'object') {
+    const { children } = leaf as PrefObject;
+    return children ? ({ ...bare, children: withinMembers(children, rest) } as PrefLeaf) : bare;
+  }
+  if (leaf.kind === 'union') {
+    const { variants } = leaf as PrefUnion;
+    if (!variants) return bare;
+    const next: Record<string, PrefObject> = {};
+    for (const [key, variant] of Object.entries(variants)) {
+      const { children } = variant;
+      setOwn(
+        next,
+        key,
+        children ? { ...variant, children: withinMembers(children, rest) } : variant,
+      );
+    }
+    return { ...bare, variants: next } as PrefLeaf;
+  }
+  return bare;
 }
 
 const withoutShowIf = (leaf: PrefLeaf): PrefLeaf => {
@@ -279,7 +381,14 @@ export function isConfigNodeShown(
   asker?: ConfigAsker,
 ): boolean {
   const judge = prefJudge(schema, prefReader(schema, config, over), undefined, over);
-  const { showIf } = entry.annotations;
+  // The condition the resolved schema settled, a config rule's included; the builder's own where no path names a node.
+  const node =
+    path === ''
+      ? undefined
+      : 'members' in schema
+        ? prefNodeAt(schema, path)
+        : schemaNodeAt(schema, path);
+  const { showIf } = node === undefined ? entry.annotations : node;
   // A group's own tests read from the group itself, a leaf's from the group it sits in.
   const group = 'children' in entry ? path : path.slice(0, Math.max(0, path.lastIndexOf('.')));
   const own = showIf === undefined ? {} : { showIf: prefConditionInGroup(showIf, group) };

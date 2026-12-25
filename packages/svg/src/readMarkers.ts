@@ -18,7 +18,7 @@ import { transformOf } from './cssGeometry';
 import { noteDropped } from './dropped';
 import { ownOf } from './own';
 import { styleAt } from './styleAt';
-import { WEASEL_NS, WEASEL_NS_PREFIX } from './gradients';
+import { WEASEL_NS, weaselAttr } from './svgTag';
 import type { GradientTable } from './readGradients';
 import { deriveStyle, styleValue, type StyleContext } from './cascade';
 import { markerSide } from './lengths';
@@ -132,10 +132,6 @@ export function ingestMarkers(
   const out = new Map<string, MarkerEntry>();
   for (const drawn of minted.values()) if (drawn) out.set(drawn.key, markerFromDrawing(drawn.key, drawn.drawing));
   return [...out.values()];
-}
-
-function weaselAttr(el: Element, name: string): string | null {
-  return el.getAttributeNS(WEASEL_NS, name) ?? el.getAttribute(`${WEASEL_NS_PREFIX}:${name}`);
 }
 
 /** The reference a def this package wrote under an id other than its key

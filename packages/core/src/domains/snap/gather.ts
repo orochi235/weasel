@@ -91,7 +91,9 @@ export function gatherSnapCandidates<P>(
 /**
  * `resolve` over `candidates`, then again without each member whose `holds`
  * the resolved move breaks, until every member holds: the result a host's
- * session takes. `toPoint` reads the resolver's move as the host's point.
+ * session takes. A candidate the result meets without being a member is left
+ * out of `satisfied` when the move breaks its `holds`, so its mark is not
+ * drawn. `toPoint` reads the resolver's move as the host's point.
  */
 export function resolveHolding<P>(
   candidates: readonly GatheredCandidate<P>[],
@@ -103,8 +105,11 @@ export function resolveHolding<P>(
   // Each pass drops at least one candidate, so this ends.
   for (;;) {
     const delta = toPoint(res.delta);
-    const broken = new Set(res.members.filter((c) => (c as GatheredCandidate<P>).holds?.(delta) === false));
-    if (broken.size === 0) return res;
+    const breaks = (c: SnapCandidate<SnapCandidateMark<P>>) => (c as GatheredCandidate<P>).holds?.(delta) === false;
+    const broken = new Set(res.members.filter(breaks));
+    if (broken.size === 0) {
+      return res.satisfied.some(breaks) ? { ...res, satisfied: res.satisfied.filter((c) => !breaks(c)) } : res;
+    }
     kept = kept.filter((c) => !broken.has(c));
     res = resolve(kept);
   }

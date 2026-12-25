@@ -65,6 +65,61 @@
    "at": "2026-12-05T22:17:46.295Z",
    "matcher": "gpt-6.2-sol",
    "findings": 13
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3980848,
+   "minutes": 1.62405,
+   "at": "2026-12-24T02:48:53.762Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4173717,
+   "minutes": 1.6806666666666668,
+   "at": "2026-12-24T02:50:36.358Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3263832,
+   "minutes": 1.2099166666666668,
+   "at": "2026-12-24T02:51:50.963Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.41246740000000004,
+   "minutes": 1.71055,
+   "at": "2026-12-24T02:53:38.919Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3522514,
+   "minutes": 1.3658166666666667,
+   "at": "2026-12-24T02:55:01.946Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
   }
  ],
  "defects": [
@@ -540,6 +595,356 @@
      5
     ]
    }
+  },
+  {
+   "id": "D22",
+   "claim": "A nested union path loses its value type when a sibling variant lacks that path",
+   "where": "packages/labkit/src/config/types.ts:362 (ValueAtPathIn)",
+   "severity": "medium",
+   "scenario": "For `{ shape: { params: { radius: number } } | { params: { width: number } } }`, the typed trial writer accepts `setConfig('shape.params.radius', 'large')`. The width variant contributes `unknown` at the recursive step, absorbing the radius variant's `number`. The writer should require a number.",
+   "size": "design",
+   "cause": "public unknown fallback applied inside union traversal",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     10
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/config/types.ts"
+   ]
+  },
+  {
+   "id": "D23",
+   "claim": "Stutter detection treats distinct labels as inflections of one another",
+   "where": "packages/labkit/src/config/stutter.ts:31 (grownFrom)",
+   "severity": "low",
+   "scenario": "A “Corn” section whose first row is a boolean labeled “Corner” warns of a repeated heading and lifts the control into the heading, dropping its distinct visible label. The suffix check accepts `corn + er` without distinguishing the unrelated words.",
+   "size": "design",
+   "cause": "suffix matching without distinguishing unrelated words",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/config/stutter.ts"
+   ]
+  },
+  {
+   "id": "D24",
+   "claim": "Numeric row keys move ahead of earlier sections on prefs export",
+   "where": "packages/labkit/src/config/toPrefs.ts:126 (membersOf)",
+   "severity": "low",
+   "scenario": "Export a config whose key `0` is in a named section and whose key `1` is an unsectioned row. The section is opened first, but its slug is an ordinary string and the prefs members enumerate `1` first. The editor and round trip lose the ordering of the section relative to the unsectioned row.",
+   "size": "design",
+   "cause": "integer members enumerate before section slugs",
+   "confidence": "sure",
+   "recurs": "D11",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Row activity does not follow an alias at the row's own path",
+   "where": "packages/labkit/src/config/visible.ts:140 (isRowActive)",
+   "severity": "medium",
+   "scenario": "With an action `snap` whose `activeIf` holds, ask for the row activity of `shortcut: f.alias('snap')`. With an external target the lookup asks that schema for `shortcut`, and with a local target it rejects the alias as a non-action. The row's activity should follow `snap` in both cases, as the prefs condition walk's alias activity does. Looking up the target path directly succeeds, which hides the discrepancy in callers that already dereference aliases.",
+   "size": "function",
+   "cause": "action lookup uses alias path instead of resolving its target",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Schema-walk visibility ignores conditions supplied by config rules",
+   "where": "packages/labkit/src/config/visible.ts:227 (isConfigNodeShown)",
+   "severity": "medium",
+   "scenario": "A config rule contributes `showIf: { path: 'advanced' }` to an otherwise unannotated leaf. With `advanced: false`, the resolved panel hides it, but a shape walk calling `isConfigNodeShown` with that resolved group still reports it as shown because the helper reads only the builder annotations. The walk should honor the condition the rule settled.",
+   "size": "function",
+   "cause": "condition taken from unresolved annotations",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Paths through a numeric index signature accept a value of any type",
+   "where": "packages/labkit/src/config/types.ts:354 (ConfigKeyNamed)",
+   "severity": "medium",
+   "scenario": "A trial with config type `{ weights: Record<number, number> }` accepts the valid path `weights.0`, but also accepts writing a string there. The key lookup tests whether every string of type `\\${number}` extends the single segment `'0'`, so the lookup misses and the value type falls back to `unknown`.",
+   "size": "design",
+   "cause": "key-pattern assignability tested in reverse",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/config/types.ts"
+   ]
+  },
+  {
+   "id": "D28",
+   "claim": "Prefs conversion puts sections ahead of loose controls that came before them, so the original order is lost",
+   "where": "packages/labkit/src/config/toPrefs.ts:122 (membersOf)",
+   "severity": "low",
+   "scenario": "Declare a leaf in the Display section followed by a loose leaf. The lab panel draws loose leaves first and then the Display section. Conversion inserts Display before the loose leaf because it walks declaration order and inserts a section at its first member, changing the order in the converted schema.",
+   "size": "function",
+   "cause": "section insertion follows member declaration order",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/config/toPrefs.ts"
+   ]
+  },
+  {
+   "id": "D29",
+   "claim": "A matrix loses its alias targets when the alias overlay is declared on its schema",
+   "where": "packages/labkit/src/config/visible.ts:38 (aliasTargetsOf)",
+   "severity": "medium",
+   "scenario": "Give a ControlMatrix a resolved schema whose `over` contains the leaf named by a cell alias, and omit the separate `over` prop as the matrix API permits. Visibility checks use `resolved.over`, but the target lookup searches the matrix schema itself, so the cell cannot open the target control.",
+   "size": "line",
+   "cause": "alias lookup omits the resolved schema's overlay fallback",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "An action converted to prefs can throw when a prefs surface invokes it",
+   "where": "packages/labkit/src/config/toPrefs.ts:47 (leafOf)",
+   "severity": "medium",
+   "scenario": "Convert a schema with `f.action(({ setConfig }) => setConfig('enabled', false))` and render the resulting PrefSection as prefs. The leaf retains the lab callback, but prefs invokes it with only the action path. Pressing the button attempts to call an undefined writer.",
+   "fix": [
+    "packages/labkit/src/config/fromPrefs.ts"
+   ],
+   "size": "design",
+   "cause": "conversion exposes a lab-only callback under the narrower prefs action contract",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Plural labels ending in 'ies' are not recognized as grown from their singular, so the heading is not promoted",
+   "where": "packages/labkit/src/config/stutter.ts:27 (grownFrom)",
+   "severity": "low",
+   "scenario": "A Copies section whose first row is a Copy toggle keeps the repeated label as a separate row. The detector recognizes regular plural suffixes but never tests the spelling change from y to ies.",
+   "fix": [
+    "packages/labkit/src/config/stutter.ts"
+   ],
+   "size": "function",
+   "cause": "missing plural stem transformation",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Compound dialogs ignore functional disable conditions when re-evaluating against the changing draft",
+   "where": "packages/labkit/src/config/visible.ts:176 (conditionedLeaf)",
+   "severity": "medium",
+   "scenario": "Give an object row a function-valued enableIf that checks a field of that object. Open its dialog while the predicate holds, then change the field in the draft so the predicate fails. CompoundControl supplies the draft config, but conditionedLeaf reads only declarative conditions, so the dialog's fields remain editable even though the row and its subtree should be disabled under those values.",
+   "fix": [
+    "packages/labkit/src/config/visible.ts"
+   ],
+   "size": "function",
+   "cause": "dialog conditioning omits the functional enable pass used for row status",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Exported group defaults store entries for button and alias rows, which hold no stored value",
+   "where": "packages/labkit/src/config/toPrefs.ts:65 (defaultsOf)",
+   "severity": "low",
+   "scenario": "Export a group containing a number and an action button through prefsFromConfig. The generated object default owns the button key with value undefined, although the builder's defaults omit that key because actions hold no value. The same happens for an alias, label or separator. Reading the export back through f.prefs also inserts these valueless keys into its defaults.",
+   "fix": [
+    "packages/labkit/src/config/fromPrefs.ts"
+   ],
+   "size": "line",
+   "cause": "exported and imported defaults skip encodings but count valueless leaves",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "An expanded alias reports its external target as enabled even when the target's schema disables it",
+   "where": "packages/labkit/src/config/visible.ts:78 (statusAt)",
+   "severity": "medium",
+   "scenario": "A schema drawn over preferences contains shortcut: f.alias('snap'), while the external snap leaf is disabled by a group switch. The alias row's own path answers disabled because prefStatusAt follows the alias. Asking the lab source about the expanded target path snap answers enabled because prefStatusAt walks only the panel's own group for that path. The external leaf's own status should survive expansion.",
+   "size": "function",
+   "cause": "external schema is used only to narrow an alias node reached in the local tree",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A compound field can be hidden inside its own open dialog",
+   "where": "packages/labkit/src/config/visible.ts:194 (withRowShown)",
+   "severity": "low",
+   "scenario": "Call conditionedLeaf for the object field options.advanced, whose own showIf reads options.advanced.enabled. While the dialog changes enabled to false, withRowShown removes the condition from options and stops there, leaving advanced's condition in force. Applying conditions drops advanced and falls back to the original unconditioned leaf, so its conditionally hidden fields can all reappear. The dialog should keep its edited field present and continue applying the conditions inside it.",
+   "size": "function",
+   "cause": "path walk ends at the first compound leaf",
+   "confidence": "sure",
+   "recurs": "D10",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "An alias chain is reported visible even though its renderer resolves no target for it",
+   "where": "packages/labkit/src/config/visible.ts:74 (statusAt)",
+   "severity": "medium",
+   "scenario": "An instrument defines outer as an alias of middle, and middle as an alias of a live leaf, with a data showIf hiding middle. The status lookup follows raw schema aliases to the final leaf and reports outer visible. ControlRow resolves through the conditioned tree, where middle is absent, and outer displays an alias wiring fault. A conditional intermediary should produce a consistent visibility and target decision.",
+   "fix": [
+    "packages/prefs-schema/src/statusAt.ts",
+    "packages/prefs/src/aliasTargets.ts"
+   ],
+   "size": "function",
+   "cause": "status and rendering resolve chains against different trees",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -558,8 +963,27 @@
     "at": "2026-11-26T05:09:28.275Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 3418
  },
  "lines": 844,
- "firstArea": "labkit.config_4"
+ "firstArea": "labkit.config_4",
+ "reviewAt": "57e30013e7c14d16bfe180500ff0d115a8e9eab0",
+ "fixMoves": [
+  {
+   "run": 365,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "bd36b77f85de9b99597749720376e5cfe5933e08",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "bd36b77f85de9b99597749720376e5cfe5933e08",
+   "to": "57e30013e7c14d16bfe180500ff0d115a8e9eab0",
+   "kept": 0.946
+  }
+ ]
 }

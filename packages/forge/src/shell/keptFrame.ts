@@ -1,4 +1,5 @@
 import { useLatest } from '@weasel-js/core';
+import { createPart } from '@weasel-js/registry';
 import { type RefObject, useCallback, useLayoutEffect, useRef } from 'react';
 import { canMoveFrames, moveFrame } from './framePool';
 
@@ -11,9 +12,15 @@ export interface KeptLink {
 interface Kept {
   frame: HTMLIFrameElement;
   link: KeptLink;
+  /** Set once a view adopts the frame; one never taken is closed and removed, even after another took its key. */
+  taken: boolean;
 }
 
-const kept = new Map<string, Kept>();
+/** Each owner's shelved frames by key: keys name trials, and two workshops on one page can restore the same ones. */
+const keptOf = createPart((_owner: object) => new Map<string, Kept>());
+
+/** The owner of views with no workshop above them. */
+const NO_OWNER = {};
 let shelf: HTMLDivElement | null = null;
 
 /** Where a kept frame waits, inside the document so it stays loaded. */
@@ -35,6 +42,9 @@ function clearShelf(): void {
 export interface KeptFrameOptions<L extends KeptLink> {
   /** Names the story and the trial showing it; null where there is no trial to hand a frame on within. */
   key: string | null;
+  /** Whose trials the key names, such as a workshop's `TrialFrames`: a frame is handed on only within one owner. Views
+   *  with none share one. */
+  owner?: object | null;
   slot: RefObject<Element | null>;
   frame: RefObject<HTMLIFrameElement | null>;
   link: RefObject<L | null>;
@@ -45,10 +55,12 @@ export interface KeptFrameOptions<L extends KeptLink> {
 }
 
 /** Takes over the frame the view before this one shelved under the same key, if it left one. */
-function adopt<L extends KeptLink>({ key, slot, frame, link, onAdopt }: KeptFrameOptions<L>): void {
+function adopt<L extends KeptLink>({ key, owner, slot, frame, link, onAdopt }: KeptFrameOptions<L>): void {
+  const kept = keptOf(owner ?? NO_OWNER);
   const waiting = key === null ? undefined : kept.get(key);
   if (key === null || !waiting || !slot.current) return;
   kept.delete(key);
+  waiting.taken = true;
   moveFrame(slot.current, waiting.frame);
   clearShelf();
   frame.current = waiting.frame;
@@ -62,18 +74,19 @@ function adopt<L extends KeptLink>({ key, slot, frame, link, onAdopt }: KeptFram
  * view's last commit, not of its mount.
  */
 function shelve<L extends KeptLink>(options: { readonly current: KeptFrameOptions<L> }): boolean {
-  const { key, frame, link, onDrop } = options.current;
+  const { key, owner, frame, link, onDrop } = options.current;
   const element = frame.current;
   const current = link.current;
   if (key === null || !element?.isConnected || !current || !canMoveFrames()) return false;
   if (current.awaiting === null && current.sent === null) return false;
-  const entry: Kept = { frame: element, link: current };
+  const kept = keptOf(owner ?? NO_OWNER);
+  const entry: Kept = { frame: element, link: current, taken: false };
   moveFrame(shelfElement(), element);
   kept.set(key, entry);
-  // The view taking over mounts in this commit, so a frame still here after it has no taker.
+  // The view taking over mounts in this commit, so a frame not taken by then has no taker.
   queueMicrotask(() => {
-    if (kept.get(key) !== entry) return;
-    kept.delete(key);
+    if (entry.taken) return;
+    if (kept.get(key) === entry) kept.delete(key);
     onDrop();
     element.remove();
     clearShelf();

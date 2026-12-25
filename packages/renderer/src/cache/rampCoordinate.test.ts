@@ -17,7 +17,7 @@ function sampleRed(ramp: Uint8ClampedArray, u: number): number {
   return ramp[i * 4] + (ramp[j * 4] - ramp[i * 4]) * (x - i);
 }
 
-const RAMP = buildGradientRamp([{ offset: 0, color: '#000000' }, { offset: 1, color: '#ff0000' }]);
+const RAMP = buildGradientRamp({ stops: ['#000000', '#ff0000'] });
 
 describe('a ramp position as a texture coordinate', () => {
   it('samples the color the ramp holds at that position, ends included', () => {

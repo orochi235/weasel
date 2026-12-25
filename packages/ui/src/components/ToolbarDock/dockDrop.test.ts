@@ -39,6 +39,18 @@ describe('dropAt', () => {
     expect(dropAt([wrapped], bar, { clientX: 200, clientY: 60 })?.target).toEqual({ dock: 'top', row: 0, index: 3 });
   });
 
+  it('marks a gap at a wrap on the line under the pointer', () => {
+    const lines = [{ start: 0, end: 40 }, { start: 48, end: 88 }];
+    const bars = [{ id: 'w1', at: 100, end: false, line: 0 }, { id: 'w2', at: 300, end: false, line: 0 }, { id: 'w3', at: 100, end: false, line: 1 }];
+    const wrapped: DockBox = { ...top, rows: [{ start: 0, end: 88, from: 0, to: 1000, bars, lines }] };
+    const onFirst = dropAt([wrapped], bar, { clientX: 400, clientY: 20 });
+    expect(onFirst?.target).toEqual({ dock: 'top', row: 0, index: 2 });
+    expect(onFirst?.mark).toEqual({ bar: 'w2', side: 'after' });
+    const onSecond = dropAt([wrapped], bar, { clientX: 50, clientY: 60 });
+    expect(onSecond?.target).toEqual({ dock: 'top', row: 0, index: 2 });
+    expect(onSecond?.mark).toEqual({ bar: 'w3', side: 'before' });
+  });
+
   it('drops across the columns of a right-to-left left dock, which run from the right', () => {
     const root = document.createElement('div');
     root.setAttribute('data-toolbar-dock', '');

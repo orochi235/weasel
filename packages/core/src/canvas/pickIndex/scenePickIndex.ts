@@ -58,7 +58,8 @@ class PickIndex implements ScenePickIndex {
   /** Whether a node boxed here has had a silhouette that can reach past its pose box, so that it moves with what
    *  its painter reads outside the scene. */
   private overflowing = false;
-  /** The nodes boxed here that draw copies, one since removed perhaps among them. */
+  /** The nodes in the tree that draw copies. A change that names a removed one takes it out, and one the feed cannot
+   *  name empties it, since the tree then boxes every node again. */
   private readonly copiers = new Set<string>();
   private tree: ReachTree | null = null;
   private readonly settle: SettledCache<true> = createSettledCache();
@@ -130,9 +131,13 @@ class PickIndex implements ScenePickIndex {
         const changed = scene.changesSince(token);
         // A marker's shape and the faces overflowing text is set in both land outside the scene.
         const landed = this.overflowing && outsideGeneration() !== outside;
-        if (markerGeneration() === markers && !landed) return changed;
+        if (markerGeneration() === markers && !landed) {
+          this.forgetCopiers(changed.ids);
+          return changed;
+        }
         markers = markerGeneration();
         outside = outsideGeneration();
+        this.copiers.clear();
         return { ...changed, ids: 'unknown', parents: new Set(), structural: true };
       },
       childrenOf: (id) => (id === null ? scene.roots : nodeOf(id)?.children ?? []),
@@ -171,6 +176,18 @@ class PickIndex implements ScenePickIndex {
         return node === undefined ? 0 : 1 << this.tagOf(node.layer);
       },
     };
+  }
+
+  /** Take out of {@link copiers} what a change removed from the scene, or everything for a change the feed cannot name. */
+  private forgetCopiers(ids: ReadonlySet<string> | 'unknown'): void {
+    if (this.copiers.size === 0) return;
+    if (ids === 'unknown') {
+      this.copiers.clear();
+      return;
+    }
+    for (const id of this.copiers) {
+      if (ids.has(id) && this.scene.get(asNodeId(id)) === undefined) this.copiers.delete(id);
+    }
   }
 
   /** The nodes the boxes reach, in render order, or null when that is most of the scene. */

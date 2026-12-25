@@ -1,0 +1,425 @@
+{
+ "run": 1762,
+ "areas": [
+  {
+   "area": "labkit.lab.shell",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 13,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b0a03c9bc9c0a7c513b65c9d568e1d9448dedaaa",
+     "defects": [
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lab/LabSwitcher.tsx"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lab/LabSwitcher.tsx"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lab/LabSwitcher.tsx"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lab/LabSwitcher.tsx"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lab/LabZoom.tsx",
+        "packages/labkit/src/canvas/CameraInput.tsx"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lab/LabZoom.tsx"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lab/LabZoom.tsx"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lab/LabShell.less"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lab/LabShell.less"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lab/LabShell.browser.test.tsx"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/lab/LabShell.tsx"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/surface/useTiledSurface.ts",
+        "packages/labkit/src/lab/LentTopBuffer.tsx"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lab/StaleNotice.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed feb84146e3 (guided)",
+       "sha": "feb84146e3"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed feb84146e3 (guided)",
+       "sha": "feb84146e3"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed feb84146e3 (guided)",
+       "sha": "feb84146e3"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed ad06df88c8 (guided)",
+       "sha": "ad06df88c8"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed e599fc85d3 (guided)",
+       "sha": "e599fc85d3"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed 37bd6f76ca (guided)",
+       "sha": "37bd6f76ca"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed 37bd6f76ca (guided)",
+       "sha": "37bd6f76ca"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed 81057a8d0b (guided)",
+       "sha": "81057a8d0b"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed 141390f3a9 (guided)",
+       "sha": "141390f3a9"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed d6086640c9 (guided)",
+       "sha": "d6086640c9"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed 7a79526d11 (guided)",
+       "sha": "7a79526d11"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed 0bcf6a3807 (guided)",
+       "sha": "0bcf6a3807"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed 9736b57bd8 (guided)",
+       "sha": "9736b57bd8"
+      }
+     ],
+     "commits": 19,
+     "branch": "scour1762-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 78.08516666666667,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "labkit.specimen",
+   "ledgerCommit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+   "size": 15,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b0a03c9bc9c0a7c513b65c9d568e1d9448dedaaa",
+     "defects": [
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/specimen/ButtonsAndToggles.tsx"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/specimen/ButtonsAndToggles.tsx"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/specimen/ButtonsAndToggles.tsx"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/specimen/ButtonsAndToggles.tsx"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/specimen/LabChrome.tsx"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/specimen/ToolChrome.tsx"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/specimen/LabChrome.tsx"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/specimen/PanelsAndRows.tsx"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/specimen/ToolChrome.tsx"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/specimen/ToolChrome.tsx"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/specimen/EditorsAndPlots.tsx"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/specimen/EditorsAndPlots.tsx"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/specimen/SliderCells.tsx"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/specimen/EditorsAndPlots.tsx",
+        "packages/labkit/src/specimen/Specimen.less"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/specimen/OverlaysAndFeedback.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed 053269b639 (guided)",
+       "sha": "053269b639"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed 053269b639 (guided)",
+       "sha": "053269b639"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed 053269b639 (guided)",
+       "sha": "053269b639"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed 053269b639 (guided)",
+       "sha": "053269b639"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed 053269b639 (guided)",
+       "sha": "053269b639"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed 053269b639 (guided)",
+       "sha": "053269b639"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed 7145dc8729 (guided)",
+       "sha": "7145dc8729"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed 7145dc8729 (guided)",
+       "sha": "7145dc8729"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed 8fe1813294 (guided)",
+       "sha": "8fe1813294"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed 0ff8c30d5e (guided)",
+       "sha": "0ff8c30d5e"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed 80174c53d7 (guided)",
+       "sha": "80174c53d7"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 80174c53d7 (guided)",
+       "sha": "80174c53d7"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed 80174c53d7 (guided)",
+       "sha": "80174c53d7"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed 4cf5076042 (guided)",
+       "sha": "4cf5076042"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed a56d621995 (guided)",
+       "sha": "a56d621995"
+      }
+     ],
+     "commits": 19,
+     "branch": "scour1762-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 78.08533333333334,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "b0a03c9bc9c0a7c513b65c9d568e1d9448dedaaa",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T08:03:57.845Z",
+ "landing": "main merged 7577f7744b by hand",
+ "landedAt": "2026-12-25T08:25:09.000Z"
+}

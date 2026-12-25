@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useSurfaceContainer } from '../surface/useSurfaceTile';
 import type { SurfaceHandle } from '../surface/useTiledSurface';
 
 /** Props for `LentTopBuffer`. */
@@ -35,7 +36,7 @@ export function LentTopBuffer({ surface, attach }: LentTopBufferProps) {
     };
   }, [surface, tileId, canvas]);
 
-  const container = surface.getContainer();
+  const container = useSurfaceContainer(surface);
   if (!container) return null;
   return createPortal(
     <canvas

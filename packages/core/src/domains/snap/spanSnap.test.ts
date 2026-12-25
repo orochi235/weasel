@@ -104,6 +104,29 @@ describe('createSpanSnap.landingAt', () => {
     expect(span.landingAt({ x: 1, y: 2 })).toBeUndefined();
   });
 
+  it('drops the last end\'s landing when a new start is placed, by `start` or by `anchor`', () => {
+    // The grid, landing nothing while snapping is suspended.
+    const loose: SnapDep = {
+      begin: () => ({
+        at: (p, mods) => {
+          if (mods.suspend) return { point: p, held: false, marks: [] };
+          const point = { x: Math.round(p.x), y: Math.round(p.y) };
+          return { point, held: true, marks: [], landing: { exact: point } };
+        },
+        angle: (theta) => ({ theta, marks: [] }),
+        end: () => {},
+      }),
+    };
+    const span = createSpanSnap(loose);
+    span.start({ x: 1.2, y: 2.1 }, FREE);
+    span.end({ x: 4.8, y: 6.3 }, FREE);
+    span.start({ x: 5, y: 6 }, { suspend: true, constrain: false });
+    expect(span.landingAt({ x: 5, y: 6 })).toBeUndefined();
+    span.end({ x: 8.8, y: 8.8 }, FREE);
+    span.anchor({ x: 2.5, y: 2.5 });
+    expect(span.landingAt({ x: 9, y: 9 })).toBeUndefined();
+  });
+
   it('reports a start that `anchor` placed as not held, though the start it replaced was', () => {
     const span = createSpanSnap(sessionDep(sceneOfPaths([]), [dot]));
     span.start({ x: 12, y: 11 }, FREE);

@@ -27,7 +27,9 @@ const nodeOf = createPart(({ index: _index, ...fields }: ProposedNode): object =
 
 /**
  * `proposed` laid over `scene`, or null when none of it shows. A proposal is left out when the scene holds a node of
- * its id, when one before it has that id, and when its parent is neither in the scene nor proposed.
+ * its id, when one before it has that id, and when its parent is neither in the scene nor an accepted proposal, through
+ * the whole chain and whatever order they come in: a proposal under one left out is left out too, and so is a cycle of
+ * proposals, which never reaches the scene or a root.
  */
 export function proposedTree<TData, TLayer extends string, TPose>(
   scene: TreeSource<TData, TLayer, TPose>,
@@ -36,13 +38,36 @@ export function proposedTree<TData, TLayer extends string, TPose>(
   type N = Node<TData, TLayer, TPose>;
   if (proposed.length === 0) return null;
   const inScene = (id: string): N | undefined => scene.get(id as NodeId);
+  const candidates = new Map<string, ProposedNode>();
+  for (const p of proposed) {
+    if (!candidates.has(p.id) && inScene(p.id) === undefined) candidates.set(p.id, p);
+  }
+  const verdicts = new Map<string, boolean>();
+  const accepted = (id: string): boolean => {
+    const known = verdicts.get(id);
+    if (known !== undefined) return known;
+    const chain: string[] = [];
+    const onChain = new Set<string>();
+    let at: string | null = id;
+    let verdict = false;
+    for (;;) {
+      if (at === null || inScene(at) !== undefined) { verdict = true; break; }
+      const settled = verdicts.get(at);
+      if (settled !== undefined) { verdict = settled; break; }
+      const p = candidates.get(at);
+      if (p === undefined || onChain.has(at)) break;
+      chain.push(at);
+      onChain.add(at);
+      at = p.parent ?? null;
+    }
+    for (const link of chain) verdicts.set(link, verdict);
+    return verdict;
+  };
   const nodes = new Map<string, N>();
   const under = new Map<string | null, ProposedNode[]>();
-  const ids = new Set(proposed.map((p) => p.id));
   for (const p of proposed) {
+    if (candidates.get(p.id) !== p || !accepted(p.id)) continue;
     const parent = p.parent ?? null;
-    if (nodes.has(p.id) || inScene(p.id) !== undefined) continue;
-    if (parent !== null && !ids.has(parent) && inScene(parent) === undefined) continue;
     nodes.set(p.id, nodeOf(p) as N);
     const beside = under.get(parent);
     if (beside) beside.push(p);

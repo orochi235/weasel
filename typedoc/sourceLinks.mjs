@@ -10,11 +10,22 @@ const GITHUB = /github\.com[:/]([^/]+)\/([^/#]+?)(?:\.git)?\/?$|^github:([^/]+)\
  * @param {string} repositoryUrl `repository.url` from a `package.json`
  */
 export function sourceLinkTemplate(repositoryUrl) {
+  return `${blobUrl(repositoryUrl, '{gitRevision}')}{path}#L{line}`;
+}
+
+/**
+ * Where the repository a manifest names shows its files at `revision`, ending in `/`: a file's
+ * repo-relative path goes after it.
+ *
+ * @param {string} repositoryUrl `repository.url` from a `package.json`
+ * @param {string} revision a branch, tag or commit
+ */
+export function blobUrl(repositoryUrl, revision) {
   const match = GITHUB.exec(repositoryUrl);
   if (!match) throw new Error(`sourceLinkTemplate: no link form known for the repository ${repositoryUrl}`);
   const owner = match[1] ?? match[3];
   const repo = match[2] ?? match[4];
-  return `https://github.com/${owner}/${repo}/blob/{gitRevision}/{path}#L{line}`;
+  return `https://github.com/${owner}/${repo}/blob/${revision}/`;
 }
 
 /**

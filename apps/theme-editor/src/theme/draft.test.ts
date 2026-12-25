@@ -22,4 +22,11 @@ describe('deriveDraft', () => {
     expect(d.views.map((v) => v.mode)).toEqual([undefined]);
     expect(d.primary.selection).toEqual({ density: 'compact' });
   });
+
+  it('derives a mode axis with no values once, carrying its issue to the editor', () => {
+    const empty: ThemeDefinition = { name: 'empty', axes: { mode: { default: 'dark', values: {} } } };
+    const d = deriveDraft(empty, lookupOf(empty), {});
+    expect(d.views.map((v) => v.mode)).toEqual([undefined]);
+    expect(d.primary.result.issues).toContainEqual(expect.objectContaining({ path: 'axes.mode', message: 'axis "mode" has no values' }));
+  });
 });

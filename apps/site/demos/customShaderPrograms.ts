@@ -36,7 +36,9 @@ void main() {
     float age = u_time - r.z;
     if (age < 0.0 || age > ${RIPPLE_SECONDS.toFixed(1)}) continue;
     float radius = age * 0.7;
-    float ring = exp(-30.0 * pow(distance(v_uv, r.xy) - radius, 2.0));
+    // Squared by multiplying: pow is undefined for the negative distances inside the ring.
+    float off = distance(v_uv, r.xy) - radius;
+    float ring = exp(-30.0 * off * off);
     vec2 dir = normalize(v_uv - r.xy + 1e-6);
     uv -= dir * ring * 0.04 * (1.0 - age / ${RIPPLE_SECONDS.toFixed(1)});
   }
@@ -94,7 +96,9 @@ fn fragment(in: Varyings) -> vec4f {
     let age = params.u_time - r.z;
     if (age < 0.0 || age > ${RIPPLE_SECONDS.toFixed(1)}) { continue; }
     let radius = age * 0.7;
-    let ring = exp(-30.0 * pow(distance(in.uv, r.xy) - radius, 2.0));
+    // Squared by multiplying: pow is undefined for the negative distances inside the ring.
+    let off = distance(in.uv, r.xy) - radius;
+    let ring = exp(-30.0 * off * off);
     let dir = normalize(in.uv - r.xy + 1e-6);
     uv -= dir * ring * 0.04 * (1.0 - age / ${RIPPLE_SECONDS.toFixed(1)});
   }

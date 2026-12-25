@@ -7,7 +7,7 @@ import { LabHeaderRegion } from '../chrome/LabChrome';
 import type { LabContribution } from '../chrome/labTypes';
 import { icon } from '../icons.gen';
 import { useLabContext } from './LabContext';
-import { LabMenuBar } from './LabMenuBar';
+import { LabMenuBar, type LabMenuBarProps, useOfferedLabMenus } from './LabMenuBar';
 import { LabZoom } from './LabZoom';
 import type { LabMenus } from './labMenus';
 
@@ -53,10 +53,20 @@ export function LabThemeSwitcher() {
   );
 }
 
-/** Controls the menu bar also offers, which give way to it in a narrow header. A lab with no menu
- *  bar has nowhere else to offer them, so there they never give way. */
-function InMenus({ shown, children }: { shown: boolean; children: ReactNode }) {
-  return shown ? <span className="lk-lab-header__in-menus">{children}</span> : children;
+/** Controls the menu bar also offers, which give way to it in a narrow header, only while `offered`: the menu that
+ *  holds them is drawn and enabled. A lab with no menu bar, or whose menu is hidden or disabled, has nowhere else to
+ *  offer them, so there they never give way. The span is always there, so turning that on or off keeps its children
+ *  mounted, focus included. */
+function InMenus({ offered, children }: { offered: boolean; children: ReactNode }) {
+  return (
+    <span
+      className={
+        offered ? 'lk-lab-header__controls lk-lab-header__in-menus' : 'lk-lab-header__controls'
+      }
+    >
+      {children}
+    </span>
+  );
 }
 
 /** What `<Lab>` draws in its header bar. */
@@ -73,34 +83,63 @@ export interface LabBarInput {
   children?: ReactNode;
 }
 
+/** The header's own controls around `children`: add trial (in the Lab menu), zoom and the theme (in View). Each
+ *  gives way in a narrow header only while the menu holding it is really offered. */
+function LabHeaderControls({
+  bar,
+  addTrial,
+  zoom,
+  contributions,
+  children,
+}: {
+  /** The menu bar the header draws, or `null` for none. */
+  bar: LabMenuBarProps | null;
+  addTrial: boolean;
+  zoom: boolean;
+  contributions: readonly LabContribution[];
+  children: ReactNode;
+}) {
+  const offered = useOfferedLabMenus(bar ?? { contributions, addTrial, zoom });
+  const has = (key: string) => bar !== null && offered.has(key);
+  return (
+    <>
+      <InMenus offered={has('lab')}>
+        <LabHeader addTrial={addTrial} />
+      </InMenus>
+      <InMenus offered={has('view')}>{zoom ? <LabZoom /> : null}</InMenus>
+      {children}
+      <LabHeaderRegion contributions={contributions} />
+      <InMenus offered={has('view')}>
+        <LabThemeSwitcher />
+      </InMenus>
+    </>
+  );
+}
+
 /** The lab's header bar: its menus, then add trial and zoom, the consumer's `children`, the
  *  header contributions, and the theme switch. Neither part draws without the header, and the
  *  menus and zoom do not while presenting. */
 export function labBar(input: LabBarInput): { menuBar: ReactNode; header: ReactNode } {
   const { header, presenting, addTrial, zoom, contributions } = input;
   const menus = input.menuBar && !presenting;
+  const bar: LabMenuBarProps = {
+    ...(input.menus ? { menus: input.menus } : {}),
+    contributions,
+    addTrial,
+    zoom,
+    shortcuts: input.shortcuts ?? false,
+  };
   return {
-    menuBar: menus && (
-      <LabMenuBar
-        {...(input.menus ? { menus: input.menus } : {})}
-        contributions={contributions}
-        addTrial={addTrial}
-        zoom={zoom}
-        shortcuts={input.shortcuts ?? false}
-      />
-    ),
+    menuBar: menus && <LabMenuBar {...bar} />,
     header: header && (
-      <>
-        <InMenus shown={menus}>
-          <LabHeader addTrial={addTrial} />
-          {zoom && !presenting ? <LabZoom /> : null}
-        </InMenus>
+      <LabHeaderControls
+        bar={menus ? bar : null}
+        addTrial={addTrial}
+        zoom={zoom && !presenting}
+        contributions={contributions}
+      >
         {input.children}
-        <LabHeaderRegion contributions={contributions} />
-        <InMenus shown={menus}>
-          <LabThemeSwitcher />
-        </InMenus>
-      </>
+      </LabHeaderControls>
     ),
   };
 }

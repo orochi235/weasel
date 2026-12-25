@@ -16,7 +16,7 @@ const PLAIN: Record<string, string> = {
   complexTextShadows: "axe couldn't tell the contrast: the text has a shadow.",
   equalRatio: 'The text is the same color as its background, so it may be hidden on purpose.',
   shortTextContent: 'Fails contrast, but is a single character that may be a symbol rather than text.',
-  nonBmp: 'Holds only symbols or icons, not text.',
+  nonBmp: "axe didn't check the contrast: it takes every character here for a symbol or icon, though some may be letters.",
 };
 
 /** Why a review item is there, in plain words: the known reasons rewritten, anything else in axe's own sentence. */

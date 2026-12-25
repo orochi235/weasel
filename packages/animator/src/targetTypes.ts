@@ -20,6 +20,10 @@ export interface OnTarget<T> {
   /** Told this animation's own value each frame: its destination plus what it has left to travel. */
   onTick?: (value: T) => void;
   onDone?: () => void;
+  /** Not taken: an animation on a target has no cancel callback. `animator.watch` hears it end,
+   *  canceled or not. Declared so an options object carrying the `onTick` form's `onCancel` is
+   *  refused rather than having it dropped. */
+  onCancel?: never;
   /** Any new animation passed the same cancelKey cancels the prior one in flight, unless its `interrupt`
    *  says otherwise. Leave it off
    *  to let animations on one target add. */

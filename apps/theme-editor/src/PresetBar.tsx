@@ -6,8 +6,8 @@ import { Input } from '@weasel-js/ui/components/Input';
 import { icon } from './icons.gen';
 import styles from './PaletteLab.module.css';
 import { BUILTIN_PRESETS, persist, toSource, type LabState, type Preset } from './presets';
-import { copyText, useLatestOnly } from '@weasel-js/react';
-import { useFlash } from './useFlash';
+import { useLatestOnly } from '@weasel-js/react';
+import { useCopyFlash } from './useCopyFlash';
 
 export interface PresetBarProps {
   state: LabState;
@@ -19,7 +19,7 @@ export interface PresetBarProps {
 /** Name, save, reload and export the constraint set currently on screen. */
 export function PresetBar({ state, saved, onSavedChange, onLoad }: PresetBarProps) {
   const [name, setName] = useState('');
-  const [copied, flashCopied] = useFlash<string | null>(null, 1200);
+  const copying = useCopyFlash(1200);
   const [unkept, setUnkept] = useState(false);
   const writes = useLatestOnly();
   const keep = (next: readonly Preset[]) => {
@@ -47,6 +47,8 @@ export function PresetBar({ state, saved, onSavedChange, onLoad }: PresetBarProp
     keep(next);
   };
 
+  const refused = all.find((p) => copying.outcome(p.name) === 'failed');
+
   return (
     <section className={styles.presets} aria-label="Presets">
       <div className={styles.presetList}>
@@ -67,12 +69,10 @@ export function PresetBar({ state, saved, onSavedChange, onLoad }: PresetBarProp
               iconOnly
               className={styles.presetCopy}
               tooltip="Copy as a built-in entry"
-              aria-label={copied === p.name ? `Copied ${p.name}` : `Copy ${p.name} as source`}
-              onClick={() => {
-                void copyText(toSource(p)).then((took) => took && flashCopied(p.name));
-              }}
+              aria-label={copying.outcome(p.name) === 'copied' ? `Copied ${p.name}` : `Copy ${p.name} as source`}
+              onClick={() => copying.copy(p.name, toSource(p))}
             >
-              <Icon name={copied === p.name ? icon('ui:check') : icon('core:copy')} size={14} />
+              <Icon name={copying.outcome(p.name) === 'copied' ? icon('ui:check') : icon('core:copy')} size={14} />
             </Button>
             {!p.builtin && (
               <Button {...CLOSE_BUTTON_PROPS}
@@ -99,6 +99,7 @@ export function PresetBar({ state, saved, onSavedChange, onLoad }: PresetBarProp
           {replacing ? 'Replace' : 'Save'}
         </Button>
       </div>
+      {refused && <p role="status">The browser refused to copy {refused.name}.</p>}
       {builtin && <p role="status">{trimmed} is a built-in preset: give this one another name.</p>}
       {replacing && <p role="status">{trimmed} is already saved: Replace overwrites it with what is on screen.</p>}
       {unkept && <p role="status">Presets are not being kept in the browser, which refused to store them: a reload loses them.</p>}

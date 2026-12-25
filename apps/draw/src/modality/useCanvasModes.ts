@@ -2,6 +2,7 @@ import {
   asNodeId,
   effectSourceFor,
   hasEditablePath,
+  nodeShapesOf,
   createModeTriggersContribution,
   type Contribution,
   type PathEditHost,
@@ -30,7 +31,7 @@ export function pathToEdit(scene: DrawScene, ids: readonly string[]): string | n
   const target = effectSourceFor(scene, asNodeId(id), 'path') ?? id;
   if (scene.isLocked(asNodeId(target))) return null;
   const node = scene.get(asNodeId(target));
-  return hasEditablePath(node) || (node?.data as { path?: unknown } | undefined)?.path != null ? target : null;
+  return hasEditablePath(node, nodeShapesOf(scene)) || (node?.data as { path?: unknown } | undefined)?.path != null ? target : null;
 }
 
 /**
@@ -54,7 +55,7 @@ export function useCanvasModes(
 
   const triggers = useMemo(() => createModeTriggersContribution(machine.registry, {
     canEnter: (id, target) => canEnterModeOn(machine, id, target) && !(
-      id === 'path-edit' && machine.registry.current().id === 'normal' && hasEditablePath(scene.get(asNodeId(target)))
+      id === 'path-edit' && machine.registry.current().id === 'normal' && hasEditablePath(scene.get(asNodeId(target)), nodeShapesOf(scene))
     ),
     enter: (id, target) => enterModeOn(machine, id, target),
   }), [machine, scene]);

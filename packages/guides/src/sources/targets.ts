@@ -49,7 +49,7 @@ export function cachedPerScene<T>(
     const version = scene.getVersion();
     const exclude = q.exclude.join('\n');
     if (key === null || key.scene !== scene || key.version !== version || key.exclude !== exclude
-      || key.drawnBox !== q.drawnBox || !Object.is(key.drawn, q.drawnGeneration)) {
+      || key.drawnBox !== q.drawnBox || key.drawn !== q.drawnGeneration) {
       value = derive(targetBoxes(q, scene, filter));
       key = { scene, version, exclude, drawnBox: q.drawnBox, drawn: q.drawnGeneration };
     }

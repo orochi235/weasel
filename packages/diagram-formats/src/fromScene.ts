@@ -1,16 +1,15 @@
 /** A diagram scene as a {@link DiagramDocument}: what every format writes from. */
 import {
-  contentRoots, isPageStructure, pageIdOf, placedPagesOf, worldPoses,
+  contentRoots, isPageStructure, pageIdOf, placedPagesOf, rectCorners, rotatedRectCorners, worldPoses,
   type NodeId, type PlacedPage, type RectPose, type Scene,
 } from '@weasel-js/core';
 import {
-  DIAGRAM_THEME_KEY, DIAGRAM_THEMES, FLOWCHART_NOTATION, diagramLabelOf, diagramNotationOf, diagramTypeOf, diagramTypeOfNotation, endLabelIdOf, diagramThemeFrom, sequenceRootOf, type DataContainer,
+  DIAGRAM_THEME_KEY, FLOWCHART_NOTATION, themeDocValue, diagramLabelOf, diagramNotationOf, diagramTypeOf, diagramTypeOfNotation, endLabelIdOf, diagramThemeFrom, sequenceRootOf, type DataContainer,
   type DataEdge, type DataCluster, type DataNode, type DiagramTheme, type SequenceData,
 } from '@weasel-js/diagram';
 import type { DiagramDocument, DocumentPage, GraphPage, PageEmbed, PlotPage } from './document';
 import { embedOf } from './embeds';
 import { plotRootOf } from '@weasel-js/plot';
-import { getOwn } from '@weasel-js/registry';
 import { graphPageSettingsOf } from './graphPageMeta';
 import { plotPageOf } from './plotPages';
 import { kindOf, readCluster, readEdge, readRegion, readShape, type EndLabelNodes } from './sceneReaders';
@@ -37,15 +36,19 @@ interface PageBucket {
   sequence?: SequenceData;
 }
 
-/** One page around everything, for a scene with no page list. A connector is left out: it is stored as an empty box
- *  at the origin, and draws between what it joins. So is page structure, such as a run with no pages left. */
+/** One page around everything, for a scene with no page list: around each root as it is drawn, turned and through its
+ *  `transform`, and around its upright box too, which the document writes. A connector is left out: it is stored as
+ *  an empty box at the origin, and draws between what it joins. So is page structure, such as a run with no pages left. */
 function contentPage(scene: AnyScene): PlacedPage {
-  const boxes = scene.roots.map((id) => scene.get(id as never)!)
-    .filter((n) => kindOf(n) !== 'edge' && !isPageStructure(n as never)).map((n) => n.pose);
-  const x = boxes.length === 0 ? 0 : boxes.reduce((m, b) => Math.min(m, b.x), Infinity);
-  const y = boxes.length === 0 ? 0 : boxes.reduce((m, b) => Math.min(m, b.y), Infinity);
-  const width = boxes.length === 0 ? 0 : boxes.reduce((m, b) => Math.max(m, b.x + b.width), -Infinity) - x;
-  const height = boxes.length === 0 ? 0 : boxes.reduce((m, b) => Math.max(m, b.y + b.height), -Infinity) - y;
+  const points = scene.roots.map((id) => scene.get(id as never)!)
+    .filter((n) => kindOf(n) !== 'edge' && !isPageStructure(n as never))
+    // An upright root adds no corners of its own, so an unturned scene's page is exactly its boxes' union.
+    .flatMap(({ pose }) => [...rectCorners(pose), ...(pose.rotation || pose.transform ? rotatedRectCorners({ ...pose, rotation: pose.rotation ?? 0 }) : [])]);
+  if (points.length === 0) return { id: 'page-1', x: 0, y: 0, width: 0, height: 0, index: 0 };
+  const x = points.reduce((m, p) => Math.min(m, p.x), Infinity);
+  const y = points.reduce((m, p) => Math.min(m, p.y), Infinity);
+  const width = points.reduce((m, p) => Math.max(m, p.x), -Infinity) - x;
+  const height = points.reduce((m, p) => Math.max(m, p.y), -Infinity) - y;
   return { id: 'page-1', x, y, width, height, index: 0 };
 }
 
@@ -158,7 +161,7 @@ export function documentFromScene<TData, TLayer extends string>(
     else crossPageEdges.push(read(split ? null : fromPage));
   }
 
-  const recorded = recordedTheme(themeValue, opts.theme);
+  const recorded = recordedTheme(themeValue, theme, opts.theme);
   return {
     pages: pages.map((p): DocumentPage => {
       const plot = plots.get(p.id);
@@ -173,7 +176,8 @@ export function documentFromScene<TData, TLayer extends string>(
         kind: 'graph',
         ...base,
         ...settings,
-        ...(notation !== FLOWCHART_NOTATION ? { notation } : {}),
+        // A page's own notation is information even when it is a flowchart: unset, the page follows the scene's type.
+        ...(own !== undefined || notation !== FLOWCHART_NOTATION ? { notation } : {}),
         ...(type !== undefined && type !== diagramTypeOfNotation(notation)?.id ? { type } : {}),
         data: { nodes, edges: pageEdges, ...(clusters.length > 0 ? { clusters } : {}), ...(containers.length > 0 ? { containers } : {}) },
         ...(embeds.length > 0 ? { embeds } : {}),
@@ -184,10 +188,12 @@ export function documentFromScene<TData, TLayer extends string>(
   };
 }
 
-/** The theme a document records: the scene's own, else the one its colors were read against, by id when it ships. */
-function recordedTheme(own: DiagramDocument['theme'], readAgainst: DiagramTheme | undefined): DiagramDocument['theme'] {
-  if (own !== undefined || readAgainst === undefined) return own;
-  return getOwn(DIAGRAM_THEMES, readAgainst.id) === readAgainst ? readAgainst.id : readAgainst;
+/** The theme a document records: the one its colors were read against, `theme`, by id when it ships. That is the
+ *  scene's own value where it resolved (a shipped id, or a whole theme that checks), kept as written; else, for a value
+ *  that did not resolve or none, the fallback it was read against. With neither a scene value nor a fallback, none. */
+function recordedTheme(own: DiagramDocument['theme'], theme: DiagramTheme, fallback: DiagramTheme | undefined): DiagramDocument['theme'] {
+  if (own === undefined) return fallback === undefined ? undefined : themeDocValue(theme);
+  return theme === own || themeDocValue(theme) === own ? own : themeDocValue(theme);
 }
 
 const isContainerOrPool = (node: ReadNode): boolean => {

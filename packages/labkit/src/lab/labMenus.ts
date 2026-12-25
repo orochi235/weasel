@@ -155,7 +155,14 @@ function merged(
   }));
   const [one] = mergeMenuDefs(defs, null);
   if (!one) throw new Error(`[labkit] merging the '${id}' menu left no menu`);
-  return mergedMenuSchema(one);
+  // The declared menu's own conditions hold over the whole merged menu, built-in rows included, as the declared
+  // root's hold over the whole bar: the merge keeps only the built-in part's, which has none.
+  const { showIf, enableIf } = declared;
+  return {
+    ...mergedMenuSchema(one),
+    ...(showIf ? { showIf } : {}),
+    ...(enableIf ? { enableIf } : {}),
+  };
 }
 
 /**

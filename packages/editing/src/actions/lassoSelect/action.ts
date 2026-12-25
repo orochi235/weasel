@@ -8,8 +8,8 @@
  * polygon's AABB via `dep.hitTestArea(bounds)`. Shift extends the selection.
  * Always transient: no undo entry.
  *
- * `opts.behaviors` (`LassoSelectBehavior[]`) run over a `GestureContext`
- * whose `origin.get('gesture')` is the start pose, whose scratch holds the
+ * `opts.behaviors` (`LassoSelectBehavior[]`) run over a
+ * `LassoSelectGestureContext` whose `start` is the start pose, whose scratch holds the
  * vertices under `LASSO_VERTICES`, and whose adapter answers selection and
  * hit-testing from the `lassoSelect` dep. `onEnd` is first-non-undefined-wins:
  * `Op[]` is applied in place of the default selection, `null` aborts, and
@@ -20,7 +20,7 @@
 import { gestureReaders, screenTolerance, pointerStateOf, applyOpsTo, reduceBehaviorEnd, runBehaviorCancel, runBehaviorSettled, runBehaviorStart, targetsOf, selectionFromHits, finiteThroughout } from '@weasel-js/core';
 import { defineAction, resolveParams, setScratch } from '@weasel-js/routing';
 import type { InvocationCtx, OngoingHandle, OngoingOverlay, Point2 } from '@weasel-js/routing';
-import type { LassoSelectDep, ViewApi, LassoHitMode, LassoSelectAdapter, GestureContext, LassoSelectBehavior, LassoSelectPose } from '@weasel-js/core/engine';
+import type { LassoSelectDep, ViewApi, LassoHitMode, LassoSelectAdapter, LassoSelectGestureContext, LassoSelectBehavior, LassoSelectPose } from '@weasel-js/core/engine';
 import type { Op } from '@weasel-js/core';
 import { cancelQuietly } from '../../cancelQuietly';
 import { LASSO_VERTICES, isTinyLasso, polygonAabb } from './behaviors/selectFromLasso';
@@ -72,7 +72,7 @@ interface LassoScratch {
   open: boolean;
   behaviors: LassoSelectBehavior[];
   /** Built only when there are behaviors to hand it to. */
-  gesture: GestureContext<LassoSelectPose> | null;
+  gesture: LassoSelectGestureContext | null;
 }
 
 /**
@@ -94,7 +94,7 @@ export const lassoSelectAction = defineAction({
       const view = ctx.deps.view;
       const vertices: Point2[] = [{ x: ctx.world.x, y: ctx.world.y }];
       const behaviors = (opts?.behaviors ?? []) as LassoSelectBehavior[];
-      let gesture: GestureContext<LassoSelectPose> | null = null;
+      let gesture: LassoSelectGestureContext | null = null;
       const readers = gestureReaders(ctx.deps);
       const { view: readView, plane: readPlane } = readers;
       if (behaviors.length > 0) {
@@ -102,16 +102,15 @@ export const lassoSelectAction = defineAction({
           worldX: ctx.world.x, worldY: ctx.world.y, shiftHeld: ctx.modifiers.shift,
         };
         gesture = {
-          draggedIds: ['gesture'],
-          origin: new Map([['gesture', pose]]),
-          current: new Map([['gesture', { ...pose }]]),
+          start: pose,
+          current: { ...pose },
           snap: null,
           modifiers: { ...ctx.modifiers },
           pointer: pointerStateOf(ctx.world, ctx),
           view: readView(),
           plane: readPlane(),
           kitSettings: readers.kitSettings,
-          adapter: behaviorAdapter(dep, view) as unknown as GestureContext<LassoSelectPose>['adapter'],
+          adapter: behaviorAdapter(dep, view),
           scratch: {},
         };
         // The live array, so a behavior reads every vertex added since.
@@ -150,7 +149,7 @@ export const lassoSelectAction = defineAction({
           g.pointer = pointerStateOf(moveCtx.world, moveCtx);
           g.view = readView();
           g.plane = readPlane();
-          g.current.set('gesture', { worldX: x, worldY: y, shiftHeld: scratch.shiftHeld });
+          g.current = { worldX: x, worldY: y, shiftHeld: scratch.shiftHeld };
           const proposed = { vertices: scratch.vertices, shiftHeld: scratch.shiftHeld };
           for (const b of scratch.behaviors) b.onMove?.(g, proposed);
         }
@@ -217,7 +216,7 @@ function endLasso(scratch: LassoScratch, reason: 'commit' | 'cancel'): boolean {
   if (g) {
     const r = reduceBehaviorEnd(scratch.behaviors, g);
     if (r !== undefined) {
-      if (r !== null) (g.adapter as unknown as LassoSelectAdapter).applyOps!(r);
+      if (r !== null) g.adapter.applyOps!(r);
       return r !== null;
     }
   }

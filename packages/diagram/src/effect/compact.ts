@@ -2,7 +2,7 @@ import type { DataEdge, DataNode, DiagramRouter, EdgeStyle } from '../dataTypes'
 import type { PortSpec } from '../types';
 import {
   LOOK_THEME, boxNode, drawableWires, exitLabel, isControl, kindOf, sceneStyles, stageStyle, typeColors, uniqueClusters,
-  uniqueStages, wireEdge, wireStyle, type DrawableWire, type EffectLook, type LookThemeOptions,
+  uniqueStages, wireEdge, wireEdgeId, wireStyle, type DrawableWire, type EffectLook, type LookThemeOptions,
 } from './draw';
 import { branchNode, type BranchChoice } from './symbols';
 import type { DiagramTheme } from '../theme/types';
@@ -69,7 +69,7 @@ export const compact: EffectLook<CompactOptions> = (pipeline, options = {}) => {
     // Drawn as the data wire among them, if there is one.
     const first = line.find((d) => !isControl(pipeline, d.type)) ?? line[0]!;
     return {
-      edge: wireEdge(first.wire.from, first.wire.to, exitLabel(first)),
+      edge: wireEdge(first.wire.from, first.wire.to, exitLabel(first), wireEdgeId(first)),
       style: wireStyle(color(first.type), line.every((d) => isControl(pipeline, d.type)), line.some((d) => d.problem)),
     };
   });

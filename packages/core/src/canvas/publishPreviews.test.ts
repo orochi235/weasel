@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { OngoingHandle } from '@weasel-js/routing';
 import { publishPreviews } from './publishPreviews';
+import { resolvePreviews } from 'interactions/actions/resolvePreviews';
 import { nodeAsShown } from 'core/scene/nodeAsShown';
 import { createScene } from 'core/scene/scene';
 import type { RectPose } from 'core/scene/types';
@@ -58,4 +59,21 @@ describe('publishPreviews', () => {
     expect(shown()).toEqual({ fill: 6, stroke: 4 });
     stop();
   });
+
+  it('shows one handle\'s pose and another\'s data together, as the preview ghost does', () => {
+    const scene = createScene<Record<string, unknown>, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const id = scene.add({ kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 1, height: 1 }, data: { path: 'old' } });
+    const moved = { x: 5, y: 5, width: 1, height: 1 };
+    const poser = { previewIds: () => [id], previewPose: () => moved } as unknown as OngoingHandle;
+    const reshaper = { previewIds: () => [id], previewData: () => ({ path: 'new' }) } as unknown as OngoingHandle;
+    const inFlight = new Map([['pose', poser], ['data', reshaper]]);
+    const stop = publishPreviews(scene, { inFlight: () => inFlight, subscribe: () => () => {} });
+    expect(scene.overrides.read(id)?.pose).toEqual(moved);
+    expect(nodeAsShown(scene.overrides, scene.get(id)!).data).toStrictEqual({ path: 'new' });
+    const [ghost] = resolvePreviews(inFlight.values(), scene);
+    expect(ghost!.pose).toEqual(moved);
+    expect(ghost!.data).toStrictEqual({ path: 'new' });
+    stop();
+  });
 });
+

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { selectFromLasso } from './selectFromLasso';
 import type {
-  GestureContext,
+  LassoSelectGestureContext,
   LassoSelectPose,
 } from '@weasel-js/core/engine';
 import type { LassoSelectAdapter, LassoHitMode } from '@weasel-js/core/engine';
@@ -11,7 +11,7 @@ function ctx(opts: {
   shiftHeld?: boolean;
   selection?: string[];
   hitTestLasso?: (poly: ReadonlyArray<{ x: number; y: number }>, mode: LassoHitMode) => string[];
-}): GestureContext<LassoSelectPose> {
+}): LassoSelectGestureContext {
   const adapter: LassoSelectAdapter = {
     getSelection: () => opts.selection ?? [],
     setSelection: () => {},
@@ -20,14 +20,13 @@ function ctx(opts: {
   };
   const startPose: LassoSelectPose = { worldX: 0, worldY: 0, shiftHeld: opts.shiftHeld ?? false };
   return {
-    draggedIds: ['gesture'],
-    origin: new Map([['gesture', startPose]]),
-    current: new Map([['gesture', { ...startPose, worldX: 1, worldY: 1 }]]),
+    start: startPose,
+    current: { ...startPose, worldX: 1, worldY: 1 },
     snap: null,
     modifiers: { alt: false, shift: !!opts.shiftHeld, meta: false, ctrl: false },
     pointer: { worldX: 1, worldY: 1, clientX: 0, clientY: 0 },
     view: null,
-    adapter: adapter as unknown as GestureContext<LassoSelectPose>['adapter'],
+    adapter,
     scratch: { 'lassoSelect.vertices': opts.vertices },
   };
 }
@@ -36,7 +35,7 @@ describe('selectFromLasso', () => {
   it("asks hitTestArea for the polygon's bounds when the adapter has no hitTestLasso", () => {
     const beh = selectFromLasso();
     const c = ctx({ vertices: [{ x: 0, y: 2 }, { x: 5, y: 0 }, { x: 4, y: 7 }], selection: ['old'] });
-    const adapter = c.adapter as unknown as LassoSelectAdapter;
+    const adapter = c.adapter;
     adapter.hitTestLasso = undefined;
     const hitTestArea = vi.fn(() => ['a']);
     adapter.hitTestArea = hitTestArea;
@@ -50,18 +49,18 @@ describe('selectFromLasso', () => {
   it('still clears on a tiny lasso, and falls through on a real one, with no hit test at all', () => {
     const beh = selectFromLasso();
     const tiny = ctx({ vertices: [{ x: 0, y: 0 }], selection: ['old'] });
-    (tiny.adapter as unknown as LassoSelectAdapter).hitTestLasso = undefined;
+    tiny.adapter.hitTestLasso = undefined;
     let setTo: string[] = ['unset'];
     beh.onEnd!(tiny, { answered: false })![0].apply({ setSelection: (ids: string[]) => { setTo = ids; } });
     expect(setTo).toEqual([]);
     const real = ctx({ vertices: [{ x: 0, y: 0 }, { x: 5, y: 0 }, { x: 5, y: 5 }] });
-    (real.adapter as unknown as LassoSelectAdapter).hitTestLasso = undefined;
+    real.adapter.hitTestLasso = undefined;
     expect(beh.onEnd!(real, { answered: false })).toBeUndefined();
   });
 
   it('falls through to the next behavior when the adapter has no getSelection', () => {
     const c = ctx({ vertices: [{ x: 0, y: 0 }, { x: 5, y: 0 }, { x: 5, y: 5 }] });
-    (c.adapter as unknown as LassoSelectAdapter).getSelection = undefined;
+    c.adapter.getSelection = undefined;
     expect(selectFromLasso().onEnd!(c, { answered: false })).toBeUndefined();
   });
 

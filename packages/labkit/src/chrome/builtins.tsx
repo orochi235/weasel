@@ -1,6 +1,6 @@
 import * as groups from '@weasel-js/core/groups';
 import { copyText } from '@weasel-js/react';
-import { getOwn, setOwn } from '@weasel-js/registry';
+import { setOwn } from '@weasel-js/registry';
 import { COLOR_MODE_OPTIONS, CycleButton } from '@weasel-js/ui/components/CycleButton';
 import { FpsMeter } from '@weasel-js/ui/components/FpsMeter';
 import { ScaleBar } from '@weasel-js/ui/components/ScaleBar';
@@ -13,7 +13,6 @@ import { ControlPanel } from '../controls/ControlPanel';
 import { icon } from '../icons.gen';
 import type { Instrument } from '../instrument/types';
 import { undoCapability } from '../instrument/undo';
-import type { TrialTool } from '../tools/types';
 import { REDO_SHORTCUT, UNDO_SHORTCUT } from '../undo/useUndoKeys';
 import { foldKeyFor } from './merge';
 import { settingsConfig, trialActions } from './trialActions';
@@ -118,12 +117,6 @@ function settingsWrites(ctx: TrialChromeContext) {
 }
 
 const settingsAuto = (ctx: TrialChromeContext) => ({ auto: ctx.auto, reported: ctx.reported });
-
-/** The key a tool's rail button shows: the one its instrument reports it answers to now, else the one it declares. */
-function shownKey(t: TrialTool, ctx: TrialChromeContext): TrialTool['shortcut'] {
-  const live = ctx.toolShortcuts && getOwn(ctx.toolShortcuts, t.id);
-  return live ? live[0] : t.shortcut;
-}
 
 /** Built-in ids contributed only while runtime state says so — the loupe
  *  and eyedropper toggles and the picked color appear once a lens mounts, after
@@ -300,7 +293,7 @@ export function builtinContributions(
       item: {
         icon: t.icon,
         label: t.label,
-        shortcut: shownKey(t, ctx),
+        shortcut: t.shortcut,
         disabled: t.disabled,
         disabledReason: t.disabledReason,
       },

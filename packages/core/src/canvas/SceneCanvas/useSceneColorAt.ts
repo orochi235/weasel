@@ -1,5 +1,6 @@
 /** The `colorAt` dep `<SceneCanvas>` sources: its `sampleLayers`, or its scene's own layers. */
 import type { RefObject } from 'react';
+import type { ShaderProgramHandle } from '@weasel-js/renderer';
 import { paintedLayers, type RenderLayer } from 'core/layers/render';
 import { annotationLayerIds } from 'core/scene/annotation';
 import type { Scene } from 'core/scene/types';
@@ -32,9 +33,11 @@ export function useSceneColorAt(args: {
   viewRef: RefObject<View>;
   apiRef: RefObject<CanvasExtensionApi | null>;
   dpr: number | undefined;
+  shaders?: readonly ShaderProgramHandle[] | undefined;
 }): void {
-  const { sampleLayers, sceneSlot, scene, layerVisibility, layerOrder, viewRef, apiRef, dpr } = args;
+  const { sampleLayers, sceneSlot, scene, layerVisibility, layerOrder, viewRef, apiRef, dpr, shaders } = args;
   useColorAtDepSource({
+    ...(shaders ? { shaders } : {}),
     layers: () => sampleLayers ?? documentLayersOf(sceneSlot, scene, layerVisibility, layerOrder),
     // Layers the caller names are the page's to draw; the scene's own are the worker's, where one paints them.
     painter: () => (sampleLayers ? null : apiRef.current?.worker ?? null),

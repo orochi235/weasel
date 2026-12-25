@@ -1,6 +1,6 @@
 import { useId, type ReactElement } from 'react';
 import { trackShapeD, type Point, type TrackRun } from '@weasel-js/geom';
-import { rampSamples } from '@weasel-js/paint';
+import { rampSamples, type RampSample } from '@weasel-js/paint';
 import type { TrackCtx } from './';
 import type { GradientTrackOptions } from './paintGradientTrack';
 import s from './paintGradientTrack.module.css';
@@ -71,8 +71,6 @@ export function GradientCurve({ ctx, gradient, samples, breaks, active, hatch }:
   );
 }
 
-type Samples = ReturnType<typeof rampSamples>;
-
 /** What a band paints: one ramp per pair of neighboring samples, solid ends, and the stretches dimmed. */
 interface BandPaint {
   ramps: { id: string; a: Point; b: Point; from: string; to: string; d: string }[];
@@ -81,15 +79,15 @@ interface BandPaint {
 }
 
 /** A band over a value span: the ramps along it, the end colors past each end of it. */
-function spannedBand(run: TrackRun, at: Samples, low: number, high: number, id: string): BandPaint {
+function spannedBand(run: TrackRun, at: readonly RampSample[], low: number, high: number, id: string): BandPaint {
   const [bandLo, bandHi] = bandEnds(run);
   const ramps = at.slice(1).map((end, i) => {
     const start = at[i]!;
     return { id: `${id}r${i}`, a: run.at(start.t).point, b: run.at(end.t).point, from: start.after, to: end.before, d: stretchD(run, start.t, end.t) };
   });
   const ends = [
-    bandLo < 0 && { d: stretchD(run, bandLo, 0), stroke: at[0]!.after },
-    bandHi > 1 && { d: stretchD(run, 1, bandHi), stroke: at.at(-1)!.before },
+    bandLo < 0 && { d: stretchD(run, bandLo, 0), stroke: at[0]!.before },
+    bandHi > 1 && { d: stretchD(run, 1, bandHi), stroke: at.at(-1)!.after },
   ].filter((e) => e !== false);
   const dimmed = [low > 0 && stretchD(run, bandLo, low), high < 1 && stretchD(run, high, bandHi)].filter((d) => d !== false);
   return { ramps, ends, dimmed };
@@ -97,12 +95,12 @@ function spannedBand(run: TrackRun, at: Samples, low: number, high: number, id: 
 
 /** A band whose value span collapsed to one point: the first color from the band's reading start to it, the last
  *  from it to the reading end. Worked in shape fractions, the span having no length to divide by. */
-function collapsedBand(run: TrackRun, at: Samples, low: number, high: number): BandPaint {
+function collapsedBand(run: TrackRun, at: readonly RampSample[], low: number, high: number): BandPaint {
   const c = run.from;
   const [before, after] = run.reversed ? [[c, 1], [0, c]] as const : [[0, c], [c, 1]] as const;
   const d = ([a, b]: readonly [number, number]) => (a < b ? trackShapeD(run.shape, a, b) : null);
   const [first, last] = [d(before), d(after)];
-  const ends = [first !== null && { d: first, stroke: at[0]!.after }, last !== null && { d: last, stroke: at.at(-1)!.before }].filter((e) => e !== false);
+  const ends = [first !== null && { d: first, stroke: at[0]!.before }, last !== null && { d: last, stroke: at.at(-1)!.after }].filter((e) => e !== false);
   const dimmed = [low > 0 && first, high < 1 && last].filter((x): x is string => typeof x === 'string');
   return { ramps: [], ends, dimmed };
 }

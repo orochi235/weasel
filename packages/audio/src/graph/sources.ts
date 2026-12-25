@@ -12,17 +12,30 @@ export type OscillatorWave = Exclude<Waveform, Inharmonic>;
 type Scheduled = AudioBufferSourceNode | OscillatorNode;
 
 /** A source's stable output gain and the one live, single-use node behind it.
- *  A node told to stop later stays `sounding` until it ends. */
+ *  A node told to stop later stays `sounding` until it ends; a node begun before that stop moves it up to its own
+ *  start, so one voice plays at a time. */
 function sourceShell<N extends Scheduled>(ctx: BaseAudioContext, make: () => N) {
   const output = ctx.createGain();
   let live: N | null = null;
-  const ending = new Set<N>();
+  /** Each node told to stop, and when. */
+  const ending = new Map<N, number>();
+  /** Drop `node`: no handler, stopped now, unwired. */
+  const drop = (node: N): void => {
+    node.onended = null;
+    node.stop();
+    node.disconnect();
+  };
   return {
     output,
     live: (): N | null => live,
-    sounding: (): N[] => (live ? [live, ...ending] : [...ending]),
+    sounding: (): N[] => (live ? [live, ...ending.keys()] : [...ending.keys()]),
     /** `onEnd` runs if the node ends while it is still the live one: it played out. */
     begin(when: number, setup: (node: N) => void, offset?: number, onEnd?: () => void): N {
+      for (const [node, at] of ending) {
+        if (at <= when) continue;
+        node.stop(when);
+        ending.set(node, when);
+      }
       const node = make();
       setup(node);
       node.connect(output);
@@ -41,19 +54,26 @@ function sourceShell<N extends Scheduled>(ctx: BaseAudioContext, make: () => N) 
       if (!live) return;
       const node = live;
       live = null;
-      ending.add(node);
+      ending.set(node, when);
       node.onended = () => {
         ending.delete(node);
         node.disconnect();
       };
       node.stop(when);
     },
+    /** Drop the live node without its `onEnd`, as for one booked ahead that is begun again. */
+    discard(): void {
+      if (!live) return;
+      const node = live;
+      live = null;
+      drop(node);
+    },
+    /** Stop and disconnect every node now, the live one and those told to stop later, dropping their handlers. */
     dispose(): void {
-      if (live) {
-        live.stop();
-        live.disconnect();
-        live = null;
-      }
+      const nodes = live ? [live, ...ending.keys()] : [...ending.keys()];
+      live = null;
+      ending.clear();
+      for (const node of nodes) drop(node);
       output.disconnect();
     },
     level: (value: number, rampMs: number): void => writeParam(ctx, output.gain, value, rampMs),
@@ -67,39 +87,57 @@ export interface FileSourceNodeOptions {
   loop?: boolean;
 }
 
-/** Plays a buffer, picking up where `stop` left it. Params: `rate`, `level`. */
+/** Plays a buffer, picking up where `stop` left it. Params: `rate`, `level`.
+ *  A start booked ahead resumes where the file is at that time: a `rate` write before it moves its offset, and the
+ *  booked node, whose offset is fixed once started, is replaced by one booked at the same time. */
 export function createFileSourceNode(ctx: BaseAudioContext, opts: FileSourceNodeOptions): GraphNodeDef {
   const { buffer } = opts;
   const loop = opts.loop ?? true;
   let rate = 1;
   const head = createPlayhead(buffer.duration, loop, rate);
   const shell = sourceShell(ctx, () => ctx.createBufferSource());
+  /** The live node's booking: when it starts, its offset, and the `ended` it reports. */
+  let booked: { when: number; offset: number; ended?: () => void } | null = null;
+
+  /** Book a node at `when` from `offset`, its rate starting at `from` and ramping as `ramp` says. */
+  const begin = (when: number, offset: number, ended: (() => void) | undefined, from: number, ramp?: { value: number; ms: number }): void => {
+    shell.begin(when, (s) => {
+      s.buffer = buffer;
+      s.loop = loop;
+      initParam(ctx, s.playbackRate, from);
+      if (ramp) writeParam(ctx, s.playbackRate, ramp.value, ramp.ms);
+    }, offset, () => {
+      booked = null;
+      head.rewind(ctx.currentTime);
+      ended?.();
+    });
+    booked = { when: Math.max(when, ctx.currentTime), offset, ended };
+  };
 
   return {
     inputs: {},
     output: shell.output,
     params: {
       rate(value, rampMs) {
+        const before = rate;
         for (const src of shell.sounding()) writeParam(ctx, src.playbackRate, value, rampMs);
-        head.rate(value, rampMs, ctx.currentTime);
+        const offset = head.rate(value, rampMs, ctx.currentTime);
         rate = value;
+        const b = booked;
+        if (offset === null || !b || !shell.live() || b.when <= ctx.currentTime || offset === b.offset) return;
+        // The booked node already started with the old offset: book a fresh one, ramping as the old one was told to.
+        shell.discard();
+        begin(b.when, offset, b.ended, before, { value, ms: rampMs });
       },
       level: shell.level,
     },
     start(when, ended) {
       if (shell.live()) return;
-      const offset = head.start(when, ctx.currentTime);
-      shell.begin(when, (s) => {
-        s.buffer = buffer;
-        s.loop = loop;
-        initParam(ctx, s.playbackRate, rate);
-      }, offset, () => {
-        head.rewind(ctx.currentTime);
-        ended?.();
-      });
+      begin(when, head.start(when, ctx.currentTime), ended, rate);
     },
     stop(when) {
       if (!shell.live()) return;
+      booked = null;
       head.stop(when, ctx.currentTime);
       shell.end(when);
     },

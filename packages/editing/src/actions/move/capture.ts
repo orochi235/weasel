@@ -1,5 +1,5 @@
 import type { InvocationCtx } from '@weasel-js/routing';
-import { pointerStateOf, composeChildFrame, composeWorldPose, frameAtOrAbove, invertPlane, planeOf, sceneGestureFrames, boundsOffset, poseDescriptorOf, translateTargets, followerOpsFor } from '@weasel-js/core';
+import { pointerStateOf, composeChildFrame, composeWorldPose, frameAtOrAbove, invertPlane, planeOf, sceneGestureFrames, boundsOffset, poseDescriptorOf, translateTargets, followerOpsFor, documentOf, nodeDescriptors, translatePoseViaDescriptor, type CarriedWorld } from '@weasel-js/core';
 import type { PoseDescriptor, ReflowTransition, GestureContext } from '@weasel-js/core/engine';
 import { effectivePose, toPlane, sceneViewPoseAdapter, scenePoseFrame, poseDescriptorForNode, pageIdOf } from '@weasel-js/core/engine';
 import type { NodeId, Scene, GestureReaders } from '@weasel-js/core';
@@ -108,6 +108,21 @@ export function capturePlaneRefs(
   return planeRefs;
 }
 
+/** Where a follower nested under a landed root goes: its place in the document moved by the root's entry in
+ *  `carriedBy`, or where it is without one. */
+function carriedWorld(
+  scene: Scene<unknown, string, unknown>, projection: PoseDescriptor<unknown>,
+  carriedBy: ReadonlyMap<string, { dx: number; dy: number }>,
+): CarriedWorld {
+  const doc = documentOf(scene);
+  const frame = scenePoseFrame(doc);
+  const descriptorOf = nodeDescriptors(doc, projection);
+  return (id, root) => {
+    const d = carriedBy.get(root as string);
+    return d === undefined ? undefined : translatePoseViaDescriptor(frame.world(id), d.dx, d.dy, descriptorOf(id));
+  };
+}
+
 export function buildGestureContext(
   ctx: InvocationCtx,
   scene: Scene<unknown, string, unknown>,
@@ -131,9 +146,10 @@ export function buildGestureContext(
     kitSettings: readers.kitSettings,
     frames: sceneGestureFrames(scene, ctx.deps),
     offset: boundsOffset(projection),
-    followerOps: (landed, label) => followerOpsFor(scene, new Map([...landed]
-      .map(([id, parent]) => [id, parent === null ? null : pageIdOf(scene, parent as NodeId)])), label),
-    adapter: adapter as unknown as GestureContext<unknown>['adapter'],
+    followerOps: (landed, label, carriedBy) => followerOpsFor(scene, new Map([...landed]
+      .map(([id, parent]) => [id, parent === null ? null : pageIdOf(scene, parent as NodeId)])), label,
+    carriedBy && carriedWorld(scene, projection, carriedBy)),
+    adapter,
     scratch: {},
   };
   return gestureCtx;

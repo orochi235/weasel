@@ -7,14 +7,22 @@ import { freshId, type Warnings } from '@weasel-js/registry';
 import type { GraphPage } from './document';
 import { HTML_ENTITIES } from './htmlEntities';
 import { PAGE_MARGIN } from './pageLayout';
+import { itemIdsOf } from './shiftData';
 
 /** Names read in any case (`&AMP;`); every other name matches only in its own case. */
 const CASELESS = new Set(['amp', 'lt', 'gt', 'quot', 'apos', 'nbsp']);
 
+/** The names {@link decodeEntities} reads after an `&` and before a `;`: a hex or decimal number, or a word that may hold
+ *  digits after its first letter (`frac12`). A writer that spells an `&` opening one of these reads this, so the two agree. */
+export const ENTITY_NAME = '#x[\\da-f]+|#\\d+|[a-z][a-z\\d]*';
+
+const AMP_REF = new RegExp(`&(${ENTITY_NAME});`, 'gi');
+const AMP_OR_HASH_REF = new RegExp(`&(${ENTITY_NAME});|#(\\d+|[a-z][a-z\\d]*);`, 'gi');
+
 /** `text` with its `&name;`, `&#n;` and `&#xh;` references read; Mermaid's `#name;` and `#n;` too when `hash` is set.
  *  A number past the last code point is left as written. */
 export function decodeEntities(text: string, hash = false): string {
-  const re = hash ? /&(#x[\da-f]+|#\d+|[a-z][a-z\d]*);|#(\d+|[a-z][a-z\d]*);/gi : /&(#x[\da-f]+|#\d+|[a-z][a-z\d]*);/gi;
+  const re = hash ? AMP_OR_HASH_REF : AMP_REF;
   const char = (code: number, whole: string) => (code <= 0x10ffff ? String.fromCodePoint(code) : whole);
   return text.replace(re, (whole, amp: string | undefined, mermaid: string | undefined) => {
     const ref = amp ?? mermaid!;
@@ -30,10 +38,18 @@ export function decodeEntities(text: string, hash = false): string {
 /** `line` less the whitespace at its ends but a no-break space, which an author writes (`&nbsp;`) to keep. */
 export const trimmedLine = (line: string): string => line.replace(/^[^\S\u00a0]+|[^\S\u00a0]+$/g, '');
 
-/** Markup's text, one entry per line: `<br>` breaks a line, other tags are dropped. Each line is a
+/** What a tag holds after its name: quoted strings, which may hold a `>`, and characters other than quotes and `>`. */
+const TAG_REST = String.raw`(?:"[^"]*"|'[^']*'|[^"'>])*`;
+/** A tag: `<`, an optional `/`, a letter right after, then {@link TAG_REST} and `>`. A `<` before a space or a digit,
+ *  as in `x < 10`, opens none. */
+const TAG = new RegExp(String.raw`<\/?[a-z]${TAG_REST}>`, 'gi');
+const COMMENT = /<!--[\s\S]*?-->/g;
+const BREAK = new RegExp(String.raw`<br(?=[\s/>])${TAG_REST}>`, 'gi');
+
+/** Markup's text, one entry per line: `<br>` breaks a line, other tags and comments are dropped. Each line is a
  *  {@link trimmedLine}. */
 export function markupLines(markup: string, hash = false): string[] {
-  const text = markup.replace(/<br(?:\s[^>]*)?\/?>/gi, '\n').replace(/<[^>]*>/g, '');
+  const text = markup.replace(COMMENT, '').replace(BREAK, '\n').replace(TAG, '');
   return decodeEntities(text, hash).split('\n').map(trimmedLine);
 }
 
@@ -99,14 +115,15 @@ export class IdMint {
  *  `from-to-2` and on. */
 export function withEdgeIds(edges: readonly DataEdge[], taken: Iterable<string>): DataEdge[] {
   const used = new Set(taken);
-  const own = new Set<DataEdge>();
-  for (const e of edges) {
-    if (e.id === undefined || used.has(e.id)) continue;
+  // Kept by place, not by object: one edge object listed twice is two occurrences, and only the first keeps its id.
+  const own = new Set<number>();
+  edges.forEach((e, i) => {
+    if (e.id === undefined || used.has(e.id)) return;
     used.add(e.id);
-    own.add(e);
-  }
-  return edges.map((e) => {
-    if (own.has(e)) return e;
+    own.add(i);
+  });
+  return edges.map((e, i) => {
+    if (own.has(i)) return e;
     const id = freshId(`${e.from}-${e.to}`, used, { from: 2, bare: true });
     used.add(id);
     return { ...e, id };
@@ -126,7 +143,7 @@ export interface GraphRead {
 
 /** The page a graph format reads into. */
 export function graphPage(g: GraphRead): GraphPage {
-  const ids = [...g.nodes.map((n) => n.id), ...g.containers.map((c) => c.id)];
+  const ids = itemIdsOf({ nodes: g.nodes, edges: [], containers: g.containers });
   return {
     kind: 'graph',
     id: 'page-1',

@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore, type DragEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore, type DragEvent, type ReactNode } from 'react';
 import { useScopedTools, type ToolsApi } from '@weasel-js/routing/react';
 import { toolIdsOf, toolSetHas, toolStacksOf, type CarryPayload, type ToolSet, type Tool } from '@weasel-js/routing';
 import { isContributionEligible, type ReadonlyModeRegistry } from '@weasel-js/modes';
@@ -6,10 +6,10 @@ import { getOwn } from '@weasel-js/registry';
 import type { Orientation } from '../Run';
 import { ToolRail, type StackCycleModifier, type ToolRailButton, type ToolRailItem } from '../ToolRail';
 import s from './ToolPalette.module.css';
-import type { DisableableProps } from '../Disabled';
+import { useDisabled, type DisableableProps } from '../Disabled';
 import { icon } from '../../icons.gen';
 import { groupTools } from './order';
-import { placeSlots, stackIndex, warnStacks } from './stacks';
+import { placeSlots, stackIndex, unplacedStacks, warnStacks } from './stacks';
 import { useToolCarry } from './useToolCarry';
 
 /** Props for {@link ToolPalette}. */
@@ -63,13 +63,18 @@ export interface ToolPaletteProps extends DisableableProps {
   columns?: number;
   /** Makes each tool's button a drag source, so dragging one out can do what clicking it would
    *  then do on the canvas (drop a node, say). Called as a drag starts; set the drag's data here.
-   *  A tool `carryTool` gives a payload is carried instead, and its button is not natively draggable. */
+   *  A tool that is a carry source (`carryTool`, `carriesTool`) is carried instead, and its button is not natively
+   *  draggable. */
   onToolDragStart?: (tool: Tool, e: DragEvent<HTMLButtonElement>) => void;
   /** Makes each tool's button the source of an in-app carry (`startCarry`): a press carries what
    *  this returns for the tool over the page, to a canvas whose bindings take its `type`. A press
    *  that moves less than a click's slop still picks the tool; one that moves further carries and
-   *  picks nothing. Return `null` to leave a tool's button a plain button. */
+   *  picks nothing. Called once per press, never while rendering, so it may mint ids or read live state; `null`
+   *  carries nothing from that press, which stays a click. Which buttons are carry sources is `carriesTool`'s. */
   carryTool?: (tool: Tool) => CarryPayload | null;
+  /** Which enabled tools `carryTool` carries from: a carry source's button takes no native drag and no touch
+   *  scrolling. Asked while rendering, so it must be pure. Default: every enabled tool, when `carryTool` is given. */
+  carriesTool?: (tool: Tool) => boolean;
   /** What follows the pointer, centered on it, while a tool `carryTool` carries is on the move: the
    *  thing it drops, at the size it lands. Unset, nothing follows it. */
   carryGhost?: (tool: Tool) => ReactNode;
@@ -100,7 +105,8 @@ function paletteStacks(stacks: ToolPaletteProps['stacks'], include: ToolPaletteP
  *
  * Given a `modeRegistry`, tools whose capabilities the current mode does not
  * allow render greyed out and inert, or with `ineligible="hide"` not at all.
- * With no tool to show, it draws nothing.
+ * With no tool to show, it draws nothing, though it stays mounted and keeps the
+ * tool each stack last used for when its tools come back.
  */
 export function ToolPalette(props: ToolPaletteProps) {
   const scoped = useScopedTools();
@@ -112,7 +118,7 @@ function ToolPaletteRail(props: ToolPaletteProps & { tools: ToolsApi }) {
   const {
     tools, orientation = 'vertical', className, modeRegistry, ineligible = 'dim',
     include, groupOrder = setOrder(include, 'groups'), toolOrder = setOrder(include, 'tools'), 'aria-label': ariaLabel = 'Tools', stacks, stackCycle = 'alt',
-    columns, onToolDragStart, carryTool, carryGhost, disabled, disabledReason: ownReason,
+    columns, onToolDragStart, carryTool, carriesTool, carryGhost, disabled, disabledReason: ownReason,
   } = props;
   const carry = useToolCarry(carryTool, carryGhost);
   useSyncExternalStore(modeRegistry?.subscribe ?? noSubscribe, modeRegistry?.getVersion ?? noVersion, modeRegistry?.getVersion ?? noVersion);
@@ -126,12 +132,17 @@ function ToolPaletteRail(props: ToolPaletteProps & { tools: ToolsApi }) {
   const stackOf = stackIndex(stacked);
   const [warned] = useState(() => new Set<string>());
   useEffect(() => warnStacks(stacked, tools.registry, warned));
+  // A carry whose tool the palette stops offering mid-press, by a filter, the mode, or a hold on the palette, is
+  // canceled as Escape would cancel it. The mode registry re-renders the palette, so each render is the time to ask.
+  const { disabled: held } = useDisabled({ disabled, disabledReason: ownReason });
+  const offered = new Set(held ? [] : list.filter(allowed).map((t) => t.id));
+  useLayoutEffect(() => { carry.withdraw((id) => offered.has(id)); });
   const placed = new Set<readonly string[]>();
   const disabledReason = modeRegistry ? `disabled in ${modeRegistry.current().id} mode` : undefined;
 
   const button = (tool: Tool, group: string): ToolRailButton => {
     const enabled = allowed(tool);
-    const carries = enabled && carryTool?.(tool) != null;
+    const carries = enabled && carryTool !== undefined && (carriesTool?.(tool) ?? true);
     return {
       id: tool.id,
       group,
@@ -152,7 +163,8 @@ function ToolPaletteRail(props: ToolPaletteProps & { tools: ToolsApi }) {
     placeSlots(group, shown, stackOf, placed).map((slot): ToolRailItem => (slot.kind === 'tool'
       ? button(slot.tool, key)
       : { id: slot.key, group: key, members: slot.members.map((t) => button(t, key)) })));
-  if (items.length === 0) return <>{carry.ghost}</>;
+  // A stack with no tool shown now still goes to the rail, empty, so the rail keeps the member last used from it.
+  for (const id of unplacedStacks(stacked, placed)) items.push({ id, members: [] });
 
   return (
     <>

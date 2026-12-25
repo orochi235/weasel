@@ -48,6 +48,12 @@ export interface PlacedSpan {
   readonly track: number;
   readonly trackSpan: number;
   readonly tracks: number;
+  /** Some positive length of it lies inside the window. A span with none, a zero-length one included, paints nothing and
+   *  takes no focus. */
+  readonly visible: boolean;
+  /** Where the part of it the window shows starts, as a fraction of the window: `from`, or 0 for a span begun before the
+   *  window. Its label starts here; its box and fill keep `from` and `share`. */
+  readonly shownFrom: number;
   /** The span is visible and every stripe it covers is empty past its end, so its label may run on. */
   readonly open: boolean;
 }
@@ -115,11 +121,16 @@ export function placeSpans(spans: readonly SpanStripSpan[], win: Span): PlacedSp
   const occupiedPast = (i: number, end: number, span: SpanStripSpan) => coveredBy(span).some((t) =>
     otherEdge(starts.get(t), i) >= end || otherEdge(ends.get(t), i) > end);
 
-  return all.map(({ span, start, end }, i) => ({
-    span, start, end, from: spanFraction(win, start), share: spanShare(win, end - start),
-    track: trackOf(span), trackSpan: trackSpanOf(span), tracks,
-    open: end > win.from && start < win.to && !occupiedPast(i, end, span),
-  }));
+  return all.map(({ span, start, end }, i) => {
+    const from = spanFraction(win, start);
+    const visible = Math.min(end, win.to) > Math.max(start, win.from);
+    return {
+      span, start, end, from, share: spanShare(win, end - start),
+      track: trackOf(span), trackSpan: trackSpanOf(span), tracks,
+      visible, shownFrom: from > 0 ? from : 0,
+      open: visible && !occupiedPast(i, end, span),
+    };
+  });
 }
 
 /** `f` held between 0 and 1, a NaN as 0. */

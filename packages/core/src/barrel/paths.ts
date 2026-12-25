@@ -135,6 +135,7 @@ export {
   PATH_SNAP_LABELS,
 } from '../domains/paths';
 export { hasEditablePath } from '../domains/paths/editablePath';
+export { pathEditTarget } from '../domains/paths/pathEditExtension';
 export { pathNode, type PathNodePlacement, type PathNodeSpec } from '../domains/paths/pathNode';
 export type {
   Path,
@@ -156,6 +157,8 @@ export type {
   PathEditMark,
   PathEditMarksCtx,
   PathEditOther,
+  PathEditOtherRemoval,
+  PathEditOtherUpdate,
   PathEditPart,
   PathEditCommit,
   PathEditStore,

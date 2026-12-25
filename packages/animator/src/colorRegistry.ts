@@ -68,22 +68,26 @@ export class ColorOverrideRegistry {
   /** Drops `id`'s override on `channel`, and the colors a finished or canceled animation on its
    *  {@link target} left painted. An animation still running goes on. */
   clear(id: string, channel: VertexColorChannel): void {
-    this.release(id, channel);
+    // Everything goes before anyone hears of it, so what a subscriber paints in reply stays.
+    const released = this.drops(id, channel);
     const entry = this.map.get(id);
-    if (!entry) return;
-    if (!Object.hasOwn(entry, channel)) return;
-    delete entry[channel];
-    if (!entry.fill && !entry.stroke) this.map.delete(id);
-    this.changed();
+    const removed = entry !== undefined && Object.hasOwn(entry, channel);
+    if (removed) {
+      delete entry[channel];
+      if (!entry.fill && !entry.stroke) this.map.delete(id);
+    }
+    if (released || removed) this.changed();
   }
 
+  /** Drops every override from `set`, and every resting target's colors; one notification follows. */
   clearAll(): void {
-    for (const [id, node] of this.slots) {
-      for (const channel of Object.keys(node) as VertexColorChannel[]) this.release(id, channel);
+    let released = false;
+    for (const [id, node] of [...this.slots]) {
+      for (const channel of Object.keys(node) as VertexColorChannel[]) released = this.drops(id, channel) || released;
     }
-    if (this.map.size === 0) return;
+    const removed = this.map.size > 0;
     this.map.clear();
-    this.changed();
+    if (released || removed) this.changed();
   }
 
   /** What `set` stored for `id`'s `channel`; failing that, the colors its {@link target} paints. */
@@ -116,15 +120,20 @@ export class ColorOverrideRegistry {
     if (!(length > 0) || length % 4 !== 0) {
       throw new Error(`vertex colors: length ${length} must be a positive multiple of 4`);
     }
-    let node = this.slots.get(id);
-    const held = node?.[channel];
+    const held = this.slots.get(id)?.[channel];
     if (held?.length === length) return held.table.target(held.row);
     if (held) {
       if (held.table.target(held.row).active) {
         throw new Error(`vertex colors: ${id}'s ${channel} is moving as ${held.length} numbers, not ${length}`);
       }
-      this.drop(held);
+      // The colors the old slot left painted are gone: what paints there now is the painter's own.
+      // Its subscribers hear that before anything is installed, and may install a slot themselves.
+      if (this.drops(id, channel)) {
+        this.changed();
+        return this.target(id, channel, length);
+      }
     }
+    let node = this.slots.get(id);
     const at = this.tableOf(length);
     const row = at.table.add(new Float64Array(length));
     const slot: ColorSlot = { table: at.table, row, length, painted: false, held: false };
@@ -134,8 +143,6 @@ export class ColorOverrideRegistry {
       this.slots.set(id, node);
     }
     node[channel] = slot;
-    // The colors the old slot left painted are gone: what paints there now is the painter's own.
-    if (held?.painted) this.changed();
     return at.table.target(row);
   }
 
@@ -172,13 +179,18 @@ export class ColorOverrideRegistry {
   /** Drops the colors `id`'s {@link target} on `channel` left painted, unless an animation is
    *  still moving it. An override from `set` stays. */
   release(id: string, channel: VertexColorChannel): void {
+    if (this.drops(id, channel)) this.changed();
+  }
+
+  /** Drops `id`'s resting slot on `channel` without telling anyone; answers whether it painted. */
+  private drops(id: string, channel: VertexColorChannel): boolean {
     const node = this.slots.get(id);
     const slot = node?.[channel];
-    if (!node || !slot || slot.table.target(slot.row).active) return;
+    if (!node || !slot || slot.table.target(slot.row).active) return false;
     delete node[channel];
     if (!node.fill && !node.stroke) this.slots.delete(id);
     this.drop(slot);
-    if (slot.painted) this.changed();
+    return slot.painted;
   }
 
   /**
@@ -194,9 +206,13 @@ export class ColorOverrideRegistry {
     tMs: number,
   ): readonly number[] | undefined {
     const override = this.map.get(id)?.[channel];
-    const slot = this.slots.get(id)?.[channel];
-    if (override === undefined) return paints(slot) ? shownOf(slot) : base;
+    if (override === undefined) {
+      const slot = this.slots.get(id)?.[channel];
+      return paints(slot) ? shownOf(slot) : base;
+    }
     const under = typeof override === 'function' ? this.apply(override, base, tMs) : override;
+    // Looked up after the override ran: it may have released the slot or asked for another.
+    const slot = this.slots.get(id)?.[channel];
     if (!paints(slot) || under?.length !== slot.length || !slot.table.target(slot.row).active) return under;
     const { shown, committed } = slot.table;
     const at = slot.row * slot.length;

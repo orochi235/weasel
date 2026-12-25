@@ -2,10 +2,10 @@
  "area": "labkit.rulers",
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
-  "packages/labkit/src/overview/TrialOverview.less",
-  "packages/labkit/src/overview/TrialOverview.stories.tsx",
   "packages/labkit/src/overview/TrialOverview.tsx",
   "packages/labkit/src/overview/index.ts",
+  "packages/labkit/src/overview/overviewCanvases.tsx",
+  "packages/labkit/src/overview/overviewKeys.ts",
   "packages/labkit/src/passthrough/weasel-canvas.ts",
   "packages/labkit/src/pbt.fixture.ts",
   "packages/labkit/src/rulers/CameraRulers.less",
@@ -70,6 +70,61 @@
    "at": "2026-12-05T22:44:11.799Z",
    "matcher": "gpt-6.2-sol",
    "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.29404130000000006,
+   "minutes": 1.0060166666666666,
+   "at": "2026-12-24T05:21:38.522Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3354166,
+   "minutes": 1.26375,
+   "at": "2026-12-24T05:22:57.689Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3254464,
+   "minutes": 1.2411666666666665,
+   "at": "2026-12-24T05:24:15.843Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3130657,
+   "minutes": 1.2524166666666665,
+   "at": "2026-12-24T05:25:35.580Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3533301,
+   "minutes": 1.4220166666666667,
+   "at": "2026-12-24T05:27:03.638Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -345,6 +400,212 @@
      4
     ]
    }
+  },
+  {
+   "id": "D13",
+   "claim": "A layer that throws while drawing in the overview aborts drawing of the other layers.",
+   "where": "packages/labkit/src/overview/overviewCanvases.tsx:67 (LayersCanvas)",
+   "severity": "medium",
+   "scenario": "A visible layer throws while rendering, as exercised by the main stack scheduler's throwing-layer test → the overview skips context restoration and never paints the remaining layers in that pass. The main stack restores the context and continues painting.",
+   "size": "function",
+   "cause": "unguarded layer render callback",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/overview/overviewCanvases.tsx",
+    "packages/labkit/src/canvas/useLayerScheduler.ts"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "Overview navigation keys intercept editing keystrokes in an input inside the overview.",
+   "where": "packages/labkit/src/overview/overviewKeys.ts:64 (useOverviewKeys)",
+   "severity": "medium",
+   "scenario": "A stage supplies an overview render callback containing a text input. Focus the input and press Home or an arrow → its bubbling key event moves the camera and cancels native caret movement. The navigation shortcuts should apply to the focused overview box.",
+   "size": "line",
+   "cause": "bubbling key handler ignores event target",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/overview/overviewKeys.ts"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "Overview repaints can stroke paths left over from previous frames.",
+   "where": "packages/labkit/src/overview/overviewCanvases.tsx:67 (LayersCanvas)",
+   "severity": "medium",
+   "scenario": "A timed layer appends a segment at its current position and strokes it each frame, relying on the empty current path supplied by the stack's paintLayer → on the overview's second frame both segments are stroked. Clearing pixels and restoring canvas state leave the current path intact. The overview should give the layer the same empty path as the stack.",
+   "size": "function",
+   "cause": "omitted current path reset",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/overview/overviewCanvases.tsx",
+    "packages/labkit/src/canvas/useLayerScheduler.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "The schema fixture can generate groups nested deeper than its documented limit.",
+   "where": "packages/labkit/src/pbt.fixture.ts:204 (shapeSpec)",
+   "severity": "low",
+   "scenario": "The schema property tests sample a recursive group branch four times in succession → the fixture emits four nested groups despite documenting a maximum of three. The small depth bias lowers the chance of choosing another group but imposes no three-level cutoff.",
+   "size": "line",
+   "cause": "depth bias used without a depth cap",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "An unframed canvas overview advertises a Home keyboard shortcut that does nothing.",
+   "where": "packages/labkit/src/overview/TrialOverview.tsx:133 (Overview)",
+   "severity": "low",
+   "scenario": "Mount a canvas overview with width and height alone, as TrialOverview.timed.test.tsx does. The box advertises Home in its label and aria-keyshortcuts, but without bounds or stage content viewForKey returns null and Home does not center the camera. The accessibility text should reflect which keys the box can handle.",
+   "size": "line",
+   "cause": "static shortcut metadata for an optional frame",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Turning rulers off leaves an active guide preview visible.",
+   "where": "packages/labkit/src/rulers/CameraRulers.tsx:87 (CameraRulers)",
+   "severity": "low",
+   "scenario": "Start a guide drag, keep that pointer down, and switch off the rulers through the trial's Guides control with another input. The strips disappear, but the draft line stays visible and can keep moving because the contribution gate checks only new hit tests. Turning off the ruler affordance should also end its in-progress edit.",
+   "fix": [
+    "packages/labkit/src/rulers/rulersEntry.ts",
+    "packages/guides/src/rulers/actions.ts"
+   ],
+   "size": "design",
+   "cause": "visibility changes gate new presses without cancelling the active drag",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A stable overview element can show a stale stage viewport after a view change.",
+   "where": "packages/labkit/src/overview/overviewCanvases.tsx:120 (ChromeCanvas)",
+   "severity": "medium",
+   "scenario": "Reuse a JSX overview as the overlay prop of a controlled Stage and update the Stage's pan or zoom from outside it. Stage updates the stable camera API's live view in an insertion effect and retains the same camera context value. The overview can bail out of rendering, so its layout effect never reads the new view and the visible rectangle stays stale until another event redraws it.",
+   "fix": [
+    "packages/labkit/src/canvas/Stage.tsx",
+    "packages/labkit/src/canvas/CameraInput.tsx"
+   ],
+   "size": "design",
+   "cause": "camera view changes do not invalidate overview chrome",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The overview drops caller layers whose ids share an internal prefix.",
+   "where": "packages/labkit/src/overview/overviewCanvases.tsx:39 (shownLayers)",
+   "severity": "low",
+   "scenario": "A canvas instrument supplies a visible layer with the string ID '__lk_grid'. The main stack paints it, but the overview omits it even though it is instrument content. Labkit's internal drag feedback layer already chooses an unused ID when faced with an instrument layer of the same name, so ID spelling alone does not establish layer ownership.",
+   "fix": [
+    "packages/labkit/src/canvas/useLayerScheduler.ts",
+    "packages/labkit/src/dragdrop/feedbackLayer.ts"
+   ],
+   "size": "design",
+   "cause": "layer ownership inferred from an unrestricted caller ID",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -363,8 +624,29 @@
     "at": "2026-11-26T05:11:20.800Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 2268
  },
  "lines": 1127,
- "firstArea": "labkit.part2_1"
+ "firstArea": "labkit.part2_1",
+ "reviewAt": "ddfce376f245b832ba6b55960e65fe528ce87b6a",
+ "fixMoves": [
+  {
+   "run": 699,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "59910359be7938094ec62efdda4e223ab21bd5b4",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "59910359be7938094ec62efdda4e223ab21bd5b4",
+   "to": "ddfce376f245b832ba6b55960e65fe528ce87b6a",
+   "kept": 0.997,
+   "gained": 2,
+   "lost": 2
+  }
+ ]
 }

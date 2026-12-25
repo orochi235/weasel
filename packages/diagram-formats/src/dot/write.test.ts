@@ -21,6 +21,7 @@ const FLOW: DiagramData = {
     { id: 'd', lines: ['Hex'], outline: 'hexagon' },
     { id: 'e', lines: ['Lean'], outline: 'parallelogram' },
     { id: 'f', lines: ['Trap'], outline: 'trapezoid' },
+    { id: 'm', lines: ['By hand'], outline: 'manualOperation' },
     { id: 'node', lines: ['Keyword'] },
     { id: 'two words', lines: ['Spaced'] },
   ],
@@ -156,7 +157,6 @@ describe('writing DOT', () => {
       'DOT fits a box to what it holds; containers\' own places, sizes and padding were dropped.',
       'DOT holds no routes; connectors\' bends were dropped.',
       'DOT holds no connector routers; connectors read back curved.',
-      'DOT draws only dashed and dotted lines; other dash patterns were written as dashed.',
     ]);
   });
 
@@ -171,7 +171,6 @@ describe('writing DOT', () => {
       'DOT has no groups; they were written as clusters, which read back as containers.',
       'DOT has no ports of a shape\'s own; shapes\' ports and port labels were dropped.',
       'DOT has no drawn outlines; those shapes were written as rectangles.',
-      'DOT draws only dashed and dotted lines; other dash patterns were written as dashed.',
       'DOT has only compass ports; connectors\' other ports were dropped.',
       'DOT joins nodes only; connectors to containers and groups were dropped.',
     ]);

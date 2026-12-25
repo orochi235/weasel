@@ -1,0 +1,518 @@
+{
+ "area": "labkit.lab.shell",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/labkit/src/lab/LabPalette.tsx",
+  "packages/labkit/src/lab/LabPanes.tsx",
+  "packages/labkit/src/lab/LabProviders.tsx",
+  "packages/labkit/src/lab/LabRoot.tsx",
+  "packages/labkit/src/lab/LabRuntimeContexts.tsx",
+  "packages/labkit/src/lab/LabShell.less",
+  "packages/labkit/src/lab/LabShell.stories.tsx",
+  "packages/labkit/src/lab/LabShell.tsx",
+  "packages/labkit/src/lab/LabShortcutSheet.tsx",
+  "packages/labkit/src/lab/LabSurface.tsx",
+  "packages/labkit/src/lab/LabSwitcher.less",
+  "packages/labkit/src/lab/LabSwitcher.tsx",
+  "packages/labkit/src/lab/LabZoom.tsx",
+  "packages/labkit/src/lab/LentTopBuffer.tsx",
+  "packages/labkit/src/lab/PresentedTransport.tsx",
+  "packages/labkit/src/lab/StaleNotice.tsx",
+  "packages/labkit/src/lab/TileGrip.stories.tsx",
+  "packages/labkit/src/lab/TileGrip.tsx",
+  "packages/labkit/src/lab/TrialWorkspace.tsx",
+  "packages/labkit/src/lab/TriallessPage.tsx",
+  "packages/labkit/src/lab/UnreadableRecords.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1427652,
+   "minutes": 0.09445,
+   "at": "2026-12-23T22:22:44.177Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.40811220000000004,
+   "minutes": 1.6897,
+   "at": "2026-12-23T22:24:27.149Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3699637,
+   "minutes": 1.5948833333333332,
+   "at": "2026-12-23T22:26:05.034Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.41597490000000004,
+   "minutes": 1.93575,
+   "at": "2026-12-23T22:28:02.531Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.32301820000000003,
+   "minutes": 1.3452166666666665,
+   "at": "2026-12-23T22:29:24.383Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Lab switcher reads location.hash only at render and never subscribes to hash changes, so its current-page marker goes stale after Back/Forward or external hash navigation",
+   "where": "packages/labkit/src/lab/LabSwitcher.tsx:112",
+   "severity": "medium",
+   "scenario": "Switcher retained across same-document hash routes; browser Back/Forward or a link elsewhere changes the hash; switcher keeps marking the previous page until some unrelated render",
+   "fix": [
+    "packages/labkit/src/lab/LabSwitcher.tsx"
+   ],
+   "size": "line",
+   "cause": "no hashchange/popstate subscription",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.lab.part1",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "An unreadable record with a long unbroken label can overflow its notice",
+   "where": "packages/labkit/src/lab/UnreadableRecords.tsx:21 (Rows)",
+   "severity": "low",
+   "scenario": "Open a narrow lab with an unreadable snapshot named by a long hash → the text span shrinks, but the hash cannot wrap and paints across the adjacent Discard control or causes horizontal scrolling. The notice should keep its text and action readable at the available width.",
+   "fix": [
+    "packages/labkit/src/lab/Lab.less"
+   ],
+   "size": "line",
+   "cause": "shrinking flex text without a rule for breaking long tokens",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.lab.workspace",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D7",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A presented lab can display an unreadable-record notice and Discard button.",
+   "where": "packages/labkit/src/lab/UnreadableRecords.tsx:18 (Rows)",
+   "severity": "medium",
+   "scenario": "Reopen a stored presentation whose older snapshot can no longer deserialize. The notice and button render before the lab body, outside the content the presentation stylesheet hides. They take up space above the seed trial even though the presentation is documented to open without lab chrome.",
+   "fix": [
+    "packages/labkit/src/lab/LabPage.tsx",
+    "packages/labkit/src/lab/presentation.less"
+   ],
+   "size": "line",
+   "cause": "unreadable-record UI sits outside the presentation hide rules",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.lab.workspace",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D15",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Overlapping Lab shells restore a stale browser tab title because each shell unconditionally restores the title it saved on mount, overwriting a still-mounted shell's title and leaving the first shell's title after both are gone",
+   "where": "packages/labkit/src/lab/LabShell.tsx:51",
+   "severity": "medium",
+   "scenario": "Shell A sets the title and shell B later takes over; removing A first overwrites B's title while B is still mounted, then removing B restores A's title after both shells are gone",
+   "cause": "title saved on mount is restored unconditionally on cleanup",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "size": "design",
+   "confidence": "sure",
+   "fix": [
+    "packages/labkit/src/lab/LabShell.tsx"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "Header actions are clipped when the action group exceeds the header width",
+   "where": "packages/labkit/src/lab/LabShell.less:70 (.lk-shell-header-actions)",
+   "severity": "medium",
+   "scenario": "Put several ordinary buttons in the documented header slot and open the shell on a narrow phone. The outer header wraps the actions as a single item, but that item cannot shrink or wrap its children. The header clips the trailing buttons even on their own row, leaving controls out of reach.",
+   "size": "function",
+   "cause": "nonwrapping fixed-size action group inside a clipping header",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/lab/LabShell.less"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "A parameterless zoom trigger reports success at the upper zoom limit",
+   "where": "packages/labkit/src/lab/LabZoom.tsx:131 (LabZoomControls)",
+   "severity": "low",
+   "scenario": "At maximum zoom, call the registered `lab.zoom` action without parameters through the action registry. Core's parameterless invocation means zoom in, but the lab's enablement treats it as an unrestricted variant and the registry reports success while the camera clamps it back. The explicit zoom-in variant and the header button already reject this step.",
+   "size": "function",
+   "cause": "action enablement and invocation use different defaults",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/lab/LabZoom.tsx"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "A relative switcher link can open a different document from the one used to mark it current",
+   "where": "packages/labkit/src/lab/LabSwitcher.tsx:75 (currentPage)",
+   "severity": "low",
+   "scenario": "On /app/stats with a document base of /reports/, pass pages with hrefs ./stats and ./summary. The switcher marks ./stats current by resolving against /app/stats, but the browser opens /reports/stats for that same link. Resolve relative links with the same base used by the rendered anchor when reading the live location.",
+   "size": "function",
+   "cause": "URL matching ignores the document base URL",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/lab/LabSwitcher.tsx"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "The lab switcher stays on the previous page after a router pushes a new hash",
+   "where": "packages/labkit/src/lab/LabSwitcher.tsx:151 (onNavigate)",
+   "severity": "medium",
+   "scenario": "Keep a LabShell mounted while a client router calls history.pushState to move from #/dev/tools to #/dev/registry. Neither subscribed event fires for pushState, so the open page marker stays on Tools until another render or navigation. It should track the new route while the shell stays mounted.",
+   "size": "design",
+   "cause": "same-document location subscription only covers native navigation events",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A lent top buffer can miss the host container when it attaches later",
+   "where": "packages/labkit/src/lab/LentTopBuffer.tsx:38 (LentTopBuffer)",
+   "severity": "medium",
+   "scenario": "A host supplies its surface context and mounts a lab in a stable subtree while waiting to attach a separate surface container. A lens claims top while getContainer still returns null. When the host later attaches its container, the surface handle schedules a frame but sends no container notification to the lab. With the subtree otherwise idle, the portal stays absent and the lens has no canvas.",
+   "fix": [
+    "packages/labkit/src/surface/useTiledSurface.ts",
+    "packages/labkit/src/lab/LentTopBuffer.tsx"
+   ],
+   "size": "design",
+   "cause": "reading mutable container identity with no subscription",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "An open stale notice keeps calling the reload callback from when it was queued",
+   "where": "packages/labkit/src/lab/StaleNotice.tsx:28 (StaleNotice)",
+   "severity": "low",
+   "scenario": "Mount StaleNotice with a custom reload handler that captures the current document, let a stale event display the toast, and change the handler prop as the host switches documents. Clicking Reload still calls the old handler against the previous document. The new listener updates only future notices.",
+   "size": "function",
+   "cause": "queue action captures a superseded prop",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/lab/StaleNotice.tsx"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "Zoom availability can stay stale after the focused camera's limits change",
+   "where": "packages/labkit/src/lab/LabZoom.tsx:111 (LabZoomControls)",
+   "severity": "medium",
+   "scenario": "A controlled 2D camera at 4× has its maximum raised from 4× to 8× while its view stays put. CameraInput keeps the camera object stable and commits the new bounds through a ref. LabZoom subscribes to camera identity and the scalar zoom, both unchanged, and even a render during the prop update reads the previous bounds. Zoom In can stay disabled until an unrelated update, although the camera now allows it.",
+   "fix": [
+    "packages/labkit/src/lab/LabZoom.tsx",
+    "packages/labkit/src/canvas/CameraInput.tsx"
+   ],
+   "size": "design",
+   "cause": "camera range changes are missing from the subscribed snapshot",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A fixed-zoom trial still offers an actual-size reset",
+   "where": "packages/labkit/src/lab/LabZoom.tsx:116 (LabZoomControls)",
+   "severity": "low",
+   "scenario": "Focus a scene camera with zoom disabled and a fitted view at 2×. The readout enables a control labeled as resetting to actual size, and the reset variant is enabled too. The scene camera preserves both scales, so both reset paths leave the view at 2× every time.",
+   "fix": [
+    "packages/labkit/src/lab/LabZoom.tsx"
+   ],
+   "size": "function",
+   "cause": "reset availability ignores the camera range",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A shell without a height container uses the small viewport height",
+   "where": "packages/labkit/src/lab/LabShell.less:10 (shell height)",
+   "severity": "low",
+   "scenario": "Open a standalone shell on a mobile browser and collapse its browser chrome by scrolling the host page. With no eligible block-size query container, 100cqb falls back to the small viewport height and overrides 100dvh, leaving unused space below the shell while the visible viewport is larger.",
+   "fix": [
+    "packages/labkit/src/lab/LabShell.less"
+   ],
+   "size": "design",
+   "cause": "container units have a valid small-viewport fallback",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A relative explicit path is resolved from the origin root",
+   "where": "packages/labkit/src/lab/LabSwitcher.tsx:69 (currentPage)",
+   "severity": "low",
+   "scenario": "A host at /app/ uses the switcher's path override #/dev/tools with entries /app/ and /app/#/dev/tools. The override is interpreted as /#/dev/tools, so neither entry is marked. A hash-only override should refer to the current document, just as the corresponding link does.",
+   "fix": [
+    "packages/labkit/src/lab/LabSwitcher.tsx"
+   ],
+   "size": "line",
+   "cause": "relative path overrides are resolved against location.origin",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The header alignment regression check runs only as a story play, not as a browser test",
+   "where": "packages/labkit/src/lab/LabShell.stories.tsx:79 (HeaderControlsLineUp)",
+   "severity": "low",
+   "scenario": "A stylesheet change shifts the Undo control off the other controls' centerline. The only assertion here measures the rendered boxes in a story play, so the repository's regular browser test project has no assertion from this file to catch the mismatch. CLAUDE.md requires checks that depend on layout to run in a browser test file under that project.",
+   "fix": [
+    "packages/labkit/src/lab/LabShell.browser.test.tsx"
+   ],
+   "size": "function",
+   "cause": "browser geometry assertion resides only in the story",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A page named /index is marked as the site root",
+   "where": "packages/labkit/src/lab/LabSwitcher.tsx:30 (locate)",
+   "severity": "low",
+   "scenario": "Pass pages with hrefs / and /index to a host that routes /index as its own page. At /index both normalize to the empty document string, so the switcher marks the first entry (/) even though the two rendered links have distinct destinations.",
+   "size": "function",
+   "cause": "index normalization strips a literal extensionless route",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "labkit.lab.part1",
+ "carried": {
+  "area": "labkit.lab.part1",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.16299840000000002,
+    "minutes": 0.14416666666666667,
+    "at": "2026-11-26T05:10:00.471Z",
+    "findings": 1
+   }
+  ],
+  "lines": 2883
+ },
+ "firstArea": "labkit.lab.part1_2",
+ "reviewAt": "52dfb39507a1f56e4c5e6025851a43e64fa37dd2",
+ "fixMoves": [
+  {
+   "run": 695,
+   "after": 0,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "570be4f1ee88d856564dea2b9afabcf02dbcb36d",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 0,
+   "from": "570be4f1ee88d856564dea2b9afabcf02dbcb36d",
+   "to": "52dfb39507a1f56e4c5e6025851a43e64fa37dd2",
+   "kept": 0.953,
+   "gained": 2
+  }
+ ],
+ "lines": 1491
+}

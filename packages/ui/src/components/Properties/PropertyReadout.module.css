@@ -4,13 +4,24 @@
   display: inline-flex;
   align-items: center;
   gap: var(--wzl-space-2);
-  min-block-size: var(--wzl-control-h);
+  min-block-size: var(--wzl-field-h, var(--wzl-control-h));
+  /* A face's normal line is taller than a tight list's field; a line this size fits it, and still reads when the
+     value wraps. */
+  line-height: var(--wzl-leading-snug);
   min-inline-size: 0;
   font-size: var(--wzl-params-text-size, var(--wzl-font-size-sm));
   color: var(--wzl-fg);
-  white-space: nowrap;
+  /* Capped at its cell, a long name, label or font wraps inside it: a read-only value has no caret to scroll with,
+     so an ellipsis would hide part of the only thing the field shows. */
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
   -webkit-user-select: text;
   user-select: text;
+}
+
+/* A number and its unit stay on one line. */
+.number {
+  white-space: nowrap;
 }
 
 /* A glyph that attaches (`°`, `%`) hangs past the number, so the readout keeps a digit's room for it, as a boxed

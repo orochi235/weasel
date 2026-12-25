@@ -1,0 +1,907 @@
+{
+ "area": "diagram-formats_1",
+ "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+ "files": [
+  "packages/diagram-formats/src/colorCheck.ts",
+  "packages/diagram-formats/src/document.ts",
+  "packages/diagram-formats/src/embeds.ts",
+  "packages/diagram-formats/src/exportPage.ts",
+  "packages/diagram-formats/src/formats.ts",
+  "packages/diagram-formats/src/fromScene.ts",
+  "packages/diagram-formats/src/graphPageMeta.ts",
+  "packages/diagram-formats/src/graphRead.ts",
+  "packages/diagram-formats/src/graphWrite.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.323507,
+   "minutes": 1.2878166666666668,
+   "at": "2026-12-24T07:00:56.207Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4917263,
+   "minutes": 2.3903333333333334,
+   "at": "2026-12-24T07:03:21.962Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3517246,
+   "minutes": 1.3692166666666667,
+   "at": "2026-12-24T07:04:48.063Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4104634,
+   "minutes": 1.6879,
+   "at": "2026-12-24T07:06:30.894Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.43953169999999997,
+   "minutes": 1.8646833333333332,
+   "at": "2026-12-24T07:08:25.281Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Graph export loss warning checks only waypoints, so connectors whose bends are in routed lose them in DOT with no warning",
+   "where": "packages/diagram-formats/src/graphWrite.ts:117",
+   "severity": "low",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats.dot",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D8",
+    "sightings": [],
+    "from": {
+     "area": "diagram-formats",
+     "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+     "id": "D3",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A connector to a container on the written page that leaves for another page is dropped from graph export with no warning",
+   "where": "packages/diagram-formats/src/graphWrite.ts:104 (graphOut)",
+   "severity": "low",
+   "scenario": "a document whose `crossPageEdges` holds an edge from container `k` (on the page being written) to a node on page 2 → the \"holds one page; connectors to other pages were dropped\" check tests `byId` (nodes only), so it is false, and the edge is never written either; the writer reports nothing. The same edge from a node on the page does warn.",
+   "size": "line",
+   "cause": "page membership checked against nodes only, not `tree.clusterIds`",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats.dot",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "diagram-formats",
+     "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+     "id": "D10",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Cross-page connectors keep waypoints in the source scene's world, but import places pages in a different world, so the waypoints land in the wrong place",
+   "where": "packages/diagram-formats/src/fromScene.ts:132 (documentFromScene), packages/diagram-formats/src/toScene.ts:62 (graphSpecs)",
+   "severity": "medium",
+   "scenario": "a scene whose page run uses a non-default page layout (pages stacked vertically, or another gap) has a connector from a pasteboard shape to a shape on another page; it is exported to `crossPageEdges` with waypoints and label point in that scene's world coordinates, while its ends are exported page-relative. `documentSpecs` places the pages with `layoutPages(pageList)` (the default layout, since the document carries none) and adds the cross-page edge unshifted, so its bends and label land away from the ends they joined",
+   "fix": [
+    "packages/diagram-formats/src/fromScene.ts",
+    "packages/diagram-formats/src/toScene.ts",
+    "packages/diagram-formats/src/document.ts"
+   ],
+   "size": "design",
+   "cause": "world coordinates tied to a page placement the document does not record",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats.dot",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D21",
+    "sightings": [],
+    "from": {
+     "area": "diagram-formats",
+     "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+     "id": "D23",
+     "sightings": [
+      6,
+      8,
+      10,
+      11,
+      12,
+      13,
+      17,
+      19,
+      26,
+      29,
+      31,
+      32,
+      33
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A sequence root that is not its page's root is dropped from the export entirely",
+   "where": "packages/diagram-formats/src/fromScene.ts:117 (documentFromScene)",
+   "severity": "medium",
+   "scenario": "a sequence diagram inside a group or container (`pageRootsOf` skips it, so its page stays a graph page), or a second sequence on a page: `kind === 'sequence'` hits `continue` without setting `bucket.sequence`, so the diagram is in no page and nothing reports it lost; the exported graph page has its group but not the sequence it held",
+   "fix": [
+    "packages/diagram-formats/src/fromScene.ts",
+    "packages/diagram-formats/src/pageRoots.ts"
+   ],
+   "size": "design",
+   "cause": "non-root sequences neither exported nor reported",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats.dot",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D22",
+    "sightings": [],
+    "from": {
+     "area": "diagram-formats",
+     "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+     "id": "D24",
+     "sightings": [
+      6,
+      10,
+      11,
+      18
+     ]
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "exportPageOf climbs past the page run, so a follower kept in the run exports to whichever page the whole run's bounds favor",
+   "where": "packages/diagram-formats/src/exportPage.ts:16 (exportPageOf)",
+   "severity": "medium",
+   "scenario": "a diagram cluster (its `dependsOn` names its members) whose members sit on two pages is placed in the page run (`placeOnPages`: \"a node following others goes … else into the page run\"). `documentFromScene` → `pageOf(cluster)` → `pageIdOf` is null (the run is not a page), so the loop climbs to the outermost ancestor, the page run node itself, and `documentBoundsOf(run)` spans every page; `pageHolding` then answers from the bounds of all pages, not from the cluster's own box, putting the cluster (and its `itemPage`) on an arbitrary page. It should stop below page structure (`isPageStructure`) and measure the node's own outermost non-structure ancestor.",
+   "fix": [
+    "packages/diagram-formats/src/exportPage.ts"
+   ],
+   "size": "line",
+   "cause": "ancestor walk does not stop at page structure",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats.dot",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D23",
+    "sightings": [],
+    "from": {
+     "area": "diagram-formats",
+     "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+     "id": "D25",
+     "sightings": [
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "decodeEntities reads a named reference spelled &x<hex>; as a hex character reference",
+   "where": "packages/diagram-formats/src/graphRead.ts:45 (decodeEntities)",
+   "severity": "low",
+   "scenario": "DOT HTML label `<a &xa; b>` or Mermaid text holding `&xa;` / `&xcafe;`. The `&` branch's `[a-z]+` alternative (case-insensitive) matches `xa`, and the next test `/^#?x([\\da-f]+)$/i` has an optional `#`, so the bare `xa` counts as hex. `&xa;` becomes U+000A (a line break inside `markupLines`), and `&xcafe;` becomes U+CAFE. Neither is a real entity, so both should stay as written, the way any other unknown name (`&foo;`) does.",
+   "size": "line",
+   "cause": "`#?` lets a named ref take the hex path",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats.dot",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D24",
+    "sightings": [],
+    "from": {
+     "area": "diagram-formats",
+     "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+     "id": "D27",
+     "sightings": [
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "An undirected DOT graph with its opening brace on the next line is detected as Mermaid and misread",
+   "where": "packages/diagram-formats/src/formats.ts:23 (detectFormat)",
+   "severity": "medium",
+   "scenario": "`readDocument('graph\\n{\\n  a -- b\\n}\\n')` (or with a `.txt` name, or `graph LR\\n{ … }`, a DOT graph named LR). Mermaid's `detect` tests only the first non-empty line, `graph`, which `FLOWCHART_HEADER` accepts; DOT's `detect` also passes. With no `.dot`/`.gv` file name the first passing format in `DIAGRAM_FORMATS` wins, and Mermaid comes before DOT, so the text goes to the Mermaid flowchart reader, which throws or reads nonsense. It should be read as DOT: the token after the header is `{`, which no Mermaid flowchart has.",
+   "fix": [
+    "packages/diagram-formats/src/formats.ts",
+    "packages/diagram-formats/src/mermaid/format.ts"
+   ],
+   "size": "function",
+   "cause": "two detectors both claim the text; the order picks the wrong one",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats.dot",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D25",
+    "sightings": [],
+    "from": {
+     "area": "diagram-formats",
+     "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+     "id": "D28",
+     "sightings": [
+      9
+     ]
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "&nbsp; at either end of a label line is trimmed away",
+   "where": "packages/diagram-formats/src/graphRead.ts:49 (markupLines)",
+   "severity": "low",
+   "scenario": "a DOT HTML label `<&nbsp;&nbsp;indented>` or a Mermaid label `#nbsp;x`: entities are decoded to U+00A0 first, then each line is `.trim()`ed, and JS `trim` strips U+00A0 too, so the spacing the author wrote explicitly to survive is lost (`indented`). Only the source's own whitespace should be trimmed, before decoding.",
+   "size": "line",
+   "cause": "trim after entity decoding",
+   "confidence": "sure",
+   "fix": [
+    "packages/diagram-formats/src/graphRead.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats.dot",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D28",
+    "sightings": [],
+    "from": {
+     "area": "diagram-formats",
+     "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+     "id": "D32",
+     "sightings": [
+      9,
+      18
+     ]
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "contentPage measures every root, including page structure, so the page it picks is skewed by roots that are not content",
+   "where": "packages/diagram-formats/src/fromScene.ts:37 (contentPage)",
+   "severity": "low",
+   "scenario": "a scene with a page run but no pages left: `placedPagesOf` gives `[]`, so `contentPage` is used. It takes `scene.roots`, unfiltered, and only drops connectors. The page-run node is a root, so its pose joins the bounds while `renderOrderNodes` filters it out. The made-up page then stretches to the run's box (for example, to the origin), and every exported coordinate shifts by that much. It should filter `isPageStructure` as `inWorld().renderOrderNodes` does.",
+   "fix": [
+    "packages/diagram-formats/src/fromScene.ts"
+   ],
+   "size": "line",
+   "cause": "two filters for one question (which roots are content)",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats.dot",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D30",
+    "sightings": [],
+    "from": {
+     "area": "diagram-formats",
+     "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+     "id": "D34",
+     "sightings": [
+      11
+     ]
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "documentFromScene strips colors against opts.theme but does not record that theme, so writers re-default the stripped colors from the night theme",
+   "where": "packages/diagram-formats/src/fromScene.ts:93 (documentFromScene)",
+   "severity": "medium",
+   "scenario": "a scene with no `diagram:theme` key, exported with `documentFromScene(scene, { theme: paper })`. `readShape`/`readEdge`/`readRegion` drop every color equal to the paper theme's (`ownColors` against `themed`), and the result has no `theme` because `themeValue` is undefined. `graphOut` (DOT, Mermaid) then resolves styles with `diagramThemeFrom(doc.theme)`, which is the night theme, and writes night colors. JSON round-trips the same way, and `documentSpecs` redraws it in night. Every color the author saw in paper is lost. The fix is to set `theme` to `opts.theme`'s id or value when the scene names none.",
+   "fix": [
+    "packages/diagram-formats/src/fromScene.ts"
+   ],
+   "size": "line",
+   "cause": "the theme colors are read against is never written into the document",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats.dot",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D40",
+    "sightings": [],
+    "from": {
+     "area": "diagram-formats",
+     "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+     "id": "D46",
+     "sightings": [
+      15
+     ]
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "DOT HTML labels decode only six named entities",
+   "where": "packages/diagram-formats/src/graphRead.ts:33 (NAMED / decodeEntities)",
+   "severity": "low",
+   "scenario": "`label=<caf&eacute; &mdash; &copy;>` → line reads `caf&eacute; &mdash; &copy;`; Graphviz supports the full HTML 4 entity table and draws `café — ©`. Any named entity beyond amp/lt/gt/quot/apos/nbsp is left as written.",
+   "size": "line",
+   "cause": "incomplete named-entity table",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats.dot",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D42",
+    "sightings": [],
+    "from": {
+     "area": "diagram-formats",
+     "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+     "id": "D48",
+     "sightings": [
+      16
+     ]
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "documentFromScene silently drops a plot root nested inside a group or container on a graph page",
+   "where": "packages/diagram-formats/src/fromScene.ts:102 (documentFromScene)",
+   "severity": "medium",
+   "scenario": "a sequence root that is a child of a container on page 1. `pageRootsOf` counts only content roots, so page 1 stays a graph page. Its `kindOf` is `'sequence'`, and the loop `continue`s without setting `bucket.sequence` because `roots.get(page.id)?.id !== node.id`. A nested plot root has `kindOf` `null` and is skipped too. The container's `membersOf` takes only shapes and containers. So the chart or sequence disappears from the exported document, and every format writes it out without a warning. `documentFromScene` has no warnings channel to report it. The doc comment says only that the page stays a graph page, not that the content is deleted.",
+   "fix": [
+    "packages/diagram-formats/src/fromScene.ts",
+    "packages/diagram-formats/src/pageRoots.ts"
+   ],
+   "size": "design",
+   "cause": "nested roots match no reader and have no warning path",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats.dot",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D44",
+    "sightings": [],
+    "from": {
+     "area": "diagram-formats",
+     "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+     "id": "D50",
+     "sightings": [
+      18
+     ]
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A scene of a diagram type with no notation (network, bpmn, orgChart) reopens as a flowchart after a document round trip",
+   "where": "packages/diagram-formats/src/fromScene.ts:132 (documentFromScene), packages/diagram-formats/src/toScene.ts:150 (typeOfGraphs)",
+   "severity": "medium",
+   "scenario": "a scene whose `diagram:type` is `network` (catalog.ts declares no `notations` for network, bpmn, orgChart) → `documentFromScene` asks `diagramNotationOf(s)`, which falls back to `FLOWCHART_NOTATION`, so the page gets no `notation` → write as Diagram JSON and read it back → `documentSpecs` → `typeOfGraphs` → `diagramTypeOfNotation(undefined)` = the flowchart type → the scene opens with `diagram:type` flowchart and flowchart stencils. The native format is said to carry everything the model holds, but the type is lost. `graphTemplate` (templates/catalog.ts:37) has the same gap: a network template page carries `notation: 'flowchart'`, so `documentSpecs` of it alone would also name flowchart (templateSpecs hides this by overwriting the doc key).",
+   "fix": [
+    "packages/diagram-formats/src/document.ts",
+    "packages/diagram-formats/src/jsonFormat.ts",
+    "packages/diagram-formats/src/toScene.ts"
+   ],
+   "size": "design",
+   "cause": "diagram type carried only through page notation, which some types lack",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats.dot",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D46",
+    "sightings": [],
+    "from": {
+     "area": "diagram-formats",
+     "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+     "id": "D53",
+     "sightings": [
+      20
+     ]
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "decodeEntities never matches an entity name containing a digit (&frac12;, &sup2;, &there4;), so those stay literal",
+   "where": "packages/diagram-formats/src/graphRead.ts:40 (decodeEntities)",
+   "severity": "medium",
+   "scenario": "a DOT label `\"&frac12; cup\"` or `\"m&sup2;\"` (Graphviz draws ½ and ²), or Mermaid `A[\"x&sup2;\"]` → the name pattern `[a-z]+` stops at the digit, so the reference never matches and the label reads literally as `&frac12; cup`. `HTML_ENTITIES` holds `frac12`, `frac14`, `frac34`, `sup1`… (htmlEntities.ts:6), so the table already has the answer. Should decode as Graphviz and HTML do. The Mermaid `#name;` branch has the same gap.",
+   "fix": [
+    "packages/diagram-formats/src/graphRead.ts"
+   ],
+   "size": "line",
+   "cause": "entity name regex excludes digits",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats.dot",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D48",
+    "sightings": [],
+    "from": {
+     "area": "diagram-formats",
+     "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+     "id": "D56",
+     "sightings": [
+      22,
+      23,
+      24,
+      25,
+      26
+     ]
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A generated embed group can reuse an existing shape ID",
+   "where": "packages/diagram-formats/src/embeds.ts:53 (embedSpecs)",
+   "severity": "medium",
+   "scenario": "Open a graph document with a node named `sales/group` and a free-standing plot embed named `sales`. The distinct authored IDs become duplicate scene spec IDs because the embed also creates a group named `sales/group`. The generated group needs a free ID so the shape and plot can both be restored.",
+   "fix": [
+    "packages/diagram-formats/src/toScene.ts"
+   ],
+   "size": "design",
+   "cause": "generated group ID is not reserved against document content",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Export records an unknown theme ID instead of the fallback theme used for the colors",
+   "where": "packages/diagram-formats/src/fromScene.ts:161 (documentFromScene)",
+   "severity": "medium",
+   "scenario": "Export a scene carrying a theme ID from a newer build using a light fallback passed as `opts.theme`. The exporter reads colors against that fallback and omits matching colors, then records the unavailable ID. A writer or importer opening the document without the caller's fallback uses night colors instead of the light colors that were omitted.",
+   "size": "function",
+   "cause": "serialization records the raw theme independently of theme resolution",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A synthetic page can cut off rotated shapes",
+   "where": "packages/diagram-formats/src/fromScene.ts:43 (contentPage)",
+   "severity": "medium",
+   "scenario": "Export a scene with no pages and one wide shape rotated by 90 degrees. The synthesized page uses the pose's unrotated width and height, so it can be much shorter than the shape drawn in document space. Its box should enclose the drawn shape.",
+   "size": "function",
+   "cause": "page bounds use pose rectangles directly",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Label markup strips text between literal comparison signs",
+   "where": "packages/diagram-formats/src/graphRead.ts:33 (markupLines)",
+   "severity": "medium",
+   "scenario": "Import a Mermaid flowchart with a quoted label such as `Check x < 10 and y > 5`. The tag-strip pattern deletes `< 10 and y >`, yielding `Check x  5`. Literal comparisons in a label should survive removal of markup tags.",
+   "size": "function",
+   "cause": "any angle-bracketed span is treated as a tag",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "DOT HTML label tags leak quoted attribute text into labels",
+   "where": "packages/diagram-formats/src/graphRead.ts:33 (markupLines)",
+   "severity": "low",
+   "scenario": "Read a DOT HTML table label with `<TD HREF=\"https://example.com/?q=a>b\">Open</TD>`. The tag stripper stops at the greater-than sign inside the quoted URL and leaves `b\">Open` in the label. The whole opening tag should be removed.",
+   "size": "function",
+   "cause": "tag matching disregards quoted attributes",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Leading whitespace drops explicit opaque alpha from hex colors",
+   "where": "packages/diagram-formats/src/graphWrite.ts:269 (hexColor)",
+   "severity": "low",
+   "scenario": "Write a node color of ` #369f` to DOT. Paint accepts it as an opaque four-digit hex color, but export takes the generic parsing branch and emits `#336699`, while the same color without the leading space becomes `#336699ff`. Both spellings should preserve explicit alpha.",
+   "size": "line",
+   "cause": "hex branch checks the untrimmed string",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Graph writers can nest a pool that the diagram draws at the top level",
+   "where": "packages/diagram-formats/src/graphWrite.ts:150 (clusterTree)",
+   "severity": "medium",
+   "scenario": "Export data with a container whose members include a pool ID. This shape of data is produced in the diagram editing model and exercised in `packages/diagram/src/applyEdit.test.ts`. The diagram's container resolver leaves the pool at top level, but DOT and Mermaid nest it under the container. Opening the exported graph then gives it a different hierarchy.",
+   "size": "function",
+   "cause": "export reconstructs region membership without the diagram's admissibility rules",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Graph export silently drops theme role colors for header bands",
+   "where": "packages/diagram-formats/src/graphWrite.ts:92 (OwnStyles.node)",
+   "severity": "low",
+   "scenario": "Export a node with a header row and a role whose header band or heading text differs from the default. The role-derived header fields are deleted before the loss reporter sees them, so DOT can drop those colors without warning even though the equivalent explicit colors are reported.",
+   "size": "line",
+   "cause": "role-derived header fields are discarded before coverage is checked",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "An empty container ID makes the graph writer lose the root cluster tree",
+   "where": "packages/diagram-formats/src/graphWrite.ts:167 (clusterTree)",
+   "severity": "medium",
+   "scenario": "Read a JSON graph with a container whose ID is the empty string and a top-level node called `task`. The JSON reader accepts string IDs including the empty string. In DOT or Mermaid export the root container becomes its own child because the writer substitutes the empty string for a missing parent. The root is never emitted, and the same fallback puts `task` inside the unreachable container.",
+   "size": "line",
+   "cause": "missing parent sentinel collides with a valid container ID",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Format capability checks accept a format with no writer",
+   "where": "packages/diagram-formats/src/document.ts:159 (formatFits)",
+   "severity": "low",
+   "scenario": "A host registers a read-only graph codec in its custom format list, as the optional `write` property allows. Calling `formatFits` for a graph document returns true even though the codec has no export operation. The check advertised for writing should return false.",
+   "size": "line",
+   "cause": "write capability is inferred from page kinds alone",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Export-page lookup throws for a deleted node",
+   "where": "packages/diagram-formats/src/exportPage.ts:17 (exportPageOf)",
+   "severity": "low",
+   "scenario": "Retain a node's typed ID across deletion and ask which page it exports to. The ancestry walk falls through, then documentBoundsOf dereferences the missing node's ID. The deleted node belongs to no export page.",
+   "size": "line",
+   "cause": "root lookup is passed through without checking for a missing node",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Generated graph edge IDs can duplicate lane IDs",
+   "where": "packages/diagram-formats/src/graphRead.ts:126 (graphPage)",
+   "severity": "medium",
+   "scenario": "Read a Mermaid state diagram with a concurrent composite named `S` and a transition from `S` to a state named `region-1`. The first concurrent lane is minted as `S-region-1` and the unnamed transition also gets `S-region-1`. Scene import needs distinct IDs for these two objects.",
+   "size": "line",
+   "cause": "ID reservation includes containers but omits their lanes",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Reusing an edge object bypasses ID deduplication",
+   "where": "packages/diagram-formats/src/graphRead.ts:106 (withEdgeIds)",
+   "severity": "low",
+   "scenario": "Assemble a graph with `edges: [...baseEdges, ...highlightedEdges]` where both arrays refer to the same edge object with an explicit ID. Both occurrences preserve the ID, although the helper promises an ID unique to each occurrence.",
+   "size": "function",
+   "cause": "ownership of a reserved ID is tracked by object identity instead of occurrence",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "An explicit flowchart page loses its notation override on a scene round trip",
+   "where": "packages/diagram-formats/src/fromScene.ts:176 (documentFromScene)",
+   "severity": "medium",
+   "scenario": "A graph page explicitly marked flowchart in a scene whose diagram type is class exports without notation. Reopening it alongside class pages loses the explicit override, so a subsequent export from a class scene can treat it as a class diagram. The explicit page setting should survive like other page notations.",
+   "size": "line",
+   "cause": "default elision conflates an explicit page override with inheritance",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Graph readers can give a page and one of its items the same ID",
+   "where": "packages/diagram-formats/src/graphRead.ts:125 (graphPage)",
+   "severity": "medium",
+   "scenario": "Read DOT containing a node named \"page-1\". The node keeps its ID and its page receives the same ID, violating the document's shared namespace. The page should receive a free ID.",
+   "size": "function",
+   "cause": "hard-coded page ID outside item ID allocation",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A page synthesized for an unpaged scene can share an ID with its content",
+   "where": "packages/diagram-formats/src/fromScene.ts:49 (contentPage)",
+   "severity": "medium",
+   "scenario": "Create an unpaged diagram with a shape whose ID is \"page-1\". Export to Diagram JSON. The synthesized page gets that same ID and the JSON reader rejects the resulting document for duplicate IDs. The generated page ID should be free among the exported items.",
+   "size": "function",
+   "cause": "fixed fallback page ID",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "DOT and Mermaid can export dashed outlines for solid regions",
+   "where": "packages/diagram-formats/src/graphWrite.ts:148 (clusterTree)",
+   "severity": "medium",
+   "scenario": "Export a container or pool with a nonempty dash in its colors, such as a region using a theme role whose normal shape outline is dashed. The scene's region outline is always solid, but the graph writer emits the dash from dataRegionStyle. Lanes have the same discrepancy and can also be exported at the style's stroke width even though their scene width is fixed at one.",
+   "size": "function",
+   "cause": "export skips the region outline rules used to build the scene",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Rotating an embedded chart is lost across Diagram JSON export and import",
+   "where": "packages/diagram-formats/src/embeds.ts:22 (embedOf)",
+   "severity": "medium",
+   "scenario": "Rotate a group that holds a plot embed, then export and reopen the scene as Diagram JSON. The embed records the composed position and size but drops the composed rotation, so the reopened chart draws upright. Its orientation should survive the scene round trip.",
+   "fix": [
+    "packages/diagram-formats/src/embeds.ts",
+    "packages/diagram-formats/src/document.ts",
+    "packages/diagram-formats/src/jsonFields.ts",
+    "packages/diagram-formats/src/jsonPageData.ts"
+   ],
+   "size": "design",
+   "cause": "embed representation discards the world transform",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "diagram-formats",
+ "carried": {
+  "area": "diagram-formats.dot",
+  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+  "reviewAt": "d4d995f81233ff71b786a43a318831b75710de2c",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.137189,
+    "minutes": 0.10526666666666666,
+    "at": "2026-12-04T23:59:35.851Z",
+    "matcher": "claude-opus-5-5",
+    "reviewed": "f93b57052d15f2a0fa558948cf98622d4121b6c0",
+    "findings": 1
+   }
+  ],
+  "after": 1,
+  "lines": 2074
+ },
+ "reviewAt": "e6a16ba4193d1f11e2752b20b456f418d7a1084f",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+   "to": "e6a16ba4193d1f11e2752b20b456f418d7a1084f",
+   "kept": 1
+  }
+ ],
+ "lines": 991
+}

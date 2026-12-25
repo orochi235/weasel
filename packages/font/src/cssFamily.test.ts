@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { caselessFamily, cssFamilyName, fontFamilies, isGenericFamily } from './cssFamily';
+import { caselessFamily, cssFamilyName, familyNamesOf, fontFamilies, isGenericFamily } from './cssFamily';
 
 describe('cssFamilyName', () => {
   it('leaves generic keywords bare, in any case', () => {
@@ -59,5 +59,45 @@ describe('fontFamilies', () => {
   it('reads an unquoted name\'s whitespace as one space and drops empty entries', () => {
     expect(fontFamilies('  Helvetica   Neue ,, serif ,')).toEqual(['Helvetica Neue', 'serif']);
     expect(fontFamilies('')).toEqual([]);
+  });
+});
+
+describe('fontFamilies, as CSS tokenizes a list', () => {
+  it('drops comments outside strings and keeps them inside', () => {
+    expect(fontFamilies('Inter /* primary */, sans-serif')).toEqual(['Inter', 'sans-serif']);
+    expect(fontFamilies('"A /* b */", serif')).toEqual(['A /* b */', 'serif']);
+  });
+
+  it('keeps an escaped space beside a separating one', () => {
+    expect(fontFamilies('Acme\\  Sans')).toEqual(['Acme  Sans']);
+  });
+
+  it('lets a hex escape take one space and keeps the next as the separator', () => {
+    expect(fontFamilies('A\\26  B, serif')).toEqual(['A& B', 'serif']);
+  });
+
+  it('keeps a no-break space inside a name', () => {
+    expect(fontFamilies('A\u00a0B, serif')).toEqual(['A\u00a0B', 'serif']);
+  });
+});
+
+describe('familyNamesOf', () => {
+  it('reads a bare string as one name, as written', () => {
+    expect(familyNamesOf("Hoefler's Text")).toEqual(["Hoefler's Text"]);
+    expect(familyNamesOf('Studio  Sans')).toEqual(['Studio  Sans']);
+    expect(familyNamesOf('My\\ Font')).toEqual(['My\\ Font']);
+    expect(familyNamesOf(' sans-serif ')).toEqual(['sans-serif']);
+  });
+
+  it('reads a list, or a quoted name, as CSS', () => {
+    expect(familyNamesOf('"Inter", sans-serif')).toEqual(['Inter', 'sans-serif']);
+    expect(familyNamesOf('My\\ Font, serif')).toEqual(['My Font', 'serif']);
+    expect(familyNamesOf('"A\\26 B"')).toEqual(['A&B']);
+  });
+
+  it('agrees with the name cssFamilyName writes', () => {
+    for (const family of ["Hoefler's Text", 'Studio  Sans', 'My\\ Font, serif', '"Inter", sans-serif', 'serif']) {
+      expect(fontFamilies(cssFamilyName(family))).toEqual(familyNamesOf(family));
+    }
   });
 });

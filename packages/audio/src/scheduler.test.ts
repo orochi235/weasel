@@ -352,6 +352,122 @@ describe('createScheduler', () => {
   });
 });
 
+describe('createScheduler stopping and clearing mid-batch', () => {
+  it('a callback that stops the scheduler leaves its due siblings unfired, back in the queue', () => {
+    const h = harness();
+    const second = vi.fn();
+    h.scheduler.start();
+    h.scheduler.schedule(10, () => h.scheduler.stop());
+    h.scheduler.schedule(20, second);
+    h.tick();
+    expect(second).not.toHaveBeenCalled();
+    expect(h.scheduler.pending()).toBe(1);
+    h.scheduler.start();
+    h.tick();
+    expect(second).toHaveBeenCalledWith(20);
+  });
+
+  it('a callback that stops and clears fires nothing more, and a later start finds nothing', () => {
+    const h = harness();
+    const second = vi.fn();
+    h.scheduler.start();
+    h.scheduler.schedule(10, () => { h.scheduler.stop(); h.scheduler.clear(); });
+    h.scheduler.schedule(20, second);
+    h.tick();
+    expect(h.scheduler.pending()).toBe(0);
+    h.scheduler.start();
+    h.tick();
+    expect(second).not.toHaveBeenCalled();
+  });
+
+  it('a callback that clears drops its unfired siblings', () => {
+    const h = harness();
+    const second = vi.fn();
+    h.scheduler.start();
+    h.scheduler.schedule(10, () => h.scheduler.clear());
+    h.scheduler.schedule(20, second);
+    h.tick();
+    expect(second).not.toHaveBeenCalled();
+  });
+});
+
+describe('createScheduler on a timer whose handle is null', () => {
+  function nullTimer() {
+    let armed: (() => void) | null = null;
+    let arms = 0;
+    const scheduler = createScheduler({
+      now: () => 0,
+      setTimer: (cb) => { armed = cb; arms += 1; return null; },
+      clearTimer: (h) => { if (h === null) armed = null; },
+    });
+    return { scheduler, fire: () => armed?.(), arms: () => arms, isArmed: () => armed !== null };
+  }
+
+  it('stop clears the armed timer, so nothing fires while stopped', () => {
+    const t = nullTimer();
+    const fire = vi.fn();
+    t.scheduler.start();
+    t.scheduler.schedule(500, fire);
+    t.scheduler.stop();
+    expect(t.isArmed()).toBe(false);
+  });
+
+  it('a stale timer that survives a stop and start neither fires nor re-arms', () => {
+    let stale: (() => void) | null = null;
+    let arms = 0;
+    const fire = vi.fn();
+    const scheduler = createScheduler({
+      now: () => 0,
+      setTimer: (cb) => { arms += 1; if (arms === 1) stale = cb; return null; },
+      clearTimer: () => {},
+    });
+    scheduler.start();
+    scheduler.schedule(50, fire, undefined, { reportLate: false });
+    scheduler.stop();
+    scheduler.start();
+    const armed = arms;
+    stale!();
+    expect(fire).not.toHaveBeenCalled();
+    expect(arms).toBe(armed);
+  });
+});
+
+describe('createScheduler yielding from a flush', () => {
+  it('picks up a booking made from a nested flush in a new task, so a timer runs between them', async () => {
+    const h = harness();
+    const fired: number[] = [];
+    h.scheduler.start();
+    const book = (when: number): void => {
+      h.scheduler.schedule(when, (w) => {
+        fired.push(w);
+        h.advanceTo(w);
+        if (fired.length < 50) book(w + 10);
+      });
+    };
+    book(10);
+    for (let i = 0; i < 10; i++) await Promise.resolve();
+    // A flush fired the first and a nested one the second; its booking waits for a zero-delay pass.
+    expect(fired).toEqual([10, 20]);
+    expect(h.armIntervals().at(-1)).toBe(0);
+    h.tick();
+    expect(fired).toEqual([10, 20, 30]);
+  });
+
+  it('arms the zero-delay pass once for several bookings from a nested flush, replacing the interval timer', async () => {
+    const h = harness();
+    h.scheduler.start();
+    h.scheduler.schedule(10, () => {
+      h.scheduler.schedule(15, () => {
+        h.scheduler.schedule(20, vi.fn());
+        h.scheduler.schedule(30, vi.fn());
+      });
+    });
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    expect(h.armIntervals()).toEqual([25, 0]);
+    expect(h.isStopped()).toBe(false);
+  });
+});
+
 describe('createScheduler timing', () => {
   it('refuses a lookahead or interval it could not run with', () => {
     const base = { now: () => 0, setTimer: () => 1, clearTimer: () => {} };

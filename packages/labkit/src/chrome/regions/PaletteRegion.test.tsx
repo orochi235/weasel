@@ -23,6 +23,16 @@ describe('PaletteRegion', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it('renders nothing for contributions with neither an item nor a render', () => {
+    const { container } = renderWithIcons(
+      <PaletteRegion
+        contributions={[{ id: 'bare', region: 'palette' } as RegionContribution<ToolSlotContext>]}
+        ctx={ctxWith(null)}
+      />,
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it('marks the resolved tool as current', () => {
     renderWithIcons(
       <PaletteRegion contributions={[tool('brush'), tool('eraser')]} ctx={ctxWith('brush')} />,

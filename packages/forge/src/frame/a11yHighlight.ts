@@ -16,14 +16,20 @@ const CSS = `[data-fg-a11y-highlight] {
 }
 `;
 
-/** The element an axe target reaches: each entry after the first steps into the frame or shadow root before it. */
-export function resolveTarget(doc: Document, target: readonly string[]): Element | null {
+/**
+ * The element an axe target reaches: each entry after the first steps into the frame or shadow root before it. The
+ * first is looked up within `root`, the element or document the audit ran on, so a copy of the story elsewhere in the
+ * document that the same selector also matches is never taken for the audited one.
+ */
+export function resolveTarget(doc: Document, target: readonly string[], root: Document | Element = doc): Element | null {
   let scope: Document | ShadowRoot | null | undefined = doc;
   let found: Element | null = null;
-  for (const selector of target) {
+  const within = 'matches' in root ? root : null;
+  for (const [i, selector] of target.entries()) {
     if (!scope) return null;
     try {
-      found = scope.querySelector(selector);
+      // `querySelector` on an element never returns the element itself, though the audit may have named it.
+      found = i === 0 && within ? (within.matches(selector) ? within : within.querySelector(selector)) : scope.querySelector(selector);
     } catch {
       return null;
     }
@@ -64,7 +70,8 @@ function rectIn(doc: Document, el: Element): { left: number; top: number; width:
   return { left, top, width, height };
 }
 
-export function createA11yHighlighter(doc: Document): A11yHighlighter {
+/** Outlines in `doc`, finding each target within `root`, the element or document the audit ran on. */
+export function createA11yHighlighter(doc: Document, root: Document | Element = doc): A11yHighlighter {
   let style: HTMLStyleElement | null = null;
   let boxes: { el: Element; box: HTMLElement }[] = [];
   /** `doc`'s window and every frame's a box's element sits in: a scroll in any of them moves the element. */
@@ -107,7 +114,7 @@ export function createA11yHighlighter(doc: Document): A11yHighlighter {
   return {
     show(targets) {
       clear();
-      const elements = targets.map((target) => resolveTarget(doc, target)).filter((el) => el !== null);
+      const elements = targets.map((target) => resolveTarget(doc, target, root)).filter((el) => el !== null);
       if (elements.length === 0) return;
       if (!style) {
         style = doc.createElement('style');

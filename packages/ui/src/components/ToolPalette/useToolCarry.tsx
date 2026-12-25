@@ -12,12 +12,27 @@ interface GhostState {
 
 const NO_GHOSTS: ReadonlyMap<number, GhostState> = new Map();
 
+/** A pointer session a press opened, still open: the carry, or the one swallowing the release of a carry backed out
+ *  of with the pointer still down. */
+interface OpenSession {
+  /** The tool the press was on. */
+  tool: string;
+  /** Ends it now. */
+  cancel(): void;
+  /** Backs a carry out as though the tool were gone, its release picking nothing; absent once it is only a
+   *  swallower. */
+  withdraw?(): void;
+}
+
 /** What a palette needs to make its buttons carry sources. */
 export interface ToolCarry {
-  /** Starts a carry of `tool` from a press on its button, when `carryTool` gives it a payload. */
+  /** Starts a carry of `tool` from a press on its button, when `carryTool`, asked now, gives it a payload. */
   press(tool: Tool, e: PointerEvent<HTMLButtonElement>): void;
   /** The ghosts following their pointers, one for each carry with one past its slop. */
   ghost: ReactNode;
+  /** Cancels every carry whose tool `offers` turns down, as Escape would: nothing drops, and the release picks
+   *  nothing. Call it after each render with the tools the palette still offers. */
+  withdraw(offers: (tool: string) => boolean): void;
 }
 
 /** The carry behind `ToolPalette`'s `carryTool` and `carryGhost`. */
@@ -37,12 +52,23 @@ export function useToolCarry(
     return copy;
   });
   const dragPx = useKitSetting('gestures.dragPx');
-  // A carry outliving the palette would still drop its tool, so unmounting cancels every one still open.
-  const live = useRef(new Set<Carry>());
+  // Every session a press opened and its owner may still have. Unmounting cancels them all: a carry outliving the
+  // palette would still drop its tool, and a swallower would keep its listeners until some later pointer event.
+  const open = useRef(new Set<OpenSession>());
   useEffect(() => {
-    const open = live.current;
-    return () => { for (const carry of [...open]) carry.cancel(); };
+    const all = open.current;
+    return () => { for (const entry of [...all]) entry.cancel(); };
   }, []);
+  /** Swallows the click of the release still to come, for a carry backed out of with the pointer down. */
+  const swallowRelease = (tool: string, from: Element, e: PointerEvent<HTMLButtonElement>, view: Window) => {
+    const entry: OpenSession = { tool, cancel: () => session.cancel() };
+    const done = () => { open.current.delete(entry); };
+    const session = openPointerSession(from, e, {
+      onEnd: () => { done(); swallowNextClick(view); },
+      onCancel: done,
+    }, { capture: false, escape: false });
+    if (session.active) open.current.add(entry);
+  };
   const press = (tool: Tool, e: PointerEvent<HTMLButtonElement>) => {
     const payload = isPrimaryPress(e) ? carryTool?.(tool) ?? null : null;
     if (payload === null) return;
@@ -51,6 +77,12 @@ export function useToolCarry(
     const id = e.pointerId;
     const view = from.ownerDocument.defaultView ?? window;
     let moved = false;
+    let withdrawn = false;
+    const entry: OpenSession = {
+      tool: tool.id,
+      cancel: () => carry.cancel(),
+      withdraw: () => { withdrawn = true; carry.cancel(); },
+    };
     const carry: Carry = startCarry(from, e, payload, {
       onMove: (m) => {
         moved ||= pastDragThreshold(origin, m, dragPx);
@@ -59,23 +91,28 @@ export function useToolCarry(
         ghostOf(id, (g) => (g ? { ...g, at } : { node: carryGhost(tool), from, at }));
       },
       onEnd: ({ event }) => {
-        live.current.delete(carry);
+        open.current.delete(entry);
         moved ||= pastDragThreshold(origin, event, dragPx);
         ghostOf(id, () => undefined);
         // The release's click would pick whatever button it lands on (a lone tool, or a stack that opens its menu).
         if (moved) swallowNextClick(view);
       },
       onCancel: (reason) => {
-        live.current.delete(carry);
+        open.current.delete(entry);
         ghostOf(id, () => undefined);
-        // Escape backs out of the press with the pointer still down: its release must pick nothing either.
-        if (reason === 'escape') openPointerSession(from, e, { onEnd: () => swallowNextClick(view) }, { capture: false, escape: false });
+        // Escape, or the tool going while the pointer is down, backs out of the press: its release must pick nothing
+        // either.
+        if (reason === 'escape' || withdrawn) swallowRelease(tool.id, from, e, view);
       },
     }, { slop: dragPx });
-    live.current.add(carry);
+    if (carry.active) open.current.add(entry);
+  };
+  const withdraw = (offers: (tool: string) => boolean) => {
+    for (const entry of [...open.current]) if (entry.withdraw && !offers(entry.tool)) entry.withdraw();
   };
   return {
     press,
+    withdraw,
     ghost: [...ghosts].map(([id, g]) => <DragGhost key={id} at={g.at} from={g.from} centered bare>{g.node}</DragGhost>),
   };
 }

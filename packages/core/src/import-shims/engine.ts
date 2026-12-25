@@ -56,7 +56,7 @@ export type { ChildPosition, ParentedReader, SiblingSlot } from '../core/ops/slo
 export { PAGE_CLIP, pageClip } from '../core/pages/pageClip';
 export { PAGES_DOC_KEY, createPageRun, isPaged, onePage, pageIdOf, pageNodeOf, pageRunOf, pagesDocFault, pagesOf, placedPagesOf, replacePages } from '../core/pages/pageNodes';
 export type { CreatePageRunOptions, InitialPages, PageInfo, PageRunInfo, PageTreeReader, PagesDoc } from '../core/pages/pageNodes';
-export { followerHome, groupingSite, isFollower, keepOnPage, pasteboardOn, placedPage, rehomedFollowers } from '../core/pages/pagePlacement';
+export { followerHome, groupingSite, isFollower, keepOnPage, landedRootOf, pasteboardOn, placedPage, rehomedFollowers } from '../core/pages/pagePlacement';
 export type { GroupingSite } from '../core/pages/pagePlacement';
 export { PAGE_RUN, pageRunLayout } from '../core/pages/pageRunLayout';
 export { adjacentPage, layoutPages, pageAt, pageHolding, pageLayoutFault, pageName, pageOfBounds, pagesBounds } from '../core/pages/pages';
@@ -182,7 +182,7 @@ export { createEnteredGroupScope } from '../domains/selection/enteredGroupScope'
 export { assertSnapSourceIds, gatherSnapCandidates, resolveHolding, resolvedSnapMarks, snapSourcesFor } from '../domains/snap/gather';
 export type { GatherSnapOptions, GatheredCandidate, SnapCandidateMark } from '../domains/snap/gather';
 export { createSnapOutcomeStore } from '../domains/snap/outcomeStore';
-export type { SnapOutcomeStore } from '../domains/snap/outcomeStore';
+export type { SnapOutcomeStore, SnapOutcomeWriter } from '../domains/snap/outcomeStore';
 export { createSnapReach2d } from '../domains/snap/reach';
 export type { SnapExtent, SnapReach } from '../domains/snap/reach';
 export type { SnapReadoutDep } from '../domains/snap/readoutDep';
@@ -222,15 +222,16 @@ export type { ClosingRun, OwnEndFields, RunLifecycle, RunLifecycleOptions } from
 export { allShapeSources, derivedSources, independentItems, moveSources, rootsAmong, shapeSources, storedDelta, subtreeIds, translateTargets, uncarried } from '../interactions/actions/selectionSubtree';
 export type { SnapBegin, SnapConstrain, SnapDep, SnapGeometry, SnapMods, SnapOutcome, SnapResizeBox, SnapSession } from '../interactions/actions/snapDep';
 export { commitTransformOps, createTransformCommit, createTransformPreview, finishTransformOps, transformFinisher } from '../interactions/actions/transformFinish';
-export type { TransformFinisher, TransformFollower, TransformPreview, TransformPreviewNode } from '../interactions/actions/transformFinish';
+export type { TransformFinisher, TransformFollower, TransformPreview, TransformPreviewNode, TransformPreviewRemoval } from '../interactions/actions/transformFinish';
 export { useActionSet, useStandardDeps } from '../interactions/actions/useActionSet';
 export type { StandardDeps } from '../interactions/actions/useActionSet';
+export type { GestureContext, GestureContextBase, InsertGestureContext, LassoSelectGestureContext, PointerState, ResizeGestureContext } from '../interactions/gestures/contexts';
 export type { GestureFrames } from '../interactions/gestures/frames';
-export { CORNER_ANCHORS, EDGE_HANDLE_MIN_RADII, RESIZE_HANDLE_ANCHORS, cornerResizeHandles, fixedCornerOf, handlePoint, hitCornerHandle, isCornerHandle, movedEdges, resizeHandlesFor } from '../interactions/gestures/resizeHandles';
+export { CORNER_ANCHORS, EDGE_HANDLE_MIN_RADII, RESIZE_HANDLE_ANCHORS, cornerResizeHandles, edgeAspect, fixedCornerOf, handlePoint, hitCornerHandle, isCornerHandle, movedEdges, resizeHandlesFor } from '../interactions/gestures/resizeHandles';
 export type { CornerAnchor, CornerEdge, CornerHandle, HandleEdge, ResizeHandleAnchor, ResizeHandleLayout } from '../interactions/gestures/resizeHandles';
 export { AUTO_ORIGIN_PROJECTION, RECT_ORIGIN_PROJECTION } from '../interactions/gestures/shared/originProjection';
 export type { OriginProjection } from '../interactions/gestures/shared/originProjection';
-export type { ActionBehavior, AreaSelectOverlay, BehaviorEnd, BehaviorResult, BoundsConstraint, CloneBehavior, CloneBehaviorResult, CloneEnd, GestureContext, GroupTransform, InsertBehavior, InsertMoveResult, InsertOverlay, InsertPoint, InsertProposed, LassoSelectBehavior, LassoSelectMoveResult, LassoSelectOverlay, LassoSelectPose, LassoSelectProposed, MoveBehavior, MoveEnd, PointerState, ResizeMoveResult, ResizeOverlay, ResizeProposed, RotateBehavior, RotateMoveResult, RotateOverlay, RotateProposed } from '../interactions/gestures/types';
+export type { ActionBehavior, AreaSelectOverlay, BehaviorEnd, BehaviorResult, BoundsConstraint, CloneBehavior, CloneBehaviorResult, CloneEnd, GroupTransform, InsertBehavior, InsertMoveResult, InsertOverlay, InsertPoint, InsertProposed, LassoSelectBehavior, LassoSelectMoveResult, LassoSelectOverlay, LassoSelectPose, LassoSelectProposed, MoveBehavior, MoveEnd, ResizeMoveResult, ResizeOverlay, ResizeProposed, RotateBehavior, RotateMoveResult, RotateOverlay, RotateProposed } from '../interactions/gestures/types';
 export { sceneKeyOf } from '../layout/sceneKey';
 export type { ContainerBounds, DropRegion, DropTarget, LayoutArrival, LayoutChild, LayoutContainer, LayoutDragged, LayoutDrop, LayoutDropMember, LayoutDropTargetMode, LayoutSnap, LayoutStrategy, ReflowGlideOptions, ReflowTransition } from '../layout/types';
 export { WeaselProvider } from '../WeaselProvider';

@@ -10,7 +10,8 @@ import { createSetPoseOp } from 'core/ops/setPose';
 import { defaultCommitAdapter } from 'interactions/actions/defaultCommitAdapter';
 import type { Scene } from 'core/scene/types';
 import type { PathEditExtension, PathTransformFinishCtx } from 'domains/paths/pathEditExtension';
-import { createTransformPreview, reshapeOps, transformOps } from './pathEditCommits';
+import { addOther, createTransformPreview, reshapeOps, transformOps } from './pathEditCommits';
+import type { PathEditOther } from 'domains/paths/pathEditExtension';
 
 const poly = (...pts: [number, number][]) => polygonFromPoints(pts.map(([x, y]) => ({ x, y }))) as PolygonPath;
 
@@ -70,7 +71,8 @@ describe('createTransformPreview', () => {
     const op = createSetPoseOp({ id: a, from: scene.get(a)!.pose, to: moved, label: 'Move' });
     scene.applyBatch(transformOps(scene, [ext], [op], 'Move')!, 'Move', defaultCommitAdapter(scene));
     const byId = new Map(preview.map((n) => [n.id, n]));
-    expect(byId.get(b)).toEqual({ id: b, pose: scene.get(b)!.pose, data: scene.get(b)!.data });
+    // b's pose is not written, so the preview leaves it to whatever else poses b.
+    expect(byId.get(b)).toEqual({ id: b, data: scene.get(b)!.data });
     expect(byId.get(c)).toEqual({ id: c, pose: scene.get(c)!.pose, data: scene.get(c)!.data });
     expect(scene.get(c)!.data).toEqual({ kept: 1, renumbered: true });
   });
@@ -126,5 +128,19 @@ describe('path edit commits in frames as the document holds them', () => {
     scene.overrides.clear(g);
     const got = pathEditPathOf(shownNodeOf(sc, c, 'document') as never, [])!;
     Array.from(want.coords).forEach((v, i) => { expect(got.coords[i]! + ((i % 2 ? got.origin?.y : got.origin?.x) ?? 0)).toBeCloseTo(v, 4); });
+  });
+});
+
+describe('addOther', () => {
+  it('merges two extensions\' updates to one node, and lets a removal from either win', () => {
+    const path = poly([0, 0], [1, 0], [1, 1]);
+    const merged = new Map<string, PathEditOther>();
+    addOther(merged, { id: 'n', data: { a: 1 } });
+    addOther(merged, { id: 'n', path, data: { b: 2 } });
+    expect(merged.get('n')).toEqual({ id: 'n', path, data: { a: 1, b: 2 } });
+    addOther(merged, { id: 'n', remove: true });
+    expect(merged.get('n')).toEqual({ id: 'n', remove: true });
+    addOther(merged, { id: 'n', data: { c: 3 } });
+    expect(merged.get('n')).toEqual({ id: 'n', remove: true });
   });
 });

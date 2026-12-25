@@ -4,6 +4,9 @@ import { DIAGRAM_THEMES } from './themes';
 import { AB, BC, themedScene } from './themeFixture';
 import { offPageTagLook, offPageTagSpec } from '../offPage/tag';
 import { themeLabelStyle } from './resolve';
+import { stencilInsertOps } from '../stencil';
+import { ORG_STENCILS } from '../stencils/org';
+import type { DiagramStencil } from '../stencil';
 
 const blueprint = DIAGRAM_THEMES.blueprint!;
 type Painted = { fill?: { paint: { color: string } }; stroke?: { paint: { color: string } }; style?: { fontFamily: string; fontSize: number } };
@@ -37,6 +40,19 @@ describe('themeWrites', () => {
       expect(row.style!.fontFamily).toBe(blueprint.font.family);
       expect(row.style!.fontSize).toBe(before.style!.fontSize);
     }
+  });
+
+  it("keeps what a stencil set across a theme change: a Vacancy card's dash", () => {
+    const scene = themedScene();
+    const vacancy = ORG_STENCILS.find((s) => s.id === 'vacancy') as DiagramStencil;
+    const paper = DIAGRAM_THEMES.paper!;
+    let n = 0;
+    const { id, ops } = stencilInsertOps(vacancy, { x: 0, y: 0, width: 0, height: 0 }, { layer: 'main', newId: () => `v${++n}` });
+    for (const op of ops) scene.add((op.args as { node: never }).node);
+    const stroke = (data: unknown) => (data as { stroke?: { dash?: number[] } }).stroke;
+    expect(stroke(scene.get(id as never)!.data)?.dash).toEqual([6, 4]);
+    const written = themeWrites(scene as unknown as ThemedScene, blueprint, new Set([id]), paper).get(id);
+    expect(stroke(written ?? scene.get(id as never)!.data)?.dash).toEqual([6, 4]);
   });
 
   it('recolors connectors and their labels', () => {

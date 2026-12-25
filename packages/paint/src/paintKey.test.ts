@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { fillHasInk, paintKey, strokeHasInk, strokeKey } from './paintKey';
-import type { Paint, Stroke } from './paint';
+import type { GradientPaint, Paint, Stroke } from './paint';
 
 const gradient = (): Paint => ({
   kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 },
@@ -22,6 +22,27 @@ describe('paintKey', () => {
     const other = { ...gradient(), opacity: 0.5 } as Paint;
     expect(paintKey(other)).not.toBe(paintKey(gradient()));
     expect(paintKey({ kind: 'hatch', color: '#000' })).not.toBe(paintKey({ kind: 'dots', color: '#000' }));
+  });
+
+  it('keys a gradient whose easing cannot be built as one with none', () => {
+    const eased = (ease: unknown) => ({ ...gradient(), stops: [{ offset: 0, color: '#f00' }, { offset: 1, color: '#00f', ease }] }) as Paint;
+    const looped: Record<string, unknown> = {};
+    looped.self = looped;
+    for (const ease of [{ steps: 2n }, looped]) expect(paintKey(eased(ease))).toBe(paintKey(gradient()));
+  });
+
+  it('answers a string for a gradient whose stops are missing or are not stops', () => {
+    const holding = (stops: unknown) => ({ ...gradient(), stops }) as unknown as Paint;
+    const keys = [undefined, null, {}, [null], [{ offset: 0, color: '#f00' }, null], []].map((stops) => paintKey(holding(stops)));
+    expect(keys.every((key) => typeof key === 'string')).toBe(true);
+    expect(paintKey(holding(null))).toBe(paintKey(holding(null)));
+    expect(keys).not.toContain(paintKey(gradient()));
+  });
+
+  it('tells apart gradients that differ only in hue direction or in one stop\'s ease', () => {
+    const base = { ...gradient(), interpolate: 'oklch' } as GradientPaint;
+    const eased = { ...base, stops: [base.stops[0]!, { ...base.stops[1]!, ease: 'ease-in' as const }] };
+    expect(new Set([base, { ...base, hue: 'longer' as const }, eased].map(paintKey)).size).toBe(3);
   });
 
   it('reads a solid with its kind and opacity left to default as the spelled-out one', () => {

@@ -187,7 +187,7 @@ describe('ActionLeaf', () => {
     render(<ActionLeaf leaf={leaf({ name: 'Export', run })} path="file.export" />);
     const button = screen.getByRole('button', { name: 'Export' });
     fireEvent.click(button);
-    expect(run).toHaveBeenCalledWith({ path: 'file.export' });
+    expect(run).toHaveBeenCalledWith(expect.objectContaining({ path: 'file.export' }));
     expect(button).toBeDisabled();
     await act(async () => { settle(); });
     expect(button).not.toBeDisabled();

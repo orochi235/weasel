@@ -87,6 +87,24 @@ describe('an Escape pressed away from an open tooltip', () => {
     pressEscapeInEditor();
     expect(editorKeys).toHaveBeenCalledWith('Escape');
   });
+
+  it('reaches a control that shares the open tooltip\'s description but is not its trigger', () => {
+    editorKeys.mockClear();
+    render(
+      <>
+        <TooltipTrigger open>
+          <Focusable><button type="button">Save</button></Focusable>
+          <Tooltip>Save the document</Tooltip>
+        </TooltipTrigger>
+        <Editor />
+      </>,
+    );
+    const tooltipId = screen.getByRole('tooltip').id;
+    expect(tooltipId).not.toBe('');
+    screen.getByTestId('editor').setAttribute('aria-describedby', tooltipId);
+    pressEscapeInEditor();
+    expect(editorKeys).toHaveBeenCalledWith('Escape');
+  });
 });
 
 it('restores the native stop after two open tooltips handle Escape', () => {

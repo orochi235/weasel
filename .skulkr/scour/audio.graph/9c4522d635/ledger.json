@@ -94,6 +94,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "de0cefd2b21863013c47074631217af414c4082a",
    "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3072479,
+   "minutes": 1.3298666666666668,
+   "at": "2026-12-24T03:16:49.037Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3235603,
+   "minutes": 1.1854,
+   "at": "2026-12-24T03:18:01.383Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.2999969,
+   "minutes": 1.2200833333333332,
+   "at": "2026-12-24T03:19:15.586Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.29301699999999997,
+   "minutes": 1.2639666666666667,
+   "at": "2026-12-24T03:20:34.477Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3004267,
+   "minutes": 1.3631333333333333,
+   "at": "2026-12-24T03:22:04.791Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
   }
  ],
  "defects": [
@@ -312,7 +367,456 @@
      7
     ]
    }
+  },
+  {
+   "id": "D10",
+   "claim": "A failed replacement leaves the old def permanently marked as fading out",
+   "where": "packages/audio/src/graph/replace.ts:33 (replaceDef)",
+   "severity": "medium",
+   "scenario": "Replace a playing node with a def built for a different context, as can happen when reusing nodes after an audio-context rebuild. The native connect throws after the old def enters outgoing and potentially after ports were edited. The old fade callbacks are never installed, so settled() hangs and final teardown can stop and dispose the same old def twice. A rejected replacement should preserve the existing node and its connections.",
+   "size": "design",
+   "cause": "replacement mutates live bookkeeping before staging fallible connections",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "packages/audio/src/graph/validate.ts",
+    "packages/audio/src/graph/edits.ts"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "Batch validation accepts defs that cannot attach to the graph",
+   "where": "packages/audio/src/graph/validate.ts:57 (validatePatches)",
+   "severity": "medium",
+   "scenario": "Apply a batch that removes a working node and adds one built against a prior audio context. check() passes, the removal lands, then the new def fails on native connect. check() promises that every patch lands if apply throws after a passing check, and structural errors should leave the graph untouched.",
+   "fix": [
+    "packages/audio/src/graph/createAudioGraph.ts",
+    "packages/audio/src/graph/edits.ts"
+   ],
+   "size": "function",
+   "cause": "validation omits AudioNode context compatibility",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "An ended notification from a stopped run can clear the restarted source",
+   "where": "packages/audio/src/graph/wrapper.ts:76 (startWrapper)",
+   "severity": "medium",
+   "scenario": "A custom GraphNodeDef forwards a native source's asynchronous ended notification. Stop with a zero fade and restart in the same task before the old notification is delivered. The old callback sees the same def and clears running for the new run. The next graph stop skips the live source, and the next start can schedule a duplicate.",
+   "size": "design",
+   "cause": "end callback checks def identity without checking the start invocation",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A disconnected wrapper can be started later in the same start pass",
+   "where": "packages/audio/src/graph/wrapper.ts:99 (startAll)",
+   "severity": "medium",
+   "scenario": "A custom source's start hook removes a second source that was registered after it, for example to switch between mutually exclusive inputs. The second source is disposed immediately if unconnected, but the captured live-node array still starts it. Its new run has no graph owner to stop it.",
+   "fix": [
+    "packages/audio/src/graph/transport.ts",
+    "packages/audio/src/graph/edits.ts",
+    "packages/audio/src/graph/wrapper.ts"
+   ],
+   "size": "design",
+   "cause": "start traversal trusts a snapshot across user hooks",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Batch validation still holds a def after an immediate removal",
+   "where": "packages/audio/src/graph/validate.ts:42 (validatePatches)",
+   "severity": "medium",
+   "scenario": "In a stopped graph, apply a remove followed by an add of the same gain def under a new id. With no edges, remove releases the wrapper synchronously even with the default fade. The calls work separately, but check and apply reject the same sequence because the validation set never releases a def.",
+   "fix": [
+    "packages/audio/src/graph/edits.ts",
+    "packages/audio/src/graph/validate.ts",
+    "packages/audio/src/graph/createAudioGraph.ts"
+   ],
+   "size": "design",
+   "cause": "shadow state records acquisitions and omits synchronous releases",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Two graphs can claim the same source and stop each other's playback",
+   "where": "packages/audio/src/graph/edits.ts:42 (checkFree)",
+   "severity": "medium",
+   "scenario": "During a graph rebuild on the same context, add a cached oscillator def to the replacement graph while the old graph still owns it. Both adds succeed. The new graph's start sees the existing native oscillator and returns; stopping or disposing the old graph then kills that oscillator while the new wrapper still considers it running.",
+   "fix": [
+    "packages/audio/src/graph/validate.ts",
+    "packages/audio/src/graph/wrapper.ts"
+   ],
+   "size": "design",
+   "cause": "def ownership is checked only within one graph",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Source disposal leaves scheduled stops and ended handlers alive",
+   "where": "packages/audio/src/graph/sources.ts:51 (sourceShell.dispose)",
+   "severity": "medium",
+   "scenario": "Use a builtin oscillator def through its declared source hooks, schedule stop one second ahead using the documented context-time argument, then dispose immediately. The oscillator has moved to ending, so disposal disconnects only the output gain. The native oscillator remains scheduled with its handler and connection to that gain until the clock reaches the stop and dispatches ended. If the context stays suspended, cleanup remains pending.",
+   "size": "function",
+   "cause": "disposal skips the ending set",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A rate change after scheduling a restart leaves its buffer offset stale",
+   "where": "packages/audio/src/graph/sources.ts:84 (createFileSourceNode)",
+   "severity": "low",
+   "scenario": "Start a file at normal speed, schedule its stop and restart one second ahead, then set rate to 2 halfway through that second. The rate write reaches the old native source through sounding(), so it consumes 1.5 seconds of buffer before stopping. The successor was already scheduled at the 1-second offset and repeats half a second of material.",
+   "fix": [
+    "packages/audio/src/graph/playhead.ts"
+   ],
+   "size": "design",
+   "cause": "future restart snapshots an offset while the preceding source remains mutable",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Removing a source from inside its start hook skips its stop",
+   "where": "packages/audio/src/graph/wrapper.ts:76 (startWrapper)",
+   "severity": "medium",
+   "scenario": "A custom source starts its native oscillator and synchronously notifies its host, which removes the same source. With no edges or a zero fade, removal runs stopWrapper before startWrapper sets running. The hook returns and marks the now-released wrapper running, so the graph never calls its stop hook. A source that uses its optional dispose hook only for unrelated resources can leave its oscillator running.",
+   "fix": [
+    "packages/audio/src/graph/edits.ts"
+   ],
+   "size": "design",
+   "cause": "teardown cannot see a start invocation in progress",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Patch preflight passes values that built-in delay params refuse, so check accepts a patch that apply cannot land",
+   "where": "packages/audio/src/graph/validate.ts:84 (validatePatches)",
+   "severity": "medium",
+   "scenario": "With a default delay in the graph, check a batch that changes another node's gain and sets the delay time to 2500 ms. The graph delay's default maximum is 2000 ms. check passes, then apply changes the gain and throws at the delay write. The apply contract promises that a value a param refuses is caught before any patch changes the graph.",
+   "fix": [
+    "packages/audio/src/graph/validate.ts",
+    "packages/audio/src/graph/types.ts",
+    "packages/audio/src/graph/processors.ts",
+    "packages/audio/src/graph/edits.ts"
+   ],
+   "size": "design",
+   "cause": "preflight has no parameter-specific validation",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "An add that fails on a later port leaves the earlier ports wired",
+   "where": "packages/audio/src/graph/wrapper.ts:44 (createWrapper)",
+   "severity": "medium",
+   "scenario": "Add a custom two-input effect after rebuilding a context. Its first port is newly created but its second still points to an effect node from the old context. Web Audio refuses the second connection. The first port's wrapper gains were already connected and never cut, and the wrapper was never registered so disposing the graph cannot unwind them.",
+   "size": "function",
+   "cause": "wrapper construction has no rollback for completed ports",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "packages/audio/src/graph/validate.ts",
+    "packages/audio/src/graph/edits.ts"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "A zero-fade replacement can leave the new source silent when the old def's cleanup throws",
+   "where": "packages/audio/src/graph/replace.ts:55 (replaceDef)",
+   "severity": "medium",
+   "scenario": "While playing with fadeMs: 0, replace a source whose dispose hook throws with a working oscillator. The last close runs cleanup synchronously and propagates the error before startWrapper runs. The new oscillator is installed but silent, and start() while playing skips it because it never failed a start. The new source should start even if cleanup reports an error.",
+   "size": "function",
+   "cause": "synchronous cleanup aborts replacement before source startup",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Restarting before a scheduled stop jumps the file playhead forward",
+   "where": "packages/audio/src/graph/playhead.ts:50 (createPlayhead.start)",
+   "severity": "medium",
+   "scenario": "Start a ten-second loop at time 0, schedule its stop at 5, then restart immediately at time 2. sourceShell.end has already made the shell available, so the new voice starts at offset 5 while the old voice is still playing offset 2 and remains active for three more seconds. Restart should pick up from the position at the actual handoff, with only one voice playing.",
+   "fix": [
+    "packages/audio/src/graph/sources.ts"
+   ],
+   "size": "design",
+   "cause": "future stop is treated as a completed stop at restart",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A source hook can stop the graph while startup continues, so the remaining sources still start",
+   "where": "packages/audio/src/graph/transport.ts:57 (createTransport)",
+   "severity": "medium",
+   "scenario": "With fadeMs 0, a custom source starts its native node and synchronously calls graph.stop from its start hook. stop sees the current wrapper as stopped because startWrapper has yet to set running. Startup then marks that wrapper running and starts subsequent sources from its snapshot. The graph reports stopped while those sources keep running behind its muted output, and a second stop does nothing.",
+   "fix": [
+    "packages/audio/src/graph/wrapper.ts"
+   ],
+   "size": "design",
+   "cause": "startup assumes source hooks cannot change transport state",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A source that ends during a replacement is stopped again on release",
+   "where": "packages/audio/src/graph/wrapper.ts:78 (startWrapper)",
+   "severity": "low",
+   "scenario": "Crossfade away from a custom finite source just before its scheduled end. It calls ended during the crossfade, but the callback only updates the live def and leaves its outgoing entry marked running. Cleanup then calls stop on an already-ended source, which can throw for a custom def expecting stop only while active.",
+   "fix": [
+    "packages/audio/src/graph/replace.ts"
+   ],
+   "size": "design",
+   "cause": "outgoing running state is disconnected from the end callback",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Replacing a unity-gain processor with another produces a level dip during the crossfade",
+   "where": "packages/audio/src/graph/replace.ts:47 (replaceDef)",
+   "severity": "medium",
+   "scenario": "With a sustained input and a long edit fade, replace a gain-1 node with another gain-1 node. Each signal path passes through both its input fade and its output fade. Halfway through the replacement the two identical signals each contribute 0.25, yielding half the original amplitude where a linear crossfade would keep the level constant.",
+   "size": "function",
+   "cause": "serial gain ramps on both crossfade branches",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Starting the transport from inside a source's stop hook can leave later sources stopped, because the stop pass continues after the restart",
+   "where": "packages/audio/src/graph/transport.ts:63 (createTransport)",
+   "severity": "low",
+   "scenario": "A custom source registered first has a stop hook that asks the graph to start again, for example to begin a queued preview when it stops. During the stop pass, the nested start restarts the first source and skips the later source because it is still marked running. The outer stop then stops the later source, leaving the graph playing with that source silent. Start and stop need to leave every source following the same transport state.",
+   "fix": [
+    "packages/audio/src/graph/wrapper.ts"
+   ],
+   "size": "design",
+   "cause": "transport transitions can interleave inside lifecycle callbacks",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
   }
  ],
- "lines": 1253
+ "lines": 1253,
+ "reviewAt": "df9beab2088a63dda1a3c5ca0d62baa8caaff8ea",
+ "fixMoves": [
+  {
+   "run": 752,
+   "after": 7,
+   "from": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "to": "f5852f323bace2174e4a908c43131b1fb495f80f",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 7,
+   "from": "f5852f323bace2174e4a908c43131b1fb495f80f",
+   "to": "df9beab2088a63dda1a3c5ca0d62baa8caaff8ea",
+   "kept": 1
+  }
+ ]
 }

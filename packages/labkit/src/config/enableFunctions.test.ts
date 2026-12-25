@@ -47,3 +47,26 @@ describe('an enableIf function beside a condition', () => {
     expect(elsewhere).not.toHaveBeenCalled();
   });
 });
+
+describe("an alias's enableIf function", () => {
+  it('is not asked while the leaf it shows is hidden', () => {
+    const lockOf = vi.fn((c: Record<string, unknown>) => {
+      const selected = c.selected as { locked: boolean } | undefined;
+      if (selected === undefined) throw new Error('read with nothing selected');
+      return !selected.locked;
+    });
+    const resolved = resolveConfigSchema(
+      f.schema({
+        hasSelection: f.boolean(false),
+        tint: f.color('#000000').showIf({ path: 'hasSelection', is: true }),
+        shortcut: f.alias('tint').enableIf(lockOf),
+      }),
+    );
+    const config = { hasSelection: false, tint: '#000000' };
+    expect(() => isRowEnabled(resolved, 'shortcut', config)).not.toThrow();
+    expect(() => sectionTree(resolved, config)).not.toThrow();
+    expect(lockOf).not.toHaveBeenCalled();
+    const picked = { hasSelection: true, tint: '#000000', selected: { locked: true } };
+    expect(isRowEnabled(resolved, 'shortcut', picked)).toBe(false);
+  });
+});

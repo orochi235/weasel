@@ -2,7 +2,9 @@ import type { Tool } from '@weasel-js/routing';
 import { isDev } from '@weasel-js/registry';
 
 /** One button's worth of a palette: a lone tool, or a stack of tools sharing a button, keyed by the stack's first
- *  listed id whichever of its tools show, so its button keeps its state as they change. */
+ *  listed id whichever of its tools show, so its button keeps its state as they change. A stack with one shown member
+ *  is still a stack, which the rail draws as that member's button, and one with none is placed by
+ *  {@link unplacedStacks}: the rail keeps each stack's last-used member only while it is handed the stack. */
 export type PaletteSlot =
   | { kind: 'tool'; tool: Tool }
   | { kind: 'stack'; members: Tool[]; key: string };
@@ -10,7 +12,7 @@ export type PaletteSlot =
 /**
  * Lays one group's tools out as buttons. A stack takes the place of the first of its members that
  * the palette shows, which may be in an earlier group than this one; `placed` carries the stacks
- * already laid out across groups. A stack left with one shown member is a lone tool.
+ * already laid out across groups.
  */
 export function placeSlots(
   group: readonly Tool[],
@@ -24,10 +26,14 @@ export function placeSlots(
     if (!stack) { slots.push({ kind: 'tool', tool }); continue; }
     if (placed.has(stack)) continue;
     placed.add(stack);
-    const members = stack.flatMap((id) => shown.get(id) ?? []);
-    slots.push(members.length === 1 ? { kind: 'tool', tool: members[0] } : { kind: 'stack', members, key: stack[0] });
+    slots.push({ kind: 'stack', members: stack.flatMap((id) => shown.get(id) ?? []), key: stack[0] });
   }
   return slots;
+}
+
+/** The ids of the stacks no group placed, none of whose tools the palette shows now. */
+export function unplacedStacks(stacks: ReadonlyArray<readonly string[]>, placed: ReadonlySet<readonly string[]>): string[] {
+  return stacks.flatMap((stack) => (placed.has(stack) || stack.length === 0 ? [] : [stack[0]]));
 }
 
 /** Each tool id's stack. Throws for a tool named in two stacks. */

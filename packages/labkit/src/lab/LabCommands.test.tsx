@@ -391,6 +391,51 @@ describe('a lab’s header commands', () => {
       });
       expect(enabledOf('lab.item.x-menu/a')).toEqual({ enabled: false, reason: 'Busy' });
     });
+
+    describe('a row with an href', () => {
+      it('runs, then goes to its href, as the header does', async () => {
+        window.location.hash = '';
+        const order: string[] = [];
+        const own = vi.fn(() => order.push(`ran at '${window.location.hash}'`));
+        const entries: MenuEntry[] = [
+          row('docs', { href: '#lab-docs', run: own }),
+          {
+            kind: 'submenu',
+            key: 'more',
+            label: 'More',
+            entries: [row('deep', { href: '#lab-deep' })],
+          },
+        ];
+        await renderSettled(
+          <Lab instruments={[Staged]} labChrome={menu(entries)}>
+            <Grab />
+          </Lab>,
+          { wrapper: withIcons },
+        );
+        await trigger('lab.item.x-menu/docs');
+        expect(order).toEqual(["ran at ''"]);
+        expect(window.location.hash).toBe('#lab-docs');
+        await trigger('lab.item.x-menu/more/deep');
+        expect(window.location.hash).toBe('#lab-deep');
+        window.location.hash = '';
+      });
+
+      it('goes nowhere while it is disabled', async () => {
+        window.location.hash = '';
+        await renderSettled(
+          <Lab
+            instruments={[Staged]}
+            labChrome={menu([row('docs', { href: '#lab-off', disabled: true })])}
+          >
+            <Grab />
+          </Lab>,
+          { wrapper: withIcons },
+        );
+        expect(enabledOf('lab.item.x-menu/docs').enabled).toBe(false);
+        await trigger('lab.item.x-menu/docs');
+        expect(window.location.hash).toBe('');
+      });
+    });
   });
 
   it('reports a disabled header item’s reason as its command’s', async () => {

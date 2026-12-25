@@ -1,4 +1,4 @@
-import { ANY_MODS, defineAction, drawnBoxes, dynamicActionId, sceneMagnification, scenePoseFrame, unionAabb, type Action, type ActionDeps, type Bounds, type GestureBinding, type ModSpec, type NodeId, type SnapMark, type SnapOutcomeStore, type SurfaceContribution } from '@weasel-js/core';
+import { ANY_MODS, defineAction, drawnBoxes, dynamicActionId, sceneMagnification, scenePoseFrame, unionAabb, type Action, type ActionDeps, type Bounds, type GestureBinding, type ModSpec, type NodeId, type SnapMark, type SnapOutcomeStore, type SnapOutcomeWriter, type SurfaceContribution } from '@weasel-js/core';
 import { measureDistances, type DistanceReadout } from './distance';
 import type { ImmediateParams, AnyScene } from '@weasel-js/core';
 import type { TargetFilter } from '../sources/targets';
@@ -85,10 +85,20 @@ export function createDistanceReadoutContribution(opts: DistanceReadoutOptions =
   const modifier = opts.modifier ?? 'alt';
   let shown: DistanceReadout = EMPTY;
   let store: SnapOutcomeStore | null = null;
+  let writer: SnapOutcomeWriter | null = null;
   const show = (next: DistanceReadout, magnification = 1): void => {
     if (next === shown || (next.gaps.length === 0 && shown.gaps.length === 0)) return;
     shown = next;
-    store?.set(marksOf(next, opts.color, magnification));
+    // Marks of its own, no snap's hold; hiding leaves the store to whatever writer it covered.
+    if (next.gaps.length === 0) writer?.end();
+    else writer?.write(marksOf(next, opts.color, magnification), false);
+  };
+  const adoptStore = (next: SnapOutcomeStore): void => {
+    if (next === store) return;
+    writer?.end();
+    store = next;
+    writer = next.writer();
+    shown = EMPTY;
   };
 
   const action: Action = defineAction<string, DistanceReadoutParams>({
@@ -99,7 +109,7 @@ export function createDistanceReadoutContribution(opts: DistanceReadoutOptions =
       timing: 'immediate',
       run: (deps, params) => {
         const { selection, scene, nodeAtPoint, snapReadout } = deps;
-        if (snapReadout !== undefined) store = snapReadout.store;
+        if (snapReadout !== undefined) adoptStore(snapReadout.store);
         const ids = selection?.get() ?? [];
         if (params?.show !== true || params.world === undefined
           || scene === undefined || nodeAtPoint === undefined || ids.length === 0) {

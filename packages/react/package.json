@@ -35,7 +35,7 @@
     "@weasel-js/registry": "2.1.0"
   },
   "devDependencies": {
-    "@msb235/blits": "3.0.0"
+    "@msb235/blits": "3.1.0"
   },
   "author": "orochi235",
   "homepage": "https://orochi235.github.io/weasel/",

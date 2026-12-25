@@ -2,11 +2,12 @@ import { breadcrumb } from './breadcrumb';
 import './shell.css';
 import { useLatest } from '@weasel-js/core';
 import { type RenderContext, TrialIdContext, useLabContext } from '@weasel-js/labkit';
-import { type Dispatch, type RefObject, type SetStateAction, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type Dispatch, type RefObject, type SetStateAction, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { FrameSetup } from '../frame/FrameController';
 import { useNearViewport } from '@weasel-js/react';
 import { IN_VIEW_MARGIN } from './inViewMargin';
 import { FRAME_HELLO } from '../protocol/messages';
+import type { StoryGlobals } from '../protocol/messages';
 import type { IndexEntry } from '../story/types';
 import type { AnswerBook } from './answers';
 import type { FrameActions } from './frameActions';
@@ -19,6 +20,7 @@ import { useKeptFrame } from './keptFrame';
 import { scrollOf } from './loupe/frameScroll';
 import { type LensFrameCopy, LiveFrameCopies, useCopyConfig } from './loupe/LiveCopies';
 import type { FrameReady } from './readyKey';
+import { useRouteHold } from './routeSync';
 import { TrialFramesContext } from './trialFrames';
 import { useTrialGlobals } from './StoryGlobalsContext';
 
@@ -44,6 +46,9 @@ export interface FrameViewProps {
   actions?: FrameActions;
   /** Bumped when the story's file is loaded again: the view drops its frame and loads a new one. */
   generation?: number;
+  /** The globals the framed story declares, from its `ready`: laid over the trial's, as its frame session lays them,
+   *  so a copy's host is styled with what the copy renders. */
+  storyGlobals?: StoryGlobals;
 }
 
 interface FrameMount {
@@ -112,8 +117,7 @@ const NO_ARGS: Readonly<Record<string, unknown>> = {};
 
 export function FrameView(props: FrameViewProps) {
   const { entry, frameUrl, answers, descriptionKey, ctx: trialCtx, copy, generation = 0 } = props;
-  const own = useTrialGlobals((trialCtx.config as Record<string, unknown> | null | undefined)?.[GLOBALS_KEY]);
-  const globals = copy ? copy.globals : own;
+  const globals = useTrialGlobals((trialCtx.config as Record<string, unknown> | null | undefined)?.[GLOBALS_KEY], props.storyGlobals, copy?.globals);
   const { config: laidConfig, setConfig: laidSetConfig } = useCopyConfig(trialCtx.config, trialCtx.setConfig, copy?.args ?? NO_ARGS);
   const ctx = useMemo(
     () => (copy ? { ...trialCtx, config: laidConfig, setConfig: laidSetConfig } : trialCtx),
@@ -130,10 +134,22 @@ export function FrameView(props: FrameViewProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const slotRef = useRef<HTMLDivElement>(null);
   const inView = useNearViewport(hostRef, IN_VIEW_MARGIN);
-  const latestRef = useLatest({ ...props, ctx, globals, overrides, pool, lab, title });
+  // A copy's frame renders the trial's state, seeded already; only the trial's own frame waits for a deep link's knobs.
+  const routeHold = useRouteHold(copy ? null : trialId);
+  const latestRef = useLatest({ ...props, ctx, globals, overrides, pool, lab, title, routeHold });
   const [fault, setFault] = useState<Fault | null>(null);
-  // A loaded document stays hidden until its story has rendered, so a new trial never shows the blank page.
-  const [pending, setPending] = useState(true);
+  // A loaded document stays hidden until its story has rendered, so a new trial never shows the blank page. What is
+  // held is which frame rendered, not a flag for the view: a reload's or a new src's frame is another one, and pending
+  // from its first moment in the slot, in the commit that mounts it too.
+  const [renderedFrame, setRenderedFrame] = useState<HTMLIFrameElement | null>(null);
+  const setPending = useCallback((pending: boolean) => setRenderedFrame(pending ? null : iframeRef.current), []);
+  const pending = renderedFrame === null;
+
+  // Presses of the story's action buttons made before its frame can take them: held, as the document path never drops
+  // one, and sent once the frame has its `init`.
+  const presses = useRef<string[]>([]);
+  // ...for this story only: another story's frame has no such action.
+  useEffect(() => () => void presses.current.splice(0), [src]);
 
   const { connect, adopt, link } = useFrameLink({
     latest: latestRef,
@@ -144,11 +160,13 @@ export function FrameView(props: FrameViewProps) {
     setFault,
     setPending,
     copy: copy !== undefined,
+    presses,
     config: ctx.config,
     state: ctx.state,
     globals,
     overrides,
     descriptionKey,
+    routeHold,
   });
 
   const connectRef = useLatest(connect);
@@ -156,6 +174,7 @@ export function FrameView(props: FrameViewProps) {
   const handedOn = useKeptFrame<Link>({
     // A frame loaded before its story was loaded again is not one to hand on.
     key: trialId && !copy ? `${trialId} ${src} ${generation}` : null,
+    owner: frames,
     slot: slotRef,
     frame: iframeRef,
     link,
@@ -165,12 +184,13 @@ export function FrameView(props: FrameViewProps) {
 
   useEffect(
     () => mountFrame({ inView, src, slotRef, iframeRef, latest: latestRef, connect: connectRef, link, handedOn, setFault, setPending }),
-    [inView, src, connectRef, latestRef, handedOn, link, generation],
+    [inView, src, connectRef, latestRef, handedOn, link, generation, setPending],
   );
 
   useEffect(() => {
-    iframeRef.current?.toggleAttribute('data-pending', pending && !fault);
-  }, [pending, fault, inView, src, generation]);
+    const frame = iframeRef.current;
+    frame?.toggleAttribute('data-pending', frame !== renderedFrame && !fault);
+  }, [renderedFrame, fault, inView, src, generation]);
 
   useEffect(() => {
     if (iframeRef.current) iframeRef.current.title = title;
@@ -181,35 +201,8 @@ export function FrameView(props: FrameViewProps) {
     [answers, ctx.config, copy, trialId],
   );
 
-  const actions = props.actions;
-  useEffect(
-    () => (copy || !actions ? undefined : actions.attach(trialCtx.setConfig, (path) => link.current?.channel.send({ type: 'action', path }))),
-    [actions, copy, trialCtx.setConfig, link],
-  );
-
-  const setup = props.setup;
-  const copyId = copy?.id;
-  useLayoutEffect(
-    () => (copyId && setup && hostRef.current ? applyGlobalsTo(hostRef.current, copyId, globals, setup) : undefined),
-    [copyId, globals, setup],
-  );
-
-  // No observer in the frame sees the lens's transform, which is outside its document, so a canvas there measures the
-  // scale it is shown at again only on a resize.
-  const factor = copy?.factor;
-  useEffect(() => {
-    if (factor !== undefined) iframeRef.current?.contentWindow?.dispatchEvent(new Event('resize'));
-  }, [factor]);
-
-  // Applied once the copy has rendered, when its document is tall enough to stand where the trial's does.
-  const main = copy?.main;
-  useEffect(() => {
-    if (!main || pending) return undefined;
-    const follow = () => link.current?.channel.send({ type: 'scroll', ...scrollOf(main) });
-    follow();
-    main.addEventListener('scroll', follow, { passive: true });
-    return () => main.removeEventListener('scroll', follow);
-  }, [main, pending, link]);
+  useFrameActions(copy ? undefined : props.actions, trialCtx.setConfig, link, presses);
+  useCopyFrame({ copy, setup: props.setup, globals, host: hostRef, frame: iframeRef, pending, link });
 
   return (
     <div ref={hostRef} className="fg-frame-host" data-fg-host={copy?.id ?? trialId ?? undefined} data-fg-copy={copy ? '' : undefined}>
@@ -228,4 +221,61 @@ export function FrameView(props: FrameViewProps) {
       )}
     </div>
   );
+}
+
+/**
+ * Attaches the story's action buttons to trial `setConfig`: a press goes to the frame once it has its `init`, and is
+ * held in `presses` until then.
+ */
+function useFrameActions(
+  actions: FrameViewProps['actions'],
+  setConfig: FrameViewProps['ctx']['setConfig'],
+  link: { readonly current: Link | null },
+  presses: { readonly current: string[] },
+): void {
+  useEffect(
+    () =>
+      actions?.attach(setConfig, (path) => {
+        const current = link.current;
+        if (current?.sent) current.channel.send({ type: 'action', path });
+        else presses.current.push(path);
+      }),
+    [actions, setConfig, link, presses],
+  );
+}
+
+interface CopyFrameOptions {
+  copy: FrameViewProps['copy'];
+  setup: FrameViewProps['setup'];
+  globals: StoryGlobals;
+  host: { readonly current: HTMLDivElement | null };
+  frame: { readonly current: HTMLIFrameElement | null };
+  pending: boolean;
+  link: { readonly current: Link | null };
+}
+
+/** What a lens copy's frame keeps in step with: its globals on the host, the lens's scale, and the trial's scroll. */
+function useCopyFrame({ copy, setup, globals, host, frame, pending, link }: CopyFrameOptions): void {
+  const copyId = copy?.id;
+  useLayoutEffect(
+    () => (copyId && setup && host.current ? applyGlobalsTo(host.current, copyId, globals, setup) : undefined),
+    [copyId, globals, setup, host],
+  );
+
+  // No observer in the frame sees the lens's transform, which is outside its document, so a canvas there measures the
+  // scale it is shown at again only on a resize.
+  const factor = copy?.factor;
+  useEffect(() => {
+    if (factor !== undefined) frame.current?.contentWindow?.dispatchEvent(new Event('resize'));
+  }, [factor, frame]);
+
+  // Applied once the copy has rendered, when its document is tall enough to stand where the trial's does.
+  const main = copy?.main;
+  useEffect(() => {
+    if (!main || pending) return undefined;
+    const follow = () => link.current?.channel.send({ type: 'scroll', ...scrollOf(main) });
+    follow();
+    main.addEventListener('scroll', follow, { passive: true });
+    return () => main.removeEventListener('scroll', follow);
+  }, [main, pending, link]);
 }

@@ -10,6 +10,9 @@ import type { AnimationOp } from './protocol';
 /** One animation a worker program started, steered from the page. */
 export interface WorkerAnimationHandle {
   readonly id: number;
+  /** Stop the run this handle steers. Called before its `play` was sent, it drops the play, so
+   *  the program never runs: nothing it would have started, the runs it returned no handle for
+   *  included, begins. */
   cancel(): void;
   pause(): void;
   resume(): void;
@@ -24,6 +27,7 @@ export interface WorkerAnimator {
   cancelKey(key: string): void;
   pauseKey(key: string): void;
   resumeKey(key: string): void;
+  /** Stop every run. A `play` still waiting for a frame is dropped, so its program never runs. */
   cancelAll(): void;
   pause(): void;
   resume(): void;
@@ -36,15 +40,17 @@ export function workerAnimator(queue: (op: AnimationOp) => void): WorkerAnimator
   return {
     play(key, params) {
       // Checked here: queued, it would fail every frame it rode on, and the worker would stop painting.
+      // The copy is what goes, so a caller editing its object before the frame changes nothing queued.
+      let sent: unknown;
       if (params !== undefined) {
         try {
-          structuredClone(params);
+          sent = structuredClone(params);
         } catch (e) {
           throw new TypeError(`[weasel] animator.play('${key}'): params must be data a worker can receive (${String(e)})`);
         }
       }
       const id = ++next;
-      queue({ op: 'play', id, key, ...(params !== undefined ? { params } : {}) });
+      queue({ op: 'play', id, key, ...(params !== undefined ? { params: sent } : {}) });
       return {
         id,
         cancel: () => queue({ op: 'cancel', id }),

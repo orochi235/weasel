@@ -1,4 +1,5 @@
 import { useLayoutEffect, useState, type RefObject } from 'react';
+import { observeLaidOut } from '@weasel-js/react';
 
 const NONE: readonly number[] = [];
 
@@ -28,7 +29,7 @@ export function useTextWidths(
     // A web font landing after the first measure changes every width.
     document.fonts?.ready.then(() => { if (live) measure(); });
     const resized = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
-    for (const el of texts) resized?.observe(el);
+    if (resized) for (const el of texts) observeLaidOut(resized, el);
     return () => {
       live = false;
       resized?.disconnect();

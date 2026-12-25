@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { ActionDisabledReason, type ActionsRegistry } from '@weasel-js/routing';
 import {
   ActionsProvider,
@@ -18,6 +18,7 @@ import { OverlaysAndFeedback } from './OverlaysAndFeedback';
 import { PanelsAndRows } from './PanelsAndRows';
 import { ShapePanelCell } from './ShapePanelCell';
 import { SliderCells } from './SliderCells';
+import { ToolChrome } from './ToolChrome';
 
 // Each cell shows its control in a small working state (`Specimen`'s doc): every control on it answers.
 
@@ -70,6 +71,192 @@ describe('specimen cells', () => {
   });
 });
 
+describe('each specimen control answers', () => {
+  it('resolves the mixed checkbox to checked on its first press, and toggles it after', () => {
+    renderWithIcons(<ButtonsAndToggles />);
+    const mixed = screen.getByRole('checkbox', { name: 'Mixed' }) as HTMLInputElement;
+    expect(mixed.indeterminate).toBe(true);
+    fireEvent.click(mixed);
+    expect(mixed.indeterminate).toBe(false);
+    expect(mixed.checked).toBe(true);
+    fireEvent.click(mixed);
+    expect(mixed.indeterminate).toBe(false);
+    expect(mixed.checked).toBe(false);
+  });
+
+  it('undoes and redoes a Text style change, each disabled with nothing to do', () => {
+    renderWithIcons(<ButtonsAndToggles />);
+    const history = within(screen.getByRole('toolbar', { name: 'History' }));
+    const undo = history.getByRole('button', { name: 'Undo' });
+    const redo = history.getByRole('button', { name: 'Redo' });
+    const italic = within(screen.getByRole('group', { name: 'Text style' })).getByRole('button', {
+      name: 'I',
+    });
+    expect(undo).toBeDisabled();
+    expect(redo).toBeDisabled();
+    fireEvent.click(italic);
+    expect(italic).toHaveAttribute('aria-pressed', 'true');
+    expect(undo).toBeEnabled();
+    fireEvent.click(undo);
+    expect(italic).toHaveAttribute('aria-pressed', 'false');
+    expect(undo).toBeDisabled();
+    expect(redo).toBeEnabled();
+    fireEvent.click(redo);
+    expect(italic).toHaveAttribute('aria-pressed', 'true');
+    expect(redo).toBeDisabled();
+  });
+
+  it('shows which Add trial item was picked', () => {
+    renderWithIcons(<ButtonsAndToggles />);
+    fireEvent.click(screen.getByRole('button', { name: /Add trial/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Annotate' }));
+    expect(screen.getByText('Added Annotate')).toBeInTheDocument();
+  });
+
+  it('reveals and hides the Shapes section the disclosure names', () => {
+    renderWithIcons(<ButtonsAndToggles />);
+    const toggle = screen.getByRole('button', { name: 'Shapes' });
+    const section = document.getElementById(toggle.getAttribute('aria-controls') ?? '');
+    expect(section).not.toBeNull();
+    expect(section).toBeVisible();
+    fireEvent.click(toggle);
+    expect(section).not.toBeVisible();
+    fireEvent.click(toggle);
+    expect(section).toBeVisible();
+  });
+
+  it('toggles Bold and Italic in the options bar, saying whether each is pressed', () => {
+    renderWithIcons(<ToolChrome />);
+    for (const name of ['Bold', 'Italic']) {
+      const button = screen.getByRole('button', { name });
+      expect(button).toHaveAttribute('aria-pressed', 'false');
+      fireEvent.click(button);
+      expect(button).toHaveAttribute('aria-pressed', 'true');
+      fireEvent.click(button);
+      expect(button).toHaveAttribute('aria-pressed', 'false');
+    }
+  });
+
+  it("steps the My Trial bar's edits with Undo and Redo, and stores them with Save", () => {
+    renderWithIcons(<LabChrome />);
+    const bar = within(screen.getByRole('toolbar', { name: 'My Trial' }));
+    const undo = bar.getByRole('button', { name: 'Undo' });
+    const redo = bar.getByRole('button', { name: 'Redo' });
+    const save = bar.getByRole('button', { name: 'Save' });
+    expect(redo).toBeDisabled();
+    expect(screen.getByText('1 edit, unsaved')).toBeInTheDocument();
+    fireEvent.click(save);
+    expect(screen.getByText('1 edit, saved')).toBeInTheDocument();
+    expect(save).toBeDisabled();
+    fireEvent.click(undo);
+    expect(screen.getByText('0 edits, unsaved')).toBeInTheDocument();
+    expect(undo).toBeDisabled();
+    expect(redo).toBeEnabled();
+    fireEvent.click(redo);
+    expect(screen.getByText('1 edit, unsaved')).toBeInTheDocument();
+    expect(redo).toBeDisabled();
+  });
+});
+
+describe('focus after a control replaces itself', () => {
+  /** A keyboard press: focus on the control, then Enter's click. */
+  const pressByKey = (el: HTMLElement) => {
+    el.focus();
+    fireEvent.click(el);
+  };
+
+  it("hands focus between the job's Cancel and Start job", () => {
+    renderWithIcons(<LabChrome />);
+    pressByKey(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByRole('button', { name: 'Start job' })).toHaveFocus();
+    pressByKey(screen.getByRole('button', { name: 'Start job' }));
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+  });
+
+  it('hands focus between Hide panel and Show panel', () => {
+    renderWithIcons(<PanelsAndRows />);
+    pressByKey(screen.getByRole('button', { name: 'Hide panel' }));
+    expect(screen.getByRole('button', { name: 'Show panel' })).toHaveFocus();
+    pressByKey(screen.getByRole('button', { name: 'Show panel' }));
+    expect(screen.getByRole('button', { name: 'Hide panel' })).toHaveFocus();
+  });
+
+  it('leaves focus alone when the pressed control did not hold it', () => {
+    renderWithIcons(<LabChrome />);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByRole('button', { name: 'Start job' })).not.toHaveFocus();
+  });
+});
+
+describe('the tool palette', () => {
+  const tool = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}`) });
+  const isActive = (el: HTMLElement) =>
+    el.getAttribute('aria-current') === 'true' || el.getAttribute('aria-pressed') === 'true';
+
+  it('selects each tool by the key it prints, with focus in the palette', () => {
+    renderWithIcons(<ToolChrome />);
+    tool('select').focus();
+    for (const [key, name] of [
+      ['r', 'rect'],
+      ['e', 'ellipse'],
+      ['s', 'select'],
+    ] as const) {
+      const taken = !fireEvent.keyDown(document.activeElement as HTMLElement, { key });
+      expect(taken).toBe(true);
+      expect(isActive(tool(name))).toBe(true);
+    }
+  });
+
+  it('leaves a key pressed outside it, or with a modifier, alone', () => {
+    renderWithIcons(<ToolChrome />);
+    fireEvent.keyDown(document.body, { key: 'r' });
+    expect(isActive(tool('select'))).toBe(true);
+    tool('select').focus();
+    fireEvent.keyDown(tool('select'), { key: 'r', metaKey: true });
+    fireEvent.keyDown(tool('select'), { key: 'r', repeat: true });
+    expect(isActive(tool('select'))).toBe(true);
+  });
+});
+
+describe('the resize handle cell', () => {
+  const width = () => screen.getByText(/^\d+px$/).textContent;
+  const handle = () => screen.getByRole('separator', { name: 'Resize' });
+  const dragLeft = () => {
+    fireEvent.pointerDown(handle(), { button: 0, pointerId: 1, clientX: 500 });
+    fireEvent.pointerMove(handle(), { pointerId: 1, clientX: 460 });
+    fireEvent.pointerUp(handle(), { pointerId: 1, clientX: 460 });
+  };
+
+  it('grows the pane after it as the handle moves toward it, left to right', () => {
+    renderWithIcons(<ToolChrome />);
+    fireEvent.keyDown(handle(), { key: 'ArrowLeft' });
+    expect(width()).toBe('161px');
+    dragLeft();
+    expect(width()).toBe('201px');
+  });
+
+  it('shrinks the pane after it as the handle moves toward it, right to left', () => {
+    renderWithIcons(
+      <div dir="rtl">
+        <ToolChrome />
+      </div>,
+    );
+    fireEvent.keyDown(handle(), { key: 'ArrowRight' });
+    expect(width()).toBe('161px');
+    dragLeft();
+    expect(width()).toBe('121px');
+  });
+
+  it('follows a direction set after mount', async () => {
+    const { container } = renderWithIcons(<ToolChrome />);
+    await act(async () => {
+      container.setAttribute('dir', 'rtl');
+    });
+    fireEvent.keyDown(handle(), { key: 'ArrowRight' });
+    expect(width()).toBe('161px');
+  });
+});
+
 function Refused() {
   const registry = useActionsRegistry() as ActionsRegistry;
   useCommand('edit.duplicate', 'Duplicate', () => {}, {
@@ -93,6 +280,20 @@ describe('the specimen toast demo', () => {
   afterEach(() => {
     cleanup();
     vi.useRealTimers();
+  });
+
+  it('keeps one Saved toast however often Toast is pressed, and none once it is dismissed', () => {
+    renderWithIcons(<OverlaysAndFeedback />);
+    for (let i = 0; i < 6; i++) fireEvent.click(screen.getByRole('button', { name: 'Toast' }));
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(screen.getAllByText('Saved')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: /Dismiss|Close/ }));
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(screen.queryByText('Saved')).toBeNull();
   });
 
   it('leaves a refused command to the host app region', () => {

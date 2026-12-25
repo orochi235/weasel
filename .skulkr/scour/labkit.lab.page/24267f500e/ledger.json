@@ -70,6 +70,72 @@
    "at": "2026-12-05T22:26:47.758Z",
    "matcher": "gpt-6.2-sol",
    "findings": 10
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4106343,
+   "minutes": 1.68535,
+   "at": "2026-12-24T05:43:25.019Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4075313,
+   "minutes": 1.7183333333333333,
+   "at": "2026-12-24T05:45:09.547Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4782265,
+   "minutes": 2.07625,
+   "at": "2026-12-24T05:47:17.851Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.34658520000000004,
+   "minutes": 1.4733833333333333,
+   "at": "2026-12-24T05:48:49.352Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3858593,
+   "minutes": 1.4561666666666668,
+   "at": "2026-12-24T05:50:21.456Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4966445,
+   "minutes": 1.9160333333333333,
+   "at": "2026-12-24T05:52:18.575Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -515,6 +581,406 @@
      5
     ]
    }
+  },
+  {
+   "id": "D20",
+   "claim": "Overlapping labs restore stale document titles",
+   "where": "packages/labkit/src/lab/LabPage.tsx:150 (LabPage)",
+   "severity": "medium",
+   "scenario": "Mount a lab with documentTitle \"Bench A\", then a second with \"Bench B\". Remove A while B stays mounted and the shell restores the pre-A title over B. Removing B then restores \"Bench A\" even though both labs are gone. Title ownership needs to survive removal in either order.",
+   "fix": [
+    "packages/labkit/src/lab/LabShell.tsx"
+   ],
+   "size": "design",
+   "cause": "independent save-and-restore effects on one document property",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Disabled header menus still expose executable commands",
+   "where": "packages/labkit/src/lab/LabCommands.tsx:102 (HeaderMenuCommands)",
+   "severity": "medium",
+   "scenario": "Declare a header menu with disabled: true and an enabled \"Clear results\" child, or put that child inside a disabled submenu. The header popup blocks access, but the mirrored Lab menu can still run the child because command registration uses only the leaf's disabled flag. The disabled ancestor should prevent execution through both paths.",
+   "fix": [
+    "packages/labkit/src/chrome/headerMenuEntries.ts",
+    "packages/labkit/src/lab/labMenus.ts"
+   ],
+   "size": "function",
+   "cause": "flattening discards disabled ancestors",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A slash in a header menu key can make two rows share a command",
+   "where": "packages/labkit/src/lab/LabCommands.tsx:105 (HeaderMenuCommands)",
+   "severity": "low",
+   "scenario": "Use a file path such as \"runs/today\" for a direct item key and also include a \"runs\" submenu with a \"today\" item. Both distinct rows get the command suffix /runs/today and resolve through the same registry id. Each row should invoke its own handler.",
+   "fix": [
+    "packages/labkit/src/chrome/headerMenuEntries.ts"
+   ],
+   "size": "line",
+   "cause": "joining unescaped path segments",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Cloning the full-chrome story duplicates its seeded marks",
+   "where": "packages/labkit/src/lab/LabFullChrome.stories.tsx:89 (SeedMarks)",
+   "severity": "low",
+   "scenario": "Use Duplicate on a trial after the story has added the marks at 64 and 152. The cloned state already contains those marks. Its new SeedMarks instance appends the same pair and introduces an extra undo step before any user edit in the clone. The clone should retain the copied marks as they were.",
+   "size": "function",
+   "cause": "mount-local ref assumes fresh trial state",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    11
+   ],
+   "sources": {
+    "codex": [
+     6,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Conditional menus can leave narrow labs without their header controls",
+   "where": "packages/labkit/src/lab/LabHeader.tsx:94 (labBar)",
+   "severity": "medium",
+   "scenario": "Supply a declared menu schema whose root condition hides the menu bar, then resize the lab below the header's 39.98rem threshold. The menu titles disappear, and the wrappers still hide Add trial, Zoom, and Theme because they check only the menuBar prop. Those controls should stay accessible while their menu counterparts are unavailable.",
+   "fix": [
+    "packages/labkit/src/lab/LabMenuBar.tsx",
+    "packages/labkit/src/lab/LabShell.less",
+    "packages/labkit/src/lab/labMenus.ts"
+   ],
+   "size": "design",
+   "cause": "responsive fallback checks configuration instead of menu availability",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A disabled submenu inside a header menu still exposes its child actions as runnable commands in the Lab menu",
+   "where": "packages/labkit/src/lab/LabCommands.tsx:103 (HeaderMenuCommands)",
+   "severity": "medium",
+   "scenario": "A header toolbar menu returns a disabled submenu containing an enabled Run item. The original menu blocks opening the submenu, but the Lab menu rebuilds it as an unconditional prefs group and the registered Run command checks only the leaf's disabled flag. Choosing Run through the Lab menu bypasses the disabled parent.",
+   "fix": [
+    "packages/labkit/src/chrome/headerMenuEntries.ts",
+    "packages/labkit/src/lab/labMenus.ts"
+   ],
+   "size": "function",
+   "cause": "ancestor availability is discarded when projecting menu rows",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Header menu entries that are links lose their navigation when mirrored into the Lab menu",
+   "where": "packages/labkit/src/lab/LabCommands.tsx:113 (MenuEntryCommand)",
+   "severity": "medium",
+   "scenario": "A typed toolbar menu item supplies an href and a no-op run callback. The header menu's OpenPanels applies withLinks and navigates when the item is chosen. Choosing the same row under Lab calls only run and leaves the current page open.",
+   "fix": [
+    "packages/labkit/src/lab/labMenus.ts",
+    "packages/labkit/src/chrome/headerMenuEntries.ts"
+   ],
+   "size": "design",
+   "cause": "link entries are projected as callback-only actions",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "The full-chrome story's three drop tools all create the same mark",
+   "where": "packages/labkit/src/lab/LabFullChrome.stories.tsx:176 (scanInstrument)",
+   "severity": "low",
+   "scenario": "Drop Peak marker, Baseline point and Integration window at the same position. Each appends only worldPos.x to the same marks array, so the three advertised tools all draw the same vertical line and the window tool never creates a window.",
+   "size": "function",
+   "cause": "the drop handler discards the selected palette item",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A lab that starts presenting never restores its sidebar or aside",
+   "where": "packages/labkit/src/lab/LabPage.tsx:157 (LabPage)",
+   "severity": "medium",
+   "scenario": "Start a lab with present enabled and a labChrome sidebar. Call exit() through usePresentation from a control in the trial. The header and workspace return, but the sidebar never mounts because presentation.embed stays true for the lifetime of the lab. Once presentation ends the workspace should include its declared panes.",
+   "size": "line",
+   "cause": "the pane omission checks the mount-time presentation flag without checking whether presentation is still active",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A custom loading fallback delays the lab's document title",
+   "where": "packages/labkit/src/lab/Lab.tsx:112 (Lab)",
+   "severity": "low",
+   "scenario": "Mount a stored lab with documentTitle and a loading spinner as fallback. The default fallback shell sets the title during loading, but a custom fallback returns directly and leaves the previous page's title in place until storage opens. The prop promises the lab's title for its mounted lifetime.",
+   "fix": [
+    "packages/labkit/src/lab/LabPage.tsx"
+   ],
+   "size": "function",
+   "cause": "title ownership delegated to an optional fallback shell",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A lab in a fixed-size panel removes its host page's body margin",
+   "where": "packages/labkit/src/lab/Lab.less:6",
+   "severity": "low",
+   "scenario": "Embed a lab with its normal header in a sized panel, as MenusInHeaderNarrow does. The shell fits the panel width, but its presence matches the global body selector and removes the margin around unrelated host content. The reset is intended for viewport-filling shells.",
+   "fix": [
+    "packages/labkit/src/lab/LabShell.tsx"
+   ],
+   "size": "design",
+   "cause": "header presence used as a proxy for fullscreen layout",
+   "confidence": "sure",
+   "recurs": "D13",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "An inline presented lab removes the host page's body margin",
+   "where": "packages/labkit/src/lab/Lab.less:6 (body selector)",
+   "severity": "medium",
+   "scenario": "Put a Lab with present and the default header setting into a sized container on an ordinary host page. LabPage passes the default true header to LabShell, so the shell keeps its non-bare class even though presentation CSS hides the header. The global selector resets the host page's body margin, shifting content outside the lab. Inline presentation should leave the host page's margin in place.",
+   "fix": [
+    "packages/labkit/src/lab/LabPage.tsx"
+   ],
+   "size": "line",
+   "cause": "fullscreen selector also matches inline presentations",
+   "confidence": "sure",
+   "recurs": "D13",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A removed lab can keep ownership of the remaining lab's page shortcuts",
+   "where": "packages/labkit/src/lab/LabActions.tsx:84 (LabKeys)",
+   "severity": "medium",
+   "scenario": "Mount two labs, click a non-focusable part of the first lab, then close that lab from an application control that leaves focus on the body. The last pressed element still has the detached lab root as its closest .lk-lab. The remaining lab's dispatcher stays disabled until another press or focus change inside it, even though no mounted lab owns the key.",
+   "fix": [
+    "packages/labkit/src/lab/labKeyOwner.ts"
+   ],
+   "size": "function",
+   "cause": "last press can point into a detached lab and unmount does not notify ownership subscribers",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Footer content equal to zero renders outside the footer",
+   "where": "packages/labkit/src/lab/LabPage.tsx:170 (labFooter)",
+   "severity": "low",
+   "scenario": "Pass a live numeric readout as footer and let it reach zero. With no footer contributions, labFooter returns 0, so LabShell's footer && expression inserts a bare zero below the workspace without the footer styling or landmark. With a footer contribution the fragment is truthy and the same zero appears in the footer.",
+   "fix": [
+    "packages/labkit/src/lab/LabShell.tsx"
+   ],
+   "size": "line",
+   "cause": "truthiness used to test ReactNode presence",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Lab-wide shortcuts can run in the wrong lab when the labs are inside a shadow root",
+   "where": "packages/labkit/src/lab/LabActions.tsx:72 (LabKeys)",
+   "severity": "medium",
+   "scenario": "Mount two labs in the same shadow root and Tab from the second lab into a control in the first. The dispatcher gates page keys through useOwnsPageKeys, whose focus check sees the shadow host as document.activeElement. The focused lab cannot be identified and both labs can accept the shortcut. Focus inside the first lab should assign the key to that lab.",
+   "fix": [
+    "packages/labkit/src/lab/labKeyOwner.ts"
+   ],
+   "size": "function",
+   "cause": "focus ownership uses the outer document's active element",
+   "confidence": "sure",
+   "recurs": "D19",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Removing the header menus remounts the zoom and add-trial controls",
+   "where": "packages/labkit/src/lab/LabHeader.tsx:58 (InMenus)",
+   "severity": "low",
+   "scenario": "Keyboard-focus the zoom control in a wide lab and switch menuBar from true to false while it remains mounted. InMenus replaces its span with its children, which remounts the controls, drops keyboard focus, and unregisters and registers the zoom action. Both layouts offer the control, so it should retain focus.",
+   "size": "line",
+   "cause": "conditional wrapper changes the React tree",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A nearer bare lab provider can return commands from the outer lab",
+   "where": "packages/labkit/src/lab/LabContext.ts:66 (useLabCommandsOptional)",
+   "severity": "low",
+   "scenario": "A host uses the documented bare LabContext.Provider to supply commands for an embedded lab interface inside another Lab. useLabContext reads the inner provider, while useLabCommands reads the outer LabCommandsContext and actions can target the outer trial. Both hooks should resolve the inner lab.",
+   "fix": [
+    "packages/labkit/src/lab/LabProviders.tsx"
+   ],
+   "size": "design",
+   "cause": "precedence across two contexts ignores provider proximity",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -538,7 +1004,7 @@
  },
  "lines": 1485,
  "firstArea": "labkit.lab.part1_1",
- "reviewAt": "8471a4897a42dfe65280620fab0e25d064b6a2b8",
+ "reviewAt": "e6c8a6b98310c38b0677bfcccc51fcf4665bc72d",
  "fixMoves": [
   {
    "run": 399,
@@ -560,6 +1026,32 @@
    "from": "570be4f1ee88d856564dea2b9afabcf02dbcb36d",
    "to": "8471a4897a42dfe65280620fab0e25d064b6a2b8",
    "changed": false
+  },
+  {
+   "run": 784,
+   "after": 5,
+   "from": "8471a4897a42dfe65280620fab0e25d064b6a2b8",
+   "to": "8b4ae040117e08802d04482566b06a0736abee7d",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "8b4ae040117e08802d04482566b06a0736abee7d",
+   "to": "90acdd07c75d0c3cd75efd83792f8e3277d57d78",
+   "kept": 0.982
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D21",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "90acdd07c75d0c3cd75efd83792f8e3277d57d78",
+   "to": "e6c8a6b98310c38b0677bfcccc51fcf4665bc72d",
+   "changed": true
   }
  ]
 }

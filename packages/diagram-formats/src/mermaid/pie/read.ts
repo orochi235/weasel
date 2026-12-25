@@ -3,7 +3,7 @@ import type { PieData, PieSlice } from '@weasel-js/plot';
 import type { ImportResult, PlotPage } from '../../document';
 import { Warnings } from '@weasel-js/registry';
 import { lineError } from '../../lineError';
-import { readPageName, statementsOf } from '../common/lines';
+import { chartTitle, readPageName, statementsOf } from '../common/lines';
 import { requireNumber } from '../common/number';
 import { unquote } from '../xychart/parse';
 
@@ -19,13 +19,13 @@ export function readMermaidPie(text: string): ImportResult {
   const head = HEADER.exec(src.header.text);
   if (head === null) throw lineError('Mermaid', src.header.line, `"${src.header.text}" is not a pie header`);
   const warnings = new Warnings();
-  let title = head[2]?.trim() || undefined;
+  let own = head[2]?.trim() || undefined;
   const slices: PieSlice[] = [];
   const labels = new Set<string>();
   for (const s of src.body) {
     const t = /^title(?:\s+(.*))?$/s.exec(s.text);
     if (t !== null) {
-      title = t[1]?.trim() || undefined;
+      own = t[1]?.trim() || undefined;
       continue;
     }
     const m = SLICE.exec(s.text);
@@ -40,10 +40,9 @@ export function readMermaidPie(text: string): ImportResult {
     labels.add(label);
     slices.push({ label, value });
   }
-  const named = readPageName(src, warnings, title);
-  title ??= src.title;
+  const name = readPageName(src, warnings, own);
+  const title = chartTitle(src, own);
   const data: PieData = { kind: 'pie', ...(title !== undefined ? { title } : {}), ...(head[1] !== undefined ? { showData: true } : {}), slices };
-  const name = title ?? named;
   const page: PlotPage = { kind: 'plot', id: 'page-1', ...(name !== undefined ? { name } : {}), ...PIE_PAGE, data };
   return { document: { pages: [page] }, warnings: warnings.all() };
 }

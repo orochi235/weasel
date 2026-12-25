@@ -23,6 +23,8 @@ interface EdgeSlot {
   /** Whether a hold is showing a value on it now, as a timeline's sampled track does without committing. */
   held: boolean;
   released: boolean;
+  /** Committed bare, with nothing moving it: subscribers hear of it once the commit has shown it. */
+  bare: boolean;
 }
 
 type NodeSlots = Partial<Record<TrimEdge, EdgeSlot>>;
@@ -52,17 +54,21 @@ export class TrimOverrideRegistry {
   /** Drops `id`'s override, and the edges a finished or canceled animation on its
    *  {@link target}s left painted. An animation still running goes on. */
   clear(id: string): void {
-    for (const edge of EDGES) this.release(id, edge);
-    if (this.map.delete(id)) this.changed();
+    // Everything goes before anyone hears of it, so what a subscriber paints in reply stays.
+    let released = false;
+    for (const edge of EDGES) released = this.drops(id, edge) || released;
+    if (this.map.delete(id) || released) this.changed();
   }
 
+  /** Drops every override from `set`, and every resting target's value; one notification follows. */
   clearAll(): void {
+    let released = false;
     for (const [id, node] of [...this.slots]) {
-      for (const edge of Object.keys(node) as TrimEdge[]) this.release(id, edge);
+      for (const edge of Object.keys(node) as TrimEdge[]) released = this.drops(id, edge) || released;
     }
-    if (this.map.size === 0) return;
+    const removed = this.map.size > 0;
     this.map.clear();
-    this.changed();
+    if (released || removed) this.changed();
   }
 
   /** What paints on `id`'s edges now: see {@link resolve}. */
@@ -92,7 +98,7 @@ export class TrimOverrideRegistry {
     let node = this.slots.get(id);
     const held = node?.[edge];
     if (held) return held.target;
-    const state: Omit<EdgeSlot, 'target'> = { value: edge === 'start' ? 0 : 1, painted: false, held: false, released: false };
+    const state: Omit<EdgeSlot, 'target'> = { value: edge === 'start' ? 0 : 1, painted: false, held: false, released: false, bare: false };
     const live = (): void => {
       if (state.released) throw new Error(`trim overrides: ${id}'s ${edge} target was released`);
     };
@@ -102,13 +108,17 @@ export class TrimOverrideRegistry {
         live();
         state.value = value;
         state.painted = true;
-        // An animation's commit repaints through onTick; a bare one has nothing else to.
-        if (target.active) this._version++;
-        else this.changed();
+        this._version++;
+        // An animation's commit repaints through onTick; a bare one has nothing else to, and
+        // tells subscribers from `show`, which `commit` calls after its last read of the target.
+        if (!target.active) state.bare = true;
       },
       show: () => {
         state.held = target.active;
         this._version++;
+        if (!state.bare) return;
+        state.bare = false;
+        this.changed();
       },
     });
     if (!node) {
@@ -122,13 +132,18 @@ export class TrimOverrideRegistry {
   /** Drops the value `id`'s {@link target} on `edge` left painted, unless an animation is still
    *  moving it. An override from `set` stays. */
   release(id: string, edge: TrimEdge): void {
+    if (this.drops(id, edge)) this.changed();
+  }
+
+  /** Drops `id`'s resting slot on `edge` without telling anyone; answers whether it painted. */
+  private drops(id: string, edge: TrimEdge): boolean {
     const node = this.slots.get(id);
     const slot = node?.[edge];
-    if (!node || !slot || slot.target.active) return;
+    if (!node || !slot || slot.target.active) return false;
     delete node[edge];
     if (!node.start && !node.end) this.slots.delete(id);
     slot.released = true;
-    if (slot.painted) this.changed();
+    return slot.painted;
   }
 
   /**

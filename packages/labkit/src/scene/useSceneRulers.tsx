@@ -50,16 +50,21 @@ export function useSceneRulers<TLayers extends object | undefined>(
   const rulers = useOfferedRulers(option, 'down', guides);
   const shown = guides?.shown;
   const shownNow = guides?.shownNow;
+  const subscribeShown = guides?.subscribeShown;
   const getGuides = guides?.getGuides;
   const subscribe = guides?.subscribe;
   const commit = guides?.commit;
   // Through the trial's guides step, as on a camera.
   const entry = useMemo(
     () =>
-      rulers && shownNow && commit
-        ? trialRulersEntry(rulers, shownNow, { applyOps: () => commit })
+      rulers && shownNow && subscribeShown && commit
+        ? trialRulersEntry(
+            rulers,
+            { now: shownNow, subscribe: subscribeShown },
+            { applyOps: () => commit },
+          )
         : null,
-    [rulers, shownNow, commit],
+    [rulers, shownNow, subscribeShown, commit],
   );
   const ambient = useMemo(
     () => (entry ? [...(given.ambient ?? []), entry] : given.ambient),

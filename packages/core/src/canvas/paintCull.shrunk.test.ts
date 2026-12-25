@@ -22,3 +22,14 @@ describe('a { px } stroke on a pose whose transform squashes it', () => {
     expect(paintMissesView(defaultPaintBounds, view, rect)(node, pose)).toBe(false);
   });
 });
+
+describe('a null pose', () => {
+  it('asks the painter for its bounds instead of throwing', () => {
+    const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+    const rect = { x: 0, y: 0, width: 10, height: 10 };
+    const at = (x: number) => () => ({ x, y: 0, width: 1, height: 1 });
+    expect(paintMissesView(at(2), view, rect)({}, null)).toBe(false);
+    expect(paintMissesView(at(50), view, rect)({}, null)).toBe(true);
+    expect(paintMissesView(() => null, view, rect)({}, null)).toBe(false);
+  });
+});

@@ -2,7 +2,7 @@ import { DEFAULT_CONSTRAINTS, type Anchor, type Constraints } from '@weasel-js/t
 import { readStored, writeSession } from '@weasel-js/editor';
 import { readLocal, writeLocal } from '@weasel-js/storage';
 import { type LabHistoryStore, localHistoryStore } from './historyStorage';
-import { isFiniteNumber } from '@weasel-js/registry';
+import { isFiniteNumber, isPlainObject } from '@weasel-js/registry';
 
 export type SurfaceKey = 'dark' | 'light';
 
@@ -44,11 +44,13 @@ const SHIPPED: readonly Pick<Preset, 'name' | 'state'>[] = [
     state: {
       ...INITIAL,
       // Lower lightness and a distance floor against paper is what a set needs
-      // to survive being drawn on white as well as on ink.
+      // to survive being drawn on white as well as on ink. Only the light surface
+      // is gated, so these constants keep the dark one: presets.test.ts checks both.
+      // At 0.62 and 0.85 the greens and teals fell under 3:1 on the light surface.
       c: {
         ...DEFAULT_CONSTRAINTS,
-        lightnessTarget: 0.62,
-        lightnessPull: 0.85,
+        lightnessTarget: 0.58,
+        lightnessPull: 0.9,
         minContrast: 3,
         minSurfaceDistance: 0.3,
       },
@@ -72,7 +74,8 @@ const LIVE_KEY = 'weasel.theme-editor.live';
 
 /** The live state a stored one, as `JSON.parse` reads it, holds. Throws on a value that is not one. */
 export function liveOf(stored: unknown): LabState {
-  if (typeof stored !== 'object' || stored === null) throw new Error('not a palette lab state');
+  // A list is valid JSON too, and read as defaults it would be saved over rather than kept aside.
+  if (!isPlainObject(stored)) throw new Error('not a palette lab state');
   return stateOf(stored);
 }
 
@@ -135,16 +138,31 @@ const liveHistoryStore = localHistoryStore<LabState>(LIVE_HISTORY_KEY);
 const LEGACY_HISTORY_KEY = `${LIVE_KEY}.history`;
 const legacyHistoryStore = localHistoryStore<LabState>(LEGACY_HISTORY_KEY);
 
-/** Where the palette lab keeps its undo history, beside the state it ends on. */
+/**
+ * Where the palette lab keeps its undo history, beside the state it ends on.
+ *
+ * A history kept under LIVE_KEY before moves out from under it. While the browser refuses the move, the legacy key
+ * stays the history's home for saves as well as loads, so a save replaces its own space there rather than failing
+ * under the new key, and the legacy copy is dropped only once a write to the new key has been taken.
+ */
 export const liveHistory: LabHistoryStore<LabState> = {
   ...liveHistoryStore,
   load: () => {
-    // A history kept under LIVE_KEY before moves out from under it, the old copy dropped only once the new one is kept.
-    const moved = readLocal(LEGACY_HISTORY_KEY);
-    if (moved === undefined) return liveHistoryStore.load();
-    if (readLocal(LIVE_HISTORY_KEY) === undefined && !writeLocal(LIVE_HISTORY_KEY, moved)) return legacyHistoryStore.load();
+    const legacy = readLocal(LEGACY_HISTORY_KEY);
+    if (legacy === undefined) return liveHistoryStore.load();
+    if (readLocal(LIVE_HISTORY_KEY) === undefined && !writeLocal(LIVE_HISTORY_KEY, legacy)) return legacyHistoryStore.load();
     writeLocal(LEGACY_HISTORY_KEY, undefined);
     return liveHistoryStore.load();
+  },
+  save: (saved) => {
+    if (readLocal(LEGACY_HISTORY_KEY) === undefined) return liveHistoryStore.save(saved);
+    if (writeLocal(LIVE_HISTORY_KEY, saved)) {
+      writeLocal(LEGACY_HISTORY_KEY, undefined);
+      return;
+    }
+    // An older history left under the new key would be loaded ahead of this one.
+    writeLocal(LIVE_HISTORY_KEY, undefined);
+    legacyHistoryStore.save(saved);
   },
   read: stateOf,
 };

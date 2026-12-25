@@ -116,7 +116,8 @@ export function DitherDemo() {
 
   const printGrid = useMemo(() => (grid === 'screen' ? null : outputGrid(grid)), [grid]);
   const gpuMethod = method === 'threshold' || method === 'bayer' ? method : 'bayer';
-  const masked = crisp === 'mask' && printGrid !== null;
+  // Both crisp modes keep the marks' quiet zones blank, which on the canvas needs a printer grid.
+  const masked = crisp !== 'off' && printGrid !== null;
 
   // The mask is indexed by dot, so it is the page's size in dots. `undisposed`
   // holds the texture until it is disposed, which the cleanup does before
@@ -142,9 +143,10 @@ export function DitherDemo() {
 
   const layerGroups = useMemo<LayerGroup[]>(() => {
     const at = (view: View, dpr: number) => (printGrid ? deviceGrid(printGrid, view, dpr) : 'screen' as const);
+    const protect = masked && held && undisposed.current === held ? { protect: held } : {};
     if (crisp === 'layer') {
       return [
-        { id: 'dither-art', layers: ['scene:art'], effects: (view, dims) => dither({ method: gpuMethod, threshold, grid: at(view, dims.dpr) }) },
+        { id: 'dither-art', layers: ['scene:art'], effects: (view, dims) => dither({ method: gpuMethod, threshold, grid: at(view, dims.dpr), ...protect }) },
         { id: 'dither-marks', layers: ['scene:marks'], effects: (view, dims) => dither({ method: 'threshold', threshold, grid: at(view, dims.dpr) }) },
       ];
     }
@@ -152,8 +154,7 @@ export function DitherDemo() {
       id: 'dither-page',
       layers: ['scene'],
       effects: (view, dims) => dither({
-        method: gpuMethod, threshold, grid: at(view, dims.dpr),
-        ...(masked && held && undisposed.current === held ? { protect: held } : {}),
+        method: gpuMethod, threshold, grid: at(view, dims.dpr), ...protect,
       }),
     }];
   }, [crisp, gpuMethod, threshold, printGrid, masked, held]);
@@ -205,8 +206,8 @@ export function DitherDemo() {
     gpuMethod === method
       ? `Canvas: ${labelOf(method)} on the GPU.`
       : `Canvas: Bayer on the GPU, since ${labelOf(method)} runs on the CPU only; the export uses it.`,
-    crisp === 'mask' && !printGrid
-      ? 'By mask needs a printer grid on the canvas, so the canvas protects nothing on the screen grid; the export still does.'
+    crisp !== 'off' && !printGrid
+      ? 'Keeping the marks\' quiet zones blank needs a printer grid on the canvas, so the canvas protects nothing on the screen grid; the export still does.'
       : '',
     `Barcode: ${barcodeWidth(scene).toFixed(2)} pt wide.`,
   ].filter(Boolean).join(' ');

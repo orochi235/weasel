@@ -1,0 +1,372 @@
+{
+ "run": 1760,
+ "areas": [
+  {
+   "area": "labkit.chrome.panes",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 14,
+   "batches": [
+    {
+     "n": 1,
+     "on": "81c97abdd1c14493ebdc0faad60843b9e03924e8",
+     "defects": [
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/chrome/regions/SidebarPanes.tsx"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/chrome/regions/SidebarPanes.tsx"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/chrome/regions/SidebarPanes.tsx"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/chrome/regions/SidebarPanes.tsx"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/chrome/regions/SidebarPanes.tsx"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/chrome/LabChrome.tsx",
+        "packages/labkit/src/chrome/regions/SidebarPanes.stories.tsx"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/chrome/regions/SidebarPanes.tsx"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/chrome/regions/SidebarPanes.tsx"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/chrome/regions/SidebarRegion.less"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/chrome/regions/SidebarRegion.less"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/chrome/regions/SidebarRegion.less"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/chrome/regions/OverlayRegion.tsx"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/chrome/builtins.tsx"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/chrome/regions/PaletteRegion.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed 54ce17c776 (guided)",
+       "sha": "54ce17c776"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed 1939880f6e (guided)",
+       "sha": "1939880f6e"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed 1939880f6e (guided)",
+       "sha": "1939880f6e"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed 1939880f6e (guided)",
+       "sha": "1939880f6e"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed 1939880f6e (guided)",
+       "sha": "1939880f6e"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed 1939880f6e (guided)",
+       "sha": "1939880f6e"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed 55a1e7b07c (guided)",
+       "sha": "55a1e7b07c"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed ea96edca1e (guided)",
+       "sha": "ea96edca1e"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed 9c7ef92f89 (guided)",
+       "sha": "9c7ef92f89"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed 6ba6dba7dd (guided)",
+       "sha": "6ba6dba7dd"
+      },
+      {
+       "id": "D12",
+       "verdict": "not fixed",
+       "line": "[D12] (scour): not fixed (the guided session committed no fix for it)",
+       "sha": null
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed ad8aa4b228 (guided)",
+       "sha": "ad8aa4b228"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed 86fe46694e (guided)",
+       "sha": "86fe46694e"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed e68ebe6271 (guided)",
+       "sha": "e68ebe6271"
+      }
+     ],
+     "commits": 17,
+     "branch": "scour1760-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 93.77148333333334,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "labkit.controls.panel",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 10,
+   "batches": [
+    {
+     "n": 1,
+     "on": "81c97abdd1c14493ebdc0faad60843b9e03924e8",
+     "defects": [
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/ControlMatrix.tsx"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/controls/ControlMatrix.tsx"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/ControlMatrix.tsx"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/ControlMatrix.tsx"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/ControlPanel.stories.tsx"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/ControlPanel.stories.tsx"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/ControlPanel.stories.tsx"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/ControlPanel.tsx"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/controls/ControlPanel.tsx",
+        "packages/labkit/src/controls/panelRows.tsx"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/controls/ControlPanel.less"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed 728e307374 (guided)",
+       "sha": "728e307374"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed 728e307374 (guided)",
+       "sha": "728e307374"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed 728e307374 (guided)",
+       "sha": "728e307374"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed 5ef1788e34 (guided)",
+       "sha": "5ef1788e34"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed 0a15e8b511 (guided)",
+       "sha": "0a15e8b511"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed 0a15e8b511 (guided)",
+       "sha": "0a15e8b511"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed 0a15e8b511 (guided)",
+       "sha": "0a15e8b511"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 024f9ec4b8 (guided)",
+       "sha": "024f9ec4b8"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed 328d60ca1c (guided)",
+       "sha": "328d60ca1c"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed 3f752a0492 (guided)",
+       "sha": "3f752a0492"
+      }
+     ],
+     "commits": 17,
+     "branch": "scour1760-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 93.77188333333334,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "81c97abdd1c14493ebdc0faad60843b9e03924e8",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T07:48:15.787Z",
+ "landing": "main merged dff12c2d25 by hand",
+ "landedAt": "2026-12-25T08:15:35.000Z"
+}

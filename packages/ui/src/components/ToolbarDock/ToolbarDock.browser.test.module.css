@@ -17,3 +17,9 @@
   display: block;
   inline-size: 180px;
 }
+
+/* A vertical bar's content of a fixed length, so two fit a side dock's column and a third does not. */
+.tall {
+  display: block;
+  block-size: 160px;
+}

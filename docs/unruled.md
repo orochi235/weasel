@@ -9,6 +9,89 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1747 (2026-12-25): effect symbols and the runner
+
+- 2026-12-25 (the ruling's direction, scour fix 1747): `many` moved off `EffectPort` onto a new `EffectInputPort`,
+  the type of `EffectStage.inputs` and `EffectStageType.inputs`, so an output declaring it no longer types. A saved
+  document whose output carries it still loads, the key unread. Rejecting it at load was the alternative; it would
+  refuse documents over a setting that never did anything.
+- 2026-12-25 (the ruling's direction, scour fix 1747): an effect pass owns its evaluators' `signal`, following the
+  runner's and aborted when the pass is disposed with stages left, so a step dropped by `setPipeline`, `setSources` or
+  `setOptions` is abandoned and its `step()` rejects; the runner starts the step over on a new pass. A pass whose last
+  stage has been evaluated counts as finished, and disposing it aborts nothing.
+- 2026-12-25 (the fixer's call, scour fix 1747): a decision diamond with control from below centers its signal
+  inlets on the left vertex, `1 / n` of an edge apart, and spreads its controls along the left half between the
+  lowest signal and the bottom vertex. A banded symbol's cut labels are measured by estimate at the 16 px fallback
+  size (20 px line box; text width when turned), and a box with no clear arrangement grows by 1/8 a try.
+## Audit scour fix 1750 (2026-12-25): labkit config
+
+- 2026-12-25 (the ruling's direction, scour fix 1750): `f.union` honors a dotted tag as a path, as prefs reads it:
+  `f.union('paint.type', …)` writes its default's tag at `paint.type` through `prefTaggedAs`, keeping sibling fields
+  such as `paint.gloss`, and types the value with `PrefTagValue`. A variant that declares the tag's field, or a field
+  on its way that is not an `f.object`, throws. Refusing a dotted tag outright, as `f.object` refuses a dotted field,
+  was the alternative; it would refuse a form prefs supports on purpose.
+## Audit scour fix 1742 (2026-12-25): the theme editor's pin repair and anchor list
+
+- 2026-12-25 (the ruling's direction, scour fix 1742): a pin repair field keeps its typed text local and writes the
+  pin once, when the edit settles on Enter or blur; Escape puts the pin's text back and an unchanged field writes
+  nothing. A half-typed value no longer reaches the draft, so the repair screen cannot close under the typing and one
+  edit is one undo step. Pressing the row's Remove keeps focus in the field and removes the pin, dropping the typing.
+  Keeping the repair screen mounted while typing was the alternative.
+- 2026-12-25 (the ruling's direction, scour fix 1742): an anchor edit (recolor, hue or lightness, in the palette lab
+  and in a ramp's gates editor) that would move the anchor onto a color another anchor already contributes is
+  refused at commit, keeping the anchor it had and saying 'This color is already pinned', as the Pin button does. A
+  picker preview may pass through such a color, and an edit to a list that already repeats a color is allowed when it
+  creates no new repeat. One helper (`anchorColor.ts`) answers for the panel's pins and the list's edits. Allowing the
+  duplicate, or merging the two pins, were the alternatives.
+## Audit scour fix 1753 (2026-12-25): SpanStrip
+
+- 2026-12-25 (the fixer's call, scour fix 1753): while something in a `SpanStrip` span's content holds keyboard
+  focus, its live label paints above the span's fill in one ink: the fill's where the fill lies under the label's
+  visible start (the playhead and the span's own `fill` both pass it), else the track's. The fill stays drawn and
+  its inert copy of the label is hidden. Splitting the focused content's ink at the fill's edge, as the unfocused
+  two-ink label does, was the alternative; it needs a second live copy or text clipping that a control's own styles
+  defeat.
+
+- 2026-12-25 (the ruling's direction, scour fix 1753): a `SpanStrip` or `SpanStrips` stays horizontal in a vertical
+  page: `.strip` and `.stack` set `writing-mode: horizontal-tb` (direction stays inherited) and take the width
+  their container gives them (`width: stretch`). Turning the strip to run time down the page was the alternative.
+## Audit scour fix 1754 (2026-12-25): TokenField
+
+- 2026-12-25 (the ruling's direction, scour fix 1754): a `TokenField`'s open editor holds its token by the entry ids
+  `ListEditor` uses (`useEntryIds`, now `packages/ui/src/entryIds.ts`), so a host's change around it, such as removing
+  an earlier token or remaking equal records, leaves it open on the same token, and its setter writes into the list
+  as it is when called. It closes when its token is gone, or when the change leaves it known only by place while
+  another entry is too. Closing on any change elsewhere (9a877be975, 2026-12-07) was the alternative; it lost the
+  edit on every refresh.
+## Audit scour fix 1765 (2026-12-25): Mermaid flowcharts
+
+- 2026-12-25 (the ruling's direction, scour fix 1765): a flowchart `linkStyle` number at or past the number of links
+  (invisible links counted) is dropped with a warning naming it, checked after the whole chart is read, rather than
+  refusing the chart; the reader throws only on text it cannot read.
+- 2026-12-25 (the ruling's direction, scour fix 1765): a flowchart subgraph declared by a title alone that holds
+  whitespace has no id, as in Mermaid, so each such declaration is a container of its own: the first takes its title
+  as its id where that is free, repeats the first free `title-n`. A real id declared twice (explicit, or a one-word
+  title) still joins under the first, now with a warning naming it. Merging boxes that share a caption was the
+  alternative.
+- 2026-12-25 (the ruling's direction, scour fix 1765): in a flowchart, a plain reference (no shape, no metadata) to an
+  id that is a subgraph's names the subgraph, links and inline `:::` classes included, even where a node has that id
+  too; a reference with a shape or metadata names the node. A `class A x` or `style A …` statement names only the id,
+  so it applies to the node and the subgraph alike. `id@{ … }` is a link's metadata only in a statement with no links;
+  as a link's end it is a node with that metadata.
+## Audit scour fix 1762 (2026-12-25): labkit's lab shell and specimen
+
+- 2026-12-25 (the ruling's direction, scour fix 1762): the `Specimen` tool palette's printed keys (S, R, E) select
+  their tools only while focus is inside the palette, by a keydown listener on its cell, not through a dispatcher
+  binding: Specimen is an exported preview that can sit in a host app or appear more than once, and its consumers
+  provide no actions registry. A page-wide key was the alternative; it takes the host's key and switches every copy.
+- 2026-12-25 (the fixer's call, scour fix 1762): `lab.zoom`'s `enabled` reads a trigger's kind exactly as core's
+  zoom runs it, so params `{}` (no kind, no wheel or pinch sample) read as zoom in, as they run; only params carrying
+  a sample without a kind, or a kind the lab's zoom does not offer, answer NotApplicable. The ruling read `{}` as
+  NotApplicable too, which would disable a trigger that runs.
+- 2026-12-25 (the fixer's call, scour fix 1762): the lab switcher ranks a page by the length of the match first and
+  by exact spelling over an `/index` alias second, so at `/lab/index` a page listed as `/index` still beats one listed
+  as `/lab/`. Ranking the spelling first was the alternative.
+
 ## Audit scour fix 1725 (2026-12-24): group entry and the select presets
 
 - 2026-12-24 (the ruling's direction, scour fix 1725): `group.enter` takes the hit the select press at the
@@ -240,9 +323,15 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 
 - 2026-12-07 (my call, scour fix 371): a threshold drag whose `onStart` throws ends as a cancel, calling `onCancel`
   and never `onMove`, `onEnd` or `onClick` after, and the error is rethrown to the event that crossed the threshold.
-- 2026-12-07 (my call, scour fix 360): a `ToolPalette` tool that `carryTool` gives a payload is carried and never
-  natively draggable, even with `onToolDragStart` set; `onToolDragStart` serves only the tools `carryTool` returns
-  `null` for. A tool's carry canceled by Escape picks nothing on its release, whether or not it had passed its slop.
+- 2026-12-07 (my call, scour fix 360): a `ToolPalette` tool that is a carry source is carried and never
+  natively draggable, even with `onToolDragStart` set; `onToolDragStart` serves only the tools that are not. Which
+  tools are carry sources is `carriesTool`'s (every enabled one by default), asked while rendering; `carryTool` is
+  asked only at the press (2026-12-25, scour fix 1753), so a payload it answers `null` leaves that press a click. A
+  tool's carry canceled by Escape picks nothing on its release, whether or not it had passed its slop.
+- 2026-12-25 (scour fix 1753): a `ToolPalette` carry whose tool the palette stops offering before the release, gone
+  from the registry, filtered out by `include` or `hide`, not allowed by the mode, or the palette held by its own
+  `disabled` or a `Disabled` scope, is canceled as Escape cancels it: nothing drops, the ghost goes, and the release
+  picks nothing. Unmounting cancels it too, and every session the press opened, without swallowing a click.
 - 2026-12-07 (my call, scour fix 350): the dispatcher asks every action's `enabled` gate for a double-click at its
   press point, where the recognizer classified its target, rather than at its release; a click's gate still gets the
   release. Its run's `world` stays the release, with the press in `press`.
@@ -688,6 +777,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   pose (`useInFlightBounds`). `PoseOverride` gained no `data`; `previewData` stays on the handle. A
   transform follower that previews a node away from its own pose publishes that pose as an
   override; one answering the node's own pose pins nothing, so a derived edge keeps deriving.
+  Amended 2026-12-25 (scour 1746): `TransformPreviewNode.pose` is optional, absent meaning the
+  follower changes only data. A pose given for a node the frame or an earlier follower poses pins
+  it, the stored one included, so a follower restoring a dragged node previews the restore.
 - 2026-10-20 (overnight pass): A node's kind has one classifier, the routing kind (`routeKind`, new
   in core; `NodeRouting.classify` calls it). The kind published with the selection is the routing
   kind, so the command palette says "2 paths selected"; a node the table calls `'unknown'`
@@ -2101,10 +2193,12 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - Open (routing second property pass, 2026-11-11): where a host has no `elementFromPoint`, two overlapping carry surfaces neither of which
   holds the other are picked between by registration order (read from `surfaceAt`, not tested).
 
-- 2026-10-28: `useEffectRunner` takes `clock?: ClockHandle`, treated as seekable, and seeks the
-  runner (new `EffectRunner.seek(seconds)`) each clock frame. With a clock, `runner.play()`/`pause()`
-  set the clock's rate to `speed` or 0, and `runner.reset()` resets only the runner, which the next
-  clock frame moves back to the clock's time. A seek behind a running pass queues one more.
+- 2026-10-28: `useEffectRunner` takes `clock?: ClockHandle` and seeks the runner (new
+  `EffectRunner.seek(seconds)`) each clock frame that moved it. A seek behind a running pass queues one more. With a
+  clock, the clock owns play time and play state (2026-12-25, the ruling's direction, scour fix 1747):
+  `runner.play()`/`pause()` set its rate to `speed` or 0, `runner.seek()` moves it first and runs only at the time
+  it accepted, and `runner.reset()` sends it back to its start (`seek(0)` when seekable, else `clock.reset()`),
+  pauses it, and leaves the runner there with no run. Unmounting leaves the clock as it is.
 - 2026-10-28: In a `direction: 'down'` rack a branch symbol is its row form mirrored across the
   diagonal; `controlSide` takes `'left' | 'right'`, and a side on the axis the signal runs through
   counts as the default. Hexagon, demux, fork and comparator turn into path outlines with no content
@@ -2430,8 +2524,6 @@ Calls the round made:
   to another. Left as is.
 - guides' `quadtree` gives a child bigger than its container the whole container, where an arrival
   with no free cell of its size is refused. Left as is.
-- Gradients and animations blend through the 8-bit `lerpColorArray`; `color-mix` through the
-  full-precision `interpolateSrgb`, with its own gray-hue rule. Left as is, as the comment there asks.
 - `contrastLineColor` reads only hex (a test pins `papayawhip` to black); `contrastRatio` beside it
   reads any CSS color. Left as is.
 - Rotate and resize fire `onRunStart` at press; move fires it on the first movement. Left as is.
@@ -3558,10 +3650,6 @@ Calls the lanes made without a ruling:
   number field does, so a locale whose numbers do not read back is drawn with Latin digits or in `en-US`.
 - 2026-11-16 (the fixer's call): `liveSelection` keeps its second argument, now unread, rather than drop it in a
   breaking change.
-- Open: how Escape puts back a mixed segment after a sweep crossed it (`SegmentedBar` `sweep` with `mixedValues`,
-  SelectionPanel's flag bar). A list `onChange` cannot say "mixed", so the bar would need a sweep lifecycle (begin,
-  commit, cancel) and the panel a way to drop its drafts (`leafWrites`' `restore`); today the sweep's steps commit, and
-  Escape writes the mixed flag off on every node.
 - Open: whether `CharacterOptions` draws No fill as mixed over a `MIXED` fill. `RangeStyle` cannot say whether the runs
   disagree on having a fill or only on its color, and a test asserts it stays unlit.
 - Open: `check:imports` skips type-only imports, so a package whose `.d.ts` names an undeclared sibling passes it.
@@ -4214,6 +4302,12 @@ Calls the lanes made without a ruling:
   icon, pair, control, conditions), never in a default, a bound, an option's value, a field, or a function such as an
   action's `run`. Reading and writing each node under its own kind's leaf was the alternative, and would keep such a
   leaf on the panel.
+- 2026-12-25 (the ruling's direction, scour fix 1752): each kind's conditions, its defaults included, are judged only
+  over the nodes of that kind, and a path several kinds hold is then disabled where any kind disables it, hidden only
+  where every kind hides it, and active only where every kind has it active: the rule `selectionJudge` applies across
+  records, applied across kinds. Each kind is walked keeping what it hides, so a leaf one kind shows and another hides
+  survives the intersection, and only what every kind hides is left out after (ui.components.PanelCells.cells D13,
+  D18, D8).
 ## Audit round fifty-nine (2026-11-20): segmented bars
 
 - 2026-11-20 (my call, audit round 59): a `SegmentedBar` whose `steps` stop at the default `SWEEP_CAP` warns once,
@@ -5422,16 +5516,22 @@ Calls the lanes made without a ruling:
 - 2026-12-05 (the fixer's call): a global that follows the app falls back to App only when no explicit option is
   shown and enabled. While one is, its stored choice falls back to the nearest one, as before; App is never a
   candidate for "nearest".
-- 2026-12-05 (the fixer's call): a resolution of the lab's globals whose `shows` never settles stops after one pass
-  per declaration more than there are declarations, keeping the values that pass left.
+- 2026-12-25 (the ruling's direction, scour fix 1748, replacing this round's call to keep what the last pass left): a
+  resolution of the lab's globals whose `shows` never settles from the offered values goes on from the values held
+  then, moving one only while it is itself hidden or disabled at the rest, under a cap of its own, so an applied value
+  is one the toolbar and menu offer whenever that search finds one (forge.shell.info D28).
 - 2026-12-05 (the fixer's call): moving focus to another trial of the same story resets an open issue draft rather
   than carrying it along; the Issues list is kept. The report form asks for a screenshot alone, "Take a screenshot of
   the trial to paste.", on a trial that takes no marks.
 - 2026-12-05 (the fixer's call): a report opens GitHub without `noopener`, under which `window.open` answers null
   whether or not the tab opened, and sets the new tab's `opener` to null itself, so a blocked tab can be told apart.
 - 2026-12-05 (the fixer's call): Get Info prints a bigint inside an object arg as `"1n"`, and an object JSON cannot
-  write (one that holds itself) as `stableStringify` writes it. It decides which args show by the trial's stored
-  config and prints their values from the config with its unpinned paths resolved; `enableIf` is not consulted.
+  write (one that holds itself) as `stableStringify` writes it. `enableIf` is not consulted.
+- 2026-12-25 (the ruling's direction, scour fix 1748, replacing this round's stored-config call): Get Info walks the
+  resolved schema and asks `isRowVisible` of every group and leaf against the trial's config with its unpinned paths
+  resolved, the values its controls read and its frame's answers are keyed by; it reads each arg's kind from the
+  resolved leaf, and prints an unpinned arg that resolves to nothing as undefined, as the story receives it
+  (forge.shell.info D26, D33, D36, D39).
 ## Audit scour fix 222 (2026-12-05): geom path transforms
 
 - 2026-12-05 (the fixer's call): `spiroToPath` splits a segment into as many cubics as its `tolerance` needs, up to
@@ -7464,8 +7564,10 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): in a map's editor, a stored row whose key is retyped to one that cannot be stored
   stands for its old entry while the owner refuses the write, so that entry gets no second row. A write the owner takes
   late, after drawing once with the old record, brings back the rows as they were typed.
-- 2026-12-23 (the fixer's call): in a `TokenField` with a `maxLength`, a paste holding commas is split first, and a token
-  past the limit stays in the field to be shortened, as text `create` refuses does. Any other paste is cut by the field.
+- 2026-12-23 (the fixer's call, rewritten 2026-12-25 by scour fix 1754's ruling): in a `TokenField` with a `maxLength`,
+  pasted, dropped or composed text is split at its commas, and a token past the limit stays in the field to be
+  shortened, as text `create` refuses does, a single pasted token included. The limit holds each token, not the
+  field: typing cannot grow a token past it.
 - 2026-12-23 (the fixer's call): a settings rail's resize handle runs from 120px to the widest rail its layout draws, at
   most 360px. A narrow form draws the owner's `railWidth` cut to that and reports nothing; a drag or a key there reports
   the narrower width, and one given up leaves `railWidth` as it was.
@@ -8323,3 +8425,154 @@ Calls the lanes made without a ruling:
   step apart, and a region keeps its span; the start where none is. No emitted value ever lies in a stretch a bound
   forbids, and a request beyond such a stretch may land beyond it, as strict drags already do (ui.components.Slider.geometry
   D25, D42, D35, D39, D40, D37, D28).
+## Audit scour fix 1748 (2026-12-25): forge's accessibility panel and Get Info
+
+- 2026-12-25 (the ruling's direction, scour fix 1748): the accessibility panel keeps the pointer and the keyboard focus
+  as two sources, each naming a finding or one of its rows rather than holding nodes. Leaving or blurring clears only
+  its own source; while both stand the one entered last is highlighted, and the other shows again once it clears. An
+  item the current report no longer lists is dropped from its source, and a replaced connection starts with neither.
+  Activating a row's Highlight button focuses the button, so a click that moves no focus still highlights through the
+  focus source and blur ends it (forge.shell.a11y D5, D6, D9, D14).
+- 2026-12-25 (the rulings' direction, scour fixes 1748 and 1749, joined in the batch that landed both): a forge history
+  entry names the trial its story is in (`RouteEntry.trial`), and an in-place swap is also recorded for the session.
+  A history step undoes or redoes the recorded swaps it crosses first, each in its own trial, even while another trial
+  shows the routed story. With no record, as after a reload, a story some trial already shows stays put, and otherwise
+  goes into the trial the entry left names, then the one showing that entry's story, then the focused one
+  (forge.shell.a11y D15, forge.shell.story D13). labkit's `addTrial` and `swapTrial` return the id of the trial they
+  made, or null.
+
+## Audit scour fix 1746 (2026-12-25): followers nested in content that changes page
+
+- 2026-12-25 (the ruling's direction, scour fix 1746): A follower nested under content an edit moves between pages is rehomed by the
+  follower rule, not vetoed with it: `rehomedFollowers` walks under each landed root (the root itself left out) and
+  moves a nested follower whose page by the rule is not the page its root lands on, to the run or that page. The
+  admission check (`childVerdict`) keeps answering for the ids handed to it. A landing that changes neither the
+  nested follower's page nor the page of anything it follows leaves it alone, so a same-page move keeps a wire in its
+  group. The follower lands where the edit carries it (the drag, a swap, a layout drop, a snap into a container, a group's shift), written
+  once: the move commit takes it out of its root's cascade, and swap out of its translate and reframe
+  (core.interactions.actions.deps D4).
+
+## Audit scour fix 1751 (2026-12-25): CurveEditor layers
+
+- 2026-12-25 (the ruling's direction, scour fix 1751): a keyframe key drag decides each axis apart: an axis on which
+  the pointer has not traveled from the press keeps the key's starting time or value, with no snap and no clamp, so a
+  purely vertical drag never retimes a key and a drop at the press leaves it untouched. Skipping snap and clamp only
+  when both axes are back at the press was the alternative; it lets a vertical drag snap a key's time.
+
+## Audit scour fix 1751 (2026-12-25): InlineRange
+
+- 2026-12-25 (the ruling's direction, scour fix 1751): an `InlineRange` press is decided at pointerdown and keeps
+  that answer to its release. A hold makes any press dead to its release, one with no edit callbacks included, so the
+  caller's native `onInput` and `onChange` stay muted after the hold lifts (commit 391e1eee93, 2026-12-23, said such a
+  press is never made dead; that stays true of Escape and blur, which have nothing to cancel). Edit callbacks that
+  arrive mid-press open no edit for a press that began without them. The pressed mark is a press whose button is known
+  to be down on a range not held now, so it comes back when a hold lifts mid-press. Letting a press pick up the range's
+  current props was the alternative (ui.components.InlineRange D29, D31, D35).
+- 2026-12-25 (the ruling's direction, scour fix 1751): a `'pinned-x'` endpoint of a function layer keeps its own x
+  when dragged or nudged and moves only in y; `xClamp` no longer pulls it to the bound. Snapping it to the bound
+  clamped to the plot was the alternative; it let a y-only drag write x and cross the neighbor on a panned plot.
+- 2026-12-25 (the ruling's direction, scour fix 1751): a curve layer's `onContextMenu` may return `false` to decline
+  a hit that is no menu target, and the editor then offers a pointer menu to the next layer down claiming the point;
+  the function layer declines a hit on its curve. Any other return keeps the claim, so a locked or pinned anchor still
+  shields one beneath it. Inferring a decline from an unprevented event was the alternative; it would let menus through
+  keyframe marks.
+- 2026-12-25 (the ruling's direction, scour fix 1751): an `InlineRange`'s fill and marks follow its native thumb in
+  every direction and writing mode, a vertical one included, and keep following when CSS alone changes either.
+  `useRangeFlow` resolves the range's axis and start side from the computed `direction` and `writing-mode` and is the
+  only writer of the sides the paint reads; it resamples after each render and on a `transitionrun` of the physical
+  border-color longhands, which the skin's logical border colors (currentColor to within a thousandth of alpha, on a
+  border with no width) flip with the flow. Chromium runs no transition on `scroll-margin`, the first candidate. A
+  consumer that sets the range's `transition`, or every border color, drops that signal. Drawing the fill and marks in logically positioned boxes, which needs no
+  sampling, was the alternative (ui.components.InlineRange D33, D34).
+
+## Audit scour fix 1752 (2026-12-25): `UnitField` typing, naming and validity
+
+- 2026-12-25 (the ruling's direction, scour fix 1752): a `UnitField` hidden by a Suspense boundary or an Activity is
+  still mounted, so hiding neither commits nor drops its typed text: the text shows again on reveal, and the open
+  preview is withdrawn meanwhile, the kept text committing through a new edit later. Only a removal settles it as blur
+  would, as the 2026-12-02 call has it. An insertion cleanup, which hiding never runs, marks the removal (as
+  `useLatestOnly` does); a passive cleanup settles a field removed while Suspense-hidden, and on React before 19.2.
+  Committing on hiding was the alternative (ui.components.NumberField_2 D33).
+- 2026-12-25 (the ruling's direction, scour fix 1752): an input method's text is provisional to every reader of a
+  `UnitField`'s draft, not only the idle timer: the wheel and the steppers take no step during a composition, a held
+  stepper stops, and a removal or `settleRef` mid-composition settles the text as it stood at `compositionstart`, or
+  cancels the edit where there was none. A real blur is left alone, the browser ending the composition first. This
+  keeps the 2026-12-02 unmount call and matches the 2026-12-08 HUD call (ui.components.NumberField_2 D26, D32).
+- 2026-12-25 (the ruling's direction, scour fix 1752): Japanese number field steppers read `幅 拡大` and `幅 縮小`,
+  without React Aria's `を`, for names by reference and by text alike: `aria-labelledby` joins references with a
+  space, which would cut the particle off from its noun, and the space cannot be dropped without reading the label's
+  text. Keeping React Aria's exact string was the alternative (ui.components.NumberField_2 D34).
+- 2026-12-25 (the ruling's direction, scour fix 1752): a required `UnitField`'s input has one custom-validity slot and
+  two owners, the caller holding it through `ref` and the missing-value check. While the hook holds the input it
+  shadows `setCustomValidity` on it: the caller's message wins whenever it is non-empty, the missing-value message
+  shows only while the caller has none, and neither one's clear removes the other's. A message set before the hook ran
+  is taken as the caller's; on unmount the method is restored with the caller's message left in place. The 2026-12-23
+  call that a required field with no committed value is invalid stands (ui.components.NumberField_2 D27).
+
+## Audit scour fix 1752 (2026-12-25): panel cells and flag bars
+
+- 2026-12-25 (the ruling's direction, scour fix 1752): a `resettable` section inside an object leaf offers its reset,
+  as `PrefSection.resettable` promises, in `SelectionPanel` and in `PrefsForm` alike: beside its title, in a boxed
+  frame's inline slot, at the end of a bar, or ahead of a tab's rows, always shown and disabled while nothing under it
+  would change. It resets the fields under it (readouts, fields holding no value, and disabled fields left out) in each
+  target's own object as one edit, a target holding no object left alone. Documenting the flag as unsupported there
+  was the alternative (ui.components.PanelCells.cells D9).
+- 2026-12-25 (the ruling's direction, scour fix 1752): a selection panel's flag bar is an `each` bar whose segments can
+  be mixed. An Alt-click solo turns every other editable flag off in every node, a mixed one included. A sweep runs as
+  one edit through the flags' drafts (`SegmentedBar`'s `sweepEdit`): its release commits each flag it changed, and
+  Escape or a lost pointer drops the drafts, so each node gets back its own value, where the bar's own revert could
+  only write the mixed flag off everywhere. This settles the round-thirty open entry on Escape over a mixed segment
+  (ui.components.PanelCells.cells D12, D14).
+
+## Audit scour fix 1756 (2026-12-25): animator colors and targets
+
+- 2026-12-25 (the ruling's direction, scour fix 1756): a custom `ColorInterpolate` given to `tweenVertexColors`,
+  `staggerVertexColors` or `cycleVertexColors` is called with its progress clamped to 0..1, as its type promises,
+  so an overshooting easing holds at either end for it. The built-in lerp still takes the overshoot. Passing the
+  easing's raw answer to custom interpolators too was the alternative; it breaks the documented contract.
+- 2026-12-25 (the ruling's direction, scour fix 1756): a custom `ColorInterpolate` always receives complete color
+  arrays. `staggerVertexColors` calls it with the whole `from` and `to` once per distinct anchor progress in a frame
+  and takes each anchor's four numbers from the answer; `cycleVertexColors` calls it once with the two rotated
+  arrays. Four-number slices per anchor, as before, was the alternative; it hid each anchor's index from the
+  interpolator and broke the type's documented shape.
+- 2026-12-25 (the ruling's direction, scour fix 1756): `animator.loop` refuses a pass whose factory returns the loop's
+  own handle, or a live loop whose passes in flight lead back to it, with an `Error` that cancels the loop as any
+  failed pass does. Rings through a stagger are still allowed. Letting such a loop wait, as before, was the
+  alternative; it never advanced, and pausing or rescaling the ring recursed until the stack overflowed.
+- 2026-12-25 (the ruling's direction, scour fix 1756): `ElementTargetOptions<T>` is a union of `ElementTargetHeld<T>`
+  (`value`) and `ElementTargetKept<T>` (`get` and `set`) over `ElementTargetBase<T>`, and `createElementTarget`
+  throws for `value` given beside `get` and `set`, which it used to ignore. Leaving the independent optional fields
+  with only the runtime refusals was the alternative.
+
+## Audit scour fix 1761 (2026-12-25): lab page and rulers
+
+- 2026-12-25 (the ruling's direction, scour fix 1761): `<LabShell>` measures whether it is its document's page (its
+  bar on, as tall as its own window and as wide as the body's content box, kept current by a `ResizeObserver` and the
+  window's resize) and marks itself `lk-shell--page`; only that, or a framed presenting lab, takes the body's margin
+  away. A headed lab in a sized panel and an inline presenting lab leave the host page's margin. A shell with
+  `bar={false}` never takes it. Correctness picked measuring over a new prop, so existing embeds are fixed without
+  opting in (labkit.lab.page D30, D31).
+- 2026-12-25 (the ruling's direction, scour fix 1761): `document.title` has one owner, `useDocumentTitle`, which keeps
+  every live claim on a document in order. The newest live claim is the title shown, releasing an older one changes
+  nothing, and releasing the last puts back the title the page had before the first. `<Lab>` claims it above its
+  fallbacks, so a custom `fallback` and an embed still loading hold the lab's title too. Newest-live-claim keeps the
+  old outcome for labs mounted in order and never shows a lab that is gone (labkit.lab.page D29, D20).
+- 2026-12-25 (the ruling's direction, scour fix 1761): providing a lab is one act. `LabContextProvider` sets both
+  the lab's contexts from one value (with an optional `commands` that keeps its identity while only `trials` change),
+  `useLabCommands` no longer falls back to `LabContext`, and the raw `LabContext` and `LabCommandsContext` are no
+  longer exported. A provider nested in a `<Lab>` now gives `useLabContext` and `useLabCommands` the same lab. React
+  says nothing about which of two contexts is nearer, and comparing them in the hook would bring back the re-render
+  on every record change, so a breaking change to the public surface was taken over a fix in the hook (labkit.lab.page
+  D36).
+
+## Audit scour fix 1767 (2026-12-25): the render worker
+
+- 2026-12-25 (the ruling's direction, scour fix 1767): a worker frame whose scene delta is refused holds every
+  animator call from its first `play` on, folded, until a frame whose scene lands; calls ahead of that play steer runs
+  that already exist and go at once, so a scene refused every time cannot stop a cancel. A refused size, override or
+  scroll holds nothing. Running the play on the older scene was the alternative; it breaks "a program plays on the
+  scene the page showed when it asked" (core.canvas.renderWorker D30).
+- 2026-12-25 (the ruling's direction, scour fix 1767): a worker's color sample walks a reading view of the scene whose
+  overrides leave out the nodes the sample's `alpha` names (the ones a gesture is ghosting) and every proposed node, so
+  those read their stored pose, path, data and alpha; an animated pose or a rig stays as the last frame painted it.
+  Clearing and restoring `scene.overrides` was the alternative; it notifies and stales tiles (core.canvas.renderWorker D23).

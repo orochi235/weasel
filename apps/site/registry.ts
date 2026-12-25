@@ -1713,6 +1713,15 @@ const DEMO_META: DemoMeta[] = [
     path: 'apps/site/demos/ScaleDemo.tsx',
   },
   {
+    id: 'ramp-scale',
+    title: 'Values on a color ramp',
+    package: 'scale',
+    description: 'Three rows of values, 1 to 9, 10 to 90, and 100 to 900, each cell shaded by `rampScale({ domain, scale, sample })`: `map(value)` finds the value\'s place through the picked scale and reads the ramp there. `sample` is paint\'s `colorSampler(ramp)`, written as hex, so the scale package knows nothing of colors and a ramp of anything else reads the same way. The legend is the ramp itself, with each of `ticks()` at its `position()`.',
+    hint: 'Pick linearScale: the first two rows fall to the pale end, and the legend\'s ticks run evenly to 1000 instead of by powers of ten.',
+    load: () => import('./demos/RampScaleDemo').then((m) => m.RampScaleDemo),
+    path: 'apps/site/demos/RampScaleDemo.tsx',
+  },
+  {
     id: 'pdf',
     title: 'A scene as a multi-page PDF',
     package: 'pdf',

@@ -37,8 +37,9 @@ lasso selection in [§6.1](../06-editing/01-selecting.md), insert in
 
 ## `ActionBehavior`
 
-`ActionBehavior<TPose, TProposed, TMoveResult, TEnd extends BehaviorEnd = BehaviorEnd>` is the base every
-per-action alias pins. Every member is optional.
+`ActionBehavior<TPose, TProposed, TMoveResult, TEnd extends BehaviorEnd = BehaviorEnd, TCtx = GestureContextBase<TPose>>`
+is the base every per-action alias pins. `TCtx` is the context every hook receives, which each action fills in with
+what its gesture has ("Contexts", below). Every member is optional.
 
 | Member | Shape | Called |
 |---|---|---|
@@ -46,7 +47,7 @@ per-action alias pins. Every member is optional.
 | `onMove` | `(ctx, proposed: TProposed) => TMoveResult | void` | Each frame, in array order. Each sees what the ones before it made of `proposed`. |
 | `onEnd` | `(ctx, end: TEnd) => Op[] | null | void` | On a commit, for every behavior, in array order. |
 | `onCancel` | `(ctx) => void` | Instead of `onEnd` when the gesture closes without a commit (Escape, `pointercancel`). |
-| `onSettled` | `(ctx, committed: boolean) => void` | Once, for every behavior whose `onStart` ran, after the commit's ops applied or the cancel ran, and after the preview overrides are dropped. |
+| `onSettled` | `(ctx, committed: boolean) => void` | Once, for every behavior the gesture started (each one before any whose `onStart` threw, with or without an `onStart` of its own), after the commit's ops applied or the cancel ran, and after the preview overrides are dropped. |
 | `defaultTransient` | `boolean` | Read at start ("Transient commits"). |
 
 **`onEnd` decides the commit.** Every behavior's `onEnd` runs, and the first answer that is not `undefined` wins:
@@ -57,8 +58,9 @@ per-action alias pins. Every member is optional.
 | `null` | Abort: nothing commits. |
 | `undefined` | Defer to the behaviors after it, and with none answering, to the action's own commit. |
 
-`BehaviorEnd` is `{ answered: boolean }`: `true` when an earlier behavior already decided, so this one's answer is
-ignored. A behavior holding state outside the gesture (published guides, a timer) still releases it in `onEnd`
+`BehaviorEnd` is `{ answered: boolean }`: `true` when the commit is already decided, so this one's answer is
+ignored: an earlier behavior answered or threw, or the action claimed the commit before any behavior ran
+(`runBehaviorEnd`), in which case even the first behavior is told `true`. A behavior holding state outside the gesture (published guides, a timer) still releases it in `onEnd`
 when `answered` is true; one that acts on the scene from `onEnd` (starts an animation, applies ops) only cleans up
 then.
 
@@ -75,30 +77,44 @@ Rules that bite:
   hook run; the first error is rethrown after, and a throw from `onEnd` means nothing commits (the later behaviors
   are told `answered: true`). A throwing `onStart` cancels and settles (`committed: false`) the behaviors already
   started, then rethrows: no handle exists yet to close them.
-- **The context is reused.** An action builds one `GestureContext` per gesture and updates it in place each frame;
+- **The context is reused.** An action builds one context per gesture and updates it in place each frame;
   hold on to nothing from it past the gesture.
 
-### `GestureContext`
+### Contexts
 
-`GestureContext<TPose, TNode extends { id: string } = { id: string }>` is what every hook receives.
+Each action hands its behaviors a context of its own: what its gesture has, over the fields every action shares.
+
+`GestureContextBase<TPose>`, the shared fields:
 
 | Field | Shape | Meaning |
 |---|---|---|
-| `draggedIds` | `string[]` | The ids the gesture edits. |
-| `origin` | `Map<string, TPose>` | Each id's pose at the start. A move's is as the node stores it; a clone's and a rotate's are already in world, in the plane the gesture is measured in. |
-| `current` | `Map<string, TPose>` | Each id's pose as the gesture has it now, in the same frame as `origin`. |
-| `snap` | `SnapTarget<TPose> | null` | The container slot a behavior announced (`{ parentId, slotPose, metadata? }`), not the `snap` dep's answer. |
+| `snap` | `SnapTarget<TPose> | null` | The container slot a move or clone behavior announced (`{ parentId, slotPose, metadata? }`), not the `snap` dep's answer. `null` for the other actions. |
 | `modifiers` | `ModifierState` | Modifiers held this frame. |
 | `pointer` | `PointerState` | `worldX`, `worldY`, and `clientX`, `clientY` when the event carried them. |
 | `view` | `View | null` | The camera of the view the input landed in, current this frame; under a parallax plane, the plane's. `null` where no view answered, and a screen-pixel length then reads as one world unit. |
 | `plane` | `PlaneMap | null` (optional) | How the camera's world maps into the world the poses are in, under a parallax plane. |
 | `kitSettings` | `KitSettingsStore | null` (optional) | The canvas's kit settings, for a reach or threshold read when it is used. |
-| `frames` | `GestureFrames<TPose>` (optional) | Frame math over the scene: `world`, `toWorld`, `toLocal`, `toLocalUnder`, `planeOf`, `drawnBounds`. Set by move, resize, rotate, and clone; absent for insert and lasso. |
+| `scratch` | `Record<string, unknown>` | Per-gesture store, fresh at every gesture start. |
+
+| Context | Action | Adds |
+|---|---|---|
+| `GestureContext<TPose, TNode extends { id: string } = { id: string }>` | move, clone, rotate | A pose per dragged id (below). |
+| `ResizeGestureContext<TPose extends Bounds = Bounds>` | resize | The one box the resize shapes ("Resize"). |
+| `InsertGestureContext<TPose>` | insert | The drag's two points, and an adapter only when there is a scene ("Insert"). |
+| `LassoSelectGestureContext` | lassoSelect | The start and live pose, and an adapter over the `lassoSelect` dep ("Lasso"). |
+
+`GestureContext` adds:
+
+| Field | Shape | Meaning |
+|---|---|---|
+| `draggedIds` | `string[]` | The ids the gesture edits. |
+| `origin` | `Map<string, TPose>` | Each id's pose at the start. A move's is as the node stores it; a clone's and a rotate's are already in world, in the plane the gesture is measured in. |
+| `current` | `Map<string, TPose>` | Each id's pose at the translation or turn this behavior is handed as `proposed`, in the same frame as `origin` ("Move"). |
+| `frames` | `GestureFrames<TPose>` (optional) | Frame math over the scene: `world`, `toWorld`, `toLocal`, `toLocalUnder`, `planeOf`, `drawnBounds`. Set by move, rotate, and clone. |
 | `offset` | `(from, to) => { dx, dy }` (optional) | The translation carrying one pose's bounds onto another's. Set by move and clone. |
 | `followerOps` | `(landed, label?) => Op[] | null` (optional) | Ops moving the followers whose page changes when each id in `landed` is reparented under its value; `null` when a follower would land in a singular frame, and the behavior then refuses its commit. Set by move. |
 | `adapter` | `MoveAdapter<TNode, TPose>` | Reads the scene (`getNode`, `getParent`, `getChildren`, `getPose`, …). |
 | `refresh` | `() => void` (optional) | Run the frame again at the pointer's last place and show it, for an answer that changed with no input (a dwell elapsing). Set by move and clone; a no-op before the first move. |
-| `scratch` | `Record<string, unknown>` | Per-gesture store, fresh at every gesture start. |
 
 ### Scratch
 
@@ -117,17 +133,19 @@ A factory building several behaviors that each keep state should give each its o
 
 ## Typed per action
 
-| Alias | Action | `proposed` | `onMove` may return | `onEnd` is told | Where its behaviors come from |
-|---|---|---|---|---|---|
-| `MoveBehavior<TPose>` | `move` | `GroupTransform` | `BehaviorResult<TPose>` | `MoveEnd` | The binding's `opts.behaviors`; `MoveOptions.behaviors` (`<SceneCanvas selectTool.move>`, `selectionMoveBindings`); a `FeaturePreset`'s `moveBehaviors`, after the select tool's own. |
-| `CloneBehavior<TPose>` | `clone` | `GroupTransform` | `CloneBehaviorResult<TPose>` | `CloneEnd<TPose>` | The binding's `opts.behaviors`. The select tool's Alt-drag bindings take each move behavior's `clone` member. |
-| `BoundsConstraint<TPose extends Bounds>` | `resize` | `ResizeProposed<TPose>` | `ResizeMoveResult<TPose>` | `BehaviorEnd` | The `resizePolicy` dep's `constraints`: `ResizeOptions.behaviors` (`<SceneCanvas selectTool.resize>`, through `resizePolicyOptions`), a `FeaturePreset`'s `resizeBehaviors` after it, or `useResizePolicyDepSource({ constraints })`. Not the binding. |
-| `RotateBehavior<TPose>` | `rotate` | `RotateProposed<TPose>` | `RotateMoveResult<TPose>` | `BehaviorEnd` | The binding's `opts.behaviors`; `RotateOptions.behaviors` (`<SceneCanvas selectTool.rotate>`, `selectionRotateBindings`). |
-| `InsertBehavior<TPose>` | `insert` | `InsertProposed<TPose>` | `InsertMoveResult` | `BehaviorEnd` | The binding's `opts.behaviors`; a drag-to-insert tool's `InsertToolOptions.behaviors` (`<SceneCanvas toolOptions.insert>`, `insertBindingBehaviors`). |
-| `LassoSelectBehavior` | `lassoSelect` | `LassoSelectProposed` | nothing | `BehaviorEnd` | The binding's `opts.behaviors`; `UseLassoSelectOptions.behaviors` (`useLassoTool`). |
+| Alias | Action | Context | `proposed` | `onMove` may return | `onEnd` is told | Where its behaviors come from |
+|---|---|---|---|---|---|---|
+| `MoveBehavior<TPose>` | `move` | `GestureContext<TPose>` | `GroupTransform` | `BehaviorResult<TPose>` | `MoveEnd` | The binding's `opts.behaviors`; `MoveOptions.behaviors` (`<SceneCanvas selectTool.move>`, `selectionMoveBindings`); a `FeaturePreset`'s `moveBehaviors`, after the select tool's own. |
+| `CloneBehavior<TPose>` | `clone` | `GestureContext<TPose>` | `GroupTransform` | `CloneBehaviorResult<TPose>` | `CloneEnd<TPose>` | The binding's `opts.behaviors`. The select tool's Alt-drag bindings take each move behavior's `clone` member. |
+| `BoundsConstraint<TPose extends Bounds>` | `resize` | `ResizeGestureContext<TPose>` | `ResizeProposed<TPose>` | `ResizeMoveResult<TPose>` | `BehaviorEnd` | The `resizePolicy` dep's `constraints`: `ResizeOptions.behaviors` (`<SceneCanvas selectTool.resize>`, through `resizePolicyOptions`), a `FeaturePreset`'s `resizeBehaviors` after it, or `useResizePolicyDepSource({ constraints })`. Not the binding. |
+| `RotateBehavior<TPose>` | `rotate` | `GestureContext<TPose>` | `RotateProposed<TPose>` | `RotateMoveResult<TPose>` | `BehaviorEnd` | The binding's `opts.behaviors`; `RotateOptions.behaviors` (`<SceneCanvas selectTool.rotate>`, `selectionRotateBindings`). |
+| `InsertBehavior<TPose>` | `insert` | `InsertGestureContext<TPose>` | `InsertProposed<TPose>` | `InsertMoveResult` | `BehaviorEnd` | The binding's `opts.behaviors`; a drag-to-insert tool's `InsertToolOptions.behaviors` (`<SceneCanvas toolOptions.insert>`, `insertBindingBehaviors`). |
+| `LassoSelectBehavior` | `lassoSelect` | `LassoSelectGestureContext` | `LassoSelectProposed` | nothing | `BehaviorEnd` | The binding's `opts.behaviors`; `UseLassoSelectOptions.behaviors` (`useLassoTool`). |
 
-`ResizeOptions.behaviors` is typed `never` for a `TPose` that is not `Bounds`, and `RotateOptions.behaviors` for one
-without a numeric `rotation` (`RotatedPose`).
+`ResizeOptions.behaviors`, the `resizePolicy` dep's `constraints` and `useResizePolicyDepSource`'s are
+`BoundsConstraint<Bounds>` whatever the pose: a resize hands each constraint the box it shapes, never a node's stored
+pose, which a group or a shared box does not have. `RotateOptions.behaviors` is typed `never` for a `TPose` without a
+numeric `rotation` (`RotatedPose`).
 
 ### Move
 
@@ -156,9 +174,10 @@ behavior without one does not run on a clone.
 
 Rules that bite:
 
-- **`ctx.current` during `onMove`** holds each id at the snapped delta, set before any behavior runs and not
-  updated as they reshape it. Derive a position from `origin` and `proposed`. During `onEnd` it holds each id at
-  the final, shaped delta.
+- **`ctx.current` during `onMove`** holds each id at the translation this behavior is handed as `proposed`: the
+  snapped delta as the behaviors before it reshaped it. A pose an earlier behavior previewed for an id through
+  `poses` is not in it. Clone and rotate fill it the same way, by the translation or the turn. During `onEnd` it
+  holds each id at the final, shaped delta.
 - **The action appends its own behaviors** after the binding's, in this order: a swap (run when the `swapOnDrop`
   param is `'dwell'`), a layout drop (when the `layout` dep is present), a page drop (in a paged scene), and
   reparent-on-drop. A binding's behavior that answers `onEnd` therefore preempts every drop. None of the four is
@@ -185,7 +204,10 @@ these to drop the copies into a container. The clone's commit is labeled `'Clone
   `transform`; the stroke's width comes back off what they leave.
 - The written nodes' own minimum sizes are a floor under every constraint, and the scene's output grid shapes the
   poses after the snap and the constraints.
-- `ctx.current` holds one entry, under `draggedIds[0]`: the box the frame landed.
+- The context holds one box for the whole selection, not a pose per id: `ctx.startBox` is the box at the start
+  (a lone target's bounds in the frame it is drawn in, or the box around every target, outset by the stroke), and
+  `ctx.currentBox` the box the last frame landed, after the constraints. `draggedIds` is the selection.
+- `ctx.frames` and `ctx.adapter` read the nodes' stored poses, not boxes.
 - `createResizeAction({ commit })` runs `commit` in place of the scene commit, after every constraint's `onEnd`,
   which is told `answered: true` and whose answer is ignored.
 
@@ -199,12 +221,14 @@ pointer's angle is read in, so a rotate behavior does not pass them through `fra
 
 ### Insert
 
-The node has no id until the commit, so the gesture's one point rides under the key `'gesture'` in `draggedIds`,
-`origin`, and `current`. `InsertProposed<TPose>` is `{ start, current, bounds, pose }`, both points
+The node has no id until the commit, so the context holds the drag's points rather than a pose per id:
+`ctx.start` and `ctx.current`, both `InsertPoint` in world. `ctx.adapter` reads the scene, and is absent when the
+insert runs with no scene (the `insert` dep minting the node itself), so a behavior checks for it before reading.
+`InsertProposed<TPose>` is `{ start, current, bounds, pose }`, both points
 `InsertPoint` (`{ x, y }`) in world; `InsertMoveResult` is `{ start?, current? }`, and bounds and pose are derived
 from the points each frame.
 
-- An `onStart` may move the start by writing `ctx.origin`, unless a snap target in range holds it.
+- An `onStart` may move the start by assigning `ctx.start`, unless a snap target in range holds it.
 - A point a snap target holds is not moved by a behavior's `onMove`.
 - An `Op[]` from `onEnd` commits in place of the insert, the selection's clear included; an empty one lands
   nothing. A drag a behavior answered does not replay as the last operation.
@@ -212,7 +236,7 @@ from the points each frame.
 ### Lasso
 
 `LassoSelectProposed` is `{ vertices, shiftHeld }`; `onMove` returns nothing. The start pose is
-`ctx.origin.get('gesture')`, a `LassoSelectPose` (`{ worldX, worldY, shiftHeld }`, Shift as held at the start).
+`ctx.start`, a `LassoSelectPose` (`{ worldX, worldY, shiftHeld }`, Shift as held at the start).
 The live vertex array is in scratch under `'lassoSelect.vertices'`, and the adapter answers `getSelection`,
 `hitTestLasso`, `hitTestArea`, and `applyOps` from the `lassoSelect` dep. The lasso is always transient, a
 behavior's ops included.

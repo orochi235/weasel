@@ -2,6 +2,7 @@ import type { PrefGroup, PrefSection } from '@weasel-js/prefs';
 import { getOwn } from '@weasel-js/registry';
 import type { AppearanceProps } from '@weasel-js/ui/appearance';
 import { type HoldProps, holdScope } from '@weasel-js/ui/components/Disabled';
+import { slotShows } from '@weasel-js/ui/components/Field';
 import type { Motif } from '@weasel-js/ui/components/MotifFrame';
 import { PrefsSource } from '@weasel-js/ui/components/PrefsSource';
 import {
@@ -12,6 +13,7 @@ import {
   PropertyPanel,
   type PropertyRowLayout,
   type PropertySpacing,
+  PropertySpan,
 } from '@weasel-js/ui/components/Properties';
 import { type ReactNode, useMemo } from 'react';
 import { resolveAutoConfig } from '../config/autoConfig';
@@ -70,7 +72,9 @@ export interface ControlPanelProps<TC extends Record<string, unknown>>
   over?: PrefGroup | PrefSection;
   /** How rows pack into the two-column grid, which drops to one column where
    *  the panel is too narrow for two. Defaults to `'pairs'`, two rows to a
-   *  line; `'one-up'` gives each row its own. */
+   *  line; `'auto'` sets narrow controls two to a line and lets the ones that
+   *  need the width span it; `'one-up'` gives each row its own line, except
+   *  neighboring color rows, which still share one. */
   pack?: ControlPack;
   /** Where a row's label sits relative to its control. Defaults to `'inline'`,
    *  beside it; `'block'` puts every label above its control. */
@@ -277,7 +281,7 @@ function PanelBody<TC extends Record<string, unknown>>({
     onCollapse,
     twisty,
   });
-  const { body, lift, loosePaths, rootActions } = panelRows({
+  const { body, lift, loosePaths, rootActions, rootResets } = panelRows({
     resolved,
     config,
     shown,
@@ -297,10 +301,13 @@ function PanelBody<TC extends Record<string, unknown>>({
   });
 
   const rows = { pack, layout, grid: gridPack };
-  const titled =
-    title === undefined
-      ? { path: undefined, control: undefined }
-      : lift(title, loosePaths(resolved.group, ''));
+  // Whether the title draws, by the test PropertyPanel draws it by: a null, false or empty one is no title.
+  const hasTitle = slotShows(title);
+  const titled = hasTitle
+    ? lift(title, loosePaths(resolved.group, ''))
+    : { path: undefined, control: undefined };
+  // With no title row to carry them, the root's resets sit above its rows, as a tab's do, and fold with them.
+  const resets = hasTitle ? [] : rootResets(rows);
   const list = (
     <PropertyList
       pack={gridPack}
@@ -308,18 +315,19 @@ function PanelBody<TC extends Record<string, unknown>>({
       align={align}
       className={className ? `lk-control-panel ${className}` : 'lk-control-panel'}
     >
+      {resets.length > 0 && <PropertySpan className="lk-control-resets">{resets}</PropertySpan>}
       {body(resolved.group, '', rows, titled.path)}
     </PropertyList>
   );
   const rootFold = panelFold({ collapsible, defaultCollapsed, collapsed, onCollapse, twisty });
   const panel =
-    title === undefined && !Object.values(appearance).some((v) => v !== undefined) && !rootFold ? (
+    !hasTitle && !Object.values(appearance).some((v) => v !== undefined) && !rootFold ? (
       list
     ) : (
       <PropertyPanel
         className="lk-control-panel-frame"
         title={title}
-        actions={title === undefined ? undefined : rootActions(titled.control, rows)}
+        actions={hasTitle ? rootActions(titled.control, rows) : undefined}
         {...appearance}
         spacing={spacing}
         {...rootFold}

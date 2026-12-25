@@ -40,7 +40,7 @@ export const JSON_COVERAGE: GraphCoverage = {
 };
 
 /** A chart or sequence among a page's shapes, whose own fields are its page's too. */
-const EMBED: Coverage<EmbedBase & Pick<PageEmbed, 'data'>> = { id: 'kept', box: 'kept', container: 'kept', data: 'kept' };
+const EMBED: Coverage<EmbedBase & Pick<PageEmbed, 'data'>> = { id: 'kept', box: 'kept', container: 'kept', rotation: 'kept', transform: 'kept', data: 'kept' };
 
 const UNKNOWN = 'Diagram JSON fields a diagram does not have were ignored';
 

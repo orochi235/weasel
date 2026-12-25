@@ -256,13 +256,20 @@ export function parameterName(parameter: JSONOutput.ParameterReflection): string
   return parameter.name === DESTRUCTURED ? 'options' : parameter.name;
 }
 
-/** True when a caller may leave the parameter out. */
+/** True when the parameter gathers every argument from its place on: `...paths`. */
+export function isRest(parameter: JSONOutput.ParameterReflection): boolean {
+  return parameter.flags.isRest === true;
+}
+
+/**
+ * True when a caller may leave the parameter out and the declaration marks it `?`. A rest parameter
+ * may always be left out, so it is never marked.
+ */
 export function isOptional(parameter: JSONOutput.ParameterReflection): boolean {
-  return parameter.flags.isOptional === true || parameter.defaultValue !== undefined;
+  return !isRest(parameter) && (parameter.flags.isOptional === true || parameter.defaultValue !== undefined);
 }
 
 function writeParameter(w: CodeWriter, parameter: JSONOutput.ParameterReflection, links: Links): void {
-  const rest = parameter.flags.isRest ? '...' : '';
-  w.text(`${rest}${parameterName(parameter)}${isOptional(parameter) && !rest ? '?' : ''}: `);
+  w.text(`${isRest(parameter) ? '...' : ''}${parameterName(parameter)}${isOptional(parameter) ? '?' : ''}: `);
   writeType(w, parameter.type, links);
 }

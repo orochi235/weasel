@@ -4,7 +4,7 @@
  * together; `readMermaidSequence` does.
  */
 import { lineError } from '../../lineError';
-import { frontTitle } from '../common/header';
+import { frontTitle, sourceText } from '../common/header';
 import { ARROWS, type Arrow } from './syntax';
 import { bagOf, hasOwnKey, vocabulary, type Warnings } from '@weasel-js/registry';
 
@@ -105,7 +105,7 @@ function readStatement(text: string, line: number, warnings: Warnings): SeqStmt 
 
 /** The lines of `text` after its front matter, numbered from the file's first line, and the front matter's title. */
 function body(text: string, warnings: Warnings): { lines: string[]; first: number; title?: string } {
-  const lines = text.split(/\r\n?|\n/);
+  const lines = sourceText(text).split('\n');
   if (!/^---\s*$/.test(lines[0] ?? '')) return { lines, first: 1 };
   const close = lines.findIndex((l, i) => i > 0 && /^---\s*$/.test(l));
   if (close < 0) throw lineError('Mermaid', 1, 'the front matter is never closed with ---');

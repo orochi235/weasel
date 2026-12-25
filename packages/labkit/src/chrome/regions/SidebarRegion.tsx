@@ -74,7 +74,12 @@ export function Section({
       titleClassName="lk-sidebar-section__head"
       bodyClassName="lk-sidebar-section__body"
       headerRef={barRef}
-      title={title}
+      // Held to one line, as the bar is held to one height; the tooltip reads a title the ellipsis cuts.
+      title={
+        <span className="lk-sidebar-section__title" title={title}>
+          {title}
+        </span>
+      }
       collapsible={onCollapsedChange !== undefined}
       collapsed={collapsed}
       onCollapsedChange={onCollapsedChange}

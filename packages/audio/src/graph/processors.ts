@@ -1,6 +1,6 @@
 import {
-  type CompressorEffectOptions, createCompressorEffect, createDelayEffect, createFilterEffect,
-  createReverbEffect, type DelayEffectOptions, type FilterEffectOptions, type ReverbEffectOptions,
+  checkFeedback, checkMix, checkTime, type CompressorEffectOptions, createCompressorEffect, createDelayEffect,
+  createFilterEffect, createReverbEffect, type DelayEffectOptions, type FilterEffectOptions, type ReverbEffectOptions,
 } from '../effects';
 import { impulseResponse } from '../impulse';
 import type { InsertEffect } from '../inserts';
@@ -48,12 +48,16 @@ export function createMixNode(ctx: BaseAudioContext, opts: { inputs: readonly st
   return { inputs: Object.fromEntries(inputs), output, params: Object.fromEntries(params) };
 }
 
-/** Wrap an insert effect as a node with one port, `in`. */
-export function createInsertNode(effect: InsertEffect, params: GraphNodeDef['params']): GraphNodeDef {
+/** Wrap an insert effect as a node with one port, `in`. `checkParam` throws what a param refuses beyond a finite
+ *  value, so a graph's `check` can refuse it; see `GraphNodeDef.checkParam`. */
+export function createInsertNode(
+  effect: InsertEffect, params: GraphNodeDef['params'], checkParam?: GraphNodeDef['checkParam'],
+): GraphNodeDef {
   return {
     inputs: { in: effect.input },
     output: effect.output,
     params,
+    ...(checkParam ? { checkParam } : {}),
     ...(effect.dispose ? { dispose: () => effect.dispose!() } : {}),
   };
 }
@@ -71,11 +75,16 @@ export function createFilterNode(ctx: BaseAudioContext, opts: FilterEffectOption
 
 /** A graph node over a delay insert: port `in`; params `time` (ms), `feedback`, `mix`. */
 export function createDelayNode(ctx: BaseAudioContext, opts: DelayEffectOptions = {}): GraphNodeDef {
-  const fx = createDelayEffect(ctx, { ...opts, maxTime: opts.maxTime ?? Math.max(2000, opts.time ?? 0) });
+  const maxTime = opts.maxTime ?? Math.max(2000, opts.time ?? 0);
+  const fx = createDelayEffect(ctx, { ...opts, maxTime });
   return createInsertNode(fx, {
     time: (value, rampMs) => fx.setTime(value, rampMs),
     feedback: (value, rampMs) => fx.setFeedback(value, rampMs),
     mix: (value, rampMs) => fx.setMix(value, rampMs),
+  }, (param, value) => {
+    if (param === 'time') checkTime(value, maxTime);
+    else if (param === 'feedback') checkFeedback(value);
+    else if (param === 'mix') checkMix(value);
   });
 }
 
@@ -90,7 +99,9 @@ export type ReverbNodeOptions = Omit<ReverbEffectOptions, 'impulse'> & {
 export function createReverbNode(ctx: BaseAudioContext, opts: ReverbNodeOptions = {}): GraphNodeDef {
   const { seconds, impulse, ...rest } = opts;
   const fx = createReverbEffect(ctx, { ...rest, impulse: impulse ?? impulseResponse(ctx, seconds ?? 2) });
-  return createInsertNode(fx, { mix: (value, rampMs) => fx.setMix(value, rampMs) });
+  return createInsertNode(fx, { mix: (value, rampMs) => fx.setMix(value, rampMs) }, (param, value) => {
+    if (param === 'mix') checkMix(value);
+  });
 }
 
 /** A graph node over a compressor insert: port `in`; params `threshold`, `knee`, `ratio`, `attack` (ms), `release` (ms), `makeup`. */

@@ -1,0 +1,505 @@
+{
+ "run": 1759,
+ "areas": [
+  {
+   "area": "font.atlas",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 22,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b4f5545fd783bac144cb382970fb1aefed941a06",
+     "defects": [
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/dynamic/dynamicAtlas.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/dynamic/bakeQueue.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/dynamic/bakeQueue.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/dynamic/bakeQueue.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": true,
+       "files": [
+        "packages/font/src/dynamic/dynamicAtlas.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/dynamic/dynamicAtlas.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/dynamic/bakeQueue.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/dynamic/dynamicAtlas.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/dynamic/dynamicAtlas.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": true,
+       "files": [
+        "packages/font/src/domFace.ts",
+        "packages/font/src/outline/outlineRegistry.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/domFace.ts",
+        "packages/text-dom/src/domRuns.ts",
+        "packages/text-dom/src/overlayStyle.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/domFace.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/atlasState.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/FontAtlas.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/cssFamily.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/dynamic/dynamicAtlas.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/dynamic/dynamicAtlas.ts",
+        "packages/font/src/cssFamily.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/dynamic/dynamicAtlas.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/cssFamily.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/cssFamily.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/cssFamily.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/cssFamily.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed 738282d35f (guided)",
+       "sha": "738282d35f"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed 738282d35f (guided)",
+       "sha": "738282d35f"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed 738282d35f (guided)",
+       "sha": "738282d35f"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed 34d68a68be (guided)",
+       "sha": "34d68a68be"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed d03958a642 (guided)",
+       "sha": "d03958a642"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed 803fbdb90c (guided)",
+       "sha": "803fbdb90c"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed 803fbdb90c (guided)",
+       "sha": "803fbdb90c"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed 803fbdb90c (guided)",
+       "sha": "803fbdb90c"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed 74d372c82b (guided)",
+       "sha": "74d372c82b"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed ee35bd2be3 (guided)",
+       "sha": "ee35bd2be3"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed ee35bd2be3 (guided)",
+       "sha": "ee35bd2be3"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed ee35bd2be3 (guided)",
+       "sha": "ee35bd2be3"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed 78666f1ef6 (guided)",
+       "sha": "78666f1ef6"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed 0f07b3a0bd (guided)",
+       "sha": "0f07b3a0bd"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed 7fe0c5a455 (guided)",
+       "sha": "7fe0c5a455"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed 7fe0c5a455 (guided)",
+       "sha": "7fe0c5a455"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed 7fe0c5a455 (guided)",
+       "sha": "7fe0c5a455"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed 7fe0c5a455 (guided)",
+       "sha": "7fe0c5a455"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed 29f4c66dfc (guided)",
+       "sha": "29f4c66dfc"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed 29f4c66dfc (guided)",
+       "sha": "29f4c66dfc"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed 29f4c66dfc (guided)",
+       "sha": "29f4c66dfc"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed 29f4c66dfc (guided)",
+       "sha": "29f4c66dfc"
+      }
+     ],
+     "commits": 24,
+     "branch": "scour1759-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 112.59438333333334,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "font.glyphs",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 12,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b4f5545fd783bac144cb382970fb1aefed941a06",
+     "defects": [
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/dynamic/fontLoads.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": true,
+       "files": [
+        "packages/font/src/machineFonts.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/machineFonts.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": true,
+       "files": [
+        "packages/font/src/machineFonts.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/dynamic/glyphRasterizer.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/dynamic/glyphRasterizer.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/dynamic/sharpColor.ts",
+        "packages/font/src/dynamic/bakeQueue.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/dynamic/sharpColor.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/heldFontUrls.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/heldFontUrls.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": true,
+       "files": [
+        "packages/font/src/emojiCluster.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/faceMetrics.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed 8d28c7b578 (guided)",
+       "sha": "8d28c7b578"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 8d28c7b578 (guided)",
+       "sha": "8d28c7b578"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed fe9282b67d (guided)",
+       "sha": "fe9282b67d"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed a325619938 (guided)",
+       "sha": "a325619938"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed e77b1fe911 (guided)",
+       "sha": "e77b1fe911"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed e77b1fe911 (guided)",
+       "sha": "e77b1fe911"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed d1cd4c5925 (guided)",
+       "sha": "d1cd4c5925"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed d1cd4c5925 (guided)",
+       "sha": "d1cd4c5925"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed 02f6ba6079 (guided)",
+       "sha": "02f6ba6079"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed 02f6ba6079 (guided)",
+       "sha": "02f6ba6079"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed 12ec8ed29c (guided)",
+       "sha": "12ec8ed29c"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed 9d559e53bd (guided)",
+       "sha": "9d559e53bd"
+      }
+     ],
+     "commits": 24,
+     "branch": "scour1759-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 112.59475,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "b4f5545fd783bac144cb382970fb1aefed941a06",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T07:29:26.176Z",
+ "landing": "main merged ea19b3c53e by hand",
+ "landedAt": "2026-12-25T08:01:43.000Z"
+}

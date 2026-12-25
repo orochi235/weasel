@@ -11,6 +11,7 @@ import type { NodeId } from 'core/scene/types';
 import { createGeometryDataOp, type GeometryProjection } from './geometryProjection';
 import { nodeDescriptors, poseDescriptorOf } from './poseDescriptorDep';
 import { scenePoseFrame, type PoseFrame } from './poseFrame';
+import { composesFrames } from 'core/scene/composeFrame';
 import { moveSources, rootsAmong, storedDelta, subtreeIds, translateTargets } from './selectionSubtree';
 import { commitTransformOps } from './transformFinish';
 import type { AnyScene } from 'core/scene/anyScene';
@@ -134,8 +135,10 @@ export function moveEachOps(
     // Each node this entry reached whose stored frame does not carry it there: stored in no moving frame, or in one
     // moving by another delta.
     const written: { id: NodeId; dx: number; dy: number; under: boolean }[] = [];
+    // A frame carries what is stored in it only under a composition that composes frames.
+    const carries = composesFrames(frame.pc);
     for (const id of own) {
-      const storedIn = frame.frame(id);
+      const storedIn = carries ? frame.frame(id) : null;
       const carrier = storedIn === null || !reached.entryOf.has(storedIn) ? undefined : deltaOf(storedIn);
       if (carrier === undefined) written.push({ id, dx, dy, under: false });
       else if (carrier.dx !== dx || carrier.dy !== dy) written.push({ id, dx: dx - carrier.dx, dy: dy - carrier.dy, under: true });

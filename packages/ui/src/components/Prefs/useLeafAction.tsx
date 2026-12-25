@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { actionItems, dynamicActionId, type ActionItem } from '@weasel-js/routing';
 import { actionScopeOf, useActionsRegistry } from '@weasel-js/routing/react';
-import type { PrefAction } from '@weasel-js/prefs';
+import type { PrefAction, PrefsSource } from '@weasel-js/prefs';
 import type { Grade } from '@weasel-js/theme';
 import { resolveIcon } from '../Icon/resolveIcon';
 import { actionIcon } from '../Icon/actionIcon';
@@ -40,6 +40,10 @@ export interface LeafAction {
 
 const NO_ITEMS: readonly ActionItem[] = Object.freeze([]);
 
+/** What a `run` reads and writes through: the surface's {@link PrefsSource}. Without one, as a lone button's, a
+ *  `run` reads nothing and its writes go nowhere. */
+export type ActionSource = Pick<PrefsSource, 'valueAt' | 'write'>;
+
 /**
  * An action leaf as a button: what pressing it does, and what it shows.
  *
@@ -53,9 +57,11 @@ const NO_ITEMS: readonly ActionItem[] = Object.freeze([]);
  * the leaf's own state on its surface: a failed `enableIf`, which the leaf's
  * `disabledReason` explains. `latched` is whether its `activeIf` holds there,
  * which a leaf with one is drawn pressed by, over the registered action's own
- * state. Its `shortcut` is shown over the registered action's.
+ * state. Its `shortcut` is shown over the registered action's. A `run` is told `source`'s values: the surface's.
  */
-export function useLeafAction(leaf: PrefAction, path: string, disabled = false, latched = false): LeafAction {
+export function useLeafAction(
+  leaf: PrefAction, path: string, disabled = false, latched = false, source?: ActionSource,
+): LeafAction {
   const registry = useActionsRegistry();
   const all = useRegisteredActions();
   const key = leaf.action;
@@ -104,7 +110,7 @@ export function useLeafAction(leaf: PrefAction, path: string, disabled = false, 
   }
   return {
     press: () => {
-      const out = leaf.run?.({ path });
+      const out = leaf.run?.({ path, read: (at) => source?.valueAt(at).value, write: (at, value) => source?.write(at, value) });
       if (typeof out?.then !== 'function') return;
       setPending(true);
       // Both arms: a rejection is the caller's to handle, and a derived promise left unhandled would raise it again.

@@ -27,6 +27,8 @@ export interface IssuesPanelProps {
    * the form stays open with its draft and a link to that address.
    */
   onReport?: (report: IssueReport) => string | undefined;
+  /** Why Report is disabled, said in the open report while `onReport` is absent: it is not connected, by default. */
+  reportNote?: string;
   /** Called as a report opens, so the host can refresh what the report will name. */
   onOpenReport?: () => void;
 }
@@ -78,23 +80,28 @@ function IssueList({ component, issues, note, moreHref }: IssueListProps) {
   );
 }
 
-interface ReportFormProps extends Pick<IssuesPanelProps, 'component' | 'storyId' | 'onReport' | 'marks'> {
+interface ReportFormProps extends Pick<IssuesPanelProps, 'component' | 'storyId' | 'onReport' | 'reportNote' | 'marks'> {
   onClose: () => void;
 }
 
-/** The open report. The lab shows its marks while it is open, so the trial can be marked up for the screenshot. */
-function ReportForm({ component, storyId, onReport, marks = false, onClose }: ReportFormProps) {
-  useHoldMarks(true);
+/**
+ * The open report. Where the trial takes marks, the lab shows them while it is open, so the trial can be marked up for
+ * the screenshot.
+ */
+function ReportForm({ component, storyId, onReport, reportNote, marks = false, onClose }: ReportFormProps) {
+  useHoldMarks(marks);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
-  const [blocked, setBlocked] = useState<string | null>(null);
+  // The address a blocked tab would have opened, with the draft it was made from: an edit since withdraws it.
+  const [blocked, setBlocked] = useState<{ href: string; title: string; body: string } | null>(null);
+  const fallback = blocked && blocked.title === title && blocked.body === body ? blocked.href : null;
   const canReport = onReport !== undefined && title.trim() !== '';
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!canReport) return;
     const unopened = onReport({ component, storyId, title: title.trim(), body });
     if (unopened === undefined) onClose();
-    else setBlocked(unopened);
+    else setBlocked({ href: unopened, title, body });
   };
   return (
     <form className="fg-issues__group" aria-label="Report an issue" onSubmit={submit}>
@@ -114,11 +121,11 @@ function ReportForm({ component, storyId, onReport, marks = false, onClose }: Re
           Report
         </Button>
       </div>
-      {onReport ? null : <p className="fg-issues__note">Reporting is not connected yet.</p>}
-      {blocked === null ? null : (
+      {onReport ? null : <p className="fg-issues__note">{reportNote ?? 'Reporting is not connected yet.'}</p>}
+      {fallback === null ? null : (
         <p className="fg-issues__note" role="status">
           The browser blocked the new tab.{' '}
-          <a href={blocked} target="_blank" rel="noreferrer">
+          <a href={fallback} target="_blank" rel="noreferrer">
             Open the report on GitHub
           </a>
         </p>
@@ -128,7 +135,17 @@ function ReportForm({ component, storyId, onReport, marks = false, onClose }: Re
 }
 
 /** A component's open issues, and a report to open against it. */
-export function IssuesPanel({ component, storyId, issues, listNote, moreHref, marks, onReport, onOpenReport }: IssuesPanelProps) {
+export function IssuesPanel({
+  component,
+  storyId,
+  issues,
+  listNote,
+  moreHref,
+  marks,
+  onReport,
+  reportNote,
+  onOpenReport,
+}: IssuesPanelProps) {
   const [reporting, setReporting] = useState(false);
   return (
     <div className="fg-issues">
@@ -147,6 +164,7 @@ export function IssuesPanel({ component, storyId, issues, listNote, moreHref, ma
           storyId={storyId}
           {...(marks === undefined ? {} : { marks })}
           {...(onReport ? { onReport } : {})}
+          {...(reportNote ? { reportNote } : {})}
           onClose={() => setReporting(false)}
         />
       ) : (

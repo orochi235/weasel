@@ -1,13 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
-import type { ColorInterpolationSpace } from './colorSpaces';
+import type { ColorSpace } from './colorSpaces';
 import { mixRgba, mixRgbaWeighted } from './mix';
 import { maxDiff, rgba, runs, unit } from './pbt.fixture';
 
 const RUNS = runs(300);
-const space = fc.constantFrom<ColorInterpolationSpace>('srgb', 'srgb-linear', 'oklab', 'oklch', 'hsl');
+const space = fc.constantFrom<ColorSpace>('rgb', 'srgb-linear', 'oklab', 'oklch', 'hsl');
 /** Spaces where a mix is a convex combination of the two colors, so it can't depend on which is named first. */
-const linear = fc.constantFrom<ColorInterpolationSpace>('srgb', 'srgb-linear', 'oklab');
+const linear = fc.constantFrom<ColorSpace>('rgb', 'srgb-linear', 'oklab');
 const visible = fc.tuple(unit, unit, unit, fc.double({ min: 0.01, max: 1, noNaN: true }));
 const weight = fc.double({ min: 0.01, max: 10, noNaN: true });
 /** What a color draws: its channels premultiplied, so every fully transparent color is one. */
@@ -69,7 +69,7 @@ describe('mixRgbaWeighted, property', () => {
   });
 
   it('reads the same in any order where the space is linear in sRGB', async () => {
-    const lin = fc.constantFrom<ColorInterpolationSpace>('srgb', 'srgb-linear');
+    const lin = fc.constantFrom<ColorSpace>('rgb', 'srgb-linear');
     await fc.assert(fc.property(fc.array(member, { minLength: 2, maxLength: 5 }), lin, (ms, s) => {
       const reversed = [...ms].reverse();
       expect(maxDiff(premul(mixRgbaWeighted(ms, s)), premul(mixRgbaWeighted(reversed, s)))).toBeLessThan(1e-9);

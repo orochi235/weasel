@@ -6,10 +6,12 @@
   padding: 0;
   // Two columns while each gets --lk-control-column-min, one below that. A
   // track's floor sits just under half the width, so a third never fits; 11px
-  // clears half of the widest column gap a density sets (20px).
+  // clears half of the widest column gap a density sets (20px). The floor is
+  // capped at the whole width, so a panel narrower than the minimum keeps its
+  // one track inside itself rather than overflowing.
   --wzl-prop-columns: repeat(
     auto-fill,
-    minmax(max(var(--lk-control-column-min, 6rem), calc(50% - 11px)), 1fr)
+    minmax(min(100%, max(var(--lk-control-column-min, 6rem), calc(50% - 11px))), 1fr)
   );
 }
 

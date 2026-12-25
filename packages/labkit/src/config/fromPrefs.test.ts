@@ -2,6 +2,7 @@ import type { PrefGroup, PrefLeaf, PrefObject, PrefSection } from '@weasel-js/pr
 import { describe, expect, it } from 'vitest';
 import { autoQuotes } from './autoConfig';
 import { f } from './builder';
+import { configFromPrefs } from './fromPrefs';
 import { schemaNodeAt } from './path';
 import { resolveConfigSchema } from './resolve';
 import { prefsFromConfig } from './toPrefs';
@@ -352,6 +353,23 @@ describe('f.prefs', () => {
     expect(isRowEnabled(back, 'grid.size', at(false))).toBe(false);
     expect(isRowEnabled(back, 'grid.size', at(true))).toBe(true);
     expect(isRowVisible(back, 'grid.size', at(false))).toBe(false);
+  });
+
+  it('keeps valueless rows out of the defaults through a round trip, at the root and in a group', () => {
+    const schema = f.schema({
+      run: f.action(() => {}),
+      on: f.boolean(false),
+      gap: f.number(1).clearable(),
+      rule: f.separator(),
+      tank: f.group({ note: f.label('Note'), fill: f.boolean(true), go: f.action(() => {}) }),
+    });
+    expect(Reflect.ownKeys(schema.defaults())).toEqual(['on', 'gap', 'tank']);
+    const out = prefsFromConfig(resolveConfigSchema(schema, []));
+    const tank = out.members.tank as PrefObject;
+    expect(Reflect.ownKeys(tank.default as object)).toEqual(['fill']);
+    const back = configFromPrefs(out).defaults() as Record<string, Record<string, unknown>>;
+    expect(Reflect.ownKeys(back)).toEqual(['on', 'gap', 'tank']);
+    expect(Reflect.ownKeys(back.tank)).toEqual(['fill']);
   });
 
   it('gives each call of defaults() its own copy of a list default', () => {

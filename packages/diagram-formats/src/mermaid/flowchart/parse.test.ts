@@ -32,6 +32,12 @@ describe('parseFlowchart', () => {
     expect(metaOf('flowchart TD\nA@{\n  shape: rect\n  label: "x"\n}')).toEqual({ shape: 'rect', label: 'x' });
   });
 
+  it('merges a mention\'s metadata blocks, a later field over an earlier one', () => {
+    const metaOf = (src: string) => (parseFlowchart(src).stmts[0] as { groups: { meta?: Record<string, string> }[][] }).groups[0]![0]!.meta;
+    expect(metaOf('flowchart TD\nA@{ shape: diamond }@{ label: "Check" }')).toEqual({ shape: 'diamond', label: 'Check' });
+    expect(metaOf('flowchart TD\nA@{ shape: diamond, label: "a" }@{ label: "b" }')).toEqual({ shape: 'diamond', label: 'b' });
+  });
+
   it('reads a metadata key named __proto__ as data', () => {
     const { stmts } = parseFlowchart('flowchart TD\nD@{ __proto__: hex }');
     const meta = (stmts[0] as { groups: { meta?: Record<string, string> }[][] }).groups[0]![0]!.meta!;
@@ -59,6 +65,21 @@ describe('parseFlowchart', () => {
     ]);
   });
 
+  it('refuses a header holding more than one word after its keyword, and keeps an unknown one', () => {
+    expect(() => parseFlowchart('flowchart TD A --> B')).toThrow('Mermaid, line 1: expected at most one direction after "flowchart", found "TD A --> B"');
+    expect(parseFlowchart('flowchart XY\nA')).toMatchObject({ direction: 'XY' });
+    expect(parseFlowchart('flowchart LR %%{init: {}}%% %% note\nA')).toMatchObject({ direction: 'LR', directives: 1 });
+  });
+
+  it('reads a subgraph\'s bracketed title whole, and refuses an extra bracket rather than renaming the subgraph', () => {
+    const { stmts } = parseFlowchart('flowchart TD\nsubgraph g [Review#59; approve]\nA\nend\nsubgraph My title\nend');
+    expect(stmts).toMatchObject([
+      { kind: 'subgraph', id: 'g', title: 'Review#59; approve', stmts: [{ kind: 'chain' }] },
+      { kind: 'subgraph', id: 'My title', title: 'My title' },
+    ]);
+    expect(() => parseFlowchart('flowchart TD\nsubgraph S [See [draft]]\nA\nend\nS --> B')).toThrow(/line 2/);
+  });
+
   it('refuses text with no flowchart header', () => {
     expect(() => parseFlowchart('A --> B')).toThrow(/line 1.*flowchart/);
   });
@@ -67,6 +88,12 @@ describe('parseFlowchart', () => {
     expect(() => parseFlowchart('flowchart TD\nA -->\nB')).toThrow(/line 2/);
     expect(() => parseFlowchart('flowchart TD\nsubgraph s\nA')).toThrow(/line 2.*"end"/);
     expect(() => parseFlowchart('flowchart TD\nA\nend')).toThrow(/line 3/);
+  });
+
+  it('names the same last line at the end of the file whatever line breaks the text uses', () => {
+    for (const br of ['\n', '\r\n', '\r']) {
+      expect(() => parseFlowchart(`flowchart TD${br}A -->`)).toThrow(/^Mermaid, line 2: expected a node, found the end of the file/);
+    }
   });
 
   it('refuses a linkStyle list with an empty or a non-integer entry', () => {

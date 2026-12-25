@@ -92,6 +92,36 @@ describe('ToolPalette stacks', () => {
     expect(screen.getByRole('button', { name: /rect|ellipse/ })).toHaveTextContent('ellipse');
   });
 
+  it('remembers a tool used while a filter left it the only one of its stack', () => {
+    const onlyEllipse = (t: Tool) => t.id !== 'rect' && t.id !== 'star';
+    const { rerender } = renderWithIcons(<Palette include={onlyEllipse} />);
+    press(screen.getByRole('button', { name: /ellipse/ }));
+    press(screen.getByRole('button', { name: /pen/ }));
+    rerender(<Palette />);
+    expect(stack()).toHaveTextContent('ellipse');
+  });
+
+  it('keeps the tool last used from a stack while every tool is hidden', () => {
+    const { rerender } = renderWithIcons(<Palette />);
+    press(stack());
+    fireEvent.click(screen.getByRole('menuitem', { name: /ellipse/ }));
+    press(screen.getByRole('button', { name: /pen/ }));
+    rerender(<Palette include={() => false} />);
+    expect(screen.queryByRole('toolbar')).toBeNull();
+    rerender(<Palette />);
+    expect(stack()).toHaveTextContent('ellipse');
+  });
+
+  it('forgets a stack taken out of stacks, so one added back starts at its first tool', () => {
+    const { rerender } = renderWithIcons(<Palette />);
+    press(stack());
+    fireEvent.click(screen.getByRole('menuitem', { name: /star/ }));
+    press(screen.getByRole('button', { name: /pen/ }));
+    rerender(<Palette stacks={[]} />);
+    rerender(<Palette />);
+    expect(stack()).toHaveTextContent('rect');
+  });
+
   it('keeps the tool last used from it when a filter moves it to another group', () => {
     const { rerender } = renderWithIcons(<Grouped />);
     press(screen.getByRole('button', { name: /rect/ }));

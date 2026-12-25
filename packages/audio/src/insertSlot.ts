@@ -7,8 +7,26 @@ export interface Slot {
   effect: InsertEffect;
   bypassed: boolean;
   removed: boolean;
+  /** Which of its chain's moves last moved it, rising; 0 if never. A plan that must take a slot out for a move
+   *  takes the most recently moved. */
+  moved: number;
   /** Built on first splice-in, kept across a move, torn down on removal. */
   nodes: { in: GainNode; out: GainNode; dry: GainNode; wet: GainNode } | null;
+}
+
+// Across every chain: the nodes a slot routes through, held from its add until it is retired, since the nodes stay
+// wired through a fade-out. One node in two slots would sum both routes' signals and feed both.
+const held = new WeakSet<AudioNode>();
+
+/** Whether neither of `effect`'s nodes is held by a slot in any chain. */
+export function endpointsFree(effect: InsertEffect): boolean {
+  return !held.has(effect.input) && !held.has(effect.output);
+}
+
+/** Hold `effect`'s nodes for its slot, until `retireSlot`. */
+export function claimEndpoints(effect: InsertEffect): void {
+  held.add(effect.input);
+  held.add(effect.output);
 }
 
 /** Ramp a built slot's wet and dry to match its `bypassed` flag over `ms`. */
@@ -53,8 +71,13 @@ function destroy(s: Slot): void {
   s.nodes = null;
 }
 
-/** Unwire a slot, then hand its effect back through `dispose`. */
+/** Unwire a slot and free its effect's nodes, then hand the effect back through `dispose`. */
 export function retireSlot(s: Slot): void {
-  destroy(s);
+  try {
+    destroy(s);
+  } finally {
+    held.delete(s.effect.input);
+    held.delete(s.effect.output);
+  }
   s.effect.dispose?.();
 }

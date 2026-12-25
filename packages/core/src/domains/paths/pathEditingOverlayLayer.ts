@@ -8,7 +8,7 @@
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { RenderLayer } from 'core/layers/render';
 import {
-  type AnchorSet, type Path, type PolygonPath, type View, pathToAnchors, rectMarkerPath, viewRectToScreen, viewWorldToScreen, type Rect,
+  type Path, type PolygonPath, type View, rectMarkerPath, viewRectToScreen, viewWorldToScreen, type Rect,
 } from '@weasel-js/geom';
 import type { GesturePreviewSource } from 'canvas/gestureBounds';
 import { chromeStateFrom, previewSourcesFrom, isVisibleFrom } from 'canvas/drawEnvelope';
@@ -17,7 +17,7 @@ import { paintsLayer } from 'core/selection/chromeState';
 import {
   anchorMarkerCommands, pathOverlayStyleOf, type PathEditingOverlayStyle,
 } from './anchorMarkers';
-import type { PathEditExtension, PathEditMark } from './pathEditExtension';
+import { pathEditTarget, type PathEditExtension, type PathEditMark } from './pathEditExtension';
 import type { AnchorMarkerShape } from './pathRepresentation';
 
 export type { PathEditingOverlayStyle } from './anchorMarkers';
@@ -102,8 +102,8 @@ export function createPathEditingOverlayLayer(
       const out: DrawCommand[] = [];
       if (node) {
         const mark = opts.getSelectedMark?.() ?? null;
-        const anchors = pathToAnchors(pose as PolygonPath) as AnchorSet;
         const anchorHitPx = opts.getAnchorHitPx?.();
+        const target = pathEditTarget(id, node, pose as PolygonPath, { scale: view.scale, ...(anchorHitPx !== undefined ? { anchorHitPx } : {}) });
         const toScreen = (p: { x: number; y: number }) => viewWorldToScreen(view, p);
         let drawn: PolygonPath | undefined;
         const drawnPath = (): PolygonPath => {
@@ -115,8 +115,7 @@ export function createPathEditingOverlayLayer(
         for (const ext of opts.getExtensions?.() ?? []) {
           if (!ext.marks) continue;
           out.push(...ext.marks({
-            id, node, path: pose as PolygonPath, get drawnPath() { return drawnPath(); }, anchors, view, scale: view.scale, toScreen,
-            ...(anchorHitPx !== undefined ? { anchorHitPx } : {}),
+            ...target, get drawnPath() { return drawnPath(); }, view, toScreen,
             isVisible: isVisible ?? ALWAYS,
             color: (role) => chromeColorFrom(data, role),
             selected: mark?.owner === ext.id ? mark.index : null,

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { nextStep } from './insertPlan';
 import type { Slot } from './insertSlot';
 
-const slot = (name: string): Slot => ({ name, removed: false }) as unknown as Slot;
+const slot = (name: string, moved = 0): Slot => ({ name, removed: false, moved }) as unknown as Slot;
 const nameOf = (s: Slot): string => (s as unknown as { name: string }).name;
 
 /** Every step `nextStep` takes from `live` to `order`, applied as the route applies them. */
@@ -28,4 +28,20 @@ describe('nextStep', () => {
   it('takes only the moved slot out when it moves earlier', () => {
     expect(plan([c, a, b], [a, b, c])).toEqual(['out C', 'in C']);
   });
+
+  it('takes out the slot that was moved one place later, not the neighbor it passes', () => {
+    const [x, y] = [slot('A', 1), slot('B')];
+    expect(plan([y, x], [x, y])).toEqual(['out A', 'in A']);
+  });
+
+  it('takes out the slot that was moved one place earlier, not the neighbor it passes', () => {
+    const [x, y] = [slot('A'), slot('B', 1)];
+    expect(plan([y, x], [x, y])).toEqual(['out B', 'in B']);
+  });
+
+  it('among moved slots, takes out the most recently moved', () => {
+    const [x, y] = [slot('A', 2), slot('B', 1)];
+    expect(plan([y, x], [x, y])).toEqual(['out A', 'in A']);
+  });
+
 });

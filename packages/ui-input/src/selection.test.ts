@@ -202,3 +202,31 @@ describe('soloSweepFrom', () => {
     expect(seen).toEqual(['d']);
   });
 });
+
+describe('selection — each, with a mixed item', () => {
+  const each = (states: Array<'on' | 'off' | 'mixed'>, seen: [number, boolean][]): OwnSelection[] =>
+    states.map((state, i) => ({ selected: state === 'on', mixed: state === 'mixed', onChange: (to) => seen.push([i, to]) }));
+
+  it('draws it mixed, and a press turns it on', () => {
+    const seen: [number, boolean][] = [];
+    const model = createEachSelectionModel(each(['mixed', 'on'], seen));
+    expect([model.stateOf(0), model.stateOf(1)]).toEqual(['mixed', 'on']);
+    model.press(0);
+    expect(seen).toEqual([[0, true]]);
+  });
+
+  it('reports false where an edit sets it off, as a solo of another does', () => {
+    const seen: [number, boolean][] = [];
+    soloFrom(createEachSelectionModel(each(['mixed', 'off', 'on'], seen)), 1, 3);
+    expect(seen).toEqual([[0, false], [1, true], [2, false]]);
+  });
+
+  it('leaves an item that started mixed alone on revert, having no one value to put back', () => {
+    const seen: [number, boolean][] = [];
+    const edit = createEachSelectionModel(each(['mixed', 'off'], seen)).edit();
+    edit.set(0, true);
+    edit.set(1, true);
+    edit.revert();
+    expect(seen).toEqual([[0, true], [1, true], [1, false]]);
+  });
+});

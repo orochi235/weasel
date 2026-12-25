@@ -15,8 +15,8 @@ function bitsPerRow(given: number | undefined, warn: (m: string) => void): numbe
   return Number.isSafeInteger(n) ? n : undefined;
 }
 
-/** Writes `page`'s packet diagram as Mermaid, a gap as an unlabeled field, since Mermaid rejects a field that does not
- *  start where the one before ends. Throws on a page holding another kind of chart. */
+/** Writes `page`'s packet diagram as Mermaid, a gap as an unlabeled field (`""`), since Mermaid rejects a field that does
+ *  not start where the one before ends, and a field with no label as a blank one (`" "`), so it reads back as a field. Throws on a page holding another kind of chart. */
 export function writeMermaidPacket(page: PlotPage): ExportResult {
   const { data, warnings } = plotToWrite(page, 'packet', 'a packet diagram');
   const bits = bitsPerRow(data.bitsPerRow, (m) => warnings.add(m));
@@ -32,7 +32,7 @@ export function writeMermaidPacket(page: PlotPage): ExportResult {
     }
     if (f.start > after + 1) lines.push(`  ${range(after + 1, f.start - 1)}: ""`);
     const bits = f.relative ? `+${f.end - f.start + 1}` : range(f.start, f.end);
-    lines.push(`  ${bits}: ${mermaidQuoted(f.label)}`);
+    lines.push(`  ${bits}: ${f.label === '' ? '" "' : mermaidQuoted(f.label)}`);
     after = f.end;
   }
   return { text: `${lines.join('\n')}\n`, warnings: warnings.all() };

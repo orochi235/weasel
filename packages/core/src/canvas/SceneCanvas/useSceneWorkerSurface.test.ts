@@ -43,6 +43,7 @@ describe('what a worker frame reads of a scene canvas', () => {
     const worker = {
       postMessage: (m: ToWorker) => { posted.push(m); },
       addEventListener: (type: string, fn: (e: MessageEvent) => void) => { if (type === 'message') onMessage = fn; },
+      removeEventListener: () => {},
       terminate: () => {},
     } as unknown as Worker;
     const canvas = { transferControlToOffscreen: () => ({}) } as unknown as HTMLCanvasElement;

@@ -21,6 +21,13 @@ When work merges, retire its entry here in the same change.
 
 ---
 
+- **(P3) [agent] The first `lerpPaint` between two gradients that blend differently costs about 1 ms, so many starting in one
+  frame stall it.** When two gradients' `interpolate`, `hue`, or an `ease` differ, `lerpRamps`
+  (`packages/paint/src/lerpRamps.ts`) samples both to place the stops they share, then keeps them for later frames. For
+  two-stop rgb and oklch pairs on 2026-12-25, a first pass over 33 took 34 ms and later ones 0.44; over 1,000, about 1.3 s
+  and 14 ms. Before 2026-12-24 a first pass cost about 0.03 ms a pair and drew up to 91 levels of 255 off mid-way. Closes
+  when a first pass over 100 such pairs fits in 16 ms on the same machine with `lerpPaint.test.ts` unchanged.
+
 ## Geometry
 
 - **(P3) [agent] `strokeToPath` of a very fine dash whose dashes stay apart takes time that grows with their count
@@ -32,6 +39,14 @@ When work merges, retire its entry here in the same change.
   9,122 dashes. Closes when each of the three finishes in under 5 s at `MAX_DASH_RUNS`, or the cap on runs is ruled lower.
 
 ---
+
+## Diagrams
+
+- **(P3) [agent] A `lanes` effect layout builds the chart's scene again to place its labels, in every round.** Since
+  2026-12-25 `draw` in `packages/diagram/src/effect/lanes.ts` routes the wires and then calls `placeLaneLabels`, which
+  builds the drawn scene's specs (`worldSpecs`) to place each label on it, up to five times while the corridors settle.
+  By reading, not measured, that is about twice the scene builds of before. Closes when a benchmark at 20 and 200 stages
+  says what a layout costs before and after, and the second build is shared with the routing's or the cost is argued here.
 
 ## Quantity
 

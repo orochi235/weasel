@@ -40,7 +40,7 @@ import { useCanvasHandle } from './useCanvasHandle';
 import { useComposedLayers, useSlotLayers } from './useLayerStack';
 import { useViewRegistrySurface } from './useViewRegistrySurface';
 import { useCanvasPaint, usePaintedVersion } from './useCanvasPaint';
-import { layerHover } from './layerHover';
+import { useLayerHover } from './layerHover';
 import { useClientToWorld } from './useClientToWorld';
 import { useCanvasWorker, type WorkerStack } from './renderWorker/useWorkerStack';
 import { useReclampOnResize } from './useCanvasView';
@@ -163,13 +163,12 @@ function CanvasInner<TPose>(
 
   useToolCursor(cursorSink, tools, detached ? inputElement : null, style?.cursor);
 
+  const hover = useLayerHover(layersWithDebug, { viewRef, toWorld, layerVisibility, layerOrder, dims: { width, height } });
   useSurfaceInput(canvasRef, {
     focusOnPress: props.autoFocusOnPointerDown ?? true,
     onFocus: props.onFocus,
     onBlur: props.onBlur,
-    ...layerHover(layersWithDebug, {
-      viewRef, toWorld, layerVisibility, layerOrder, dims: { width, height },
-    }),
+    ...hover,
   });
 
   if (detached) return null;

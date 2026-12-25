@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { LabContext, type LabContextValue } from '../../lab/LabContext';
+import type { LabContextValue } from '../../lab/LabContext';
+import { LabContextProvider } from '../../lab/LabContextProvider';
 import { useLensRemeasure } from './useLensRemeasure';
 
 afterEach(() => {
@@ -28,9 +29,9 @@ it('has each source look again, and the host render, when the system color schem
     return null;
   }
   const { unmount } = render(
-    <LabContext.Provider value={{ trials: [], mode: 'auto' } as unknown as LabContextValue}>
+    <LabContextProvider value={{ trials: [], mode: 'auto' } as unknown as LabContextValue}>
       <Host />
-    </LabContext.Provider>,
+    </LabContextProvider>,
   );
   source.remeasure.mockClear();
   expect(lists.listener).not.toBeNull();
@@ -54,9 +55,9 @@ it('has each source look again, and leaves the host to its overlay, when the pag
     return null;
   }
   const { unmount } = render(
-    <LabContext.Provider value={{ trials: [], mode: 'dark' } as unknown as LabContextValue}>
+    <LabContextProvider value={{ trials: [], mode: 'dark' } as unknown as LabContextValue}>
       <Host />
-    </LabContext.Provider>,
+    </LabContextProvider>,
   );
   source.remeasure.mockClear();
   outer.dispatchEvent(new Event('scroll'));
@@ -97,9 +98,9 @@ it('has each source look again when the lab body resizes with no window event', 
     return null;
   }
   const { unmount } = render(
-    <LabContext.Provider value={{ trials: [], mode: 'dark' } as unknown as LabContextValue}>
+    <LabContextProvider value={{ trials: [], mode: 'dark' } as unknown as LabContextValue}>
       <Host />
-    </LabContext.Provider>,
+    </LabContextProvider>,
   );
   // Observed from the next task, never inside another observer's delivery.
   expect(observers.some((o) => o.observed.includes(body))).toBe(false);
@@ -127,9 +128,9 @@ it('hears a scroll in the window the lab body lives in', () => {
     return null;
   }
   const { unmount } = render(
-    <LabContext.Provider value={{ trials: [], mode: 'dark' } as unknown as LabContextValue}>
+    <LabContextProvider value={{ trials: [], mode: 'dark' } as unknown as LabContextValue}>
       <Host />
-    </LabContext.Provider>,
+    </LabContextProvider>,
   );
   source.remeasure.mockClear();
   doc.dispatchEvent(new Event('scroll'));
@@ -151,9 +152,9 @@ it('has each source look again when a story host above the lab stops pending', a
     return null;
   }
   const { unmount } = render(
-    <LabContext.Provider value={{ trials: [], mode: 'auto' } as unknown as LabContextValue}>
+    <LabContextProvider value={{ trials: [], mode: 'auto' } as unknown as LabContextValue}>
       <Host />
-    </LabContext.Provider>,
+    </LabContextProvider>,
   );
   source.remeasure.mockClear();
   host.removeAttribute('data-pending');
@@ -185,9 +186,9 @@ it('has each source look again when the lab body changed between its render and 
     return null;
   }
   const { unmount } = render(
-    <LabContext.Provider value={{ trials: [], mode: 'dark' } as unknown as LabContextValue}>
+    <LabContextProvider value={{ trials: [], mode: 'dark' } as unknown as LabContextValue}>
       <Host />
-    </LabContext.Provider>,
+    </LabContextProvider>,
   );
   await new Promise((done) => setTimeout(done, 0));
   // A sidebar closed before the observer's first delivery.
@@ -211,9 +212,9 @@ it('has each source look again when a scroller inside an open shadow root scroll
     return null;
   }
   const { unmount } = render(
-    <LabContext.Provider value={{ trials: [], mode: 'dark' } as unknown as LabContextValue}>
+    <LabContextProvider value={{ trials: [], mode: 'dark' } as unknown as LabContextValue}>
       <Host />
-    </LabContext.Provider>,
+    </LabContextProvider>,
   );
   source.remeasure.mockClear();
   scroller.dispatchEvent(new Event('scroll'));

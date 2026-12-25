@@ -39,7 +39,7 @@ export function plotResizeFollower(scene: AnyScene, measure: PlotMeasure = textM
         if (r === null) continue;
         const { shown, dropped, added } = redrawnMarks(scene, id, redrawSpecs(scene, id, marksAt(r.trait, r.size)));
         for (const [mark, spec] of shown) out.push({ id: mark, pose: spec.pose, data: spec.data });
-        for (const [mark, nothing] of dropped) out.push({ id: mark, pose: scene.get(mark as NodeId)!.pose, data: nothing });
+        for (const [mark, nothing] of dropped) out.push({ id: mark, data: nothing });
         for (const mark of added) out.push(mark);
       }
       return out;

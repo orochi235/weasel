@@ -16,6 +16,7 @@ describe('LabSurface', () => {
     const host = { below: [under], above: [over] };
     const surface = {
       getContainer: () => over,
+      subscribeContainer: () => () => {},
       registerTile: () => {},
       registerClear: () => () => {},
       invalidateAll: () => {},

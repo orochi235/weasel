@@ -1,5 +1,5 @@
 import { type GlMat3, PATH_L, PATH_M, PATH_Z, type Path } from '@weasel-js/geom';
-import { type CommandPaint, type GradStop, resolveGradientStops, sampleResolvedStops } from '@weasel-js/paint';
+import { colorSampler, type CommandPaint, type GradStop } from '@weasel-js/paint';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { describe, expect, it } from 'vitest';
 import { latin1 } from './latin1';
@@ -152,8 +152,9 @@ describe('paintShading', () => {
       }),
     ]);
     const bounds = /\/Bounds \[([^\]]*)\]/.exec(s)?.[1].split(' ') ?? [];
-    expect(bounds).toHaveLength(62);
-    expect(s.match(/\/FunctionType 2/g)).toHaveLength(63);
+    // As many as it takes, which `gradientRamp.test.ts` holds to the ramp.
+    expect(bounds.length).toBeGreaterThan(20);
+    expect(s.match(/\/FunctionType 2/g)).toHaveLength(bounds.length + 1);
   });
 
   it('masks a gradient whose stops are not all opaque', async () => {
@@ -223,7 +224,7 @@ describe('paintShading', () => {
     ]);
     const colors = [...s.matchAll(/\/C0 \[([\d.]+) ([\d.]+) ([\d.]+)\]/g)].map((m) => m.slice(1).map(Number));
     expect(colors).toHaveLength(16);
-    const mid = sampleResolvedStops(resolveGradientStops(stops), 0.5);
+    const mid = colorSampler({ stops })(0.5);
     for (const [i, c] of colors[8].entries()) expect(c).toBeCloseTo(mid[i], 2);
   });
 
@@ -290,6 +291,12 @@ describe('paintShading', () => {
     expect(at).toBeGreaterThan(0);
     expect(pieces[at].c1).toEqual([0, 1, 0]);
     expect(pieces[at + 1].c0).toEqual([0, 0, 1]);
+  });
+
+  it('blends in rgb throughout where untyped data left the space null', async () => {
+    const stops = [{ offset: -1, color: '#ff0000' }, { offset: 1, color: '#0000ff' }];
+    const [given, left] = await Promise.all([{ interpolate: null }, {}].map((over) => render([filled(linear(stops, over))])));
+    expect(ramp(given.s)).toEqual(ramp(left.s));
   });
 
   it('clamps a color matrix after blending the stops, as the renderer does', async () => {

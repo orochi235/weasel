@@ -1,12 +1,26 @@
 import { normalizeVariant, type FontVariant } from './fontStyle';
 import { variantKey } from './variantKey';
 
-/** The URLs each registered atlas variant was given, per family, keyed like the registry. */
-const held = new Map<string, Map<string, string>>();
-/** The URLs each variant's registered atlas came from, which a failed replacement falls back to. */
-const landed = new Map<string, Map<string, string>>();
+/** The two URLs an atlas variant is registered with. */
+interface FontUrls {
+  readonly metricsUrl: string;
+  readonly atlasUrl: string;
+}
 
-const pair = (metricsUrl: string, atlasUrl: string): string => `${metricsUrl}\n${atlasUrl}`;
+/** The URLs each registered atlas variant was given, per family, keyed like the registry. A family leaves when its
+ *  last variant does. */
+const held = new Map<string, Map<string, FontUrls>>();
+/** The URLs each variant's registered atlas came from, which a failed replacement falls back to. */
+const landed = new Map<string, Map<string, FontUrls>>();
+
+const sameUrls = (a: FontUrls | undefined, metricsUrl: string, atlasUrl: string): boolean =>
+  a !== undefined && a.metricsUrl === metricsUrl && a.atlasUrl === atlasUrl;
+
+function put(map: Map<string, Map<string, FontUrls>>, family: string, key: string, urls: FontUrls): void {
+  const variants = map.get(family);
+  if (variants) variants.set(key, urls);
+  else map.set(family, new Map([[key, urls]]));
+}
 
 /**
  * Hold `metricsUrl` and `atlasUrl` for one variant. Answers whether they take
@@ -16,19 +30,16 @@ const pair = (metricsUrl: string, atlasUrl: string): string => `${metricsUrl}\n$
 export function claimFontUrls(
   family: string, key: string, metricsUrl: string, atlasUrl: string, replace = false,
 ): boolean {
-  const urls = pair(metricsUrl, atlasUrl);
-  const variants = held.get(family) ?? new Map<string, string>();
-  const first = variants.get(key);
-  if (first === urls) return false;
+  const first = held.get(family)?.get(key);
+  if (sameUrls(first, metricsUrl, atlasUrl)) return false;
   if (first !== undefined && !replace) {
-    const [heldMetrics, heldAtlas] = first.split('\n');
     throw new Error(
       `weasel registerFont("${family}" ${key.replace('|', '/')}): this variant is already registered with ` +
-      `${heldMetrics} and ${heldAtlas}, not ${metricsUrl} and ${atlasUrl}. Register the other atlas under a ` +
+      `${first.metricsUrl} and ${first.atlasUrl}, not ${metricsUrl} and ${atlasUrl}. Register the other atlas under a ` +
       'family or variant of its own, or pass { replace: true } to swap it in.',
     );
   }
-  held.set(family, variants.set(key, urls));
+  put(held, family, key, { metricsUrl, atlasUrl });
   return first !== undefined;
 }
 
@@ -42,13 +53,7 @@ export function atlasUrlsOf(
 ): { metricsUrl: string; atlasUrl: string } | undefined {
   const { weight, style } = normalizeVariant(variant);
   const urls = held.get(family)?.get(variantKey(weight, style));
-  if (urls === undefined) return undefined;
-  const [metricsUrl, atlasUrl] = urls.split('\n');
-  return { metricsUrl: metricsUrl!, atlasUrl: atlasUrl! };
-}
-
-function holdsFontUrls(family: string, key: string, metricsUrl: string, atlasUrl: string): boolean {
-  return held.get(family)?.get(key) === pair(metricsUrl, atlasUrl);
+  return urls && { metricsUrl: urls.metricsUrl, atlasUrl: urls.atlasUrl };
 }
 
 /**
@@ -56,8 +61,8 @@ function holdsFontUrls(family: string, key: string, metricsUrl: string, atlasUrl
  * from them when it does: a fetch of ones since replaced lands nowhere.
  */
 export function landFontUrls(family: string, key: string, metricsUrl: string, atlasUrl: string): boolean {
-  if (!holdsFontUrls(family, key, metricsUrl, atlasUrl)) return false;
-  landed.set(family, (landed.get(family) ?? new Map<string, string>()).set(key, pair(metricsUrl, atlasUrl)));
+  if (!sameUrls(held.get(family)?.get(key), metricsUrl, atlasUrl)) return false;
+  put(landed, family, key, { metricsUrl, atlasUrl });
   return true;
 }
 
@@ -67,10 +72,20 @@ export function landFontUrls(family: string, key: string, metricsUrl: string, at
  * still registered holds that atlas's URLs again.
  */
 export function releaseFontUrls(family: string, key: string, metricsUrl: string, atlasUrl: string): void {
-  if (!holdsFontUrls(family, key, metricsUrl, atlasUrl)) return;
+  const variants = held.get(family);
+  if (!variants || !sameUrls(variants.get(key), metricsUrl, atlasUrl)) return;
   const before = landed.get(family)?.get(key);
-  if (before === undefined) held.get(family)!.delete(key);
-  else held.get(family)!.set(key, before);
+  if (before !== undefined) {
+    variants.set(key, before);
+    return;
+  }
+  variants.delete(key);
+  if (variants.size === 0) held.delete(family);
+}
+
+/** @internal How many families hold URLs, for tests. */
+export function _heldFontUrlFamilyCount(): number {
+  return held.size;
 }
 
 export function _clearHeldFontUrls(): void {

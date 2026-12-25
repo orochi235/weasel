@@ -205,7 +205,7 @@ export const cloneAction: Action & { requires: string[] } = inPlane({
         const behaviors = startCloneBehaviors(ctx, opts, scene, scratch.ids, originPoses, (id, dx, dy) => landedInPlane(scratch, id, dx, dy));
 
         const show = (moveCtx: InvocationCtx): void => {
-          const next = acceptFrame({ delta: scratch.currentDelta, previews: scratch.previews }, behaviors.gctx, moveCtx, () => {
+          const next = acceptFrame({ delta: scratch.currentDelta, previews: scratch.previews }, { gctx: behaviors.gctx, key: 'current' }, moveCtx, () => {
             const delta = behaviors.shape(moveCtx, snappedDelta(snap, moveCtx));
             const previews = new Map<NodeId, unknown>();
             if (delta.dx === 0 && delta.dy === 0) return { delta, previews };

@@ -19,7 +19,8 @@ export interface Rung<TData = unknown, TPose = unknown> {
   /** What it draws. Absent: the painter's own `paint`. */
   paint?(node: Node<TData, string, TPose>, pose: TPose, ctx?: NodePaintCtx): DrawCommand[];
   /** `'skip'` draws this rung in place of the node's children, which the walk does not visit.
-   *  Default `'walk'`. */
+   *  Default `'walk'`. The reserved `box` and `none` always skip, whoever declares them and
+   *  whatever this says: what they draw stands in for the children. */
   children?: 'walk' | 'skip';
   /** Under `'skip'`: which of the node's children this rung draws all the same, over its `paint`, as a container
    *  drawn as its header keeps its title. Each draws at its own rung and is part of the node: it cannot be picked or

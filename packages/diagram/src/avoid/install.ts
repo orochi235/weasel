@@ -124,7 +124,7 @@ function avoidFollower<TPose>(scene: Scene<unknown, string, TPose>, router: Avoi
         const shown = data.get(id) ?? node?.data;
         const edge = node === undefined ? null : diagramEdgeOf({ data: shown });
         if (node === undefined || edge === null) continue;
-        out.push({ id, pose: node.pose, data: withRoute(shown, edge, route) });
+        out.push({ id, data: withRoute(shown, edge, route) });
       }
       return out;
     },

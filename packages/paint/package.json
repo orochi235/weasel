@@ -18,7 +18,11 @@
     },
     "./package.json": "./package.json"
   },
+  "peerDependencies": {
+    "@msb235/blits": "^3.1.0"
+  },
   "devDependencies": {
+    "@msb235/blits": "3.1.0",
     "@weasel-js/registry": "*"
   },
   "scripts": {

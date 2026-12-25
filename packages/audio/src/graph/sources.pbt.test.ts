@@ -96,59 +96,93 @@ describe('a source node in a graph', () => {
   }, timeoutFor(400, 5));
 });
 
-/** A model of the playhead's position by integrating its rate over the time it plays. */
-interface PlayModel { now: number; playing: boolean; pos: number; a: number; ra: number; b: number; rb: number }
-const rateAt = (m: PlayModel, t: number): number => (t >= m.b ? m.rb : m.ra + ((m.rb - m.ra) * (t - m.a)) / (m.b - m.a));
-function integrate(m: PlayModel, t0: number, t1: number): number {
-  const cut = Math.min(Math.max(m.b, t0), t1);
-  const ramped = ((cut - t0) * (rateAt(m, t0) + rateAt(m, cut))) / 2;
-  return ramped + (t1 - cut) * m.rb;
+/** One node of the model: its position at the clock (or at `from`, if that is later), moving between `from` and
+ *  `until` at a rate of `ra` at `a` ramping linearly to `rb` at `b`, then held. */
+interface Voice { pos: number; from: number; until: number; a: number; ra: number; b: number; rb: number }
+const rateAt = (v: Voice, t: number): number => (t >= v.b ? v.rb : v.ra + ((v.rb - v.ra) * (t - v.a)) / (v.b - v.a));
+function integrate(v: Voice, t0: number, t1: number): number {
+  const cut = Math.min(Math.max(v.b, t0), t1);
+  const ramped = ((cut - t0) * (rateAt(v, t0) + rateAt(v, cut))) / 2;
+  return ramped + (t1 - cut) * v.rb;
 }
 
 describe('the file source playhead', () => {
-  it('starts where integrating its rate over the time it played says it stopped', async () => {
+  it('starts where integrating its rate over the time it played says it is at the start, starts and stops booked ahead included', async () => {
+    const lead = fc.oneof(fc.constant(0), fc.double({ min: 0, max: 3, noNaN: true }));
     const cmd = fc.oneof(
       fc.record({ kind: fc.constant('wait' as const), s: fc.oneof(fc.double({ min: 0, max: 5, noNaN: true }), fc.constantFrom(0, 1e-9)) }),
-      fc.constant({ kind: 'start' as const }),
-      fc.constant({ kind: 'stop' as const }),
+      fc.record({ kind: fc.constant('start' as const), lead }),
+      fc.record({ kind: fc.constant('stop' as const), lead }),
       fc.record({ kind: fc.constant('rate' as const), value: fc.double({ min: -4, max: 4, noNaN: true }), ms: fc.oneof(fc.constant(0), fc.double({ min: 0, max: 3000, noNaN: true })) }),
     );
     await fc.assert(fc.property(fc.double({ min: 0.01, max: 50, noNaN: true }), fc.boolean(), fc.double({ min: -2, max: 2, noNaN: true }), fc.array(cmd, { maxLength: 40 }), (duration, loop, initial, cmds) => {
       const head = createPlayhead(duration, loop, initial);
-      const m: PlayModel = { now: 0, playing: false, pos: 0, a: 0, ra: initial, b: 0, rb: initial };
       const wrap = (p: number): number => (loop ? ((p % duration) + duration) % duration : Math.min(Math.max(p, 0), duration));
+      let now = 0;
+      let playing = false;
+      /** The voice before the last, then the last. */
+      let voices: Voice[] = [{ pos: 0, from: 0, until: 0, a: 0, ra: initial, b: 0, rb: initial }];
       let traveled = 0;
-      for (const c of [...cmds, { kind: 'start' as const }]) {
+      const clamp = (v: Voice, t: number): number => Math.min(Math.max(t, v.from), v.until);
+      const posAt = (v: Voice, t: number): number => {
+        const t0 = clamp(v, now);
+        const t1 = clamp(v, t);
+        const d = t1 > t0 ? integrate(v, t0, t1) : 0;
+        traveled += Math.abs(d);
+        return v.pos + d;
+      };
+      const resume = (v: Voice, t: number): number => {
+        const p = wrap(posAt(v, t));
+        return !loop && p >= duration ? 0 : p;
+      };
+      const same = (got: number, want: number): void => {
+        const tol = 1e-9 * (1 + traveled + duration);
+        const off = Math.abs(got - want);
+        expect(loop ? Math.min(off, duration - off) : off).toBeLessThanOrEqual(tol);
+        expect(got).toBeGreaterThanOrEqual(0);
+        expect(loop ? got < duration : got <= duration).toBe(true);
+      };
+      const last = (): Voice => voices[voices.length - 1];
+      const pending = (): boolean => voices.length > 1 && last().from > now;
+      for (const c of [...cmds, { kind: 'start' as const, lead: 0 }]) {
         if (c.kind === 'wait') {
-          if (m.playing) {
-            const d = integrate(m, m.now, m.now + c.s);
-            m.pos += d;
-            traveled += Math.abs(d);
-          }
-          m.now += c.s;
+          for (const v of voices) v.pos = posAt(v, now + c.s);
+          now += c.s;
+          if (!pending()) voices = [last()];
         } else if (c.kind === 'rate') {
-          m.pos = wrap(m.pos);
-          const r = rateAt(m, m.now);
-          Object.assign(m, { a: m.now, ra: r, b: m.now + c.ms / 1000, rb: c.value });
-          head.rate(c.value, c.ms, m.now);
+          for (const v of voices) {
+            v.pos = wrap(v.pos);
+            const r = rateAt(v, now);
+            Object.assign(v, { from: clamp(v, now), a: now, ra: r, b: now + c.ms / 1000, rb: c.value });
+          }
+          const got = head.rate(c.value, c.ms, now);
+          if (pending()) {
+            const want = resume(voices[0], last().from);
+            expect(got).not.toBeNull();
+            same(got!, want);
+            last().pos = want;
+            seen.count('rate before a booked start');
+          } else expect(got).toBeNull();
         } else if (c.kind === 'stop') {
-          if (m.playing) head.stop(m.now, m.now);
-          m.playing = false;
-        } else if (!m.playing) {
-          const got = head.start(m.now, m.now);
-          const want = wrap(m.pos);
-          const tol = 1e-9 * (1 + traveled + duration);
-          const off = Math.abs(got - want);
-          expect(loop ? Math.min(off, duration - off) : off).toBeLessThanOrEqual(tol);
-          expect(got).toBeGreaterThanOrEqual(0);
-          expect(loop ? got < duration : got <= duration).toBe(true);
-          m.pos = want;
-          Object.assign(m, { a: m.now, ra: m.rb, b: m.now, rb: m.rb });
-          m.playing = true;
+          if (!playing) continue;
+          head.stop(now + c.lead, now);
+          last().until = Math.max(now + c.lead, now, last().from);
+          playing = false;
+        } else if (!playing) {
+          const at = now + c.lead;
+          const prev = last();
+          if (prev.until > at) prev.until = Math.max(at, prev.from);
+          const want = resume(prev, at);
+          same(head.start(at, now), want);
+          voices = [...(at > now ? [prev] : []), { pos: want, from: at, until: Infinity, a: now, ra: prev.rb, b: now, rb: prev.rb }];
+          playing = true;
           seen.count(traveled > 0 ? 'resumed moved' : 'resumed');
+          if (c.lead > 0) seen.count('booked ahead');
         }
       }
     }), runs(500));
     seen.atLeast('resumed moved', 10);
+    seen.atLeast('booked ahead', 10);
+    seen.atLeast('rate before a booked start', 5);
   });
 });

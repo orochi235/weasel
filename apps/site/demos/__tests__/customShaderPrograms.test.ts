@@ -11,6 +11,11 @@ describe('customShaderPrograms', () => {
     expect(() => reflectWgsl(assembleCustomWgsl(wgsl!), { standardLayout: false })).not.toThrow();
   });
 
+  // GLSL and WGSL leave pow undefined for a negative base, so a demo squares a signed value by multiplying.
+  it.each(SHADERS.map((p) => [p.id]))('%s calls no pow', (id) => {
+    expect(JSON.stringify(getProgramSource(id))).not.toMatch(/\bpow\s*\(/);
+  });
+
   it('fills the voronoi seeds from the same flat list the GLSL program takes', () => {
     const r = reflectWgsl(assembleCustomWgsl(getProgramSource(VORONOI_PROGRAM.id)!.wgsl!), { standardLayout: false });
     const block = createUniformBlock(r, 'Params');

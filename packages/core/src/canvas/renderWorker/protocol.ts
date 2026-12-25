@@ -105,11 +105,14 @@ export type ToWorker =
    *  over the alphas the worker holds: what a node the page is ghosting has as committed. */
   | { type: 'sample'; id: number; point: { x: number; y: number }; alpha?: [string, number][] };
 
-/** Which nodes the worker's view draws at a rung that skips their children, against its last frame: each that
- *  entered one, or moved between two, with its rung, and each that left. */
+/** The rung the worker's view drew each node at, against what it last sent, for every node at a rung other than a
+ *  plain `full`: each that entered one or changed, with its rung and whether it skips its children, and each that
+ *  left. `replace`: `enter` is the whole record, and what the page holds goes first; sent after a reset, which follows
+ *  a lost reply. */
 export interface LodSkipsDelta {
-  enter?: [id: string, rung: string][];
+  enter?: [id: string, rung: string, skips: boolean][];
   leave?: string[];
+  replace?: true;
 }
 
 export type FromWorker =

@@ -39,12 +39,12 @@ describe('pref builders', () => {
   });
 
   it('build a ramp leaf as an enum whose options carry their ramps', () => {
-    const ramps = pref.ramp('Heat', 'ice', { ice: ['#12233a', '#a9e2f3'], gray: { colors: ['#000', '#fff'], space: 'srgb' } });
+    const ramps = pref.ramp('Heat', 'ice', { ice: ['#12233a', '#a9e2f3'], gray: { stops: ['#000', '#fff'] } });
     expect(ramps).toEqual({
       kind: 'enum', name: 'Heat', description: '', default: 'ice', control: 'select',
       options: [
-        { value: 'ice', label: 'Ice', ramp: { colors: ['#12233a', '#a9e2f3'] } },
-        { value: 'gray', label: 'Gray', ramp: { colors: ['#000', '#fff'], space: 'srgb' } },
+        { value: 'ice', label: 'Ice', ramp: { stops: ['#12233a', '#a9e2f3'], interpolate: 'oklch' } },
+        { value: 'gray', label: 'Gray', ramp: { stops: ['#000', '#fff'] } },
       ],
     });
   });

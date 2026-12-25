@@ -21,7 +21,7 @@ import styles from './PaletteLab.module.css';
 import { PalettePreview } from './PalettePreview';
 import { AnchorList } from './AnchorList';
 import { ConstraintsPanel } from './palette/ConstraintsPanel';
-import { unmetGates } from './palette/unmetGates';
+import { infeasibility } from './palette/unmetGates';
 import { generate, type Anchor, type Constraints } from '@weasel-js/theme/engine';
 import { icon } from './icons.gen';
 
@@ -30,14 +30,16 @@ export function PaletteLab() {
   // configuration someone was in the middle of building.
   const [initial] = useState<LabState>(() => loadLive() ?? INITIAL);
   const history = useLabHistory<LabState>(initial, liveHistory);
-  const { state, update } = history;
+  const { state, update, committed } = history;
   const [saved, setSaved] = useState<readonly Preset[]>(loadSaved);
   const { c, surfaceKey, anchors } = state;
 
   const set = <K extends keyof Constraints>(key: K, value: Constraints[K]) =>
-    update({ ...state, c: { ...state.c, [key]: value } }, `c.${String(key)}`);
-  const setSurfaceKey = (next: SurfaceKey) => update({ ...state, surfaceKey: next }, 'surface');
-  const setAnchors = (next: readonly Anchor[]) => update({ ...state, anchors: next }, 'anchors');
+    update({ ...committed, c: { ...committed.c, [key]: value } }, `c.${String(key)}`);
+  const setSurfaceKey = (next: SurfaceKey) => update({ ...committed, surfaceKey: next }, 'surface');
+  // Each anchor operation keys its own step, so a pin, an unpin and an edit never coalesce into one.
+  const setAnchors = (next: readonly Anchor[], key: string) => update({ ...committed, anchors: next }, `anchors.${key}`);
+  const previewAnchors = (next: readonly Anchor[]) => history.preview({ ...committed, anchors: next });
 
   const constraints = useMemo<Constraints>(
     () => ({ ...c, surface: SURFACES[surfaceKey], anchors }),
@@ -45,15 +47,16 @@ export function PaletteLab() {
   );
 
   const palette = useMemo(() => generate(constraints), [constraints]);
+  const report = palette.feasible ? null : infeasibility(constraints, palette);
 
   const [unkept, setUnkept] = useState(false);
   useEffect(() => {
     let live = true;
-    void persistLive(state).then((ok) => live && setUnkept(!ok));
+    void persistLive(committed).then((ok) => live && setUnkept(!ok));
     return () => {
       live = false;
     };
-  }, [state]);
+  }, [committed]);
 
   const labChrome = useMemo<readonly LabContribution[]>(
     () => [
@@ -69,6 +72,7 @@ export function PaletteLab() {
   return (
     <Lab title="Palette lab" pages={LABS} path={PALETTE_LAB.href} labChrome={labChrome}>
       <HistorySlot history={history.history} />
+      <div className={styles.frame}>
       <div className={styles.page}>
       <div className={styles.layout}>
         <aside className={styles.controls}>
@@ -92,22 +96,21 @@ export function PaletteLab() {
               }
             />
 
-            <AnchorList anchors={anchors} onChange={setAnchors} pickFrom="the panel below" />
+            <AnchorList anchors={anchors} onChange={setAnchors} onPreview={previewAnchors} onCancel={history.cancelPreview} pickFrom="the panel below" />
           </PropertyPanel>
         </aside>
 
         <main className={styles.preview}>
           <PresetBar
-            state={state}
+            state={committed}
             saved={saved}
             onSavedChange={setSaved}
             onLoad={(next, name) => update(next, `preset:${name}`, `load ${name}`)}
           />
           {unkept && <p role="status">This palette is not being kept in the browser, which refused to store it: a reload loses it.</p>}
-          {!palette.feasible && (
+          {report && (
             <p className={styles.infeasible} role="status">
-              <strong>No arrangement satisfies these gates.</strong> Showing the closest attempt.{' '}
-              {unmetGates(constraints, palette.stats).join('; ') || 'Loosen a gate or ask for fewer colors.'}
+              <strong>{report.heading}</strong> {report.details.join('; ')}
             </p>
           )}
           <PalettePreview palette={palette} constraints={constraints} />
@@ -115,6 +118,8 @@ export function PaletteLab() {
       </div>
       <SwatchPanel anchors={anchors} onChange={setAnchors} count={c.count} />
       </div>
+      </div>
     </Lab>
   );
 }
+

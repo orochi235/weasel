@@ -14,18 +14,20 @@ export function releaseMoved(last: InvocationCtx, end: InvocationCtx, sampled: b
   return sampled && (a.alt !== b.alt || a.shift !== b.shift || a.meta !== b.meta || a.ctrl !== b.ctrl);
 }
 
-/** {@link finiteFrame}, with `gctx.current` left at what the last accepted frame gave it when this one is
- *  refused. `next` gives `gctx` a new map rather than writing into the one it has. */
-export function acceptFrame<F, TCurrent>(
+/** {@link finiteFrame}, with the context's live field (`current`, a resize's `currentBox`) left at what the
+ *  last accepted frame gave it when this one is refused. `next` gives `gctx` a new value there rather than
+ *  writing into the one it has. */
+export function acceptFrame<F, C, K extends keyof C>(
   prev: F,
-  gctx: { current: TCurrent },
+  live: { gctx: C; key: K },
   moveCtx: InvocationCtx,
   next: () => F,
   shows: (frame: F) => unknown,
 ): F {
-  const accepted = gctx.current;
+  const { gctx, key } = live;
+  const accepted = gctx[key];
   const frame = finiteFrame(prev, moveCtx, next, shows);
-  if (frame === prev) gctx.current = accepted;
+  if (frame === prev) gctx[key] = accepted;
   return frame;
 }
 

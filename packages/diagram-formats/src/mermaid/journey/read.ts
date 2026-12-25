@@ -3,7 +3,7 @@ import type { JourneyData, JourneyTask } from '@weasel-js/plot';
 import type { ImportResult, PlotPage } from '../../document';
 import { Warnings } from '@weasel-js/registry';
 import { lineError } from '../../lineError';
-import { readPageName, statementsOf, type Statement } from '../common/lines';
+import { chartTitle, readPageName, statementsOf, type Statement } from '../common/lines';
 
 /** The page a journey is read onto. */
 export const JOURNEY_PAGE = { width: 800, height: 450 } as const;
@@ -24,11 +24,11 @@ export function readMermaidJourney(text: string): ImportResult {
   const src = statementsOf(text);
   if (src.header.text !== 'journey') throw lineError('Mermaid', src.header.line, `"${src.header.text}" is not a journey header`);
   const warnings = new Warnings();
-  let title: string | undefined;
+  let own: string | undefined;
   const sections: { name?: string; tasks: JourneyTask[] }[] = [];
   for (const s of src.body) {
     const keyword = /^(title|section)(?:\s+(.*))?$/s.exec(s.text);
-    if (keyword?.[1] === 'title') title = keyword[2]?.trim() || undefined;
+    if (keyword?.[1] === 'title') own = keyword[2]?.trim() || undefined;
     else if (keyword?.[1] === 'section') {
       const name = keyword[2]?.trim();
       sections.push({ ...(name ? { name } : {}), tasks: [] });
@@ -37,10 +37,9 @@ export function readMermaidJourney(text: string): ImportResult {
       sections[sections.length - 1]!.tasks.push(taskOf(s));
     }
   }
-  const named = readPageName(src, warnings, title);
-  title ??= src.title;
+  const name = readPageName(src, warnings, own);
+  const title = chartTitle(src, own);
   const data: JourneyData = { kind: 'journey', ...(title !== undefined ? { title } : {}), sections };
-  const name = title ?? named;
   const page: PlotPage = { kind: 'plot', id: 'page-1', ...(name !== undefined ? { name } : {}), ...JOURNEY_PAGE, data };
   return { document: { pages: [page] }, warnings: warnings.all() };
 }

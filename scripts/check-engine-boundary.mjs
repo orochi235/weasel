@@ -37,6 +37,8 @@ export const SEEDS = [
   'interactions/actions/engineDeps.ts',
   'interactions/actions/insertDeps.ts',
   'canvas/deps/enteredGroup.ts',
+  // What an insert tool names its shapes by, which a tool in editing reads through the engine entry.
+  'core/shapeKinds.ts',
 ];
 export const TWO_D = ['@weasel-js/renderer', '@weasel-js/text', '@weasel-js/font', '@weasel-js/stroke',
   '@weasel-js/text-dom', '@weasel-js/svg', 'earcut', 'polygon-clipping'];

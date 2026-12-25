@@ -4,6 +4,7 @@
  "files": [
   "packages/font/src/FontAtlas.ts",
   "packages/font/src/atlasResult.ts",
+  "packages/font/src/atlasState.ts",
   "packages/font/src/canvasFallback.ts",
   "packages/font/src/cssFamily.ts",
   "packages/font/src/defaultIgnorable.ts",
@@ -25,6 +26,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.279385,
+   "minutes": 1.00205,
+   "at": "2026-12-24T02:56:30.152Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3469193,
+   "minutes": 1.50225,
+   "at": "2026-12-24T02:58:04.869Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 11
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2968323,
+   "minutes": 1.00235,
+   "at": "2026-12-24T02:59:06.433Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.30077659999999995,
+   "minutes": 1.1735333333333333,
+   "at": "2026-12-24T03:00:21.249Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2728933,
+   "minutes": 0.9372333333333334,
+   "at": "2026-12-24T03:01:19.931Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
   }
  ],
  "defects": [
@@ -49,6 +105,508 @@
      1
     ]
    }
+  },
+  {
+   "id": "D2",
+   "claim": "Removing the last outline can leave its private FontFace registered in document.fonts",
+   "where": "packages/font/src/domFace.ts:66 (privateFamily)",
+   "severity": "medium",
+   "scenario": "Open DOM text for an outline-only family under the canvas fallback policy, then remove its outline registration and ask for CSS again. Resolution now returns canvas and exits before dropUnregistered, leaving the previously loaded private face and its registration retained. Cleanup should also run when the family changes tier.",
+   "size": "design",
+   "cause": "cleanup gated on current resolution",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/font/src/domFace.ts",
+    "packages/font/src/outline/outlineRegistry.ts"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "Escaped whitespace in a CSS family name is collapsed when parsing the family",
+   "where": "packages/font/src/cssFamily.ts:75 (familyOf)",
+   "severity": "low",
+   "scenario": "Parse or serialize the valid unquoted CSS family `Acme\\  Sans` with an escaped space followed by a token separator. CSS denotes a name with two spaces, but collapsing whitespace before unescaping reduces it to one, so the serialized stack and load matching identify a different family.",
+   "size": "function",
+   "cause": "whitespace normalization ignores escapes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Removing text cannot unblock a glyph that the previous text starved of atlas space",
+   "where": "packages/font/src/dynamic/bakeQueue.ts:116 (retryStarved)",
+   "severity": "medium",
+   "scenario": "Display enough distinct glyphs to overflow the field pages and keep the same text through the retry that sets starvedRetry to blocked. Then delete the text using the successfully baked glyphs, leaving just a previously starved glyph. It stays invisible because it is cached and retries are blocked, and deleting text measures no new glyph to clear the block. The remaining glyph should become drawable after the working set shrinks.",
+   "fix": [
+    "packages/font/src/dynamic/dynamicAtlas.ts"
+   ],
+   "size": "design",
+   "cause": "new measurements stand in for working-set changes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Automatic canvas-font enrollment keeps every font name typed during the session, so memory grows without bound",
+   "where": "packages/font/src/dynamic/dynamicAtlas.ts:181 (autoEnrollCanvasFont)",
+   "severity": "medium",
+   "scenario": "Under the canvas fallback policy, resolve successive family strings from a live font-family input. Face eviction caps the measured face cache, but every distinct string remains in both enrollment sets and appears in listCanvasFonts. Switching policies only hides these entries. Automatic enrollment needs a lifetime or bound independent of explicit registration.",
+   "size": "design",
+   "cause": "automatic enrollment outlives bounded face cache",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/font/src/dynamic/dynamicAtlas.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "Refreshing a registered CSS font stack by its name leaves stale glyphs in the atlas",
+   "where": "packages/font/src/dynamic/dynamicAtlas.ts:361 (refreshCanvasFont)",
+   "severity": "medium",
+   "scenario": "Register and draw `\"Inter\", sans-serif` before a preloaded Inter face is added to document.fonts. Call refreshCanvasFont with the same family string used for registration. The refresh checks each parsed member against the entire argument, matches neither, and retains fallback glyphs. Refreshing the registered name should invalidate that cached face.",
+   "size": "function",
+   "cause": "registered stack compared only against individual family names",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "DOM editing uses the missing family while the canvas substitutes a registered canvas font, so the two render differently",
+   "where": "packages/font/src/domFace.ts:102 (cssFontFamily)",
+   "severity": "medium",
+   "scenario": "Register Arial as a canvas font and set it as the substitute default. Request DOM styling for an unavailable family. Canvas resolves the run to Arial, while privateFamily returns null for the canvas tier and cssFontFamily writes the unavailable name. The browser can then use its default serif instead of the Arial used for layout.",
+   "size": "function",
+   "cause": "canvas resolution target discarded",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/font/src/domFace.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "The exact metrics lookup can return outline metrics for a run that a baked atlas serves",
+   "where": "packages/font/src/atlasState.ts:78 (faceMetricsFor)",
+   "severity": "medium",
+   "scenario": "Register an older baked atlas without the optional faceMetrics block and a matching outline file, as DOM editing encourages. The exact metrics lookup returns the outline's decoration metrics once loaded, while resolving the same exact variant picks the atlas and faceMetricsOf returns undefined. The documented atlas precedence requires the exact lookup to return the atlas's metrics state even when that block is absent.",
+   "size": "line",
+   "cause": "fallback tests optional metrics instead of face presence",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The BMFont parser accepts a line height that is missing or not a number",
+   "where": "packages/font/src/FontAtlas.ts:111 (parseBmFont)",
+   "severity": "low",
+   "scenario": "Register atlas JSON whose common block omits lineHeight or contains \"38\" as a string → registration accepts it and exposes it as a valid numeric BmFont metric instead of rejecting the malformed document.",
+   "fix": [
+    "packages/font/src/FontAtlas.ts"
+   ],
+   "size": "function",
+   "cause": "incomplete common-field validation",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "CSS comments in a font-family value end up inside registered family names",
+   "where": "packages/font/src/cssFamily.ts:70 (familyOf)",
+   "severity": "low",
+   "scenario": "Normalize the valid CSS list 'Inter /* primary */, sans-serif' → the first name becomes 'Inter /* primary */' and serialization quotes that entire name, so CSS can no longer match Inter.",
+   "fix": [
+    "packages/font/src/cssFamily.ts"
+   ],
+   "size": "function",
+   "cause": "tokenizer does not skip CSS comments",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "DOM editing can pick a font variant that the canvas did not resolve, so the two render differently",
+   "where": "packages/font/src/domFace.ts:100 (cssFontFamily)",
+   "severity": "medium",
+   "scenario": "Register a 400 atlas and outlines at 400 and 500, then request 600 → the canvas uses the 400 atlas with synthetic bold, while the private CSS family exposes the 500 outline and CSS weight matching prefers it to 400.",
+   "fix": [
+    "packages/font/src/domFace.ts",
+    "packages/text-dom/src/domRuns.ts",
+    "packages/text-dom/src/overlayStyle.ts"
+   ],
+   "size": "design",
+   "cause": "CSS selection is based on available outlines instead of the resolved variant",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "After a face is unregistered, it can still return glyphs whose atlas rectangles have been reused",
+   "where": "packages/font/src/dynamic/dynamicAtlas.ts:207 (unregisterCanvasFont)",
+   "severity": "medium",
+   "scenario": "Retain the dynamic face returned by resolveFontVariant, release its canvas registration, and draw enough other text to recycle the pages → requesting a previously baked glyph on the retained face returns its old rectangle, which now points at cleared or unrelated pixels. Eviction through the face cap has the same lifetime problem.",
+   "fix": [
+    "packages/font/src/dynamic/dynamicAtlas.ts"
+   ],
+   "size": "design",
+   "cause": "retained face bypasses glyph invalidation once dropped from the face map",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Failed cluster lookups are cached per face, so a face's cache can grow without bound",
+   "where": "packages/font/src/dynamic/dynamicAtlas.ts:294 (requestCluster)",
+   "severity": "low",
+   "scenario": "Request distinct clusters a platform cannot draw as color glyphs, such as varying unsupported emoji sequences → every miss adds a null cache entry and consumes no atlas space, so the page budget never triggers reclamation for that workload.",
+   "fix": [
+    "packages/font/src/dynamic/dynamicAtlas.ts"
+   ],
+   "size": "function",
+   "cause": "uncapped negative cluster cache",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Cancelling glyph bakes leaves the page-clear timer armed",
+   "where": "packages/font/src/dynamic/bakeQueue.ts:173 (noRoom)",
+   "severity": "medium",
+   "scenario": "A glyph for a transient family hits full pages and schedules reclamation, then the family is unregistered before the timer fires → the timer still wipes the active glyphs of other families even though the request requiring room has been dropped.",
+   "fix": [
+    "packages/font/src/dynamic/bakeQueue.ts"
+   ],
+   "size": "function",
+   "cause": "cancellation drops jobs but does not invalidate their scheduled reclaim",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Overflow from sharp emoji can block retries for ordinary text glyphs",
+   "where": "packages/font/src/dynamic/bakeQueue.ts:116 (retryStarved)",
+   "severity": "medium",
+   "scenario": "After a sharp-color retry empties the sharp set and overflows it again, shrink the ordinary text selection so its previously starved glyphs could fit, using only already measured characters → their retry is suppressed by the sharp set's blocked flag, so missing letters remain invisible.",
+   "fix": [
+    "packages/font/src/dynamic/bakeQueue.ts"
+   ],
+   "size": "function",
+   "cause": "independent page sets share the starvation retry state",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A bare family name that contains an apostrophe never refreshes its dynamic face",
+   "where": "packages/font/src/dynamic/dynamicAtlas.ts:369 (refreshFamilies)",
+   "severity": "medium",
+   "scenario": "Rasterize a family named \"Hoefler's Text\" before its web font loads, then let the font load or call refreshCanvasFont with that name → rasterization quotes the name correctly, but refresh parses the apostrophe as the start of a quoted entry and gets no candidates. The face keeps fallback advances and glyphs.",
+   "fix": [
+    "packages/font/src/dynamic/dynamicAtlas.ts",
+    "packages/font/src/cssFamily.ts"
+   ],
+   "size": "function",
+   "cause": "a bare family is parsed as a CSS list during invalidation",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "CSS family parsing drops the whitespace separator that follows a hex escape, so the parsed family name comes out wrong",
+   "where": "packages/font/src/cssFamily.ts:75 (familyOf)",
+   "severity": "low",
+   "scenario": "Parse the CSS family list `A\\26  B, serif`. CSS consumes one space after the hex escape and keeps the second as the separator before B, naming A& B. The parser first collapses both spaces, so unescaping produces A&B and serialization quotes the wrong name.",
+   "fix": [
+    "packages/font/src/cssFamily.ts"
+   ],
+   "size": "function",
+   "cause": "whitespace normalization runs before escape tokenization",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Dynamic faces evicted under the face cache limit can keep returning glyph rects whose atlas texels have since been reused",
+   "where": "packages/font/src/dynamic/dynamicAtlas.ts:331 (dropOldestFace)",
+   "severity": "medium",
+   "scenario": "Keep the dynamicFace from a public resolution and request A. Resolve enough other family variants to evict it, then fill and reclaim the shared pages. The page-clear callback only visits faces still in the map. Calling requestGlyph(A) on the saved face returns its old page and rect, which now contain blank texels or another glyph. If A was pending at eviction, its cached record can instead stay at page -1 forever because its bake was dropped.",
+   "fix": [
+    "packages/font/src/dynamic/bakeQueue.ts"
+   ],
+   "size": "design",
+   "cause": "retained face handles outlive atlas invalidation membership",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "CSS family parsing collapses non-ASCII space characters inside font names, so the parsed name no longer matches the real family",
+   "where": "packages/font/src/cssFamily.ts:76 (familyOf)",
+   "severity": "low",
+   "scenario": "An unquoted CSS family name containing a nonbreaking space, such as A B, is a single CSS identifier. Parsing or serializing it changes the name to A B, causing lookup or rendering to select a different face.",
+   "size": "line",
+   "cause": "JavaScript whitespace class used for CSS tokenization",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "When the bake budget resets, a glyph that just came into view can stay missing until some other redraw happens",
+   "where": "packages/font/src/dynamic/bakeQueue.ts:233 (resetBakeBudget)",
+   "severity": "medium",
+   "scenario": "After a full atlas empties, refill it with a working set larger than it can hold. Replace the visible text with a small string containing one cached starved glyph and no new glyphs. Its retry can still be gated by the unsettled room on that render, and the settled transition on a later frame does not request a redraw. A renderer invalidated only by changes or glyph events can leave the glyph missing.",
+   "size": "function",
+   "cause": "retry eligibility requires a future render without scheduling one",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A loaded font whose name has repeated spaces never matches its dynamic face on refresh, so stale canvas glyphs stay",
+   "where": "packages/font/src/dynamic/dynamicAtlas.ts:369 (refreshFamilies)",
+   "severity": "low",
+   "scenario": "Register a dynamically served family named `Studio  Sans` with two spaces and render while its web font loads. The canvas shorthand quotes the name and preserves both spaces. The loading event or explicit refreshCanvasFont call supplies that name, but the matcher parses the stored single name as unquoted CSS and collapses the spaces. Advances and glyphs remain from the fallback face.",
+   "size": "line",
+   "cause": "refresh parses a different family spelling from rasterization",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "When more than 256 canvas faces are active, the face cache keeps evicting faces that are still in use, so every layout pass is invalidated",
+   "where": "packages/font/src/dynamic/dynamicAtlas.ts:331 (dropOldestFace)",
+   "severity": "medium",
+   "scenario": "A document laid out in stable order uses 257 distinct canvas faces, for example a font catalog with separately styled previews. Every face lookup misses on the next traversal because the previous traversal evicted its first face and each subsequent lookup evicts the next. Each eviction schedules another glyph-ready notification, so a renderer that relays out on that signal can keep redrawing a static document.",
+   "size": "design",
+   "cause": "face eviction schedules unconditional layout invalidation",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "The canvas path and the font-refresh path read raw CSS escapes in a family name differently, so they disagree on which family is meant",
+   "where": "packages/font/src/cssFamily.ts:15 (cssFamilyName)",
+   "severity": "low",
+   "scenario": "A family list containing the single CSS identifier `My\\\\ Font` denotes My Font. The parser decodes it to My Font for load matching, but the canvas shorthand builder quotes and escapes the original backslash, so it measures a different family and can keep doing so after My Font loads.",
+   "size": "function",
+   "cause": "single-family serialization bypasses CSS parsing",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -67,8 +625,28 @@
     "at": "2026-11-25T21:17:42.536Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 4163
  },
  "lines": 1460,
- "firstArea": "font_1"
+ "firstArea": "font_1",
+ "reviewAt": "5cc0abea72c4162d8b91b47ab173d64bfbfa4f8e",
+ "fixMoves": [
+  {
+   "run": 750,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "5ad92a096fa1ebcf6d330c921b6d331186f8b68e",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "5ad92a096fa1ebcf6d330c921b6d331186f8b68e",
+   "to": "5cc0abea72c4162d8b91b47ab173d64bfbfa4f8e",
+   "kept": 0.978,
+   "gained": 1
+  }
+ ]
 }

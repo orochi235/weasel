@@ -69,3 +69,17 @@ test('the text field keeps its 7rem beside the chips, wrapping to a line of its 
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
   expect(screen.getByRole('textbox', { name: 'Add to Word' }).getBoundingClientRect().width).toBeGreaterThanOrEqual(7 * rem - 0.5);
 });
+
+test.each([['with', 0], ['without', 1]] as const)('a long unbroken token wraps inside a narrow field, %s its remove button', (_, minItems) => {
+  const long = 'packages_ui_src_components_TokenField_unbroken_identifier';
+  render(<div className={s.tiny}><TokenField aria-label="Word" value={[long]} minItems={minItems} onChange={() => {}} /></div>);
+  const group = screen.getByRole('group', { name: 'Word' }).getBoundingClientRect();
+  const slot = screen.getByText(long).closest('[data-token]')!.getBoundingClientRect();
+  expect(slot.left).toBeGreaterThanOrEqual(group.left - 0.5);
+  expect(slot.right).toBeLessThanOrEqual(group.right + 0.5);
+  const remove = screen.queryByRole('button', { name: `Remove ${long}` });
+  if (minItems === 0) {
+    expect(remove).not.toBeNull();
+    expect(remove!.getBoundingClientRect().right).toBeLessThanOrEqual(group.right + 0.5);
+  } else expect(remove).toBeNull();
+});

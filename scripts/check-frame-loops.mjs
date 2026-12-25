@@ -28,7 +28,6 @@ const ALLOWED = new Map([
   ['packages/ui/src/renderWindow.ts', 'not a loop: a keyboard move waits one frame for the render it asked for before giving up on it'],
   ['packages/ui/src/components/Along/runText.ts', 'not a loop: a burst of style and size changes no mutation reports redraws the curved label copies once, one frame later'],
   ['packages/ui/src/components/Slider/ReadoutsBelow.tsx', 'not a loop: a readout that resized restaggers its row one frame later, since writing the row\'s height inside the observer is a ResizeObserver loop'],
-  ['packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx', 'not a loop: an arrow that re-sorts a key waits one frame for the plot to draw it before moving focus after it'],
   ['packages/labkit/src/lab/still.ts', 'not a loop: a still waits a bounded number of frames after its fonts settle before announcing it painted'],
   ['packages/forge/src/vite/watchProbe.ts', ['not a frame loop: the dev server rewrites a probe file in its Node process until the file watcher reports it or a deadline passes', 2]],
   ['packages/forge/src/vite/watchRecovery.ts', ['not a frame loop: an unref\'d timer in the dev server\'s Node process stats served files while the file watcher is quiet', 1]],

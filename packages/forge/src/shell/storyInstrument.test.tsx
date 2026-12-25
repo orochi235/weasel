@@ -1,4 +1,4 @@
-import { defaultConfigOf, Lab, LabContext, type LabContextValue, type InstrumentList, type RenderContext } from '@weasel-js/labkit';
+import { defaultConfigOf, Lab, useLabContext, LabContextProvider, type LabContextValue, type InstrumentList, type RenderContext } from '@weasel-js/labkit';
 import { f } from '@weasel-js/labkit/config';
 import { act, fireEvent } from '@testing-library/react';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
@@ -19,6 +19,12 @@ import { storyInstrument } from './storyInstrument';
 import type { FrameReady } from './readyKey';
 import { useStoryRegistry } from './useStoryRegistry';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
+
+/** Hands `set` the lab around it, on each render. */
+function CaptureLab({ set }: { set: (lab: LabContextValue) => void }) {
+  set(useLabContext());
+  return null;
+}
 
 const entry: IndexEntry = {
   id: 'test-counter--counter',
@@ -90,12 +96,7 @@ afterEach(() => {
 
 function captureLab() {
   return (
-    <LabContext.Consumer>
-      {(value) => {
-        lab = value;
-        return null;
-      }}
-    </LabContext.Consumer>
+    <CaptureLab set={(value) => { lab = value; }} />
   );
 }
 
@@ -174,9 +175,9 @@ describe('FrameView', () => {
     const trial = { config: { label: 'clicks' }, state: null, setConfig: () => {}, setState: () => {} } as unknown as RenderContext<unknown, unknown>;
     const answers = createAnswerBook();
     renderThenAbandon(committed, abandoned, (onReady) => (
-      <LabContext.Provider value={{} as LabContextValue}>
+      <LabContextProvider value={{} as LabContextValue}>
         <FrameView entry={entry} frameUrl="/frame.html" answers={answers} onReady={onReady} descriptionKey={null} ctx={trial} />
-      </LabContext.Provider>
+      </LabContextProvider>
     ));
     const { frame } = connect(document.querySelector('iframe.fg-frame-view') as HTMLIFrameElement);
     frame.send(ready);
@@ -566,6 +567,17 @@ describe('FrameView with declared globals', () => {
     await flush();
     expect(config()).toEqual({ label: 'clicks', $globals: { theme: 'lab' } });
     expect(received.map((m) => m.type)).toEqual(['init']);
+  });
+
+  it("keeps the trial's pins through a frame's write of the story's whole config", async () => {
+    const { frame } = await mountGlobals();
+    frame.send(ready);
+    await flush();
+    act(() => ctx?.setConfig('$globals.theme', 'light'));
+    await flush();
+    frame.send({ type: 'setConfig', path: '', value: { label: 'fresh', $globals: { theme: 'dark' } } });
+    await flush();
+    expect(config()).toEqual({ label: 'fresh', $globals: { theme: 'light' } });
   });
 });
 

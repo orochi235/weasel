@@ -35,6 +35,7 @@ import {
   pathEditPathOf,
   type PathEditExtension,
   shownNodeOf,
+  nodeShapesOf,
   type AddNodeSpec,
   type NodeId,
   type NodeShapeEntry,
@@ -298,7 +299,7 @@ function drawnSegments(paths: readonly PolygonPath[], c: PathConstraint): Anchor
 export function brokenConstraintLink(scene: AnyScene, id: string, extensions: readonly PathEditExtension[] = []): BrokenConstraintLink | null {
   const link = linkAt({ node: (nid) => scene.get(nid as NodeId) ?? null, dependents: () => [] }, id);
   if (!link) return null;
-  const paths = link.nodes.map((n) => pathEditPathOf(shownNodeOf(scene, n, 'document'), extensions));
+  const paths = link.nodes.map((n) => pathEditPathOf(shownNodeOf(scene, n, 'document'), extensions, nodeShapesOf(scene)));
   const present = paths.filter((p): p is PolygonPath => p !== null);
   if (present.length !== paths.length) return { ...link, points: null, anchorCounts: null, referenceNode: link.nodes[0] };
   if (linkHolds(present, link.constraint, link.projections)) return null;

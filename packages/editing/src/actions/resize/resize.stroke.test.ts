@@ -76,7 +76,7 @@ describe('resizing a stroked rect', () => {
     drag(makeScene(), { x: 105, y: 105 }, { x: 205, y: 105 }, policy({
       onMove(c, { pose }) {
         seen.push(pose);
-        origins.push(c.origin.get(ID as string)!);
+        origins.push(c.startBox);
       },
     }));
     expect(seen.at(-1)).toMatchObject({ x: -5, y: -5, width: 210, height: 110 });

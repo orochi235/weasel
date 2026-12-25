@@ -101,6 +101,11 @@ describe('parseFaceMetrics', () => {
     expect(() => parseFaceMetrics({ capHeight: '0.7' })).toThrow(/faceMetrics.capHeight/);
   });
 
+  it('throws on an array, for the block or an entry, rather than reading it as absent', () => {
+    expect(() => parseFaceMetrics([])).toThrow('parseBmFont: faceMetrics must be an object');
+    expect(() => parseFaceMetrics({ underline: [] })).toThrow(/faceMetrics.underline/);
+  });
+
   it('keeps the ascent and descent', () => {
     expect(parseFaceMetrics({ ascent: 0.9, descent: 0.25 })).toEqual({ ascent: 0.9, descent: 0.25 });
   });

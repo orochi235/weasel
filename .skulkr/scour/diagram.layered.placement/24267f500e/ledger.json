@@ -23,6 +23,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "8ae91537ceade8d22f17bf42201d4db12559feae",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.35812900000000003,
+   "minutes": 1.5514666666666668,
+   "at": "2026-12-24T02:58:07.220Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3221506,
+   "minutes": 1.2894833333333333,
+   "at": "2026-12-24T02:59:26.326Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3386059,
+   "minutes": 1.4074,
+   "at": "2026-12-24T03:00:56.066Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.33418800000000004,
+   "minutes": 1.4775,
+   "at": "2026-12-24T03:02:26.889Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.282069,
+   "minutes": 1.1053,
+   "at": "2026-12-24T03:03:39.724Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
   }
  ],
  "defects": [
@@ -30,7 +85,7 @@
    "id": "D1",
    "claim": "An unheld pin stays at its authored position and can block other edges' routes, because clearance checks only the planned slot reserved for it",
    "where": "packages/diagram/src/layered/plan.ts:178",
-   "severity": "",
+   "severity": "medium",
    "scenario": "A pin is displaced from its planned rank slot, so its chain's planned waypoints are discarded; other chains' waypoints are still derived from the planned slots, so an edge can be routed through the pin's actual authored bounds",
    "fix": [
     "packages/diagram/src/layered/plan.ts"
@@ -38,11 +93,285 @@
    "cause": "route clearance uses planned slots, not unheld pins' actual bounds",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    4
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     4
+    ]
+   },
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "Crossing counter misses intersections that fall at interior sample points",
+   "where": "packages/diagram/src/layered/overlaps.ts:107 (crossing)",
+   "severity": "medium",
+   "scenario": "Two straight wires form a symmetric X with the crossing halfway along both paths → sample 48 of 96 lands at the intersection on both wires, and every touching segment pair is rejected because the hit is at a segment endpoint. The pair should count once.",
+   "size": "function",
+   "cause": "sample segment endpoints treated as wire endpoints",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/layered/overlaps.ts"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "Box overlap checks miss wires that cross a box between samples",
+   "where": "packages/diagram/src/layered/overlaps.ts:62 (wiresThroughBoxes)",
+   "severity": "low",
+   "scenario": "A straight 2,400-unit wire crosses a 20-unit node centered midway between two consecutive samples → samples are 25 units apart so neither enters the node and the helper reports a clear route. The same failure applies to a label between samples in labelsInTheWay.",
+   "size": "function",
+   "cause": "point containment used in place of segment intersection",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/layered/overlaps.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "Raw cluster membership can crash the wire overlap checker",
+   "where": "packages/diagram/src/layered/overlaps.ts:95 (membersOf)",
+   "severity": "low",
+   "scenario": "Build a diagram declaring cluster G with members A and G. The diagram builder ignores self-membership and can draw G around A, but checking those specs with wiresThroughBoxes recurses from G to itself until the stack overflows. Raw duplicate claims likewise exempt edges from obstacles that the built diagram treats as unrelated.",
+   "size": "function",
+   "cause": "overlap checker bypasses the diagram's cluster membership resolution",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/layered/overlaps.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "Crossed placeholder runs hide conflicts with later hops",
+   "where": "packages/diagram/src/layered/place.ts:133 (markConflicts)",
+   "severity": "low",
+   "scenario": "In two adjacent rows, let two placeholder-to-placeholder hops go from upper indices 3 and 1 to lower indices 0 and 1, and let a real-node hop go from upper index 2 to lower index 2. Seeded routes can supply exactly this order. The real hop crosses the first placeholder run, but resetting k0 from 3 to 1 lets it pass the conflict check for the last lower node. The crossing should disqualify it from alignment.",
+   "size": "function",
+   "cause": "conflict scan assumes placeholder runs do not cross",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Layered layout uses up one-shot pin iterables before it places nodes",
+   "where": "packages/diagram/src/layered/plan.ts:74 (layeredPlan)",
+   "severity": "medium",
+   "scenario": "Pass a generator yielding A as LayoutOptions.pin in a seeded layout with no clusters, and use a graph where A must shift in the unpinned layout. The fast-path check consumes the generator in pinnedSet, so planPass sees no pins and can return a move for A. Clustered layouts also reread the same iterable on successive passes. The yielded IDs should remain pinned throughout the call.",
+   "size": "function",
+   "cause": "repeated enumeration of a caller-owned iterable",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A settling pass drops authored waypoint seeds",
+   "where": "packages/diagram/src/layered/plan.ts:93 (routed)",
+   "severity": "medium",
+   "scenario": "In a clustered seeded layout, place two parallel edges between adjacent real ranks. One has an automatic label that inserts an intermediate row, and the other has an authored two-point route crossing the row off center. expand uses the authored points to seed its placeholder in the first pass, but emits no chain for that edge. Once a node move triggers another pass, routed strips the authored points and the placeholder is seeded between the endpoint centers, potentially on the opposite side of the label. Subsequent passes should continue to see the authored route.",
+   "size": "line",
+   "cause": "authored edges treated as replaceable layout seeds",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/layered/plan.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "Level routing publishes replacement routes for edges that have authored routes",
+   "where": "packages/diagram/src/layered/plan.ts:201 (planPass)",
+   "severity": "medium",
+   "scenario": "Pin two side-by-side endpoints of an authored edge, with an unrelated node between them. If the outside detour is clear, levelRoutes supplies its own waypoints and planPass publishes them even though the graph edge says layout leaves its route alone. Public layeredPlan callers applying the returned route get a replacement for the author's route.",
+   "fix": [
+    "packages/diagram/src/layered/level.ts"
+   ],
+   "size": "line",
+   "cause": "level-route fallback bypasses authored route exclusion",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Horizontal route waypoints ignore cluster minimum width",
+   "where": "packages/diagram/src/layered/reach.ts:35 (boxReach)",
+   "severity": "medium",
+   "scenario": "In a rightward layout, a 40-unit-wide rank contains a cluster with 10-unit left and right insets and a 160-unit minWidth. Its actual box extends 60 units beyond each side of the rank, but a wire crossing alongside it enters and leaves the rank only 10 units out. Turns can start within the box's x span even though rankedGaps reserved room for its full width.",
+   "fix": [
+    "packages/diagram/src/layered/plan.ts",
+    "packages/diagram/src/chainClusters.ts"
+   ],
+   "size": "design",
+   "cause": "waypoint clearance inferred from insets without the placed cluster geometry",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Network simplex ranking scans every arc for every tree edge even when the tree is already optimal, wasting quadratic work",
+   "where": "packages/diagram/src/layered/rank.ts:157 (simplex)",
+   "severity": "low",
+   "scenario": "A generated dependency diagram with 20,000 nodes in one directed tree has every arc tight after the longest-path pass and no possible pivot. The simplex still scans all 19,999 arcs for each of the 19,999 tree arcs to determine that every cut is positive, making roughly 400 million arc visits in a synchronous layout pass.",
+   "fix": [
+    "packages/diagram/src/layered/rank.ts"
+   ],
+   "size": "function",
+   "cause": "cut weights recomputed with full arc scans on a tree",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Settled routes can be built against a node position that is left out of the returned moves, so the routes and the published positions disagree",
+   "where": "packages/diagram/src/layered/plan.ts:82 (layeredPlan)",
+   "severity": "medium",
+   "scenario": "With clusters or multiple pins and a positive tolerance, a node can move away on one settling pass and return within tolerance of its original position on a later pass. The final tolerance filter drops that accumulated move while the last pass's level ports and detours were computed with the node at the intermediate layout's final coordinate. A narrow clearance or a level edge near the overlap threshold can therefore give a different routing decision than the returned node positions warrant.",
+   "fix": [
+    "packages/diagram/src/layout.ts"
+   ],
+   "size": "function",
+   "cause": "final movement filtering happens after route computation",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Ports that sit close together are treated as one shared port, so real crossings between their wires are left out of crossing counts",
+   "where": "packages/diagram/src/layered/overlaps.ts:123 (crossingPairs)",
+   "severity": "low",
+   "scenario": "Two wires leave separate ports one unit apart and cross one unit downstream as they fan toward their destinations. The endpoint proximity test treats the two ports as shared, then discards the nearby interior crossing. The two wires should count as a crossing pair because they use different ports and meet after leaving them.",
+   "size": "function",
+   "cause": "geometric proximity substitutes for endpoint identity and suppresses interior intersections",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
     ]
    }
   }
@@ -63,11 +392,12 @@
     "at": "2026-11-25T21:16:15.863Z",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 2557
  },
  "lines": 1162,
  "firstArea": "diagram.layered_2",
- "reviewAt": "74417117f7043483fc5f8f701bbf407e8e5d6faf",
+ "reviewAt": "5cc0abea72c4162d8b91b47ab173d64bfbfa4f8e",
  "fixMoves": [
   {
    "run": 615,
@@ -75,6 +405,21 @@
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "74417117f7043483fc5f8f701bbf407e8e5d6faf",
    "changed": false
+  },
+  {
+   "run": 758,
+   "after": 1,
+   "from": "74417117f7043483fc5f8f701bbf407e8e5d6faf",
+   "to": "782bdcc73273934370e309decae47f5b85029b82",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "782bdcc73273934370e309decae47f5b85029b82",
+   "to": "5cc0abea72c4162d8b91b47ab173d64bfbfa4f8e",
+   "kept": 0.999
   }
  ]
 }

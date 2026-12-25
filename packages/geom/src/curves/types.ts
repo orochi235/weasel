@@ -39,6 +39,9 @@ export interface CurveRepresentation {
   evaluate(anchors: SharedAnchor[], t: number): { x: number; y: number };
   /** Convert anchors to a kit PolygonPath for the renderer. */
   toPath(anchors: SharedAnchor[]): PolygonPath;
+  /** How many pieces the curve drawn from `anchors` is made of: one per pair of neighbouring anchors
+   *  for a curve through them, one per nonempty knot span for NURBS. 0 below 2 anchors. */
+  segmentCount(anchors: readonly SharedAnchor[]): number;
   /** Signed local curvature at parameter `t`. Drives the curvature-comb
    *  overlay; positive curls left, negative curls right. */
   curvatureAt(anchors: SharedAnchor[], t: number): number;

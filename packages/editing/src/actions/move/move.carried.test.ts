@@ -6,7 +6,9 @@ import { describe, expect, it } from 'vitest';
 import { createScene, unionOfChildren, AUTO_POSE_DESCRIPTOR, IDENTITY_POSE_COMPOSITION, RIGID_POSE_COMPOSITION, type PoseComposition, scenePoseFrame } from '@weasel-js/core/engine';
 import type { NodeId, RectPose, Scene } from '@weasel-js/core';
 import { translateTargets } from '@weasel-js/core';
+import type { InvocationCtx, OngoingHandle, OngoingInvoker, SelectionApi } from '@weasel-js/routing';
 import { captureFrames, captureStartPoses } from './capture';
+import { moveAction } from './action';
 
 const box = (x: number, y: number, w = 10, h = 10): RectPose => ({ x, y, width: w, height: h });
 
@@ -70,9 +72,30 @@ describe('move — which ids a moving frame carries', () => {
     expect(sorted(frames.keys())).toEqual(sorted([ids.envelope, ids.inEnvelope, ids.inner]));
   });
 
-  it('writes only the container under the identity strategy, whose containers carry nothing', () => {
+  it('writes the container and everything under it under the identity strategy, whose containers carry nothing', () => {
     const { scene, ids } = fixture(IDENTITY_POSE_COMPOSITION as PoseComposition<RectPose>);
-    const { written } = carriedBy(scene, [ids.frame]);
-    expect(written).toEqual([ids.frame]);
+    const { carried, written } = carriedBy(scene, [ids.frame]);
+    expect(carried.size).toBe(0);
+    expect(sorted(written)).toEqual(sorted([ids.frame, ids.leaf, ids.envelope, ids.inEnvelope, ids.inner, ids.inInner]));
+  });
+});
+
+describe('move — dragging a container under the identity strategy', () => {
+  const ctx = (scene: Scene<unknown, string, unknown>, ids: string[], drag?: object): InvocationCtx => ({
+    world: drag ? (drag as { current: { x: number; y: number } }).current : { x: 0, y: 0 },
+    screen: { x: 0, y: 0 },
+    modifiers: { alt: false, ctrl: false, meta: false, shift: false },
+    deps: { operands: { get: () => ids } as unknown as SelectionApi, scene },
+    drag,
+  } as unknown as InvocationCtx);
+  const DRAG = { start: { x: 0, y: 0 }, current: { x: 20, y: 0 }, delta: { x: 20, y: 0 } };
+
+  it('brings every descendant along, through a nested group', () => {
+    const { scene, ids } = fixture(IDENTITY_POSE_COMPOSITION as PoseComposition<RectPose>);
+    const handle = (moveAction.invoker as OngoingInvoker).start(ctx(scene, [ids.frame]), {}) as OngoingHandle;
+    handle.onMove!(ctx(scene, [ids.frame], DRAG));
+    handle.onEnd!(ctx(scene, [ids.frame], DRAG), 'commit');
+    const at = (id: NodeId) => (scene.get(id)!.pose as RectPose).x;
+    expect([at(ids.frame), at(ids.leaf), at(ids.inner), at(ids.inInner), at(ids.free)]).toEqual([20, 30, 120, 25, 900]);
   });
 });

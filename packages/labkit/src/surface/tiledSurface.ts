@@ -116,6 +116,7 @@ export class TiledSurface {
   private size = { width: -1, height: -1 };
   private scopeEl: SurfaceScope = null;
   private readonly scopeChanged = createEmitter();
+  private readonly containerChanged = createEmitter();
 
   getContainer(): HTMLElement | null {
     return this.container;
@@ -128,7 +129,13 @@ export class TiledSurface {
     this.stale = true;
     // A new container may be new buffers at the same place, blank and unsized.
     this.retileDue = true;
+    this.containerChanged.emit();
     return true;
+  }
+
+  /** Called whenever `setContainer` changes the element. Returns the unsubscribe. */
+  subscribeContainer(listener: () => void): () => void {
+    return this.containerChanged.subscribe(listener);
   }
 
   invalidate(id: string): void {

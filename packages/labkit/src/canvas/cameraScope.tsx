@@ -17,8 +17,10 @@ import type { WorldFrame } from './worldSpec';
  * `frame.yDir` — which is the space `view` works in.
  */
 export interface CameraContextValue {
-  /** The camera as a weasel `ViewApi`, clamped to its zoom range. */
-  view: ViewApi;
+  /** The camera as a weasel `ViewApi`, clamped to its zoom range. `subscribe`, where the camera has it (every camera
+   *  `useCameraView` makes does), calls back after each commit that moved the view, so a reader that nothing
+   *  re-renders on a pan or zoom can redraw. */
+  view: ViewApi & { subscribe?(fn: () => void): () => void };
   /** The registry used by the dispatcher on this camera. */
   registry?: ActionsRegistry;
   frame: WorldFrame;

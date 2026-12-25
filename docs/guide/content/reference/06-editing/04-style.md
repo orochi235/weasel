@@ -329,6 +329,10 @@ Rules that bite:
 - **`GradientEditor` addresses stops by index** into `value.stops`, which it never reorders, so a dragged stop can
   cross a neighbor. Omit `selectedStop` and it keeps its own selection across new values, an undo included; pass a
   `key` per document when one editor serves several.
+- **A stop added to a gradient can change the rest of it.** `hue` belongs to the whole gradient, so under
+  `hue: 'longer'` each half of the span a stop is added in goes the longer way around between its own two colors.
+  An `ease` leads into one stop, so in an eased span it starts over at the new stop, and the way into that stop has
+  none.
 - **`svg` narrows the offer** to linear and radial gradients blended in sRGB, what every SVG renderer honors; a
   value already outside that set keeps its own kind and space on offer.
 - **`PatternPicker` has no `onInput`**: a tile pick, an upload, a size change, and a rotation are each one

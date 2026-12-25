@@ -12,6 +12,7 @@ import type { Op } from 'core/ops/types';
 import { createSetPoseOp } from 'core/ops/setPose';
 import { createSetDataOp } from 'core/ops/setData';
 import { resolveEditablePathOf, storeEditablePath } from 'domains/paths/editablePath';
+import { nodeShapesOf, type NodeShapes } from 'canvas/nodeShapeRegistry';
 import { drawnNodeOf, nodeFrameOf, shownIn } from 'domains/paths/nodeFrame';
 import { withoutShapeGenerator } from 'domains/paths/shapeGenerator';
 import { withoutGeometryBoundData } from 'domains/paths/pathEditExtension';
@@ -29,6 +30,8 @@ export interface PathNode {
   path: PolygonPath;
   /** A world pose of `shown`'s kind as the pose `node` stores. */
   local(worldPose: unknown): unknown;
+  /** The painters of the scene holding it, which `path` was read through and a store goes through too. */
+  shapes?: NodeShapes;
 }
 
 const asStored = (pose: unknown): unknown => pose;
@@ -49,6 +52,7 @@ export function pathNodesOf(
   shapeOf?: (id: string) => { pose: unknown; data: unknown } | undefined,
 ): PathNode[] {
   const out: PathNode[] = [];
+  const shapes = nodeShapesOf(scene);
   for (const id of ids) {
     const found = scene.get(id as NodeId);
     if (!found || found.kind !== 'mark') continue;
@@ -57,8 +61,8 @@ export function pathNodesOf(
     const frame = nodeFrameOf(scene, node);
     if (frame?.inverts === false) continue;
     const shown = shownIn(frame, shape ? node : drawnNodeOf(scene, node));
-    const path = resolveEditablePathOf(shown);
-    if (path) out.push({ id: id as NodeId, node, shown, path, local: frame ? frame.local : asStored });
+    const path = resolveEditablePathOf(shown, shapes);
+    if (path) out.push({ id: id as NodeId, node, shown, path, local: frame ? frame.local : asStored, shapes });
   }
   return out;
 }
@@ -70,8 +74,8 @@ const lastStored = new WeakMap<object, { path: PolygonPath; shape: { pose: unkno
 /** `target`'s node storing `worldPath` as plain geometry at its world pose:
  *  the shape `target.shown` takes, less per-anchor widths and colors that no longer
  *  line up with its anchors. Null when it holds no editable polygon. */
-export function withShownPath(target: Pick<PathNode, 'shown'>, worldPath: PolygonPath): { pose: unknown; data: unknown } | null {
-  const stored = storeEditablePath(target.shown, worldPath);
+export function withShownPath(target: Pick<PathNode, 'shown' | 'shapes'>, worldPath: PolygonPath): { pose: unknown; data: unknown } | null {
+  const stored = storeEditablePath(target.shown, worldPath, undefined, undefined, target.shapes);
   if (!stored) return null;
   const data = withoutGeometryBoundData(withoutShapeGenerator(stored.data));
   return { pose: stored.pose, data: withAnchorDataFitting(data, countPathAnchors(worldPath)) };

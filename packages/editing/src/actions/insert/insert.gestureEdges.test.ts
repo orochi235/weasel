@@ -88,7 +88,7 @@ describe('insertAction — Shift on a line whose start a behavior moved', () => 
     const { dep, calls } = makeInsertDep();
     // Stands in for a guide a few units from the press.
     const startOnGuide: InsertBehavior<unknown> = {
-      onStart(ctx) { ctx.origin.set(ctx.draggedIds[0], { x: 0, y: 0 }); },
+      onStart(ctx) { ctx.start = { x: 0, y: 0 }; },
     };
     const deps = { insert: dep };
     const handle = ongoing().start(

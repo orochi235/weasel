@@ -1,6 +1,7 @@
 /**
  * The path-edit state and its anchor overlay for one canvas surface.
  */
+import type { NodeShapes } from 'canvas/nodeShapeRegistry';
 import { useLatest } from '@weasel-js/react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { PathEditHost, PathEditOpening } from 'canvas/SceneCanvas/pathEditHost';
@@ -67,6 +68,9 @@ export interface PathEditOverlayInputs {
   frameOf?: (id: string) => NodeFrame | null;
   /** The screen-px hit radius of the path's anchors and handles, as the canvas hit-tests them. */
   anchorHitPx: number;
+  /** The painters of the scene the nodes are in (`nodeShapesOf(scene)`), which say whether a bare rect pose draws
+   *  as that rect. Absent, a rect any scene's painter claims shows no anchors. */
+  shapes?: NodeShapes;
 }
 
 /** The anchor overlay for `state`, drawn as `config` says. Rebuilt when
@@ -89,15 +93,16 @@ export function usePathEditOverlayLayer(
       getPose: (id, previews, view) =>
         liveEditablePath(
           id, live.current.nodeOf(id), previews, live.current.planeOfNode(id, view), state.getExtensions(),
-          live.current.frameOf?.(id) ?? null,
+          live.current.frameOf?.(id) ?? null, live.current.shapes,
         ),
       getDrawnPose: (id, previews, view) =>
         liveDrawnPath(
           id, live.current.nodeOf(id), previews, live.current.planeOfNode(id, view), state.getExtensions(),
-          live.current.frameOf?.(id) ?? null,
+          live.current.frameOf?.(id) ?? null, live.current.shapes,
         ),
-      getAnchorMarkers: (id, previews) =>
-        liveAnchorMarkers(id, live.current.nodeOf(id), previews, state.getExtensions(), live.current.frameOf?.(id) ?? null),
+      getAnchorMarkers: (id, previews) => liveAnchorMarkers(
+        id, live.current.nodeOf(id), previews, state.getExtensions(), live.current.frameOf?.(id) ?? null, live.current.shapes,
+      ),
       getSelectedAnchors: state.getSelectedAnchors,
       getSelectedMark: () => {
         const id = state.getEditingId();

@@ -52,7 +52,7 @@ describe('each Mermaid graph writer does what its tables say', () => {
 
   it('state diagram', () => {
     expect(sweepGraph(STATE_COVERAGE, writeStateDiagram, {
-      node: rounded, container: { samples: { role: { changes: ['pool'], given: { lanes: [BASE_LANE] } } } }, lane: { base: { id: 'l', members: ['a'] } }, edgeStyle: BARE,
+      node: rounded, container: { samples: { role: { changes: ['pool'], given: { lanes: [BASE_LANE, { id: 'l2', members: [] }] } } } }, lane: { base: { id: 'l', members: ['a'] } }, edgeStyle: BARE,
     })).toEqual([]);
   });
 
