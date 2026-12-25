@@ -40,6 +40,7 @@ export function TrialStandIn({
       <Button
         {...CLOSE_BUTTON_PROPS}
         aria-label="Close trial"
+        className="lk-trial__stand-in-close"
         disabled={closeBlocked !== undefined}
         disabledReason={closeBlocked}
         onClick={() => lab.closeTrial(id)}

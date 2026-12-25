@@ -117,6 +117,17 @@
     color: var(--wzl-fg-muted);
     font-size: var(--wzl-font-size-sm);
   }
+
+  // A long unbroken instrument name breaks anywhere rather than pushing Close out of the tile.
+  &__stand-in-message {
+    min-width: 0;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  &__stand-in-close {
+    flex-shrink: 0;
+  }
 }
 
 .lk-trial__titlebar {
