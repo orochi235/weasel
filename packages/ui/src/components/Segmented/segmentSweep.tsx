@@ -58,11 +58,12 @@ export interface SegmentSweeperProps<V> {
   swept(how: SweepEnd, pointer?: number): void;
 }
 
-/** A click guard for a bar with a sweep: `swept` as a sweep ends, and `sweeping()` is true until the click its
- *  release makes has passed. A canceled sweep's pointer is still down, so its guard holds until that pointer's release,
- *  or until it presses again or a key is pressed; another pointer's press leaves it held. It listens in the document
- *  `root` is in, and a guard whose bar has unmounted ignores `swept`. */
-export function useSweepGuard(root?: RefObject<Element | null>): { swept: (how?: SweepEnd, pointer?: number) => void; sweeping: () => boolean } {
+/** A click guard for a bar with a sweep: `swept` as a sweep ends, and `sweeping(click)` is true for a click a pointer
+ *  made until the one its release makes has passed. A canceled sweep's pointer is still down, so its guard holds until
+ *  that pointer releases, is canceled, or presses again; another pointer's press leaves it held. A click no pointer made
+ *  (`detail` 0: a key, assistive tech, `.click()`) is never refused. It listens in the document `root` is in, and a
+ *  guard whose bar has unmounted ignores `swept`. */
+export function useSweepGuard(root?: RefObject<Element | null>): { swept: (how?: SweepEnd, pointer?: number) => void; sweeping: (click: { detail: number }) => boolean } {
   const just = useRef(false);
   const listening = useRef<(() => void) | null>(null);
   const mounted = useRef(true);
@@ -95,29 +96,20 @@ export function useSweepGuard(root?: RefObject<Element | null>): { swept: (how?:
         stop();
         clear();
       };
-      const keyed = (event: KeyboardEvent): void => {
-        if (event.repeat || event.key === 'Escape' || MODIFIER_KEYS.has(event.key)) return;
-        stop();
-        clear();
-      };
       const stop = (): void => {
         if (listening.current === stop) listening.current = null;
         doc.removeEventListener('pointerup', released, true);
         doc.removeEventListener('pointercancel', released, true);
         doc.removeEventListener('pointerdown', pressed, true);
-        doc.removeEventListener('keydown', keyed, true);
       };
       doc.addEventListener('pointerup', released, true);
       doc.addEventListener('pointercancel', released, true);
       doc.addEventListener('pointerdown', pressed, true);
-      doc.addEventListener('keydown', keyed, true);
       listening.current = stop;
     },
-    sweeping: () => just.current,
+    sweeping: (click) => just.current && click.detail !== 0,
   };
 }
-
-const MODIFIER_KEYS = new Set(['Alt', 'Control', 'Meta', 'Shift']);
 
 /** Whether `a` and `b` list the same values in the same order. */
 function sameValues<V>(a: readonly V[], b: readonly V[]): boolean {
@@ -134,17 +126,20 @@ function revertByValue<V>(was: ReadonlyMap<V, boolean>, now: { values: readonly 
   if (changes.size > 0) now.model.edit().apply(changes);
 }
 
-/** The pointer that last pressed in `root`, which is the one a sweep starting there runs on, and whether it is still
- *  down. Its release is heard from mount on, ahead of the pointer session a press opens, so a cancel that session
- *  reports for a lifted pointer finds it already gone. */
-function usePressingPointer(root: RefObject<HTMLElement | null>): RefObject<{ id?: number; down: boolean }> {
-  const pointer = useRef<{ id?: number; down: boolean }>({ down: false });
+/** The pointers now down, and the one that last pressed in `root`, which is the one a sweep starting there runs on.
+ *  Releases are heard from mount on, ahead of the pointer session a press opens, so a cancel that session reports for a
+ *  lifted pointer finds it already gone, and another finger's press or release never stands for the sweep's own. */
+function usePressingPointers(root: RefObject<HTMLElement | null>): RefObject<{ last?: number; down: Set<number> }> {
+  const pointers = useRef<{ last?: number; down: Set<number> }>({ down: new Set() });
   useEffect(() => {
     const el = root.current;
     if (el === null) return;
     const doc = el.ownerDocument;
-    const pressed = (event: PointerEvent): void => { pointer.current = { id: event.pointerId, down: true }; };
-    const lifted = (event: PointerEvent): void => { if (event.pointerId === pointer.current.id) pointer.current.down = false; };
+    const pressed = (event: PointerEvent): void => {
+      pointers.current.last = event.pointerId;
+      pointers.current.down.add(event.pointerId);
+    };
+    const lifted = (event: PointerEvent): void => { pointers.current.down.delete(event.pointerId); };
     el.addEventListener('pointerdown', pressed, true);
     doc.addEventListener('pointerup', lifted, true);
     doc.addEventListener('pointercancel', lifted, true);
@@ -154,13 +149,13 @@ function usePressingPointer(root: RefObject<HTMLElement | null>): RefObject<{ id
       doc.removeEventListener('pointercancel', lifted, true);
     };
   }, [root]);
-  return pointer;
+  return pointers;
 }
 
 /** Runs the sweep on a segmented bar's row. Renders nothing. */
 export function SegmentSweeper<V>(props: SegmentSweeperProps<V>): null {
   const latest = useLatest(props);
-  const pointer = usePressingPointer(props.rootRef);
+  const pointer = usePressingPointers(props.rootRef);
   const drags = useMemo(() => [createSweepDrag<number>({
     surface: () => latest.current.rootRef.current,
     keyOf: (el) => {
@@ -189,14 +184,14 @@ export function SegmentSweeper<V>(props: SegmentSweeperProps<V>): null {
       let left = false;
       const moved = (): boolean => (left ||= !sameValues(latest.current.values, pressed));
       const undo = (): void => (moved() ? revertByValue(was, latest.current) : run.revert());
-      const by = pointer.current.id;
+      const by = pointer.current.last;
       // The consumer's edit, begun at the sweep's first step, since a press that never travels opens no sweep and
       // ends none, and ended by the same one however the bar re-renders meanwhile.
       const edit = p.edit;
       let begun = false;
       const finish = (end: 'commit' | 'cancel'): void => {
         // Escape and a blur cancel with the pointer still down, to click as it releases; a lost pointer makes no click.
-        const how: SweepEnd = end === 'cancel' && !pointer.current.down ? 'lost' : end;
+        const how: SweepEnd = end === 'cancel' && (by === undefined || !pointer.current.down.has(by)) ? 'lost' : end;
         latest.current.swept(how, by);
         if (how !== 'commit') {
           if (!edit) undo();

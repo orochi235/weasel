@@ -128,7 +128,7 @@ describe('CheckboxGroup', () => {
       fire('pointerdown', 5);
       fire('pointermove', 15);
       fire('pointerup', 15);
-      fireEvent.click(boxes()[1]!);
+      fireEvent.click(boxes()[1]!, { detail: 1 });
       expect(seen.at(-1)).toEqual(['a', 'b']);
       expect(checked()).toEqual([true, true, false, false]);
     });

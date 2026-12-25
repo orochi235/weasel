@@ -216,9 +216,9 @@ export function SegmentedBar<V extends string | number = string>(props: Segmente
     if (slot !== null && roving.rootRef.current?.contains(slot)) return true;
     return sweeps && target.closest(`[${SWEEP_INDEX_ATTR}]`) !== null;
   };
-  const press = (i: number, alt: boolean): void => {
-    if (!usable(i) || guard.sweeping()) return;
-    if (alt && behavior.model) soloFrom(behavior.model, i, items.length, usable);
+  const press = (i: number, click: { altKey: boolean; detail: number }): void => {
+    if (!usable(i) || guard.sweeping(click)) return;
+    if (click.altKey && behavior.model) soloFrom(behavior.model, i, items.length, usable);
     else behavior.press(i);
   };
 
@@ -252,7 +252,7 @@ export function SegmentedBar<V extends string | number = string>(props: Segmente
                   className={cells ? s.cellButton : segmentClassName(state, place)}
                   {...(cells ? {} : segmentPlaceProps(place))}
                   {...(sweep ? { [SWEEP_INDEX_ATTR]: i } : {})}
-                  onClick={(event) => press(i, event.altKey)}
+                  onClick={(event) => press(i, event)}
                 >
                   {item.label}
                 </button>

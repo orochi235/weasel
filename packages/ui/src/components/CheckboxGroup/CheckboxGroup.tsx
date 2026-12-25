@@ -52,8 +52,10 @@ export function CheckboxGroup<V extends string | number = string>(props: Checkbo
   const guard = useSweepGuard();
   const root = useRef<HTMLDivElement>(null);
   const Box = control === 'switch' ? Switch : Checkbox;
+  // The click a box's change comes from, which the guard reads to tell a pointer's click from a key's.
+  const click = useRef({ detail: 0 });
   const change = (i: number, keys: ToggleModifiers): void => {
-    if (!usable(i) || guard.sweeping()) return;
+    if (!usable(i) || guard.sweeping(click.current)) return;
     if (keys.alt) soloFrom(model, i, items.length, usable);
     else model.press(i);
   };
@@ -64,7 +66,7 @@ export function CheckboxGroup<V extends string | number = string>(props: Checkbo
       <FieldScope value={null}>{items.map((item, i) => {
         const state = model.stateOf(i);
         return (
-          <div key={elementKeyFor(item.value)} className={s.item} {...(props.sweep ? { [SWEEP_INDEX_ATTR]: i } : {})}>
+          <div key={elementKeyFor(item.value)} className={s.item} {...(props.sweep ? { [SWEEP_INDEX_ATTR]: i } : {})} onClickCapture={(e) => { click.current = { detail: e.detail }; }}>
             <Box
               isSelected={state === 'on'}
               indeterminate={state === 'mixed'}
