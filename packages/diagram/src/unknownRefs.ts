@@ -23,3 +23,21 @@ export function warnUnknownRefs(data: DiagramData, ids: ReadonlySet<string>): vo
     else for (const l of c.lanes ?? []) for (const m of l.members ?? []) check(m, `lane "${l.id}"`);
   }
 }
+
+const unwarnedFields = firstSight();
+
+/** The fields each region role ignores: the other role's. */
+const IGNORED_BY = { container: ['lanes', 'axis'], pool: ['members', 'reorder'] } as const;
+
+/** In dev, warns once per region and field that data typed loosely gives a container a pool's `lanes` or `axis`, or a
+ *  pool a container's `members` or `reorder`, which its role ignores. */
+export function warnIgnoredRegionFields(data: DiagramData): void {
+  if (!isDev()) return;
+  for (const c of data.containers ?? []) {
+    const ignored = IGNORED_BY[c.role] as readonly string[] | undefined;
+    for (const field of ignored ?? []) {
+      if ((c as unknown as Record<string, unknown>)[field] === undefined || !unwarnedFields(`${c.id}\u0000${field}`)) continue;
+      console.warn(`@weasel-js/diagram: ${c.role} "${c.id}" gives \`${field}\`, which only a ${c.role === 'pool' ? 'container' : 'pool'} reads; it is ignored`);
+    }
+  }
+}

@@ -145,36 +145,11 @@ export interface DiagramData {
   pageLayout?: PageLayoutOptions;
 }
 
-/**
- * A container or a pool, drawn as a region that holds its members. Its id
- * shares one namespace with node, cluster, and lane ids.
- *
- * With a `box` it is laid out as one node of that size, and its members ride
- * along with it: a member with no `at` is seeded inside its body, in rows.
- * With none, a container is laid out as a cluster and its box fits its members.
- * A pool always has a box, {@link DEFAULT_POOL_ACROSS} across and
- * {@link DEFAULT_LANE_SIZE} along per lane when none is given. An edge with
- * an end inside a boxed region ranks against the outermost one holding it.
- */
-export interface DataContainer {
+/** What a container and a pool both have. Its id shares one namespace with node, cluster, and lane ids. */
+export interface DataRegionFields {
   id: string;
-  role: 'container' | 'pool';
   /** Its title, drawn in its header. */
   label?: string;
-  /** A container's direct members: node ids and container ids. A member
-   *  already claimed by an earlier container, a pool, an unknown id, and one
-   *  that would put a container inside itself are ignored; an unknown id
-   *  warns in development. */
-  members?: readonly string[];
-  /** A pool's lanes, in the order they stack. */
-  lanes?: readonly DataLane[];
-  /** Lets a container's members be dragged along this axis among each other
-   *  with `onReorder`, which hears the container and its members in their
-   *  new order, as a cluster's do. Nothing moves until the members do: write
-   *  the order to `members`, and place them by it. Not for a pool. */
-  reorder?: 'x' | 'y';
-  /** The axis a pool stacks its lanes along: `'y'` for rows. Default `'y'`. */
-  axis?: 'x' | 'y';
   /** Where it stands and how big it is, in world units. A pool's size along
    *  its stack is shared by the lanes that give no `size`. */
   box?: Rect;
@@ -189,6 +164,52 @@ export interface DataContainer {
   /** Colors of its own, over its style's, listed in its trait's `ownStyle` as a node's are. */
   colors?: Partial<NodeStyle>;
 }
+
+/** A plain container: a region holding nodes and containers directly. */
+export interface DataPlainContainer extends DataRegionFields {
+  role: 'container';
+  /** Its direct members: node ids and container ids. A member
+   *  already claimed by an earlier container, a pool, an unknown id, and one
+   *  that would put a container inside itself are ignored; an unknown id
+   *  warns in development. */
+  members?: readonly string[];
+  /** Lets its members be dragged along this axis among each other
+   *  with `onReorder`, which hears the container and its members in their
+   *  new order, as a cluster's do. Nothing moves until the members do: write
+   *  the order to `members`, and place them by it. */
+  reorder?: 'x' | 'y';
+  /** A pool's alone. */
+  lanes?: never;
+  /** A pool's alone: a container's members stack along y. */
+  axis?: never;
+}
+
+/** A pool: a region whose lanes hold its members. */
+export interface DataPool extends DataRegionFields {
+  role: 'pool';
+  /** Its lanes, in the order they stack. */
+  lanes?: readonly DataLane[];
+  /** The axis it stacks its lanes along: `'y'` for rows. Default `'y'`. */
+  axis?: 'x' | 'y';
+  /** A container's alone: a pool's members are its lanes'. */
+  members?: never;
+  /** A container's alone. */
+  reorder?: never;
+}
+
+/**
+ * A container or a pool, drawn as a region that holds its members.
+ *
+ * With a `box` it is laid out as one node of that size, and its members ride
+ * along with it: a member with no `at` is seeded inside its body, in rows.
+ * With none, a container is laid out as a cluster and its box fits its members.
+ * A pool always has a box, {@link DEFAULT_POOL_ACROSS} across and
+ * {@link DEFAULT_LANE_SIZE} along per lane when none is given. An edge with
+ * an end inside a boxed region ranks against the outermost one holding it.
+ * Data that arrives untyped and gives a region the other role's fields warns
+ * of them in development; they are ignored.
+ */
+export type DataContainer = DataPlainContainer | DataPool;
 
 /** One lane of a pool. Its id shares the node id namespace. */
 export interface DataLane {

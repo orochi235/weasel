@@ -34,6 +34,10 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   ports entry binds only a drag pressed on a port and so could never start from a body; the connector tool is how a
   connect starts from a body. Binding body drags in the entry was the alternative, which would take them from the
   select tool whatever tool is active.
+- 2026-12-24 (the ruling's direction, scour fix 1726): `DataContainer` is a union on `role`, `DataPlainContainer` (with
+  `members` and `reorder`) or `DataPool` (with `lanes` and `axis`), each declaring the other's fields `?: never`, so a
+  pool given `members` or a container given `lanes` no longer type-checks. Untyped data that does so warns once per
+  region and field in development, and the field is ignored. Throwing at runtime was the alternative.
 
 ## Audit scour fix 1706 (2026-12-24): path edit's anchors and handles
 
