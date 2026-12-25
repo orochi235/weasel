@@ -63,7 +63,7 @@ export function finishedChange(
   if (!node || done.others.length > 0) return done;
   const data = (node.data ?? {}) as Record<string, unknown>;
   if (done.data && Object.entries(done.data).some(([k, v]) => !sameValue(v, getOwn(data, k)))) return done;
-  const stored = storeEditablePath(node, done.path as PolygonPath, dep.extensions, origins);
+  const stored = storeEditablePath(node, done.path as PolygonPath, dep.extensions, origins, dep.shapes);
   if (!stored) return null;
   return sameShape(stored, node) ? null : done;
 }
@@ -139,7 +139,7 @@ export function createPathEditPreview(
   const storedFrom = (
     pid: string, from: EditableShape, path: PolygonPath, origins?: readonly (PointOrigin | null)[],
   ): EditableShape | null => {
-    const next = storeEditablePath(from, path, dep.extensions, origins);
+    const next = storeEditablePath(from, path, dep.extensions, origins, dep.shapes);
     const stored = next && dep.storedPose ? { ...next, pose: dep.storedPose(pid, next.pose) } : next;
     return stored && dep.quantized ? { ...stored, ...dep.quantized(pid, stored) } : stored;
   };

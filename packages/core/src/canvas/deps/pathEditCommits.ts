@@ -3,6 +3,7 @@
  * extension, the other nodes the extensions change with it, and the same for
  * a whole-node transform's batch.
  */
+import { nodeShapesOf } from 'canvas/nodeShapeRegistry';
 import type { PointOrigin, PolygonPath } from '@weasel-js/geom';
 import type { Op } from 'core/ops/types';
 import { createSetPoseOp } from 'core/ops/setPose';
@@ -37,7 +38,7 @@ export function finishCtx(sc: AnyScene, id: string, extensions: readonly PathEdi
       const node = shownNodeOf(sc, nid, 'document');
       return node ?? null;
     },
-    path: (nid) => pathEditPathOf(shownNodeOf(sc, nid, 'document') as EditableNode | undefined, extensions),
+    path: (nid) => pathEditPathOf(shownNodeOf(sc, nid, 'document') as EditableNode | undefined, extensions, nodeShapesOf(sc)),
     dependents: (nid) => sceneDependentsOf(sc, nid as NodeId),
     locked: (nid) => sc.isLocked(nid as NodeId),
   };
@@ -111,7 +112,7 @@ export function reshapeOps(
   // The document's frame: the path is in the document's world (`finishCtx`), and the op writes the document.
   const frame = documentFramesOf(sc)(node);
   if (frame?.inverts === false) return [];
-  const next = storeEditablePath(shownIn(frame, drawnNodeOf(sc, node, 'document')), worldPath, extensions, origins);
+  const next = storeEditablePath(shownIn(frame, drawnNodeOf(sc, node, 'document')), worldPath, extensions, origins, nodeShapesOf(sc));
   if (!next) return [];
   const reshape = createSetPoseOp({ id, from: node.pose, to: frame ? frame.local(next.pose) : next.pose, label });
   // A path edited by hand is no longer what its generator or warp makes: it becomes plain geometry.
@@ -157,8 +158,8 @@ function transformOthers(
   const ctx: PathTransformFinishCtx = {
     ids: [...touched],
     node: nodeAfter,
-    path: (id) => pathEditPathOf(nodeAfter(id) ?? undefined, extensions),
-    before: (id) => pathEditPathOf(shownNodeOf(sc, id, 'document') as EditableNode | undefined, extensions),
+    path: (id) => pathEditPathOf(nodeAfter(id) ?? undefined, extensions, nodeShapesOf(sc)),
+    before: (id) => pathEditPathOf(shownNodeOf(sc, id, 'document') as EditableNode | undefined, extensions, nodeShapesOf(sc)),
     dependents: (id) => sceneDependentsOf(sc, id as NodeId),
     locked: (id) => sc.isLocked(id as NodeId),
   };

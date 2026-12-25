@@ -23,6 +23,7 @@ import { anchorDataPatch } from 'domains/paths/anchorData';
 import { anchorIndexUnder } from 'domains/paths/anchorUnder';
 import { classifyPathStorage, pathEditPathOf, resolveEditablePathOf } from 'domains/paths/editablePath';
 import { documentFramesOf, shownNodeOf } from 'domains/paths/nodeFrame';
+import { nodeShapesOf } from 'canvas/nodeShapeRegistry';
 import { representationOf } from 'domains/paths/pathRepresentation';
 import type { PathEditExtension } from 'domains/paths/pathEditExtension';
 import {
@@ -140,6 +141,7 @@ export function useEditAnchorsDepSource(
         live.setSelectedMark(mark && identifiedMark(mark, live.getExtensions(), shownNodeOf(sc, live.getEditingId())));
       },
       extensions: state.getExtensions(),
+      shapes: nodeShapesOf(sc),
       marquee,
       setMarquee(rect) {
         const live = stateRef.current;
@@ -182,7 +184,7 @@ export function editablePathIn(
 ): PolygonPath | null {
   // Read and stored as the document holds the node, as the commit stores it.
   return (documentFramesOf(sc)(sc.get(id as NodeId))?.inverts ?? true)
-    ? pathEditPathOf(shownNodeOf(sc, id, 'document'), extensions)
+    ? pathEditPathOf(shownNodeOf(sc, id, 'document'), extensions, nodeShapesOf(sc))
     : null;
 }
 
@@ -204,7 +206,7 @@ function pathAccess(
     const done = finishEdit(extensions, node, worldPath as PolygonPath, origins, finishCtx(sc, id, extensions));
     if (!done) return null;
     // A form's origins number the anchors of its edit path, not data.path's.
-    const before = origins && !representationOf(extensions, node.data) ? resolveEditablePathOf(node) : null;
+    const before = origins && !representationOf(extensions, node.data) ? resolveEditablePathOf(node, nodeShapesOf(sc)) : null;
     const patch = { ...(before && origins ? anchorDataPatch(node.data, before, done.path, origins) : {}), ...done.data };
     return [
       ...reshapeOps(sc, id, done.path, label, Object.keys(patch).length > 0 ? patch : null, extensions, origins),
@@ -224,11 +226,11 @@ function pathAccess(
   return {
     getEditablePath: (id: string) => editablePathIn(sc, id, extensions),
     getOutlinePath(id: string): PolygonPath | null {
-      return resolveEditablePathOf(shownNodeOf(sc, id));
+      return resolveEditablePathOf(shownNodeOf(sc, id), nodeShapesOf(sc));
     },
     getStorageKind(id: string): 'pose' | 'data' | null {
       const node = sc.get(id as NodeId);
-      const storage = classifyPathStorage(node as { pose: unknown; data: unknown });
+      const storage = classifyPathStorage(node as { pose: unknown; data: unknown }, nodeShapesOf(sc));
       return storage?.kind ?? null;
     },
     getNodeShape(id: string): { pose: unknown; data: unknown } | null {

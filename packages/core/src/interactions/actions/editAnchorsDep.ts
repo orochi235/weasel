@@ -3,6 +3,7 @@ import type { Op } from 'core/ops/types';
 import type { CommitSelection } from './defaultCommitAdapter';
 import type { PathEditExtension, PathEditMark, PathEditStore } from 'domains/paths/pathEditExtension';
 import type { HandleLocks } from './edit-anchors/params';
+import type { NodeShapes } from 'canvas/nodeShapeRegistry';
 
 /** An edit as {@link EditAnchorsDep.finishEdit} finishes it: the edited node's world path, and the other nodes' that move with it. */
 export interface FinishedEditFrame {
@@ -140,6 +141,9 @@ export interface EditAnchorsDep {
   store?: PathEditStore;
   /** The canvas's path-edit extensions, in order. */
   extensions?: readonly PathEditExtension[];
+  /** The painters of the scene the edited node is in, which the dep reads and stores its path through
+   *  (`classifyPathStorage`); a preview storing a path passes them too, so what it shows is what commits. */
+  shapes?: NodeShapes;
   /**
    * The extension mark selected in place of anchors, or null. Selecting one
    * clears the anchor selection and selecting anchors clears it, so Delete
