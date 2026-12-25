@@ -59,8 +59,9 @@
 }
 
 /* Centered on the strip, not in what the controls leave: both sides grow alike while the strip has room. Where style
-   queries are unsupported the title centers in the room the controls leave. */
-@container style(--wzl-titlebar-align: center) {
+   queries are unsupported the title centers in the room the controls leave. Actions given a basis hold a share of
+   the strip itself, which leaves no even sides to center between, so the title then centers in what they leave. */
+@container style(--wzl-titlebar-align: center) and (not style(--wzl-prop-panel-actions-basis)) {
   .side {
     display: flex;
     flex: 1 1 0;

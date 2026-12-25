@@ -7977,3 +7977,6 @@ Calls the lanes made without a ruling:
   each commit and puts it on its root as `data-writing` (`rl`, `lr`, or `lr-up` for `sideways-lr`; absent while
   horizontal, which is also the first render's guess), so `side` keeps naming a physical edge in vertical text.
   Top and bottom bars set `writing-mode: horizontal-tb` and read across there too.
+- 2026-12-24 (the ruling's direction, scour fix 1713): a titlebar centers its title on the strip only while no
+  `--wzl-prop-panel-actions-basis` is set. With one set the actions keep their share of the strip and the title
+  centers in the room they leave, the same fallback browsers without style queries get.

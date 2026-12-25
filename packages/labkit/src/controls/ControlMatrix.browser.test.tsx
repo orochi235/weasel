@@ -58,12 +58,15 @@ test('and so do headers that are buttons, beside a twisty', () => {
   }
 });
 
+const CENTERED = { '--wzl-titlebar-align': 'center' } as CSSProperties;
+
 test.each([
   ['divider', divider(), undefined],
   ['plaque', plaque(), undefined],
   ['stereo top', stereo({ side: 'top' }), undefined],
   ['stereo bottom', stereo({ side: 'bottom' }), undefined],
   ['titlebar', titlebar(), undefined],
+  ['centered titlebar', titlebar(), CENTERED],
 ] as [string, Motif, CSSProperties | undefined][])(
   'the column headers line up over their columns under the %s motif',
   (_, motif, style) => {
