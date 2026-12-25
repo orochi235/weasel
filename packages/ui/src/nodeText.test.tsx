@@ -37,3 +37,15 @@ it('reads a generator once, wherever it is read first, and a re-iterable collect
   set.add('b');
   expect(nodeText(reusableNode(set))).toBe('ab');
 });
+
+it('reads no text from a host element its props hide, and still reads aria-hidden text', () => {
+  expect(nodeText(<>Save<span hidden> as draft</span></>)).toBe('Save');
+  expect(nodeText(<>Save<span style={{ display: 'none' }}> as draft</span></>)).toBe('Save');
+  expect(nodeText(<>Save<span aria-hidden> now</span></>)).toBe('Save now');
+});
+
+it('finds no component inside a hidden host element, which renders nothing', () => {
+  function Label() { return 'Save'; }
+  expect(opaqueElementIn(<>Go<span hidden><Label /></span></>)).toBeUndefined();
+  expect(opaqueElementIn(<>Go<span><Label /></span></>)).toBe('Label');
+});

@@ -1,11 +1,12 @@
-import { cloneElement, Fragment, isValidElement, type ReactNode } from 'react';
+import { cloneElement, Fragment, isValidElement, type ReactElement, type ReactNode } from 'react';
 import { createPart } from '@weasel-js/registry';
 
 /** The text a React node renders: its strings, numbers and bigints, through elements' children and any iterable, in
- *  order. A label measured for layout is read this way. */
+ *  order. A host element its props hide (`hidden`, or an inline `display: 'none'`) renders none; `aria-hidden` text
+ *  is still drawn and counts. A label measured for layout is read this way. */
 export function nodeText(node: ReactNode): string {
   if (typeof node === 'string' || typeof node === 'number' || typeof node === 'bigint') return String(node);
-  if (isValidElement<{ children?: ReactNode }>(node)) return nodeText(node.props.children);
+  if (isValidElement<{ children?: ReactNode }>(node)) return hiddenHost(node) ? '' : nodeText(node.props.children);
   if (isIterable(node)) return Array.from(node, nodeText).join('');
   return '';
 }
@@ -20,7 +21,7 @@ export function opaqueElementIn(node: ReactNode): string | undefined {
     }
     return undefined;
   }
-  if (!isValidElement<{ children?: ReactNode }>(node)) return undefined;
+  if (!isValidElement<{ children?: ReactNode }>(node) || hiddenHost(node)) return undefined;
   const { type } = node;
   if (typeof type === 'string' || type === Fragment) return opaqueElementIn(node.props.children);
   const named = type as { displayName?: string; name?: string };
@@ -48,6 +49,14 @@ export function reusableNode(node: ReactNode): ReactNode {
   }
   if (!isIterable(node)) return node;
   return isSingleUse(node) ? readOnce(node) : Array.from(node, reusableNode);
+}
+
+/** Whether `node` is a host element its own props keep from rendering: `hidden` set, or an inline
+ *  `display: 'none'`. Hiding by class is not visible from props. */
+function hiddenHost(node: ReactElement): boolean {
+  if (typeof node.type !== 'string') return false;
+  const { hidden, style } = node.props as { hidden?: unknown; style?: { display?: unknown } | null };
+  return hidden === true || style?.display === 'none';
 }
 
 const isIterable = (node: unknown): node is Iterable<ReactNode> =>
