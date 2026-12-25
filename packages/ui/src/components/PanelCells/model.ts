@@ -66,6 +66,9 @@ export interface PanelRow {
   leaves: PanelLeaf[];
   /** The path of the leaf whose `pair` made the row, when one did. */
   pair?: string;
+  /** In the untitled leading section, which run of neighboring top-level leaves the row comes from, where a section
+   *  between them split those leaves into several runs. Rows of different runs are never paired together. */
+  run?: number;
 }
 
 /**
@@ -142,7 +145,6 @@ function panelItems<T>(entries: Iterable<T>, leaves: (entry: T) => PanelLeaf | u
  *  `targets` an alias points into `schema` itself. `before` is the schema with nothing narrowed out of it. */
 function flatten(schema: PrefSection, rawAliases: boolean, before: PrefSection, targets?: PrefAliasTargets): PanelSection[] {
   const sections: PanelSection[] = [];
-  const untitled: PanelLeaf[] = [];
   const into = targets ?? createAliasTargets(schema, () => ALWAYS, { showHidden: true });
   const shown = (key: string, leaf: PrefLeaf): PanelLeaf => {
     const target = leaf.kind === 'alias' && !rawAliases ? into.shown(leaf as PrefAlias) : undefined;
@@ -160,12 +162,21 @@ function flatten(schema: PrefSection, rawAliases: boolean, before: PrefSection, 
     return { key, path, name: child.name, ...(child.as ? { as: child.as } : {}), ...(child.as === 'tab' ? { run: tabRunKey(siblings, key) } : {}), ...(child.overflow ? { overflow: child.overflow } : {}), ...(child.lead ? { lead: child.lead } : {}), ...(child.icon ? { icon: child.icon } : {}), ...(child.motif ? { motif: child.motif } : {}), ...(heading ? { heading } : {}), ...(child.resettable ? { resettable: true as const } : {}), items };
   };
 
+  // Each run of neighboring top-level leaves pairs on its own, as a section's do: a section between two ends the run.
+  const runs: PanelLeaf[][] = [];
+  let open: PanelLeaf[] | null = null;
   for (const [key, child] of Object.entries(schema.members)) {
-    if (isPrefLeaf(child)) untitled.push(shown(key, child));
-    else sections.push(section(key, child, prefSectionPath('', key), before.members));
+    if (isPrefLeaf(child)) {
+      if (!open) runs.push((open = []));
+      open.push(shown(key, child));
+    } else {
+      open = null;
+      sections.push(section(key, child, prefSectionPath('', key), before.members));
+    }
   }
-  if (untitled.length > 0) {
-    sections.unshift({ key: '', path: '', name: '', items: pairRows(untitled) });
+  if (runs.length > 0) {
+    const items = runs.length === 1 ? pairRows(runs[0]!) : runs.flatMap((run, i) => pairRows(run).map((row) => ({ ...row, run: i })));
+    sections.unshift({ key: '', path: '', name: '', items });
   }
   return sections;
 }
@@ -179,6 +190,9 @@ export function pairRows(leaves: readonly PanelLeaf[]): PanelRow[] {
     ...(pair ? { pair: pair.key } : {}),
   }));
 }
+
+/** Between two runs of leaves that never pair together. */
+const RUN_ENDS = Symbol('run ends');
 
 const NOTHING: PrefSection = { name: '', members: {} };
 
@@ -226,21 +240,22 @@ export interface PanelShown {
  * bound, an option, or a field. Kinds without a registered schema
  * contribute nothing, so their presence collapses the intersection.
  * `rawAliases` leaves each alias leaf as it is written, for a caller that
- * draws the kind itself. `shownOf` narrows each kind's schema before it is
- * read, to what that kind draws now, and says where its aliases point.
+ * draws the kind itself. `shownOf` narrows each kind's schema, named by the
+ * kind, before it is read, to what that kind draws now, and says where its
+ * aliases point.
  */
 export function effectiveSections(
   kinds: readonly string[],
   entries: readonly PanelSchemaEntry[],
   rawAliases = false,
-  shownOf?: (schema: PrefSection) => PanelShown,
+  shownOf?: (schema: PrefSection, kind: string) => PanelShown,
 ): PanelSection[] {
   const uniq = [...new Set(kinds)];
   if (uniq.length === 0) return [];
   const schemas = uniq.map((k) => panelEntryOf(entries, k)?.schema);
   if (schemas.some((s) => s === undefined)) return [];
-  const [flatFirst, ...rest] = (schemas as PrefSection[]).map((schema) => {
-    const shown: PanelShown = shownOf ? shownOf(schema) : { schema };
+  const [flatFirst, ...rest] = (schemas as PrefSection[]).map((schema, i) => {
+    const shown: PanelShown = shownOf ? shownOf(schema, uniq[i]!) : { schema };
     return flatten(shown.schema ?? NOTHING, rawAliases, schema, shown.targets);
   });
 
@@ -249,23 +264,48 @@ export function effectiveSections(
   // '\0' delimiter: path and kind strings are unconstrained, so a
   // printable separator could collide with real content.
   const leafKey = (l: PanelLeaf): string => `${panelLeafKey(l)}\0${l.leaf.kind}`;
-  const restLeaves = rest.map((flat) => new Map(flat.flatMap(panelRowsOf).flatMap((r) => r.leaves).map((l) => [leafKey(l), l.leaf] as const)));
-  // Every node is read, bounded, and reset under the first kind's leaf, so another kind's must mean the same.
+  const restLeaves = rest.map((flat) => new Map(flat.flatMap(panelRowsOf).flatMap((r) => r.leaves).map((l) => [leafKey(l), l] as const)));
+  // Every node is read, bounded, reset, and written under the first kind's leaf, so another kind's must mean the same
+  // and sit at the same path: two aliases of one name can point at different leaves.
   const keep = (l: PanelLeaf): boolean =>
     restLeaves.every((leaves) => {
       const other = leaves.get(leafKey(l));
-      return other !== undefined && sameMeaning(l.leaf, other);
+      return other !== undefined && other.path === l.path && sameMeaning(l.leaf, other.leaf);
     });
-  // Paired again, since a pair may have lost a leaf to the other kinds.
+  return narrowSections(flatFirst, (l) => (keep(l) ? l : null));
+}
+
+/**
+ * `sections` with each leaf as `leafOf` hands it back, `null` leaving it out, and each section `sectionKept` refuses
+ * left out whole. Leaves are paired again, since a pair may have lost a leaf, and only within the run they were
+ * paired in; a section left with nothing is left out.
+ */
+export function narrowSections(
+  sections: readonly PanelSection[], leafOf: (leaf: PanelLeaf) => PanelLeaf | null, sectionKept: (section: PanelSection) => boolean = () => true,
+): PanelSection[] {
   const narrow = (section: PanelSection): PanelSection | null => {
-    const items = panelItems<PanelSection | PanelLeaf>(
-      section.items.flatMap((item): Array<PanelSection | PanelLeaf> => (isPanelSection(item) ? [item] : item.leaves.filter(keep))),
-      (item) => ('items' in item ? undefined : item),
-      (item) => narrow(item as PanelSection),
+    if (!sectionKept(section)) return null;
+    const entries: Array<PanelSection | PanelLeaf | typeof RUN_ENDS> = [];
+    let run: number | undefined;
+    for (const item of section.items) {
+      if (isPanelSection(item)) entries.push(item);
+      else {
+        if (item.run !== run) entries.push(RUN_ENDS);
+        run = item.run;
+        for (const leaf of item.leaves) {
+          const kept = leafOf(leaf);
+          if (kept) entries.push(kept);
+        }
+      }
+    }
+    const items = panelItems(
+      entries,
+      (item) => (item === RUN_ENDS || 'items' in item ? undefined : item),
+      (item) => (item === RUN_ENDS ? null : narrow(item as PanelSection)),
     );
     return items.length > 0 ? { ...section, items } : null;
   };
-  return flatFirst.map(narrow).filter((section): section is PanelSection => section !== null);
+  return sections.map(narrow).filter((section): section is PanelSection => section !== null);
 }
 
 /** Immutably set `value` at a dotted path within `root`, cloning each level

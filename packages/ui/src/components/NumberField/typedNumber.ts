@@ -17,10 +17,11 @@ export type FieldStep = { to: number } | { by: number };
 /**
  * The step `key` takes a field showing `value` with `typed` in it (NaN for no text that reads), or null where there is
  * none. It starts from the typed value where the field can hold that, else from `value`; from neither, any value `key`
- * lands on is a step, reckoned from 0. `relative` steps by an amount while no typed value stands for them all, but for
+ * lands on is a step, reckoned from 0. A typed infinity starts from the bound it settles to, as preview and blur read it. `relative` steps by an amount while no typed value stands for them all, but for
  * Home and End, which go to a bound.
  */
-export function stepFor(key: string, typed: number, value: number, bounds: Bounds, relative: boolean): FieldStep | null {
+export function stepFor(key: string, raw: number, value: number, bounds: Bounds, relative: boolean): FieldStep | null {
+  const typed = Number.isFinite(raw) || Number.isNaN(raw) ? raw : settled(raw, bounds);
   const read = holds(typed, bounds.endless);
   const by = relative && !read ? spinKey(key, 0, { step: bounds.step }) : null;
   if (by !== null) return { by };

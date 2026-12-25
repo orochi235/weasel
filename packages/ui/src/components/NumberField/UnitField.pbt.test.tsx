@@ -83,7 +83,9 @@ class Spin implements fc.Command<Model, Real> {
   run(m: Model, r: Real) {
     act(() => { r.field.focus(); });
     act(() => { fireEvent.keyDown(r.field, { key: this.key }); });
-    const typed = m.draft === null ? m.value : read(m.draft);
+    const raw = m.draft === null ? m.value : read(m.draft);
+    // A typed infinity steps from the bound it settles to, as blur reads it.
+    const typed = Number.isFinite(raw) || Number.isNaN(raw) ? raw : settle(raw, m.bounds);
     const from = Number.isFinite(typed) ? typed : Number.isFinite(m.value) ? m.value : null;
     const next = spinKey(this.key, from ?? 0, m.bounds);
     if (next !== null && next !== from) {
