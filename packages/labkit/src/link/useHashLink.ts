@@ -21,9 +21,21 @@ export interface HashLinkOptions<T> {
   delay?: number;
 }
 
+/** Where a write was made for. */
+interface Place {
+  pathname: string;
+  search: string;
+  hash: string;
+}
+
 interface Pending {
   text: string;
   stop: () => void;
+  at: Place;
+}
+
+function here(): Place {
+  return { pathname: location.pathname, search: location.search, hash: location.hash };
 }
 
 function cancel(pending: RefObject<Pending | null>): void {
@@ -31,10 +43,22 @@ function cancel(pending: RefObject<Pending | null>): void {
   pending.current = null;
 }
 
-function flush(pending: RefObject<Pending | null>, synced: RefObject<string | null>): void {
+/**
+ * Writes the waiting link, if the URL is still the one it was made for. A fragment someone else wrote wins, and
+ * hashchange will read it; another path is another page. Another query is the page updating its own on the timer,
+ * but may be a navigation when the lab is leaving (`leaving`), so the write is dropped then.
+ */
+function flush(
+  pending: RefObject<Pending | null>,
+  synced: RefObject<string | null>,
+  leaving: boolean,
+): void {
   const write = pending.current;
   if (!write) return;
   cancel(pending);
+  const now = here();
+  if (now.hash !== write.at.hash || now.pathname !== write.at.pathname) return;
+  if (leaving && now.search !== write.at.search) return;
   synced.current = write.text;
   history.replaceState(history.state, '', `#${write.text}`);
 }
@@ -54,7 +78,9 @@ function flush(pending: RefObject<Pending | null>, synced: RefObject<string | nu
  *   `fallback` when one is given, and leaves the hash as it is until the state next changes, so
  *   a link from a newer version survives being opened in an older one.
  *
- * The hook owns the whole fragment; an empty one at mount is written with the state.
+ * The hook owns the whole fragment; an empty one at mount is written with the state. A waiting write is
+ * dropped when the URL it was made for has gone: another fragment, another path, or, as the lab unmounts
+ * or the page hides, another query.
  */
 export function useHashLink<T>(
   value: T,
@@ -100,16 +126,16 @@ export function useHashLink<T>(
     }
     const text = packLink(value, latest.current.spec);
     if (text === synced.current) return;
-    const stop = after(latest.current.options.delay ?? 250, () => flush(pending, synced));
-    pending.current = { text, stop };
+    const stop = after(latest.current.options.delay ?? 250, () => flush(pending, synced, false));
+    pending.current = { text, stop, at: here() };
   }, [value, latest]);
 
   useEffect(() => {
-    const onHide = (): void => flush(pending, synced);
+    const onHide = (): void => flush(pending, synced, true);
     window.addEventListener('pagehide', onHide);
     return () => {
       window.removeEventListener('pagehide', onHide);
-      flush(pending, synced);
+      flush(pending, synced, true);
     };
   }, []);
 }

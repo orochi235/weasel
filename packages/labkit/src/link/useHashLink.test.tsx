@@ -152,6 +152,40 @@ describe('useHashLink', () => {
     expect(hash()).toBe(packLink({ hue: 6 }, spec));
   });
 
+  it('drops a waiting write when the fragment changed before it unmounts', () => {
+    const { unmount } = render(<Probe />);
+    act(() => vi.advanceTimersByTime(250));
+    act(() => set({ hue: 6 }));
+    location.hash = 'pasted';
+    unmount();
+    expect(hash()).toBe('pasted');
+  });
+
+  it('drops a waiting write when the page moved to another path before it unmounts', () => {
+    const { unmount } = render(<Probe />);
+    act(() => vi.advanceTimersByTime(250));
+    act(() => set({ hue: 6 }));
+    history.pushState(null, '', `/elsewhere${location.hash}`);
+    unmount();
+    expect(location.pathname).toBe('/elsewhere');
+    expect(hash()).toBe(packLink(DEFAULT, spec));
+  });
+
+  it('drops a waiting write on unmount after the query changed, but writes it on the timer', () => {
+    const first = render(<Probe />);
+    act(() => vi.advanceTimersByTime(250));
+    act(() => set({ hue: 6 }));
+    history.replaceState(null, '', `/lab?x=2${location.hash}`);
+    first.unmount();
+    expect(hash()).toBe(packLink(DEFAULT, spec));
+    render(<Probe />);
+    act(() => vi.advanceTimersByTime(250));
+    act(() => set({ hue: 7 }));
+    history.replaceState(null, '', `/lab?x=3${location.hash}`);
+    act(() => vi.advanceTimersByTime(250));
+    expect(hash()).toBe(packLink({ hue: 7 }, spec));
+  });
+
   it('hands a stored state the link at mount when they differ', () => {
     history.replaceState(null, '', `#${packLink({ hue: 33 }, spec)}`);
     const state: Shape = { hue: 1 };
