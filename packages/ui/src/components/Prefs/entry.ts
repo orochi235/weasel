@@ -2,6 +2,7 @@ import {
   applyPrefEntryConditions,
   PREF_ENTRY,
   type PrefConditionJudge,
+  type PrefConditionsOptions,
   type PrefEntry,
   type PrefEntryApplied,
   type PrefLeaf,
@@ -14,9 +15,12 @@ import {
  */
 export type EntryAt = (item: PrefLeaf, path: string, value: unknown) => PrefEntryApplied;
 
-/** An {@link EntryAt} over a surface's values: `judge` answers for one entry, as `prefJudge` given it does. */
-export function entryApplier(judge: (entry: PrefEntry) => PrefConditionJudge, keepHidden = false): EntryAt {
-  return (item, path, value) => applyPrefEntryConditions(item, path, judge({ item, value }), { keepHidden });
+/** An {@link EntryAt} over a surface's values: `judge` answers for one entry, as `prefJudge` given it does. An alias in
+ *  an entry is narrowed by the leaf it shows in `aliasOver`, asked of `aliasHolds`, as the surface's own pass narrows one. */
+export function entryApplier(
+  judge: (entry: PrefEntry) => PrefConditionJudge, keepHidden = false, alias: Pick<PrefConditionsOptions, 'aliasOver' | 'aliasHolds'> = {},
+): EntryAt {
+  return (item, path, value) => applyPrefEntryConditions(item, path, judge({ item, value }), { keepHidden, ...alias });
 }
 
 /** What a leaf's control is told about the conditions over it: the part of a renderer's context the questions about a list's or a map's entries read. */

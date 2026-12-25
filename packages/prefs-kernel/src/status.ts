@@ -339,27 +339,32 @@ export interface PrefEntryApplied {
   active: ReadonlySet<string>;
 }
 
-const ALWAYS: PrefConditionJudge = () => true;
-
 /**
  * The conditions {@link applyPrefConditions} leaves unanswered, answered for
  * one entry: `item`, as that pass left it, drawn for the entry at `path`
  * (`'phases.2'`) while `holds` says which conditions hold. `holds` reads the
- * entry: `prefJudge` given it. Only a condition that reads the entry is
- * asked, the rest being applied already, but inside the variant a union of
+ * entry: `prefJudge` given it. A condition that reads the entry is asked; one
+ * that does not was applied by that pass, but inside the variant a union of
  * the entry holds every condition is, the schema's pass not knowing which
- * variant that is. One inside a list or a map within the entry is left for
- * that one's own entries.
+ * variant that is. Inside a list or a map within the entry, a condition that
+ * reads the entry there is left for that one's own entries, and the rest are
+ * asked, so the marks inside it name its entries with {@link PREF_ENTRY}
+ * (`'sections.0.rows.*.size'`). An alias is narrowed by the leaf it shows in
+ * `aliasOver`, asked of `aliasHolds`, as {@link applyPrefConditions} narrows
+ * one.
  */
 export function applyPrefEntryConditions(
   item: PrefLeaf,
   path: string,
   holds: PrefConditionJudge,
-  { keepEmpty = false, keepHidden = false }: Pick<PrefConditionsOptions, 'keepEmpty' | 'keepHidden'> = {},
+  { keepEmpty = false, keepHidden = false, aliasOver, aliasHolds }: PrefConditionsOptions = {},
 ): PrefEntryApplied {
   const asked: PrefConditionJudge = (condition, field) => !prefConditionReadsItem(condition) || holds(condition, field);
-  const answers = (condition: PrefCondition, by: PrefConditionJudge): boolean => by === holds || (by === asked && prefConditionReadsItem(condition));
-  const walk = leafWalk({ keepEmpty, keepHidden, inItem: ALWAYS, answers, inVariant: holds });
+  const inItem = deferEntryConditions(holds);
+  const answers = (condition: PrefCondition, by: PrefConditionJudge): boolean =>
+    by === holds || by === aliasHolds || (by === asked && prefConditionReadsItem(condition)) || (by === inItem && !prefConditionReadsItem(condition));
+  const over = aliasOver && resolvePrefGroupConditions(aliasOver);
+  const walk = leafWalk({ keepEmpty, keepHidden, inItem, answers, inVariant: holds, ...(over === undefined ? {} : { aliasOver: over }), ...(aliasHolds === undefined ? {} : { aliasHolds }) });
   const status = prefStatusUnder(ROOT_PREF_STATUS, { enableIf: item.enableIf }, asked);
   return { item: walk.inside(item, path, status, asked, ROOT_PREF_STATUS, path, true), disabled: walk.disabled, hidden: walk.hidden, active: walk.active };
 }
