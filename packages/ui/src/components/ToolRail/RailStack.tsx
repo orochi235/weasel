@@ -19,7 +19,7 @@ const held = (e: MouseEvent, mod: StackCycleModifier): boolean =>
 
 /**
  * One rail button standing for several. It shows the active member when it holds one, and otherwise the one last
- * pressed from it, and takes that member's pointer, drag and class fields. A click opens
+ * pressed from it, and takes that member's class and, while it is enabled, its pointer and drag fields. A click opens
  * a menu of all of them, which follows the stack while it is open; a click with `cycle` held presses the next enabled
  * one.
  */
@@ -88,8 +88,9 @@ export function RailStack(props: {
         className={[s.item, face.className].filter(Boolean).join(' ')}
         popup={{ type: 'menu', ref: trigger.button, id: trigger.id, expanded: trigger.open, onPointerDown: trigger.press }}
         onPress={onClick}
-        onPointerDown={face.onPointerDown}
-        onDragStart={face.onDragStart}
+        // A disabled face is as inert as its own button would be, though the stack stays enabled for its menu.
+        onPointerDown={face.disabled ? undefined : face.onPointerDown}
+        onDragStart={face.disabled ? undefined : face.onDragStart}
       />
       {trigger.portal}
     </>

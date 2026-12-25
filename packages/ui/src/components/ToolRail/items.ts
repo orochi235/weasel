@@ -33,7 +33,7 @@ export interface ToolRailButton extends ToolRailPlaced {
 }
 
 /** Buttons sharing one: it shows the active member, else the one last pressed, and a click opens a menu of all
- *  of them. The button takes the shown member's pointer, drag and class fields. */
+ *  of them. The button takes the shown member's class, and its pointer and drag fields while that member is enabled. */
 export interface ToolRailStack extends ToolRailPlaced {
   members: readonly ToolRailButton[];
 }

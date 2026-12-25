@@ -136,6 +136,18 @@ describe('ToolRail', () => {
     expect(star.onPress).toHaveBeenCalledOnce();
   });
 
+  it('forwards no pointer or drag handler from a disabled face', () => {
+    const onPointerDown = vi.fn();
+    const onDragStart = vi.fn();
+    const rect = btn('rect', { active: true, disabled: true, disabledReason: 'Locked', onPointerDown, onDragStart });
+    renderWithIcons(<ToolRail items={[{ id: 'shapes', members: [rect, btn('ellipse')] }]} />);
+    const face = screen.getByRole('button', { name: 'rect' });
+    fireEvent.pointerDown(face, { pointerId: 1, button: 0, buttons: 1 });
+    fireEvent.dragStart(face);
+    expect(onPointerDown).not.toHaveBeenCalled();
+    expect(onDragStart).not.toHaveBeenCalled();
+  });
+
   it('closes an open stack menu when the rail is disabled', () => {
     const items: ToolRailItem[] = [{ id: 'shapes', members: [btn('rect'), btn('ellipse')] }];
     const { rerender } = renderWithIcons(<ToolRail items={items} />);
