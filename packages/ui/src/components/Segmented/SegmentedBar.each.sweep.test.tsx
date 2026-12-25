@@ -86,3 +86,55 @@ describe('SegmentedBar each-mode sweep', () => {
     frame.remove();
   });
 });
+
+describe('SegmentedBar each-mode sweep run as the consumer\'s edit', () => {
+  function EditBar({ log }: { log: string[] }) {
+    const [state, setState] = useState<Record<string, 'on' | 'off' | 'mixed'>>({ a: 'mixed', b: 'on', c: 'off' });
+    return (
+      <SegmentedBar
+        mode="each"
+        sweep
+        aria-label="opts"
+        sweepEdit={{ begin: () => log.push('begin'), commit: () => log.push('commit'), cancel: () => log.push('cancel') }}
+        items={(['a', 'b', 'c'] as const).map((v) => ({
+          value: v,
+          label: v,
+          selected: state[v] === 'on',
+          mixed: state[v] === 'mixed',
+          onChange: (next: boolean) => { log.push(`${v}:${next}`); setState((o) => ({ ...o, [v]: next ? 'on' : 'off' })); },
+        }))}
+      />
+    );
+  }
+
+  const drive = (log: string[]) => {
+    const utils = render(<EditBar log={log} />);
+    const buttons = utils.getAllByRole('button');
+    document.elementFromPoint = (x: number) => buttons[Math.floor(x / 10)] ?? null;
+    const fire = (type: string, x: number): void => {
+      act(() => {
+        buttons[0]!.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, button: 0, buttons: 1, clientX: x, clientY: 5 }));
+      });
+    };
+    return { buttons, fire };
+  };
+
+  it('begins before the first step and commits on release', () => {
+    const log: string[] = [];
+    const { buttons, fire } = drive(log);
+    expect(buttons[0]!.getAttribute('aria-pressed')).toBe('mixed');
+    fire('pointerdown', 5);
+    fire('pointermove', 25);
+    fire('pointerup', 25);
+    expect(log).toEqual(['begin', 'a:true', 'c:true', 'commit']);
+  });
+
+  it('cancels it on a lost pointer, writing nothing back itself', () => {
+    const log: string[] = [];
+    const { fire } = drive(log);
+    fire('pointerdown', 5);
+    fire('pointermove', 25);
+    fire('pointercancel', 25);
+    expect(log).toEqual(['begin', 'a:true', 'c:true', 'cancel']);
+  });
+});

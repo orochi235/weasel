@@ -34,6 +34,15 @@ export type SegmentSweep<V> = boolean | ((press: SegmentSweepPress<V>) => boolea
  *  pointer lost (`'lost'`), which no click follows. */
 export type SweepEnd = 'commit' | 'cancel' | 'lost';
 
+/** A sweep run as one edit of the consumer's own: begun as the sweep starts, before its first step; committed as it
+ *  is released; and canceled for Escape or a lost pointer, in place of the bar putting each segment back through its
+ *  `onChange`, which can say only on or off. */
+export interface SegmentSweepEdit {
+  begin(): void;
+  commit(): void;
+  cancel(): void;
+}
+
 export interface SegmentSweeperProps<V> {
   rootRef: RefObject<HTMLElement | null>;
   values: readonly V[];
@@ -43,6 +52,8 @@ export interface SegmentSweeperProps<V> {
   sweep: SegmentSweep<V>;
   /** A sweep that leaves nothing on turns everything on as it ends. */
   refill?: boolean;
+  /** The consumer's edit each sweep runs as. */
+  edit?: SegmentSweepEdit;
   /** Called as a sweep ends, with the pointer that pressed it, so the click its release makes is not taken for a press. */
   swept(how: SweepEnd, pointer?: number): void;
 }
@@ -178,12 +189,20 @@ export function SegmentSweeper<V>(props: SegmentSweeperProps<V>): null {
       const moved = (): boolean => !sameValues(latest.current.values, pressed);
       const undo = (): void => (moved() ? revertByValue(was, latest.current) : run.revert());
       const by = pointer.current.id;
+      // The edit the sweep began, ended by the same one however the bar re-renders meanwhile.
+      const edit = p.edit;
+      edit?.begin();
       const finish = (end: 'commit' | 'cancel'): void => {
         // Escape and a blur cancel with the pointer still down, to click as it releases; a lost pointer makes no click.
         const how: SweepEnd = end === 'cancel' && !pointer.current.down ? 'lost' : end;
         latest.current.swept(how, by);
-        if (how !== 'commit') undo();
-        else if (latest.current.refill) refill(latest.current.model, latest.current.values.length, latest.current.sweepable);
+        if (how !== 'commit') {
+          if (edit) edit.cancel();
+          else undo();
+          return;
+        }
+        edit?.commit();
+        if (latest.current.refill) refill(latest.current.model, latest.current.values.length, latest.current.sweepable);
       };
       return {
         enter: ({ key: index }) => { if (!moved()) flushSync(() => run.reach(index)); },

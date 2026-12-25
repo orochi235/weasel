@@ -3558,10 +3558,6 @@ Calls the lanes made without a ruling:
   number field does, so a locale whose numbers do not read back is drawn with Latin digits or in `en-US`.
 - 2026-11-16 (the fixer's call): `liveSelection` keeps its second argument, now unread, rather than drop it in a
   breaking change.
-- Open: how Escape puts back a mixed segment after a sweep crossed it (`SegmentedBar` `sweep` with `mixedValues`,
-  SelectionPanel's flag bar). A list `onChange` cannot say "mixed", so the bar would need a sweep lifecycle (begin,
-  commit, cancel) and the panel a way to drop its drafts (`leafWrites`' `restore`); today the sweep's steps commit, and
-  Escape writes the mixed flag off on every node.
 - Open: whether `CharacterOptions` draws No fill as mixed over a `MIXED` fill. `RangeStyle` cannot say whether the runs
   disagree on having a fill or only on its color, and a test asserts it stays unlit.
 - Open: `check:imports` skips type-only imports, so a package whose `.d.ts` names an undeclared sibling passes it.
@@ -4214,6 +4210,12 @@ Calls the lanes made without a ruling:
   icon, pair, control, conditions), never in a default, a bound, an option's value, a field, or a function such as an
   action's `run`. Reading and writing each node under its own kind's leaf was the alternative, and would keep such a
   leaf on the panel.
+- 2026-12-25 (the ruling's direction, scour fix 1752): each kind's conditions, its defaults included, are judged only
+  over the nodes of that kind, and a path several kinds hold is then disabled where any kind disables it, hidden only
+  where every kind hides it, and active only where every kind has it active: the rule `selectionJudge` applies across
+  records, applied across kinds. Each kind is walked keeping what it hides, so a leaf one kind shows and another hides
+  survives the intersection, and only what every kind hides is left out after (ui.components.PanelCells.cells D13,
+  D18, D8).
 ## Audit round fifty-nine (2026-11-20): segmented bars
 
 - 2026-11-20 (my call, audit round 59): a `SegmentedBar` whose `steps` stop at the default `SWEEP_CAP` warns once,
@@ -8347,3 +8349,18 @@ Calls the lanes made without a ruling:
   shows only while the caller has none, and neither one's clear removes the other's. A message set before the hook ran
   is taken as the caller's; on unmount the method is restored with the caller's message left in place. The 2026-12-23
   call that a required field with no committed value is invalid stands (ui.components.NumberField_2 D27).
+
+## Audit scour fix 1752 (2026-12-25): panel cells and flag bars
+
+- 2026-12-25 (the ruling's direction, scour fix 1752): a `resettable` section inside an object leaf offers its reset,
+  as `PrefSection.resettable` promises, in `SelectionPanel` and in `PrefsForm` alike: beside its title, in a boxed
+  frame's inline slot, at the end of a bar, or ahead of a tab's rows, always shown and disabled while nothing under it
+  would change. It resets the fields under it (readouts, fields holding no value, and disabled fields left out) in each
+  target's own object as one edit, a target holding no object left alone. Documenting the flag as unsupported there
+  was the alternative (ui.components.PanelCells.cells D9).
+- 2026-12-25 (the ruling's direction, scour fix 1752): a selection panel's flag bar is an `each` bar whose segments can
+  be mixed. An Alt-click solo turns every other editable flag off in every node, a mixed one included. A sweep runs as
+  one edit through the flags' drafts (`SegmentedBar`'s `sweepEdit`): its release commits each flag it changed, and
+  Escape or a lost pointer drops the drafts, so each node gets back its own value, where the bar's own revert could
+  only write the mixed flag off everywhere. This settles the round-thirty open entry on Escape over a mixed segment
+  (ui.components.PanelCells.cells D12, D14).

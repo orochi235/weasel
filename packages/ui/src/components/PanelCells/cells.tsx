@@ -3,7 +3,8 @@
  * to is known: that is what turns a row of paired toggles into one segmented
  * bar.
  */
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
+import { useLatest } from '@weasel-js/react';
 import type { PrefBoolean, PrefLeaf } from '@weasel-js/prefs';
 import { prefDrawsNoControl } from '../Prefs/PrefWords';
 import { prefDrawsActionRow } from '../Prefs/registeredActions';
@@ -11,6 +12,7 @@ import { prefFieldProps } from '../Prefs/prefField';
 import { FitLabel, labelForms } from '../FitLabel/FitLabel';
 import type { PropertyBooleanFieldProps } from '../Properties/PropertyField';
 import { SegmentedBar } from '../Segmented';
+import type { SegmentSweepEdit } from '../Segmented/segmentSweep';
 import { perNodeState } from '../Prefs/leafField';
 import { hiddenAttrs } from '../Prefs/hidden';
 import { leafRendererOf, type LeafPlace } from '../PrefsSource/rendererOf';
@@ -135,41 +137,86 @@ export function renderCells(
   return out;
 }
 
+/** One flag of a {@link FlagBar}: its field, and the same field writing through its context's drafts. */
+interface Flag {
+  cell: LeafCell;
+  field: PropertyBooleanFieldProps;
+  draft?: PropertyBooleanFieldProps;
+}
+
+/** `ctx`'s flag as the field props a lone one gets, writing through `drafts` where given. */
+function flagField(ctx: LeafContext, drafts?: NonNullable<LeafContext['drafts']>): PropertyBooleanFieldProps {
+  return prefFieldProps(ctx.pref, {
+    value: ctx.value,
+    mixed: ctx.mixed,
+    unset: ctx.unset,
+    siblings: ctx.siblings,
+    setValue: drafts ? drafts.setValue : ctx.setValue,
+    disabled: ctx.disabled,
+    ...perNodeState(ctx),
+    ...(drafts && ctx.eachSiblings !== undefined ? { update: drafts.update } : {}),
+  }) as PropertyBooleanFieldProps;
+}
+
 /**
- * A run of paired boolean flags as one multi-select bar — U / S / O, the way
- * every text editor draws them. A drag across it sets each flag it reaches, and
- * an Alt-click solos one.
+ * A run of paired boolean flags as one bar of segments that each own their flag — U / S / O, the way every text
+ * editor draws them. A flag the selection disagrees on is drawn mixed. A drag across the bar sets each flag it
+ * reaches, and an Alt-click solos one, turning every other flag off in every target. Where the flags' contexts have
+ * drafts, a drag writes through them and its release commits each flag it changed, so Escape or a lost pointer puts
+ * every target back as it was, a mixed flag included.
  */
 function FlagBar({ run, ariaLabel }: { run: readonly LeafCell[]; ariaLabel: string }): ReactNode {
   // Each flag through the same field props a lone one gets, so an `encoding`
   // (Italic stored as `fontStyle`) reads and writes the same way in a bar.
-  const flags = run.map((c) => {
-    const field = prefFieldProps(c.ctx.pref, {
-      value: c.ctx.value,
-      mixed: c.ctx.mixed,
-      unset: c.ctx.unset,
-      siblings: c.ctx.siblings,
-      setValue: c.ctx.setValue,
-      disabled: c.ctx.disabled,
-      ...perNodeState(c.ctx),
-    }) as PropertyBooleanFieldProps;
-    return { cell: c, field };
-  });
-  const on = flags.filter((f) => !f.field.mixed && f.field.value === true).map((f) => f.cell.key);
+  const flags: Flag[] = run.map((cell) => ({
+    cell,
+    field: flagField(cell.ctx),
+    ...(cell.ctx.drafts ? { draft: flagField(cell.ctx, cell.ctx.drafts) } : {}),
+  }));
+  const latest = useLatest(flags);
+  // While a sweep runs: each flag it set, by key, with what it set it to and how it stood at the press.
+  const swept = useRef<Map<string, { to: boolean; from: 'on' | 'off' | 'mixed' }> | null>(null);
+  const sweepEdit: SegmentSweepEdit | undefined = flags.every((f) => f.draft !== undefined) ? {
+    begin: () => { swept.current = new Map(); },
+    commit: () => {
+      const set = swept.current;
+      swept.current = null;
+      if (!set) return;
+      const now = latest.current;
+      const moved = (key: string): boolean => {
+        const step = set.get(key);
+        return step !== undefined && step.from !== (step.to ? 'on' : 'off');
+      };
+      const changed = now.filter(({ cell }) => moved(cell.key));
+      // A flag set back to what it held drafted nothing worth keeping; the commits below each put their drafts back first.
+      if (changed.length < set.size) cancelDrafts(now.filter(({ cell }) => set.has(cell.key) && !changed.some((c) => c.cell === cell)));
+      for (const { cell, field } of changed) field.onChange(set.get(cell.key)!.to);
+    },
+    cancel: () => {
+      swept.current = null;
+      cancelDrafts(latest.current);
+    },
+  } : undefined;
   // A run hidden whole carries one mark, on its cell or the row around it; a flag a `showIf` hides beside one it
   // shows carries its own, on its segment.
   const hiddenOf = (cell: LeafCell): boolean => cell.ctx.hidden === true && !run.every((c) => c.ctx.hidden === true);
   return (
     <SegmentedBar<string>
-      mode="multiple"
+      mode="each"
       size="sm"
       variant="flat"
       className={s.flagToggle}
       aria-label={ariaLabel}
       sweep
-      items={flags.map(({ cell, field }) => {
+      {...(sweepEdit ? { sweepEdit } : {})}
+      // Each flag owns its own path, so only the segment that moved is
+      // written — committing the run would write two fields nobody touched,
+      // and inside an object leaf would fabricate values for the other two.
+      items={flags.map(({ cell, field, draft }) => {
         const label = field.glyph ?? <FitLabel forms={labelForms(cell.leaf.name, field.short)} />;
         const hidden = hiddenOf(cell);
+        const mixed = field.mixed === true;
+        const on = !mixed && field.value === true;
         return {
           value: cell.key,
           label: hidden ? <span {...hiddenAttrs(true)}>{label}</span> : label,
@@ -177,19 +224,21 @@ function FlagBar({ run, ariaLabel }: { run: readonly LeafCell[]; ariaLabel: stri
           tooltip: hidden ? `${cell.leaf.name} (hidden)` : field.glyph === undefined ? undefined : cell.leaf.name,
           disabled: field.disabled,
           ...(field.disabledReason !== undefined ? { disabledReason: field.disabledReason } : {}),
+          selected: on,
+          mixed,
+          onChange: (next: boolean) => {
+            const set = swept.current;
+            if (set === null || draft === undefined) return field.onChange(next);
+            set.set(cell.key, { to: next, from: set.get(cell.key)?.from ?? (mixed ? 'mixed' : on ? 'on' : 'off') });
+            draft.onChange(next);
+          },
         };
       })}
-      value={on}
-      // Each flag owns its own path, so only the segment that moved is
-      // written — committing the run would write two fields nobody touched,
-      // and inside an object leaf would fabricate values for the other two.
-      mixedValues={flags.filter((f) => f.field.mixed).map((f) => f.cell.key)}
-      onChange={(next) => {
-        for (const { cell, field } of flags) {
-          const now = next.includes(cell.key);
-          if (now !== on.includes(cell.key)) field.onChange(now);
-        }
-      }}
     />
   );
+}
+
+/** Puts back what `flags`' drafts wrote, once for each edit they share, as the flags of one object leaf share its. */
+function cancelDrafts(flags: readonly Flag[]): void {
+  for (const cancel of new Set(flags.map(({ cell }) => cell.ctx.drafts?.cancel))) cancel?.();
 }
