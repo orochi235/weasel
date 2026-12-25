@@ -92,6 +92,8 @@ export interface Plot2DProps {
   role?: string;
   /** The plot's name. An `img` plot needs one, as an `<img>` needs its `alt`. */
   'aria-label'?: string;
+  /** The ids of the elements naming the plot, in place of `aria-label`. */
+  'aria-labelledby'?: string;
   /** Forwarded to the svg, for a plot whose marks are held: `aria-disabled` covers every mark inside it. */
   'aria-disabled'?: boolean;
   'aria-describedby'?: string;
@@ -214,6 +216,7 @@ export const Plot2D = forwardRef<Plot2DHandle, Plot2DProps>(function Plot2D(prop
         viewBox={`0 0 ${width} ${height}`}
         role={role}
         aria-label={props['aria-label']}
+        aria-labelledby={props['aria-labelledby']}
         aria-disabled={props['aria-disabled']}
         aria-describedby={props['aria-describedby']}
         data-held={props['data-held']}

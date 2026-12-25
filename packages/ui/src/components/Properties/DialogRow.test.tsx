@@ -63,6 +63,17 @@ describe('DialogRow', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('names each trigger by its row label, text or not, and describes it by its summary', () => {
+    renderWithIcons(
+      <>
+        <DialogRow label={<strong>Include</strong>} summary="None">{() => null}</DialogRow>
+        <DialogRow label={<strong>Exclude</strong>} summary="None">{() => null}</DialogRow>
+      </>,
+    );
+    expect(screen.getByRole('button', { name: 'Edit Include' })).toHaveAccessibleDescription('None');
+    expect(screen.getByRole('button', { name: 'Edit Exclude' })).toHaveAccessibleDescription('None');
+  });
+
   it('disables the controls in an open dialog once its row is disabled', () => {
     const body = () => <Button>apply</Button>;
     const { rerender } = renderWithIcons(

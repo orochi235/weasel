@@ -76,6 +76,8 @@ export interface CurveEditorProps extends HoldProps {
   children?: ReactNode;
   /** Accessible name for the plot. */
   'aria-label'?: string;
+  /** The ids of the elements naming the plot, in place of `aria-label`. */
+  'aria-labelledby'?: string;
   className?: string;
   style?: CSSProperties;
 }
@@ -188,6 +190,7 @@ export function CurveEditor(props: CurveEditorProps) {
       yTicks={yTicks}
       history={history}
       aria-label={props['aria-label']}
+      aria-labelledby={props['aria-labelledby']}
       className={className}
       style={style}
     >

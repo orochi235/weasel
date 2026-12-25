@@ -187,13 +187,25 @@ describe('CurveField', () => {
         <CurveField values={[0, 0, 1, 1]} min={0} max={1} step={0.01} width={200} onChange={() => {}} />
       </PropertyRow>,
     );
-    expect(editor.props?.['aria-label']).toBe('Gamma');
     const field = screen.getByRole('group', { name: 'Gamma' });
+    expect(editor.props?.['aria-labelledby']).toBe(field.getAttribute('aria-labelledby'));
     expect(field).toContainElement(screen.getByRole('button', { name: /flip vertically/i }));
     unmount();
     render(<CurveField aria-label="Falloff" values={[0, 0, 1, 1]} min={0} max={1} step={0.01} width={200} onChange={() => {}} />);
     expect(editor.props?.['aria-label']).toBe('Falloff');
     expect(screen.getByRole('group', { name: 'Falloff' })).toContainElement(screen.getByRole('button', { name: /flip vertically/i }));
+  });
+
+  it('names its plot by a row label that is not text, as its group is', () => {
+    render(
+      <PropertyRow label={<strong>Contour</strong>} layout="block" group>
+        <CurveField values={[0, 0, 1, 1]} min={0} max={1} step={0.01} width={200} onChange={() => {}} />
+      </PropertyRow>,
+    );
+    const field = screen.getByRole('group', { name: 'Contour' });
+    const by = editor.props?.['aria-labelledby'];
+    expect(by).toBe(field.getAttribute('aria-labelledby'));
+    expect(document.getElementById(String(by))).toHaveTextContent('Contour');
   });
 
   it('disables its buttons while disabled', () => {

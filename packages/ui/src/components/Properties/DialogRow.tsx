@@ -5,6 +5,8 @@ import { type PropertyRowLayout, PropertyRow } from './PropertyRow';
 import { type PropertyMetricProps } from './metrics';
 import s from './Properties.module.css';
 import { Disabled, useDisabled, type DisableableProps } from '../Disabled';
+import { describedBy } from '../Disabled/HoldReason';
+import { useFieldControl } from '../Field/fieldSemantics';
 
 /** Props for `<DialogRow>`. Its auto, changed, reset, and error state come from the `<RowScope>` around it. */
 export interface DialogRowProps extends PropertyMetricProps, DisableableProps {
@@ -69,8 +71,6 @@ export function DialogRow({
     setOpen(false);
     onCancel?.();
   };
-  const name = typeof label === 'string' ? label : undefined;
-  const summaryId = `${useId()}-summary`;
   return (
     <PropertyRow
       label={label}
@@ -86,26 +86,15 @@ export function DialogRow({
       // the dialog from the label — and the label is the auto toggle.
       group
     >
-      <button
-        type="button"
-        className={s.dialogTrigger}
-        aria-haspopup="dialog"
-        aria-label={name === undefined ? undefined : `Edit ${name}`}
-        // The label replaces the button's text as its name, so the value it shows has to come back as its description.
-        aria-describedby={name === undefined ? undefined : summaryId}
-        disabled={disabled && reason === undefined}
-        aria-disabled={disabled || undefined}
-        onClick={() => {
-          if (disabled) return;
+      <DialogTrigger
+        summary={summary}
+        disabled={disabled}
+        reachable={reason !== undefined}
+        onPress={() => {
           setOpen(true);
           onOpen?.();
         }}
-      >
-        <span id={summaryId} className={s.dialogSummary}>{summary}</span>
-        <span className={s.dialogGlyph} aria-hidden="true">
-          …
-        </span>
-      </button>
+      />
       <Dialog
         open={open}
         dismissable
@@ -138,6 +127,44 @@ export function DialogRow({
         </Disabled>
       </Dialog>
     </PropertyRow>
+  );
+}
+
+/** The button that opens the dialog, drawn inside the row so it reads the row's label: named "Edit" and the row's
+ *  label, and described by the summary it shows. */
+function DialogTrigger({ summary, disabled, reachable, onPress }: {
+  summary: ReactNode;
+  disabled: boolean;
+  reachable: boolean;
+  onPress: () => void;
+}) {
+  const field = useFieldControl();
+  const id = useId();
+  const editId = `${id}-edit`;
+  const summaryId = `${id}-summary`;
+  const labelledBy = field['aria-labelledby'];
+  return (
+    <button
+      type="button"
+      className={s.dialogTrigger}
+      aria-haspopup="dialog"
+      aria-labelledby={labelledBy === undefined ? undefined : `${editId} ${labelledBy}`}
+      // The label replaces the button's text as its name, so the value it shows comes back as its description.
+      aria-describedby={describedBy(labelledBy === undefined ? undefined : summaryId, field['aria-describedby'])}
+      aria-invalid={field['aria-invalid']}
+      disabled={disabled && !reachable}
+      aria-disabled={disabled || undefined}
+      onClick={() => {
+        if (disabled) return;
+        onPress();
+      }}
+    >
+      <span id={editId} hidden>Edit</span>
+      <span id={summaryId} className={s.dialogSummary}>{summary}</span>
+      <span className={s.dialogGlyph} aria-hidden="true">
+        …
+      </span>
+    </button>
   );
 }
 

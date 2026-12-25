@@ -9,7 +9,6 @@ import { useControlAccess, type HoldProps } from '../Disabled';
 import { ownHold } from '../Disabled/controlHold';
 import { useHeldCallbacks } from '../Disabled/heldCallbacks';
 import { useFieldControl } from '../Field/fieldSemantics';
-import { useNameText } from './nameOf';
 
 export type { CurveMark } from './CurveMarks';
 
@@ -63,7 +62,6 @@ export function CurveField({
   'aria-label': ariaLabel,
   ...own
 }: CurveFieldProps) {
-  const text = useNameText(ariaLabel);
   const { id: _id, ...named } = useFieldControl({ 'aria-label': ariaLabel });
   // Disabled or read-only, the plot holds itself and the buttons are disabled.
   const access = useControlAccess(own);
@@ -110,7 +108,9 @@ export function CurveField({
       <div className={s.plot}>
         <CurveEditor
           {...ownHold(own)}
-          aria-label={text}
+          // Named as the group is, by the row's label element where it has no name of its own.
+          aria-label={named['aria-label']}
+          aria-labelledby={named['aria-labelledby']}
           value={points}
           onInput={handleInput}
           onChange={handleSettled}

@@ -63,6 +63,8 @@ export interface LayeredCurveEditorProps extends HoldProps {
   /** Accessible name for the plot, which is exposed as a group so the
    *  focusable marks layers render inside it stay reachable. */
   'aria-label'?: string;
+  /** The ids of the elements naming the plot, in place of `aria-label`. */
+  'aria-labelledby'?: string;
   className?: string;
   style?: CSSProperties;
 }
@@ -192,6 +194,7 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
       tabIndex={hold.tabIndex(0)}
       role="group"
       aria-label={props['aria-label']}
+      aria-labelledby={props['aria-labelledby']}
       aria-disabled={hold.focus['aria-disabled']}
       aria-describedby={hold.focus['aria-describedby']}
       data-held={hold.held}
