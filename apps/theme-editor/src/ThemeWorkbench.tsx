@@ -215,11 +215,22 @@ export function ThemeWorkbench({ api, themes, stored, start, onPick, onSaved, on
     [],
   );
 
-  // A draft that does not derive has no generated variant to compare.
-  const generatedTheme = useMemo(() => {
-    if (focusRamp === null || error !== null) return null;
-    return runtimeTheme(adoptGenerated(draft, lookup, focusRamp), lookup, `draft-${draft.name}-generated`);
-  }, [focusRamp, draft, lookup, error]);
+  // A draft that does not derive has no generated variant to compare, and neither does a ramp with no pin of the draft's
+  // own left: adopting it would change nothing, so the comparison ends by itself (after Adopt, or an undo past the pin).
+  const comparing = useMemo(
+    () => (focusRamp !== null && error === null && adoptGenerated(draft, lookup, focusRamp) !== draft ? focusRamp : null),
+    [focusRamp, draft, lookup, error],
+  );
+  // Removing the pins can leave a reference dangling that the pinned draft satisfied, so the generated variant may not bake.
+  const generated = useMemo(() => {
+    if (comparing === null) return null;
+    try {
+      return { theme: runtimeTheme(adoptGenerated(draft, lookup, comparing), lookup, `draft-${draft.name}-generated`), error: null };
+    } catch (e) {
+      return { theme: null, error: (e as Error).message };
+    }
+  }, [comparing, draft, lookup]);
+  const generatedTheme = generated?.theme ?? null;
 
   // Reachable from the repair screen too: a draft that does not derive can still be exported as its definition.
   const exportDialog = (
@@ -313,7 +324,7 @@ export function ThemeWorkbench({ api, themes, stored, start, onPick, onSaved, on
   const layerEditor = (() => {
     switch (layer) {
       case 'ramps':
-        return <RampsLayer draft={draft} derived={derived} lookup={lookup} highlight={highlight} focused={focusRamp} onFocus={setFocusRamp} onChange={history.update} onPreview={history.preview} onCancelPreview={history.cancelPreview} />;
+        return <RampsLayer draft={draft} derived={derived} lookup={lookup} highlight={highlight} focused={comparing} onFocus={setFocusRamp} onChange={history.update} onPreview={history.preview} onCancelPreview={history.cancelPreview} />;
       case 'scales':
         return <ScalesLayer draft={draft} derived={derived} lookup={lookup} highlight={highlight} onChange={history.update} />;
       case 'semantics':
@@ -376,6 +387,11 @@ export function ThemeWorkbench({ api, themes, stored, start, onPick, onSaved, on
             <p role="status" className={styles.status}>
               This draft does not derive: {error}. The preview shows the last version that did, and the browser keeps that one
               until this derives again: a reload opens it, not these edits.
+            </p>
+          )}
+          {generated?.error != null && (
+            <p role="status" className={styles.status}>
+              The generated {comparing} ramp cannot be compared: {generated.error}
             </p>
           )}
           {liveIssues.length > 0 && <IssueList title="Issues" issues={liveIssues} />}

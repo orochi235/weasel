@@ -4,7 +4,7 @@ import type { ThemeDefinition } from '@weasel-js/theme';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { deriveDraft } from '../theme/draft';
 import { child, lookupOf, weasel } from '../theme/fixtures';
-import { adoptGenerated } from '../theme/model';
+import { adoptGenerated, setPin } from '../theme/model';
 import { RampsLayer, type RampsLayerProps } from './RampsLayer';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 
@@ -111,6 +111,15 @@ describe('<RampsLayer>', () => {
     renderWithIcons(<RampsLayer draft={adopted} derived={deriveDraft(adopted, lookup, {})} lookup={lookup} highlight={[]} focused="gray" onFocus={vi.fn()} onChange={vi.fn()} />);
     const button = within(screen.getByRole('region', { name: 'gray ramp' })).getByRole('button', { name: 'Compare in preview' });
     expect(button).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('offers Compare and Adopt for a pin the draft holds only in the other mode', () => {
+    // weasel's default mode is dark; the draft pins gray-800 in light alone.
+    const draft = setPin(adoptGenerated(weasel, lookupOf(), 'gray'), 'gray-800', { by: 'mode', light: { value: '#123456', type: 'color' } } as never);
+    renderWithIcons(<RampsLayer draft={draft} derived={deriveDraft(draft, lookupOf(draft), {})} lookup={lookupOf(draft)} highlight={[]} focused={null} onFocus={vi.fn()} onChange={vi.fn()} />);
+    const gray = within(screen.getByRole('region', { name: 'gray ramp' }));
+    expect(gray.getByRole('button', { name: 'Compare in preview' })).toBeInTheDocument();
+    expect(gray.getByRole('button', { name: 'Adopt generated' })).toBeEnabled();
   });
 
   it('offers no Compare in preview on a ramp whose pins are all inherited, which Generated would keep', () => {
