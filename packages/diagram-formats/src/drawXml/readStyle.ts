@@ -126,11 +126,17 @@ export function textOf(cell: RawCell, own: VertexStyle, warn: Warn): Pick<DataNo
 
 const VERTICAL: Readonly<Record<string, DataNode['verticalAlign']>> = { top: 'top', middle: 'center', bottom: 'bottom' };
 
-/** Where a vertex's text sits, when its style says, and not only because its shape is written that way. */
+/** Where a vertex's text sits, when its style says, and not only because its shape is written that way: a `verticalAlign`
+ *  is the shape's own only beside the `verticalLabelPosition` the shape is written with, since the two together place the
+ *  text, and one alone means something else. */
 export function verticalAlignOf(style: VertexStyle): DataNode['verticalAlign'] {
   const raw = style.values.get('verticalAlign') ?? '';
-  const own = entryOf(style)?.write;
-  if (own?.some((part) => Array.isArray(part) && part[0] === 'verticalAlign' && part[1] === raw)) return undefined;
+  const written = (key: string): string | undefined => {
+    const part = entryOf(style)?.write?.find((p) => Array.isArray(p) && p[0] === key);
+    return Array.isArray(part) ? String(part[1]) : undefined;
+  };
+  const position = style.values.get('verticalLabelPosition') || 'middle';
+  if (written('verticalAlign') === raw && (written('verticalLabelPosition') ?? 'middle') === position) return undefined;
   return getOwn(VERTICAL, raw);
 }
 

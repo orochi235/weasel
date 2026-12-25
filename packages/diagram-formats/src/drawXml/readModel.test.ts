@@ -192,3 +192,11 @@ describe('reading routers', () => {
     expect(warnings).toEqual([]);
   });
 });
+
+describe('reading where a shape\'s text sits', () => {
+  it('keeps a verticalAlign the shape is written with when its label position differs from the one written beside it', async () => {
+    const { data } = await page(box('moved', 0, 0, 'shape=umlActor;verticalAlign=top;verticalLabelPosition=middle;')
+      + box('own', 100, 0, 'shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;'));
+    expect(data.nodes.map((n) => [n.id, n.verticalAlign])).toEqual([['moved', 'top'], ['own', undefined]]);
+  });
+});
