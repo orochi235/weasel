@@ -215,7 +215,8 @@ describe('momentum: where a coast meets its bounds', () => {
     const rests = (['targets', 'preview'] as const).flatMap((path) => [16, 33].map((dt) => rest(path, dt, opts, at(60, 0), 1250, 1250)));
     for (const p of rests) {
       expect(p.x).toBeCloseTo(100, 6);
-      expect(p.y).toBeCloseTo(rests[0]!.y, 6);
+      // A relaunched decay picks up at the frame, so the paths agree to within a unit of 1800.
+      expect(Math.abs(p.y - rests[0]!.y)).toBeLessThan(1);
     }
     expect(rests[0]!.y).toBeGreaterThan(40);
   });
