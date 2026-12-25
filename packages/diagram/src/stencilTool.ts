@@ -110,7 +110,10 @@ export function useStencilInsert(stencils: readonly DiagramStencil[], opts: Sten
       // A container in a singular frame could not hold the stencil where it was drawn.
       if (bounds === null) return null;
       const composition = scene.composition as PoseComposition<RectPose>;
-      const common = { layer: optsRef.current.layer ?? (parent === null ? layer() : siteLayer ?? layer()), newId: () => scene.mintId() as string, parent, composition };
+      const onLayer = optsRef.current.layer ?? (parent === null ? layer() : siteLayer ?? layer());
+      // A layer the scene lacks would refuse the insert: nothing is built for it.
+      if (!scene.layers.some((l) => l.id === onLayer)) return null;
+      const common = { layer: onLayer, newId: () => scene.mintId() as string, parent, composition };
       if ('role' in stencil) {
         const boxStyle = containerStyle ?? style;
         return containerBuild(stencil, bounds, {
