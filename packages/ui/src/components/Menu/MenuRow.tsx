@@ -100,7 +100,7 @@ export function MenuRow(props: {
     : null;
   const content = (
     <>
-      <span className={s.icon} aria-hidden="true">{e.kind === 'item' && e.checked ? '✓' : resolveIcon(e.kind !== 'color' && typeof e.icon === 'string' ? e.icon : undefined, 16)}</span>
+      <span className={s.icon} aria-hidden="true">{e.kind === 'item' && e.checked ? '✓' : resolveIcon(e.kind !== 'color' ? e.icon : undefined, 16)}</span>
       <AccessLabel label={e.label} access={e.access} />
       {e.kind === 'item' && shortcut}
       {e.kind === 'number' && <MenuNumberValue entry={e} rowId={id} controller={props.controller} />}

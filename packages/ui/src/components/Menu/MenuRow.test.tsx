@@ -5,6 +5,7 @@ import { ActionDisabledReason } from '@weasel-js/routing';
 import { formatShortcut } from '@weasel-js/gestures';
 import { REST_MS } from '../Tree/useRowTip';
 import { OpenPanels } from './ContextMenuHost';
+import { withIcons } from '../../testing/withIcons';
 
 afterEach(() => {
   cleanup();
@@ -120,5 +121,18 @@ describe('a link row in a DOM menu', () => {
   it('is no tab stop, so Tab from the panel leaves the menu rather than landing on the row', () => {
     open([{ kind: 'item', key: 'docs', label: 'Docs', href: '/docs', run }]);
     expect(screen.getByRole('menuitem', { name: 'Docs' })).toHaveAttribute('tabindex', '-1');
+  });
+});
+
+describe('a row whose icon is a composite spec', () => {
+  it('draws its glyph, as it does a plain name', () => {
+    render(
+      <OpenPanels
+        open={{ seq: 1, entries: [{ kind: 'item', key: 'add', label: 'Add layer', icon: { name: 'ui:close', mark: 'ui:close' }, run }], client: { x: 0, y: 0 }, source: 'keyboard' }}
+        close={() => {}}
+      />,
+      { wrapper: withIcons },
+    );
+    expect(screen.getByRole('menuitem', { name: /Add layer/ }).querySelector('svg')).not.toBeNull();
   });
 });
