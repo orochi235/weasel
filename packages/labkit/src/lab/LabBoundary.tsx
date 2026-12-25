@@ -16,6 +16,7 @@ import { CameraContributionsContext } from '../canvas/cameraContributions';
 import { CameraGesturesContext } from '../canvas/cameraGestures';
 import { CameraPublishContext, CameraRegistryContext } from '../canvas/cameraRegistry';
 import { TransformChangesContext } from '../canvas/transformChanges';
+import { DockFocusContext } from '../chrome/regions/dockFocus';
 import {
   ClockRegistryContext,
   HeldClockContext,
@@ -109,6 +110,7 @@ const ABSENT: readonly Absent[] = [
   absent(TrialWritersContext, null),
   absent(TrialConfigChangeContext, null),
   absent(FloatSidebarContext, null),
+  absent(DockFocusContext, null),
   absent(FieldChoicesContext, []),
   absent(TrialResetsContext, 0),
 ];

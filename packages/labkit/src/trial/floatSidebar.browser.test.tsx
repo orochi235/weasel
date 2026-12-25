@@ -50,11 +50,14 @@ test('a floating sidebar leaves the body its whole box, open or closed, and floa
   expect(document.activeElement).toBe(toggle);
 });
 
+type FindByRole = (role: string, opts: { name: string }) => Promise<HTMLElement>;
+
 /** The open panel's dialog, once it has been placed. */
-async function openPanel(getByRole: (role: string, opts: { name: string }) => HTMLElement) {
-  // A DOM click: in a window this narrow the toggle can sit past the edge, where a pointer cannot reach it.
-  getByRole('button', { name: 'Trial settings' }).click();
-  const dialog = getByRole('dialog', { name: 'Gridded settings' });
+async function openPanel(findByRole: FindByRole) {
+  // The toggle shows once the trial's chrome has measured itself. A DOM click: in a window this narrow the
+  // toggle can sit past the edge, where a pointer cannot reach it.
+  (await findByRole('button', { name: 'Trial settings' })).click();
+  const dialog = await findByRole('dialog', { name: 'Gridded settings' });
   await expect.poll(() => dialog.getBoundingClientRect().width).toBeGreaterThan(0);
   await new Promise((resolve) => requestAnimationFrame(resolve));
   return dialog;
@@ -62,8 +65,8 @@ async function openPanel(getByRole: (role: string, opts: { name: string }) => HT
 
 test('a floating sidebar fits a window narrower than its panel', async () => {
   await page.viewport(280, 600);
-  const { getByRole } = renderWithIcons(<Lab instruments={[Gridded]} sidebar="float" />);
-  const panel = (await openPanel(getByRole)).getBoundingClientRect();
+  const { findByRole } = renderWithIcons(<Lab instruments={[Gridded]} sidebar="float" />);
+  const panel = (await openPanel(findByRole)).getBoundingClientRect();
   expect(panel.left).toBeGreaterThanOrEqual(0);
   expect(panel.right).toBeLessThanOrEqual(window.innerWidth);
 });
@@ -71,12 +74,12 @@ test('a floating sidebar fits a window narrower than its panel', async () => {
 test('a floating sidebar fits a narrow window inside a lab drawn at twice its size', async () => {
   await page.viewport(280, 600);
   // Zoomed, the popover sits in an overlay frame whose px are half the window's.
-  const { getByRole } = renderWithIcons(
+  const { findByRole } = renderWithIcons(
     <div style={{ zoom: 2 }}>
       <Lab instruments={[Gridded]} sidebar="float" />
     </div>,
   );
-  const panel = (await openPanel(getByRole)).getBoundingClientRect();
+  const panel = (await openPanel(findByRole)).getBoundingClientRect();
   expect(panel.left).toBeGreaterThanOrEqual(0);
   expect(panel.right).toBeLessThanOrEqual(window.innerWidth);
 });
