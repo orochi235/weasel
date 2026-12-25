@@ -205,3 +205,16 @@ it('routes a press on overlapping endpoints to the focused one inside a shadow r
   expect(onChange.mock.calls[0][0].from.x).toBe(7);
   host.remove();
 });
+
+it('drags a radial center pressed where its radius handle covers it', () => {
+  const onChange = vi.fn();
+  // A radius of one overlay pixel at the 2x zoom: the radius handle is drawn over nearly all of the center's.
+  const value: GradientPaint = { kind: 'radial-gradient', center: { x: 50, y: 50 }, radius: 0.5, stops: STOPS };
+  render(<GradientHandles value={value} toScreen={toScreen} toLocal={toLocal} onChange={onChange} width={400} height={300} />);
+  const radius = screen.getByLabelText('Gradient radius');
+  fireEvent.pointerDown(radius, { clientX: 110, clientY: 120, pointerId: 1 });
+  expect(screen.getByLabelText('Gradient center')).toHaveFocus();
+  fireEvent.pointerMove(radius, { clientX: 130, clientY: 140, pointerId: 1 });
+  fireEvent.pointerUp(radius, { clientX: 130, clientY: 140, pointerId: 1 });
+  expect(onChange.mock.calls[0][0]).toMatchObject({ center: { x: 60, y: 60 }, radius: 0.5 });
+});

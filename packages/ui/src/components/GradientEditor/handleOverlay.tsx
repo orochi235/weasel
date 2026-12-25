@@ -38,10 +38,12 @@ const OverlayContext = createContext<{ hold: ControlHold; offered: OfferedDrags 
  * The drags of an overlay's points, for {@link HandleOverlay}. They are the overlay's, and this is called below the
  * `useControlEdits` they drive, so a point that a render takes away mid-drag leaves its ending to the edit, which knows
  * what that render brought.
+ *
+ * A press drags the point whose center is nearest it, not whichever is drawn on top, so of two overlapping points
+ * (coincident endpoints, a radius a pixel from its center) each is reachable where it shows; a tie goes to the focused one.
  */
-export function useOverlayDrags(nearest = false): OverlayDrags {
+export function useOverlayDrags(): OverlayDrags {
   const ref = useRef<SVGSVGElement | null>(null);
-  const chooseNearest = useLatest(nearest);
   const [{ offered, drags }] = useState(() => {
     const offered: OfferedDrags = new Map();
     const drags: ControlDrag[] = [{
@@ -49,7 +51,7 @@ export function useOverlayDrags(nearest = false): OverlayDrags {
       begin: (press, ctx) => {
         if (!offered.has(press.element)) return null;
         const svg = ref.current;
-        const at = chooseNearest.current && svg ? boxPoint(svg, press.at.x, press.at.y) : null;
+        const at = svg ? boxPoint(svg, press.at.x, press.at.y) : null;
         const element = at ? nearestHandle(offered, at) : press.element;
         return element ? offered.get(element)?.begin({ ...press, element }, ctx) ?? null : null;
       },
