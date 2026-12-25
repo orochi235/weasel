@@ -1982,6 +1982,20 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   reads as 0. A stored `layout` or undocked-panels record that is not a plain object, a list included, starts empty.
   In the settings rail, a root section whose slug a loose root key already holds takes the next free one
   (`grid-2`); a key a root section claims stays free for its slug, as before.
+- 2026-12-24 (scour fix 1707, as ruled): a settings-rail slug steps aside for the first step of every path the rail
+  leaves as it is: each selector the schema admits and each path a leaf names that only `over` holds, and a nested
+  slug likewise for such paths under its group. So a section labeled 'Document' beside an admitted `document` is drawn
+  at `document-2`, and its rail path changes. Renaming the selector was the alternative; the selector is the app's
+  vocabulary and the slug is synthetic. The set is read from the schema alone, so no slug moves as rows hide.
+- 2026-12-24 (scour fix 1707, as ruled): a leaf labkit's settings rail would leave out, as `.hidden()`, is kept in the
+  rail's `group` and `values` at its own place, marked `hidden`, wherever a leaf the rail draws names it as an alias's
+  target (through aliases of aliases) or a split's selector, so the alias draws and writes it and the split reads it,
+  as the panel and prefs already do. A hidden leaf nothing names stays out. Moving the target into `over` was the
+  alternative; `values` would not hold it.
+- 2026-12-24 (scour fix 1707, as ruled): a list item a labkit config rule supplied is ruled again with that rule's
+  own `item` ignored at every depth below it, so a rule keyed on the list's path (which the item is told too) supplies
+  one item rather than recursing; its other fields still apply, and the rest of the chain can still fill an inner
+  list. A depth cap or a throw was the alternative; a path-keyed rule naming its list's item is a reasonable rule.
 - Ruled 2026-11-10: `.section('')` is no section, exactly as no `.section()` at all, so it reads back unchanged
   through `prefsFromConfig` and `f.prefs`.
 - Ruled 2026-11-10: a config write of the value a path already holds changes nothing and records no undo step, as an

@@ -82,3 +82,73 @@ describe('an action in the rail', () => {
     expect(setConfig).toHaveBeenCalledWith('grid', false);
   });
 });
+
+describe('a slug beside a path the rail leaves as it is', () => {
+  const keysOf = (g: PrefGroup) => Object.keys(g.children);
+
+  it('steps aside for an admitted selector, which keeps naming the selector', () => {
+    const resolved = resolveConfigSchema(
+      f
+        .schema({
+          mode: f.enum('a', ['a', 'b']).section('Document'),
+          width: f.number(1).per('document').section('View'),
+        })
+        .admits('document'),
+    );
+    const tree = sectionTree(resolved, { mode: 'a', width: { $by: 'document', $in: { x: 2 } } });
+    expect(keysOf(tree.group)).toEqual(['document-2', 'view']);
+    expect(tree.pathAt('document-2.mode')).toBe('mode');
+    const width = groupAt(tree.group, 'view').children.width as { scopes?: unknown };
+    expect(width.scopes).toEqual([{ selector: 'document' }]);
+    expect(tree.configValueFor({ $by: 'document', $in: { y: 3 } })).toEqual({
+      $by: 'document',
+      $in: { y: 3 },
+    });
+  });
+
+  it('steps aside for the first step of a dotted admitted selector', () => {
+    const resolved = resolveConfigSchema(
+      f
+        .schema({
+          page: f.enum('a', ['a', 'b']).section('Document'),
+          width: f.number(1).per('document.page').section('View'),
+        })
+        .admits('document.page'),
+    );
+    const tree = sectionTree(resolved, { page: 'a', width: 1 });
+    expect(keysOf(tree.group)).toEqual(['document-2', 'view']);
+    expect(tree.pathAt('document.page')).toBe('document.page');
+  });
+
+  it('steps aside for a path only `over` holds', () => {
+    const over: PrefGroup = {
+      name: 'Preferences',
+      children: {
+        grid: { kind: 'boolean', name: 'Grid', description: '', default: true } as never,
+      },
+    };
+    const resolved = resolveConfigSchema(
+      f.schema({ jump: f.alias('grid').section('Grid') }, { over }),
+    );
+    const tree = sectionTree(resolved, {});
+    expect(keysOf(tree.group)).toEqual(['grid-2']);
+    expect((groupAt(tree.group, 'grid-2').children.jump as { of?: string }).of).toBe('grid');
+  });
+
+  it('steps aside in a nested section for a path under its group', () => {
+    const resolved = resolveConfigSchema(
+      f
+        .schema({
+          look: f
+            .group({
+              mode: f.boolean(true),
+              size: f.number(1).per('look.document').section('Document'),
+            })
+            .section('View'),
+        })
+        .admits('look.document'),
+    );
+    const tree = sectionTree(resolved, { look: { mode: true, size: 1 } });
+    expect(keysOf(groupAt(groupAt(tree.group, 'view'), 'look'))).toEqual(['mode', 'document-2']);
+  });
+});

@@ -27,9 +27,9 @@ export function conditioned<A extends object, O extends object>(
     : [{ ...said, [field]: when } as A, rest as O];
 }
 
-/** Shared chaining surface. Every method clones, so a node can be reused as a
+/** What every row says, whether or not it holds a value. Every method clones, so a node can be reused as a
  *  base for several leaves without one bleeding into the next. */
-export abstract class BaseNode<T> implements ConfigNode<T> {
+export abstract class RowNode<T> implements ConfigNode<T> {
   abstract readonly kind: string | null;
 
   // `default` is a reserved word in a parameter position, so the field is
@@ -106,19 +106,6 @@ export abstract class BaseNode<T> implements ConfigNode<T> {
     return this.ann({ pair });
   }
 
-  /**
-   * Keep this leaf's value separately for each option of the selector at
-   * `selector`, a full path. Chain once per selector, outermost first. With
-   * `overrides` (option names, or option → proposed value) the selector is
-   * closed: only those options keep their own value and the rest share one.
-   * Without, it is open, and the value starts as one across every option
-   * until a reader splits it; then an option keeps its own once written.
-   */
-  per(selector: string, overrides?: PrefScopeSpec['overrides']): this {
-    const per: PrefScopeSpec = overrides === undefined ? { selector } : { selector, overrides };
-    return this.ann({ scopes: [...(this.annotations.scopes ?? []), per] });
-  }
-
   /** Hang data of your own on this leaf: it rides the resolved leaf as `meta`, merged across calls, and the
    *  kit never reads it — no settings search matches it, unlike `tags`. */
   meta(patch: Readonly<Record<string, unknown>>): this {
@@ -154,6 +141,29 @@ export abstract class BaseNode<T> implements ConfigNode<T> {
    *  dialog's content — for an editor too big for the row. */
   dialog(body: LeafRenderer, opts?: InDialogOptions): this {
     return this.opt({ dialog: { ...opts, body }, render: undefined });
+  }
+}
+
+/** A row holding no value: an action, an alias, a label or a separator. It has no key in the config, so what only
+ *  a value does (`.per`, `.auto`, `.initial`, `.quote`) is not offered on it. */
+export abstract class ValuelessNode extends RowNode<undefined> {
+  /** Marks the node as holding no value, so `InferConfig` gives it no key. Type-only. */
+  declare readonly valueless: true;
+}
+
+/** The chaining surface of a leaf that holds a value: every row's, and what only a value does. */
+export abstract class BaseNode<T> extends RowNode<T> {
+  /**
+   * Keep this leaf's value separately for each option of the selector at
+   * `selector`, a full path. Chain once per selector, outermost first. With
+   * `overrides` (option names, or option → proposed value) the selector is
+   * closed: only those options keep their own value and the rest share one.
+   * Without, it is open, and the value starts as one across every option
+   * until a reader splits it; then an option keeps its own once written.
+   */
+  per(selector: string, overrides?: PrefScopeSpec['overrides']): this {
+    const per: PrefScopeSpec = overrides === undefined ? { selector } : { selector, overrides };
+    return this.ann({ scopes: [...(this.annotations.scopes ?? []), per] });
   }
 
   /**

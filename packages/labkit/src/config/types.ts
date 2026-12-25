@@ -315,8 +315,11 @@ export type NodeValue<N> = N extends ConfigNode<infer T> ? T : never;
 export type EntryValue<E> =
   E extends ConfigBranch<infer S> ? InferConfig<S> : E extends ConfigNode<infer T> ? T : never;
 
-/** The config type a builder shape produces. */
-export type InferConfig<S> = { [K in keyof S]: EntryValue<S[K]> };
+/** The config type a builder shape produces. A node holding no value (an action, an alias, a label, a separator)
+ *  has no key in it, as it has none in the shape's defaults. */
+export type InferConfig<S> = {
+  [K in keyof S as S[K] extends { readonly valueless: true } ? never : K]: EntryValue<S[K]>;
+};
 
 /** Whether a config value has children a path can descend into. Arrays,
  *  functions, and the built-ins a write replaces whole (`Date`, `Map`, `Set`,

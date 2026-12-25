@@ -7,6 +7,7 @@ import {
   repairPrefValue,
 } from '@weasel-js/prefs';
 import { configValueAt, schemaNodeAt, withConfigValueAt } from './path';
+import { heldAsSplit, mapSplitValues } from './splitValue';
 import type { ResolvedConfig } from './types';
 
 /** Every leaf in a resolved schema, in schema order, with its dotted path.
@@ -22,7 +23,8 @@ export function* configLeaves(group: PrefGroup, at = ''): Generator<[string, Pre
 /**
  * `config` with each value its schema describes read the way a prefs store reads a stored one
  * (`repairPrefValue`): a number clamped into its range, and a value of the wrong kind, or an enum's
- * option no longer offered, read as the leaf's default. A path holding nothing stays empty, and a
+ * option no longer offered, read as the leaf's default; a split value has each of its values read so. A path holding
+ * nothing stays empty, and a
  * key no leaf describes is kept. The input is left alone.
  */
 export function repairedConfig<T>(group: PrefGroup, config: T): T {
@@ -31,7 +33,10 @@ export function repairedConfig<T>(group: PrefGroup, config: T): T {
     if (!prefHoldsValue(leaf)) continue;
     const held = configValueAt(out, path);
     if (held === undefined) continue;
-    const read = repairPrefValue(leaf, held);
+    // A split is repaired option by option, as prefs' store reads one, rather than taken for a value of the leaf's.
+    const read = heldAsSplit(leaf, held)
+      ? mapSplitValues(held, (value) => repairPrefValue(leaf, value))
+      : repairPrefValue(leaf, held);
     if (read !== held) out = withConfigValueAt(out, path, read);
   }
   return out;

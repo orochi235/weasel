@@ -1,6 +1,11 @@
 export { type AnswerSource, type ConfigAsker, useAnswersVersion } from './asker';
 export { AUTO, type Auto, isAuto } from './auto';
-export { applyConfigWrite, resolveAutoConfig, startAutoPathsOf } from './autoConfig';
+export {
+  applyConfigWrite,
+  type ConfigWriteSchema,
+  resolveAutoConfig,
+  startAutoPathsOf,
+} from './autoConfig';
 export type { AutoReports } from './autoReports';
 export {
   ActionNode,
@@ -19,9 +24,11 @@ export {
   MapNode,
   NumberNode,
   ObjectNode,
+  RowNode,
   SeparatorNode,
   StringNode,
   UnionNode,
+  ValuelessNode,
   ValueNode,
 } from './builder';
 export type { Fields, FieldValues, Variants, VariantValues } from './compound';
