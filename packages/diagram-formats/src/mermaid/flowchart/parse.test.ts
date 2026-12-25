@@ -65,6 +65,21 @@ describe('parseFlowchart', () => {
     ]);
   });
 
+  it('refuses a header holding more than one word after its keyword, and keeps an unknown one', () => {
+    expect(() => parseFlowchart('flowchart TD A --> B')).toThrow('Mermaid, line 1: expected at most one direction after "flowchart", found "TD A --> B"');
+    expect(parseFlowchart('flowchart XY\nA')).toMatchObject({ direction: 'XY' });
+    expect(parseFlowchart('flowchart LR %%{init: {}}%% %% note\nA')).toMatchObject({ direction: 'LR', directives: 1 });
+  });
+
+  it('reads a subgraph\'s bracketed title whole, and refuses an extra bracket rather than renaming the subgraph', () => {
+    const { stmts } = parseFlowchart('flowchart TD\nsubgraph g [Review#59; approve]\nA\nend\nsubgraph My title\nend');
+    expect(stmts).toMatchObject([
+      { kind: 'subgraph', id: 'g', title: 'Review#59; approve', stmts: [{ kind: 'chain' }] },
+      { kind: 'subgraph', id: 'My title', title: 'My title' },
+    ]);
+    expect(() => parseFlowchart('flowchart TD\nsubgraph S [See [draft]]\nA\nend\nS --> B')).toThrow(/line 2/);
+  });
+
   it('refuses text with no flowchart header', () => {
     expect(() => parseFlowchart('A --> B')).toThrow(/line 1.*flowchart/);
   });

@@ -58,8 +58,6 @@ function metaRecord(text: string, line: number, into: Record<string, string> = {
 
 const KEYWORDS = new Set(['subgraph', 'direction', 'classDef', 'class', 'style', 'linkStyle', 'click', 'accTitle', 'accDescr']);
 
-const SUBGRAPH =/^(?:"([^"]*)"|([^\s[]+)\s*(?:\[\s*(?:"([^"]*)"|([^\]]*))\s*\])?|(.+))$/;
-
 /** A keyword statement other than `subgraph`, from the rest of its line. */
 function statementOf(keyword: string, rest: string, line: number): MermaidStmt {
   if (keyword === 'accTitle' || keyword === 'accDescr') return { kind: 'acc', of: keyword === 'accTitle' ? 'title' : 'descr', text: rest, line };
@@ -96,7 +94,9 @@ export function parseFlowchart(text: string): MermaidFlowchart {
   const head = peek();
   if (!word(head, 'flowchart') && !word(head, 'graph') && !word(head, 'flowchart-elk')) throw fail('a flowchart header');
   i++;
-  const direction = restOf().toUpperCase() || 'TB';
+  const headRest = restOf();
+  if (/\s/.test(headRest)) throw lineError('Mermaid', head!.line, `expected at most one direction after "${(head as { value: string }).value}", found "${headRest}"`);
+  const direction = headRest.toUpperCase() || 'TB';
   const stmts = block(null);
   return {
     ...(title !== undefined ? { title } : {}),
@@ -127,22 +127,37 @@ export function parseFlowchart(text: string): MermaidFlowchart {
     const t = peek()!;
     const line = t.line;
     const next = tokens[i + 1];
+    if (t.kind === 'word' && t.value === 'subgraph' && (next === undefined || next.kind === 'word' || next.kind === 'rest' || next.kind === 'sep')) {
+      i++;
+      return subgraph(line);
+    }
     if (t.kind === 'word' && KEYWORDS.has(t.value) && (next === undefined || next.kind === 'rest' || next.kind === 'sep')) {
       i++;
-      return keywordStmt(t.value, restOf(), line);
+      return statementOf(t.value, restOf(), line);
     }
     return chain();
   }
 
-  function keywordStmt(keyword: string, rest: string, line: number): MermaidStmt {
-    if (keyword === 'subgraph') {
-      const m = SUBGRAPH.exec(rest);
-      if (m === null) throw lineError('Mermaid', line, 'a subgraph needs a name');
-      const id = m[1] ?? m[2] ?? m[5]!;
-      const titleText = m[1] ?? m[3] ?? m[4]?.trim() ?? m[5];
-      return { kind: 'subgraph', id, ...(titleText !== undefined ? { title: titleText } : {}), stmts: block(line), line };
+  /** A subgraph from its declaration's tokens: an id, an id and a bracketed title, or a title alone. */
+  function subgraph(line: number): MermaidStmt {
+    const t = peek();
+    let id: string;
+    let title: string | undefined;
+    if (t?.kind === 'word') {
+      i++;
+      id = t.value;
+      const s = peek();
+      if (s?.kind === 'shape') {
+        i++;
+        title = s.text;
+      }
+    } else if (t?.kind === 'rest') {
+      i++;
+      id = title = /^"([^"]*)"$/.exec(t.value)?.[1] ?? t.value;
+    } else {
+      throw lineError('Mermaid', line, 'a subgraph needs a name');
     }
-    return statementOf(keyword, rest, line);
+    return { kind: 'subgraph', id, ...(title !== undefined ? { title } : {}), stmts: block(line), line };
   }
 
   function nodeRef(): MermaidNodeRef {

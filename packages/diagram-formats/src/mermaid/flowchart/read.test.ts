@@ -204,6 +204,13 @@ describe('a node whose id is a keyword', () => {
   });
 });
 
+describe('a subgraph title holding a character reference', () => {
+  it('keeps its id and reads the reference in its title', () => {
+    const data = asGraph(readFlowchart('flowchart TD\nsubgraph g [Review#59; approve]\nA\nend').document.pages[0]!).data;
+    expect(data.containers?.map((c) => [c.id, c.label, c.members])).toEqual([['g', 'Review; approve', ['A']]]);
+  });
+});
+
 describe('reading a linkStyle curve', () => {
   it('keeps the styles after "interpolate <curve>", and warns that the curve was dropped', () => {
     const { document, warnings } = readFlowchart('flowchart TD\nA-->B\nlinkStyle 0 interpolate basis stroke:#f00,stroke-width:4px');

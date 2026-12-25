@@ -37,6 +37,9 @@ export const REST_KEYWORDS: ReadonlySet<string> = new Set([
   'accTitle', 'accDescr',
 ]);
 
+/** Keywords whose statement holds colors, where `#f00;` is a color then a separator and no character reference. */
+const STYLE_KEYWORDS: ReadonlySet<string> = new Set(['style', 'classDef', 'linkStyle']);
+
 /** Each shape's openers, longest first, and the closers each may end with. */
 export const SHAPES: readonly (readonly [string, readonly (readonly [string, MermaidShape])[]])[] = [
   ['(((', [[')))', 'double-circle']]], ['([', [['])', 'stadium']]], ['((', [['))', 'circle']]], ['(', [[')', 'rounded']]],
@@ -183,10 +186,8 @@ class MermaidLexer {
     }
     const keyword = start && REST_KEYWORDS.has(word[0]) && /^(?:[ \t:]|$|\n)/.test(this.text.slice(this.i, this.i + 1));
     if (keyword && (header || !this.namesNode())) {
-      const stop = this.statementEnd();
-      const rest = this.text.slice(this.i, stop).replace(/^[ \t]*:?/, '').trim();
-      if (rest !== '') this.push({ kind: 'rest', value: rest, line: this.line });
-      this.i = stop;
+      if (word[0] === 'subgraph') this.subgraph();
+      else this.rest(word[0], header);
       return;
     }
     this.shape();
@@ -202,16 +203,79 @@ class MermaidLexer {
     return id !== null && text[k + id[0].length] === '@' && this.linkAt(k + id[0].length + 1);
   }
 
-  /** Where the statement from here ends: the line's end, or a `;` outside a quoted string. */
-  statementEnd(): number {
-    const end = this.lineEnd();
+  /**
+   * The rest of a keyword's statement as one `rest` token: to the line's end or a `;` outside quotes. A `%%{ … }%%`
+   * directive in it is counted as anywhere else and left out of the text, and neither a `;` nor a line break inside
+   * one ends the statement. The `;` closing a `#59;` or `#quot;` reference ends nothing either, but in a style, a
+   * `classDef` or a `linkStyle`, where `fill:#f00;` is a color then a separator. On the header, a `%%` comment ends it.
+   */
+  rest(keyword: string, header: boolean): void {
+    const { text } = this;
+    const line = this.line;
+    const references = !STYLE_KEYWORDS.has(keyword);
+    let out = '';
+    let from = this.i;
+    let k = this.i;
     let quoted = false;
-    for (let k = this.i; k < end; k++) {
-      const c = this.text[k];
-      if (c === '"') quoted = !quoted;
-      else if (c === ';' && !quoted) return k;
+    let stop: number | undefined;
+    while (k < text.length && text[k] !== '\n') {
+      const c = text[k];
+      if (c === '"') {
+        quoted = !quoted;
+      } else if (!quoted && text.startsWith('%%{', k)) {
+        out += text.slice(from, k);
+        this.i = k;
+        this.directive();
+        from = k = this.i;
+        continue;
+      } else if (!quoted && header && text.startsWith('%%', k)) {
+        const eol = text.indexOf('\n', k);
+        stop = eol < 0 ? text.length : eol;
+        break;
+      } else if (!quoted && c === ';' && !(references && /#[\p{L}\p{N}]+$/u.test(text.slice(from, k)))) {
+        break;
+      }
+      k++;
     }
-    return end;
+    out += text.slice(from, k);
+    const rest = out.replace(/^[ \t]*:?/, '').trim();
+    if (rest !== '') this.push({ kind: 'rest', value: rest, line });
+    this.i = stop ?? k;
+  }
+
+  /**
+   * A subgraph's declaration: its id alone, its id then a title in brackets, or else its title alone (quoted or not)
+   * as a `rest` token. A `;` inside the brackets is text, and anything after them but the end of the statement is an
+   * error.
+   */
+  subgraph(): void {
+    const { text } = this;
+    const line = this.line;
+    const k = this.blanks(this.i);
+    WORD.lastIndex = k;
+    const id = text[k] === '"' ? null : WORD.exec(text);
+    if (id !== null) {
+      const after = this.blanks(k + id[0].length);
+      if (text[after] === '[') {
+        this.push({ kind: 'word', value: id[0], line });
+        this.i = after;
+        this.push({ kind: 'shape', shape: 'rect', text: this.delimited('[', ']'), line });
+        const end = this.blanks(this.i);
+        if (!this.endsStatement(end)) throw fail(this.line, `expected the end of the subgraph declaration, found "${text[end]}"`);
+        return;
+      }
+      if (this.endsStatement(after)) {
+        this.push({ kind: 'word', value: id[0], line });
+        this.i = after;
+        return;
+      }
+    }
+    this.rest('subgraph', false);
+  }
+
+  /** Whether a statement ends at `k`: the text's end, a line break, a `;`, or a comment or directive. */
+  endsStatement(k: number): boolean {
+    return k >= this.text.length || this.text[k] === '\n' || this.text[k] === ';' || this.text.startsWith('%%', k);
   }
 
   /** An `accDescr { … }` block's text, which may run over several lines, as one `rest` token. */
