@@ -42,9 +42,9 @@
   align-self: var(--wzl-prop-panel-actions-align, center);
 }
 
-/* A folded frame is its heading alone, so the gap under the title goes too. */
-.sheet[data-collapsed] > .head {
-  margin-bottom: 0;
+/* A folded frame is its heading alone, so the gap under the title goes too, unless a note stays drawn under it. */
+.sheet[data-collapsed] > .head:not(:has(~ :not([hidden]))) {
+  margin-block-end: 0;
 }
 
 /* The basis is a hook for content that has to line up with the sheet's body:

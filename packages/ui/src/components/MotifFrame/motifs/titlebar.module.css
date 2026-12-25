@@ -93,3 +93,8 @@
 .body {
   padding: var(--_s-pad);
 }
+
+/* A folded frame is its heading alone: a body holding nothing drawn goes, padding and all. */
+.titlebar[data-collapsed]:has(> .strip) > .body:not(:has(> :not([hidden]))) {
+  display: none;
+}

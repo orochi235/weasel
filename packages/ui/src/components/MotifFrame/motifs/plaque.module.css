@@ -46,6 +46,11 @@
   margin-block-end: var(--wzl-prop-group-title-gap, 4px);
 }
 
+/* A folded frame is its heading alone, so the gap under the title goes too, unless a note stays drawn under it. */
+.plaque[data-collapsed] > .content > .head:not(:has(~ :not([hidden]))) {
+  margin-block-end: 0;
+}
+
 .label {
   font-family: var(--_s-title-font);
   font-weight: var(--_s-title-weight);

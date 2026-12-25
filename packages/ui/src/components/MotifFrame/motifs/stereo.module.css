@@ -90,6 +90,17 @@
   border-radius: var(--wzl-radius-sm);
 }
 
+/* A folded frame is its heading alone: a box holding nothing drawn goes, padding, fill and all. A side bar keeps
+   the body's fill beside it, since the frame's own background is the edge color, but not its room. */
+.stereo[data-collapsed]:where([data-side='top'], [data-side='bottom']):has(> .bar) > .body:not(:has(> :not([hidden]))) {
+  display: none;
+}
+
+.stereo[data-collapsed]:where([data-side='left'], [data-side='right']):has(> .bar) > .body:not(:has(> :not([hidden]))) {
+  padding: 0;
+  border-width: 0;
+}
+
 .stereo[data-invert] {
   background: var(--_edge-ink);
   border-color: var(--_edge-ink);

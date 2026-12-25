@@ -23,6 +23,11 @@
 }
 
 /* The row holds the gap under the title, so the handle and actions center on the title itself. */
+/* A folded frame is its heading alone, so the gap under the title goes too, unless a note stays drawn under it. */
+.rule[data-collapsed] > .headRow:not(:has(~ :not([hidden]))) {
+  margin-block-end: 0;
+}
+
 .headRow > .title {
   flex: 1 1 auto;
   min-width: 0;

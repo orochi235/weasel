@@ -92,6 +92,7 @@ export function PropertyGroup(props: PropertyGroupProps) {
       emphasis={emphasis}
       tint={tint}
       onContextMenu={onContextMenu}
+      attrs={{ 'data-collapsed': fold.folded ? 'true' : undefined }}
     >
       {drawn(description) && <PropertyNote>{description}</PropertyNote>}
       <div className={body} {...fold.body}>
