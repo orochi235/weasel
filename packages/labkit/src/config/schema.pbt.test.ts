@@ -41,6 +41,17 @@ const sectionsByAt = (resolved: ResolvedConfig) => {
   return [...out].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
 };
 
+/** How many groups deep `spec` nests, its top level counting none. */
+const groupDepth = (spec: [string, NodeSpec][]): number =>
+  Math.max(0, ...spec.map(([, n]) => (n.kind === 'group' ? 1 + groupDepth(n.children) : 0)));
+
+describe('the schema fixture', () => {
+  it('nests groups at most three deep, and reaches three', () => {
+    const depths = fc.sample(shapeSpec, { numRuns: 2000, seed: 1 }).map(groupDepth);
+    expect(Math.max(...depths)).toBe(3);
+  });
+});
+
 describe('a schema built with f', () => {
   it(
     'holds each leaf’s default at its path, and resolves each node there',
