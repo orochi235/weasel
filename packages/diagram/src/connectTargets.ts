@@ -50,7 +50,8 @@ export interface BodyHit<TPose> {
 export type ConnectView = Parameters<typeof offersPorts>[1];
 
 /**
- * The topmost participant whose body contains `at`, or `null`.
+ * The topmost participant whose body contains `at` and that `accepts` takes, or `null`: one it turns away
+ * leaves the body under it reachable.
  *
  * Its outline when it declares one, else its bounds, both taken in the pose's
  * unrotated frame. Edges, edge labels and cluster boxes are not bodies, and nor
@@ -60,7 +61,7 @@ export type ConnectView = Parameters<typeof offersPorts>[1];
 export function bodyAt<TPose>(
   participants: ParticipantSource<TPose>,
   at: Vec2,
-  opts: PortsOptions<TPose> & { view?: ConnectView } = {},
+  opts: PortsOptions<TPose> & { view?: ConnectView; accepts?: (hit: BodyHit<TPose>) => boolean } = {},
 ): BodyHit<TPose> | null {
   const frame = frameFor(opts);
   let hit: BodyHit<TPose> | null = null;
@@ -80,7 +81,9 @@ export function bodyAt<TPose>(
     const inside = trait.outline === undefined
       ? rectContainsPoint(bounds, local.x, local.y)
       : pathContainsPoint(outlinePath(trait.outline, bounds), local.x, local.y);
-    if (inside) hit = { end: { kind: 'body', nodeId: node.id, point: { x: at.x, y: at.y } }, participant };
+    if (!inside) continue;
+    const found: BodyHit<TPose> = { end: { kind: 'body', nodeId: node.id, point: { x: at.x, y: at.y } }, participant };
+    if (opts.accepts === undefined || opts.accepts(found)) hit = found;
   }
   return hit;
 }
@@ -165,11 +168,15 @@ function createResolver<TPose>(opts: TargetOptions<TPose>) {
     return opts.showsPort === undefined ? all : all.filter(opts.showsPort);
   }
 
-  /** The body under `at` a connect may start from or land on, or `null`. A body with no port to
-   *  show is nothing, since an edge glued to it has nothing to route to. */
-  function bodyEndAt(at: Vec2, view: ConnectView): BodyHit<TPose> | null {
-    const body = bodyAt(opts.participants, at, { ...portOpts, view });
-    return body === null || shownPorts(body.participant.node, body.participant.pose).length === 0 ? null : body;
+  /** The topmost body under `at` a connect may start from or land on, or `null`. A body with no port to
+   *  show is passed over, since an edge glued to it has nothing to route to, and so is one `accepts` turns
+   *  away; either leaves the body under it reachable. */
+  function bodyEndAt(at: Vec2, view: ConnectView, accepts?: (hit: BodyHit<TPose>) => boolean): BodyHit<TPose> | null {
+    return bodyAt(opts.participants, at, {
+      ...portOpts,
+      view,
+      accepts: (hit) => shownPorts(hit.participant.node, hit.participant.pose).length > 0 && (accepts === undefined || accepts(hit)),
+    });
   }
 
   /** The nearest port in reach that `canConnect` does not silently turn away, or `null`. */
@@ -195,10 +202,9 @@ function createResolver<TPose>(opts: TargetOptions<TPose>) {
   function landing(from: ConnectEnd, at: Vec2, view: ConnectView): Landing | null {
     const port = portTarget(from, at, view);
     if (port !== null || !opts.bodies) return port;
-    const body = bodyEndAt(at, view);
-    if (body === null) return null;
-    const verdict = opts.canConnect(from, body.end);
-    return verdict === false ? null : { end: body.end, refuse: refusalOf(verdict) };
+    // A body `canConnect` silently turns away is passed over, as a port is.
+    const body = bodyEndAt(at, view, (hit) => opts.canConnect(from, hit.end) !== false);
+    return body === null ? null : { end: body.end, refuse: refusalOf(opts.canConnect(from, body.end)) };
   }
 
   /** What a release at `at` lands on, or `null` where nothing may land. */
