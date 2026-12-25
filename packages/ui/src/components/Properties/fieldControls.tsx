@@ -146,7 +146,9 @@ function StringControl(given: PropertyStringFieldProps) {
   // Text still waiting goes out before what ends the edit, as the edit protocol orders them.
   const flushed = <A extends unknown[]>(then: ((...args: A) => void) | undefined) =>
     waits && then ? (...args: A) => { input.flush(); then(...args); } : then;
-  const typed = useTextDraft({ ...p, value, held: hold.refuses, onInput: waits ? input.type : p.onInput, onCancel: flushed(p.onCancel), onChange: flushed(p.onChange)! });
+  // A cancel puts the preview back at once, whichever callbacks were passed: the start text waits in the debounce.
+  const onCancel = waits ? () => { input.flush(); p.onCancel?.(); } : p.onCancel;
+  const typed = useTextDraft({ ...p, value, held: hold.refuses, onInput: waits ? input.type : p.onInput, onCancel, onChange: flushed(p.onChange)! });
   const edit = waits
     ? {
         ...typed,
