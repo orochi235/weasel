@@ -1,7 +1,11 @@
+import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
 import { describe, expect, it } from 'vitest';
+import { settingsConfig, settingsJson } from '../chrome/trialActions';
+import type { TrialChromeContext } from '../chrome/types';
 import { AUTO } from './auto';
 import { applyConfigWrite, resolveAutoConfig, startAutoPathsOf } from './autoConfig';
 import { f } from './builder';
+import { withOverValues } from './over';
 import { resolveConfigSchema } from './resolve';
 
 const schema = f.schema({
@@ -331,5 +335,58 @@ describe('applyConfigWrite', () => {
     ring.self = ring;
     const next = applyConfigWrite(undefined, {}, [], 'ring', ring);
     expect((next.config as { ring: unknown }).ring).toBe(ring);
+  });
+});
+
+describe('a resolver on a schema drawn over another', () => {
+  const over: PrefGroup = {
+    name: 'Preferences',
+    children: {
+      compact: { kind: 'boolean', name: 'Compact', description: '', default: false } as PrefLeaf,
+      view: {
+        name: 'View',
+        children: {
+          dense: { kind: 'boolean', name: 'Dense', description: '', default: false } as PrefLeaf,
+        },
+      },
+    },
+  };
+  const drawn = resolveConfigSchema(
+    f.schema(
+      {
+        compact: f.alias('compact'),
+        spacing: f
+          .number(30)
+          .auto((c) => (c.compact === true || 'compact' in c || Object.keys(c).length > 0 ? 12 : 24)),
+      },
+      { over },
+    ),
+  );
+  const config = { spacing: AUTO };
+  const auto = new Set(['spacing']);
+  const overValues = { compact: true, view: { dense: true } };
+
+  it('reads the trial’s own config whoever hands it the lab’s values, and keeps them in what it returns', () => {
+    const instrument = resolveAutoConfig(drawn, config, auto) as Record<string, unknown>;
+    const merged = withOverValues(config, overValues, over);
+    const panel = resolveAutoConfig(drawn, merged, auto);
+    expect(instrument.spacing).toBe(24);
+    expect(panel.spacing).toBe(24);
+    expect(panel.compact).toBe(true);
+    expect(panel.view).toEqual({ dense: true });
+  });
+
+  it('agrees with the instrument, the Settings panel and Copy settings', () => {
+    const ctx = {
+      configSchema: drawn,
+      config,
+      auto,
+      overValues,
+    } as unknown as TrialChromeContext;
+    const copied = JSON.parse(settingsJson(ctx)) as Record<string, unknown>;
+    const panel = resolveAutoConfig(drawn, settingsConfig(ctx), auto);
+    expect(copied.spacing).toBe(24);
+    expect(copied.compact).toBe(true);
+    expect(panel.spacing).toBe(copied.spacing);
   });
 });
