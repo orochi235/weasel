@@ -5,7 +5,9 @@ import type { FakeWorkletNode } from './fakeWorklet';
 
 const QUANTUM = 128;
 
-const clockFrame = (ctx: FakeAudioContext): number => ctx.currentTime * ctx.sampleRate;
+// Rounded: a clock moved in thirds of a millisecond reads 2559.9999… frames where it has reached 2560, and would leave
+// the quantum ending there unrendered until the next move.
+const clockFrame = (ctx: FakeAudioContext): number => Math.round(ctx.currentTime * ctx.sampleRate * 1e6) / 1e6;
 
 /** The audio thread behind one `FakeWorkletNode`: the real mixer, run by hand. */
 export interface FakeProcessor {
