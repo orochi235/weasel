@@ -1,3 +1,4 @@
+import { clamp01 } from '@weasel-js/geom';
 import { lerpColorArray, type ColorSpace } from '@weasel-js/paint';
 
 /**
@@ -7,6 +8,10 @@ import { lerpColorArray, type ColorSpace } from '@weasel-js/paint';
  * Returns the same-length blended array, also in 0..1 floats. Override
  * the default per-channel lerp via `TweenVertexColorsOptions.interpolate`
  * when a custom color-space or shaping is needed.
+ *
+ * An easing that overshoots (`easeOutBack`, an underdamped curve) reaches
+ * a custom interpolator clamped to 0..1, so it may index a table sampled
+ * over that range; the built-in lerp is given the overshoot and follows it.
  */
 export type ColorInterpolate = (
   from: readonly number[],
@@ -14,11 +19,13 @@ export type ColorInterpolate = (
   t: number,
 ) => number[];
 
-/** The interpolator the options ask for: `interpolate` itself, else a lerp in `interpolation`'s space. */
+/** The interpolator the options ask for: `interpolate` itself, with its progress held to 0..1,
+ *  else a lerp in `interpolation`'s space, which follows an overshooting easing past either end. */
 export function resolveInterpolator(
   opts: { interpolation?: ColorSpace; interpolate?: ColorInterpolate },
 ): ColorInterpolate {
-  if (opts.interpolate) return opts.interpolate;
+  const custom = opts.interpolate;
+  if (custom) return (a, b, t) => custom(a, b, clamp01(t));
   const space: ColorSpace = opts.interpolation ?? 'rgb';
   return (a, b, t) => lerpColorArray(a, b, t, space);
 }
