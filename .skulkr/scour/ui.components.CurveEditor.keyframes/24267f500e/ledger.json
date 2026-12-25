@@ -1,0 +1,768 @@
+{
+ "area": "ui.components.CurveEditor.keyframes",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/ui/src/components/CurveEditor/keyframeCurve.ts",
+  "packages/ui/src/components/CurveEditor/keyframeEdits.ts",
+  "packages/ui/src/components/CurveEditor/keyframeMarks.tsx",
+  "packages/ui/src/components/CurveEditor/layerCtx.ts",
+  "packages/ui/src/components/CurveEditor/layerDispatch.ts",
+  "packages/ui/src/components/CurveEditor/layerHost.ts",
+  "packages/ui/src/components/CurveEditor/layerMarks.ts",
+  "packages/ui/src/components/CurveEditor/layerTypes.ts",
+  "packages/ui/src/components/CurveEditor/pointsPart.ts",
+  "packages/ui/src/components/CurveEditor/presets.ts",
+  "packages/ui/src/components/CurveEditor/setCurveOp.ts",
+  "packages/ui/src/components/CurveEditor/useLayerGesture.ts",
+  "packages/ui/src/components/CurveEditor/useLayerHistory.ts",
+  "packages/ui/src/components/CurveEditor/useLayerPresses.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1427372,
+   "minutes": 0.09995,
+   "at": "2026-12-23T23:23:36.226Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4369461,
+   "minutes": 2.3063166666666666,
+   "at": "2026-12-23T23:26:00.403Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3649466,
+   "minutes": 1.5672166666666667,
+   "at": "2026-12-23T23:27:40.463Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3440286,
+   "minutes": 1.7201833333333332,
+   "at": "2026-12-23T23:29:26.208Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3401416,
+   "minutes": 1.4073666666666667,
+   "at": "2026-12-23T23:30:54.497Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.560722,
+   "minutes": 3.0318333333333336,
+   "at": "2026-12-23T23:34:07.213Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 18
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Undo skips restoring a custom layer whose snapshotted state was undefined, because restoration checks Map.get against undefined rather than Map.has",
+   "where": "packages/ui/src/components/CurveEditor/useLayerHistory.ts:50",
+   "severity": "low",
+   "scenario": "A CustomLayer starts in an unset (undefined) state, commits its first value, then the user runs built-in Undo; the layer keeps the committed value instead of returning to undefined",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/useLayerHistory.ts"
+   ],
+   "size": "line",
+   "cause": "Map.get result compared to undefined instead of Map.has",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.CurveEditor",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Undo skips restoring a layer whose snapshotted state was undefined, because the restore check treats a recorded undefined as a missing entry, leaving the edited layer populated and continuing to an older step",
+   "where": "packages/ui/src/components/CurveEditor/useLayerHistory.ts:50",
+   "severity": "",
+   "scenario": "A layer whose snapshotted state is undefined is edited, then undone; the restore skips it, so the layer stays populated and undo continues to an older step",
+   "cause": "recorded undefined value treated as a missing snapshot entry",
+   "recurs": "D1",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Keyboard context menus can act on a different mark in the focused layer",
+   "where": "packages/ui/src/components/CurveEditor/layerDispatch.ts:45 (dispatchContextMenu)",
+   "severity": "medium",
+   "scenario": "Use the point plotter with two free points at the same coordinates. Tab to the second point and press the menu key. The editor sends the focused point's center, but dispatch runs the pointer hit test there and the first point wins the distance tie. The function layer receives that first point as the deletion target.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/LayeredCurveEditor.tsx",
+    "packages/ui/src/components/CurveEditor/layerTypes.ts",
+    "packages/ui/src/components/CurveEditor/createFunctionLayer.tsx"
+   ],
+   "size": "design",
+   "cause": "keyboard target resolved through pointer hit priority",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A stepped easing is drawn and hit-tested as a ramp before each jump",
+   "where": "packages/ui/src/components/CurveEditor/keyframeCurve.ts:34 (keyframeSegments)",
+   "severity": "medium",
+   "scenario": "Plot a segment from 0 to 1 with easing `{ steps: 1 }` on an 800 px wide plot. Animator holds the old value to the end, but the final two polyline samples draw a 50 px wide diagonal. Pressing the actual held value near the right edge can miss, while pressing the invented ramp can select the segment.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/keyframeMarks.tsx"
+   ],
+   "size": "design",
+   "cause": "uniform samples joined across easing discontinuities",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Joining neighboring segments drops the start of a jump-start easing",
+   "where": "packages/ui/src/components/CurveEditor/keyframeMarks.tsx:159 (keyframeMarks)",
+   "severity": "medium",
+   "scenario": "Give the third key a `{ steps: 4, jump: 'start' }` easing. Its segment's first sample starts one quarter of the way up the value span, but the visible path drops that sample and connects the previous segment's endpoint directly to the second sample. The transparent segment target and geometry hit test retain the first sample, so they disagree with the displayed path at the boundary.",
+   "size": "line",
+   "cause": "adjacent segment samples assumed to share an endpoint",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A clipped segment can intercept a press outside the drawn plot",
+   "where": "packages/ui/src/components/CurveEditor/keyframeCurve.ts:69 (keyframeHitAt)",
+   "severity": "medium",
+   "scenario": "Enable clipping on a time window with a segment continuing past its right edge, then press that continuation in the SVG's CSS letterbox margin. Anchors are filtered for clipping, but segment hit testing uses the full samples and dispatch asks for hits before checking plot bounds. The invisible continuation can select the segment and absorb the press.",
+   "size": "function",
+   "cause": "only anchor hit testing observes clipping",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Nullable custom-layer states cannot preview a cleared value during a gesture",
+   "where": "packages/ui/src/components/CurveEditor/useLayerGesture.ts:66 (useLayerGesture)",
+   "severity": "medium",
+   "scenario": "A `CustomLayer<Item | null>` has an item and its drag returns null when the pointer leaves a drop region. The move is interpreted as no update. If the pointer is released there, both the same-position and newly placed release paths keep the previous item rather than passing null to the final state. The Escape path also drops a null from onCancel by passing it through editRun.",
+   "fix": [
+    "packages/routing/src/interactions/controlDrag/editRun.ts"
+   ],
+   "size": "function",
+   "cause": "null state used as the no-update sentinel",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Declining an edit after undo discards the redo branch",
+   "where": "packages/ui/src/components/CurveEditor/useLayerHistory.ts:55 (record)",
+   "severity": "medium",
+   "scenario": "Commit an edit, undo it, then make a new proposed edit that the controlled consumer declines in onChange. The prior redo is discarded when recordEntry runs even though the controlled value stayed at the undone state. The later no-op skipping in step cannot recover the discarded branch.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/LayeredCurveEditor.tsx",
+    "packages/ui/src/components/CurveEditor/CustomLayer.tsx"
+   ],
+   "size": "design",
+   "cause": "history recorded before the controlled result is known",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Coalescing can combine operations targeting different curves",
+   "where": "packages/ui/src/components/CurveEditor/setCurveOp.ts:43 (createSetCurveOp)",
+   "severity": "medium",
+   "scenario": "Use one SetCurveAdapter for two curves and give both operations the same semantic key, such as `'drag'`. Within a configured history coalescing window, history matches the operations by that key, keeps the first curve's inverse and the second curve's forward operation. Undo then leaves the second curve edited.",
+   "size": "line",
+   "cause": "coalescing identity omits the target curve id",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Canceling a point insertion can delete an unrelated point after a concurrent replacement",
+   "where": "packages/ui/src/components/CurveEditor/pointsPart.ts:74 (addedPoint.write)",
+   "severity": "medium",
+   "scenario": "Start an insertion drag with the point plotter and write back its preview. While the pointer is held, replace the inserted point with an independently added point at the same position in the list, such as from a data refresh. On Escape, the inserted point's identity is gone but the list length is unchanged. The fallback matches its old index and removes the fresh point, even though the insertion has already been removed by the consumer.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/CurveEditor.tsx",
+    "packages/ui/src/components/CurveEditor/gestureTarget.ts"
+   ],
+   "size": "design",
+   "cause": "same-length replacement treated as evidence of point identity",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Bézier handles can display outside the effective segment even when playback clamps them",
+   "where": "packages/ui/src/components/CurveEditor/keyframeEdits.ts:36 (bezierOf)",
+   "severity": "medium",
+   "scenario": "Edit an imported key with easing `{ bezier: [-0.2, 0.25, 0.8, 1] }`. The animator clamps the first x control to 0, but the editor places its handle at −0.2 of the segment span, potentially clipping it away. When reached by keyboard on an unclipped plot, even an Up arrow snaps that handle sideways because nudgedBezier clamps x on every call.",
+   "size": "function",
+   "cause": "handle display reads raw control points while playback uses normalized controls",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/CurveEditor/keyframeEdits.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "Handle marks and curve preview can show different segments during a drag",
+   "where": "packages/ui/src/components/CurveEditor/keyframeEdits.ts:172 (withHandleAt)",
+   "severity": "medium",
+   "scenario": "Drag a selected segment's handle while the controlled consumer inserts an earlier key and keeps the same selectedSegment index. The gesture tracks the original target by identity and writes its new index into drag.segment, but withHandleAt leaves selectedSegment at the old index. The curve preview alters the tracked segment while the visible handles and selection band stay on another segment. The drop edits the tracked segment with the selection still on the wrong one.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx"
+   ],
+   "size": "function",
+   "cause": "tracked segment index updates the drag without updating the selection",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Normalizing a reordered key leaves focus on the neighboring key instead of the one that moved",
+   "where": "packages/ui/src/components/CurveEditor/keyframeMarks.tsx:120 (keyMarks)",
+   "severity": "medium",
+   "scenario": "A controlled editor rounds time to frames on input. Nudge a focused key past its neighbor, and accept its new index while rounding its time slightly. The old indexed diamond now represents the neighbor, and the scheduled focus transfer rejects the moved diamond because its center differs from the unrounded prediction. The next arrow edits the neighbor.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx"
+   ],
+   "size": "design",
+   "cause": "focusable key identity is the sorted position",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Undoing one layer's edit can discard an independent change made to another layer",
+   "where": "packages/ui/src/components/CurveEditor/useLayerHistory.ts:46 (useLayerHistory)",
+   "severity": "medium",
+   "scenario": "Edit layer A, then use an external control to update independent layer B. Press Undo in the curve editor. Restore compares every registered layer with the pre-edit snapshot and publishes the old B state too. Undoing A should preserve B's later change.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/LayeredCurveEditor.tsx",
+    "packages/ui/src/components/CurveEditor/CustomLayer.tsx"
+   ],
+   "size": "design",
+   "cause": "replay restores every snapshot difference",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The clip meant to bound curves horizontally also cuts them off vertically",
+   "where": "packages/ui/src/components/CurveEditor/keyframeMarks.tsx:30 (PlotWidth)",
+   "severity": "low",
+   "scenario": "Show a 0–1 y window on a 100 px plot with x clipping enabled and a segment reaching value 3 inside the visible x span. In a layout that shows SVG overflow, the key at value 3 can still draw, but the curve approaching it is cut at one plot height above the plot by the clip rectangle. The documented horizontal clip should preserve that part of the curve.",
+   "size": "function",
+   "cause": "finite vertical extent on horizontal clip",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Declined edits can evict accepted edits from undo history",
+   "where": "packages/ui/src/components/CurveEditor/useLayerHistory.ts:59 (useLayerHistory)",
+   "severity": "low",
+   "scenario": "Accept a curve edit, then reject 100 further edits in the controlled change handler. Each attempted edit gets an entry before the consumer responds. The 100-entry cap evicts the accepted edit and Undo skips the declined entries without restoring anything.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/LayeredCurveEditor.tsx"
+   ],
+   "size": "design",
+   "cause": "declined edits occupy bounded history slots",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Unclipped off-range marks are skipped by Tab",
+   "where": "packages/ui/src/components/CurveEditor/keyframeMarks.tsx:126 (keyMarks)",
+   "severity": "medium",
+   "scenario": "Use the default clip=false and put a key just past the x range where it draws in the surrounding SVG margin. The visible key is pointer-selectable, but Tab skips it. Wholly off-range segment targets have the same problem at line 65, while handles respect the clip option.",
+   "size": "function",
+   "cause": "key and segment tab order ignores clip",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Escape ignores a custom null rollback state",
+   "where": "packages/ui/src/components/CurveEditor/useLayerGesture.ts:66 (useLayerGesture)",
+   "severity": "medium",
+   "scenario": "A custom layer with Item | null starts a drag on an existing item and uses onCancel to clear it. Escape restores the original item because editRun converts the null result to undefined. The editor's explicit cancel path at line 57 passes null through, so a context menu cancel can produce a different result.",
+   "size": "function",
+   "cause": "cancellation adapter treats null as default rollback",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/controlDrag/editRun.ts"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "A key drag can preview movement of the wrong key after an upstream insertion",
+   "where": "packages/ui/src/components/CurveEditor/keyframeMarks.tsx:156 (keyframeMarks)",
+   "severity": "medium",
+   "scenario": "Drag the second key and have the controlled owner insert a key before it while preserving the drag state. Before the next pointer event, the preview applies the stored index to the new list and moves the key now occupying that index. The gesture's commit follows the pressed key by identity, so the preview and drop can edit different keys.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx",
+    "packages/ui/src/components/CurveEditor/keyframeEdits.ts"
+   ],
+   "size": "design",
+   "cause": "render uses a stale positional target",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Easing functions with noncanonical endpoints move the curve away from exact keys",
+   "where": "packages/ui/src/components/CurveEditor/keyframeCurve.ts:34 (keyframeSegments)",
+   "severity": "medium",
+   "scenario": "Supply the supported easing function `u => u * 0.8` to the key at time 1/value 1 after a key at time 0/value 0. The animator's exact-key lookup returns 1 at time 1, but the editor draws the curve only to 0.8 and draws the diamond separately at 1. With another key after it, the visible path also discards the next segment's first sample and joins across the boundary.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/keyframeMarks.tsx"
+   ],
+   "size": "function",
+   "cause": "sampled easing endpoints used in place of exact key values",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A zero-width model range hides keys that the plot draws at its center",
+   "where": "packages/ui/src/components/CurveEditor/keyframeMarks.tsx:127 (keyMarks)",
+   "severity": "low",
+   "scenario": "Pass xRange [2, 2], clip enabled, and a key at time 1. Plot2D projects all x values to width/2 for a zero-span range. The sampled curve and handle positions use that projected x, but the key is hidden and cannot be hit because the key's clipping test compares its time with 2.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/keyframeCurve.ts"
+   ],
+   "size": "function",
+   "cause": "model-range clipping disagrees with projected clipping on a collapsed axis",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Keyboard nudges change invisible handle x values on zero-duration segments",
+   "where": "packages/ui/src/components/CurveEditor/keyframeEdits.ts:153 (nudgedBezier)",
+   "severity": "low",
+   "scenario": "Select a bezier segment between keys at the same time and press Right on its focused handle. The handle stays at the same plot x, yet the easing changes and an edit is recorded. Dragging that handle horizontally preserves its x fraction under the same conditions. Moving one key away later reveals the hidden keyboard change.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx"
+   ],
+   "size": "function",
+   "cause": "keyboard path lacks the zero-time-span guard",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Removing a newly inserted anchor during its drag causes the editor to put it back",
+   "where": "packages/ui/src/components/CurveEditor/pointsPart.ts:65 (addedPoint)",
+   "severity": "medium",
+   "scenario": "Press a curve to insert an anchor and start dragging it. Let the owner accept onInput, then remove the new anchor from value while the pointer is still down, retaining the original anchors. The overlay inserts the removed anchor into the draft at its old slot, and the next pointer movement sends it to the owner again. An accepted insertion that was subsequently deleted should end the drag of that anchor.",
+   "size": "design",
+   "cause": "an insertion awaiting writeback and an accepted insertion subsequently removed have the same fallback",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A release callback that throws can strand the layer's edit open",
+   "where": "packages/ui/src/components/CurveEditor/useLayerGesture.ts:77 (useLayerGesture)",
+   "severity": "medium",
+   "scenario": "A custom layer previews a drag and its onCommit throws while evaluating the final state. The runner has already cleared the active gesture and removed its listeners, but edit.commit is never reached and no cancel closes it. Later presses on that layer cannot open an edit, and its preview receives no terminal callback.",
+   "size": "function",
+   "cause": "release clears gesture ownership before computing the final state without protecting edit teardown",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Modifier-only updates hand gestures stale pointer modifiers",
+   "where": "packages/ui/src/components/CurveEditor/useLayerGesture.ts:54 (place)",
+   "severity": "medium",
+   "scenario": "Drag a snapping keyframe near a snap target, stop moving the mouse, then press Alt. Routing resends the last pointer position with Alt in ctx.modifiers, but the PointerEvent still has altKey false. The built-in key gesture reads that stale altKey, so the point stays snapped through a stationary release in the previewed position.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx"
+   ],
+   "size": "function",
+   "cause": "redispatched modifier state and raw pointer event can disagree",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A controlled refresh can stop a handle drag from updating",
+   "where": "packages/ui/src/components/CurveEditor/keyframeEdits.ts:169 (withHandleAt)",
+   "severity": "medium",
+   "scenario": "Use the onChange-only layer protocol. Start dragging a bezier handle, then add another key through the owner while the drag is in flight, keeping the selected segment and its two keys. The owner has drag=null because it never received the draft. The whole-state edit switches to the refreshed props and the next move returns those props unchanged because withHandleAt requires an existing handle drag. The original segment is still trackable, but the handle stops following the pointer.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx"
+   ],
+   "size": "function",
+   "cause": "handle drag can only advance from transient state that an owner refresh may replace",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Closed layer edits can retain an unbounded chain of removed layers",
+   "where": "packages/ui/src/components/CurveEditor/layerHost.ts:22 (openLayer)",
+   "severity": "medium",
+   "scenario": "In a long-lived editor, mount a replacement layer alongside the previous layer, edit the replacement, then unmount the previous layer. Repeat. The replacement's entry keeps the closed edit's onCommit closure, which captures a snapshot keyed by both entries. Each previous entry can retain its predecessor the same way. Evicting old undo steps does not release this chain.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/CustomLayer.tsx"
+   ],
+   "size": "function",
+   "cause": "the entry retains per-edit commit callbacks after edits end",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "ui.components.CurveEditor",
+ "carried": {
+  "area": "ui.components.CurveEditor",
+  "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.2137916,
+    "minutes": 0.21758333333333332,
+    "at": "2026-11-27T00:23:47.030Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   }
+  ],
+  "lines": 3193
+ },
+ "firstArea": "ui.components.CurveEditor_3",
+ "reviewAt": "9b6d6fd9b0f4f28c54afeadde15c8b30345f10f1",
+ "fixMoves": [
+  {
+   "run": 523,
+   "after": 0,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "4860e1764a5b32ef23795b52d2dbba20542dcaec",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 0,
+   "from": "4860e1764a5b32ef23795b52d2dbba20542dcaec",
+   "to": "9b6d6fd9b0f4f28c54afeadde15c8b30345f10f1",
+   "kept": 0.68,
+   "gained": 2
+  }
+ ],
+ "lines": 1049
+}

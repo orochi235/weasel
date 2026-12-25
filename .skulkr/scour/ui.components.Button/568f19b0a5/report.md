@@ -1,11 +1,11 @@
 # ui.components.Button: saturation
 
-Repeated blind reviews of the area `ui.components.Button` (15 files, 1396 lines) at the frozen commit
+Repeated blind reviews of the area `ui.components.Button` (11 files, 1396 lines) at the frozen commit
 `568f19b0a5`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (15.9%). The next defect should cost about $0.09. `skulkr scour report ui.components.Button` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
+Stopped: D28 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.20. `skulkr scour report ui.components.Button` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -21,6 +21,12 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   4 | codex  |       15 |   6 |       19 |   9 |  10 |       22.0 |    3.0 |    17.8% | $0.23 |    $0.04 |     2.0 |
 |   5 | codex  |       11 |   5 |       24 |  13 |   6 |       35.3 |   11.3 |    26.4% | $0.20 |    $0.04 |     1.5 |
 |   6 | codex  |       12 |   3 |       27 |  11 |   9 |       32.6 |    5.6 |    15.9% | $0.20 |    $0.04 |     1.7 |
+|   7 | codex  |        5 |   5 |       32 |  16 |   9 |       44.2 |   12.2 |    23.6% | $0.29 |    $0.04 |     0.9 |
+|   8 | codex  |        7 |   4 |       36 |  17 |  12 |       46.5 |   10.5 |    22.1% | $0.31 |    $0.05 |     1.3 |
+|   9 | codex  |        5 |   4 |       40 |  20 |  13 |       53.7 |   13.7 |    24.9% | $0.31 |    $0.05 |     1.2 |
+|  10 | codex  |        6 |   1 |       41 |  18 |  14 |       51.4 |   10.4 |    20.5% | $0.31 |    $0.06 |     1.1 |
+|  11 | codex  |        5 |   2 |       43 |  20 |  12 |       58.2 |   15.2 |    22.3% | $0.29 |    $0.06 |     0.9 |
+|  12 | codex  |        5 |   1 |       44 |  19 |  14 |       55.8 |   11.8 |    19.5% | $0.28 |    $0.07 |     0.9 |
 
 ## Estimates
 
@@ -29,8 +35,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         6 |       27 |       32.6 |    5.6 |    15.9% |       – |
-| all sources | Chao2     |         6 |       27 |        6.0 |    5.6 |    15.9% |       – |
+| codex       | Chao2     |         6 |       17 |       22.3 |    5.3 |    18.8% |       – |
+| all sources | Chao2     |        12 |       44 |       12.0 |   11.8 |    19.5% |       – |
 
 ## Defects
 
@@ -65,3 +71,20 @@ Each source's column counts the occasions that found the defect.
 | D25 | A ghost button retains its hover background during a pointer press.                                                          | packages/ui/src/components/Button/Button.module.css:245 (ghost hover and active selectors) |     6 |     1 | low      |
 | D26 | The lab exports glass settings that have no effect on the selected button variant.                                           | packages/ui/src/components/Button/lab/buttonLabConfig.ts:103 (exportDeltas)                |     6 |     1 | low      |
 | D27 | Confirming solid buttons bypass the resolved grade and stance accent.                                                        | packages/ui/src/components/Button/Button.module.css:132 (solid confirm rules)              |     6 |     1 | low      |
+| D28 | Measuring a button whose label is a generator consumes the label, so the later draw has no label to render                   | packages/ui/src/components/Button/Button.tsx:224 (domButton.measure)                       |     7 |     5 | medium   |
+| D29 | An empty iterable label is treated as content and reserves a label gap                                                       | packages/ui/src/components/Button/Button.tsx:181 (buttonFaceOf)                            |     7 |     1 | low      |
+| D30 | Text icons can spill out of the fixed-size icon slot                                                                         | packages/ui/src/components/Button/Button.module.css:322 (.iconSlot)                        |     7 |     1 | low      |
+| D31 | Full width has no effect on a link button                                                                                    | packages/ui/src/components/Button/Button.module.css:305 (.fullWidth)                       |     7 |     2 | low      |
+| D32 | The icon-only story control turns full labels into clipped square content                                                    | packages/ui/src/components/Button/Button.stories.tsx:33 (meta.render)                      |     7 |     2 | low      |
+| D33 | domButton.measure drops inline sizing overrides, so a button sized by inline style measures differently from how it draws    | packages/ui/src/components/Button/Button.tsx:229 (domButton.measure)                       |     8 |     4 | medium   |
+| D34 | Icon-only props accept leading and trailing icons that are then silently discarded                                           | packages/ui/src/components/Button/Button.tsx:63 (ButtonIconOnly)                           |     8 |     2 | medium   |
+| D35 | The roving toolbar example's arrow keys move focus opposite to the visual direction in right-to-left layouts                 | packages/ui/src/components/Button/Button.native.stories.tsx:41 (rove)                      |     8 |     1 | low      |
+| D36 | Deleting a row by keyboard in the close-button example loses focus                                                           | packages/ui/src/components/Button/Button.close.stories.tsx:52 (CloseRemovingRows)          |     8 |     3 | low      |
+| D37 | Multiword link buttons cannot wrap across lines in prose                                                                     | packages/ui/src/components/Button/Button.module.css:268 (.variant_link)                    |     9 |     2 | low      |
+| D38 | The icon-only story control creates unnamed buttons in stories with custom renders                                           | packages/ui/src/components/Button/Button.stories.tsx:140 (WithIcons)                       |     9 |     4 | low      |
+| D39 | A bold label is measured at the button's base font weight, so its measured width differs from its drawn width                | packages/ui/src/components/Button/Button.tsx:229 (domButton.measure)                       |     9 |     1 | medium   |
+| D40 | A named decorative icon changes the accessible name of a button with a visible label                                         | packages/ui/src/components/Button/Button.tsx:204 (ButtonPartSlot)                          |     9 |     1 | low      |
+| D41 | A label containing hidden text is measured as if that text were visible, so the measured width differs from the drawn width  | packages/ui/src/components/Button/Button.tsx:181 (buttonFaceOf)                            |    10 |     1 | low      |
+| D42 | Hovering a graded ghost toggle replaces its held bevel                                                                       | packages/ui/src/components/Button/Button.module.css:257 (graded ghost hover rule)          |    11 |     2 | low      |
+| D43 | Link buttons run their icons directly into their labels, with no gap between them                                            | packages/ui/src/components/Button/Button.module.css:267 (link variant)                     |    11 |     1 | low      |
+| D44 | Icon-only buttons accept width options that are then silently ignored                                                        | packages/ui/src/components/Button/Button.tsx:64 (ButtonIconOnly)                           |    12 |     1 | low      |

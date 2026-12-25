@@ -1,0 +1,790 @@
+{
+ "area": "ui.components.Badge.geometry",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/ui/src/components/Badge/BadgeDeco.tsx",
+  "packages/ui/src/components/Badge/BadgeLabel.tsx",
+  "packages/ui/src/components/Badge/BadgeRoot.tsx",
+  "packages/ui/src/components/Badge/badgeRoles.ts",
+  "packages/ui/src/components/Badge/catalog.ts",
+  "packages/ui/src/components/Badge/composeOutline.ts",
+  "packages/ui/src/components/Badge/composeSpec.ts",
+  "packages/ui/src/components/Badge/geometry.ts",
+  "packages/ui/src/components/Badge/index.ts",
+  "packages/ui/src/components/Badge/looks.ts",
+  "packages/ui/src/components/Badge/paddingSides.ts",
+  "packages/ui/src/components/Badge/powerlineProps.ts",
+  "packages/ui/src/components/Badge/registryEntry.ts",
+  "packages/ui/src/components/Badge/registryTable.ts",
+  "packages/ui/src/components/Badge/types.ts",
+  "packages/ui/src/components/Badge/useCrawlPhase.ts",
+  "packages/ui/src/components/Badge/useFocusOwner.ts",
+  "packages/ui/src/components/Badge/useInsets.ts",
+  "packages/ui/src/components/Badge/useResolvedPadding.ts",
+  "packages/ui/src/components/Badge/useSvgBox.ts",
+  "packages/ui/src/components/Badge/variantIcons.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1475012,
+   "minutes": 0.10591666666666667,
+   "at": "2026-12-23T22:29:40.993Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3444866,
+   "minutes": 1.5825333333333333,
+   "at": "2026-12-23T22:31:17.079Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3399164,
+   "minutes": 1.5418,
+   "at": "2026-12-23T22:32:55.220Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 14
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.339545,
+   "minutes": 1.3676666666666668,
+   "at": "2026-12-23T22:34:18.563Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.35984530000000003,
+   "minutes": 1.7198666666666667,
+   "at": "2026-12-23T22:36:05.106Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3125802,
+   "minutes": 1.2654333333333332,
+   "at": "2026-12-23T22:37:23.659Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Space keyup on the split label runs the badge action without a matching keydown, so a press begun elsewhere can activate it",
+   "where": "packages/ui/src/components/Badge/BadgeLabel.tsx:74",
+   "severity": "low",
+   "scenario": "Focus moves to the label while Space is held; releasing Space runs the badge action though the press began elsewhere",
+   "fix": [
+    "packages/ui/src/components/Badge/BadgeLabel.tsx"
+   ],
+   "size": "line",
+   "cause": "keyup handled without tracking keydown",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Badge",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Logical padding is lifted to physical sides assuming horizontal writing mode, putting spacing on the wrong axis in vertical-rl",
+   "where": "packages/ui/src/components/Badge/paddingSides.ts:63",
+   "severity": "low",
+   "scenario": "Badge in vertical-rl with paddingBlock or single-value paddingInline in style; spacing lands on the wrong sides and the label hit area is sized from it",
+   "fix": [
+    "packages/ui/src/components/Badge/paddingSides.ts"
+   ],
+   "size": "function",
+   "cause": "logical-to-physical mapping ignores writing mode",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Badge",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A Space keyup on the split badge label clicks it without checking that the same label accepted the keydown, so moving focus onto the label before release runs an unintended action",
+   "where": "packages/ui/src/components/Badge/BadgeLabel.tsx:77",
+   "severity": "",
+   "scenario": "Space is pressed elsewhere, focus moves onto the split label before release, and the keyup activates the badge",
+   "cause": "Space keyup is not paired with a keydown on the same label",
+   "recurs": "D1",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Readable block padding is mapped to top and bottom and a single inline value to left and right, so vertical writing modes get badge padding on the wrong axis",
+   "where": "packages/ui/src/components/Badge/paddingSides.ts:63",
+   "severity": "",
+   "scenario": "A badge with logical padding in a vertical writing mode, where the block and inline axes are swapped, gets its padding on the wrong axis",
+   "cause": "logical padding is mapped to physical sides assuming horizontal writing mode",
+   "recurs": "D2",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "CSS-wide padding resets fall back to the badge's size defaults",
+   "where": "packages/ui/src/components/Badge/paddingSides.ts:26 (paddingStyle)",
+   "severity": "medium",
+   "scenario": "Set style={{ padding: 'initial' }} on a pill badge. The keyword initializes each custom property to its guaranteed-invalid value, so the stylesheet falls back to the badge's default padding. The explicit CSS reset should produce zero padding.",
+   "size": "function",
+   "cause": "CSS-wide keywords moved onto custom properties",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Badge/paddingSides.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "Two-value inline padding leaves the removable label using stale hit-area dimensions",
+   "where": "packages/ui/src/components/Badge/paddingSides.ts:92 (liftPadding)",
+   "severity": "medium",
+   "scenario": "Give a removable pill an action and style={{ paddingInline: '24px 30px' }}. The shorthand changes the root padding, but the label's hit area still reads the default 6px from the per-side custom properties. Clicking the added space beside the label misses its action.",
+   "fix": [
+    "packages/ui/src/components/Badge/Badge.module.css",
+    "packages/ui/src/components/Badge/useResolvedPadding.ts"
+   ],
+   "size": "design",
+   "cause": "logical padding bypasses hit-area variables",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Adding a tooltip stops content fitting from tracking text changes",
+   "where": "packages/ui/src/components/Badge/useInsets.ts:48 (useMeasured)",
+   "severity": "medium",
+   "scenario": "Mount an unsplit quatrefoil badge and then add a tooltip. BadgeRoot replaces the bare badge subtree with a TooltipTrigger and Focusable subtree, so the content element and its parent are replaced. The stable ref object and unchanged enabled flag leave the resize observer watching the detached elements. Changing the label afterward should refit the outline to the new content.",
+   "fix": [
+    "packages/ui/src/components/Badge/Badge.tsx",
+    "packages/ui/src/components/Badge/useSvgBox.ts"
+   ],
+   "size": "function",
+   "cause": "resize subscription keyed to ref object instead of DOM node",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Adding a tooltip stops composed outline geometry from tracking SVG size",
+   "where": "packages/ui/src/components/Badge/useSvgBox.ts:12 (useSvgBox)",
+   "severity": "medium",
+   "scenario": "Add a tooltip to an existing non-removable cloud badge and then change the label width. BadgeRoot remounts the SVG beneath the tooltip trigger. The base and ref object stay the same, so the observer remains on the old SVG. CSS-pixel puff widths and offsets then draw against stale dimensions.",
+   "fix": [
+    "packages/ui/src/components/Badge/Badge.tsx",
+    "packages/ui/src/components/Badge/useSvgBox.ts"
+   ],
+   "size": "function",
+   "cause": "resize subscription keyed to ref object instead of DOM node",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Vertical writing swaps measured content width and height",
+   "where": "packages/ui/src/components/Badge/useInsets.ts:63 (useMeasured)",
+   "severity": "medium",
+   "scenario": "Set writingMode: 'vertical-rl' on a quatrefoil badge with a long label. The observer replaces the initial physical measurement with inlineSize as width and blockSize as height. Fitting then clears a wide short rectangle for content occupying a narrow tall one.",
+   "size": "function",
+   "cause": "logical resize dimensions treated as physical dimensions",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Badge/useInsets.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "Vertical writing swaps SVG geometry dimensions after resize",
+   "where": "packages/ui/src/components/Badge/useSvgBox.ts:23 (useSvgBox)",
+   "severity": "medium",
+   "scenario": "Put a cloud badge in vertical text so its SVG inherits vertical-rl. The first bounding rect supplies physical dimensions, but the observer supplies the vertical inline length as width. BadgeDeco then uses that swapped box to turn CSS-pixel effect offsets into SVG coordinates, stretching their physical distances.",
+   "size": "function",
+   "cause": "logical resize dimensions treated as physical dimensions",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Badge/useSvgBox.ts"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "Vertical padding is attributed to the wrong sides during fitting",
+   "where": "packages/ui/src/components/Badge/useInsets.ts:33 (ownPadding)",
+   "severity": "medium",
+   "scenario": "Use a vertical-rl quatrefoil with style={{ paddingInline: '12px 24px' }}. The preserved inline shorthand overrides physical top and bottom padding. ownPadding subtracts the fitted insets from those sides anyway and skips subtraction on the physical left and right, so the fitter receives incorrect clearance on both axes.",
+   "size": "function",
+   "cause": "hard-coded horizontal mapping for logical padding",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Badge/paddingSides.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "Explicit Powerline base can report a different seam from the one it draws",
+   "where": "packages/ui/src/components/Badge/powerlineProps.ts:10 (usePowerlineProps)",
+   "severity": "medium",
+   "scenario": "Use a first child with base=\"powerline\" and baseParams={{ rightEdge: 'chevron' }}, followed by a normal Badge in the same Powerline. The explicit base draws a chevron, but the slot hook reports a flat end because endCap is omitted. The second child starts flat instead of sharing the chevron seam.",
+   "size": "design",
+   "cause": "reports endCap independently of the effective base",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Powerline/slot.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "Inherited padding tokens go stale when CSS changes outside React",
+   "where": "packages/ui/src/components/Badge/useResolvedPadding.ts:30 (useResolvedPadding)",
+   "severity": "medium",
+   "scenario": "Use padding=\"var(--chip-padding)\" with an inherited custom property set to 4px normally and 12px in a media query. Once the hook substitutes 4px, resizing across the breakpoint with no React render leaves literal 4px in the badge. The same CSS variable on native padding follows the breakpoint immediately.",
+   "size": "design",
+   "cause": "CSS variable snapshots refresh only on React commits",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Badge/paddingSides.ts"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "A nested variable fallback loses the removable label's padding hit area",
+   "where": "packages/ui/src/components/Badge/useResolvedPadding.ts:35 (useResolvedPadding)",
+   "severity": "low",
+   "scenario": "Set padding=\"var(--chip-padding, var(--spacing))\" on a removable pill with an action, leave --chip-padding unset, and define --spacing as 20px. Substitution stops at var(--spacing), so liftPadding keeps a native shorthand and the label still uses the default hit-area variables. The outer 20px padding should extend the label target.",
+   "size": "function",
+   "cause": "nested fallback left unresolved",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Badge/useResolvedPadding.ts"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "Shape effects silently replace explicitly supplied effects",
+   "where": "packages/ui/src/components/Badge/composeSpec.ts:36 (resolveCompose)",
+   "severity": "medium",
+   "scenario": "Supply shape=\"cloud\" and effects={[{ type: 'outline' }]} to add an outline treatment. The shape provides a puffs array, so the caller's outline disappears. The same effects prop applies on a composed square whose shape spec omits its effects array.",
+   "size": "design",
+   "cause": "preset effects and caller effects treated as mutually exclusive",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Badge/Badge.tsx"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "Explicit base parameters are silently discarded without an explicit base",
+   "where": "packages/ui/src/components/Badge/composeSpec.ts:32 (resolveCompose)",
+   "severity": "low",
+   "scenario": "Pass shape=\"square\" with baseParams={{ erosion: 0 }}. BadgeProps accepts the combination, but drawing uses the shape's default erosion of 0.16. Either the override should reach the rounded-rect base or the type should require the base that owns those parameters.",
+   "fix": [
+    "packages/ui/src/components/Badge/Badge.tsx"
+   ],
+   "size": "design",
+   "cause": "baseParams accepted independently of base",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A removable tooltip badge leaves aria-labelledby on its outer span",
+   "where": "packages/ui/src/components/Badge/badgeRoles.ts:50 (useUnnamedImageWarning)",
+   "severity": "medium",
+   "scenario": "Give a removable icon-only tooltip badge aria-labelledby pointing to existing label text. The warning considers it named, but Badge leaves that attribute on the outer span while BadgeTarget receives neither that reference nor an inferred name. The focusable role=\"img\" should receive the accessible name just as it does without onRemove.",
+   "fix": [
+    "packages/ui/src/components/Badge/Badge.tsx",
+    "packages/ui/src/components/Badge/BadgeLabel.tsx"
+   ],
+   "size": "function",
+   "cause": "warning reads naming attributes from a different element than the tooltip trigger",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Replaying a catalog composition changes the badge's fitted box",
+   "where": "packages/ui/src/components/Badge/catalog.ts:53 (badgeShapeComposition)",
+   "severity": "medium",
+   "scenario": "Replace a default hexagon badge with one given the catalog's polygon base, baseParams and effects as documented. The named hexagon uses 4px top/bottom and 6px left/right shape insets. The replay uses the polygon base's 0px top/bottom and 4px left/right, so it draws a smaller silhouette around the same label despite the advertised equivalence.",
+   "fix": [
+    "packages/ui/src/components/Badge/composeSpec.ts",
+    "packages/ui/src/components/Badge/Badge.tsx"
+   ],
+   "size": "design",
+   "cause": "composition omits the shape's inset floor",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A removable action label discards its supplied tab index",
+   "where": "packages/ui/src/components/Badge/BadgeLabel.tsx:71 (BadgeTarget)",
+   "severity": "medium",
+   "scenario": "A roving-tabindex toolbar sets labelProps={{ tabIndex: -1 }} on an inactive clickable badge. Adding onRemove changes the root button to a split label and forces tabIndex back to 0, adding the inactive action to the tab order.",
+   "size": "line",
+   "cause": "hard-coded tab index overrides label attributes",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Offscreen crawling badges still render every frame",
+   "where": "packages/ui/src/components/Badge/useCrawlPhase.ts:26 (useCrawlPhase)",
+   "severity": "medium",
+   "scenario": "Scroll a list of crawling badges out of view within a visible tab. The loop has no element target, so useVisibleRaf gates only on document visibility and each badge keeps updating phase and rebuilding its outline.",
+   "fix": [
+    "packages/ui/src/components/Badge/Badge.tsx"
+   ],
+   "size": "line",
+   "cause": "visibility loop has no badge target",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Negative bloat can put a rounded-rectangle outline inside its label",
+   "where": "packages/ui/src/components/Badge/useInsets.ts:117 (useInsets)",
+   "severity": "medium",
+   "scenario": "Give a square badge padding={0} and bloat={-3}. The rounded-rectangle base has no fitsContent flag, so its outline moves 3px inward at the middle of the top and bottom while the badge keeps zero top and bottom clearance. The content box crosses the outline.",
+   "size": "design",
+   "cause": "displacement clearance gated on base fitting",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A split tooltip's fallback name hides the supplied label name",
+   "where": "packages/ui/src/components/Badge/BadgeLabel.tsx:46 (BadgeTarget)",
+   "severity": "medium",
+   "scenario": "A removable plain badge displays \"NYC\", has a tooltip, and sets labelProps={{ 'aria-label': 'New York City' }}. badgeRoles synthesizes \"NYC\" and BadgeTarget gives that fallback priority over the explicit label name. The focusable image is announced as the abbreviation.",
+   "fix": [
+    "packages/ui/src/components/Badge/badgeRoles.ts",
+    "packages/ui/src/components/Badge/Badge.tsx"
+   ],
+   "size": "function",
+   "cause": "generated and explicit accessible names have the same precedence",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Empty href changes a link badge into a non-link",
+   "where": "packages/ui/src/components/Badge/badgeRoles.ts:27 (chooseElement)",
+   "severity": "low",
+   "scenario": "A caller uses href=\"\" for a link to the current page. The falsy check renders a span, or a button if onClick is also set, so the badge loses the native link role and navigation for a valid URL reference.",
+   "fix": [
+    "packages/ui/src/components/Badge/badgeRoles.ts"
+   ],
+   "size": "line",
+   "cause": "truthiness test for href presence",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Editing a catalog default vertex changes subsequently rendered badges",
+   "where": "packages/ui/src/components/Badge/catalog.ts:22 (badgeBaseDefaults)",
+   "severity": "medium",
+   "scenario": "A polygon editor seeds an editable vertices array with the value from badgeBaseDefaults('polygon'). After narrowing the returned value to an array, it moves the first vertex in place. The outer object is copied, but Polygon.build still uses that same default vertex array for every badge with no vertices override.",
+   "size": "function",
+   "cause": "shallow copy exposes mutable registry defaults",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Fitting ignores logical padding longhands that override the fitted insets",
+   "where": "packages/ui/src/components/Badge/useInsets.ts:30 (ownPadding)",
+   "severity": "medium",
+   "scenario": "Give a quatrefoil badge style={{ paddingInlineStart: 0 }}. The inline declaration wins over the stylesheet's fitted left padding in LTR. The fitter still assumes the left inset can be applied, so it can report clearance that the rendered label does not have.",
+   "fix": [
+    "packages/ui/src/components/Badge/paddingSides.ts",
+    "packages/ui/src/components/Badge/useResolvedPadding.ts"
+   ],
+   "size": "function",
+   "cause": "logical longhands bypass the per-side padding conversion",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A caller-supplied accessible label loses to automatically extracted text",
+   "where": "packages/ui/src/components/Badge/badgeRoles.ts:37 (badgeRoles)",
+   "severity": "medium",
+   "scenario": "Render a plain tooltip Badge with visible text 'NY' and labelProps={{ 'aria-label': 'New York' }}. The role resolver synthesizes 'NY' before BadgeRoot or BadgeTarget considers labelProps, so assistive technology announces the abbreviation instead of the caller's accessible name. Adding onRemove preserves the wrong name on the split target.",
+   "fix": [
+    "packages/ui/src/components/Badge/Badge.tsx"
+   ],
+   "size": "function",
+   "cause": "synthesized name takes precedence over explicit label attributes",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "ui.components.Badge",
+ "carried": {
+  "area": "ui.components.Badge",
+  "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.2206236,
+    "minutes": 0.16295,
+    "at": "2026-11-27T00:18:19.027Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   }
+  ],
+  "lines": 1997
+ },
+ "firstArea": "ui.components.Badge_2",
+ "reviewAt": "041f031c4c2418ffc4a976c5ad743c67f730fdec",
+ "fixMoves": [
+  {
+   "run": 519,
+   "after": 0,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "cd1ba7f77201a0d4bd3df9647c9dff0e6c758a47",
+   "changed": true
+  },
+  {
+   "run": 526,
+   "after": 0,
+   "from": "cd1ba7f77201a0d4bd3df9647c9dff0e6c758a47",
+   "to": "4a5c3c795dd86739d101befd88dc0858434268a4",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 0,
+   "from": "4a5c3c795dd86739d101befd88dc0858434268a4",
+   "to": "041f031c4c2418ffc4a976c5ad743c67f730fdec",
+   "kept": 0.972,
+   "gained": 2
+  }
+ ],
+ "lines": 981
+}
