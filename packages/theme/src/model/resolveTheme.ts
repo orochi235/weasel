@@ -1,3 +1,4 @@
+import { setOwn } from '@weasel-js/registry';
 import { axisChoiceKey, fullAxisChoice, mergeAxes, type AxisDefs, type AxisChoice } from './axes.ts';
 import { tokensAt } from './chainTokens.ts';
 import { resolveTokens } from './dtcg/resolve.ts';
@@ -51,7 +52,7 @@ const builtIns = new Map<string, Readonly<Record<string, string>>>();
 export function withBuiltInTokens(theme: Theme, own: Readonly<Record<string, string>>, builtIn: () => Readonly<Record<string, string>>): ResolvedTheme {
   if (themeChain(theme)[0] === weaselTheme) return own as ResolvedTheme;
   const out: Record<string, string> = { ...own };
-  for (const [name, value] of Object.entries(builtIn())) if (!Object.hasOwn(out, name)) out[name] = value;
+  for (const [name, value] of Object.entries(builtIn())) if (!Object.hasOwn(out, name)) setOwn(out, name, value);
   return out as ResolvedTheme;
 }
 

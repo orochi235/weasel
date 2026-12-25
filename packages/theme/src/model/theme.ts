@@ -66,12 +66,12 @@ const sameMeta = (a: RawToken, b: RawToken): boolean =>
  * on the metadata it inherits, else split by the next axis `fixed` leaves open until they do.
  */
 function pinLeaf(v: PinValue, fixed: AxisChoice, below: Below): Varying<RawToken> {
-  const sels = below.selections.filter((sel) => Object.entries(fixed).every(([a, x]) => sel[a] === x));
+  const sels = below.selections.filter((sel) => Object.entries(fixed).every(([a, x]) => getOwn(sel, a) === x));
   const leaves = sels.map((sel) => leafToRaw(v, below.prior(sel)));
   if (leaves.length === 0 || leaves.every((l) => sameMeta(l, leaves[0]!))) return leaves[0] ?? leafToRaw(v);
   const axis = Object.keys(below.axes).find((a) => !Object.hasOwn(fixed, a))!;
   const out: Record<string, unknown> = { by: axis };
-  for (const value of Object.keys(valuesOf(below.axes[axis]))) setOwn(out, value, pinLeaf(v, { ...fixed, [axis]: value }, below));
+  for (const value of Object.keys(valuesOf(getOwn(below.axes, axis)))) setOwn(out, value, pinLeaf(v, { ...fixed, [axis]: value }, below));
   return out as Varying<RawToken>;
 }
 
