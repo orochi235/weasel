@@ -325,9 +325,10 @@ function SceneScrollerDemoInner({ onRestart }: { onRestart: () => void }) {
       <div className="ckd-hint">
         A platformer built as a load test for the animation timeline, the audio
         engine, and the scene graph: every tile, coin, enemy, and bone is a scene
-        node, and the camera is the canvas view. Move and jump with the arrow keys,
-        or with the keys where WASD sits on a US keyboard (ZQSD on a French one).
-        Space jumps too.
+        node, and the camera is the canvas view. Move with the left and right
+        arrows, or with the keys where A and D sit on a US keyboard (Q and D on a
+        French one). Jump with Space, the up arrow, or the key where W sits (Z on
+        a French one).
       </div>
     </div>
   );
