@@ -30,7 +30,7 @@ import {
   type MovingEnd,
 } from './connect';
 import { createTargets, DEFAULT_SNAP_RADIUS, isBodyEnd, type ConnectEnd } from './connectTargets';
-import type { Router } from './edge';
+import type { EdgeRouteOptions } from './edge';
 import {
   EDGE_END_AFFORDANCE_KIND,
   EDGE_END_LAYER_ID,
@@ -144,7 +144,6 @@ interface ReconnectScratch {
   moving: 'from' | 'to';
   fixed: ConnectEnd;
   ends: EdgeEnds<unknown>;
-  route: Router;
   current: Vec2;
   open: boolean;
   /** The deps bag from `start`; later pump events carry an empty one. */
@@ -158,8 +157,9 @@ export function createReconnectAction<TPose>(opts: ReconnectOptions<TPose>): Act
   const shared = { ...opts, snapRadius: opts.snapRadius ?? DEFAULT_SNAP_RADIUS, bodies: opts.bodies ?? true };
   // The resolver asks `canConnect(fixed, candidate)`; a moved `from` end
   // swaps them back so the policy sees the edge's own direction.
-  const targetsFor = (moving: MovingEnd) => createTargets({
+  const targetsFor = (moving: MovingEnd, route: EdgeRouteOptions<TPose>) => createTargets({
     ...shared,
+    route,
     canConnect: moving.end === 'to'
       ? (fixed, candidate) => canConnect(fixed, candidate, moving)
       : (fixed, candidate) => canConnect(candidate, fixed, moving),
@@ -181,12 +181,12 @@ export function createReconnectAction<TPose>(opts: ReconnectOptions<TPose>): Act
           moving: pressed.end,
           fixed: fixedEndOf(ends, pressed.end, opts),
           ends: ends as EdgeEnds<unknown>,
-          route: ends.route.router,
           current: { x: ctx.world.x, y: ctx.world.y },
           open: true,
           deps: ctx.deps,
         };
-        const resolver = targetsFor({ edge: scratch.edgeId, end: scratch.moving });
+        // Routed as the edge's own `derivePath` will route it once the end moves.
+        const resolver = targetsFor({ edge: scratch.edgeId, end: scratch.moving }, ends.routeOptions);
         const editable = edgeEditEligibility(opts.participants, scratch.edgeId, scratch.deps);
 
         return {
@@ -196,7 +196,7 @@ export function createReconnectAction<TPose>(opts: ReconnectOptions<TPose>): Act
           },
           overlay(): readonly OngoingOverlay[] | null {
             if (!scratch.open || !editable()) return null;
-            return resolver.overlays(scratch.route, scratch.fixed, scratch.current, scratch.deps.view, scratch.moving, scratch.ends.trait.waypoints);
+            return resolver.overlays(scratch.ends.trait, scratch.fixed, scratch.current, scratch.deps.view, scratch.moving);
           },
           onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
             scratch.open = false;

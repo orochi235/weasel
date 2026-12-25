@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { HEADER_ASIDE_GAP, HEADER_PAD, bodyTrait, canvasMeasure, layoutBody, measureBody, rowHeights, type BodySpec, type MeasureRowText } from './body';
+import { HEADER_ASIDE_GAP, HEADER_PAD, bodyTrait, canvasMeasure, headerBandBox, layoutBody, measureBody, rowHeights, type BodySpec, type MeasureRowText } from './body';
 import { headerPadOf } from './bodyMeasure';
+import { contentBox } from './outline';
 import { bodyLayoutOf } from './bodyRelayout';
 import { recordedLayout } from './recordedLayout';
 import { faceCapCenter } from './faceCapCenter';
@@ -29,10 +30,31 @@ describe('a header row', () => {
     expect(row).toMatchObject({ index: 1, x: 18, y: 20 + BAND + 8, width: 184 });
   });
 
-  it('does not take a diamond\'s inset', () => {
-    const bounds = { x: 0, y: 0, width: 200, height: 100 };
-    const [head] = layoutBody(spec([{ kind: 'header', text: 'T' }, { kind: 'label', text: 'a' }], { outline: 'diamond' }), bounds, measure);
-    expect(head).toMatchObject({ x: 8, y: HEADER_PAD });
+  it('lays its title out with the rows in a diamond\'s content, its band reaching down past the title', () => {
+    for (const rows of [[], [{ kind: 'label' as const, text: 'abcd' }]]) {
+      const s = spec([{ kind: 'header', text: 'Title', aside: 'T' }, ...rows], { outline: 'diamond' });
+      const floor = measureBody(s, measure);
+      const bounds = { x: 10, y: 20, width: floor.minWidth, height: floor.minHeight };
+      const content = contentBox('diamond', bounds);
+      const [head, ...below] = layoutBody(s, bounds, measure);
+      const band = headerBandBox('diamond', bounds, bodyTrait(s, bounds, measure).header!);
+      expect(band).toMatchObject({ x: bounds.x, y: bounds.y, width: bounds.width });
+      for (const box of [head!, head!.aside!, ...below]) {
+        expect(box.x).toBeGreaterThanOrEqual(content.x - 1e-9);
+        expect(box.x + box.width).toBeLessThanOrEqual(content.x + content.width + 1e-9);
+        expect(box.y).toBeGreaterThanOrEqual(content.y - 1e-9);
+        expect(box.y + box.height).toBeLessThanOrEqual(content.y + content.height + 1e-9);
+      }
+      expect(head!.y + head!.height).toBeLessThanOrEqual(band.y + band.height + 1e-9);
+      for (const box of below) expect(box.y).toBeGreaterThanOrEqual(band.y + band.height - 1e-9);
+      expect(head!.width).toBeGreaterThanOrEqual(50 - 1e-9);
+    }
+  });
+
+  it('fills a rect\'s band at its own height', () => {
+    const bounds = { x: 10, y: 20, width: 200, height: 100 };
+    expect(headerBandBox('rect', bounds, { height: BAND })).toEqual({ x: 10, y: 20, width: 200, height: BAND });
+    expect(headerBandBox('rect', { ...bounds, height: 10 }, { height: BAND })).toEqual({ x: 10, y: 20, width: 200, height: 10 });
   });
 
   it('puts its band on the trait', () => {

@@ -24,6 +24,11 @@ describe('createDiagramPortsContribution', () => {
     expect(drag.actionId).toBe(CONNECT_ACTION_ID);
   });
 
+  it('takes no body start, which a press only on a port could never use', () => {
+    // @ts-expect-error `startFrom` is the connector tool's, not this entry's.
+    createDiagramPortsContribution<Rect>({ participants: PARTICIPANTS, startFrom: 'body' });
+  });
+
   it('consults the port affordance on every gesture its claim bars', () => {
     // A port claims the whole press protocol so a port drag is never a node
     // move. An exclusive claim bars every binding that does not consult the

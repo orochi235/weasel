@@ -184,4 +184,85 @@ describe('livePlan', () => {
     expect(Object.keys(p.nodes)).toEqual(['osc']);
     expect(p.errors).toEqual({});
   });
+
+  describe('across bypassed stages, by the nodes that sound', () => {
+    const one = (id: string): EffectStage =>
+      ({ id, title: id, type: 'one', inputs: [{ id: 'in', type: 'audio' }], outputs: [{ id: 'out', type: 'audio' }] });
+    const nodes = { ...audioStageNodes, one: audioStageNodes['audio.gain']! };
+    const bypassed = { bypassed: true };
+
+    it('passes a mix through its next input that sounds when the first is fed only by a bypassed source', () => {
+      const p = plan(
+        [stage('a', 'audio.oscillator', bypassed), stage('b', 'audio.oscillator'), stage('mix', 'audio.mix', bypassed), stage('out', 'audio.output')],
+        [wire('a', 'mix', 'a'), wire('b', 'mix', 'b'), wire('mix', 'out')],
+      );
+      expect(p.edges).toEqual([{ from: 'b', to: { output: true } }]);
+    });
+
+    it('passes a mix through its next input when its first one\'s feeder is a bypassed stage a bypassed source feeds', () => {
+      const p = plan(
+        [
+          stage('a', 'audio.oscillator', bypassed), stage('f', 'audio.filter', bypassed), stage('b', 'audio.oscillator'),
+          stage('mix', 'audio.mix', bypassed), stage('out', 'audio.output'),
+        ],
+        [wire('a', 'f'), wire('f', 'mix', 'a'), wire('b', 'mix', 'b'), wire('mix', 'out')],
+      );
+      expect(p.edges).toEqual([{ from: 'b', to: { output: true } }]);
+      expect(p.nodes.f).toBeUndefined();
+    });
+
+    it('lets a single-wire input take one sounding source beside a bypassed one', () => {
+      const p = livePlan({
+        stages: [stage('a', 'audio.oscillator'), stage('b', 'audio.oscillator', bypassed), one('fx')],
+        wires: [wire('a', 'fx'), wire('b', 'fx')],
+      }, nodes, {});
+      expect(p.errors).toEqual({});
+      expect(p.edges).toEqual([{ from: 'a', to: { node: 'fx', port: 'in' } }]);
+    });
+
+    it('fails a single-wire input that a bypassed mix carries two sources into', () => {
+      const p = livePlan({
+        stages: [stage('a', 'audio.oscillator'), stage('b', 'audio.oscillator'), stage('mix', 'audio.mix', bypassed), one('fx')],
+        wires: [wire('a', 'mix', 'a'), wire('b', 'mix', 'a'), wire('mix', 'fx')],
+      }, nodes, {});
+      expect(p.errors).toEqual({ fx: 'input "in" takes one wire, and more play into it' });
+      expect(p.nodes.fx).toBeUndefined();
+      expect(p.edges).toEqual([]);
+    });
+
+    it('sends each output of a bypassed stage its first input of that output\'s type', () => {
+      const thru = audioStageNodes['audio.gain']!;
+      const p = livePlan({
+        stages: [
+          stage('tone', 'audio.oscillator'),
+          { id: 'ctl', title: 'ctl', type: 'src', outputs: [{ id: 'out', type: 'signal' }] },
+          {
+            id: 'dual', title: 'dual', type: 'thru', bypassed: true,
+            inputs: [{ id: 'in', type: 'audio' }, { id: 'sig', type: 'signal' }],
+            outputs: [{ id: 'out', type: 'audio' }, { id: 'sigOut', type: 'signal' }],
+          },
+          { id: 'listen', title: 'listen', type: 'thru', inputs: [{ id: 'in', type: 'signal' }], outputs: [{ id: 'out', type: 'audio' }] },
+        ],
+        wires: [
+          wire('tone', 'dual'),
+          { from: { stage: 'ctl', port: 'out' }, to: { stage: 'dual', port: 'sig' } },
+          { from: { stage: 'dual', port: 'sigOut' }, to: { stage: 'listen', port: 'in' } },
+        ],
+      }, { ...audioStageNodes, src: audioStageNodes['audio.oscillator']!, thru }, {});
+      expect(p.edges).toEqual([{ from: 'ctl', to: { node: 'listen', port: 'in' } }]);
+    });
+
+    it('carries nothing out of a bypassed stage\'s output whose type no fed input has', () => {
+      const p = livePlan({
+        stages: [
+          stage('tone', 'audio.oscillator'),
+          { id: 'conv', title: 'conv', type: 'thru', bypassed: true, inputs: [{ id: 'in', type: 'audio' }], outputs: [{ id: 'out', type: 'signal' }] },
+          { id: 'listen', title: 'listen', type: 'thru', inputs: [{ id: 'in', type: 'signal' }], outputs: [{ id: 'out', type: 'audio' }] },
+        ],
+        wires: [wire('tone', 'conv'), wire('conv', 'listen')],
+      }, { ...audioStageNodes, thru: audioStageNodes['audio.gain']! }, {});
+      expect(p.edges).toEqual([]);
+      expect(p.nodes.listen).toBeUndefined();
+    });
+  });
 });

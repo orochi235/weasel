@@ -133,15 +133,15 @@ export interface ContainerLayout {
 /** The inset a fitted container keeps around what it holds: its header, and `pad` all round. */
 export const fittedInset = (pad: number): ClusterInset => ({ top: CONTAINER_HEADER.size + pad, right: pad, bottom: pad, left: pad });
 
-/** A pool's lane sizes along its stack, the lanes giving none sharing what the box leaves. The last
- *  lane takes up any room left over; lanes that need more than `along` overrun it, and
- *  {@link poolBoxFor} grows the box to hold them. */
+/** A pool's lane sizes along its stack, each at least `MIN_LANE_SIZE`: a given `size` is raised to that first, and
+ *  the lanes giving none share what the box leaves after those, each floored the same way. The last lane takes up any
+ *  room left over; lanes that need more than `along` overrun it, and {@link poolBoxFor} grows the box to hold them. */
 export function laneSizes(lanes: readonly DataRegion[], along: number | undefined): number[] {
   if (along === undefined) return lanes.map((l) => Math.max(MIN_LANE_SIZE, l.size ?? DEFAULT_LANE_SIZE));
-  const given = lanes.reduce((s, l) => s + (l.size ?? 0), 0);
+  const given = lanes.reduce((s, l) => s + (l.size === undefined ? 0 : Math.max(MIN_LANE_SIZE, l.size)), 0);
   const unsized = lanes.filter((l) => l.size === undefined).length;
-  const share = unsized === 0 ? 0 : (along - given) / unsized;
-  const sizes = lanes.map((l) => Math.max(MIN_LANE_SIZE, l.size ?? share));
+  const share = unsized === 0 ? 0 : Math.max(MIN_LANE_SIZE, (along - given) / unsized);
+  const sizes = lanes.map((l) => (l.size === undefined ? share : Math.max(MIN_LANE_SIZE, l.size)));
   const left = along - sizes.reduce((s, n) => s + n, 0);
   if (sizes.length > 0 && left > 0) sizes[sizes.length - 1] = sizes[sizes.length - 1]! + left;
   return sizes;

@@ -43,4 +43,21 @@ describe('a connect from or to a body with no port to show', () => {
     from.onEnd!(ctxAt(50, 20), 'commit');
     expect(commit).not.toHaveBeenCalled();
   });
+
+  it('lands on the body under one it cannot land on', () => {
+    // `c` lies over `b`'s right side; the release point is inside both, clear of every port's snap radius.
+    const participants = () => [
+      { node: node({ diagram: {} }, 'a'), pose: box(0) },
+      { node: node({ diagram: {} }, 'b'), pose: box(300) },
+      { node: node({ diagram: {} }, 'c'), pose: box(320) },
+    ];
+    const hidesC = (p: { nodeId: string }) => p.nodeId !== 'c';
+    const notC = (_from: unknown, to: { nodeId: string }) => to.nodeId !== 'c';
+    for (const opts of [{ showsPort: hidesC }, { canConnect: notC }]) {
+      const commit = vi.fn();
+      startAt({ participants, commit, ...opts }, 50, 20).onEnd!(ctxAt(340, 15), 'commit');
+      expect(commit).toHaveBeenCalledTimes(1);
+      expect(commit.mock.calls[0]![0].to).toMatchObject({ kind: 'body', nodeId: 'b' });
+    }
+  });
 });

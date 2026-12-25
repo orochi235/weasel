@@ -2,7 +2,8 @@
  * What no Mermaid graph kind holds, over what no text graph format does, as tables each kind spreads into its own. None
  * says `'kept'`: a kind states what it keeps beside its writer.
  */
-import type { DataCluster, DataContainer, DataEdge, DataLane, DataNode, EdgeStyle, NodeStyle } from '@weasel-js/diagram';
+import type { DataContainerFields } from '../../graphWrite';
+import type { DataCluster, DataEdge, DataLane, DataNode, EdgeStyle, NodeStyle } from '@weasel-js/diagram';
 import { deepEqual, type Coverage, type SharedLosses } from '@weasel-js/registry';
 import type { GraphPage, PageLayout } from '../../document';
 import {
@@ -85,7 +86,7 @@ export const MERMAID_CONTAINER = {
   role: { lost: POOLS, unless: (v) => v === 'container' },
   axis: POOL_AXIS,
   style: 'warned', colors: 'warned',
-} satisfies SharedLosses<DataContainer>;
+} satisfies SharedLosses<DataContainerFields>;
 export const MERMAID_LANE = { ...textGraphLane(FORMAT), colors: 'warned' } satisfies SharedLosses<DataLane>;
 export const MERMAID_CLUSTER = textGraphCluster(FORMAT);
 
@@ -97,7 +98,7 @@ export const titleAlone = (kinds: string) =>
 export const runsOneWay = (lost: string, way?: GraphPage['direction']) => ({ lost, unless: (v: NonNullable<GraphPage['direction']>) => v === way });
 
 /** For a kind with no containers, lanes, or groups. */
-export const NO_BOXES: { container: Coverage<DataContainer>; lane: Coverage<DataLane>; cluster: Coverage<DataCluster>; regionColors: Coverage<Partial<NodeStyle>> } = {
+export const NO_BOXES: { container: Coverage<DataContainerFields>; lane: Coverage<DataLane>; cluster: Coverage<DataCluster>; regionColors: Coverage<Partial<NodeStyle>> } = {
   container: {
     id: GONE, role: GONE, label: GONE, members: GONE, lanes: GONE, reorder: GONE, axis: GONE, box: GONE, laidOut: GONE, pinned: GONE, style: GONE, colors: GONE,
   },

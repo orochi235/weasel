@@ -18,7 +18,7 @@ import { DEFAULT_BODY_GAP, bodyTrait, type BodySpec, type MeasureRowText, type R
 import { buildBody } from './buildBody';
 import { dataBodyOf, folded, grownDataNode, sceneMeasureOf } from './dataNodeSize';
 import { edgeIdOf } from './edgeId';
-import { warnUnknownRefs } from './unknownRefs';
+import { warnIgnoredRegionFields, warnUnknownRefs } from './unknownRefs';
 import { asideFillOf, headerFillOf, ownNodeStyle, rowTextColor, withColors } from './dataColors';
 import { dataNodeStyle } from './dataStyles';
 import { scenePageSplits } from './dataPages';
@@ -188,6 +188,7 @@ function mainSpecs(data: DiagramData, opts: DiagramSceneOptions): DiagramSpec[] 
     measure: (text, style) => measure(text, { ...titleStyle, ...style }),
   });
   warnUnknownRefs(data, ids);
+  warnIgnoredRegionFields(data);
   const seen = new Map<string, string>();
   const edges = data.edges.filter((e) => {
     const id = edgeIdOf(e);

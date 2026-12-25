@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { createScene, type NodeId, type RectPose } from '@weasel-js/core';
 import { withDiagramRegistry } from './edge';
+import type { DataPlainContainer } from './dataTypes';
 import { diagramScene, edgeIdOf, type DataNode, type DiagramData, type DiagramSceneData, type DiagramSpec } from './fromData';
 import { diagramLayoutOf, useSceneSync, type ContainerEdit, type EdgeRoute, type NodeMove } from './sceneSync';
 
@@ -143,7 +144,7 @@ describe('useSceneSync with regions', () => {
     act(() => rerender({
       ...REGIONS,
       nodes: [REGIONS.nodes[0]!, { ...REGIONS.nodes[1]!, at: { x: 50, y: 50 } }],
-      containers: [{ ...REGIONS.containers![0]!, members: ['a', 'b'], box: { x: 0, y: 0, width: 300, height: 120 } }],
+      containers: [{ ...(REGIONS.containers![0]! as DataPlainContainer), members: ['a', 'b'], box: { x: 0, y: 0, width: 300, height: 120 } }],
     }));
     expect(onMove).not.toHaveBeenCalled();
     expect(onEditContainer).not.toHaveBeenCalled();

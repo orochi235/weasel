@@ -286,3 +286,53 @@ describe('createLiveAudioRunner', () => {
     expect(runner.state.playing).toBe(false);
   });
 });
+
+describe('a disposed live runner', () => {
+  it('publishes that it stopped, keeps its run, and then drops every subscriber', async () => {
+    const { runner } = setup();
+    await runner.play();
+    const run = runner.state.run;
+    const seen: boolean[] = [];
+    runner.subscribe(() => seen.push(runner.state.playing));
+    runner.dispose();
+    expect(seen).toEqual([false]);
+    expect(runner.state).toEqual({ run, playing: false });
+    runner.frame();
+    expect(seen).toEqual([false]);
+  });
+
+  it('settles and drops subscribers when the graph\'s dispose throws, and still throws', async () => {
+    const { runner, graph } = setup();
+    await runner.play();
+    const err = new Error('dispose hook');
+    graph.dispose = () => { throw err; };
+    const listener = vi.fn();
+    runner.subscribe(listener);
+    expect(() => runner.dispose()).toThrow(err);
+    expect(runner.state.playing).toBe(false);
+    expect(listener).toHaveBeenCalledOnce();
+    expect(() => runner.dispose()).not.toThrow();
+    expect(listener).toHaveBeenCalledOnce();
+  });
+
+  it('notifies once when a subscriber disposes it again', async () => {
+    const { runner, graph } = setup();
+    await runner.play();
+    const listener = vi.fn(() => runner.dispose());
+    runner.subscribe(listener);
+    runner.dispose();
+    expect(listener).toHaveBeenCalledOnce();
+    expect(graph.calls.filter((c) => c === 'dispose')).toHaveLength(1);
+  });
+
+  it('registers nothing from a later subscribe', () => {
+    const { runner } = setup();
+    runner.dispose();
+    const listener = vi.fn();
+    const off = runner.subscribe(listener);
+    runner.setPreviews('off');
+    runner.frame();
+    expect(listener).not.toHaveBeenCalled();
+    expect(() => off()).not.toThrow();
+  });
+});

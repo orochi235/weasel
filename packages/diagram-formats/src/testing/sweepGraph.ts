@@ -3,7 +3,7 @@ import type { DataCluster, DataContainer, DataEdge, DataLane, DataNode, DiagramD
 import type { Coverage } from '@weasel-js/registry';
 import { sweepCoverage, type Samples, type Swept } from '@weasel-js/registry/testing/sweepCoverage';
 import type { DiagramDocument, ExportResult, GraphPage } from '../document';
-import type { GraphCoverage } from '../graphWrite';
+import type { DataContainerFields, GraphCoverage } from '../graphWrite';
 import {
   BASE_CLUSTER, BASE_CONTAINER, BASE_EDGE, BASE_LANE, BASE_NODE, CLUSTER_SAMPLES, CONTAINER_SAMPLES, EDGE_SAMPLES, EDGE_STYLE_SAMPLES, LANE_SAMPLES,
   NODE_COLOR_SAMPLES, NODE_SAMPLES, PAGE_SAMPLES, ROW_SAMPLES, samplePage,
@@ -20,7 +20,7 @@ export interface GraphFit {
   rows?: { [K in Row['kind']]?: Fit<Omit<Extract<Row, { kind: K }>, 'kind'>> };
   edge?: Fit<DataEdge>;
   edgeStyle?: Fit<Partial<EdgeStyle>>;
-  container?: Fit<DataContainer>;
+  container?: Fit<DataContainerFields>;
   regionColors?: Fit<Partial<NodeStyle>>;
   lane?: Fit<DataLane>;
   cluster?: Fit<DataCluster>;
@@ -67,8 +67,10 @@ export function sweepGraph(coverage: GraphCoverage, write: (doc: DiagramDocument
   }
   sweep('edge', coverage.edge, edge, EDGE_SAMPLES, fit.edge, (e) => data({ edges: [e] }));
   sweep('edge style', coverage.edgeStyle, { stroke: '#000000' }, EDGE_STYLE_SAMPLES, fit.edgeStyle, (colors) => data({ edges: [{ ...edge, colors }] }));
-  sweep('container', coverage.container, container, CONTAINER_SAMPLES, fit.container, (c) => data({ containers: [c] }));
-  sweep('region colors', coverage.regionColors, {}, REGION_COLOR_SAMPLES, fit.regionColors, (colors) => data({ containers: [{ ...container, colors }] }));
+  // Each field swept whatever the role, as a writer meets untyped data.
+  const region = (c: DataContainerFields) => c as DataContainer;
+  sweep('container', coverage.container, container, CONTAINER_SAMPLES, fit.container, (c) => data({ containers: [region(c)] }));
+  sweep('region colors', coverage.regionColors, {}, REGION_COLOR_SAMPLES, fit.regionColors, (colors) => data({ containers: [region({ ...container, colors })] }));
   sweep('lane', coverage.lane, lane, LANE_SAMPLES, fit.lane, (l) => data({ containers: [{ id: 'pool', role: 'pool', lanes: [l] }] }));
   sweep('group', coverage.cluster, BASE_CLUSTER, CLUSTER_SAMPLES, fit.cluster, (g) => data({ clusters: [g] }));
   return faults;

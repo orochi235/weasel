@@ -175,6 +175,46 @@ describe('useLiveAudioRunner', () => {
     expect(last.close).toHaveBeenCalledOnce();
   });
 
+  describe('when the old graph\'s dispose throws', () => {
+    type Bitmap = { close: ReturnType<typeof vi.fn> };
+    const outOf = (run: EffectRun | undefined) => run?.stages.osc?.previews?.out as unknown as Bitmap | undefined;
+    const throwing = () => {
+      const engine = fakeEngine();
+      vi.mocked(engine.graph().dispose).mockImplementation(() => { throw new Error('dispose hook'); });
+      return engine;
+    };
+    /** Runs `fn`, which React may report a cleanup's throw from. */
+    const quietly = (fn: () => void) => {
+      try { fn(); } catch { /* the dispose hook's error */ }
+    };
+
+    it('still closes a replaced runner\'s previews', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { result, rerender } = renderHook(
+        ({ engine }: { engine: AudioEngine }) => useLiveAudioRunner({ engine, pipeline: PIPELINE, previews: 'scope' }),
+        { initialProps: { engine: throwing() } },
+      );
+      await waitFor(() => expect(result.current.runner).not.toBeNull());
+      act(() => result.current.runner!.frame());
+      const old = outOf(result.current.run)!;
+      expect(old).toBeDefined();
+      quietly(() => rerender({ engine: fakeEngine() }));
+      await waitFor(() => expect(old.close).toHaveBeenCalledOnce());
+    });
+
+    it('still closes an unmounted runner\'s previews', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const engine = throwing();
+      const { result, unmount } = renderHook(() => useLiveAudioRunner({ engine, pipeline: PIPELINE, previews: 'scope' }));
+      await waitFor(() => expect(result.current.runner).not.toBeNull());
+      act(() => result.current.runner!.frame());
+      const last = outOf(result.current.run)!;
+      expect(last).toBeDefined();
+      quietly(() => unmount());
+      expect(last.close).toHaveBeenCalledOnce();
+    });
+  });
+
   it('keeps its runner across renders that rebuild equivalent nodes, and remakes it when they change', async () => {
     const engine = fakeEngine();
     const mine: AudioStageNode = { settings: () => ({}), levels: [], build: audioStageNodes['audio.oscillator']!.build };

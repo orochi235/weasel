@@ -98,6 +98,10 @@ export interface EdgeRouteOptions<TPose> extends PortsOptions<TPose> {
   /** How far outside its node a self-edge naming at most one port turns, in
    *  world units. Defaults to half the node's shorter side. */
   selfLoopStandoff?: number;
+  /** Which ports an end that names none may resolve to, self-loops included: the connect action's and port
+   *  affordance's option of the same name, so an edge glued to a body is drawn to a port that is shown. A port an
+   *  end names is kept whatever this says. Default: all of them. */
+  showsPort?: (port: Port) => boolean;
 }
 
 /**
@@ -195,8 +199,11 @@ export function edgeRouter<TPose>(
 ): (node: { data: unknown }, deps: readonly (DerivedDep<TPose> | undefined)[]) => RoutedEdge | null {
   const frame = frameFor(opts);
   const portOpts: PortsOptions<TPose> = { frame, ...(opts.read ? { read: opts.read } : {}) };
-  const allPorts = (d: DerivedDep<TPose>): Port[] =>
-    portsOf(d.node as never, d.pose, portOpts);
+  const { showsPort } = opts;
+  const allPorts = (d: DerivedDep<TPose>): Port[] => {
+    const all = portsOf(d.node as never, d.pose, portOpts);
+    return showsPort === undefined ? all : all.filter(showsPort);
+  };
 
   return (node, deps) => {
     const edge = diagramEdgeOf(node);

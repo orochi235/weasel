@@ -24,7 +24,7 @@ export async function play(core: LiveCore): Promise<void> {
   // A subscriber told of the errors that sync published may have paused or reset already.
   if (!current()) return;
   core.set({ playing: true });
-  if (failure !== undefined) throw failure;
+  if (failure !== undefined) throw failure.error;
 }
 
 export function pause(core: LiveCore): void {
@@ -54,7 +54,7 @@ export function reset(core: LiveCore): void {
   book.broken.clear();
   book.startFailed.clear();
   core.previews.restart();
-  core.sync(EMPTY_PLAN, true);
-  core.set({ playing: false });
+  // The fresh run and the stop go out in one notification, the reset's last write.
+  core.sync(EMPTY_PLAN, { fresh: true, playing: false });
   if (failed) throw failed.error;
 }

@@ -70,6 +70,20 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   LabKeyGesture[]` (`KeySpec` or `KeyHeldSpec`, bare or as `{ spec, opts }`), since the lab's dispatcher hears only
   the keyboard; a click, drag or wheel there is now a type error. Core's `CommandOptions` and `BoundGesture` stay
   generic (labkit.chrome.shell D14).
+## Audit scour fix 1726 (2026-12-24): diagram connectors
+
+- 2026-12-24 (the ruling's direction, scour fix 1726): a connect that filters ports with `showsPort` keeps the filter,
+  and the drawn edge honors it: `EdgeRouteOptions.showsPort` filters the ports an end naming none (self-loops
+  included) resolves among, and `diagramScene` takes the host's `edgeDerivePath` built over it. Dropping the filter
+  from the preview was the alternative, which would let a body end land on a port the affordance hides.
+- 2026-12-24 (the ruling's direction, scour fix 1726): `DiagramContributionOptions` drops `startFrom`, since the
+  ports entry binds only a drag pressed on a port and so could never start from a body; the connector tool is how a
+  connect starts from a body. Binding body drags in the entry was the alternative, which would take them from the
+  select tool whatever tool is active.
+- 2026-12-24 (the ruling's direction, scour fix 1726): `DataContainer` is a union on `role`, `DataPlainContainer` (with
+  `members` and `reorder`) or `DataPool` (with `lanes` and `axis`), each declaring the other's fields `?: never`, so a
+  pool given `members` or a container given `lanes` no longer type-checks. Untyped data that does so warns once per
+  region and field in development, and the field is ignored. Throwing at runtime was the alternative.
 
 ## Audit scour fix 1706 (2026-12-24): path edit's anchors and handles
 
@@ -1852,6 +1866,11 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   keyboard: each arrow moves the visible rect a tenth of its extent that way, and Home centers it on what the overview
   frames. A modifier held passes the key on, and the keys it takes never reach the stage's own keyboard.
 
+- 2026-12-24 (the ruling's direction, scour fix 1726): a bypassed live audio stage sends out of each output the
+  first of its inputs of that output's type that a planned node sounds into, and an output with no such input carries
+  nothing; it no longer falls back to an input of another type. Inputs fed only through bypassed sources count as
+  unfed, and a bypassed Mix carrying several sources into a single-wire input fails that input (diagram.effect.audio
+  D38, D44, D50, D51).
 - 2026-12-09 (my call, scour fix 491): a live audio stage with more than one sounding wire into an input not marked
   `many` is left out of the plan with an error naming the input, rather than summing them. Why: `EffectPort` makes
   one wire the default capacity, and the shipped audio stage types mark every input `many`.

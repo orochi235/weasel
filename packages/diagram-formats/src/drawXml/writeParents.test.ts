@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DiagramData } from '@weasel-js/diagram';
+import type { DataContainer, DiagramData } from '@weasel-js/diagram';
 import type { DiagramDocument } from '../document';
 import { DIAGRAM_DRAW_XML } from './format';
 import { asGraph } from '../testing/asGraph';
@@ -13,10 +13,11 @@ describe('which cell holds each item in written draw-style XML', () => {
     const { text } = DIAGRAM_DRAW_XML.write!(docOf({
       nodes: [{ id: 'n', lines: ['N'], at: { x: 100, y: 60 } }, { id: 'f', lines: ['F'], at: { x: 500, y: 300 } }],
       edges: [],
+      // Untyped data, as a reader may hand over: the types refuse a pool's own members.
       containers: [{
         id: 'pool', role: 'pool', axis: 'y', box: { x: 20, y: 20, width: 400, height: 200 },
         members: ['n', 'f'], lanes: [{ id: 'L', members: ['n'] }],
-      }],
+      } as unknown as DataContainer],
     }));
     expect(parentOf(text, 'n')).toBe('L');
     expect(parentOf(text, 'f')).not.toBe('pool');

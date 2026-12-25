@@ -222,10 +222,12 @@ export interface DiagramViewProps {
   /** How ports look and answer the pointer, and the router a connect's
    *  preview draws with, which the edge `onConnect` reports names. Unset, the
    *  preview draws `'bezier'`, the router an edge naming none is drawn with,
-   *  and the report names none. */
+   *  and the report names none. With `showsPort`, pass the `edgeDerivePath` built over it here and to
+   *  `diagramScene`, so a body end is drawn to the port its preview showed. */
   portOptions?: Pick<
     DiagramContributionOptions<RectPose>,
     'fill' | 'stroke' | 'shape' | 'sizePx' | 'hitRadiusPx' | 'cursor' | 'shows' | 'showsPort' | 'snapRadius'
+    | 'edgeDerivePath'
   > & { router?: DiagramRouter };
   /** How a layout run from {@link DiagramViewApi.layout} behaves: its forces,
    *  how many frames an eased layout takes, its easing, and `onError`, which

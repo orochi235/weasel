@@ -21,7 +21,8 @@ export interface LivePreviews {
   /** A run holding `errors` and the preview `from` shows on each stage still tapped, under the port `portOf` now gives
    *  it, so an edit keeps them up between frames. */
   carry(errors: Readonly<Record<string, string>>, from: EffectRun | undefined, portOf: (id: string) => string | undefined): EffectRun;
-  /** Notes a run the runner published, so `drawn` can tell which came before it. */
+  /** Notes a run the runner published, so `drawn` can tell which came before it; after `drawn(undefined)`, until
+   *  the next `drawn(run)`, closes the bitmaps of the runs before it, since no render shows them. */
   track(run: EffectRun): void;
   /** Called after the render that shows `run`, closing the bitmaps of earlier runs; with undefined, once no
    *  render shows any. Until `dispose`, that keeps the newest run's, which a later render may show. */
@@ -129,7 +130,9 @@ export function createLivePreviews(): LivePreviews {
       return { stages };
     },
     track(run) {
-      published.push(run);
+      // While no render shows a run, the newest is the only one a later render can show.
+      if (released) holdOnly(published, [run]);
+      else published.push(run);
     },
     drawn,
     dispose() {
