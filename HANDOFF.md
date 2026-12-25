@@ -138,6 +138,16 @@ were open); then "also can we merge subscribe-blits to main as soon as practical
   `canRecolor` and `canAddBox` (locked box, locked layer or lane) everywhere they were missing; step 26's `link.ts` got
   c115903025's outline fix. Already fixed before this branch, verified: list indent, failed Open's status, group lock.
 
+**Rebuilt on 2026-12-25 as `guide-shared-2`, worktree `.worktrees/guide-shared-2`; use that one.** `guide-shared` was 2,413 commits behind
+`main` and conflicted in 111 files, so the moves were replayed on `main` (924d32369b) with the same scripts instead of merging. The steps
+went from 1,177 files to 763, and `check:guide-step-copies` passes. `guide-shared` stays as the reference for its hand-written fixes; never merge it.
+`main` had already fixed the link outlines (step 40 included), the lowest-free-number boxes, and steps 6 to 15's lock checks. Left:
+- Add box's and Recolor's lock checks (`canAddBox`, `canRecolor`) in steps 16 to 20 and 23 on (ec9607f05d has the shape).
+- The Start color slider in steps 19, 22, 23, 26, 27, and 28: a gradient reads as blue, and a locked Start is not refused (c4f1e9d0d5).
+- Step 6's tree panel writes one undo entry per row on an Alt-click (dd5ac064cd).
+- Then items 2, 4, and 5 below, on the new branch. Items 1 and 3 are done by the rebuild.
+Its fleet logs are `/private/tmp/claude-501/s/957010529273/scratchpad/base-{checks,jsdom,browser}.log`, at 321793cf27; `job.sh` there starts one.
+
 **Next on `guide-shared`, in order:**
 1. Step 40's `link.ts`: apply c115903025 by hand (`git apply --3way` conflicted; the diff is that commit's `link.ts` hunk, and
    40's `drawBox.ts` must export `CORNER`).
