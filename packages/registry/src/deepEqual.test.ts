@@ -89,6 +89,14 @@ describe('deepEqual, past its quick path', () => {
     expect(deepEqual({ a: hidden }, { a: [undefined, 2] })).toBe(true);
   });
 
+  it('reads a key the other side holds but does not enumerate as absent', () => {
+    const hidden = (x: number) => Object.defineProperty({ y: 1 }, 'x', { value: x, enumerable: false });
+    expect(deepEqual({ x: 1, y: 1 }, { ...hidden(1), z: 1 })).toBe(false);
+    expect(deepEqual({ x: 1, y: 1 }, Object.assign(hidden(1), { z: 1 }))).toBe(false);
+    expect(deepEqual({ x: 2, y: 1 }, Object.assign(hidden(1), { z: 1 }))).toBe(false);
+    expect(deepEqual({ y: 1 }, hidden(1))).toBe(true);
+  });
+
   it('hands on an array with a key of its own beside its indices', () => {
     const tagged = Object.assign([1], { tag: 't' });
     expect(deepEqual({ a: tagged }, { a: [1] })).toBe(false);

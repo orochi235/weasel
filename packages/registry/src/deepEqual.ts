@@ -1,4 +1,3 @@
-import { getOwn } from './getOwn';
 import { isPlainObject } from './isPlainObject';
 
 /** Options for {@link deepEqual}. */
@@ -32,8 +31,11 @@ const UNDECIDED = -2;
  * `deepEqual` for the shapes nearly every caller passes — plain objects keyed by strings, dense plain arrays with
  * no other keys, nested within `budget` containers — by plain recursion, with none of {@link fullCompare}'s
  * bookkeeping. Returns the budget left when they are equal, {@link UNEQUAL} when they are not, and
- * {@link UNDECIDED} for a shape it leaves to `fullCompare`: a hole, a symbol key, an array's own non-index key, or
- * more containers than `budget`, which is how a cycle arrives there.
+ * {@link UNDECIDED} for a shape it leaves to `fullCompare`: a hole, a symbol key, a non-enumerable index, an
+ * array's own non-index key, or more containers than `budget`, which is how a cycle arrives there.
+ *
+ * A pair of string-keyed values that differ settles the answer whatever else either holds, so the checks only an
+ * equal answer needs (symbols, which cost an allocation each, and stray keys) wait until every value matched.
  */
 function quickCompare(a: unknown, b: unknown, budget: number): number {
   if (Object.is(a, b)) return budget;
@@ -42,26 +44,34 @@ function quickCompare(a: unknown, b: unknown, budget: number): number {
   budget--;
   if (Array.isArray(a) || Array.isArray(b)) {
     if (!isPlainArray(a) || !isPlainArray(b) || a.length !== b.length) return UNEQUAL;
-    if (!isDense(a) || !isDense(b)) return UNDECIDED;
-    for (let i = 0; i < a.length && budget >= 0; i++) budget = quickCompare(a[i], b[i], budget);
-    return budget;
+    const n = a.length;
+    for (let i = 0; i < n && budget >= 0; i++) {
+      if (!isOwnEnumerable(a, i) || !isOwnEnumerable(b, i)) return UNDECIDED;
+      budget = quickCompare(a[i], b[i], budget);
+    }
+    // Every index is an own enumerable key; the one other own string key allowed is `length`.
+    return budget < 0 || (onlyIndices(a) && onlyIndices(b)) ? budget : UNDECIDED;
   }
   if (!isPlainObject(a) || !isPlainObject(b)) return UNEQUAL;
-  if (Object.getOwnPropertySymbols(a).length > 0 || Object.getOwnPropertySymbols(b).length > 0) return UNDECIDED;
   const keys = Object.keys(a);
   if (keys.length !== Object.keys(b).length) return UNEQUAL;
   for (let i = 0; i < keys.length && budget >= 0; i++) {
     const k = keys[i]!;
-    budget = isOwnEnumerable(b, k) ? quickCompare(a[k], getOwn(b, k), budget) : UNEQUAL;
+    // Absent from `b`, or there and different, decides it: `deepEqual` needs `k` own and enumerable in `b`.
+    budget = Object.hasOwn(b, k) ? quickCompare(a[k], b[k], budget) : UNEQUAL;
   }
-  return budget;
+  if (budget < 0) return budget;
+  // `b` holds every key of `a` and as many enumerable ones; with no other own key, they are the same keys.
+  return Object.getOwnPropertyNames(b).length === keys.length && noSymbols(a) && noSymbols(b) ? budget : UNDECIDED;
 }
 
-/** Whether every index of `a` holds an own enumerable value and it has no other enumerable key, symbols aside. */
-function isDense(a: unknown[]): boolean {
-  if (Object.getOwnPropertySymbols(a).length > 0 || Object.keys(a).length !== a.length) return false;
-  for (let i = 0; i < a.length; i++) if (!isOwnEnumerable(a, i)) return false;
-  return true;
+/** Whether array `a`'s own keys are its indices and `length` alone. */
+function onlyIndices(a: unknown[]): boolean {
+  return Object.getOwnPropertyNames(a).length === a.length + 1 && noSymbols(a);
+}
+
+function noSymbols(o: object): boolean {
+  return Object.getOwnPropertySymbols(o).length === 0;
 }
 
 /** `deepEqual` for any input: a work list with every pair of containers it has met. */
