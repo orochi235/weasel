@@ -82,31 +82,61 @@ export const KEY_HIT_PX = 8;
 export const HANDLE_HIT_PX = 8;
 export const CURVE_HIT_PX = 6;
 
-/** Whether `x` lies in the plot's span of x, either end included. */
-export function shownX(ctx: Pick<LayerCtx, 'modelRange'>, x: number): boolean {
-  const { xMin, xMax } = ctx.modelRange;
-  return x >= Math.min(xMin, xMax) && x <= Math.max(xMin, xMax);
+/** How far past an edge of the plot a mark at that edge may project, through rounding, and still count as on it. */
+const EDGE_PX = 1e-6;
+
+/**
+ * Whether a mark at plot x is drawn: always without `clip`, and with it, inside the plot's width, either edge
+ * included. Every mark's drawing, tab order, and hit test asks this, at the x the plot projects it to, so they agree on
+ * a collapsed range too, which projects every x to the middle.
+ */
+export function drawnAtX(x: number, clip: boolean, ctx: Pick<LayerCtx, 'plotSize'>): boolean {
+  return !clip || (x >= -EDGE_PX && x <= ctx.plotSize.width + EDGE_PX);
+}
+
+/** Whether any of a polyline spanning plot x from `x0` to `x1` is drawn. */
+export function spanDrawn(x0: number, x1: number, clip: boolean, ctx: Pick<LayerCtx, 'plotSize'>): boolean {
+  return !clip || (Math.min(x0, x1) <= ctx.plotSize.width + EDGE_PX && Math.max(x0, x1) >= -EDGE_PX);
+}
+
+/** The part of `pts`, which runs one way along x, inside plot x 0..`width`, cut where it crosses an edge. */
+export function insideWidth(pts: readonly PlotPoint[], width: number): PlotPoint[] {
+  const out: PlotPoint[] = [];
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i];
+    if (i > 0) {
+      const q = pts[i - 1];
+      const cuts = [0, width]
+        .filter((edge) => (q.x - edge) * (p.x - edge) < 0)
+        .map((edge) => (edge - q.x) / (p.x - q.x))
+        .sort((a, b) => a - b);
+      for (const f of cuts) out.push({ x: lerp(q.x, p.x, f), y: lerp(q.y, p.y, f) });
+    }
+    if (p.x >= 0 && p.x <= width) out.push(p);
+  }
+  return out;
 }
 
 /** Where a press never lands. */
 const NOWHERE: PlotPoint = { x: Number.POSITIVE_INFINITY, y: Number.POSITIVE_INFINITY };
 
 /** What a press at `plot` lands on: a handle of the selected segment, else a key, else a segment. With `clip`, no key
- *  or handle off the plot's span of x takes one, and no segment takes a press beside the plot, where it is not drawn. */
+ *  or handle the plot cuts away takes one, and a segment is pressed only on the part of it drawn. */
 export function keyframeHitAt(
   state: KeyframeLayerState, plot: PlotPoint, ctx: Pick<LayerCtx, 'toPlot' | 'kitSettings' | 'modelRange' | 'plotSize'>, clip = false,
 ): LayerHit | null {
-  const reach = (p: PlotPoint): PlotPoint => (clip && !(p.x >= 0 && p.x <= ctx.plotSize.width) ? NOWHERE : p);
+  const reach = (p: PlotPoint): PlotPoint => (drawnAtX(p.x, clip, ctx) ? p : NOWHERE);
   const bezier = activeBezier(state);
   if (bezier) {
     const h = hitTestAnchor(handlePoints(state, bezier, ctx).map(reach), plot, ctx.kitSettings?.get('targets.curveHandleHitPx') ?? HANDLE_HIT_PX);
     if (h) return { kind: 'handle', payload: { handle: h.index } };
   }
-  const k = hitTestAnchor(state.keys.map((key) => (clip && !shownX(ctx, key.t) ? NOWHERE : ctx.toPlot({ x: key.t, y: key.value }))), plot, ctx.kitSettings?.get('targets.curveKeyHitPx') ?? KEY_HIT_PX);
+  const k = hitTestAnchor(state.keys.map((key) => reach(ctx.toPlot({ x: key.t, y: key.value }))), plot, ctx.kitSettings?.get('targets.curveKeyHitPx') ?? KEY_HIT_PX);
   if (k) return { kind: 'key', payload: { index: k.index } };
+  const segments = keyframeSegments(state.drag, state.keys, ctx);
   // The clip cuts the curve at the plot's sides only; it still draws above and below the plot.
-  if (clip && !(plot.x >= 0 && plot.x <= ctx.plotSize.width)) return null;
-  const c = hitTestCurve(keyframeSegments(state.drag, state.keys, ctx), plot, ctx.kitSettings?.get('targets.curveHitPx') ?? CURVE_HIT_PX);
+  const drawn = clip ? segments.map((pts) => insideWidth(pts, ctx.plotSize.width)) : segments;
+  const c = hitTestCurve(drawn, plot, ctx.kitSettings?.get('targets.curveHitPx') ?? CURVE_HIT_PX);
   if (c) return { kind: 'segment', payload: { segment: c.segIdx + 1 } };
   return null;
 }

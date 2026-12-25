@@ -98,3 +98,20 @@ describe('keyframeSegments — the curve that plays', () => {
     expect(pts.length).toBeLessThan(60);
   });
 });
+
+describe('keyframeHitAt — what the clip leaves drawn', () => {
+  it('takes no press on a clipped segment\'s continuation past the edge, only near its drawn part', () => {
+    // A steep segment that leaves the plot's right edge high above it: (0, 100) to (102, -900).
+    const steep = keyframeLayerState([{ t: 0, value: 0 }, { t: 1.02, value: 10 }]);
+    expect(keyframeHitAt(steep, { x: 99, y: -899 }, ctx, true)).toBeNull();
+    expect(keyframeHitAt(steep, { x: 99, y: -899 }, ctx, false)).not.toBeNull();
+    // Within reach of the drawn end at the edge, a press just past the edge still takes it.
+    expect(keyframeHitAt(steep, { x: 102, y: -880 }, ctx, true)).toEqual({ kind: 'segment', payload: { segment: 1 } });
+  });
+
+  it('takes a key a collapsed range draws at the middle', () => {
+    const collapsed = { ...ctx, modelRange: { xMin: 2, xMax: 2, yMin: 0, yMax: 1 }, toPlot: (p: { x: number; y: number }) => ({ x: 50, y: 100 - p.y * 100 }) };
+    const state = keyframeLayerState([{ t: 1, value: 0.5 }]);
+    expect(keyframeHitAt(state, { x: 50, y: 50 }, collapsed, true)).toEqual({ kind: 'key', payload: { index: 0 } });
+  });
+});

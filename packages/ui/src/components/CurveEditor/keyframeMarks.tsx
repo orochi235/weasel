@@ -7,7 +7,7 @@ import s from './CurveEditor.module.css';
 import { pathThrough } from './layerMarks';
 import type { LayerRenderCtx, PlotPoint } from './layerTypes';
 import { activeBezier, applyKeyframeDrag, type Bezier, type KeyframeLayerState } from './keyframeEdits';
-import { handlePoints, keyframeSegments, shownX } from './keyframeCurve';
+import { drawnAtX, handlePoints, keyframeSegments, spanDrawn } from './keyframeCurve';
 
 /** How a keyframe layer names and draws its marks, fixed when the layer is built. */
 export interface KeyframeLooks {
@@ -48,13 +48,13 @@ function segmentBand(keys: readonly Keyframe<number>[], seg: number, ctx: LayerR
   );
 }
 
-/** One focusable target over each segment, named by the key it runs into; one wholly off the plot leaves the tab order. */
+/** One focusable target over each segment, named by the key it runs into; one the clip cuts away whole leaves the tab
+ *  order. */
 function segmentTargets(
-  segments: readonly PlotPoint[][], keys: readonly Keyframe<number>[], seg: number | null, { label, formatX, mark }: KeyframeLooks,
+  segments: readonly PlotPoint[][], keys: readonly Keyframe<number>[], seg: number | null, { label, formatX, mark, clip }: KeyframeLooks,
   ctx: LayerRenderCtx,
 ): ReactNode[] {
-  const { xMin, xMax } = ctx.modelRange;
-  const [lo, hi] = [Math.min(xMin, xMax), Math.max(xMin, xMax)];
+  const x = (k: Keyframe<number>): number => ctx.toPlot({ x: k.t, y: k.value }).x;
   return segments.map((pts, i) => (
     <path
       key={`seg-${i + 1}`}
@@ -62,7 +62,7 @@ function segmentTargets(
       d={pathThrough(pts)}
       role="button"
       {...mark}
-      tabIndex={Math.max(keys[i].t, keys[i + 1].t) < lo || Math.min(keys[i].t, keys[i + 1].t) > hi ? -1 : mark.tabIndex}
+      tabIndex={spanDrawn(x(keys[i]), x(keys[i + 1]), clip, ctx) ? mark.tabIndex : -1}
       aria-label={`${label} segment into ${formatX(keys[i + 1].t)}`}
       aria-current={seg === i + 1 ? 'true' : undefined}
       data-segment-index={i + 1}
@@ -98,7 +98,7 @@ function bezierHandles(state: KeyframeLayerState, bezier: Bezier, ctx: LayerRend
           r={ctx.handleHalf('--wzl-handle-dot-size-sm')}
           role="button"
           {...mark}
-          {...(clip && !(h.x >= 0 && h.x <= ctx.plotSize.width) ? UNDRAWN : undefined)}
+          {...(drawnAtX(h.x, clip, ctx) ? undefined : UNDRAWN)}
           aria-label={`${label} bezier handle ${i + 1}`}
           aria-keyshortcuts={ARROW_KEYSHORTCUTS}
           data-handle-index={i}
@@ -112,27 +112,29 @@ function bezierHandles(state: KeyframeLayerState, bezier: Bezier, ctx: LayerRend
 const UNDRAWN = { tabIndex: -1, 'data-off-plot': 'true' } as const;
 
 /** One focusable diamond per committed key, the one being dragged marked so, one outside `played` marked past, and one
- *  off the plot out of the tab order. */
+ *  the clip cuts away out of the tab order. */
 function keyMarks(state: KeyframeLayerState, ctx: LayerRenderCtx, { label, formatX, mark, played, clip }: KeyframeLooks): ReactNode[] {
   const dragIndex = state.drag?.kind === 'key' ? state.drag.index : null;
-  return state.keys.map((k, i) => (
-    <Diamond
-      key={`key-${i}`}
-      className={s.keyframe}
-      at={ctx.toPlot({ x: k.t, y: k.value })}
-      half={ctx.handleHalf('--wzl-handle-size')}
-      role="button"
-      {...mark}
-      tabIndex={shownX(ctx, k.t) ? mark.tabIndex : -1}
-      data-off-plot={clip && !shownX(ctx, k.t) ? 'true' : undefined}
-      aria-label={`${label} key at ${formatX(k.t)}`}
-      aria-keyshortcuts={ARROW_KEYSHORTCUTS}
-      aria-current={state.selectedKey === i ? 'true' : undefined}
-      data-keyframe-index={i}
-      data-dragging={dragIndex === i ? 'true' : undefined}
-      data-past={played && (k.t < played[0] || k.t > played[1]) ? 'true' : undefined}
-    />
-  ));
+  return state.keys.map((k, i) => {
+    const at = ctx.toPlot({ x: k.t, y: k.value });
+    return (
+      <Diamond
+        key={`key-${i}`}
+        className={s.keyframe}
+        at={at}
+        half={ctx.handleHalf('--wzl-handle-size')}
+        role="button"
+        {...mark}
+        {...(drawnAtX(at.x, clip, ctx) ? undefined : UNDRAWN)}
+        aria-label={`${label} key at ${formatX(k.t)}`}
+        aria-keyshortcuts={ARROW_KEYSHORTCUTS}
+        aria-current={state.selectedKey === i ? 'true' : undefined}
+        data-keyframe-index={i}
+        data-dragging={dragIndex === i ? 'true' : undefined}
+        data-past={played && (k.t < played[0] || k.t > played[1]) ? 'true' : undefined}
+      />
+    );
+  });
 }
 
 /** Where a key drag in flight would drop its key. */
@@ -172,7 +174,9 @@ export function keyframeMarks(state: KeyframeLayerState, ctx: LayerRenderCtx, lo
       {looks.clip ? <PlotWidth ctx={ctx}>{under}</PlotWidth> : under}
       {bezier ? bezierHandles(preview, bezier, ctx, looks) : null}
       {keyMarks(state, ctx, looks)}
-      {state.drag?.kind === 'key' && (!looks.clip || shownX(ctx, state.drag.t)) ? keyGhost(state.drag, ctx) : null}
+      {state.drag?.kind === 'key' && drawnAtX(ctx.toPlot({ x: state.drag.t, y: state.drag.value }).x, looks.clip, ctx)
+        ? keyGhost(state.drag, ctx)
+        : null}
     </>
   );
 }
