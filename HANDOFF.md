@@ -25,9 +25,10 @@ draw them, or stay silent as DOT and Mermaid do), and the departures from ruling
 1759 D4 and D20, 1762's two, and 1773's D43 and F32. 1775's scene recording costs more on a no-op `update(data)` over 300 nodes, 0.374 to 0.743 ms (runs in
 `tests/perf/recorded/scene-samevalue-2026-12-25/`), argued in its changeset as the price of comparing correctly: tell him when it lands.
 
-**Fifteenth batch:** `batch/2026-12-25-hand15`, in `.worktrees/batch-2026-12-25-hand15`, holds 1784 (guides and path-tools, called at 9e17553722), merged without a conflict at dcdcfcdc0b on top of the fourteenth.
-Green there: the gate (35 of 35), the changed jsdom tests (1,214), browser tests (7), and property tests (13). Neither half has run. It has room for 1785 (the ui-canvas pool, close), and 1786, 1787, and **1763** (mermaid c4Class and gantt, a repair) once
-"Weasel guided skulkr fix drives" calls them. If nothing is called soon and the fleet is idle, land 1784 alone.
+**Fifteenth batch:** `batch/2026-12-25-hand15`, in `.worktrees/batch-2026-12-25-hand15`, closed at 20d5ea5b72 with 1784 (guides and path-tools, 9e17553722) and 1785 (the ui-canvas panels and inspector, cd87d5b8e8, 22 fixes).
+The first full run, at bc045c883d with 1784 alone, was red, and its post-build half passed. All its failures but two timeouts (`CssVarsPanel`, `PathDirectionLabDemo`; both pass alone) came from 1784 and are fixed in the batch: 57250fceef (a canvas with no size yet has rulers),
+87120ebbfc (every warp drag on a canvas committed in a stretched frame, since the release re-read the scene under the drag's own preview), and 51a26a1487 (a draw test). Next: 1785's preflight (`BASE=51a26a1487 $S/pre15all.sh`), any failure the first
+full run still reports, then both halves again on the tip, which hold everything since `main`. The sixteenth's scripts are in $S already, for 1786, 1787, and **1763** (a mermaid repair, which conflicts with `main` in `gantt/write.ts`) once called.
 - 1783 met `main` in `useLayerGesture.ts` and `segmentSweep.tsx`, and the merge kept `main`'s side of both: it already passes on an explicit `undefined`, and its sweep puts back only the segments it changed after a reorder.
 - 1784 left one cost unmeasured: `resamplePath.enabled` now computes the resample on each enabled check.
 - 1781's keyframe path costs 2.7 to 3.7 times what it did, at worst 0.13 ms per pointer move (runs in `tests/perf/recorded/keyframe-path-1781-2026-12-25/`). Most of the hit test's share is probably
@@ -54,7 +55,7 @@ ancestor moves it advertises those keys only when told through `ancestorNudges`.
 `show-data-field-reads-node`, `momentum-sparse-sample-throw`, `history-journal-resume-journal`, `scene-batch-refuses-stack-steps`, and `scene-untracked-refuses-record-entry`. 1777, on `main` since the twelfth, adds three: `diagram-layout-pin-list-or-set`,
 `diagram-generated-loop-stop`, and `diagram-route-edit-drops-stale-route`. 1781 and 1780, on `main` since the thirteenth, add five: `set-curve-op-coalesces-per-curve`, `token-panel-scale-input-carries-steps`,
 `token-panel-shadow-by-browser`, `button-icon-only-refuses-labeled-options`, and `dom-button-measure-refuses-sizing-style`; and 1782 and 1783, on `main` since the fourteenth, add five: `debug-override-follows-url`, `edit-cancel-explicit-undefined`,
-`grid-key-null-when-focus-stays`, `kit-setting-path-no-dotted-keys`, and `sweep-step-lands-on-end`; and 1784, in the fifteenth, adds `scalebar-reports-places` and `spacing-hints-readout-per-canvas`. Their changesets say major. The release level is his call.
+`grid-key-null-when-focus-stays`, `kit-setting-path-no-dotted-keys`, and `sweep-step-lands-on-end`; and 1784, in the fifteenth, adds `scalebar-reports-places` and `spacing-hints-readout-per-canvas`, and 1785, also in the fifteenth, two more (`isCharacterChrome` no longer claims unrelated menus, and text's `supersededKeys` replaces `supersededKey`). Their changesets say major. The release level is his call.
 
 **Next, for each batch:**
 
@@ -67,7 +68,7 @@ ancestor moves it advertises those keys only when told through `ancestorNudges`.
    list those runs, then without `--dry`. `$S/record.mjs` keeps a backup of each record in the directory it is handed, and reads a fix its branch reverted as a question or not fixed, which skulkr's own `--hand` landing misses.
 5. Remove the batch's worktree and branch, and tell the guided session.
 
-**Traps met.** teitou's job list passed onto's 8 MiB limit on 2026-12-25, so onto lost the twelfth's full run as it finished and reported exit 1 with no failure: run full halves on studio until `onto jobs` stops saying so.
+**Traps met.** An `onEnd` that reads the scene again sees the drag's own preview pose on `scene.overrides`; unit tests that call the action directly have no preview, so only a demo test showed it. teitou's job list passed onto's 8 MiB limit on 2026-12-25, so onto lost the twelfth's full run as it finished and reported exit 1 with no failure: run full halves on studio until `onto jobs` stops saying so.
 The pass ledger makes the rerun short. Two branches can merge without a conflict and still break: list what each side moved (`git diff --diff-filter=DR --name-status -M <base> <tip>`) and search for the old paths. A filling canvas reports a measured 0 × 0 to `onResize` since 1764, so a jsdom test of anything that reads it stubs the canvas's
 `getBoundingClientRect`. `net::ERR_NETWORK_CHANGED` in a browser log means the node's network changed: the runner reruns those files itself. `npm run test:batch` stops one half when the other fails, so the halves run apart, each started in a session of its own so `/clear` cannot take it. A
 `/src/weasel/packages` in `node_modules/@msb235/alpo/dist/tsconfig.json` first; a vitest start under `CI=1` earlier in the same job clears that one. On 2026-12-25 teitou
