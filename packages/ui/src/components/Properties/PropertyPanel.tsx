@@ -69,7 +69,9 @@ export function PropertyPanel(props: PropertyPanelProps) {
   const nested = useContext(PanelNesting);
   const fold = useTitledCollapse({ collapsible, defaultCollapsed, collapsed, onCollapsedChange, twisty: twistyShown }, title);
   // Hidden while open, a titled panel's twisty trails the header: the title sits where it does with no twisty.
+  // Beside actions it keeps its room after them, so showing it covers and moves none of them.
   const trailing = twistyShown === 'folded' && drawn(title);
+  const twistyClassName = trailing ? (drawn(actions) ? `${s.foldTwistyTrailing} ${s.foldTwistyBesideActions}` : s.foldTwistyTrailing) : undefined;
   const body = <PanelNesting.Provider value>{holdScope(props, children)}</PanelNesting.Provider>;
   return (
     <MotifFrame
@@ -78,7 +80,7 @@ export function PropertyPanel(props: PropertyPanelProps) {
       motif={motif}
       actions={actions}
       twistyAt={trailing ? 'end' : 'start'}
-      twisty={foldTwisty(fold, title, 'this panel', trailing ? s.foldTwistyTrailing : undefined)}
+      twisty={foldTwisty(fold, title, 'this panel', twistyClassName)}
       className={propertyMetricClass(s.panel, { spacing, align }, className)}
       attrs={{
         'data-nested': nested ? 'true' : undefined,

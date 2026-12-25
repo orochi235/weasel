@@ -23,9 +23,10 @@ export interface CollapseProps {
   /**
    * When the twisty shows. `'folded'` hides it while the contents are open:
    * a press on the title folds them, and the twisty is still reached by
-   * keyboard, showing while it holds focus. A panel's trails its header and
-   * holds no room while hidden, so the title never moves; a section's or a
-   * group's stays where its heading puts it and keeps its room. An untitled
+   * keyboard, showing while it holds focus. A panel's trails its header, so
+   * the title never moves, and holds no room while hidden unless the header
+   * has `actions`, which it then stands after; a section's or a group's stays
+   * where its heading puts it and keeps its room. An untitled
    * container keeps its twisty shown, having no title to press. Default
    * `'always'`.
    */
