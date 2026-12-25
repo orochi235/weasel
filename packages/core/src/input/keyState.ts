@@ -149,10 +149,10 @@ export function createKeyState(): KeyState {
   };
 
   // Each attachment's claims, dropped with what is down: a keyup after a release has no press of ours to finish.
-  const claimDrops = new Set<() => void>();
+  const attached = new Set<ReturnType<typeof createClaims>>();
 
   const release = () => {
-    for (const drop of claimDrops) drop();
+    for (const claims of attached) claims.drop();
     const changed = down.size > 0 || presses.size > 0 || mods.shift || mods.ctrl || mods.alt || mods.meta;
     down.clear();
     codeSet.clear();
@@ -202,7 +202,7 @@ export function createKeyState(): KeyState {
     attach: (target, options = {}) => {
       const skipInEditable = options.skipInEditable ?? true;
       const claims = createClaims(new Set(options.preventDefault ?? []));
-      claimDrops.add(claims.drop);
+      attached.add(claims);
       const apple = isApplePlatform();
       const asWindow = isWindow(target);
 
@@ -281,7 +281,7 @@ export function createKeyState(): KeyState {
       return () => {
         for (const [t, type, fn, capture] of on) t.removeEventListener(type, fn, capture);
         unwatch();
-        claimDrops.delete(claims.drop);
+        attached.delete(claims);
         release();
       };
     },
