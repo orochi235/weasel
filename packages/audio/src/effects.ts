@@ -132,9 +132,11 @@ export interface DelayEffect extends InsertEffect, WetDryMix {
   dispose(): void;
 }
 
-/** Throws on a feedback outside -1..1 exclusive; returns it. */
+/** Throws on a feedback outside -1..1 exclusive, as the float32 `AudioParam` will hold it; returns it. A value just
+ *  short of 1 that rounds to 1 there would repeat forever. */
 export const checkFeedback = (value: number): number => {
-  if (!(value > -1 && value < 1)) {
+  const held = Math.fround(value);
+  if (!(held > -1 && held < 1)) {
     throw new RangeError(`@weasel-js/audio: feedback ${value} must be inside -1..1, or the repeats grow`);
   }
   return value;

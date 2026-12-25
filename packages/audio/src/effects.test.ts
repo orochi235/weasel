@@ -122,6 +122,11 @@ describe('createDelayEffect', () => {
     expect(() => createDelayEffect(ctx as never, { feedback: 1 })).toThrow(RangeError);
     const fx = createDelayEffect(ctx as never, { time: 100 });
     expect(() => fx.setFeedback(-1.2)).toThrow(RangeError);
+    // Inside the range as a double, but the float32 param rounds both to the bound.
+    expect(() => fx.setFeedback(0.99999999)).toThrow(RangeError);
+    expect(() => createDelayEffect(ctx as never, { feedback: -0.99999999 })).toThrow(RangeError);
+    expect(fx.feedback()).toBe(0.35);
+    expect(() => fx.setFeedback(0.9999)).not.toThrow();
     expect(() => fx.setTime(5000)).toThrow(RangeError);
   });
 
