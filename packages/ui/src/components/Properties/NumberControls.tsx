@@ -6,6 +6,7 @@ import {
 } from 'react';
 import { imeKey } from '@weasel-js/ui-input';
 import { decimal, decimalPlaces, endlessAt, endlessTrack, qty, spinKey, type Display, type UnitTable } from '@weasel-js/quantity';
+import { usableStops } from '@weasel-js/ui-input';
 import { dlog } from '../../dlog';
 import { nodeText } from '../../nodeText';
 import { useFieldLocale } from '../../useFieldLocale';
@@ -237,7 +238,7 @@ function SliderReadout(p: SliderProps) {
       values={values}
       keys={keys}
       samples={[min, min + step, max - step, max].map(settle)}
-      stops={p.stops}
+      stops={usableStops(p.stops, min, max).map((s) => s.value)}
       display={p.display ?? stepDisplay(step)}
       format={p.format}
       unit={p.unit}

@@ -110,3 +110,10 @@ describe('a slider readout is as wide as what it shows', () => {
   });
 });
 
+describe('a slider readout\'s keys stop only at the stops its track draws', () => {
+  it('passes a stop past the track', () => {
+    const { readout, onChange } = slider(99, { min: 0, max: 100, step: 10, valueRange: { min: 0 }, stops: [105] });
+    fireEvent.keyDown(readout, { key: 'ArrowUp' });
+    expect(onChange).toHaveBeenLastCalledWith(109);
+  });
+});
