@@ -7,8 +7,10 @@ import { unshadowedUses, unwrapped } from './scope.ts';
 import { genFile } from './tables.ts';
 import { walk } from './walk.ts';
 
-const ICONS_GEN = /icons\.gen(?:\.[cm]?[jt]sx?)?$/;
 export const SOURCE = /\.[cm]?[jt]sx?$/;
+/** A specifier whose last segment is `icons.gen`, with or without a source extension, behind an alias mark such as `#` or `~` or not. */
+const ICONS_GEN = /(?:^|\/)[#~]?icons\.gen(?:\.[cm]?[jt]sx?)?$/;
+
 
 export interface Node {
   readonly type: string;

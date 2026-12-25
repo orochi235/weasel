@@ -123,6 +123,16 @@ describe('rewriteIconCalls on imports it cannot follow', () => {
     expect(warnings.join('\n')).toMatch(/w\.ts.*@app\/icons\.gen/);
   });
 
+  it('reads only a specifier whose last segment is icons.gen as an icons.gen module', () => {
+    const src = (spec: string) => `import { icon } from '${spec}';\nicon('x');\n`;
+    for (const spec of ['./menu-icons.gen', './menu-icons.gen.ts', '@app/my-icons.gen', './xicons.gen.js']) {
+      expect(rewriteIconCalls(src(spec), 'w.ts', () => 'core', () => {}), spec).toBeNull();
+    }
+    for (const spec of ['./icons.gen', '../pkg/src/icons.gen.js', '#icons.gen', '~icons.gen', '#gen/icons.gen', 'icons.gen']) {
+      expect(rewriteIconCalls(src(spec), 'w.ts', () => 'core')?.code, spec).toContain(`'core:x'`);
+    }
+  });
+
   it('says nothing of a namespace member named icon in a qualified name, but warns on icon as its root', () => {
     expect(warned(`import { icon } from './icons.gen';\nimport Glyph = Shapes.icon;\nlet t: Shapes.icon;\nicon('x');\n`)).toBe('');
     expect(warned(`import { icon } from './icons.gen';\nimport Glyph = icon.x;\nicon('x');\n`)).toMatch(/used other than as a direct call in 1 place/);

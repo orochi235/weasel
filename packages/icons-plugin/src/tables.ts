@@ -38,6 +38,9 @@ export function nearestExisting(path: string, top?: string): string {
   return at;
 }
 
+/** Whether a file name, not a path, is a generated icons.gen module's. */
+export const isGenFileName = (name: string): boolean => /^icons\.gen\.[cm]?[jt]sx?$/.test(name);
+
 /** Where the table beside a generated icons.gen module sits. */
 export const tableFileBeside = (genFile: string) => join(dirname(genFile), 'icons.table.json');
 
@@ -90,7 +93,6 @@ export function packageDirFinder(unreadable?: Unreadable) {
   return (file: string) => find(dirname(file));
 }
 
-const GEN = /^icons\.gen\.[cm]?[jt]sx?$/;
 const SKIP = new Set(['node_modules', 'dist']);
 const OWN_FIXTURES = join(import.meta.dirname, 'fixtures');
 
@@ -99,7 +101,7 @@ export function sourceTableFilesUnder(dir: string): string[] {
   const out: string[] = [];
   const walk = (d: string) => {
     const entries = readdirSync(d, { withFileTypes: true });
-    if (entries.some((e) => e.isFile() && GEN.test(e.name)) && existsSync(join(d, 'icons.table.json'))) out.push(join(d, 'icons.table.json'));
+    if (entries.some((e) => e.isFile() && isGenFileName(e.name)) && existsSync(join(d, 'icons.table.json'))) out.push(join(d, 'icons.table.json'));
     for (const e of entries) {
       const path = join(d, e.name);
       if (e.isDirectory() && !SKIP.has(e.name) && !e.name.startsWith('.') && path !== OWN_FIXTURES) walk(path);

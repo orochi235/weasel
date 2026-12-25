@@ -3,11 +3,10 @@ import { basename, dirname, sep } from 'node:path';
 import type { IconTable } from '@weasel-js/icons';
 import type { ViteDevServer } from 'vite';
 import { tablesFrom, type iconCatalog } from './catalog.ts';
-import { declaredTables, nearestExisting, packageDirFinder, reachableTables, readJson, tableFileBeside, type Unreadable } from './tables.ts';
+import { declaredTables, isGenFileName, nearestExisting, packageDirFinder, reachableTables, readJson, tableFileBeside, type Unreadable } from './tables.ts';
 import { variantOf } from './virtual.ts';
 
 const TABLE = 'icons.table.json';
-const GEN_FILE = /^icons\.gen\.[cm]?[jt]sx?$/;
 
 /** Drop every loaded `virtual:weasel-icons` module, so the next request reads the catalog afresh. */
 function invalidateVariants(server: ViteDevServer): void {
@@ -86,7 +85,7 @@ export function createDevTables(catalog: ReturnType<typeof iconCatalog>) {
     const known = order.has(file);
     if (!known && basename(file) !== TABLE) return;
     try {
-      if (!known && !readdirSync(dirname(file)).some((n) => GEN_FILE.test(n))) return;
+      if (!known && !readdirSync(dirname(file)).some(isGenFileName)) return;
       const table = readJson(file) as IconTable;
       if (!known && !catalog.holds(table)) return;
       if (catalog.add({}, { file, table }, rankOf(file))) invalidateVariants(devServer);
