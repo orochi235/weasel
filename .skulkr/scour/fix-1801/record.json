@@ -1,0 +1,214 @@
+{
+ "run": 1801,
+ "areas": [
+  {
+   "area": "apps.site.demos.timeline",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 11,
+   "batches": [
+    {
+     "n": 1,
+     "on": "36f0172792af2530f447275d590321cc62187d75",
+     "defects": [
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/TextShapingDemo.tsx"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/TextShapingDemo.tsx"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/TextShapingDemo.tsx"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/TextShapingDemo.tsx"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": true,
+       "files": [
+        "apps/site/demos/TextShapingDemo.tsx"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/TextScriptDemo.tsx"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/TextScriptDemo.tsx"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "apps/site/canvas-kit-demo.css"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "apps/site/canvas-kit-demo.css"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/ThemeDemo.module.css"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/ThemeDemo.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed 9b684cf211 (guided)",
+       "sha": "9b684cf211"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed f79d6de976 (guided)",
+       "sha": "f79d6de976"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed f79d6de976 (guided)",
+       "sha": "f79d6de976"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed f79d6de976 (guided)",
+       "sha": "f79d6de976"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed 0cdc83eb12 (guided)",
+       "sha": "0cdc83eb12"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed 7b81493eae (guided)",
+       "sha": "7b81493eae"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed ad9a10bd80 (guided)",
+       "sha": "ad9a10bd80"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed e07e81324b (guided)",
+       "sha": "e07e81324b"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed fe5e6009d6 (guided)",
+       "sha": "fe5e6009d6"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed 7af075c908 (guided)",
+       "sha": "7af075c908"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed 8073f8a3ed (guided)",
+       "sha": "8073f8a3ed"
+      }
+     ],
+     "commits": 10,
+     "branch": "scour1801-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 38.50691666666667,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "ui.components.Tree",
+   "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "36f0172792af2530f447275d590321cc62187d75",
+     "defects": [
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tree/TreeRow.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D33",
+       "verdict": "question",
+       "line": "[D33] (scour): question (A draggable Tree's rows cover nearly its whole scroller, and useTreeDrag captures the pointer on press (holdPointer), so the obvious fix, touch-action: none on rows while the tree has onMove (ItemList's movable cuts do this), makes such a tree impossible to scroll by touch at all. The alternative keeps pan-y on rows and starts a touch drag only after a long press (gestures.longPressMs, as Select uses), with a press that moves first left to the browser's scroll. Which: touch-action none on draggable rows (drag wins, no touch scroll from a row), or long-press-to-drag on touch (scroll wins, drag after a hold)?)",
+       "sha": null
+      }
+     ],
+     "commits": 10,
+     "branch": "scour1801-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 38.507133333333336,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "36f0172792af2530f447275d590321cc62187d75",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T15:33:31.599Z",
+ "landing": "main merged fb313b602e by hand",
+ "landedAt": "2026-12-25T15:49:32.000Z"
+}
