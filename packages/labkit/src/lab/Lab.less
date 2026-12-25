@@ -1,8 +1,9 @@
 // A lab that is the page fills the viewport, and body's default margin would scroll it. `<LabShell>` marks itself
 // `--page` when it is: its bar on, as tall as its window and as wide as the body's content. A lab presenting in a
 // frame is the frame's page. A shell in a sized panel or box, or without its bar, sits in a page of its own and
-// leaves that page's margin alone, as `:has` leaves a page that mounts neither.
-body:has(.lk-shell--page, .lk-lab--framed) {
+// leaves that page's margin alone, as `:has` leaves a page that mounts neither. Two classes outrank a host's own
+// one-class rule for the body's margin.
+body:has(.lk-shell.lk-shell--page, .lk-lab.lk-lab--framed) {
   margin: 0;
 }
 
