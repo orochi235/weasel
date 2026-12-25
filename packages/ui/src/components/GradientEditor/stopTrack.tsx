@@ -6,7 +6,9 @@ import { paintGradientTrack } from '../Slider/paintGradientTrack';
 import s from './stopTrack.module.css';
 import { readableRamp } from './stopColors';
 
-/** The checker stroked along a curved track's band, so it shows only under the ramp, not across the box around it. */
+/** The checker stroked along a curved track's band, so it shows only under the ramp, not across the box around it.
+ *  The band overflows the box by up to its thickness, as the ramp stroked over it does, so the checker is painted by
+ *  a box that thickness larger on every side, and the path moved by as much to stay where the ramp is. */
 function CheckerBand({ d }: { d: string }): ReactElement {
   const id = useId();
   return (
@@ -14,11 +16,13 @@ function CheckerBand({ d }: { d: string }): ReactElement {
       <svg className={s.curve} aria-hidden="true">
         <defs>
           <mask id={id} x="0%" y="0%" width="100%" height="100%" maskUnits="objectBoundingBox">
-            <path className={s.band} d={d} data-checker="" />
+            <g className={s.bandShift}>
+              <path className={s.band} d={d} data-checker="" />
+            </g>
           </mask>
         </defs>
       </svg>
-      <div className={s.checker} style={{ maskImage: `url("#${id}")` }} aria-hidden="true" />
+      <div className={s.bandChecker} style={{ maskImage: `url("#${id}")` }} aria-hidden="true" />
     </>
   );
 }
