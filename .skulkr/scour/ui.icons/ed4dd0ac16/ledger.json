@@ -55,6 +55,38 @@
    "minutes": 0.5255,
    "at": "2026-12-06T04:08:32.068Z",
    "findings": 0
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.24312450000000002,
+   "minutes": 0.6732333333333334,
+   "at": "2026-12-24T05:17:26.257Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.0836511,
+   "minutes": 0.435,
+   "at": "2026-12-24T05:17:55.406Z",
+   "findings": 0
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.2452201,
+   "minutes": 0.6659333333333333,
+   "at": "2026-12-24T05:18:49.616Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
   }
  ],
  "defects": [
@@ -80,10 +112,52 @@
      2
     ]
    }
+  },
+  {
+   "id": "D2",
+   "claim": "MARK_GROUP documents a restriction that the mark API does not enforce",
+   "where": "packages/ui/src/icons.gen.ts:729 (MARK_GROUP)",
+   "severity": "low",
+   "scenario": "With the UI table registered, the browser test renders `<Icon name={icon('close')} mark={icon('add')} />`. The renderer draws `ui:add` in the mark slot even though it belongs to Actions. The exported comment describes Marks as the glyphs the prop and spec take, so callers looking up accepted inputs get a narrower answer than the API provides. The comment should describe the dedicated glyphs offered by the mark picker.",
+   "fix": [
+    "packages/icons/scripts/lib/modules.mjs"
+   ],
+   "size": "line",
+   "cause": "picker group documented as accepted inputs",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
   }
  ],
  "target": 1000,
  "parent": "ui.part1",
  "lines": 1021,
- "firstArea": "ui.part1_2"
+ "firstArea": "ui.part1_2",
+ "reviewAt": "1d208d3fadd1f7cc19c4e7e89377b6f7b4236ecf",
+ "fixMoves": [
+  {
+   "run": 738,
+   "after": 5,
+   "from": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "to": "bdab476575f8f116c4e4e45c7d8eb4bf8e7c0e63",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "bdab476575f8f116c4e4e45c7d8eb4bf8e7c0e63",
+   "to": "1d208d3fadd1f7cc19c4e7e89377b6f7b4236ecf",
+   "kept": 1
+  }
+ ]
 }

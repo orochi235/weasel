@@ -1,11 +1,11 @@
 # quantity.catalog: saturation
 
-Repeated blind reviews of the area `quantity.catalog` (12 files, 912 lines) at the frozen commit
+Repeated blind reviews of the area `quantity.catalog` (14 files, 912 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.32, or 40 occasions have run.
-Stopped: D24 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.12. `skulkr scour report quantity.catalog` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.12. `skulkr scour report quantity.catalog` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -33,7 +33,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       24 |       50.1 |   26.1 |    23.9% |       – |
 | all sources | Chao2     |        11 |       46 |       10.0 |   14.9 |    15.6% |       – |
 
 ## Defects

@@ -2,19 +2,26 @@
  "area": "ui.components.Slider.geometry",
  "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
  "files": [
-  "packages/ui/src/components/Slider/lab/sliderArcConfig.ts",
-  "packages/ui/src/components/Slider/lab/useTwinMeasure.ts",
   "packages/ui/src/components/Slider/paintGradientCurve.tsx",
   "packages/ui/src/components/Slider/paintGradientTrack.module.css",
   "packages/ui/src/components/Slider/paintGradientTrack.tsx",
+  "packages/ui/src/components/Slider/regionDrag.ts",
+  "packages/ui/src/components/Slider/regionPlace.ts",
+  "packages/ui/src/components/Slider/sliderDrags.ts",
   "packages/ui/src/components/Slider/sliderGeometry.ts",
   "packages/ui/src/components/Slider/sliderSlop.module.css",
+  "packages/ui/src/components/Slider/stackAlong.ts",
   "packages/ui/src/components/Slider/staggerRows.ts",
   "packages/ui/src/components/Slider/stops.ts",
   "packages/ui/src/components/Slider/tagged.ts",
   "packages/ui/src/components/Slider/testing/stubRect.ts",
   "packages/ui/src/components/Slider/thumbDragValues.ts",
+  "packages/ui/src/components/Slider/thumbDrags.ts",
+  "packages/ui/src/components/Slider/thumbEvent.ts",
+  "packages/ui/src/components/Slider/thumbKey.ts",
   "packages/ui/src/components/Slider/thumbKeys.ts",
+  "packages/ui/src/components/Slider/thumbParts.ts",
+  "packages/ui/src/components/Slider/thumbPile.ts",
   "packages/ui/src/components/Slider/types.ts"
  ],
  "occasions": [
@@ -71,6 +78,73 @@
    "at": "2026-12-04T00:54:55.711Z",
    "matcher": "claude-opus-5-5",
    "findings": 1
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.1538692,
+   "minutes": 0.0956,
+   "at": "2026-12-24T06:43:33.478Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3697332,
+   "minutes": 1.6939666666666666,
+   "at": "2026-12-24T06:45:18.885Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.34170599999999995,
+   "minutes": 1.2560833333333334,
+   "at": "2026-12-24T06:46:36.862Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.351945,
+   "minutes": 1.5436666666666667,
+   "at": "2026-12-24T06:48:10.608Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3531762,
+   "minutes": 1.5987,
+   "at": "2026-12-24T06:49:49.544Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.352406,
+   "minutes": 1.3655000000000002,
+   "at": "2026-12-24T06:51:12.678Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
   }
  ],
  "defects": [
@@ -173,10 +247,949 @@
      4
     ]
    }
+  },
+  {
+   "id": "D5",
+   "claim": "A track press beside two coincident thumbs moves the wrong one, backwards, under `ordered`",
+   "where": "packages/ui/src/components/Slider/useSliderPointer.ts:84 (onTrackPointerDown)",
+   "severity": "medium",
+   "scenario": "`constraint: 'ordered'`, `step: 1`, thumbs `[50, 50]` (stacked, e.g. both initialized there or pushed together by a region drag), click the track at 80. The nearest-thumb loop keeps the lowest index on a tie (`<`), so thumb 0 is picked; `clampOrdered(80, next, 0, …, 1)` caps it at `above - gap` = 49, so the press moves thumb 0 *left* to 49 and the drag that follows cannot pass 49. Should pick the coincident thumb on the press's side (the highest index when pressing above, the lowest when below), so thumb 1 moves to 80.",
+   "fix": [
+    "packages/ui/src/components/Slider/useSliderPointer.ts"
+   ],
+   "size": "function",
+   "cause": "tie broken by index, not by press side",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Slider.hooks",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A region drag can land a thumb exactly on its outer neighbor, closer than any thumb drag allows",
+   "where": "packages/ui/src/components/Slider/useRegionDrag.ts:33 (regionReach)",
+   "severity": "medium",
+   "scenario": "ordered slider with thumbs `[10, 30, 60]`, `step: 1`; drag region 2 (between 30 and 60) left. `below` is `f[0]` itself, so the reach lets thumb 1 land on 10, coincident with thumb 0. A thumb drag of the same thumb stops at 11 (`clampOrdered` keeps one `step`, or `(max-min)/1000`, of gap). The two drags answer \"how close may ordered neighbors get\" differently, and the coincident pair then triggers the stacked-thumb track-press bug above.",
+   "fix": [
+    "packages/ui/src/components/Slider/useRegionDrag.ts",
+    "packages/ui/src/components/Slider/SliderRegion.tsx"
+   ],
+   "size": "design",
+   "cause": "reach bounded by neighbor value, not neighbor ± ordered gap",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Slider.hooks",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Releasing a thumb after dragging it away and back to its starting value emits neither a commit nor a cancel callback.",
+   "where": "packages/ui/src/components/Slider/useThumbDrags.ts:23",
+   "severity": "medium",
+   "scenario": "Moving a thumb away and back emits live input. On release, a consumer waiting for a commit or cancel callback can be left with an open draft or edit transaction.",
+   "cause": "The normal-release branch ignores the preview flag when the values match.",
+   "fix": [
+    "packages/ui/src/components/Slider/useRegionDrag.ts"
+   ],
+   "size": "design",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Slider.hooks",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D5",
+    "sightings": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Snapping the two region endpoints independently can resize the region.",
+   "where": "packages/ui/src/components/Slider/useRegionDrag.ts:77 (useRegionDrag)",
+   "severity": "medium",
+   "scenario": "On a 0–100 linear track with step 10 and a magnetic stop at 47, move the region [20, 47] right by 6 units. It becomes [30, 50], shrinking from 27 units to 20. Region translation should retain the span, including when a stop has put one endpoint off the step grid.",
+   "size": "function",
+   "cause": "separate rounding of the endpoints",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Slider.hooks",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D8",
+    "sightings": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Dragging a region can activate the button inside it.",
+   "where": "packages/ui/src/components/Slider/useRegionDrag.ts:83 (useRegionDrag)",
+   "severity": "medium",
+   "scenario": "Press a wide button rendered inside a region, move far enough to drag while staying over the button, then release over that same button. The session commits the drag and leaves the browser's click on the button intact. The button should activate for a press below the drag threshold.",
+   "fix": [
+    "packages/ui/src/components/Slider/SliderRegion.tsx"
+   ],
+   "size": "function",
+   "cause": "drag threshold only gates movement, not click activation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Slider.hooks",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D9",
+    "sightings": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A track press can commit a value that violates strict snapping.",
+   "where": "packages/ui/src/components/Slider/useSliderPointer.ts:93 (useSliderPointer)",
+   "severity": "medium",
+   "scenario": "On a 0–100 slider with strict stops [0, 25, 50, 75, 100], put a thumb with bounds [0, 40] at 25 and press the bare track near 50. The press snaps to 50, clamps it to 40, and release commits 40, which is not a stop. The press should land on the closest reachable stop or keep the thumb where it is.",
+   "fix": [
+    "packages/ui/src/components/Slider/useThumbDrags.ts",
+    "packages/ui/src/components/Slider/thumbDragValues.ts",
+    "packages/ui/src/components/Slider/useSpan.ts"
+   ],
+   "size": "design",
+   "cause": "clamp applied after selecting a strict stop",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Slider.hooks",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D11",
+    "sightings": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A region drag can pass through a magnetic stop without snapping.",
+   "where": "packages/ui/src/components/Slider/useRegionDrag.ts:77 (useRegionDrag)",
+   "severity": "medium",
+   "scenario": "On a 400 px track spanning 0–100 with no quantization and a magnetic stop at 50, drag [20, 40] right by 9 units. The high thumb previews at 49 despite being 4 px from the stop, inside the default 8 px radius a single-thumb drag honors. Snapping the pair's shared shift could land the high thumb on 50 while preserving the region's span.",
+   "fix": [
+    "packages/ui/src/components/Slider/useSpan.ts"
+   ],
+   "size": "function",
+   "cause": "region placement bypasses magnetic snapping",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Slider.hooks",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D13",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Shift-drag can collapse two ordered thumbs onto the same value.",
+   "where": "packages/ui/src/components/Slider/useThumbDrags.ts:120 (useThumbDrags)",
+   "severity": "medium",
+   "scenario": "Use a log scale over 1–100, step 1, ordered thumbs [10, 11], and allowShiftAll. Shift-drag them left by half the track. Their scaled positions are about 1 and 1.1, and rounding independently produces [1, 1]. They should remain separated under the ordered constraint.",
+   "fix": [
+    "packages/ui/src/components/Slider/thumbDragValues.ts"
+   ],
+   "size": "function",
+   "cause": "together snapping ignores ordered separation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Slider.hooks",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D14",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "An active thumb drag can restore a thumb deleted by the caller.",
+   "where": "packages/ui/src/components/Slider/useThumbDrags.ts:76 (useThumbDrags)",
+   "severity": "medium",
+   "scenario": "Drag the second of two thumbs while the parent removes the first through a separate delete control or an incoming update. The next pointer move sends both old thumbs from the drag buffer, and release can commit that list. The drag should cancel or reconcile with the replacement list so the deleted thumb stays deleted.",
+   "size": "design",
+   "cause": "active drag retains the entire old thumb list",
+   "confidence": "sure",
+   "fix": [
+    "packages/ui/src/components/Slider/SliderBody.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Slider.hooks",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D15",
+    "sightings": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Region drags pass an incomplete thumb list to bounds callbacks.",
+   "where": "packages/ui/src/components/Slider/useRegionDrag.ts:33 (regionReach)",
+   "severity": "medium",
+   "scenario": "Give the right thumb of a two-thumb slider a bounds callback that applies a cap when its index is 1. A region drag calls it with index 0 and a one-thumb list, so the cap disappears and the region can move it past that cap. Bounds callbacks are documented to receive the full list and the thumb's index.",
+   "size": "design",
+   "cause": "partner filtering changes the bounds callback context",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Slider.hooks",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D17",
+    "sightings": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A track press can focus a different slider embedded in a region.",
+   "where": "packages/ui/src/components/Slider/useSliderPointer.ts:98 (useSliderPointer)",
+   "severity": "low",
+   "scenario": "Render a second slider inside the leading region of a single-thumb slider, then press an uncovered spot on the outer track to move its thumb. The outer value moves, but the first descendant with role slider belongs to the inner slider, so the next arrow key edits the inner value.",
+   "fix": [
+    "packages/ui/src/components/Slider/SliderBody.tsx"
+   ],
+   "size": "function",
+   "cause": "descendant role query counts thumbs owned by other controls",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Slider.hooks",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D18",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A thumb drop checks the last move's location instead of the release location.",
+   "where": "packages/ui/src/components/Slider/useThumbDrags.ts:93 (useThumbDrags)",
+   "severity": "medium",
+   "scenario": "Drag a removable thumb outside the drop zone, then move back onto the track and release before another pointermove is delivered. The pointerup has the in-track coordinates, but the stale droppedOff flag still removes the thumb. The inverse sequence misses an intended drop.",
+   "size": "function",
+   "cause": "removal uses cached pointermove geometry",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Slider.hooks",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D19",
+    "sightings": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The track handler can take over presses on region content.",
+   "where": "packages/ui/src/components/Slider/useSliderPointer.ts:65 (useSliderPointer)",
+   "severity": "medium",
+   "scenario": "Render a button inside a region of a one-thumb slider with the default track-click behavior and regionDrag omitted → pressing the button also moves the slider, prevents the default pointer focus and focuses the thumb. Region presses are documented as separate from track presses.",
+   "size": "line",
+   "cause": "region exclusion depends on regionDrag",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Slider.hooks",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D22",
+    "sightings": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Enabling removal during a drag leaves drag-off removal unavailable for that drag.",
+   "where": "packages/ui/src/components/Slider/useThumbDrags.ts:77 (useThumbDrags)",
+   "severity": "low",
+   "scenario": "Start dragging without onRemoveThumb, then rerender with an accepting removal callback before dragging off and releasing → the latest handler exists at release, but droppedOff was never set. Right-click after the rerender can remove the same thumb.",
+   "size": "line",
+   "cause": "stale removal eligibility gate",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Slider.hooks",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D23",
+    "sightings": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Dragging a thumb by its edge makes its value jump to the pointer position.",
+   "where": "packages/ui/src/components/Slider/useThumbDrags.ts:76 (useThumbDrags)",
+   "severity": "medium",
+   "scenario": "Grab a wide thumb 10px to the right of its center and move the pointer 1px to the right → the thumb moves 11px on the first preview because the movement is computed from the absolute pointer position. A direct drag should retain the grab offset.",
+   "fix": [
+    "packages/ui/src/components/Slider/useSliderPointer.ts"
+   ],
+   "size": "function",
+   "cause": "direct thumb drag has no grab offset",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Slider.hooks",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D26",
+    "sightings": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Strict region drags reject valid one-stop moves when the stops are unevenly spaced.",
+   "where": "packages/ui/src/components/Slider/useRegionDrag.ts:72 (useRegionDrag)",
+   "severity": "medium",
+   "scenario": "On a linear 0–100 track with strict stops at 0, 50, 90 and 100, start with thumbs at 0 and 90 and drag their region one stop right. Both can land on the next stop at 50 and 100, but the shared 10-point shift limit rejects the first thumb's 50-point move and neither moves.",
+   "size": "function",
+   "cause": "continuous shared displacement limits applied to discrete stop moves",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Slider.hooks",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D27",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Thumb drag snapping can leave a strict slider between stops.",
+   "where": "packages/ui/src/components/Slider/useThumbDrags.ts:76 (beginThumbDrag)",
+   "severity": "medium",
+   "scenario": "With strict stops at 0, 50 and 100 and a thumb bounded to [0, 80], drag near 100. The map chooses 100 and the subsequent bounds clamp publishes 80. A move-nearest track press makes the same mistake. The nearest reachable stop is 50.",
+   "fix": [
+    "packages/ui/src/components/Slider/useSliderPointer.ts",
+    "packages/ui/src/components/Slider/thumbDragValues.ts"
+   ],
+   "size": "function",
+   "cause": "clamping after detent selection",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Slider.hooks",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D28",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Shift-dragging all thumbs can leave them off the step grid.",
+   "where": "packages/ui/src/components/Slider/useThumbDrags.ts:114 (beginShiftAllDrag)",
+   "severity": "medium",
+   "scenario": "On a linear 0–100 slider with step 10, use a magnetic stop at 25 to place one thumb there, then shift-drag thumbs at 25 and 60 ten units right, clear of the stop. The linear path snaps the delta to 10 and emits 35 and 70. The same drag with an explicitly supplied linear scale snaps the resulting values to the grid. The documented grid applies to each thumb even without an explicit scale.",
+   "fix": [
+    "packages/ui/src/components/Slider/thumbDragValues.ts"
+   ],
+   "size": "function",
+   "cause": "linear shift path quantizes only the shared delta",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Slider.hooks",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D30",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A track press that selects the current value sends a preview without a commit or cancel callback.",
+   "where": "packages/ui/src/components/Slider/useSliderPointer.ts:96 (onTrackPointerDown)",
+   "severity": "medium",
+   "scenario": "On a single-thumb stepped slider at 50, press bare track just outside the thumb's hit area where the value still rounds to 50, then release without moving. onInput fires with 50, but release skips onChange because the value is unchanged. A caller that opens a transaction or overlay on preview never gets a terminal callback. A press that selects the current value can start tracking without previewing it.",
+   "fix": [
+    "packages/ui/src/components/Slider/useThumbDrags.ts"
+   ],
+   "size": "function",
+   "cause": "unchanged track-press seed is always previewed",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Slider.hooks",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D31",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A thumb steps on and consumes an arrow key pressed with Alt, Control or Meta, so an application shortcut using a modified arrow changes the focused slider instead",
+   "where": "packages/ui/src/components/Slider/thumbKeys.ts:26",
+   "severity": "low",
+   "scenario": "With a slider thumb focused, pressing an arrow key with Alt, Control or Meta held, intended for an enclosing UI, moves the slider and has its default prevented",
+   "fix": [
+    "packages/ui/src/components/Slider/thumbKeys.ts"
+   ],
+   "cause": "key routing looks only at the key name and Shift state, ignoring Alt, Control and Meta",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A region drag can pass through a forbidden interval in a dynamic bound",
+   "where": "packages/ui/src/components/Slider/regionPlace.ts:59 (boundedReach)",
+   "severity": "medium",
+   "scenario": "On a 0–100 track start a pair at 10 and 30. Give the first thumb a bounds callback returning [0, 20] while its partner is between 40 and 60 and [0, 100] elsewhere. The positive travel endpoint (80, 100) passes the check, so dragging through (30, 50) emits a first thumb value of 30 even though its bound there is 20.",
+   "fix": [
+    "packages/ui/src/components/Slider/regionDrag.ts"
+   ],
+   "size": "design",
+   "cause": "Endpoint checks assume the allowed shifts form one interval.",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Dragging a region can move its carried thumb off the step grid",
+   "where": "packages/ui/src/components/Slider/regionPlace.ts:145 (shiftedPair)",
+   "severity": "medium",
+   "scenario": "On a log scale from 1 to 100 with step 1, drag the region between 2 and 5 until the first thumb lands at 3. The other thumb lands at 7.5 to preserve the track distance, while the public props promise that each thumb in a multi-thumb drag stays on the grid.",
+   "fix": [
+    "packages/ui/src/components/Slider/types.ts"
+   ],
+   "size": "design",
+   "cause": "Preserving a track span can conflict with quantizing both values.",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A shift-all drag bypasses individual thumb bounds",
+   "where": "packages/ui/src/components/Slider/thumbDragValues.ts:127 (shiftedValues)",
+   "severity": "medium",
+   "scenario": "Enable allowShiftAll on a 0–100 slider with thumbs at 20 and 60 and give the first bounds [0, 30]. Shift-drag 20 value units right and the first thumb emits 40, although an ordinary drag or key step stops it at 30. The strict-stop branch also omits bounds.",
+   "fix": [
+    "packages/ui/src/components/Slider/thumbDrags.ts",
+    "packages/ui/src/components/Slider/regionPlace.ts"
+   ],
+   "size": "design",
+   "cause": "Group placement receives values without their bounds.",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Shift-all can stop a full grid interval behind the nearest valid placement",
+   "where": "packages/ui/src/components/Slider/thumbDragValues.ts:131 (shiftedValues)",
+   "severity": "medium",
+   "scenario": "On a 0–100 ordered slider with step 10 and thumbs at 2 and 7, shift-drag right by 34 value units. Both round to 40, so the search cuts back. Its first midpoint, a shift of 17, also puts both on 20 and discards the entire upper half, including a shift of 32 that lands at 30 and 40. The preview instead settles at 10 and 20.",
+   "size": "function",
+   "cause": "Pair spacing after rounding is not monotonic in the shift.",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A shift-all drag jumps to the opposite value limit at a ring seam",
+   "where": "packages/ui/src/components/Slider/thumbDrags.ts:82 (shiftAllRun)",
+   "severity": "medium",
+   "scenario": "On a full ring with thumbFit=\"overhang\", start with thumbs at 10 and 20 on a 0–100 span. Drag the first with Shift backward across the seam. Just before crossing, the lower thumb approaches 0. Just past it, the default midpoint reference measures the pointer near fraction 1 and the drag jumps the pair to the high end. The pair should stay pinned at its low limit during that continued backward motion.",
+   "size": "function",
+   "cause": "Open projection uses the track midpoint instead of following the pointer's turn.",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Slider/sliderGeometry.ts"
+   ]
+  },
+  {
+   "id": "D30",
+   "claim": "Coincident endpoint thumbs on a ring do not share their hit area",
+   "where": "packages/ui/src/components/Slider/thumbPile.ts:28 (thumbInPile)",
+   "severity": "medium",
+   "scenario": "Put one thumb at min and one at max on a full ring with thumbFit=\"overhang\". Both render at the seam and one covers the other. Clicking either side of the visible thumb only chooses the top thumb because their fraction difference is 1, even though their painted centers coincide.",
+   "fix": [
+    "packages/ui/src/components/Slider/sliderGeometry.ts"
+   ],
+   "size": "design",
+   "cause": "Pile detection measures linear fraction separation across a closed seam.",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A narrow curved band uses the fallback thickness when deciding a drop",
+   "where": "packages/ui/src/components/Slider/sliderGeometry.ts:90 (thicknessOf)",
+   "severity": "low",
+   "scenario": "Use a curved slider with trackHeight=\"0.0625rem\", a 16px root font, no ticks and onRemoveThumb. The painted band is 1px, but its computed stroke width falls through to 7px. Releasing 6px off the centerline fails to drop the thumb even though it has cleared 1.5 band widths.",
+   "size": "function",
+   "cause": "A valid computed stroke width is treated as missing.",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Gradient paint disappears when a short shape collapses the thumb span",
+   "where": "packages/ui/src/components/Slider/paintGradientCurve.tsx:41 (GradientCurve)",
+   "severity": "low",
+   "scenario": "Place a slider with the default inside fit and paintGradientTrack on a 12px path with a 14px thumb. The geometry collapses the value span to the middle but still draws the band, which extends past the span on both sides. The gradient renderer returns an empty SVG and drops both end colors.",
+   "size": "function",
+   "cause": "A collapsed value span is treated as an empty band.",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A dynamic lower bound can make a thumb emit a value past the track maximum",
+   "where": "packages/ui/src/components/Slider/stops.ts:12 (resolveBounds)",
+   "severity": "medium",
+   "scenario": "On a free 0–100 slider use a lower bound ten above the other thumb and an upper bound of 100. The other thumb can reach 95, making the callback return [105, 100]. Dragging the bounded thumb emits 105 even though the track stops at 100. There is no legal placement in that state, so the drag should avoid emitting an out-of-span value.",
+   "fix": [
+    "packages/ui/src/components/Slider/thumbDragValues.ts",
+    "packages/ui/src/components/Slider/thumbKeys.ts"
+   ],
+   "size": "design",
+   "cause": "An empty intersection becomes an inverted range whose lower endpoint wins in clamp.",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A translucent gradient gains stripes at the joins of its curved segments",
+   "where": "packages/ui/src/components/Slider/paintGradientCurve.tsx:50 (GradientCurve)",
+   "severity": "medium",
+   "scenario": "Paint a curved track with a ramp returning the same rgba color at 50% opacity everywhere. Each segment extends half a pixel under the next, so in the overlap two strokes composite to 75% opacity over the band. A constant ramp should have uniform opacity, as on a straight track.",
+   "size": "design",
+   "cause": "Separate translucent strokes overlap and composite at every join.",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Slider/paintGradientTrack.module.css",
+    "packages/ui/src/components/Slider/paintGradientCurve.tsx"
+   ]
+  },
+  {
+   "id": "D35",
+   "claim": "Region snapping can push a thumb past its bound at an endless end",
+   "where": "packages/ui/src/components/Slider/regionPlace.ts:144 (shiftedPair)",
+   "severity": "medium",
+   "scenario": "Use a finite maximum of 90, a positive endless stop at 100, and thumbs at 60 and 80 with the second bounded above by 96 in internal value units. Drag the pair far enough right that its bounded reach puts the second at 96. The final clamp correctly stops at 96, but the return expression snaps it again to 100 because 96 is on the endless side of the midpoint. The thumb exceeds its bound and the resulting pair no longer keeps its track span.",
+   "size": "function",
+   "cause": "endpoint snapping after reach enforcement",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Dragging from the outside half of an end thumb loses the grab offset",
+   "where": "packages/ui/src/components/Slider/thumbDrags.ts:43 (thumbRun)",
+   "severity": "medium",
+   "scenario": "Press 5px to the left of a minimum thumb's center and move right by 4px on a straight slider. Both measurements clamp to zero, so the thumb stays still even though the pointer has moved inward. When the pointer passes the center, the thumb starts moving with the original offset lost. An off-center grab should preserve the 5px offset throughout.",
+   "size": "function",
+   "cause": "grab offset computed from a clamped projection",
+   "confidence": "sure",
+   "recurs": "D19",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Shift-drag changes a thumb even when the group cannot move",
+   "where": "packages/ui/src/components/Slider/thumbDragValues.ts:127 (shiftedValues)",
+   "severity": "medium",
+   "scenario": "Set step to 10 and use a magnetic stop at 35. With thumbs at 0 and 35, Shift-drag left. The thumb at 0 blocks all translation, so the clamped shift is zero, but gridValue still rounds 35 to 40. The blocked gesture should leave both thumbs in place.",
+   "size": "line",
+   "cause": "grid rounding applied to a zero-distance move",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Curved active ranges leave the inside-fit padding undimmed at a finite endpoint",
+   "where": "packages/ui/src/components/Slider/paintGradientCurve.tsx:59 (GradientCurve)",
+   "severity": "low",
+   "scenario": "Use an inside-fit track with activeRange from min to the midpoint. The straight painter dims the padding before min, but the curved painter leaves that out-of-range padding at full strength because low is zero even though bandLo is negative.",
+   "size": "line",
+   "cause": "dimming tests value-span ends instead of band ends",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "An ordered region drag can squeeze its own two thumbs closer than one step",
+   "where": "packages/ui/src/components/Slider/regionPlace.ts:144 (shiftedPair)",
+   "severity": "medium",
+   "scenario": "Use an ordered logarithmic slider from 1 to 100 with step 1 and two thumbs at 10 and 12. Drag their region left until the first reaches 1. Equal track travel puts the second at 1.2, although a single-thumb drag or shift-all keeps them at least one step apart.",
+   "fix": [
+    "packages/ui/src/components/Slider/regionDrag.ts"
+   ],
+   "size": "function",
+   "cause": "region reach excludes the moving pair's minimum gap",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A region drag with an endless endpoint can resize the translated region",
+   "where": "packages/ui/src/components/Slider/regionPlace.ts:144 (shiftedPair)",
+   "severity": "medium",
+   "scenario": "On a linear 0–100 slider with step 10 and an endless upper stop at 110, drag the region between 90 and 100 right by 6 value units. Its upper thumb snaps to 110 and the other is carried to the finite endpoint 100. With thumbs at 95 and 100 instead, the same motion snaps the upper one to 110 and independently snaps the other from 105 to 110, collapsing the region.",
+   "size": "function",
+   "cause": "both thumbs can quantize to the same endless stop",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Slider/regionPlace.ts"
+   ]
+  },
+  {
+   "id": "D41",
+   "claim": "An off-center thumb grab can make a track endpoint unreachable",
+   "where": "packages/ui/src/components/Slider/thumbDrags.ts:51 (thumbRun)",
+   "severity": "medium",
+   "scenario": "On a 200px rail from 0 to 100, grab the thumb at 50 from 6px left of center and drag toward min. The thumb stalls at 3 once the pointer reaches the rail's left end. Continuing another 6px should bring the thumb to min.",
+   "size": "function",
+   "cause": "pointer fraction clamped before applying grab offset",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Slider/thumbDrags.ts"
+   ]
+  },
+  {
+   "id": "D42",
+   "claim": "A region drag stopped by its neighbor can land both thumbs off the step grid",
+   "where": "packages/ui/src/components/Slider/regionPlace.ts:142 (shiftedPair)",
+   "severity": "medium",
+   "scenario": "With range 0–100, step 10 and ordered thumbs [20,40,75], drag the region between the first two rightward into the third. The second thumb's limit is 65. Grid placement can propose [50,70], then the shared shift gets clamped to produce [45,65]. The reachable grid placement [40,60] would preserve the span and the step grid.",
+   "fix": [
+    "packages/ui/src/components/Slider/regionPlace.ts"
+   ],
+   "size": "function",
+   "cause": "snapping precedes clamping the shared shift",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A strict region drag can change the region's width",
+   "where": "packages/ui/src/components/Slider/regionDrag.ts:43 (regionRun)",
+   "severity": "medium",
+   "scenario": "Use a linear 0–100 track with strict stops [0,20,60,100] and draw a draggable region between thumbs at 0 and 20. Cross one stop with the pointer. The thumbs move to 20 and 60, doubling the width even though regionDrag promises to keep the span.",
+   "fix": [
+    "packages/ui/src/components/Slider/types.ts"
+   ],
+   "size": "design",
+   "cause": "strict region movement advances stop indices on an uneven grid",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 1000,
  "parent": "ui.components.Slider",
  "lines": 909,
- "firstArea": "ui.components.Slider_3"
+ "firstArea": "ui.components.Slider_3",
+ "reviewAt": "89b3cd2462f8d82bb0f22af913b228ab4231da56",
+ "fixMoves": [
+  {
+   "run": 469,
+   "after": 5,
+   "from": "e30a802c50384569827af522dc0e74a87a50acd9",
+   "to": "ea058950c0922b9096c2f8e47dbf5468f2ac3344",
+   "changed": true
+  },
+  {
+   "run": 762,
+   "after": 5,
+   "from": "ea058950c0922b9096c2f8e47dbf5468f2ac3344",
+   "to": "89b3cd2462f8d82bb0f22af913b228ab4231da56",
+   "changed": true
+  }
+ ]
 }
