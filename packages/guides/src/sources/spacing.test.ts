@@ -29,6 +29,11 @@ describe('spacingSnapSource', () => {
     expect(out.marks.every((m) => m.color === '#e0397f')).toBe(true);
   });
 
+  it('offers equal gaps with unlimited reach', () => {
+    const unlimited = spacingSnapSource({ getTargets: () => ROW, reachPx: Infinity });
+    expectNear(moveBy({ sources: [unlimited], box: BOX }).by(-18, 0).point, { x: -20, y: 0 });
+  });
+
   it('marks the gaps where the box lands, not where the drag put it', () => {
     const out = moveBy({ sources: [row()], box: BOX }).by(-18, 6);
     const own = out.marks.find((m): m is Gap => m.kind === 'gap' && m.from.x === 60)!;

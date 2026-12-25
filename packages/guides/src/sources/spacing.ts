@@ -77,7 +77,8 @@ export function spacingSnapSource(opts: SpacingSnapSourceOptions = {}): SnapSour
       const magnification = q.scene && q.ids?.length ? sceneMagnification(q.scene, q.ids.map(asNodeId)) : 1;
       for (const { axis, edge, rate } of movingSides(q)) {
         // A move in reach lies in an ellipse `half` wide on each axis; this is its extent along `rate`.
-        const reach = Math.hypot(rate.x * half.x, rate.y * half.y);
+        // An axis the side does not move adds nothing, even where reach has no end (0 × ∞ is NaN).
+        const reach = Math.hypot(rate.x === 0 ? 0 : rate.x * half.x, rate.y === 0 ? 0 : rate.y * half.y);
         for (const o of spacingOffers(box, axis, edge, measured.boxes, measured[axis], reach)) {
           const key = `${axis}:${edge}:${o.delta.toFixed(6)}:${o.size.toFixed(6)}`;
           if (seen.has(key)) continue;
