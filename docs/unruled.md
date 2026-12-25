@@ -7976,3 +7976,10 @@ Calls the lanes made without a ruling:
 - 2026-12-24 (the ruling's direction): a redraw of a chart gives each new mark the `hidden`, `locked`, and `pickable`
   flags of the mark with its key, and a mark whose key is new starts with none. A locked mark is still redrawn, since
   its chart owns what it draws; refusing the edit was the alternative (apps.guide-stoat.src.steps.46-chart_1 D12).
+
+## Audit scour fix 1716 (2026-12-24): minimap
+
+- 2026-12-24 (the ruling's direction, scour fix 1716): two minimap contributions on one surface share the
+  `minimap.zoom` and `minimap.touchZoom` actions, and each carries its own zoom limits on its zoom bindings as a
+  `clamp` param, over the factories' `clamp` argument, rather than minting action ids per instance, so the exported
+  `MINIMAP_*_ACTION_ID` constants stay true.

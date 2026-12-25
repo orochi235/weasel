@@ -184,10 +184,11 @@ export function createMinimapContribution<TData = unknown, TLayer extends string
     }],
     actions: [
       createMinimapCenterAction(), createMinimapPanAction(),
-      ...(zoom ? [createMinimapZoomAction(zoom.clamp), createMinimapTouchZoomAction(zoom.clamp)] : []),
+      // Shared by every minimap on the surface: each one's limits ride on its own bindings.
+      ...(zoom ? [createMinimapZoomAction(), createMinimapTouchZoomAction()] : []),
     ],
     ...(opts.markers ? { markers: opts.markers.map((m) => ({ ...m, id: `${id}.${m.id}`, target: id })) } : {}),
-    bindings: minimapBindings(id, zoom !== null, [id]),
+    bindings: minimapBindings(id, zoom !== null, [id], zoom?.clamp),
     overlay: [indicator, cursor.layer],
     attach: (api, reader) => {
       deps = reader;

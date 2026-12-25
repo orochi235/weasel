@@ -4,11 +4,11 @@
  * `rootView`, the main camera; `view` is the minimap's own camera, which only
  * the touch pinch reads, to find the world point between its fingers.
  */
-import { defineAction, type Action, type InvocationCtx, type OngoingHandle, type Tool } from '@weasel-js/routing';
+import { defineAction, resolveParams, type Action, type InvocationCtx, type OngoingHandle, type Tool } from '@weasel-js/routing';
 import {
   isViewMarkerHit, viewScreenToWorld, viewWorldToScreen, wheelZoomFactor, zoomAt, type TargetPredicate, type View, type ViewApi, type ZoomClampOptions,
 } from '@weasel-js/core';
-import type {} from './actionParamSchema';
+import type { MinimapTouchZoomParams } from './actionParamSchema';
 
 /** Action id for `createMinimapCenterAction`. */
 export const MINIMAP_CENTER_ACTION_ID = 'minimap.center';
@@ -145,7 +145,8 @@ function centerOf(root: ViewApi): { x: number; y: number } | null {
 /** Zoom the main camera by one wheel or pinch sample about the world point
  *  under the cursor, which keeps its place in the main view. `clamp` is the
  *  main view's zoom limits, or a getter read on each sample; omitted, the kit
- *  defaults `viewport.zoom` also uses. */
+ *  defaults `viewport.zoom` also uses. A binding's `clamp` param, as
+ *  `minimapBindings` gives each minimap's, takes its place. */
 export function createMinimapZoomAction(clamp?: MinimapZoomClamp): Action {
   return defineAction({
     id: MINIMAP_ZOOM_ACTION_ID,
@@ -161,7 +162,7 @@ export function createMinimapZoomAction(clamp?: MinimapZoomClamp): Action {
         const factor = pinch ? params.scale! : wheelZoomFactor(params.deltaY!);
         const root = takeRoot(deps);
         if (!root) return;
-        root.set(zoomedAbout(root.get(), params.world, factor, clamp));
+        root.set(zoomedAbout(root.get(), params.world, factor, params.clamp ?? clamp));
       },
     },
   });
@@ -169,7 +170,8 @@ export function createMinimapZoomAction(clamp?: MinimapZoomClamp): Action {
 
 /** Zoom the main camera with a two-finger touch pinch, by the ratio of the fingers' spread, about the world point
  *  between them, read through the minimap's own camera (`view`). That point keeps its place in the main view as
- *  the fingers move, so the main view follows them as a one-finger pan does. `clamp` is as `createMinimapZoomAction`'s. */
+ *  the fingers move, so the main view follows them as a one-finger pan does. `clamp` is as `createMinimapZoomAction`'s,
+ *  and so is a binding's `clamp` param taking its place. */
 export function createMinimapTouchZoomAction(clamp?: MinimapZoomClamp): Action {
   return {
     id: MINIMAP_TOUCH_ZOOM_ACTION_ID,
@@ -177,12 +179,14 @@ export function createMinimapTouchZoomAction(clamp?: MinimapZoomClamp): Action {
     requires: ['rootView', 'view'],
     invoker: {
       timing: 'ongoing',
-      start(ctx: InvocationCtx): OngoingHandle {
+      start(ctx: InvocationCtx, opts): OngoingHandle {
         const camera = ctx.deps.view;
         const mt = ctx.multiTouch;
         if (!camera || !mt) return {};
         const root = takeRoot(ctx.deps);
         if (!root) return {};
+        // The dispatcher hands the binding's options to `start` alone.
+        const limits = resolveParams(opts?.params as MinimapTouchZoomParams | (() => MinimapTouchZoomParams) | undefined)?.clamp ?? clamp;
         let spread = mt.spread;
         let at = viewScreenToWorld(camera.get(), mt.centroid);
         const record = pinchesOf(root);
@@ -202,7 +206,7 @@ export function createMinimapTouchZoomAction(clamp?: MinimapZoomClamp): Action {
             }
             const factor = p.currentSpread / spread;
             spread = p.currentSpread;
-            const zoomed = zoomedAbout(root.get(), at, factor, clamp);
+            const zoomed = zoomedAbout(root.get(), at, factor, limits);
             root.set({ scale: zoomed.scale, x: zoomed.x + next.x - at.x, y: zoomed.y + next.y - at.y });
             at = next;
           },
@@ -219,18 +223,20 @@ const OFF_MARKERS: TargetPredicate = Object.assign((hit: unknown) => !isViewMark
 
 /** The minimap's bindings, each id prefixed with `id`: press to center, drag to pan, either off any view marker, and with `zoom` the wheel, a
  *  trackpad pinch (as `viewport.zoom` takes them) and a two-finger touch pinch (as `viewport.touchZoom` does) to
- *  zoom. `views` scopes them to the minimap's view on a surface that routes several. */
-export function minimapBindings(id: string, zoom: boolean, views?: readonly string[]): Tool['bindings'] {
+ *  zoom. `views` scopes them to the minimap's view on a surface that routes several. `clamp` is this minimap's zoom
+ *  limits, carried on its zoom bindings as a param, so two minimaps sharing the zoom actions keep their own. */
+export function minimapBindings(id: string, zoom: boolean, views?: readonly string[], clamp?: ZoomClampOptions): Tool['bindings'] {
   const scope = views ? { views: [...views] } : {};
+  const zoomScope = clamp ? { ...scope, params: { clamp } } : scope;
   return [
     { spec: { kind: 'pointerDown', target: { kindOf: OFF_MARKERS } }, actionId: MINIMAP_CENTER_ACTION_ID, opts: { id: `${id}.pointerDown`, ...scope } },
     { spec: { kind: 'drag', target: { kindOf: OFF_MARKERS } }, actionId: MINIMAP_PAN_ACTION_ID, opts: { id: `${id}.drag`, ...scope } },
     // A trackpad pinch arrives as ctrl+wheel, which a bare-wheel spec rejects, and in Safari as WebKit's pinch.
     ...(zoom ? [
-      { spec: { kind: 'wheel' as const }, actionId: MINIMAP_ZOOM_ACTION_ID, opts: { id: `${id}.wheel`, ...scope } },
-      { spec: { kind: 'wheel' as const, mods: { ctrl: true } }, actionId: MINIMAP_ZOOM_ACTION_ID, opts: { id: `${id}.trackpad`, ...scope } },
-      { spec: { kind: 'pinch' as const }, actionId: MINIMAP_ZOOM_ACTION_ID, opts: { id: `${id}.pinch`, ...scope } },
-      { spec: { kind: 'multiTouch' as const, fingers: 2 }, actionId: MINIMAP_TOUCH_ZOOM_ACTION_ID, opts: { id: `${id}.multiTouch`, ...scope } },
+      { spec: { kind: 'wheel' as const }, actionId: MINIMAP_ZOOM_ACTION_ID, opts: { id: `${id}.wheel`, ...zoomScope } },
+      { spec: { kind: 'wheel' as const, mods: { ctrl: true } }, actionId: MINIMAP_ZOOM_ACTION_ID, opts: { id: `${id}.trackpad`, ...zoomScope } },
+      { spec: { kind: 'pinch' as const }, actionId: MINIMAP_ZOOM_ACTION_ID, opts: { id: `${id}.pinch`, ...zoomScope } },
+      { spec: { kind: 'multiTouch' as const, fingers: 2 }, actionId: MINIMAP_TOUCH_ZOOM_ACTION_ID, opts: { id: `${id}.multiTouch`, ...zoomScope } },
     ] : []),
   ];
 }

@@ -22,4 +22,4 @@ export {
   type IndicatorStyle,
   type MinimapFit,
 } from './minimapMath';
-export type { MinimapZoomParams } from './actionParamSchema';
+export type { MinimapZoomParams, MinimapTouchZoomParams } from './actionParamSchema';
