@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { keepToolOptions, SHARED_TOOL_OPTIONS, toolOptionParams, setToolOption, type ToolOptionsSpec } from './toolOptions';
-import { prefLeaves } from '@weasel-js/prefs-schema';
+import { prefLeaves, type PrefGroup } from '@weasel-js/prefs-schema';
 import { defineTool } from './defineTool';
 import { prefsToolOptionValues, toolOptionsPrefs, type ToolOptionPrefsStore } from './toolOptionPrefs';
 
@@ -363,5 +363,59 @@ describe('toolOptionsPrefs: a shared option that is not a number', () => {
 
   it('throws where two tools name it as different kinds', () => {
     expect(() => toolOptionsPrefs([tool('a', choice('solid')), tool('b', text())])).toThrow(/"fill" is of kind "enum" for one tool and "string"/);
+  });
+});
+
+describe('an option in a group shared apart from it', () => {
+  const leaf = (max: number) => ({ kind: 'number', name: 'Size', description: '', default: 5, min: 1, max }) as const;
+  const tipped = (id: string, share: Record<string, string | null>, max = 20): { id: string; options: ToolOptionsSpec } => ({
+    id,
+    options: {
+      actionId: 'paint',
+      prefs: { name: 'Brush', children: { tip: { name: 'Tip', children: { size: leaf(max), hard: { kind: 'boolean', name: 'Hard', description: '', default: false } } } } },
+      share,
+    },
+  });
+  const flat = { id: 'flat', options: { actionId: 'paint', prefs: { name: 'Flat', children: { size: leaf(60) } }, share: { size: 'size' } } as ToolOptionsSpec };
+  const kids = (node: unknown) => Object.keys((node as PrefGroup).children);
+
+  it('lifts it into the shared group under its key, widened with every tool naming the key, and keeps its siblings', () => {
+    const schema = toolOptionsPrefs([tipped('brush', { 'tip.size': 'size' }), flat]);
+    expect(kids(schema)).toEqual(['brush', SHARED_TOOL_OPTIONS]);
+    expect(kids(schema.children.brush)).toEqual(['tip']);
+    expect(kids((schema.children.brush as PrefGroup).children.tip)).toEqual(['hard']);
+    const shared = (schema.children[SHARED_TOOL_OPTIONS] as PrefGroup).children;
+    expect(kids(schema.children[SHARED_TOOL_OPTIONS])).toEqual(['size']);
+    expect((shared.size as { max: number }).max).toBe(60);
+    expect((toolOptionsPrefs([tipped('brush', { 'tip.size': 'size' }), flat], { shared: { size: 40 } }).children[SHARED_TOOL_OPTIONS] as PrefGroup)
+      .children.size).toMatchObject({ default: 40 });
+  });
+
+  it('drops a group the lift leaves empty, and keeps a `null` option of a shared group the tool’s own', () => {
+    const only = { id: 'only', options: { ...tipped('only', {}).options, prefs: { name: 'B', children: { tip: { name: 'Tip', children: { size: leaf(20) } } } }, share: { 'tip.size': 'size' } } };
+    expect(kids(toolOptionsPrefs([only]))).toEqual([SHARED_TOOL_OPTIONS]);
+    const schema = toolOptionsPrefs([tipped('brush', { tip: 'tip', 'tip.size': null })]);
+    expect(kids((schema.children.brush as PrefGroup).children.tip)).toEqual(['size']);
+    expect(kids((schema.children[SHARED_TOOL_OPTIONS] as PrefGroup).children.tip)).toEqual(['hard']);
+    const both = toolOptionsPrefs([tipped('brush', { tip: 'tip', 'tip.size': 'size' })]);
+    expect(kids(both)).toEqual([SHARED_TOOL_OPTIONS]);
+    expect(kids(both.children[SHARED_TOOL_OPTIONS])).toEqual(['tip', 'size']);
+  });
+
+  it('keeps one value for a flat and a nested brush in a prefs store, each read in its own bounds', () => {
+    const store = fakeStore();
+    const values = prefsToolOptionValues(store, 'tools');
+    const brush = tipped('brush', { 'tip.size': 'size' });
+    setToolOption(flat.id, flat.options, values, 'size', 40);
+    expect(store.get('tools.shared.size')).toBe(40);
+    expect(toolOptionParams(brush.id, brush.options, values)).toEqual({ tip: { size: 20, hard: false } });
+    keepToolOptions(brush.id, brush.options, values, { tip: { size: 12, hard: true } });
+    expect(store.get('tools.shared.size')).toBe(12);
+    expect(store.get('tools.brush.tip.hard')).toBe(true);
+    expect(toolOptionParams(flat.id, flat.options, values)).toEqual({ size: 12 });
+  });
+
+  it('refuses a dotted key the share names for it', () => {
+    expect(() => toolOptionsPrefs([tipped('brush', { 'tip.size': 'a.b' })])).toThrow(/"tip\.size" is kept under "a\.b"/);
   });
 });
