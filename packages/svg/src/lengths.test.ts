@@ -89,16 +89,30 @@ describe('a percentage length on a shape, image, or text', () => {
     expect((nodes[0] as SvgPathNode).path).toMatchObject({ width: 100, height: 100 });
   });
 
-  it('resolves a percentage on the side a root gives, and warns on the side it leaves out', () => {
+  it('resolves a percentage on the side a root gives, and on the side it leaves out against the default 150', () => {
     const { nodes, warnings } = parseSvg(`<svg ${NS} width="400"><rect width="50%" height="50%"/></svg>`);
-    expect((nodes[0] as SvgPathNode).path).toMatchObject({ width: 200, height: 50 });
-    expect(warnings).toEqual([expect.stringMatching(/height="50%".*no viewport/)]);
+    expect((nodes[0] as SvgPathNode).path).toMatchObject({ width: 200, height: 75 });
+    expect(warnings).toEqual([]);
   });
 
-  it('warns and reads the number when there is no viewport', () => {
-    const { nodes, warnings } = parseSvg(`<svg ${NS}><rect width="100%" height="20"/></svg>`);
-    expect((nodes[0] as SvgPathNode).path).toMatchObject({ width: 100, height: 20 });
-    expect(warnings).toEqual([expect.stringMatching(/width="100%".*no viewport/)]);
+  it('resolves a percentage against the replaced-element default of 300 by 150 where nothing sizes the root', () => {
+    const { nodes, warnings } = parseSvg(`<svg ${NS}><rect width="50%" height="20"/></svg>`);
+    expect((nodes[0] as SvgPathNode).path).toMatchObject({ width: 150, height: 20 });
+    expect(warnings).toEqual([]);
+  });
+
+  it('sizes the root viewport by a width and height in its style attribute', () => {
+    const { nodes, width } = parseSvg(`<svg ${NS} width="10" style="width:200px;height:100px"><rect width="50%" height="50%"/></svg>`);
+    expect((nodes[0] as SvgPathNode).path).toMatchObject({ width: 100, height: 50 });
+    // The document's own size stays its attribute's.
+    expect(width).toBe(10);
+  });
+
+  it('reads the same root size for percentages as for media queries', () => {
+    const { nodes } = parseSvg(`<svg ${NS}><style>@media (min-width: 300px) { rect { fill: #ff0000 } }</style>`
+      + '<rect width="50%" height="10"/></svg>');
+    expect(nodes[0]).toMatchObject({ fill: { kind: 'solid', color: '#ff0000' } });
+    expect((nodes[0] as SvgPathNode).path).toMatchObject({ width: 150 });
   });
 });
 

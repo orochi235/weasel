@@ -29,7 +29,8 @@ import { parseViewBoxAttr } from './viewBox';
 import { shortHash } from './markerDefs';
 import { isHiddenElement, isPassedOver } from './hiddenElement';
 import { userScaleOf } from './userScale';
-import { tagOf, taggedIn } from './svgTag';
+import { tagOf } from './svgTag';
+import { collectElementsByTag } from './elements';
 
 /** A document's marker as a reference carries it. */
 interface DrawnMarker {
@@ -38,6 +39,8 @@ interface DrawnMarker {
 }
 
 type MarkerRole = 'start' | 'mid' | 'end';
+const MARKER_TAGS: ReadonlySet<string> = new Set(['marker']);
+
 const MARKER_FIELDS = [
   ['markerStart', 'start', 'marker-start'],
   ['markerMid', 'mid', 'marker-mid'],
@@ -61,12 +64,7 @@ export function ingestMarkers(
   gradients: GradientTable,
   onWarn: (m: string) => void,
 ): MarkerEntry[] {
-  const defs = new Map<string, Element>();
-  const all = taggedIn(root, 'marker');
-  for (let i = 0; i < all.length; i++) {
-    const id = all[i].getAttribute('id');
-    if (id && !defs.has(id)) defs.set(id, all[i]);
-  }
+  const defs = collectElementsByTag(root, MARKER_TAGS);
   const minted = new Map<string, DrawnMarker | null>();
   // A document this package wrote names a kit marker by its key; any other document's def of that id is its own.
   const ours = declaresWeaselNamespace(root.ownerDocument?.documentElement ?? root);
@@ -197,7 +195,7 @@ function drawnMarkerFrom(
   const { sx, sy, viewport } = fitMarker(el, width, height, vb);
 
   // With no viewBox the marker's viewport is its own coordinate system, so the keywords resolve against it.
-  const givenY = markerRef(el.getAttribute('refY'), vb?.y ?? 0, vb?.height ?? height);
+  const givenY = markerRef(el, 'refY', vb?.y ?? 0, vb?.height ?? height);
   // Marker units are stroke widths already, unless the marker is sized in
   // user space; then this reference's width converts it, its user unit `userScale` long.
   const k = el.getAttribute('markerUnits') === 'userSpaceOnUse' && strokeWidth > 0
@@ -206,7 +204,7 @@ function drawnMarkerFrom(
   // A seated def's reference point sits on the head's back, `inset` behind the tip the kit anchors at, along
   // the shaft: off the marker's +x for a fixed-angle head.
   const seatedBy = weaselAttr(el, 'seated') === 'true' ? markerInsetAttr(el) / (sx * k) : 0;
-  const givenX = markerRef(el.getAttribute('refX'), vb?.x ?? 0, vb?.width ?? width);
+  const givenX = markerRef(el, 'refX', vb?.x ?? 0, vb?.width ?? width);
   const back = Math.hypot(givenX, givenY);
   const [refX, refY] = seatedBy === 0 ? [givenX, givenY]
     : back > 0 ? [givenX - (givenX / back) * seatedBy, givenY - (givenY / back) * seatedBy] : [seatedBy, givenY];

@@ -12,6 +12,8 @@ const text = (body: string): { node: SvgTextNode; warnings: string[] } => {
   return { node: nodes[0] as SvgTextNode, warnings };
 };
 const spacing = (node: SvgTextNode) => node.runs?.map((r) => [r.text, r.letterSpacing]);
+/** Each glyph's letter spacing, whichever runs the glyphs fall in. */
+const perGlyph = (node: SvgTextNode) => node.runs?.flatMap((r) => Array.from(r.text, () => r.letterSpacing));
 
 describe('a first tspan with an x of its own', () => {
   it('starts the text at its x, not the text\'s', () => {
@@ -35,6 +37,13 @@ describe('a tspan dx list read as letter spacing', () => {
 
   it('stops at the end of a list shorter than the text', () => {
     expect(spacing(text('<text><tspan dx="0 2">abcd</tspan></text>').node)).toEqual([['a', 2], ['bcd', undefined]]);
+  });
+
+  it('leaves unused a value past the tspan\'s last glyph', () => {
+    const { node, warnings } = text('<text x="10" y="5"><tspan dx="0 20">A</tspan><tspan>B</tspan></text>');
+    expect(warnings).toEqual([]);
+    expect(node.text).toBe('AB');
+    expect(node.runs?.some((r) => r.letterSpacing !== undefined) ?? false).toBe(false);
   });
 
   it('lands a leading shift on the glyph before the tspan', () => {
@@ -191,6 +200,52 @@ describe('a per-glyph x list, where a loaded face measures the glyphs', () => {
     expect(spacing(node)).toEqual([['A', 8], ['B', 1], ['A', undefined]]);
   });
 
+  it('reads an em in a tspan\'s dx at the size a <use> gives it, folded into the text\'s positions', () => {
+    const { node, warnings } = text('<defs><text id="t" font-family="inter" x="0 30 50" y="40">A<tspan dx="0 0.125em">BA</tspan></text></defs>'
+      + '<use href="#t" font-size="32"/>');
+    expect(warnings).toEqual([]);
+    const leaf = (n: { kind: string; children?: unknown[] }): SvgTextNode =>
+      (n.kind === 'group' ? leaf((n.children as { kind: string }[])[0]!) : n) as SvgTextNode;
+    expect(spacing(leaf(node))).toEqual([['A', 8], ['B', 2], ['A', undefined]]);
+  });
+
+  // B advances 22 and A 23 with no kerning between them in that order, so each chunk's advance is its glyphs'.
+  it('centers each glyph an absolute x places on its own x, under text-anchor="middle"', () => {
+    const { node, warnings } = text('<text font-family="inter" font-size="32" text-anchor="middle" x="40 100" y="40">BA</text>');
+    expect(warnings).toEqual([]);
+    // B spans 29 to 51, centered on 40; A spans 88.5 to 111.5, centered on 100.
+    expect(node.x).toBeCloseTo(29);
+    expect(spacing(node)).toEqual([['B', 37.5], ['A', undefined]]);
+  });
+
+  it('ends each glyph an absolute x places at its own x, under text-anchor="end"', () => {
+    const { node } = text('<text font-family="inter" font-size="32" text-anchor="end" x="40 100" y="40">BA</text>');
+    expect(node.x).toBeCloseTo(18);
+    expect(spacing(node)).toEqual([['B', 37], ['A', undefined]]);
+  });
+
+  it('leaves a start anchor where it was', () => {
+    const { node } = text('<text font-family="inter" font-size="32" x="40 100" y="40">BA</text>');
+    expect(node.x).toBeCloseTo(40);
+    expect(spacing(node)).toEqual([['B', 38], ['A', undefined]]);
+  });
+
+  it('anchors a chunk of several glyphs over all of them, through the runs after a tspan x on the line', () => {
+    // B ends at 100; "ABA" from the tspan's x on runs 22 + 22 + 23 and ends at 200, so it starts at 133.
+    const { node, warnings } = text('<text font-family="inter" font-size="32" text-anchor="end" x="100" y="40">B<tspan x="200">AB</tspan>A</text>');
+    expect(warnings).toEqual([]);
+    expect(node.x).toBeCloseTo(78);
+    expect(perGlyph(node)).toEqual([33, undefined, undefined, undefined]);
+  });
+
+  it('anchors the last chunk a first tspan\'s own list starts over the text after the tspan', () => {
+    // B centered on 40 spans 29 to 51; "AB" runs 44 centered on 100, from 78.
+    const { node, warnings } = text('<text font-family="inter" font-size="32" text-anchor="middle" y="40"><tspan x="40 100">BA</tspan>B</text>');
+    expect(warnings).toEqual([]);
+    expect(node.x).toBeCloseTo(29);
+    expect(perGlyph(node)).toEqual([27, undefined, undefined]);
+  });
+
   it('reads a text\'s list through a tspan with an x and a dy that leave the pen on the line', () => {
     const { node, warnings } = text('<text font-family="inter" font-size="32" x="0 30 50" y="40">A<tspan x="30" dy="0">BA</tspan></text>');
     expect(warnings).toEqual([]);
@@ -312,6 +367,23 @@ describe('glyph lists in right-to-left text', () => {
     const { node, warnings } = rtl('x="100 70 50"');
     expect(warnings).toEqual([]);
     expect(spacing(node)).toEqual([['א', 8], ['ב', -2], ['א', undefined]]);
+  });
+
+  it('centers each glyph an absolute x places on its own x, reading right to left', () => {
+    unregister = registerBidi(bidi);
+    const { node, warnings } = text('<text direction="rtl" text-anchor="middle" font-family="inter" font-size="32" x="100 40" y="40">בא</text>');
+    expect(warnings).toEqual([]);
+    // ב spans 89 to 111, centered on 100; א spans 28.5 to 51.5, centered on 40.
+    expect(node.x).toBeCloseTo(28.5);
+    expect(spacing(node)).toEqual([['ב', 37.5], ['א', undefined]]);
+  });
+
+  it('ends each glyph an absolute x places at its own x, reading right to left', () => {
+    unregister = registerBidi(bidi);
+    // text-anchor="end" in right-to-left text is each chunk's left edge: ב spans 100 to 122, א 40 to 63.
+    const { node } = text('<text direction="rtl" text-anchor="end" font-family="inter" font-size="32" x="100 40" y="40">בא</text>');
+    expect(node.x).toBeCloseTo(40);
+    expect(spacing(node)).toEqual([['ב', 37], ['א', undefined]]);
   });
 
   it('moves the whole text toward +x by a leading shift', () => {

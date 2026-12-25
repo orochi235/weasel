@@ -202,8 +202,9 @@ export function svgNodesFromKit<TId extends string>(
     const withCopies = (g: SvgGroupNode): SvgGroupNode => (copies.length === 0 ? g : { kind: 'group', children: [g, ...copied()] });
     if (isGroup) {
       const box = groupBoxLeaf(own, node.pose);
+      // The paint goes on the group holding the copies, so a child that inherits it does in every copy.
       const g: SvgGroupNode = box ? { kind: 'group', children: [box, withCopies(content())], ...paint, groupBox: true }
-        : withCopies({ ...content(), ...paint });
+        : copies.length === 0 ? { ...content(), ...paint } : { kind: 'group', children: [content(), ...copied()], ...paint };
       return group ? group(id, g) : g;
     }
     if (mark && self && self.kind !== 'group') {

@@ -1241,8 +1241,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   inherited the default stops following it once joined to one that named it, since one path holds one rule.
 - 2026-11-22 (my call, audit round 67): `parseSvg` reads one viewport for an outermost `<svg>` with no
   `viewBox`, for its percentages and its media and container queries: each side it sizes (an `em` side included), a
-  missing one from the `viewBox` aspect. A percentage on a side it leaves unsized still warns and reads its number,
-  where media take 300 × 150. An `em` side reads the root's `font-size` attribute for media, since the cascade
+  missing one from the `viewBox` aspect. Since 2026-12-24 (scour svg.groups D16, D31) the root's `style` attribute's
+  `width` and `height` size it over the attributes, and a side still unsized is 300 × 150 for percentages as for
+  media. An `em` side reads the root's `font-size` attribute for media, since the cascade
   reads them, so a stylesheet sizing the root's font moves only its percentages.
 
 - Ruled 2026-11-10 (my call, overnight sweep): `serializeSvg` writes a character XML 1.0 cannot hold (a

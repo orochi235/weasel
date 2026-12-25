@@ -4,7 +4,7 @@ import { createScene, nodeAsShown, type NodeId, type PoseComposition, type RectP
 import type { StyledRun } from '@weasel-js/text';
 import { parseSvg, svgClipBinder, svgDraftSpecs, svgNodesToKitDrafts, type SvgDraftPose } from './index';
 
-type Data = { runs?: StyledRun[]; image?: { opacity?: number }; fill?: { paint?: { opacity?: number } } };
+type Data = { runs?: StyledRun[]; image?: { opacity?: number }; fill?: { paint?: { opacity?: number } }; background?: { paint?: { opacity?: number } } };
 
 /** `body` parsed, drafted into a scene and bound; `dataAt(source, ms)` is what element `source`'s node shows there. */
 function play(body: string) {
@@ -44,5 +44,17 @@ describe('opacity fades', () => {
       + '<rect id="r" width="5" height="5" fill="red"/><image id="i" href="a.png" width="10" height="10"/></g>');
     expect(dataAt('r', 500).fill?.paint?.opacity).toBeCloseTo(0.5, 5);
     expect(dataAt('i', 500).image?.opacity ?? 1).toBeCloseTo(1, 5);
+  });
+
+  it('fades a framed text\'s glyphs and its box with an animated ancestor, from a factor that starts at 0', () => {
+    const { dataAt } = play('<g id="g"><animate attributeName="opacity" from="0" to="1" dur="1s"/>'
+      + '<g id="note" data-weasel-text-frame="true"><rect x="0" y="0" width="40" height="20" fill="#ffff00"/>'
+      + '<text x="4" y="14" fill="#000000">hi</text></g></g>');
+    const half = dataAt('note', 500);
+    expect(half.fill?.paint?.opacity).toBeCloseTo(0.5, 5);
+    expect(half.background?.paint?.opacity).toBeCloseTo(0.5, 5);
+    const quarter = dataAt('note', 250);
+    expect(quarter.fill?.paint?.opacity).toBeCloseTo(0.25, 5);
+    expect(quarter.background?.paint?.opacity).toBeCloseTo(0.25, 5);
   });
 });

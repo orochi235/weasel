@@ -16,6 +16,7 @@ import { hasFoldedSpace, preservesSpace } from './textWhitespace';
 import { leftOutOfText } from './hiddenElement';
 import { tagOf } from './svgTag';
 import { nested } from './nestingLimit';
+import { advancesOf, anchorChunks, anchorShare, anchorsAtStart, extentOf, lastListed, lineCompensation } from './textChunks';
 
 /** Whether `text`, `el`'s own by default, has white space SVG's default
  *  handling would drop or fold, which moves every glyph after it to another
@@ -80,13 +81,14 @@ function cellsOf(run: StyledRun, style: TextStyle, rtl: boolean): { cells: Cells
 const allRead = (cells: Cells, rtl: boolean): boolean => cells.every((c) => c.level % 2 === (rtl ? 1 : 0));
 
 /** Where each glyph's pen sits on a line of its own, from the first glyph's:
- *  its left edge, or in right-to-left text its right. `null` where no loaded
- *  face measures them all or a glyph reads against the paragraph. */
-function penPositions(run: StyledRun, style: TextStyle, rtl: boolean): number[] | null {
+ *  its left edge, or in right-to-left text its right; and how far each glyph
+ *  carries the pen. `null` where no loaded face measures them all or a glyph
+ *  reads against the paragraph. */
+function measuredPens(run: StyledRun, style: TextStyle, rtl: boolean): { pens: number[]; adv: number[] } | null {
   const laid = cellsOf(run, style, rtl);
   if (!laid || !(laid.width > 0) || !allRead(laid.cells, rtl)) return null;
   const pens = pensOf(laid.line, rtl);
-  return pens.map((p) => p - pens[0]!);
+  return { pens: pens.map((p) => p - pens[0]!), adv: advancesOf(laid.line, pens, rtl) };
 }
 
 /**
@@ -100,15 +102,25 @@ function foldPositions(
   lists: Lists, run: StyledRun, style: TextStyle, rtl: boolean, onWarn: (m: string) => void,
 ): number[] | null {
   const { dx, x } = lists;
-  const pens = x.length > 1 ? penPositions(run, style, rtl) : null;
-  if (x.length > 1 && !pens) {
+  const measured = x.length > 1 ? measuredPens(run, style, rtl) : null;
+  if (x.length > 1 && !measured) {
     onWarn(`<${lists.tag} x="${lists.raw.x?.trim()}"> positions each glyph; only the first value is read`);
   }
-  const placed = pens ? Math.min(x.length, pens.length) : 0;
-  const out = Array.from({ length: Math.max(dx.length, placed) }, (_, i) => {
+  if (!measured) return dx.some((v) => v !== 0) ? [...dx] : null;
+  const { pens, adv } = measured;
+  const placed = Math.min(x.length, pens.length);
+  // Where each pen lands: placed by its `x`, or carried on from the one before.
+  const pen: number[] = [];
+  for (let i = 0; i < pens.length; i++) {
     const own = dx[i] ?? 0;
-    if (i === 0 || i >= placed) return own;
-    return x[i]! + own - (x[i - 1]! + (dx[i - 1] ?? 0)) - (pens![i]! - pens![i - 1]!);
+    pen.push(i < placed ? x[i]! + own : pen[i - 1]! + pens[i]! - pens[i - 1]! + own);
+  }
+  const share = anchorShare(style, rtl);
+  const at = anchorChunks(pen, (i) => i < placed, adv, share, rtl);
+  const lead = (dx[0] ?? 0) + (at[0]! - pen[0]!) + lineCompensation(extentOf(at, adv, 0, at.length - 1, rtl), share, rtl);
+  const out = Array.from({ length: Math.max(dx.length, pens.length) }, (_, i) => {
+    if (i >= pens.length || (i > 0 && i >= placed)) return dx[i] ?? 0;
+    return i === 0 ? lead : at[i]! - at[i - 1]! - (pens[i]! - pens[i - 1]!);
   });
   return out.some((v) => v !== 0) ? out : null;
 }
@@ -136,6 +148,9 @@ function placeRun(
   lists: Lists, run: StyledRun, lines: StyledRun[][], style: TextStyle, onWarn: (m: string) => void,
 ): number {
   const line = lines[lines.length - 1];
+  // A list names this run's glyphs and no more: a value past its last glyph moves nothing.
+  const glyphs = Array.from(run.text).length;
+  if (lists.dx.length > glyphs || lists.x.length > glyphs) lists = { ...lists, dx: lists.dx.slice(0, glyphs), x: lists.x.slice(0, glyphs) };
   const namesIn = (l: Lists) => (['dx', 'x'] as const).filter((n) => (n === 'dx' ? l.dx.some((v) => v !== 0) : l.x.length > 1));
   const named = `<${lists.tag} ${namesIn(lists).map((n) => `${n}="${lists.raw[n]}"`).join(' ')}>`;
   // Collapsing white space moves the glyphs after the first, never the first, so a list keeps its first value.
@@ -263,10 +278,16 @@ function foldTextPositions(
   x: readonly number[], dx: readonly number[], pieces: readonly Piece[], opens: readonly boolean[], through: number,
   style: TextStyle, onWarn: (m: string) => void,
 ): { dx: number[]; reached: number } | string {
+  const rtl = style.direction === 'rtl';
+  const share = anchorShare(style, rtl);
+  let end = 0;
+  for (let at = 0; end < pieces.length && (at < x.length || end <= through); end++) at += Array.from(pieces[end]!.run.text).length;
+  // An anchored chunk runs on to its line's end, so the line is measured whole.
+  if (!anchorsAtStart(share, rtl)) while (end < pieces.length && !opens[end]) end++;
   const segments: { runs: StyledRun[]; start: number }[] = [];
   const xs: (number | undefined)[] = [];
   const dxs: number[] = [];
-  for (let at = 0, k = 0; k < pieces.length && (at < x.length || k <= through); k++) {
+  for (let at = 0, k = 0; k < end; k++) {
     const { tspan, run } = pieces[k]!;
     const ownX = tspan ? readList(tspan, 'x', onWarn) : [];
     const ownDx = tspan ? readList(tspan, 'dx', onWarn) : [];
@@ -279,26 +300,32 @@ function foldTextPositions(
     segments[segments.length - 1]!.runs.push(run);
     at += n;
   }
-  const rtl = style.direction === 'rtl';
   const glyphs = xs.length;
   const pens: number[] = [];
+  const adv: number[] = [];
   for (const [s, { runs, start }] of segments.entries()) {
     const line = measureLine(runs, (segments[s + 1]?.start ?? glyphs) - start, style, rtl);
     if (typeof line === 'string') return line;
-    pens.push(...pensOf(line, rtl));
+    const own = pensOf(line, rtl);
+    pens.push(...own);
+    adv.push(...advancesOf(line, own, rtl));
   }
   const starts = new Set(segments.map((s) => s.start));
   // Where each glyph's pen lands: placed by its `x`, or carried on from the one before.
-  const at: number[] = [];
+  const pen: number[] = [];
   for (let i = 0; i < glyphs; i++) {
     const own = xs[i];
-    at.push(own !== undefined ? own + dxs[i]! : at[i - 1]! + pens[i]! - pens[i - 1]! + dxs[i]!);
+    pen.push(own !== undefined ? own + dxs[i]! : pen[i - 1]! + pens[i]! - pens[i - 1]! + dxs[i]!);
   }
+  // Each absolute `x` starts a chunk its anchor places alone; a later line's first stays at the box edge.
+  const at = anchorChunks(pen, (i) => xs[i] !== undefined || starts.has(i), adv, share, rtl, (i) => i > 0 && starts.has(i));
+  const firstLine = (segments[1]?.start ?? glyphs) - 1;
+  const lead = at[0]! - x[0]! + lineCompensation(extentOf(at, adv, 0, firstLine, rtl), share, rtl);
   // The first glyph moves the text from its own `x`, which places it. A later
   // line starts at the box edge, its own `x` unread, as a lone tspan `x` is.
   const out = Array.from({ length: Math.max(dx.length, glyphs) }, (_, i) => {
     if (i >= glyphs) return dx[i] ?? 0;
-    if (i === 0) return at[0]! - x[0]!;
+    if (i === 0) return lead;
     if (starts.has(i)) return dxs[i]!;
     return at[i]! - at[i - 1]! - (pens[i]! - pens[i - 1]!);
   });
@@ -332,14 +359,20 @@ export class TextShifts {
       onWarn(`<text dx="${this.raw}"> is read only to its first value: its text has white space SVG collapses, which moves the glyphs the list names`);
     }
     this.dx = collapsible ? dx.slice(0, 1) : dx;
-    const through = lastPlacedOnLine(pieces, opens, onWarn);
+    const placedThrough = lastPlacedOnLine(pieces, opens, onWarn);
+    // An anchored chunk a tspan's own list starts runs on past the tspan, so its list is read with the text's.
+    const rtl = style.direction === 'rtl';
+    const through = anchorsAtStart(anchorShare(style, rtl), rtl) ? placedThrough : Math.max(placedThrough, lastListed(pieces));
     if (x.length < 2 && through < 0) return;
     const folded = collapsible
       ? 'its text has white space SVG collapses, which moves the glyphs the list names'
       : foldTextPositions(x.length > 0 ? x : [0], this.dx, pieces, opens, through, style, onWarn);
     if (typeof folded === 'string') {
       if (x.length >= 2) onWarn(`<text x="${text.getAttribute('x')?.trim()}"> positions each glyph; only the first value is read: ${folded}`);
-      else onWarn(`<tspan x="${pieces[through]!.tspan!.getAttribute('x')?.trim()}"> places a glyph on the line before it; it is not read: ${folded}`);
+      else if (placedThrough >= 0) {
+        onWarn(`<tspan x="${pieces[placedThrough]!.tspan!.getAttribute('x')?.trim()}"> places a glyph on the line before it; it is not read: ${folded}`);
+      }
+      // Otherwise only a tspan's own list asked for the fold, and reading that list alone says what it cannot read.
     } else {
       this.dx = folded.dx;
       this.merged = folded.reached;
