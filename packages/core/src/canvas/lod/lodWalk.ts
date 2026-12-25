@@ -126,12 +126,14 @@ function prevIndexIn(picks: readonly LodPick[], before: LodPick): number {
 const samePick = (a: LodPick, b: LodPick): boolean => a === b || (a.rung === b.rung && a.skip === b.skip);
 
 /** The change of rung a node that showed `before` and now shows `pick` is in the middle of, or null for none. A change
- *  back to the rung it came from turns round where it stands. */
+ *  back to the rung it came from turns round where it stands: the same two alphas, and the same drawing on top. */
 function fadeNow(held: LodFade | undefined, before: LodPick | undefined, pick: LodPick, ms: number, now: number): LodFade | null {
   let fade = held;
   if (before !== undefined && !samePick(before, pick)) {
-    const back = fade !== undefined && samePick(fade.from, pick) ? Math.max(0, ms - (now - fade.since)) : 0;
-    fade = { from: before, since: now - back };
+    const turning = fade !== undefined && samePick(fade.from, pick);
+    const back = turning ? Math.max(0, ms - (now - fade!.since)) : 0;
+    // What was on top stays there: the old drawing is now the one the change came from.
+    fade = { from: before, since: now - back, ...(turning && !fade!.oldOnTop ? { oldOnTop: true } : {}) };
   }
   return fade !== undefined && now - fade.since < ms ? fade : null;
 }
@@ -203,7 +205,8 @@ export function createLodWalk<TNode extends LadderNode, TPose>(args: {
         : fadeNow(rec.fadeOf?.(node.id), before, pick, msOf(r), clock.now);
       if (fade === null) return pick;
       rec!.recordFade!(node.id, fade);
-      return { ...pick, fade: { from: fade.from, t: Math.max(0, clock!.now - fade.since) / msOf(r) } };
+      const t = Math.max(0, clock!.now - fade.since) / msOf(r);
+      return { ...pick, fade: { from: fade.from, t, ...(fade.oldOnTop ? { oldOnTop: true } : {}) } };
     },
     paintedOver(id, commands) { rec?.recordOver?.(id, commands); },
     end() { rec?.end(); },

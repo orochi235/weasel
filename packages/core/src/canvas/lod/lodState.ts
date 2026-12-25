@@ -9,14 +9,17 @@ export interface LodPick {
   readonly skip: boolean;
   /** Which of the children it skips the rung draws as part of the node: `Rung.keeps`. */
   readonly keeps?: Rung['keeps'];
-  /** The rung it is fading from, and how far along the change is, from 0 to 1. Absent once it has settled. */
-  readonly fade?: { readonly from: LodPick; readonly t: number };
+  /** The rung it is fading from, and how far along the change is, from 0 to 1. Absent once it has settled. `oldOnTop`:
+   *  the drawing it fades from is drawn over the new one, as it is after a change turned back. */
+  readonly fade?: { readonly from: LodPick; readonly t: number; readonly oldOnTop?: boolean };
 }
 
-/** A change of rung still under way: what the node showed before, and when the change began, by the walk's clock. */
+/** A change of rung still under way: what the node showed before, and when the change began, by the walk's clock.
+ *  `oldOnTop` keeps the drawing that was on top there through a change that turns back, so it never swaps in a frame. */
 export interface LodFade {
   readonly from: LodPick;
   readonly since: number;
+  readonly oldOnTop?: boolean;
 }
 
 /** What a view last drew each node as: what its picking and its snapping read, so what is drawn is what is hit. */
