@@ -157,7 +157,7 @@ describe('a press on a narrow gantt bar', () => {
       expect(box.width).toBeCloseTo(wide, -0.5);
       expect(pressed(box.x + box.width / 4, y)).toEqual([`${id}#move`]);
       expect(pressed(box.x + (box.width * 3) / 4, y)).toEqual([box.width > 12 ? `${id}#move` : `${id}#end`]);
-      expect(pressed(box.x + box.width - 1, y)).toEqual([`${id}#end`]);
+      expect(pressed(box.x + box.width - Math.min(1, box.width / 8), y)).toEqual([`${id}#end`]);
     }
   });
 

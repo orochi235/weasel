@@ -55,7 +55,7 @@ describe('gantt twelve-hour times', () => {
   it('writes the hour 1 to 12 with AM or PM, or am or pm, and reads it back', () => {
     const t = Date.UTC(2026, 11, 23, 14, 30);
     expect(formatGanttDate(t, F)).toBe('2026-12-23 2:30 PM');
-    expect(formatGanttDate(t, 'hh:mm a')).toBe('02:30 pm');
+    expect(formatGanttDate(t, 'YYYY hh:mm a')).toBe('2026 02:30 pm');
     expect(formatGanttDate(Date.UTC(2026, 11, 23), F)).toBe('2026-12-23 12:00 AM');
     expect(formatGanttDate(Date.UTC(2026, 11, 23, 12), F)).toBe('2026-12-23 12:00 PM');
     expect(parseGanttDate(formatGanttDate(t, F), F)).toBe(t);

@@ -159,7 +159,9 @@ describe('a task label that fits neither in nor beside its bar', () => {
 
   it('is set smaller to fit the timeline, and written whole, when it is wider than the timeline', () => {
     const data: GanttData = { kind: 'gantt', dateFormat: 'YYYY-MM-DD', sections: [{ name: 'x'.repeat(30), tasks: [day('y'.repeat(43), '2026-01-05', 20)] }] };
-    const { marks, layout } = compileGantt(data, { width: 300, height: 300 }, PLOT_THEME, measure);
+    // Measured at the size asked, as fitting a name smaller needs.
+    const sized = (text: string, font: { fontSize: number }) => ({ width: (text.length * 7 * font.fontSize) / 12, height: 14 });
+    const { marks, layout } = compileGantt(data, { width: 300, height: 300 }, PLOT_THEME, sized);
     const label = marks.find((m) => m.key === 'task:0:0:label')!;
     expect(label.data.text).toBe('y'.repeat(43));
     expect(label.data.style!.fontSize).toBeLessThan(PLOT_THEME.font.fontSize);
