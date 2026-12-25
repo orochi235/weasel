@@ -166,7 +166,9 @@ describe('writing a box whose name is its header row', () => {
 
 describe('ER entity names', () => {
   const graph = (nodes: DataNode[], edges: { from: string; to: string }[] = []) =>
-    ({ pages: [{ kind: 'graph' as const, id: 'p', width: 100, height: 100, data: { nodes, edges } }] });
+    ({ pages: [{ kind: 'graph' as const, id: 'p', width: 100, height: 100, data: {
+      nodes, edges: edges.map((e) => ({ ...e, colors: { markerStart: 'crow-one', markerEnd: 'crow-one' } })),
+    } }] });
 
   it('reads quoted and accented names at both ends of a relationship and in a declaration', () => {
     const p = page('erDiagram\n  ÉTUDIANT ||--o{ "Order Item" : suit\n  "Order Item" ||--|| 課程 : x\n  "Order Item" {\n    string sku PK\n  }');
