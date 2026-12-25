@@ -9,6 +9,14 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1742 (2026-12-25): the theme editor's pin repair and anchor list
+
+- 2026-12-25 (the ruling's direction, scour fix 1742): a pin repair field keeps its typed text local and writes the
+  pin once, when the edit settles on Enter or blur; Escape puts the pin's text back and an unchanged field writes
+  nothing. A half-typed value no longer reaches the draft, so the repair screen cannot close under the typing and one
+  edit is one undo step. Pressing the row's Remove keeps focus in the field and removes the pin, dropping the typing.
+  Keeping the repair screen mounted while typing was the alternative.
+
 ## Audit scour fix 1725 (2026-12-24): group entry and the select presets
 
 - 2026-12-24 (the ruling's direction, scour fix 1725): `group.enter` takes the hit the select press at the

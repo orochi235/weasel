@@ -9,15 +9,21 @@ import { useLabHistory } from './useLabHistory';
 
 const draft = { name: 'probe', pins: { 'radius-md': { value: 4, type: 'dimension' }, gap: 8, fg: '{nope}' } } as unknown as ThemeDefinition;
 
+/** Type `value` over `field` and leave it, which is when a repair field writes. */
+const settle = (field: HTMLElement, value: string) => {
+  fireEvent.change(field, { target: { value } });
+  fireEvent.blur(field);
+};
+
 describe('<PinRepair>', () => {
   afterEach(cleanup);
 
   it('keeps a numeric pin a number, bare or under value', () => {
     const onChange = vi.fn();
     render(<PinRepair draft={draft} fault={null} onChange={onChange} />);
-    fireEvent.change(screen.getByRole('textbox', { name: 'radius-md' }), { target: { value: '6' } });
+    settle(screen.getByRole('textbox', { name: 'radius-md' }), '6');
     expect(onChange.mock.calls[0]![0].pins['radius-md']).toEqual({ value: 6, type: 'dimension' });
-    fireEvent.change(screen.getByRole('textbox', { name: 'gap' }), { target: { value: '12' } });
+    settle(screen.getByRole('textbox', { name: 'gap' }), '12');
     expect(onChange.mock.calls[1]![0].pins.gap).toBe(12);
   });
 
@@ -33,10 +39,12 @@ describe('<PinRepair>', () => {
     await userEvent.clear(gap);
     await userEvent.type(gap, '-0.5');
     expect(gap).toHaveValue('-0.5');
+    await userEvent.keyboard('{Enter}');
     expect(latest.pins!.gap).toBe(-0.5);
     const font = screen.getByRole('textbox', { name: 'font' });
     await userEvent.type(font, ', Open Sans');
     expect(font).toHaveValue('Inter, Open Sans');
+    await userEvent.tab();
     expect(latest.pins!.font).toEqual(['Inter', 'Open Sans']);
   });
 
@@ -53,7 +61,7 @@ describe('<PinRepair>', () => {
       );
     }
     render(<Live />);
-    fireEvent.change(screen.getByRole('textbox', { name: 'gap' }), { target: { value: '12' } });
+    settle(screen.getByRole('textbox', { name: 'gap' }), '12');
     await userEvent.click(screen.getByRole('button', { name: 'Remove pin gap' }));
     expect(latest.pins!.gap).toBeUndefined();
     await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
@@ -63,7 +71,7 @@ describe('<PinRepair>', () => {
   it('keeps a string pin a string', () => {
     const onChange = vi.fn();
     render(<PinRepair draft={draft} fault={null} onChange={onChange} />);
-    fireEvent.change(screen.getByRole('textbox', { name: 'fg' }), { target: { value: '{bg}' } });
+    settle(screen.getByRole('textbox', { name: 'fg' }), '{bg}');
     expect(onChange.mock.calls[0]![0].pins.fg).toBe('{bg}');
   });
 
@@ -72,9 +80,9 @@ describe('<PinRepair>', () => {
     const onChange = vi.fn();
     render(<PinRepair draft={typed} fault={null} onChange={onChange} />);
     const field = screen.getByRole('textbox', { name: 'weight' });
-    fireEvent.change(field, { target: { value: '4' } });
+    settle(field, '4');
     expect(onChange.mock.calls[0]![0].pins.weight).toEqual({ value: 4, type: 'number' });
-    fireEvent.change(field, { target: { value: '{other}' } });
+    settle(field, '{other}');
     expect(onChange.mock.calls[1]![0].pins.weight).toEqual({ value: '{other}', type: 'number' });
   });
 
@@ -88,9 +96,9 @@ describe('<PinRepair>', () => {
     expect(screen.queryByText('varies by axis')).toBeNull();
     const ease = screen.getByRole('textbox', { name: 'ease' });
     expect(ease).toHaveValue('cubic-bezier(0.4, 0, 0.2, 1)');
-    fireEvent.change(ease, { target: { value: 'cubic-bezier(0.1, 0.2, 0.3, 0.4)' } });
+    settle(ease, 'cubic-bezier(0.1, 0.2, 0.3, 0.4)');
     expect(onChange.mock.calls[0]![0].pins.ease).toEqual({ value: [0.1, 0.2, 0.3, 0.4], type: 'cubicBezier' });
-    fireEvent.change(screen.getByRole('textbox', { name: 'font' }), { target: { value: 'Oswald, serif' } });
+    settle(screen.getByRole('textbox', { name: 'font' }), 'Oswald, serif');
     expect(onChange.mock.calls[1]![0].pins.font).toEqual(['Oswald', 'serif']);
   });
 
@@ -132,6 +140,35 @@ describe('<PinRepair>', () => {
     const def = { name: 'probe', pins: { s: { value: '#000000', type: 'color' } }, semantics: { s: { from: 'nope', offset: 1, dir: 'darker' } } } as unknown as ThemeDefinition;
     render(<PinRepair draft={def} fault={{ scope: 'semantic', members: ['s'] }} onChange={vi.fn()} />);
     expect(suspects()).toEqual([]);
+  });
+
+  it('writes nothing while typing, one step when the edit settles, and nothing for an unchanged field or Escape', async () => {
+    const onChange = vi.fn();
+    render(<PinRepair draft={draft} fault={null} onChange={onChange} />);
+    const fg = screen.getByRole('textbox', { name: 'fg' });
+    await userEvent.click(fg);
+    await userEvent.keyboard('{Backspace}');
+    expect(fg).toHaveValue('{nope');
+    expect(onChange).not.toHaveBeenCalled();
+    await userEvent.keyboard('{Escape}');
+    expect(fg).toHaveValue('{nope}');
+    await userEvent.tab();
+    expect(onChange).not.toHaveBeenCalled();
+    await userEvent.click(fg);
+    await userEvent.keyboard('{Backspace}}{Enter}');
+    expect(onChange).not.toHaveBeenCalled();
+    await userEvent.keyboard('{Backspace}{Backspace}{Backspace}{Backspace}{Backspace}bg}{Enter}');
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange.mock.calls[0]![0].pins.fg).toBe('{bg}');
+  });
+
+  it('removes the pin when its Remove is pressed while its field holds typing', async () => {
+    const onChange = vi.fn();
+    render(<PinRepair draft={draft} fault={null} onChange={onChange} />);
+    await userEvent.type(screen.getByRole('textbox', { name: 'fg' }), 'x');
+    await userEvent.click(screen.getByRole('button', { name: 'Remove pin fg' }));
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange.mock.calls[0]![0].pins.fg).toBeUndefined();
   });
 
   it('says a pin varies by axis only when it does', () => {

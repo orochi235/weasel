@@ -155,6 +155,18 @@ export function ThemeWorkbench({ api, themes, stored, start, onPick, onSaved, on
   useEffect(() => {
     if (error === null) lastGood.current = derived;
   }, [derived, error]);
+  // A repair that settles closes the repair screen under its field: focus goes to the editor, not the page body.
+  const editorRef = useRef<HTMLElement>(null);
+  const repairing = useRef(false);
+  useEffect(() => {
+    if (!derived) {
+      repairing.current = true;
+      return;
+    }
+    if (!repairing.current) return;
+    repairing.current = false;
+    if (document.activeElement === null || document.activeElement === document.body) editorRef.current?.focus();
+  }, [derived]);
 
   // Only a draft that derives is stored: the stored one is what a reload opens, with no last good one to show.
   const [unkept, setUnkept] = useState(false);
@@ -318,7 +330,7 @@ export function ThemeWorkbench({ api, themes, stored, start, onPick, onSaved, on
       <HistorySlot history={history.history} />
       <div className={styles.workbench}>
         <LayerRail counts={counts.layers} selected={layer} onSelect={setLayer} />
-        <section className={styles.editor} aria-label={`${layerLabel} layer`}>
+        <section ref={editorRef} tabIndex={-1} className={styles.editor} aria-label={`${layerLabel} layer`}>
           {(report || reloadError) && (
             <div ref={statusRef} role="status" tabIndex={-1} className={styles.statusStack}>
               {reloadError && <p className={styles.status}>{reloadError}</p>}
