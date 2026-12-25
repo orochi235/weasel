@@ -14,9 +14,11 @@ import { crossingPairs, labelsInTheWay, wiresThroughBoxes } from './overlaps';
  *  one node's different ports; none may get worse. Before ordering and
  *  placement read ports, sideInputs drew 2, skip 6 and broken 2. anchors'
  *  one cannot go: `voice:intro` feeds both joins and sits left of the query
- *  feeding the left one. */
+ *  feeding the left one. skip's one is its two curves into `mix.base`, which swap
+ *  sides ten units short of the port they share: a crossing the sampled count
+ *  this helper used to take cut across. */
 const CROSSINGS_BEFORE: Record<string, number> = {
-  anchors: 1, chain: 0, branch: 0, sideInputs: 0, skip: 0, bands: 0, large: 0, broken: 1,
+  anchors: 1, chain: 0, branch: 0, sideInputs: 0, skip: 1, bands: 0, large: 0, broken: 1,
 };
 
 describe('layered, measured through diagramScene', () => {
