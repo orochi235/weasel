@@ -14,7 +14,10 @@ export type Prose = readonly MarkdownBlock[];
 export interface ReferenceParam {
   name: string;
   type: Code;
+  /** Marked `?`. Never set on a rest parameter. */
   optional: boolean;
+  /** A rest parameter, `...paths`: callers pass its elements as separate arguments. */
+  rest: boolean;
   doc: Prose;
 }
 

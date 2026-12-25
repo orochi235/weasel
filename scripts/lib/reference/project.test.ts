@@ -78,10 +78,10 @@ describe('a function', () => {
 
   it('reads its parameters, its result, and what its comment says of each', () => {
     const [first, second] = clamp.signatures;
-    expect(first.params.map((p) => [p.name, plain(p.type), p.optional, html(p.doc)])).toEqual([
-      ['value', 'T', false, '<p>What to hold.</p>'],
-      ['lo', 'number', true, ''],
-      ['rest', 'number[]', false, ''],
+    expect(first.params.map((p) => [p.name, plain(p.type), p.optional, p.rest, html(p.doc)])).toEqual([
+      ['value', 'T', false, false, '<p>What to hold.</p>'],
+      ['lo', 'number', true, false, ''],
+      ['rest', 'number[]', false, true, ''],
     ]);
     expect(html(first.returns!.doc)).toBe('<p>The nearest value in range.</p>');
     expect(second.returns).toBeNull();
