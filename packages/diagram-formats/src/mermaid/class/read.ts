@@ -57,6 +57,14 @@ class ClassReader {
     return d;
   }
 
+  /** The draft a statement other than a declaration names, taking the generic it names where the class has none, so a
+   *  declaration's generic wins whichever comes first. */
+  mention(id: string, generic: string | undefined): ClassDraft {
+    const d = this.draft(id);
+    if (generic !== undefined && d.generic === undefined) d.generic = generic;
+    return d;
+  }
+
   walk(stmts: readonly ClassStmt[], ns: string | null): void {
     for (const s of stmts) {
       if (s.kind === 'class') {
@@ -66,14 +74,14 @@ class ClassReader {
         d.annotations.push(...s.annotations);
         d.members.push(...s.members);
         if (s.cssClass !== undefined) this.styles.assign(s.id, s.cssClass);
-      } else if (s.kind === 'member') this.draft(s.id).members.push(s.member);
+      } else if (s.kind === 'member') this.mention(s.id, s.generic).members.push(s.member);
       else if (s.kind === 'annotation') this.draft(s.id).annotations.push(s.name);
       else if (s.kind === 'relation') this.relation(s);
       else if (s.kind === 'namespace') {
         this.membership.openCluster(s.id, ns);
         if (!this.namespaces.has(s.id)) this.namespaces.set(s.id, s.line);
         this.walk(s.stmts, s.id);
-      } else if (s.kind === 'note') this.note(s.text, s.for);
+      } else if (s.kind === 'note') this.note(s.text, s.for, s.forGeneric);
       else if (s.kind === 'cssClass') for (const id of s.ids) this.styles.assign(id, s.name);
       else if (s.kind === 'direction') this.direction = s.value;
       else if (s.kind === 'style') this.styles.statement(s.text, false);
@@ -82,8 +90,8 @@ class ClassReader {
   }
 
   relation(s: Extract<ClassStmt, { kind: 'relation' }>): void {
-    this.draft(s.from);
-    this.draft(s.to);
+    this.mention(s.from, s.fromGeneric);
+    this.mention(s.to, s.toGeneric);
     const start = headMarker(s.start, s.dashed);
     const end = headMarker(s.end, s.dashed);
     const colors: Partial<EdgeStyle> = {
@@ -101,11 +109,11 @@ class ClassReader {
     });
   }
 
-  note(text: string, target: string | undefined): void {
+  note(text: string, target: string | undefined, generic?: string): void {
     const id = this.mint.next('note');
     this.notes.push({ id, outline: 'note', lines: text.split('\\n').map((l) => decodeEntities(l, true)) });
     if (target === undefined) return;
-    this.draft(target);
+    this.mention(target, generic);
     this.noteEdges.push({ from: id, to: target, colors: { dash: [4, 4], markerEnd: null } });
   }
 }

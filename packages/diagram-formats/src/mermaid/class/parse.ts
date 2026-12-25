@@ -13,14 +13,14 @@ export interface ClassMember {
 
 export type ClassStmt =
   | { kind: 'class'; id: string; label?: string; generic?: string; members: ClassMember[]; annotations: string[]; cssClass?: string; line: number }
-  | { kind: 'member'; id: string; member: ClassMember; line: number }
+  | { kind: 'member'; id: string; generic?: string; member: ClassMember; line: number }
   | { kind: 'annotation'; id: string; name: string; line: number }
   | {
-    kind: 'relation'; from: string; to: string; start?: ClassHead; end?: ClassHead; dashed: boolean;
+    kind: 'relation'; from: string; to: string; fromGeneric?: string; toGeneric?: string; start?: ClassHead; end?: ClassHead; dashed: boolean;
     fromCard?: string; toCard?: string; label?: string; line: number;
   }
   | { kind: 'namespace'; id: string; stmts: ClassStmt[]; line: number }
-  | { kind: 'note'; for?: string; text: string; line: number }
+  | { kind: 'note'; for?: string; forGeneric?: string; text: string; line: number }
   | { kind: 'cssClass'; ids: string[]; name: string; line: number }
   | { kind: 'direction'; value: MermaidDirection; line: number }
   | { kind: 'style'; text: string; line: number }
@@ -32,22 +32,26 @@ export interface ClassDiagram {
   stmts: ClassStmt[];
 }
 
-const ID = String.raw`([\w-]+)(?:~[^\s"]*?~)?`;
-const CLASS = /^class\s+([\w-]+)(?:~([^[{"]*?)~)?(?:\s*\[\s*"([^"]*)"\s*\])?(?::::([\w-]+))?\s*(\{.*)?$/s;
+/** A class as any statement names it: its id, then a generic in tildes, captured, which may hold spaces and nested
+ *  tildes but no quote, `[` or `{`, so a quoted cardinality or a label after it is never taken in. */
+const CLASS_REF = String.raw`([\w-]+)(?:~([^[{"]*?)~)?`;
+const CLASS = new RegExp(String.raw`^class\s+${CLASS_REF}(?:\s*\[\s*"([^"]*)"\s*\])?(?::::([\w-]+))?\s*(\{.*)?$`, 's');
 const RELATION = new RegExp(
-  `^${ID}(?:\\s+"([^"]*)")?\\s*(<\\||\\*|o|<)?(--|\\.\\.)(\\|>|\\*|o(?![\\w-])|>)?\\s*(?:"([^"]*)"\\s*)?${ID}(?:\\s*:\\s*(.*))?$`, 's',
+  String.raw`^${CLASS_REF}(?:\s+"([^"]*)")?\s*(<\||\*|o|<)?(--|\.\.)(\|>|\*|o(?![\w-])|>)?\s*(?:"([^"]*)"\s*)?${CLASS_REF}(?:\s*:\s*(.*))?$`, 's',
 );
 type HeadToken = '<|' | '|>' | '*' | 'o' | '<' | '>';
 const HEADS: Readonly<Record<HeadToken, ClassHead>> = { '<|': 'triangle', '|>': 'triangle', '*': 'diamond', o: 'hollow-diamond', '<': 'arrow', '>': 'arrow' };
-const MEMBER = /^([\w-]+)\s*:\s*(.+)$/s;
-const NOTE = /^note\s+(?:for\s+([\w-]+)\s+)?"(.*)"$/s;
+const MEMBER = new RegExp(String.raw`^${CLASS_REF}\s*:\s*(.+)$`, 's');
+const NOTE = new RegExp(String.raw`^note\s+(?:for\s+${CLASS_REF}\s+)?"(.*)"$`, 's');
 
 const memberOf = (text: string): ClassMember => ({ text, method: text.includes('(') });
 
 function relationOf(m: RegExpExecArray, line: number): ClassStmt {
-  const [, from, fromCard, start, body, end, toCard, to, label] = m as unknown as (string | undefined)[];
+  const [, from, fromGeneric, fromCard, start, body, end, toCard, to, toGeneric, label] = m as unknown as (string | undefined)[];
   return {
     kind: 'relation', from: from!, to: to!, dashed: body === '..', line,
+    ...(fromGeneric !== undefined ? { fromGeneric } : {}),
+    ...(toGeneric !== undefined ? { toGeneric } : {}),
     ...(start !== undefined ? { start: HEADS[start as HeadToken] } : {}),
     ...(end !== undefined ? { end: HEADS[end as HeadToken] } : {}),
     ...(fromCard !== undefined ? { fromCard } : {}),
@@ -86,14 +90,18 @@ class ClassParser {
     const ann = /^<<\s*(.+?)\s*>>\s*([\w-]+)$/s.exec(text);
     if (ann !== null) return { kind: 'annotation', id: ann[2]!, name: ann[1]!, line };
     const note = NOTE.exec(text);
-    if (note !== null) return { kind: 'note', ...(note[1] !== undefined ? { for: note[1] } : {}), text: note[2]!, line };
+    if (note !== null) {
+      return { kind: 'note', ...(note[1] !== undefined ? { for: note[1] } : {}), ...(note[2] !== undefined ? { forGeneric: note[2] } : {}), text: note[3]!, line };
+    }
     const css = /^cssClass\s+"([^"]+)"\s+([\w-]+)$/.exec(text);
     if (css !== null) return { kind: 'cssClass', ids: css[1]!.split(',').map((s) => s.trim()), name: css[2]!, line };
     const dir = /^direction\s+(TB|TD|BT|LR|RL)$/.exec(text);
     if (dir !== null) return { kind: 'direction', value: dir[1] as MermaidDirection, line };
     if (/^(classDef|style)\s/.test(text)) return { kind: 'style', text, line };
     const member = MEMBER.exec(text);
-    if (member !== null) return { kind: 'member', id: member[1]!, member: memberOf(member[2]!.trim()), line };
+    if (member !== null) {
+      return { kind: 'member', id: member[1]!, ...(member[2] !== undefined ? { generic: member[2] } : {}), member: memberOf(member[3]!.trim()), line };
+    }
     const keyword = /^(click|link|callback)\b/.exec(text);
     if (keyword !== null) return { kind: 'other', keyword: keyword[1]!, line };
     throw lineError('Mermaid', line, `cannot read "${text}" as a class diagram statement`);

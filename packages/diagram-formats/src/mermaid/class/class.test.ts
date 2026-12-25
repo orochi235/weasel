@@ -362,3 +362,21 @@ describe('an explicit top-to-bottom direction', () => {
     expect(page(writeClassDiagram({ pages: [page('classDiagram\n  class A')] }).text).direction).toBeUndefined();
   });
 });
+
+describe('a class named with a generic outside its declaration', () => {
+  const name = (text: string, id: string) => classParts(page(text).data.nodes.find((n) => n.id === id)!).name;
+
+  it('reads the generic at either end of a relation, spaces and nesting included, beside quoted cardinalities', () => {
+    const text = 'classDiagram\n  Items~List of Item~ "1" --> "*" Owner~Map~K, V~~ : holds';
+    expect([name(text, 'Items'), name(text, 'Owner')]).toEqual(['Items<List of Item>', 'Owner<Map<K, V>>']);
+    expect(page(text).data.edges).toMatchObject([{ from: 'Items', to: 'Owner', label: 'holds', endLabels: { from: '1', to: '*' } }]);
+    expect(name('classDiagram\n  Repository~User~ --> Store', 'Repository')).toBe('Repository<User>');
+  });
+
+  it('reads it on a member and a note target, and a declaration\'s generic wins before or after a mention', () => {
+    expect(name('classDiagram\n  Items~T~ : +run()', 'Items')).toBe('Items<T>');
+    expect(name('classDiagram\n  class Items\n  note for Items~T~ "n"', 'Items')).toBe('Items<T>');
+    expect(name('classDiagram\n  class Items~A~\n  Items~B~ --> X', 'Items')).toBe('Items<A>');
+    expect(name('classDiagram\n  Items~B~ --> X\n  class Items~A~', 'Items')).toBe('Items<A>');
+  });
+});
