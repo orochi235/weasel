@@ -2409,7 +2409,7 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - Ruled 2026-11-10 (my call, overnight sweep): `bakeCursor` and `cursorFor` bake a size that is not a finite positive
   number at the default 24, as `resolveCursor` already reads a spec's size, one rule for both; a size past the
   cap, `Infinity` included, still throws. `brushRing` gives a radius of 0 or more a size of at least one pixel, so a
-  brush smaller than one draws a one-pixel ring rather than the default 24; a negative or `NaN` radius still
+  brush smaller than a pixel draws a one-pixel ring rather than the default 24; a negative or `NaN` radius still
   falls to the default. A world radius of 0 gives the same one-pixel ring (2026-11-24).
 - Ruled 2026-11-10 (my call, overnight sweep): `protectMask` reads a rect whose size is `Infinity` as running to
   infinity from wherever it starts, minus infinity included, as an input past the double range is read at its limit.
@@ -2462,8 +2462,11 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   are refused, since a cursor list cannot end in one.
 - 2026-12-23 (the fixer's call, cursor scour fix 1285): that check reads the math in a fallback as CSS types it. A
   hotspot may be any number-valued expression, and an `image-set` resolution any resolution-valued one; a sum of
-  unlike types, or a function given the wrong arguments, refuses the whole fallback. Rejected: literals only. A
-  product of two units is refused even where a later division would cancel one.
+  unlike types, or a function given the wrong arguments, refuses the whole fallback. Rejected: literals only. Since
+  scour fix 1794 (2026-12-25) the types are CSS's typed arithmetic, an exponent per base dimension that `*` adds and `/`
+  subtracts, so an intermediate such as a length squared is taken and only the value's final type is checked:
+  `calc(1px * 2px / 1px / 1px)` is a number hotspot, while `calc(1x * 1x)` is no resolution. Which engines parse
+  such products is unchecked.
 - 2026-11-25 (my call, cursor audit 86): `resolveCursor` throws that `RangeError` on every tier, a painted spec
   included, so whether a spec is valid does not turn on its size. A painted cursor carries its fallback, which a
   cursor sink with no painted layer shows in place of `none` (cursor audit 88).

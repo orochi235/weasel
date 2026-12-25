@@ -288,6 +288,9 @@ describe('math in a fallback', () => {
     ['calc(1, 2)', false], ['clamp(1, 2, 3)', true], ['clamp(1, 2)', false], ['min(1, 2, 3)', true], ['pow(2)', false],
     ['round(up, 2.5)', true], ['round(up 2.5)', false], ['mod(5, 2x)', false], ['sin(45deg)', true], ['asin(1)', false],
     ['sin(asin(1))', true], ['sign(-2px)', true], ['(2)', false], ['2px', false],
+    ['calc(1px * 2px / 1px / 1px)', true], ['calc(4 / 2x * 1x)', true], ['calc(1x * 1x)', false],
+    ['calc(1px * 1px + 1px)', false], ['sqrt(1px * 1px)', false], ['calc(1px * 1px / (2px * 1px))', true],
+    ['sign(1px * 1px)', true], ['sin(1deg * 1deg / 1deg)', true], ['sin(1deg * 1deg)', false],
   ])('takes a hotspot of %s: %s', (x, ok) => {
     expect(taken(`url(cursor.png) ${x} 4, crosshair`)).toBe(ok);
     expect(taken(`url(cursor.png) 4 ${x}, crosshair`)).toBe(ok);
@@ -297,6 +300,8 @@ describe('math in a fallback', () => {
     ['calc(1x + 1)', false], ['calc(1x + 1dppx)', true], ['calc(2 * 1x)', true], ['calc(1x * 1x)', false],
     ['calc(2x / 2)', true], ['calc(2x / 2x)', false], ['calc(1dppx +)', false], ['max(1x, 96dpi)', true],
     ['max(1x, 2)', false], ['round(1.5x)', false], ['round(1.5x, 1x)', true], ['-1x', false], ['2', false], ['calc(2)', false],
+    ['calc(1x * 1x / 1x)', true], ['calc(1 / (1 / 1x))', true], ['calc(4 / 2x)', false], ['calc(1x * 1px / 1px)', true],
+    ['max(1x * 1x / 1x, 2x)', true], ['max(1x * 1x, 2x)', false],
   ])('takes an image-set resolution of %s: %s', (resolution, ok) => {
     for (const option of [resolution, `${resolution} type("image/png")`, `type("image/png") ${resolution}`]) {
       expect(taken(`image-set(url("a.png") ${option}), crosshair`)).toBe(ok);

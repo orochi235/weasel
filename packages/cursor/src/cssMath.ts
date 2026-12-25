@@ -1,14 +1,25 @@
 import type { CssToken, CssTokens } from './cssTokens';
 
-/** What a CSS numeric value measures. */
-type CssType = 'number' | 'resolution' | 'angle' | 'length' | 'time' | 'frequency';
+/** The base dimensions CSS types a value by, in the order a {@link CssType} lists their exponents. */
+const BASES = ['resolution', 'angle', 'length', 'time', 'frequency'] as const;
+
+/** What a CSS numeric value measures: an exponent per base dimension, as typed arithmetic multiplies and divides
+ *  them. All zero is a number. */
+type CssType = readonly number[];
+
+const NUMBER: CssType = BASES.map(() => 0);
+const dimension = (base: (typeof BASES)[number]): CssType => BASES.map((b) => (b === base ? 1 : 0));
+const RESOLUTION = dimension('resolution');
+const ANGLE = dimension('angle');
+
+const sameType = (a: CssType, b: CssType): boolean => a.every((e, i) => e === b[i]);
 
 const UNITS: readonly (readonly [CssType, RegExp])[] = [
-  ['resolution', /^(?:x|dppx|dpi|dpcm)$/],
-  ['angle', /^(?:deg|grad|rad|turn)$/],
-  ['length', /^(?:px|cm|mm|q|in|pt|pc|r?(?:em|ex|ch|cap|ic|lh)|[sld]?v(?:w|h|i|b|min|max)|cq(?:w|h|i|b|min|max))$/],
-  ['time', /^m?s$/],
-  ['frequency', /^k?hz$/],
+  [RESOLUTION, /^(?:x|dppx|dpi|dpcm)$/],
+  [ANGLE, /^(?:deg|grad|rad|turn)$/],
+  [dimension('length'), /^(?:px|cm|mm|q|in|pt|pc|r?(?:em|ex|ch|cap|ic|lh)|[sld]?v(?:w|h|i|b|min|max)|cq(?:w|h|i|b|min|max))$/],
+  [dimension('time'), /^m?s$/],
+  [dimension('frequency'), /^k?hz$/],
 ];
 
 const unitType = (unit: string): CssType | undefined => UNITS.find(([, units]) => units.test(unit))?.[0];
@@ -21,14 +32,16 @@ type Signature = (args: readonly CssType[]) => CssType | undefined;
 
 /** The one type `args` share, where there are `least` to `most` of them. */
 const alike = (args: readonly CssType[], least: number, most: number): CssType | undefined =>
-  args.length >= least && args.length <= most && args.every((a) => a === args[0]) ? args[0] : undefined;
+  args.length >= least && args.length <= most && args.every((a) => sameType(a, args[0]!)) ? args[0] : undefined;
 
 const same = (least: number, most = least): Signature => (args) => alike(args, least, most);
-const numeric = (to: CssType, least = 1, most = least): Signature => (args) =>
-  (alike(args, least, most) === 'number' ? to : undefined);
+const numeric = (to: CssType, least = 1, most = least): Signature => (args) => {
+  const type = alike(args, least, most);
+  return type && sameType(type, NUMBER) ? to : undefined;
+};
 const trig: Signature = (args) => {
   const type = alike(args, 1, 1);
-  return type === 'number' || type === 'angle' ? 'number' : undefined;
+  return type && (sameType(type, NUMBER) || sameType(type, ANGLE)) ? NUMBER : undefined;
 };
 
 const FUNCTIONS = new Map<string, Signature>([
@@ -41,19 +54,19 @@ const FUNCTIONS = new Map<string, Signature>([
   ['mod', same(2)],
   ['rem', same(2)],
   // The interval may be left out only for a plain number.
-  ['round', (args) => alike(args, 2, 2) ?? numeric('number')(args)],
-  ['sign', (args) => alike(args, 1, 1) && 'number'],
+  ['round', (args) => alike(args, 2, 2) ?? numeric(NUMBER)(args)],
+  ['sign', (args) => alike(args, 1, 1) && NUMBER],
   ['sin', trig],
   ['cos', trig],
   ['tan', trig],
-  ['asin', numeric('angle')],
-  ['acos', numeric('angle')],
-  ['atan', numeric('angle')],
-  ['atan2', (args) => alike(args, 2, 2) && 'angle'],
-  ['pow', numeric('number', 2)],
-  ['sqrt', numeric('number')],
-  ['exp', numeric('number')],
-  ['log', numeric('number', 1, 2)],
+  ['asin', numeric(ANGLE)],
+  ['acos', numeric(ANGLE)],
+  ['atan', numeric(ANGLE)],
+  ['atan2', (args) => alike(args, 2, 2) && ANGLE],
+  ['pow', numeric(NUMBER, 2)],
+  ['sqrt', numeric(NUMBER)],
+  ['exp', numeric(NUMBER)],
+  ['log', numeric(NUMBER, 1, 2)],
 ]);
 
 /** Reads a math function whose name is next. */
@@ -78,12 +91,12 @@ function operand(t: CssTokens): CssType | undefined {
   switch (next?.kind) {
     case 'number':
       t.take('number');
-      return 'number';
+      return NUMBER;
     case 'dimension':
       t.take('dimension');
       return unitType(next.value);
     case 'ident':
-      return CONSTANTS.has(next.value) && t.take('ident') ? 'number' : undefined;
+      return CONSTANTS.has(next.value) && t.take('ident') ? NUMBER : undefined;
     case '(': {
       t.take('(');
       const type = sum(t);
@@ -98,6 +111,8 @@ function operand(t: CssTokens): CssType | undefined {
   }
 }
 
+/** Typed arithmetic: `*` adds the operands' exponents and `/` subtracts them, so an intermediate may hold any type
+ *  and only the value's final type is checked. */
 function product(t: CssTokens): CssType | undefined {
   let type = operand(t);
   while (type) {
@@ -105,9 +120,8 @@ function product(t: CssTokens): CssType | undefined {
     if (!divides && !t.take('*')) return type;
     const right = operand(t);
     if (!right) return undefined;
-    if (divides && right === type) type = 'number';
-    else if (!divides && type === 'number') type = right;
-    else if (right !== 'number') return undefined;
+    const left: CssType = type;
+    type = left.map((e, i) => (divides ? e - right[i]! : e + right[i]!));
   }
   return undefined;
 }
@@ -119,7 +133,9 @@ function sum(t: CssTokens): CssType | undefined {
   for (let sign = t.peek(); type && isSign(sign); sign = t.peek()) {
     t.take(sign.kind);
     // CSS wants whitespace on both sides, or `1 -2` would be a difference.
-    if (!sign.spaced || !t.peek()?.spaced || product(t) !== type) return undefined;
+    if (!sign.spaced || !t.peek()?.spaced) return undefined;
+    const right = product(t);
+    if (!right || !sameType(right, type)) return undefined;
   }
   return type;
 }
@@ -134,5 +150,6 @@ export function readCssValue(t: CssTokens, want: 'number' | 'resolution'): 'vali
   if (!starts) return 'absent';
   // A literal resolution cannot be negative; a calculated one is clamped.
   if (want === 'resolution' && (next.number ?? 0) < 0) return 'invalid';
-  return operand(t) === want ? 'valid' : 'invalid';
+  const type = operand(t);
+  return type && sameType(type, want === 'number' ? NUMBER : RESOLUTION) ? 'valid' : 'invalid';
 }
