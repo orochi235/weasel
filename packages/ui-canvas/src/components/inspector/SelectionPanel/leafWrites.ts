@@ -1,7 +1,7 @@
 import type { NodeId } from '@weasel-js/routing';
 import { asNodeId, isEditingSession, type Scene } from '@weasel-js/core';
 import { prefStoredReset } from '@weasel-js/prefs';
-import { deepEqual } from '@weasel-js/registry';
+import { deepEqual, getOwn, setOwn } from '@weasel-js/registry';
 import type { LeafWrites, PanelLeaf } from '@weasel-js/ui/components/PanelCells';
 import { commitLeaf, NO_SETTLE, writable, writeLeaf, type SettleOf } from './commitLeaf';
 import { declaredField, nodeRoot } from './declaredFields';
@@ -44,7 +44,7 @@ export function leafWrites<TData, TLayer extends string, TPose>(
     const node = scene.get(id);
     if (!node) return null;
     const roots: Record<string, unknown> = { pose: node.pose, data: node.data };
-    if (head !== undefined && declaredField(head)) roots[head] = nodeRoot(node as AnyNode, head);
+    if (head !== undefined && declaredField(head)) setOwn(roots, head, nodeRoot(node as AnyNode, head));
     return roots;
   };
 
@@ -61,7 +61,7 @@ export function leafWrites<TData, TLayer extends string, TPose>(
       const now = valueAt(at, path);
       if (!deepEqual(now, left) || deepEqual(now, before) || !hasContainer(at, path)) continue;
       const root = path[0]!;
-      next.set(root, putAt(next.has(root) ? next.get(root) : at[root], path.slice(1), before));
+      next.set(root, putAt(next.has(root) ? next.get(root) : getOwn(at, root), path.slice(1), before));
     }
     for (const [root, value] of next) {
       if (root === 'pose') doc.setPose(id, value as TPose);
