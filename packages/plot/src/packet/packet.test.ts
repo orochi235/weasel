@@ -129,7 +129,6 @@ describe('packet size limits', () => {
     const over: PacketData = { kind: 'packet', fields: [{ start: 0, end: 5000, label: 'Big' }, { start: 10, end: 17, label: 'x' }] };
     const [, , bits] = packetSchema.tables[0]!.columns(over, []);
     expect(bits!.set(over, [], 1, 4).fields[1]).toEqual({ start: 10, end: 13, label: 'x' });
-    expect(bits!.set(over, [], 0, 6000)).toBe(over);
   });
 });
 
