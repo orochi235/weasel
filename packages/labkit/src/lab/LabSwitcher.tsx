@@ -165,8 +165,10 @@ export function LabSwitcher({ title, pages, path, className }: LabSwitcherProps)
   );
 }
 
-/** Which of `pages` is open, as {@link currentPage} reads it (-1 for none), following Back, Forward, and a hash
- *  link without a reload: what a document holding several pages by hash route reads to show the one named.
+/** Which of `pages` is open, as {@link currentPage} reads it (-1 for none), following Back, Forward, a hash
+ *  link and a client router's `history.pushState` or `replaceState` without a reload: what a document holding several
+ *  pages by hash route reads to show the one named. A router's push is heard through the Navigation API's
+ *  `currententrychange`; in a browser without that API it shows on the next Back, Forward, hash change or render.
  *  `path` stands in for the location. */
 export function useCurrentPage(pages: readonly LabPage[], path?: string): number {
   const location = useSyncExternalStore(onNavigate, locationNow, () => '');
@@ -176,13 +178,23 @@ export function useCurrentPage(pages: readonly LabPage[], path?: string): number
 /** The open page's URL, absolute so a `<base>` cannot move it, or `''` off the browser. */
 const locationNow = (): string => (typeof window === 'undefined' ? '' : window.location.href);
 
-/** Calls `changed` whenever the page's location moves within the document: Back, Forward, or a hash link. */
+/** The Navigation API's own target, where the browser has one. */
+interface NavigationEvents {
+  addEventListener(type: 'currententrychange', listener: () => void): void;
+  removeEventListener(type: 'currententrychange', listener: () => void): void;
+}
+
+/** Calls `changed` whenever the page's location moves within the document: Back, Forward, a hash link, and, where the
+ *  Navigation API is, a router's `pushState` or `replaceState`. */
 function onNavigate(changed: () => void): () => void {
   if (typeof window === 'undefined') return () => {};
+  const navigation = (window as { navigation?: NavigationEvents }).navigation;
   window.addEventListener('hashchange', changed);
   window.addEventListener('popstate', changed);
+  navigation?.addEventListener('currententrychange', changed);
   return () => {
     window.removeEventListener('hashchange', changed);
     window.removeEventListener('popstate', changed);
+    navigation?.removeEventListener('currententrychange', changed);
   };
 }
