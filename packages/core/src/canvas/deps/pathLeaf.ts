@@ -39,10 +39,15 @@ export function storePiece({ world, g, box }: DrawnPose, piece: Path): { pose: u
   if (box.transform !== undefined && !poseLinearOf(b)) return { pose: g.fromBounds(b, world), path };
   const dst = { x: b.x, y: b.y, width: b.width, height: b.height };
   const src = g.getBounds(world);
-  // No scale takes a flat source, a straight line say, to a piece with an extent across it.
+  // No scale takes a flat source, a straight line say, to a piece with an extent across it: such a piece is
+  // built from its own box. A transform the descriptor cannot carry onto it is baked into the piece as drawn.
   const widens = (src.width === 0 && dst.width !== 0) || (src.height === 0 && dst.height !== 0);
+  if (widens && box.transform !== undefined && !g.withTransform) {
+    const baked = worldEditToStorage({ x: box.x, y: box.y, width: box.width, height: box.height, rotation: 0 }, piece);
+    return { pose: g.fromBounds(baked.pose, world), path: baked.path };
+  }
   let pose = widens ? g.fromBounds(dst, world) : g.remapBounds(world, src, dst);
-  if (widens && box.transform !== undefined && g.withTransform) pose = g.withTransform(pose, box.transform);
+  if (widens && box.transform !== undefined) pose = g.withTransform!(pose, box.transform);
   return { pose: rotation !== 0 ? g.withRotation!(pose, rotation) : pose, path };
 }
 
