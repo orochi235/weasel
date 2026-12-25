@@ -10,22 +10,27 @@ interface Entry<T> {
   value: T | null;
   pending: Promise<T> | null;
   mounts: number;
+  /** Its close went ahead: nothing it holds or will hold is handed out again. */
+  closed: boolean;
 }
 
 function openEntry<T>(open: () => T | Promise<T>): Entry<T> {
   const result = open();
-  if (!(result instanceof Promise)) return { value: result, pending: null, mounts: 0 };
-  return { value: null, pending: result, mounts: 0 };
+  if (!(result instanceof Promise)) return { value: result, pending: null, mounts: 0, closed: false };
+  return { value: null, pending: result, mounts: 0, closed: false };
 }
 
-/** One more mount of `e`; the returned unmount closes what it holds once no mount is left. The close waits
- *  a microtask, and the remount React StrictMode performs right after its rehearsal unmount cancels it. */
-function mount<T extends Closable>(e: Entry<T>): () => void {
+/** One more mount of `e`; the returned unmount closes what it holds once no mount is left, and then calls
+ *  `closed`. The close waits a microtask, and the remount React StrictMode performs right after its rehearsal
+ *  unmount cancels it. */
+function mount<T extends Closable>(e: Entry<T>, closed?: () => void): () => void {
   e.mounts += 1;
   return () => {
     e.mounts -= 1;
     queueMicrotask(() => {
-      if (e.mounts > 0) return;
+      if (e.mounts > 0 || e.closed) return;
+      e.closed = true;
+      closed?.();
       if (e.value) void e.value.close();
       else
         void e.pending?.then(
@@ -41,8 +46,9 @@ function mount<T extends Closable>(e: Entry<T>): () => void {
 /**
  * Open something once for a component's lifetime, from its mount effect, so a render React abandons
  * opens nothing: returns null until then, and until `open`'s promise settles. A rejected open is
- * thrown from render, for an error boundary. Closed on unmount, and opened once under StrictMode. A
- * null `open`, read at mount, opens nothing.
+ * thrown from render, for an error boundary. Closed on unmount, and opened once under StrictMode. Effects
+ * disconnected long enough for the close to go ahead and then connected again, as a hidden `<Activity>` shown
+ * again does, open afresh rather than hand out what was closed. A null `open`, read at mount, opens nothing.
  */
 export function useOpenOnce<T extends Closable>(open: (() => T | Promise<T>) | null): T | null {
   const entry = useRef<Entry<T> | null>(null);
@@ -61,13 +67,16 @@ export function useOpenOnce<T extends Closable>(open: (() => T | Promise<T>) | n
     void e.pending?.then(
       (opened) => {
         e.value = opened;
-        if (live) setValue(opened);
+        if (live && !e.closed) setValue(opened);
       },
       (error: unknown) => {
-        if (live) setFailure({ error });
+        if (live && !e.closed) setFailure({ error });
       },
     );
-    const unmount = mount(e);
+    const unmount = mount(e, () => {
+      if (entry.current === e) entry.current = null;
+      setValue(null);
+    });
     return () => {
       live = false;
       unmount();
@@ -77,9 +86,13 @@ export function useOpenOnce<T extends Closable>(open: (() => T | Promise<T>) | n
   return value;
 }
 
-/** Close `held`, made during render, once the component unmounts, as `useOpenOnce` closes what it opens. */
+/** Close `held`, made during render, once the component unmounts, as `useOpenOnce` closes what it opens. Made in
+ *  render, it cannot be opened again, so effects connected again after the close (a hidden `<Activity>` shown
+ *  again) keep it closed: hold only something that still works once closed, as `Lab`'s unstored records do. */
 export function useCloseOnUnmount(held: Closable | null): void {
-  const entry = useRef<Entry<Closable> | null>(held && { value: held, pending: null, mounts: 0 });
+  const entry = useRef<Entry<Closable> | null>(
+    held && { value: held, pending: null, mounts: 0, closed: false },
+  );
   useEffect(() => (entry.current ? mount(entry.current) : undefined), []);
 }
 
