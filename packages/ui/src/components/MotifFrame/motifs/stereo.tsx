@@ -1,5 +1,6 @@
+import { type ReactNode, type RefObject, useLayoutEffect, useRef, useState } from 'react';
 import { drawn, emphasisStyle, headed, withMotifClass, twistySides } from '../root';
-import type { Motif } from '../types';
+import type { Motif, RootProps } from '../types';
 import s from './stereo.module.css';
 import actionStyles from './actions.module.css';
 
@@ -55,10 +56,50 @@ export function stereo(params: StereoParams = {}): Motif<StereoParams> {
       // A bottom bar follows the body in the DOM as on screen, so the keyboard reaches them in the order they show.
       // Keyed, so moving a mounted frame's bar to another side moves the caller's controls rather than remounting them.
       return (
-        <div {...withMotifClass(root, s.stereo)} data-side={side} data-invert={invert || undefined}>
+        <StereoRoot root={root} side={side} invert={invert}>
           {side === 'bottom' ? [box, bar] : [bar, box]}
-        </div>
+        </StereoRoot>
       );
     },
   };
+}
+
+/**
+ * Which way a vertical writing mode runs the frame's axes, or `undefined` for a horizontal one: `rl` and `lr` name
+ * the block direction, and `lr-up` is `sideways-lr`, whose lines also run bottom to top.
+ */
+type Writing = 'rl' | 'lr' | 'lr-up' | undefined;
+
+function writingOf(mode: string): Writing {
+  if (mode === 'sideways-lr') return 'lr-up';
+  if (mode.startsWith('vertical-') || mode.startsWith('sideways-')) return mode.endsWith('-rl') ? 'rl' : 'lr';
+  return undefined;
+}
+
+/**
+ * The writing mode `el` lays out in, read after each commit: a stylesheet cannot select on an inherited writing
+ * mode, and `side` names a physical edge that the flex axes, being logical, would otherwise turn with the text.
+ * Horizontal until the first layout.
+ */
+function useWriting(el: RefObject<HTMLElement | null>): Writing {
+  const [writing, setWriting] = useState<Writing>(undefined);
+  // An ancestor can change the writing mode with no prop here, so every commit rereads it.
+  useLayoutEffect(() => {
+    if (!el.current) return;
+    const next = writingOf(getComputedStyle(el.current).writingMode);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- an inherited writing mode is only readable from a committed layout
+    if (next !== writing) setWriting(next);
+  });
+  return writing;
+}
+
+/** The frame's root, carrying the writing mode it lays out in so its stylesheet can keep each bar on its edge. */
+function StereoRoot({ root, side, invert, children }: { root: RootProps; side: string; invert: boolean; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const writing = useWriting(ref);
+  return (
+    <div ref={ref} {...withMotifClass(root, s.stereo)} data-side={side} data-invert={invert || undefined} data-writing={writing}>
+      {children}
+    </div>
+  );
 }

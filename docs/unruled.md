@@ -7970,3 +7970,10 @@ Calls the lanes made without a ruling:
   change count (apps.guide-stoat.src.steps.34-lab-pages D14).
 - 2026-12-24 (the fixer's call): a settings change in the routing lab's scene trial reroutes a locked link too, since the
   settings are the trial's. Leaving a locked link on its old settings was the alternative (D6).
+
+## Audit scour fix 1713 (2026-12-24): MotifFrame motifs
+
+- 2026-12-24 (the ruling's direction, scour fix 1713): a stereo frame reads the writing mode it lays out in after
+  each commit and puts it on its root as `data-writing` (`rl`, `lr`, or `lr-up` for `sideways-lr`; absent while
+  horizontal, which is also the first render's guess), so `side` keeps naming a physical edge in vertical text.
+  Top and bottom bars set `writing-mode: horizontal-tb` and read across there too.

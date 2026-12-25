@@ -1,5 +1,6 @@
 import '@weasel-js/theme/tokens.css';
 import { cleanup, render, screen } from '@testing-library/react';
+import type { CSSProperties } from 'react';
 import { afterEach, expect, it } from 'vitest';
 import { MotifFrame, stereo } from '@weasel-js/ui/components/MotifFrame';
 
@@ -55,4 +56,28 @@ it('starts content taller than a side frame’s body at the body’s start', () 
   const cs = getComputedStyle(body);
   const contentTop = body.getBoundingClientRect().top + parseFloat(cs.borderTopWidth) + parseFloat(cs.paddingTop);
   expect(first.getBoundingClientRect().top).toBeGreaterThanOrEqual(contentTop - 0.5);
+});
+
+const SIDES = ['top', 'right', 'bottom', 'left'] as const;
+
+it.each(
+  ['vertical-rl', 'vertical-lr'].flatMap((mode) => ['ltr', 'rtl'].flatMap((dir) => SIDES.map((side) => [side, mode, dir] as const))),
+)('keeps a %s bar on that edge in %s, %s', (side, mode, dir) => {
+  render(
+    <div dir={dir} style={{ writingMode: mode } as CSSProperties}>
+      <MotifFrame title="Jacks" motif={stereo({ side })}>
+        <div style={{ inlineSize: 80, blockSize: 60 }} />
+      </MotifFrame>
+    </div>,
+  );
+  const frame = screen.getByRole('group', { name: 'Jacks' });
+  const title = screen.getByText('Jacks');
+  const bar = title.parentElement!.getBoundingClientRect();
+  const body = [...frame.children].find((child) => !child.contains(title))!.getBoundingClientRect();
+  if (side === 'top') expect(bar.bottom).toBeLessThanOrEqual(body.top + 1);
+  if (side === 'bottom') expect(bar.top).toBeGreaterThanOrEqual(body.bottom - 1);
+  if (side === 'left') expect(bar.right).toBeLessThanOrEqual(body.left + 1);
+  if (side === 'right') expect(bar.left).toBeGreaterThanOrEqual(body.right - 1);
+  // A top or bottom bar reads across.
+  if (side === 'top' || side === 'bottom') expect(getComputedStyle(title).writingMode).toBe('horizontal-tb');
 });

@@ -32,6 +32,33 @@
   flex-direction: column;
 }
 
+/* In a vertical writing mode a row runs down the page and a column across it, from the right under `rl`
+   and from the left under `lr`; `data-writing` says which, since CSS cannot select on an inherited writing
+   mode. A top or bottom bar's place comes from the DOM order, so both take the line direction: down, or up
+   under rtl, and the other way round under sideways-lr, whose lines run up. */
+.stereo[data-writing]:where([data-side='top'], [data-side='bottom']) {
+  flex-direction: row;
+}
+
+.stereo[data-writing]:where([data-side='top'], [data-side='bottom']):dir(rtl),
+.stereo[data-writing='lr-up']:where([data-side='top'], [data-side='bottom']) {
+  flex-direction: row-reverse;
+}
+
+.stereo[data-writing='lr-up']:where([data-side='top'], [data-side='bottom']):dir(rtl) {
+  flex-direction: row;
+}
+
+.stereo[data-writing='rl'][data-side='left'],
+.stereo:where([data-writing='lr'], [data-writing='lr-up'])[data-side='right'] {
+  flex-direction: column-reverse;
+}
+
+.stereo[data-writing='rl'][data-side='right'],
+.stereo:where([data-writing='lr'], [data-writing='lr-up'])[data-side='left'] {
+  flex-direction: column;
+}
+
 .bar {
   composes: inked from './ink.module.css';
   --_ink: var(--_edge-ink);
@@ -68,6 +95,11 @@
 
 .stereo[data-side='right'] > .bar {
   writing-mode: sideways-rl;
+}
+
+/* A top or bottom bar reads across whatever the frame's own writing mode. */
+.stereo:where([data-side='top'], [data-side='bottom']) > .bar {
+  writing-mode: horizontal-tb;
 }
 
 .bar[data-align='start'] {
