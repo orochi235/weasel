@@ -1,8 +1,7 @@
 /** A pie compiled to its slices and legend. */
 import { percent, present } from '@weasel-js/quantity';
-import { maxOf } from '@weasel-js/geom';
 import { CHART_PAD as PAD, chartTitle } from '../chartTitle';
-import { legendCellAt, legendGridFor, legendShare, type LegendGrid } from '../legendGrid';
+import { legendCellAt, legendEntryFor, legendGridFor, legendShare, type LegendGrid } from '../legendGrid';
 import { spanMark } from '../marks/boxes';
 import { arcMark } from '../marks/paths';
 import { textMark } from '../marks/text';
@@ -83,14 +82,14 @@ function legendMarks(data: PieData, grid: LegendGrid, x: number, midY: number, t
   return marks;
 }
 
-/** How wide the legend is at full size: its swatch, its widest label, and with `showData` its widest value. */
-function legendWidth(data: PieData, theme: PlotTheme, measure: PlotMeasure): number {
-  if (data.slices.length === 0) return 0;
-  const widest = maxOf(data.slices, (s) => {
-    const label = measure(s.label, theme.font).width;
-    return data.showData ? label + GAP + measure(pieValueText(s.value), theme.font).width : label;
-  });
-  return SWATCH + GAP + widest;
+/** The legend's cell at full size: its swatch, then its label, and with `showData` its value, each as measured. */
+function legendEntry(data: PieData, theme: PlotTheme, measure: PlotMeasure): { column: number; row: number } {
+  return legendEntryFor(data.slices.map((s) => {
+    const label = measure(s.label, theme.font);
+    if (!data.showData) return label;
+    const value = measure(pieValueText(s.value), theme.font);
+    return { width: label.width + GAP + value.width, height: Math.max(label.height, value.height) };
+  }), SWATCH, GAP);
 }
 
 /** Lays out a pie in a box of `size`: its title, a slice per value with its share written on it where it fits, and
@@ -101,7 +100,7 @@ export function compilePie(
   const { marks, top } = chartTitle(data.title, size.width, theme, measure);
   const height = Math.max(0, size.height - PAD - top);
   const grid = legendGridFor(
-    data.slices.length, { column: legendWidth(data, theme, measure), row: measure('Mg', theme.font).height, gap: GAP },
+    data.slices.length, { ...legendEntry(data, theme, measure), gap: GAP },
     { width: legendShare(size.width, LEGEND_GAP), height },
   );
   const legend = grid.width;

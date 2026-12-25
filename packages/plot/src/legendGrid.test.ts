@@ -50,6 +50,21 @@ describe('legendGridFor', () => {
     }
   });
 
+  it('gives every legend row the height of its tallest entry, so labels with line breaks do not overlap', () => {
+    const lines = (text: string) => ({ width: Math.max(...text.split('\n').map((l) => l.length)) * 7, height: text.split('\n').length * 14 });
+    const names = ['North\nAmerica', 'South\nAmerica', 'Europe'];
+    const box = { width: 800, height: 400 };
+    for (const [marks, label] of [
+      [compilePie({ kind: 'pie', slices: names.map((l) => ({ label: l, value: 1 })), showData: true }, box, PLOT_THEME, lines).marks, 'legend:label:'],
+      [compileJourney({ kind: 'journey', sections: [{ tasks: [{ name: 'a', score: 3, actors: names }] }] }, box, PLOT_THEME, lines).marks, 'legend:label:'],
+      [compileRadar({ kind: 'radar', axes: [{ id: 'a' }, { id: 'b' }, { id: 'c' }], curves: names.map((id) => ({ id, values: [1, 2, 3] })) }, box, PLOT_THEME, lines).marks, ':label'],
+    ] as const) {
+      const boxes = marks.filter((m) => m.key.startsWith('legend:') && m.key.includes(label)).map((m) => m.pose).sort((a, b) => a.y - b.y);
+      expect(boxes).toHaveLength(3);
+      for (let k = 1; k < boxes.length; k++) expect(boxes[k]!.y).toBeGreaterThanOrEqual(boxes[k - 1]!.y + boxes[k - 1]!.height);
+    }
+  });
+
   it('keeps a tall pie or radar legend within the chart\'s height', () => {
     const pie = compilePie({ kind: 'pie', slices: NAMES.map((label) => ({ label, value: 1 })) }, SIZE, PLOT_THEME, measure).marks;
     const radar = compileRadar({
