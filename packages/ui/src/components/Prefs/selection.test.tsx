@@ -151,24 +151,48 @@ describe('a form nested in a row', () => {
 describe('a press', () => {
   it('leaves no listener on the document once the form unmounts, however many presses lost their release', () => {
     const live = new Set<unknown>();
-    // A report's expiry listens for the next press or keystroke; the ones a library sets up at mount are not the form's.
-    let pressing = false;
-    const watched = (type: string): boolean => type === 'pointerup' || type === 'pointercancel' || (pressing && (type === 'pointerdown' || type === 'keydown'));
     const add = vi.spyOn(document, 'addEventListener').mockImplementation(function (this: Document, type, fn) {
-      if (watched(type)) live.add(fn);
+      if (type === 'pointerup' || type === 'pointercancel') live.add(fn);
     });
     const remove = vi.spyOn(document, 'removeEventListener').mockImplementation(function (this: Document, type, fn) {
-      if (watched(type)) live.delete(fn);
+      if (type === 'pointerup' || type === 'pointercancel') live.delete(fn);
     });
     try {
       const { unmount } = render(<PrefsForm schema={FLAT} onChange={() => {}} onSelect={vi.fn()} />);
-      pressing = true;
       fireEvent.pointerDown(screen.getByText('A'));
       fireEvent.pointerDown(screen.getByText('B'));
-      // The last press's release, and the expiry of the report it made.
-      expect(live.size).toBe(2);
+      expect(live.size).toBe(1);
       unmount();
       expect(live.size).toBe(0);
+    } finally {
+      add.mockRestore();
+      remove.mockRestore();
+    }
+  });
+
+  it("leaves no listener for a pick's expiry once the form unmounts, and one for the last pick before", () => {
+    const add = vi.spyOn(document, 'addEventListener');
+    const remove = vi.spyOn(document, 'removeEventListener');
+    // A pick's expiry is one function heard in capture for both a press and a keystroke.
+    const expiries = (calls: ReadonlyArray<readonly unknown[]>): Set<unknown> => {
+      const types = new Map<unknown, Set<unknown>>();
+      for (const [type, fn, capture] of calls) {
+        if (capture === true && (type === 'pointerdown' || type === 'keydown')) types.set(fn, (types.get(fn) ?? new Set()).add(type));
+      }
+      return new Set([...types].filter(([, heard]) => heard.size === 2).map(([fn]) => fn));
+    };
+    const live = (): number => {
+      const now = expiries(add.mock.calls);
+      for (const fn of expiries(remove.mock.calls)) now.delete(fn);
+      return now.size;
+    };
+    try {
+      const { unmount } = render(<PrefsForm schema={FLAT} onChange={() => {}} onSelect={vi.fn()} />);
+      fireEvent.pointerDown(screen.getByText('A'));
+      fireEvent.pointerDown(screen.getByText('B'));
+      expect(live()).toBe(1);
+      unmount();
+      expect(live()).toBe(0);
     } finally {
       add.mockRestore();
       remove.mockRestore();
