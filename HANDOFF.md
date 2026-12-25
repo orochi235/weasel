@@ -4,7 +4,7 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## Merging weasel by hand (2026-12-25, msb account): the tenth batch landed, the eleventh is open, start here
+## Merging weasel by hand (2026-12-25, msb account): the eleventh batch landed, the twelfth is open, start here
 
 Mike, word for word:
 
@@ -13,29 +13,29 @@ Mike, word for word:
 - 2026-12-25 ~00:06 "y", to pushing `main` once the second batch landed. That is pushed; the yes does not cover the third or later.
 - ~00:35 "keep things flowing"
 
-**The number this moves:** scour branches not on `main`, `git branch --no-merged main | grep -c ' scour17'`: 27 before the fifth batch, 7 after the tenth
-(1777 to 1779 are new). Two of the 7 are 1705's old `-b1` and `-b2`, which never merge.
+**The number this moves:** scour branches not on `main`, `git branch --no-merged main | grep -c ' scour17'`: 27 before the fifth batch, 7 after the tenth,
+and 7 after the eleventh (1780 and 1781 are new). Two of the 7 are 1705's old `-b1` and `-b2`, which never merge.
 
 **On `main`, not pushed:** the third batch (5cbec00955), the fourth (efb3dfa199), the fifth (31f27442fa), the sixth (2a0c3e1a43), the seventh (896348efd3: 1764 and
-1768), the eighth (aa48514a83: 1769, 1770, and 1771), the ninth (e44b553343: 1772 and 1774), and the tenth (24f7c10298: 1773 and 1776), all with ledgers recorded. The seventh's full run found nine failures, all from 1764, fixed in 22dedc328f and 11ff2cb4b6 and confirmed green at 4d75f9bf0a.
+1768), the eighth (aa48514a83: 1769, 1770, and 1771), the ninth (e44b553343: 1772 and 1774), the tenth (24f7c10298: 1773 and 1776), and the eleventh (7cb3b33019: 1775 and 1778), all with ledgers recorded. The seventh's full run found nine failures, all from 1764, fixed in 22dedc328f and 11ff2cb4b6 and confirmed green at 4d75f9bf0a.
 
 **Waiting on Mike:** whether to push `main` (asked at ~00:55 and in every report since), 1770's D13 (should draw-style XML warn that a header band and its dividers are lost,
 draw them, or stay silent as DOT and Mermaid do), and the departures from rulings in `docs/unruled.md`: 1751 D33, 1757 D27 and D22, 1758 D24 (asks Mike outright),
 1759 D4 and D20, 1762's two, and 1773's D43 and F32. 1775's scene recording costs more on a no-op `update(data)` over 300 nodes, 0.374 to 0.743 ms (runs in
 `tests/perf/recorded/scene-samevalue-2026-12-25/`), argued in its changeset as the price of comparing correctly: tell him when it lands.
 
-**Eleventh batch:** `batch/2026-12-25-hand11`, in `.worktrees/batch-2026-12-25-hand11`, holds 1778 (called at 5076b59a2c; two ui conflicts with 1772 resolved by keeping both refactors) and 1775 (called at 72d3643d41), at c8318797ad.
-Green so far: 1778's changed browser and property tests (at bc27b477be), and at c8318797ad the changed jsdom tests and core's generated files, which match. **No gate has covered 1775 yet**: the one started at 06:41 is bc27b477be's, on keiei, so let it end or `onto kill` it before starting the next there.
-- **1777** (diagram layout and waypoints) is being held for until ~07:05, called by "Weasel skulkr guided fix drives". Merge it, then run `pre11.sh gate`, `jsdom`, `browser`, and `pbt`, then the halves. Late or red: go on with 1778 and 1775.
-- The twelfth takes 1763 (being repaired) and 1779. Calls now come only after root eslint, `check:listener-sets`, and `checks:gate` pass on the branch.
+**Twelfth batch:** `batch/2026-12-25-hand12`, in `.worktrees/batch-2026-12-25-hand12`, holds 1779 (called at 37f98436cd). Its `CheckboxGroup` conflict with 1778 was resolved by keeping both sides, and
+ea774e0cc1 fixes an import of `useNativeLabel`, which 1778 had moved. At ea774e0cc1 the gate (35 of 35), its changed jsdom and browser tests, and the typecheck passed. The halves have not run.
+- **1777** (diagram layout and waypoints, called at 522d0d5e6e) is merged at 3d1fcd4158, with no conflict. Its gate, changed jsdom and property tests, and the post-build half were started at ~07:13; the full half follows a green gate.
+- The thirteenth takes **1763** (mermaid c4Class and gantt, being repaired), 1780, and 1781, once "Weasel skulkr guided fix drives" calls them.
 
-S = `/private/tmp/claude-501/s/650961521726/scratchpad/`, which holds the eleventh's scripts.
-`$S/mergeall11.sh <branch>@<10-digit sha>...`, run in the batch worktree, merges pinned tips; `$S/half11.sh <name> <command...>` runs a command there with `$S/<name>.log` and `.exit`;
-`$S/pre11.sh <gen|gate|jsdom|browser|pbt>` runs its preflight on the fleet, each on a node of its own (`jsdom` skips the property suites, so run `pbt` when one changed); `NODE="--node studio" $S/r11.sh <name> <expect> <dir> <command>` runs one fleet job, on a named node if given, and prints its failures;
-`$S/start-halves11.sh` starts both halves detached; `$S/watch.sh $S half11.sh hand11-full hand11-postbuild`, under a Monitor, prints each new failure and then the exits. Read a job's `.exit` file, never the exit code of a script or a `grep` that ran after it. For the
-next batch, copy them with `sed s/hand11/hand12/g`. `checks:gate` goes to keiei (`--node keiei`), after a vitest start: teitou fails four of its checks for reasons of its own. The full half goes the other way: on keiei it ran at 25 tests a second, and on teitou
-(`npm run test:fleet -- HEAD --node teitou`) the whole of it, 27,447 tests, took 5.6 minutes. `check:unnameable` runs only in the post-build half, so a type declared but not exported shows up there first.
-A batch worktree has no install, so no vitest runs in it here: send even one file to the fleet with `r11.sh`, but not to a node a run of the batch is on, since it ships the working tree. An `index.lock` that is empty, minutes old, and held by no process (`lsof`) was left by a killed git and can be removed.
+S = `/private/tmp/claude-501/s/508895866516/scratchpad/`, which holds the twelfth's scripts.
+`$S/mergeall12.sh <branch>@<10-digit sha>...`, run in the batch worktree, merges pinned tips; `$S/half12.sh <name> <command...>` runs a command there with `$S/<name>.log` and `.exit`;
+`$S/pre12.sh <gen|gate|jsdom|browser|pbt>` runs its preflight on the fleet, each on a node of its own (`jsdom` skips the property suites, so run `pbt` when one changed); `NODE="--node studio" $S/r12.sh <name> <expect> <dir> <command>` runs one fleet job, on a named node if given, and prints its failures;
+`$S/start-halves12.sh` starts both halves detached; `$S/watch.sh $S half12.sh hand12-full hand12-postbuild`, under a Monitor, prints each new failure and then the exits. Read a job's `.exit` file, never the exit code of a script or a `grep` that ran after it. For the
+next batch, copy them with `sed s/hand12/hand13/g`. `checks:gate` goes to studio or keiei (`GATE_NODE=studio $S/pre12.sh gate`; four minutes on either when idle), after a vitest start: teitou fails four of its checks for reasons of its own. The full half goes the other way: on keiei it ran at 25 tests a second, and on teitou
+(`npm run test:fleet -- HEAD --node teitou`) the whole of it, 27,447 tests, took 5.6 minutes; studio took about 17 for 43,398. `BASE=<sha>` limits `pre12.sh`'s jsdom, browser, and pbt jobs to what changed since that commit, and `EXTRA="<files>"` adds test files to the first two. `check:unnameable` runs only in the post-build half, so a type declared but not exported shows up there first.
+A batch worktree has no install, so no vitest runs in it here: send even one file to the fleet with `r12.sh`, but not to a node a run of the batch is on, since it ships the working tree. An `index.lock` that is empty, minutes old, and held by no process (`lsof`) was left by a killed git and can be removed.
 
 **For the report to Mike, the breaking changes a release would carry:** `LodSkips.rungOf` names every rung but full (1767, on `main`); `ViewMarkerHost.canSetAim` is required
 (1764), and `TimeScale.tickUnit` is required, a backward or fractional packet field throws, and a gantt date-format change that would lose information is refused (1768), both on `main`
@@ -45,9 +45,10 @@ statement, and an xychart list that leaves a quote open; two from 1769: `SCORE_C
 stored panels; one from 1772: a number typed past an `endless` end stays finite, and readouts commit once typing pauses; and two from 1774: a lens sample names the document its point is in, and
 `LensRegionProps` takes `render` or `sceneView`, never both. 1776, in the tenth, added five: `createViewportLayer` requires `data` when the canvas's data type isn't one its layers draw, `AimRect` is axis-aligned, the surface publishing a shared pointer no longer
 follows listener order, `pageShown` answers the fitted page first, and `dropRegion` gets a turned container's upright bounds. One from 1773: `LabOver.set` must have updated `values`
-by the commit its call lands in, and a store that lands later reads its old value until then. 1778, in the eleventh, adds two: a grid `Sequence` refuses `caption` and `layout` in its types, and a `ReorderHandle` whose
+by the commit its call lands in, and a store that lands later reads its old value until then. 1778, on `main` since the eleventh, adds two: a grid `Sequence` refuses `caption` and `layout` in its types, and a `ReorderHandle` whose
 ancestor moves it advertises those keys only when told through `ancestorNudges`. 1775, also in the eleventh, adds six, by changeset name: `path-motion-needs-descriptor`,
-`show-data-field-reads-node`, `momentum-sparse-sample-throw`, `history-journal-resume-journal`, `scene-batch-refuses-stack-steps`, and `scene-untracked-refuses-record-entry`. Their changesets say major. The release level is his call.
+`show-data-field-reads-node`, `momentum-sparse-sample-throw`, `history-journal-resume-journal`, `scene-batch-refuses-stack-steps`, and `scene-untracked-refuses-record-entry`. 1777, in the twelfth, adds three: `diagram-layout-pin-list-or-set`,
+`diagram-generated-loop-stop`, and `diagram-route-edit-drops-stale-route`. Their changesets say major. The release level is his call.
 
 **Next, for each batch:**
 

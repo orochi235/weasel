@@ -14,7 +14,8 @@ import type {
   RecordedViewport,
 } from './types';
 import { DEFAULT_DEBUG_STROKES, DEFAULT_DEBUG_THEME, withDebugDefaults } from './defaultTheme';
-import { debugText, emitFramePanel, emitLayersPanel, emitTextPanel, LINE_H, rectPath } from './overlayPanels';
+import { stampPaint } from './frameStats';
+import { debugText, emitPanels, holdDebugFont, framePanelLines, layersPanelLines, panelChars, rectPath, type OverlayPanels } from './overlayPanels';
 
 /** What `createDebugOverlayLayer` paints from: a sink to snapshot and the features to draw. */
 export interface CreateDebugOverlayLayerOptions {
@@ -23,36 +24,37 @@ export interface CreateDebugOverlayLayerOptions {
 }
 
 export const DEBUG_OVERLAY_ID = 'debug-overlay';
-const FPS_WINDOW = 60;
-/** Paints older than this leave the frame-rate window, so a pause the canvas sat idle through is not averaged in. */
-const FPS_MAX_AGE_MS = 1000;
 
 /**
  * Screen-space `RenderLayer` that paints the sink's snapshot. Appended at
  * the top of the Canvas's layer stack when `debug` is enabled. World-space
  * coords in the snapshot are projected through `view` here, since the
  * layer itself runs at identity transform.
+ *
+ * The frame panel's rate comes from the snapshot's `paints`, the paints its
+ * sink saw open. A snapshot without them has the layer count its own draws.
+ * While a stack is subscribed to it, the layer holds the overlay's face in the
+ * canvas font registry.
  */
 export function createDebugOverlayLayer({
   sink,
   config,
 }: CreateDebugOverlayLayerOptions): RenderLayer<unknown> {
-  // Timestamps of the last FPS_WINDOW draws within FPS_MAX_AGE_MS, kept for the life of the layer.
+  // Stamps of this layer's own draws, for a snapshot that counts no paints; kept for the life of the layer.
   const fpsHistory: number[] = [];
   return {
     id: DEBUG_OVERLAY_ID,
     label: 'Debug overlay',
     space: 'screen',
     alwaysOn: true,
+    // Mounted is subscribed: the overlay's face is held for as long as a stack shows the layer. It never notifies.
+    subscribe: () => holdDebugFont(),
     draw: (_data, view, dims) => {
-      if (config.fps) {
-        const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
-        fpsHistory.push(now);
-        while (fpsHistory.length > FPS_WINDOW || now - fpsHistory[0]! > FPS_MAX_AGE_MS) fpsHistory.shift();
-      } else if (fpsHistory.length > 0) {
-        fpsHistory.length = 0;
-      }
-      return buildDebugOverlayCommands(sink.snapshot(), config, view, dims, fpsHistory);
+      const snapshot = sink.snapshot();
+      if (snapshot.paints) return buildDebugOverlayCommands(snapshot, config, view, dims, snapshot.paints);
+      if (config.fps) stampPaint(fpsHistory, typeof performance !== 'undefined' ? performance.now() : Date.now());
+      else fpsHistory.length = 0;
+      return buildDebugOverlayCommands(snapshot, config, view, dims, fpsHistory);
     },
   };
 }
@@ -78,7 +80,8 @@ export function buildDebugOverlayCommands(
   const t = viewToTransform(view);
   const out: DrawCommand[] = [];
 
-  if (config.viewport && s.viewport) emitViewport(out, s.viewport, view, dims, theme, strokes);
+  const panels: OverlayPanels = {};
+  if (config.viewport && s.viewport) panels.viewport = [emitViewport(out, s.viewport, view, dims, theme, strokes)];
   if (config.hitboxes) emitHitboxes(out, s, view, t, theme, strokes);
   if (config.bounds) emitBounds(out, s, view, t, theme, strokes);
   if (config.highlight?.length) emitHighlight(out, s, new Set(config.highlight), view, t, theme, strokes);
@@ -86,8 +89,9 @@ export function buildDebugOverlayCommands(
   if (config.origins) emitOrigins(out, s, t, theme);
   if (config.snap) emitSnap(out, s, t, theme, strokes);
   if (config.ids) emitIds(out, s, t, theme);
-  if (config.layers) emitLayersPanel(out, s, dims, theme);
-  if (config.fps) emitFramePanel(out, frameTimes, s.frame, theme);
+  if (config.layers) panels.layers = layersPanelLines(s);
+  if (config.fps) panels.frame = framePanelLines(frameTimes, s.frame, panelChars(dims));
+  emitPanels(out, panels, dims, theme);
   return out;
 }
 
@@ -300,6 +304,7 @@ function emitIds(
   }
 }
 
+/** Draw the viewport record's outline and anchor, and answer its readout line for the panel layout. */
 function emitViewport(
   out: DrawCommand[],
   rec: RecordedViewport,
@@ -307,15 +312,17 @@ function emitViewport(
   dims: Dims,
   theme: DebugTheme,
   strokes: DebugStrokes,
-): void {
+): string {
   const t = viewToTransform(view);
   const stroke = strokeOf(strokes.viewport, theme.viewport);
   // Where the viewport the gesture started from sits in the current camera.
+  // Sized as the canvas was when the gesture started, not as it is now.
   const { from, to } = rec;
+  const { width, height } = rec.size ?? dims;
   const [fx, fy] = worldToScreen(from.x, from.y, t);
   out.push({
     kind: 'path',
-    path: rectPath(fx, fy, (dims.width / from.scale.x) * view.scale.x, (dims.height / from.scale.y) * view.scale.y),
+    path: rectPath(fx, fy, (width / from.scale.x) * view.scale.x, (height / from.scale.y) * view.scale.y),
     stroke,
   });
   if (rec.anchor) {
@@ -333,7 +340,7 @@ function emitViewport(
     : from.scale.x === from.scale.y && to.scale.x === to.scale.y
       ? `zoom  ${zoom(from.scale.x, to.scale.x)}`
       : `zoom  x ${zoom(from.scale.x, to.scale.x)}   y ${zoom(from.scale.y, to.scale.y)}`;
-  emitTextPanel(out, [text], 8, dims.height - LINE_H - 16, theme.viewport, theme.layerTextBg);
+  return text;
 }
 
 function signed(v: number): string {

@@ -4,6 +4,7 @@
  */
 import { renderSceneToPixels, type RasterImage, type RenderSceneToPixelsArgs } from './renderSceneToPixels';
 import { buildDebugOverlayCommands } from '../debug/createDebugOverlayLayer';
+import { holdDebugFont } from '../debug/overlayPanels';
 import type { DebugFlags, DebugSnapshot } from '../debug/types';
 import type { View } from '../core/viewport/view';
 import { viewportWorldRect } from '../core/viewport/viewportWorldRect';
@@ -29,6 +30,10 @@ export interface RenderDebugSnapshotArgs<TData, TLayer extends string, TPose>
   annotations?: boolean;
 }
 
+/** The overlay face's hold for a still: taken by {@link debugSnapshotArgs}, so the `warmRender` its arguments feed
+ *  warms a face that is there, and kept until the next {@link renderDebugSnapshot} has drawn. One at most. */
+let stillHold: (() => void) | null = null;
+
 /**
  * Rasterize the scene through `view` at `size` and paint the debug overlay
  * over it, the way the canvas composed them. Built on `renderSceneToPixels`,
@@ -39,15 +44,27 @@ export interface RenderDebugSnapshotArgs<TData, TLayer extends string, TPose>
 export function renderDebugSnapshot<TData, TLayer extends string, TPose>(
   args: RenderDebugSnapshotArgs<TData, TLayer, TPose>,
 ): RasterImage {
-  return renderSceneToPixels(debugSnapshotArgs(args));
+  try {
+    return renderSceneToPixels(debugSnapshotArgs(args));
+  } finally {
+    stillHold?.();
+    stillHold = null;
+  }
 }
 
 /** What {@link renderDebugSnapshot} hands `renderSceneToPixels`: the source
- *  rect and scale that reproduce the canvas, with the overlay composed on top. */
+ *  rect and scale that reproduce the canvas, with the overlay composed on top.
+ *  Holds the overlay's face in the canvas font registry until the next
+ *  `renderDebugSnapshot` has drawn, so a `warmRender` fed these arguments
+ *  warms glyphs that are still there when the still is drawn. */
 export function debugSnapshotArgs<TData, TLayer extends string, TPose>(
   args: RenderDebugSnapshotArgs<TData, TLayer, TPose>,
 ): RenderSceneToPixelsArgs<TData, TLayer, TPose> {
   const { view, size, debug, config, pixelRatio = 1, annotations = true, ...rest } = args;
+  // A fresh hold before the last is released, so the face never leaves between a warm and its still.
+  const last = stillHold;
+  stillHold = holdDebugFont();
+  last?.();
   const overlay = buildDebugOverlayCommands(debug, config, view, size);
   return {
     ...rest,

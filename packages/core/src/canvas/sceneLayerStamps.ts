@@ -6,7 +6,7 @@
 import { markerGeneration } from '@weasel-js/stroke';
 import type { NodeId, Scene } from 'core/scene/types';
 import type { LayerDims, RenderLayer } from 'core/layers/render';
-import { chromeStateFrom, debugSinkFrom, lodStateOf } from './drawEnvelope';
+import { chromeStateFrom, debugRecordsNodes, lodStateOf } from './drawEnvelope';
 import type { LodState } from './lod/lodState';
 import type { PaintOverrides } from './paintOverrides';
 
@@ -86,7 +86,7 @@ export function sceneLayerDeps(
   const own = ++built;
   return (data, view, dims) => {
     // A debug overlay records each node as it is painted, which a kept frame would skip.
-    if (debugSinkFrom(data)) return [{}];
+    if (debugRecordsNodes(data)) return [{}];
     // So does a node between two rungs, until it settles.
     const state = lodStateOf(lodState, data);
     if (state?.fading?.()) return [{}];

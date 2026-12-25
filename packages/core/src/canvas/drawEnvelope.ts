@@ -118,6 +118,12 @@ export function debugSinkFrom(data: unknown): DebugSink | null {
   return typeof getDebug === 'function' ? getDebug() : null;
 }
 
+/** Whether the surface's debug sink records the nodes a paint draws, as a kept frame or tile would skip them. */
+export function debugRecordsNodes(data: unknown): boolean {
+  const sink = debugSinkFrom(data);
+  return sink !== null && (sink.wantsNodeRecords?.() ?? true);
+}
+
 /** First non-null `previewPose(id)` across `sources`, or `null`. */
 export function previewPoseIn(
   sources: readonly GesturePreviewSource[],

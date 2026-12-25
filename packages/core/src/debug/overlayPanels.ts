@@ -1,7 +1,8 @@
-/** The debug overlay's text panels — the layer list and the frame stats — and the rect path every box is drawn with. */
+/** The debug overlay's text panels — the frame stats, the layer list and the viewport readout — laid out together
+ *  against the canvas, and the rect path every box is drawn with. */
 import type { DrawCommand } from '@weasel-js/renderer';
 import { textCommandFromRuns, type TextDrawCommand } from '@weasel-js/renderer';
-import { isCanvasFont, registerCanvasFont } from '@weasel-js/font';
+import { registerCanvasFont } from '@weasel-js/font';
 import type { Dims } from 'core/layers/render';
 import type { DebugSnapshot, DebugTheme, FrameStats } from './types';
 
@@ -13,13 +14,23 @@ export function rectPath(x: number, y: number, w: number, h: number): { kind: 'r
 export const DEBUG_FONT = 'ui-monospace, Menlo, monospace';
 const PANEL_FONT_SIZE = 11;
 const MONO_CHAR_W = 6.6;
-export const LINE_H = 14;
+const LINE_H = 14;
 const PAD_X = 6;
 const PAD_Y = 4;
+/** Space between a panel and the canvas's edge, and between two panels. */
+const MARGIN = 8;
 
-/** One line of overlay text, in a face enrolled here so that it draws in an app that registered no fonts. */
+/**
+ * Hold {@link DEBUG_FONT} in the canvas font registry, so overlay text draws in an app that registered no fonts.
+ * Returns the release. The registry counts holds: the face leaves when the last is released, unless the app holds it
+ * too. Whatever shows the overlay holds it while it does; building commands holds nothing.
+ */
+export function holdDebugFont(): () => void {
+  return registerCanvasFont(DEBUG_FONT);
+}
+
+/** One line of overlay text, in {@link DEBUG_FONT}, which whatever shows the overlay holds. */
 export function debugText(text: string, x: number, y: number, color: string, fontSize: number): TextDrawCommand {
-  if (!isCanvasFont(DEBUG_FONT)) registerCanvasFont(DEBUG_FONT);
   return textCommandFromRuns(x, y, [{ text, fill: { paint: { kind: 'solid', color } } }], { fontFamily: DEBUG_FONT, fontSize });
 }
 
@@ -29,10 +40,29 @@ function panelWidth(lines: readonly string[]): number {
   return maxLen * MONO_CHAR_W + PAD_X * 2;
 }
 
+function panelHeight(lines: readonly string[]): number {
+  return lines.length * LINE_H + PAD_Y * 2;
+}
+
+/** How many characters a row of a panel may hold on a canvas `dims` wide, within its margins. */
+export function panelChars(dims: Dims): number {
+  return Math.max(1, Math.floor((dims.width - MARGIN * 2 - PAD_X * 2) / MONO_CHAR_W));
+}
+
+/** `text` cut to `max` characters, its tail an ellipsis. */
+function clip(text: string, max: number): string {
+  return text.length <= max ? text : `${text.slice(0, Math.max(0, max - 1))}…`;
+}
+
+/** `lines` cut to rows of at most `max` characters: a row too long keeps its start. */
+function clipLines(lines: readonly string[], max: number): readonly string[] {
+  return lines.every((l) => l.length <= max) ? lines : lines.map((l) => clip(l, max));
+}
+
 /** A dark box holding monospace lines, its top-left at `(x, y)`. Width is
  *  estimated from the character count — there is no text measurer here, and a
  *  debug panel does not need one. */
-export function emitTextPanel(
+function emitTextPanel(
   out: DrawCommand[],
   lines: readonly string[],
   x: number,
@@ -50,17 +80,16 @@ export function emitTextPanel(
   }
 }
 
+/** What a frame-panel row holds past its label: ` count value unit`. */
+const NUMBER_COLUMNS = 1 + 5 + 1 + 7 + 3;
+
 /** Fixed-width number, right-aligned, `decimals` places: `%{width}.{decimals}f`. */
 function fixed(v: number, width: number, decimals: number): string {
   return v.toFixed(decimals).padStart(width);
 }
 
-export function emitFramePanel(
-  out: DrawCommand[],
-  history: readonly number[],
-  frame: FrameStats | null,
-  theme: DebugTheme,
-): void {
+/** The frame panel's rows: rate, interval, and the last paint's cost, whole and per layer. */
+export function framePanelLines(history: readonly number[], frame: FrameStats | null, maxChars = Infinity): string[] {
   const span = history.length >= 2 ? history[history.length - 1] - history[0] : 0;
   const interval = span > 0 ? span / (history.length - 1) : null;
   // Columns: label, draw-call count, value, unit — every row the same width,
@@ -75,22 +104,45 @@ export function emitFramePanel(
   }
   let labelW = 0;
   for (const [label] of rows) labelW = Math.max(labelW, label.length);
+  // A long layer id gives up its tail before the numbers do: they are what the panel is for.
+  labelW = Math.min(labelW, Math.max(5, maxChars - NUMBER_COLUMNS));
   const line = (label: string, count: string, value: string, unit: string) =>
-    `${label.padEnd(labelW)} ${count.padStart(5)} ${value.padStart(7)} ${unit}`;
+    `${clip(label, labelW).padEnd(labelW)} ${count.padStart(5)} ${value.padStart(7)} ${unit}`;
   const lines = rows.map(([label, count, value, unit]) =>
     line(label, count === null ? '' : String(count), value === null ? '—' : fixed(value, 7, 2), unit));
   if (frame) lines.splice(2, 0, line('', 'draws', 'cpu', '  '));
-  emitTextPanel(out, lines, 8, 8, theme.fpsText, theme.fpsTextBg);
+  return lines;
 }
 
-/** The layer stack, one line per layer, anchored to the top-right corner. */
-export function emitLayersPanel(
-  out: DrawCommand[],
-  s: DebugSnapshot,
-  dims: Dims,
-  theme: DebugTheme,
-): void {
-  if (s.layers.length === 0) return;
-  const lines = s.layers.map((l) => `[${l.index}] ${l.id} (${l.space})`);
-  emitTextPanel(out, lines, dims.width - panelWidth(lines) - 8, 8, theme.layerText, theme.layerTextBg);
+/** The layer list's rows, one per layer drawn. */
+export function layersPanelLines(s: DebugSnapshot): string[] {
+  return s.layers.map((l) => `[${l.index}] ${l.id} (${l.space})`);
+}
+
+/** The text panels of one overlay frame, each as its rows; an absent one is not shown. */
+export interface OverlayPanels {
+  frame?: readonly string[];
+  layers?: readonly string[];
+  viewport?: readonly string[];
+}
+
+/**
+ * Place the panels against `dims` and emit them. The frame panel takes the top-left corner and the layer list the
+ * top-right while both fit side by side; when they would meet, the layer list goes below the frame panel. No panel
+ * starts left of the margin: a layer row too wide for the canvas keeps its start and loses its tail to an ellipsis,
+ * and the frame panel cuts a long layer id before its numbers (`framePanelLines`). The viewport readout takes the
+ * bottom-left and is emitted last, so nothing covers it.
+ */
+export function emitPanels(out: DrawCommand[], panels: OverlayPanels, dims: Dims, theme: DebugTheme): void {
+  // Left-anchored panels keep their start past a narrow canvas's right edge; the right-anchored list is cut to fit.
+  const { frame, viewport } = panels;
+  const layers = panels.layers?.length ? clipLines(panels.layers, panelChars(dims)) : undefined;
+  const frameRight = frame ? MARGIN + panelWidth(frame) : 0;
+  if (layers) {
+    const x = Math.max(MARGIN, dims.width - panelWidth(layers) - MARGIN);
+    const y = frame && x < frameRight + MARGIN ? MARGIN + panelHeight(frame) + MARGIN : MARGIN;
+    emitTextPanel(out, layers, x, y, theme.layerText, theme.layerTextBg);
+  }
+  if (frame) emitTextPanel(out, frame, MARGIN, MARGIN, theme.fpsText, theme.fpsTextBg);
+  if (viewport) emitTextPanel(out, viewport, MARGIN, dims.height - panelHeight(viewport) - MARGIN, theme.viewport, theme.layerTextBg);
 }
