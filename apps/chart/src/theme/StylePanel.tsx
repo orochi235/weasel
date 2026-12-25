@@ -1,5 +1,5 @@
 import {
-  diagramColorOf, diagramFontSizeOf, diagramStyleOf, rendererMeasure, setDiagramColor, setDiagramFontSize, setDiagramStyle, themeRoles, type DiagramStyleState, type DiagramTheme, type StyleField,
+  diagramColorOf, diagramFontSizeOf, diagramStyleOf, diagramTextEditable, rendererMeasure, setDiagramColor, setDiagramFontSize, setDiagramStyle, themeRoles, type DiagramStyleState, type DiagramTheme, type StyleField,
 } from '@weasel-js/diagram';
 import { PropertyField, PropertyList, PropertyNote, PropertyPanel, type PropertyOption } from '@weasel-js/ui/components/Properties';
 import type { CSSProperties, ReactElement } from 'react';
@@ -47,7 +47,8 @@ export function StylePanel({ scene, selected, theme }: { scene: ChartScene; sele
   const ids = styled.map((s) => s.id);
   const roles: PropertyOption<string>[] = themeRoles(theme).map((r) => ({ value: r.id, label: r.label, glyph: swatch(theme, r.id) }));
   const role = common(styled.map((s) => roleShown(theme, s.state)));
-  const size = common(styled.map((s) => diagramFontSizeOf(scene, s.id)));
+  const sized = styled.filter((s) => diagramTextEditable(scene, s.id, 'size'));
+  const size = common(sized.map((s) => diagramFontSizeOf(scene, s.id)));
   const field = (name: StyleField, label: string, among: readonly Styled[]) => {
     const color = common(among.map((s) => colorOf(scene, s, name)));
     return (
@@ -68,10 +69,10 @@ export function StylePanel({ scene, selected, theme }: { scene: ChartScene; sele
             />
             {field('fill', 'Fill', styled.filter((s) => s.state.kind === 'shape'))}
             {field('stroke', 'Stroke', styled)}
-            {field('text', 'Text', styled)}
+            {field('text', 'Text', styled.filter((s) => diagramTextEditable(scene, s.id, 'color')))}
             <PropertyField
-              kind="number" label="Text size" min={4} max={96} step={1} value={size.value} mixed={size.mixed}
-              onChange={(next) => setDiagramFontSize(scene, ids, next, { measure: rendererMeasure })}
+              kind="number" label="Text size" min={4} max={96} step={1} value={size.value} mixed={size.mixed} disabled={sized.length === 0}
+              onChange={(next) => setDiagramFontSize(scene, sized.map((s) => s.id), next, { measure: rendererMeasure })}
             />
           </>
         )}

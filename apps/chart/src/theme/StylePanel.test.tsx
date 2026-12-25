@@ -93,4 +93,14 @@ describe('StylePanel', () => {
     setup([bare], (scene) => setDiagramStyle(scene, [bare], theme.defaultRole, { theme }));
     expect(screen.getAllByRole('radio')[0]!.getAttribute('aria-checked')).toBe('true');
   });
+
+  it('offers no text color or size on a connector with no label, and both once one has a label', () => {
+    setup([edgeIdOf({ from: 'a', to: 'b' })]);
+    expect((screen.getByRole('spinbutton', { name: 'Text size' }) as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByLabelText('Text') as HTMLInputElement).disabled).toBe(true);
+    cleanup();
+    setup([edgeIdOf({ from: 'b', to: 'a', label: 'back' })]);
+    expect((screen.getByRole('spinbutton', { name: 'Text size' }) as HTMLInputElement).disabled).toBe(false);
+    expect((screen.getByLabelText('Text') as HTMLInputElement).disabled).toBe(false);
+  });
 });
