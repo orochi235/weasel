@@ -69,6 +69,51 @@ describe('pathMotion', () => {
     }
   });
 
+  it('points the pose\'s +y along the path with an offset of -π/2', () => {
+    const p = pathMotion<Box>(ELL, { orient: true, rotationOffset: -Math.PI / 2 }).lerp(BOX, BOX, 0.25);
+    // The tangent points right; local +y, turned by the pose's rotation, must too.
+    const r = p.rotation ?? 0;
+    expect(-Math.sin(r)).toBeCloseTo(1, 9);
+    expect(Math.cos(r)).toBeCloseTo(0, 9);
+  });
+
+  it('places the anchor through a wrapping descriptor\'s frame as it does the box unwrapped', () => {
+    type Wrapped = { box: Box };
+    const wrap: import('../core/geometry/poseDescriptor').PoseDescriptor<Wrapped> = {
+      getBounds: (p) => p.box,
+      getRotation: (p) => p.box.rotation ?? 0,
+      withRotation: (p, rotation) => ({ box: { ...p.box, rotation } }),
+      translate: (p, dx, dy) => ({ box: { ...p.box, x: p.box.x + dx, y: p.box.y + dy } }),
+    };
+    const anchor = { x: 0.1, y: 0.8 };
+    for (const orient of [false, true]) {
+      const plain = pathMotion<Box>(ELL, { anchor, orient });
+      const wrapped = pathMotion<Wrapped>(ELL, { anchor, orient, descriptor: wrap });
+      for (const extra of [{ transform: [2, 0, 0, 1] as const }, { transform: [1, 0, 0.5, 1] as const }, { rotation: 0.4 }]) {
+        const box = { ...BOX, ...extra };
+        const want = plain.lerp(box, box, 0.75);
+        const got = wrapped.lerp({ box }, { box }, 0.75).box;
+        expect(got.x).toBeCloseTo(want.x, 9);
+        expect(got.y).toBeCloseTo(want.y, 9);
+        expect(got.rotation ?? 0).toBeCloseTo(want.rotation ?? 0, 9);
+      }
+    }
+  });
+
+  it('under orient, turns the anchor of a descriptor that cannot read a turn back', () => {
+    type Wrapped = { box: Box };
+    const wrap: import('../core/geometry/poseDescriptor').PoseDescriptor<Wrapped> = {
+      getBounds: (p) => ({ x: p.box.x, y: p.box.y, width: p.box.width, height: p.box.height }),
+      withRotation: (p, rotation) => ({ box: { ...p.box, rotation } }),
+      translate: (p, dx, dy) => ({ box: { ...p.box, x: p.box.x + dx, y: p.box.y + dy } }),
+    };
+    const anchor = { x: 0, y: 0 };
+    const want = pathMotion<Box>(ELL, { anchor, orient: true }).lerp(BOX, BOX, 0.75);
+    const got = pathMotion<Wrapped>(ELL, { anchor, orient: true, descriptor: wrap }).lerp({ box: BOX }, { box: BOX }, 0.75).box;
+    expect(got.x).toBeCloseTo(want.x, 9);
+    expect(got.y).toBeCloseTo(want.y, 9);
+  });
+
   it('refuses orient on a descriptor that cannot rotate, and a 3D table', () => {
     const { withRotation: _drop, ...flat } = pathMotion<Box>(ELL);
     expect(() => pathMotion<Box>(ELL, { orient: true, descriptor: flat })).toThrow(/withRotation/);

@@ -3,20 +3,22 @@ import {
 } from '@weasel-js/geom';
 import type { Bounds } from '../core/viewport/fitViewToBounds';
 import {
-  RECT_POSE_DESCRIPTOR, translatePoseViaDescriptor, type PoseDescriptor,
+  RECT_POSE_DESCRIPTOR, framedBounds, translatePoseViaDescriptor, type PoseDescriptor,
 } from '../core/geometry/poseDescriptor';
 
 /** Options for {@link pathMotion}. */
 export interface PathMotionOptions<TPose> {
-  /** Reads and writes the pose. Default `RECT_POSE_DESCRIPTOR`. */
+  /** Reads and writes the pose. Default `RECT_POSE_DESCRIPTOR`, which only a box pose may take:
+   *  any other pose must name its own. */
   descriptor?: PoseDescriptor<TPose>;
   /** The point of the pose that rides the path, as fractions of its unrotated bounds: `{ x: 0, y: 0 }`
-   *  is the top-left corner. It turns with the pose, and a box pose's `transform` skews or stretches it. Default the center, `{ x: 0.5, y: 0.5 }`. */
+   *  is the top-left corner. It is placed as the pose draws, through the rotation and `transform` its
+   *  descriptor reads, so it turns, skews and stretches with the pose. Default the center, `{ x: 0.5, y: 0.5 }`. */
   anchor?: { x: number; y: number };
   /** Whether the pose turns with the path, its rotation set to the tangent's angle. Needs a descriptor
    *  with `withRotation`. Default false: the rotation is the moving pose's own. */
   orient?: boolean;
-  /** Radians added to the tangent's angle when `orient` is on: `Math.PI / 2` points the pose's +y
+  /** Radians added to the tangent's angle when `orient` is on: `-Math.PI / 2` points the pose's +y
    *  along the path rather than its +x. Default 0. */
   rotationOffset?: number;
 }
@@ -46,8 +48,18 @@ export interface PathMotion<TPose> extends PoseDescriptor<TPose> {
  * jumps there on the first frame. `path` may be a length table already built, in two components;
  * `@weasel-js/kernel3d`'s `pathMotion3` is the same for a `Pose3` on a three-component one.
  */
-export function pathMotion<TPose = Bounds>(path: Path | LengthTable, opts: PathMotionOptions<TPose> = {}): PathMotion<TPose> {
-  const base = opts.descriptor ?? (RECT_POSE_DESCRIPTOR as unknown as PoseDescriptor<TPose>);
+export function pathMotion<TPose extends Bounds = Bounds>(
+  path: Path | LengthTable,
+  opts?: PathMotionOptions<TPose>,
+): PathMotion<TPose>;
+/** Any other pose names the descriptor that reads it: the default reads only a box. */
+export function pathMotion<TPose>(
+  path: Path | LengthTable,
+  opts: PathMotionOptions<TPose> & { descriptor: PoseDescriptor<TPose> },
+): PathMotion<TPose>;
+export function pathMotion<TPose>(path: Path | LengthTable, opts: PathMotionOptions<TPose> = {}): PathMotion<TPose> {
+  // The overloads hold a pose without a descriptor of its own to a box, which this one reads.
+  const base = opts.descriptor ?? (RECT_POSE_DESCRIPTOR as PoseDescriptor<unknown> as PoseDescriptor<TPose>);
   const table = 'kind' in path ? pathLengthTable(path) : path;
   if (table.dim !== 2) {
     throw new Error(`pathMotion: the length table has ${String(table.dim)} components; a 3D path goes to kernel3d's pathMotion3`);
@@ -71,19 +83,14 @@ export function pathMotion<TPose = Bounds>(path: Path | LengthTable, opts: PathM
       if (tangent[0] !== 0 || tangent[1] !== 0) rotation = Math.atan2(tangent[1], tangent[0]) + offset;
       placed = withRotation(pose, rotation);
     }
-    const b = base.getBounds(placed);
-    // A box pose draws through its whole frame, skew and stretch included; any other turns by its rotation.
-    const frame = poseFrameOf(placed);
-    let anchorX: number, anchorY: number;
-    if (frame) [anchorX, anchorY] = transformPoint(frame, b.x + ax * b.width, b.y + ay * b.height);
-    else {
-      const dx = (ax - 0.5) * b.width;
-      const dy = (ay - 0.5) * b.height;
-      const cos = Math.cos(rotation);
-      const sin = Math.sin(rotation);
-      anchorX = b.x + b.width / 2 + cos * dx - sin * dy;
-      anchorY = b.y + b.height / 2 + sin * dx + cos * dy;
-    }
+    // The anchor sits where the pose draws it: its box through the rotation and `transform` its descriptor reads.
+    let b = framedBounds(placed, base);
+    // A descriptor that turns a pose without reading its turn back still draws it at the tangent's angle.
+    if (withRotation && opts.orient && !base.getRotation) b = rotation ? { ...b, rotation } : b;
+    const frame = poseFrameOf(b);
+    const x = b.x + ax * b.width;
+    const y = b.y + ay * b.height;
+    const [anchorX, anchorY] = frame ? transformPoint(frame, x, y) : [x, y];
     return translatePoseViaDescriptor(placed, point[0] + ox - anchorX, point[1] + oy - anchorY, base);
   };
 
