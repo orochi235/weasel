@@ -1,6 +1,6 @@
 /** jsdom resolves no custom property from a rule, so only a browser can say what a child's layout effect reads. */
 import { cleanup, render } from '@testing-library/react';
-import React, { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { afterEach, expect, test } from 'vitest';
 import { __resetThemeSheet } from './apply/applyTheme';
 import { defineTheme } from './model/theme';

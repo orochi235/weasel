@@ -1,4 +1,4 @@
-import { getOwn, hasOwnKey, isPlainObject, setOwn } from '@weasel-js/registry';
+import { deepEqual, getOwn, hasOwnKey, isPlainObject, setOwn } from '@weasel-js/registry';
 import {
   axisNameProblem, axisNamesProblem, axisValueProblem, enumerateAxisChoices, isByAxis, mergeAxes, pick, schemeAxesProblem, valuesOf,
   type AxisChoice, type AxisDefs, type Varying,
@@ -59,7 +59,7 @@ interface Below {
 }
 
 const sameMeta = (a: RawToken, b: RawToken): boolean =>
-  a.type === b.type && a.description === b.description && JSON.stringify(a.scope) === JSON.stringify(b.scope);
+  a.type === b.type && a.description === b.description && deepEqual(a.scope, b.scope);
 
 /**
  * A pin's leaf over what it replaces at every selection `fixed` admits. One token where those selections agree

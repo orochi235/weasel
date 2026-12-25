@@ -130,7 +130,6 @@ export function ThemeProvider({
     // Layout effects run in the same commit, before any microtask: this only frees a mount that never got there.
     queueMicrotask(hold.release);
     return hold.release;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [theme, value, ignoreUnknownAxes, givenKey]);
   // Applies as well: StrictMode and Activity rerun layout effects, never insertion effects.
   useLayoutEffect(() => {
