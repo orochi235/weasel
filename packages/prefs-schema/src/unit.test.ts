@@ -103,17 +103,19 @@ describe('resolvePrefUnit', () => {
   });
 
   it("calls an object literal's methods on the unit as declared, however they are called", () => {
-    const share: PrefFunctionUnit = {
-      suffix: '%',
-      toDisplay(this: PrefFunctionUnit, stored: number) { return this.suffix === '%' ? stored * 100 : stored; },
-      fromDisplay(this: PrefFunctionUnit, shown: number) { return this.suffix === '%' ? shown / 100 : shown; },
+    // The catalog shows `deg` as `°`, so only the unit as declared still says `deg`.
+    const doubled: PrefFunctionUnit = {
+      suffix: 'deg',
+      toDisplay(this: PrefFunctionUnit, stored: number) { return this.suffix === 'deg' ? stored * 2 : Number.NaN; },
+      fromDisplay(this: PrefFunctionUnit, shown: number) { return this.suffix === 'deg' ? shown / 2 : Number.NaN; },
     };
-    const resolved = resolvePrefUnit(share, () => 'percent');
+    const resolved = resolvePrefUnit(doubled);
     const { toDisplay, fromDisplay, format } = resolved;
-    expect(toDisplay(0.5)).toBe(50);
-    expect(fromDisplay(50)).toBe(0.5);
-    expect(resolved.toDisplay(0.5)).toBe(50);
-    expect(format(0.5)).toBe('50percent');
+    expect(resolved.suffix).toBe('°');
+    expect(toDisplay(3)).toBe(6);
+    expect(fromDisplay(6)).toBe(3);
+    expect(resolved.toDisplay(3)).toBe(6);
+    expect(format(3)).toBe('6°');
   });
 
   it('rounds a value and its text alike at a decimal tie', () => {
