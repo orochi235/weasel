@@ -120,7 +120,7 @@ export function holdOwnUndo(
  * saving none of the instrument history the trial held: its steps are of the state the restart replaced. Call it
  * only once the new state is computed, so a replacement that throws leaves the history as it was. The history last
  * unmounted is forgotten. One mounted now saves nothing through the write and the announcement; afterwards one with
- * `clear` has been emptied and saves again, and one without goes on saving nothing until another history is held
+ * `clear` is emptied and saves again, and one without goes on saving nothing until another history is held
  * for the trial or a saved one is restored into it.
  */
 export function restartingOwnUndo(store: object, trialId: string, restart: () => void): void {
@@ -131,7 +131,11 @@ export function restartingOwnUndo(store: object, trialId: string, restart: () =>
   try {
     restart();
   } finally {
-    if (source?.clear && h.withheld.get(trialId) === source) h.withheld.delete(trialId);
+    // The trial's restart listeners clear it too; this empties it where none is listening, and tells no one.
+    if (source?.clear && h.withheld.get(trialId) === source) {
+      restoringOwnUndo(() => source.clear?.());
+      h.withheld.delete(trialId);
+    }
   }
 }
 

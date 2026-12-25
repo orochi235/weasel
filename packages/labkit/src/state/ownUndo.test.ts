@@ -155,7 +155,9 @@ describe('a mounted instrument history across a restart', () => {
     store.getState().resetTrial('t', [counter]);
     store.getState().loadSnapshot(store.getState().savedSnapshots[0]?.id ?? '', 't');
     expect(heard).toEqual([{ data: undefined }, { data: undefined }]);
-    expect(ownUndoOf(store, 't')).toEqual({ data: { steps: 3 } });
+    expect(ownUndoOf(store, 't')).toEqual({ data: { steps: 0 } });
+    steps = 2;
+    expect(ownUndoOf(store, 't')).toEqual({ data: { steps: 2 } });
   });
 
   it('saves nothing after a restart where it cannot be cleared, until another history is held', () => {
