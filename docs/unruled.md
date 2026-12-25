@@ -17,6 +17,11 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   `2m2 300cm2` in `fr-FR` is 2 m2 + 300 cm2, and `5'300"` in `de-CH` stays 5,300 inches. NaN for every such text but
   the last, as it was, was the alternative.
 
+- 2026-12-25 (the ruling's direction, scour fix 1791): an instant's wall time that a clock change repeats, read from
+  text naming no offset or zone, is the earlier of its two instants on either side of UTC, as `Date` and Temporal's
+  `'compatible'` take it; text naming a zone no candidate writes is NaN. The instant the offset in force at the wall
+  time pointed to, which was the later one east of UTC, was what it did.
+
 ## Audit scour fix 1781 (2026-12-25): TokenPanel
 
 - 2026-12-25 (the ruling's direction, scour fix 1781): refitting a `TokenPanel` scale to factors when neither its base

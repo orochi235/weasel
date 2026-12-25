@@ -24,6 +24,7 @@ describe('an instant read in its locale\'s own form', () => {
     expect(read('Nov 1, 2026, 1:30 AM PST', zoned, NY)).toBeNaN();
     expect(read('Nov 1, 2026, 1:30 AM', medium, NY)).toBe('2026-11-01T05:30Z');
     expect(read('Mar 8, 2026, 2:30 AM', medium, NY)).toBeNaN();
+    expect(read('Oct 25, 2026, 2:30 AM', medium, 'Europe/Berlin')).toBe('2026-10-25T00:30Z');
   });
 
   it('holds only an hour the clock has', () => {

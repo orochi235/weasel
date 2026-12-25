@@ -70,9 +70,13 @@ describe('instant text read back', () => {
 
   it('refuses a time the zone\'s clock skips, and starts a date at its first instant', () => {
     const minute = (timeZone: string) => instant({ iso: 'minute', timeZone });
+    const second = (timeZone: string) => instant({ iso: 'second', timeZone });
     expect(parseAs('2026-03-08 02:30', minute('America/New_York'))).toBeNaN();
     expect(parseAs('2026-03-08 03:30', minute('America/New_York'))).toBe(Date.UTC(2026, 2, 8, 7, 30) / 1000);
     expect(parseAs('2026-11-01 01:30', minute('America/New_York'))).toBe(Date.UTC(2026, 10, 1, 5, 30) / 1000);
+    // The earlier of a repeated hour east of UTC too, where the offset in force at the wall time is the later one.
+    expect(parseAs('2026-10-25 02:30', minute('Europe/Berlin'))).toBe(Date.UTC(2026, 9, 25, 0, 30) / 1000);
+    expect(parseAs('2026-10-25 02:30:00', second('Europe/Berlin'))).toBe(Date.UTC(2026, 9, 25, 0, 30) / 1000);
     // São Paulo went from midnight straight to 01:00, and Samoa skipped the whole of 30 December.
     expect(parseAs('2018-11-04', minute('America/Sao_Paulo'))).toBe(Date.UTC(2018, 10, 4, 3) / 1000);
     expect(parseAs('2018-11-04 00:30', minute('America/Sao_Paulo'))).toBeNaN();
