@@ -57,7 +57,8 @@ export function ComboBoxFrame({
   const known = useRef<{ key: Key; text: string } | null>(null);
   useLayoutEffect(() => {
     if (!state) return;
-    const key = state.selectedKey;
+    // The state's value, not its `selectedKey`, which React Aria reads through the collection and so loses with the row.
+    const key = state.value as Key | null;
     if (key != null && state.selectedItem) {
       known.current = { key, text: state.selectedItem.textValue };
       return;
