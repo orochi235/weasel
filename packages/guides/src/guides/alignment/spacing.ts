@@ -1,6 +1,6 @@
 import type { Bounds } from '@weasel-js/core';
 import type { SpacingGap } from '../types';
-import { isFiniteBox } from './finite';
+import { coveredBox, coveredBoxes } from './finite';
 import type { SpacingEdge, SpacingMatchResult } from './types';
 import { maxOf, minOf } from '@weasel-js/geom';
 
@@ -73,7 +73,10 @@ function neighborGaps(b: Bounds, axis: Axis, side: Side, targets: readonly Bound
  * as no third box stands in the strip between them, each gap once. A box
  * that touches its nearest has no gap on that side. These are the gaps an
  * equal-spacing snap can reproduce, and a layout seen in a mirror has the
- * same ones mirrored. A box with a coordinate that is not finite has no gaps.
+ * same ones mirrored. Each box counts as the box it covers: a turned or
+ * transformed one as its axis-aligned extent, a flipped one made positive, as
+ * `deriveAlignmentGuides` reads it. A box with a coordinate that is not finite
+ * has no gaps.
  */
 export function measureGaps(targets: readonly Bounds[], axis: 'x' | 'y'): SpacingGap[] {
   return measureGapSpans(targets, axis).map((m) => m.gap);
@@ -86,7 +89,7 @@ export interface MeasuredGap { gap: SpacingGap; span: Range }
  *  filters. Quadratic in `targets`, so a caller matching every frame keeps
  *  the result while the targets stand still. */
 export function measureGapSpans(targets: readonly Bounds[], axis: Axis): MeasuredGap[] {
-  const finite = targets.filter(isFiniteBox);
+  const finite = coveredBoxes(targets);
   // Who is nearest is not symmetric: a box's nearest to its right can stand in other rows than the one whose nearest
   // to the left it is, so both sides are walked.
   const out = finite.flatMap((a) => [...neighborGaps(a, axis, 'after', finite), ...neighborGaps(a, axis, 'before', finite)]);
@@ -256,12 +259,17 @@ export function referenceGaps(bounds: Bounds, measured: readonly MeasuredGap[]):
  * leave the axis alone. Default `'both'` on each axis.
  *
  * Targets should exclude the box itself; one with a coordinate that is not
- * finite counts for nothing. A reference gap the box stands inside where
- * it lands does not count, and no placement is offered across a gap another
- * box blocks. A snap on one axis that the other's carries away from the gap
- * it reproduced is dropped, so every gap marked is one the box has. The returned gaps are every gap equal to the one
- * snapped to, with the box at its snapped position — ready to draw with
- * `createGuidesLayer`'s `getGaps`.
+ * finite counts for nothing. The box and every target count as the box they
+ * cover: a turned or transformed one as its axis-aligned extent, a flipped
+ * one made positive. So for a resize, `'min'`/`'max'` name the lower and
+ * upper side of the box `bounds` covers, and `dx`/`dy` move that side.
+ *
+ * A reference gap the box stands inside where it lands does not count, and no
+ * placement is offered across a gap another box blocks. A snap on one axis
+ * that the other's carries away from the gap it reproduced is dropped, so
+ * every gap marked is one the box has. The returned gaps are every gap equal
+ * to the one snapped to, with the box at its snapped position — ready to draw
+ * with `createGuidesLayer`'s `getGaps`.
  */
 export function matchSpacing(
   bounds: Bounds,
@@ -269,20 +277,22 @@ export function matchSpacing(
   worldTolerance: { x: number; y: number },
   moving: { x: SpacingEdge | null; y: SpacingEdge | null } = { x: 'both', y: 'both' },
 ): SpacingMatchResult {
-  const finite = targets.filter(isFiniteBox);
+  const finite = coveredBoxes(targets);
+  // Normalized before measuring: the cache keys on x, y, width and height alone, which two turns of one box share.
   const { x: gapsOnX, y: gapsOnY } = measureBothAxes(finite);
-  let x = moving.x === null ? null : bestAxis(bounds, 'x', moving.x, finite, gapsOnX, worldTolerance.x);
-  let y = moving.y === null ? null : bestAxis(bounds, 'y', moving.y, finite, gapsOnY, worldTolerance.y);
+  const box = coveredBox(bounds) ?? bounds;
+  let x = moving.x === null ? null : bestAxis(box, 'x', moving.x, finite, gapsOnX, worldTolerance.x);
+  let y = moving.y === null ? null : bestAxis(box, 'y', moving.y, finite, gapsOnY, worldTolerance.y);
   // Each axis placed the box from where it started; a snap the other axis's move undoes is dropped,
   // and dropping it can undo the other, so check again until both stand.
-  let final = applyEdges(bounds, x?.delta ?? 0, y?.delta ?? 0, moving);
+  let final = applyEdges(box, x?.delta ?? 0, y?.delta ?? 0, moving);
   for (;;) {
     const keepX = x === null || equalGaps(final, 'x', moving.x!, x.size, finite, gapsOnX).length > 0;
     const keepY = y === null || equalGaps(final, 'y', moving.y!, y.size, finite, gapsOnY).length > 0;
     if (keepX && keepY) break;
     if (!keepX) x = null;
     if (!keepY) y = null;
-    final = applyEdges(bounds, x?.delta ?? 0, y?.delta ?? 0, moving);
+    final = applyEdges(box, x?.delta ?? 0, y?.delta ?? 0, moving);
   }
   const dx = x?.delta ?? 0;
   const dy = y?.delta ?? 0;

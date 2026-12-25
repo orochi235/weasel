@@ -1,6 +1,6 @@
 import { maxOf, minOf } from '@weasel-js/geom';
 import type { Guide } from '../types';
-import { isFiniteBox } from './finite';
+import { coveredBox, isFiniteBox } from './finite';
 import type { DeriveAlignmentGuidesOptions } from './types';
 import {
   type Bounds,
@@ -61,7 +61,9 @@ export function deriveAlignmentGuides<TPose = Bounds>(
     const plane = opts.planeOf?.(t, i);
     emit(plane ? rectFromPlane(plane, box) : box);
   });
-  if (opts.page) emit(opts.page);
+  // The page is read as targets are: the box it covers, a flipped one made positive.
+  const page = opts.page ? coveredBox(opts.page) : null;
+  if (page) emit(page);
 
   return [...merged(found, 'x'), ...merged(found, 'y')];
 }

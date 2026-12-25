@@ -292,3 +292,35 @@ describe('a box sitting on a target', () => {
     expect(m.gapsX).toEqual([]);
   });
 });
+
+describe('turned and flipped boxes count as the boxes they cover', () => {
+  it('measures a flipped target from its drawn edges', () => {
+    expect(measureGaps([{ x: 10, y: 0, width: -10, height: 10 }, bx(30, 10)], 'x')).toEqual([{ axis: 'x', min: 10, max: 30, at: 5 }]);
+  });
+
+  it('measures a turned target from its axis-aligned extent', () => {
+    // 100 × 10 turned a quarter turn about its center (5, 50): it covers x 0..10, y 0..100.
+    const [g, ...rest] = measureGaps([{ x: -45, y: 45, width: 100, height: 10, rotation: Math.PI / 2 }, bx(30, 10)], 'x');
+    expect(rest).toEqual([]);
+    expect(g!.min).toBeCloseTo(10, 9);
+    expect(g!.max).toBe(30);
+    expect(g!.at).toBeCloseTo(5, 9);
+  });
+
+  it('snaps a flipped moving box by the sides it covers', () => {
+    // Covers 58..68, as bx(58, 10) does.
+    const m = matchSpacing({ x: 68, y: 0, width: -10, height: 10 }, [bx(0, 10), bx(30, 10), bx(100, 10)], tol(5));
+    expect(m.dx).toBe(2);
+    expect(m.gapsX.map((g) => [g.min, g.max])).toEqual([[10, 30], [40, 60]]);
+  });
+
+  it('tells two turns of one target apart, though they share x, y, width and height', () => {
+    // Unturned, T covers rows -10..0, which the row at 0..10 only touches; turned, it covers x 30..40, rows -20..10.
+    const t = { x: 20, y: -10, width: 30, height: 10 };
+    const moved = bx(58, 10);
+    expect(matchSpacing(moved, [bx(0, 10), t], tol(5)).dx).toBe(0);
+    const turned = matchSpacing(moved, [bx(0, 10), { ...t, rotation: Math.PI / 2 }], tol(5));
+    expect(turned.dx).toBeCloseTo(2, 9);
+    expect(turned.gapsX).toHaveLength(2);
+  });
+});

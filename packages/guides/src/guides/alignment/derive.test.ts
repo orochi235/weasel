@@ -106,3 +106,11 @@ describe('deriveAlignmentGuides', () => {
     expect(guides.map((g) => `${g.axis}:${g.offset}`).sort()).toEqual(['x:15', 'x:5', 'y:15', 'y:5']);
   });
 });
+
+describe('deriveAlignmentGuides with a page of negative size', () => {
+  it('reads the page as the box it covers, so its span merges with a sibling\'s', () => {
+    const g = deriveAlignmentGuides([{ x: 0, y: 40, width: 10, height: 20 }], { page: { x: 0, y: 100, width: 200, height: -100 }, centers: false });
+    expect(g.find((q) => q.axis === 'x' && q.offset === 0)!.span).toEqual({ min: 0, max: 100 });
+    expect(g.filter((q) => q.axis === 'y').map((q) => q.offset).sort((a, b) => a - b)).toEqual([0, 40, 60, 100]);
+  });
+});

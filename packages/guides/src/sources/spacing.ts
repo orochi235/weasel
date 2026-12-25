@@ -2,7 +2,7 @@ import { asNodeId, sceneMagnification, type Bounds, type SnapCollect, type SnapM
 import {
   equalGaps, measureGapSpans, spacingOffers, type MeasuredGap,
 } from '../guides/alignment/spacing';
-import { isFiniteBox } from '../guides/alignment/finite';
+import { coveredBoxes } from '../guides/alignment/finite';
 import type { SpacingEdge } from '../guides/alignment/types';
 import type { SpacingGap } from '../guides/types';
 import { landedBox, sideLine } from './lines';
@@ -38,8 +38,9 @@ export interface SpacingSnapSourceOptions {
 
 interface Measured { boxes: readonly Bounds[]; x: readonly MeasuredGap[]; y: readonly MeasuredGap[] }
 
+/** The boxes as they cover the canvas (`coveredBoxes`), and their gaps. */
 function measureAll(all: readonly Bounds[]): Measured {
-  const boxes = all.filter(isFiniteBox);
+  const boxes = coveredBoxes(all);
   return { boxes, x: measureGapSpans(boxes, 'x'), y: measureGapSpans(boxes, 'y') };
 }
 

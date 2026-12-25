@@ -9122,3 +9122,9 @@ Calls the lanes made without a ruling:
   the other's nearest on that side, so the gaps are the union of both sides' neighbor gaps and a layout's mirror image
   has the same gaps mirrored. Walking only each box's nearest to the right (or below) was the old rule, which `equalGaps`
   already disagreed with (guides.guides D40).
+- 2026-12-25 (the ruling's direction, scour fix 1824): equal spacing reads every box it is handed as the box it covers,
+  as `deriveAlignmentGuides` reads its targets: `measureGaps`, `matchSpacing` (its `bounds` and targets), the spacing
+  snap source's `getTargets` boxes and `deriveAlignmentGuides`' `page` go through core's `axisAlignedBounds`, so a turned
+  or transformed box counts as its axis-aligned extent and a flipped one as made positive. For a resize, `moving`'s
+  `'min'`/`'max'` then name the lower and upper side of the box `bounds` covers, and `dx`/`dy` move that side
+  (guides.guides D42, D37).
