@@ -1,4 +1,5 @@
 import { after } from '@weasel-js/registry';
+import { createBackoff, type Backoff } from './backoff';
 import { createRecent } from './recent';
 import type { RecordChange } from './records';
 import type { StorageChange } from './types';
@@ -171,17 +172,18 @@ function stillHeld(changes: RecordChange[], values: Map<string, unknown>): Recor
   return changes.filter(({ name, value }) => Object.is(values.get(name), value));
 }
 
-/** A timer per name, its wait doubling up to `maxMs` each time it starts until the name is forgotten. `start` answers
+/** A timer per name, its wait backing off up to `maxMs` each time it starts until the name is forgotten. `start` answers
  *  whether one is waiting: with a `firstMs` of `false` none ever is. */
 function createRetries(firstMs: number | false, maxMs: number) {
-  const waits = new Map<string, number>();
+  const waits = new Map<string, Backoff>();
   const cancels = new Map<string, () => void>();
   return {
     size: () => waits.size,
     start: (name: string, run: () => void): boolean => {
       if (firstMs === false) return false;
-      const wait = waits.get(name) ?? firstMs;
-      waits.set(name, Math.min(wait * 2, maxMs));
+      let backoff = waits.get(name);
+      if (!backoff) waits.set(name, (backoff = createBackoff(firstMs, maxMs)));
+      const wait = backoff.next();
       cancels.get(name)?.();
       cancels.set(
         name,

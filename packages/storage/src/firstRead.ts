@@ -1,4 +1,5 @@
 import { after } from '@weasel-js/registry';
+import { createBackoff } from './backoff';
 import type { StorageAdapter, StorageChange } from './types';
 
 /** A record cache's first read of storage, tried again on a backoff until it lands. */
@@ -44,7 +45,7 @@ export function createFirstRead(opts: FirstReadOptions): FirstRead {
   // The keys heard changing since the attempt under way began, null with none under way. A notice's value cannot be
   // ordered against what the attempt reads, so only its key is kept.
   let heard: Set<string> | null = null;
-  let retryWait = retryMs === false ? 0 : retryMs;
+  const waits = createBackoff(retryMs === false ? 0 : retryMs, retryMaxMs);
   let reading: Promise<boolean> | null = null;
   let warned = false;
   let landed = (): void => {};
@@ -66,11 +67,10 @@ export function createFirstRead(opts: FirstReadOptions): FirstRead {
       );
     }
     if (retryMs === false || !opts.live()) return;
-    cancelRetry = after(retryWait, () => {
+    cancelRetry = after(waits.next(), () => {
       cancelRetry = null;
       void read();
     });
-    retryWait = Math.min(retryWait * 2, retryMaxMs);
   };
 
   /** Listen before listing, so a change landing between the two is not lost. */

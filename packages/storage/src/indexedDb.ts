@@ -1,4 +1,5 @@
 import { after } from '@weasel-js/registry';
+import { createBackoff } from './backoff';
 import { cloneEqual } from './cloneEqual';
 import { createTransactions } from './indexedDbConnection';
 import { createRecent } from './recent';
@@ -194,7 +195,7 @@ function createSubscribe(
       pending.set(key, [...(pending.get(key) ?? []), ...values]);
     };
     let reading = false;
-    let wait = 100;
+    const waits = createBackoff(100, 5000);
     let cancel: (() => void) | undefined;
 
     const foreign = async (changes: StorageChange[], announced: Map<string, unknown[]>): Promise<StorageChange[]> => {
@@ -218,16 +219,15 @@ function createSubscribe(
         reading = false;
         if (!live) return;
         for (const [key, values] of announced) remember(key, values);
-        cancel = after(wait, () => {
+        cancel = after(waits.next(), () => {
           cancel = undefined;
           void read();
         });
-        wait = Math.min(wait * 2, 5000);
         return;
       }
       reading = false;
       if (!live) return;
-      wait = 100;
+      waits.reset();
       try {
         if (changes.length > 0) on(changes);
       } finally {

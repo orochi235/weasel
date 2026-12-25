@@ -1,4 +1,5 @@
 import { after } from '@weasel-js/registry';
+import { createBackoff } from './backoff';
 import type { StorageAdapter } from './types';
 
 /** What the queue holds for a record to delete. */
@@ -69,7 +70,7 @@ export function createWriteQueue(options: WriteQueueOptions): WriteQueue {
   const { queued, inFlight, take } = state;
   const answers = createAnswers(state);
   const write = createWriter(options, state, answers.landed);
-  const backoff = createBackoff(retryMs === false ? 0 : retryMs, retryMaxMs);
+  const backoff = createRetryTimer(retryMs === false ? 0 : retryMs, retryMaxMs);
   const stopRetrying = backoff.stop;
   const batches = createBatches(tellDrained);
   const timer = createSendTimer(debounceMs, maxWaitMs, () => sendNext());
@@ -336,9 +337,9 @@ function createWriteState(settled: WriteQueueOptions['settled']) {
 
 type WriteState = ReturnType<typeof createWriteState>;
 
-/** A timer whose wait doubles, up to `maxMs`, each time it starts, and goes back to `firstMs` on `reset`. */
-function createBackoff(firstMs: number, maxMs: number): { start(fn: () => void): void; stop(): void; reset(): void } {
-  let wait = firstMs;
+/** A timer whose wait backs off, up to `maxMs`, each time it starts, and goes back to `firstMs` on `reset`. */
+function createRetryTimer(firstMs: number, maxMs: number): { start(fn: () => void): void; stop(): void; reset(): void } {
+  const waits = createBackoff(firstMs, maxMs);
   let cancel: (() => void) | null = null;
   const stop = (): void => {
     cancel?.();
@@ -347,15 +348,12 @@ function createBackoff(firstMs: number, maxMs: number): { start(fn: () => void):
   return {
     start: (fn) => {
       stop();
-      cancel = after(wait, () => {
+      cancel = after(waits.next(), () => {
         cancel = null;
         fn();
       });
-      wait = Math.min(wait * 2, maxMs);
     },
     stop,
-    reset: () => {
-      wait = firstMs;
-    },
+    reset: waits.reset,
   };
 }
