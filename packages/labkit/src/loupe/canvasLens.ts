@@ -162,7 +162,15 @@ function drawLayers(
     }
     if (!paintLayer(scratch, layer, lens.view, lens.frame, { width, height, dpr: density }, reportOnce))
       continue;
-    ctx.drawImage(scratch.canvas, 0, 0, width, height);
+    // The scratch is the lens's backing size, so it is laid on pixel for pixel: under the density, its rounded width
+    // would be stretched over the unrounded one and resampled.
+    ctx.save();
+    try {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(scratch.canvas, 0, 0);
+    } finally {
+      ctx.restore();
+    }
   }
 }
 

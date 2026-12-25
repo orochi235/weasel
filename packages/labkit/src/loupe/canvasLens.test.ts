@@ -221,9 +221,13 @@ describe('drawCanvasLens', () => {
       ['clearRect', 0, 0, 400, 400],
       ['clearRect', 0, 0, 400, 400],
     ]);
-    expect(ctx.calls.filter((c) => c[0] === 'drawImage')).toEqual([
-      ['drawImage', scratchCanvas, 0, 0, 200, 200],
-      ['drawImage', scratchCanvas, 0, 0, 200, 200],
+    // Laid on backing pixel for backing pixel, under no transform.
+    const laid = ctx.calls.flatMap((c, i) =>
+      c[0] === 'drawImage' ? [[ctx.calls[i - 1], c]] : [],
+    );
+    expect(laid).toEqual([
+      [['setTransform', 1, 0, 0, 1, 0, 0], ['drawImage', scratchCanvas, 0, 0]],
+      [['setTransform', 1, 0, 0, 1, 0, 0], ['drawImage', scratchCanvas, 0, 0]],
     ]);
   });
 
