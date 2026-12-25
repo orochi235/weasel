@@ -109,7 +109,9 @@
 }
 
 .lk-control-matrix__label {
-  padding: 0 var(--wzl-space-2) 0 0;
+  // The gutter sits between the label and its values, on whichever side they are.
+  padding-block: 0;
+  padding-inline: 0 var(--wzl-space-2);
   text-align: start;
   white-space: nowrap;
 }
