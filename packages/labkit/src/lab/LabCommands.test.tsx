@@ -1,5 +1,6 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import {
+  ActionDisabledReason,
   type ActionsRegistry,
   checkActive,
   checkEnabled,
@@ -7,6 +8,7 @@ import {
   useActionsRegistry,
 } from '@weasel-js/core';
 import { formatShortcut, isApplePlatform } from '@weasel-js/gestures';
+import type { MenuEntry, MenuItemEntry } from '@weasel-js/menu';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
@@ -211,6 +213,124 @@ describe('a lab’s header commands', () => {
       { wrapper: withIcons },
     );
     expect(ids().filter((id) => id.includes('x-menu'))).toEqual([]);
+  });
+
+  describe('a header menu’s rows, refused as the header refuses them', () => {
+    const run = vi.fn();
+    const row = (key: string, extra: Partial<MenuItemEntry> = {}): MenuItemEntry => ({
+      kind: 'item',
+      key,
+      label: key,
+      run,
+      ...extra,
+    });
+    const menu = (
+      entries: readonly MenuEntry[],
+      extra: { disabled?: boolean; disabledReason?: string } = {},
+    ): LabContribution[] => [
+      { id: 'x-menu', region: 'header', item: { kind: 'menu', label: 'Menu', entries, ...extra } },
+    ];
+    const enabledOf = (id: string) => {
+      const a = registry?.list().find((c) => c.id === id);
+      if (!a) throw new Error(`no command ${id}`);
+      return checkEnabled(a);
+    };
+
+    it('refuses every row of a disabled menu, with the menu’s reason, and keeps them listed', async () => {
+      await renderSettled(
+        <Lab
+          instruments={[Staged]}
+          labChrome={menu([row('a'), row('b', { disabledReason: 'own' })], {
+            disabled: true,
+            disabledReason: 'Busy',
+          })}
+        >
+          <Grab />
+        </Lab>,
+        { wrapper: withIcons },
+      );
+      expect(enabledOf('lab.item.x-menu/a')).toEqual({ enabled: false, reason: 'Busy' });
+      expect(enabledOf('lab.item.x-menu/b')).toEqual({ enabled: false, reason: 'Busy' });
+      run.mockClear();
+      await trigger('lab.item.x-menu/a');
+      expect(run).not.toHaveBeenCalled();
+    });
+
+    it('refuses an enabled row of a disabled submenu, and leaves its siblings outside alone', async () => {
+      const exportMenu: MenuEntry = {
+        kind: 'submenu',
+        key: 'export',
+        label: 'Export',
+        disabled: true,
+        disabledReason: 'Exporting',
+        entries: [row('png')],
+      };
+      await renderSettled(
+        <Lab instruments={[Staged]} labChrome={menu([exportMenu, row('other')])}>
+          <Grab />
+        </Lab>,
+        { wrapper: withIcons },
+      );
+      expect(enabledOf('lab.item.x-menu/export/png')).toEqual({
+        enabled: false,
+        reason: 'Exporting',
+      });
+      expect(enabledOf('lab.item.x-menu/other')).toEqual({ enabled: true });
+    });
+
+    it('gives a row nested in a disabled submenu the outermost disabled one’s reason', async () => {
+      const inner: MenuEntry = {
+        kind: 'submenu',
+        key: 'inner',
+        label: 'Inner',
+        disabled: true,
+        disabledReason: 'inner',
+        entries: [row('leaf', { disabled: true, disabledReason: 'leaf' })],
+      };
+      const outer: MenuEntry = {
+        kind: 'submenu',
+        key: 'outer',
+        label: 'Outer',
+        disabled: true,
+        entries: [inner, row('plain')],
+      };
+      await renderSettled(
+        <Lab instruments={[Staged]} labChrome={menu([outer])}>
+          <Grab />
+        </Lab>,
+        { wrapper: withIcons },
+      );
+      // The outer submenu gives no reason, so the fallback stands for it rather than an inner one's.
+      expect(enabledOf('lab.item.x-menu/outer/inner/leaf')).toEqual({
+        enabled: false,
+        reason: ActionDisabledReason.NotApplicable,
+      });
+      expect(enabledOf('lab.item.x-menu/outer/plain')).toEqual({
+        enabled: false,
+        reason: ActionDisabledReason.NotApplicable,
+      });
+    });
+
+    it('refuses the rows of a menu that becomes disabled after mount', async () => {
+      const { rerender } = await renderSettled(
+        <Lab instruments={[Staged]} labChrome={menu([row('a')])}>
+          <Grab />
+        </Lab>,
+        { wrapper: withIcons },
+      );
+      expect(enabledOf('lab.item.x-menu/a')).toEqual({ enabled: true });
+      await act(async () => {
+        rerender(
+          <Lab
+            instruments={[Staged]}
+            labChrome={menu([row('a')], { disabled: true, disabledReason: 'Busy' })}
+          >
+            <Grab />
+          </Lab>,
+        );
+      });
+      expect(enabledOf('lab.item.x-menu/a')).toEqual({ enabled: false, reason: 'Busy' });
+    });
   });
 
   it('reports a disabled header item’s reason as its command’s', async () => {
