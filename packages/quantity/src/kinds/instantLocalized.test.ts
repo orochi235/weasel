@@ -110,8 +110,13 @@ describe('an instant written in a calendar other than the Gregorian', () => {
   };
 
   it('reads the Buddhist years th-TH writes by default, two-digit ones too', () => {
-    expect(readIn('th-TH', '26 พ.ย. 2569 14:32 น.', medium)).toBe('2026-11-26T14:32Z');
-    expect(readIn('th-TH', '26/11/69', { dateStyle: 'short' })).toBe('2026-11-26T00:00Z');
+    // Written by the platform, whose spacing differs between ICU releases.
+    const written = (fields: Fields): string =>
+      present(tag(Date.UTC(2026, 10, 26, 14, 32), instant({ fields, timeZone: 'UTC' }), 'ms'), undefined, { locale: 'th-TH' }).text;
+    expect(written(medium)).toContain('2569');
+    expect(readIn('th-TH', written(medium), medium)).toBe('2026-11-26T14:32Z');
+    expect(written({ dateStyle: 'short' })).toMatch(/\/69$/);
+    expect(readIn('th-TH', written({ dateStyle: 'short' }), { dateStyle: 'short' })).toBe('2026-11-26T00:00Z');
   });
 
   it('reads a Japanese era\'s first year, spelled 元, on the day it starts', () => {

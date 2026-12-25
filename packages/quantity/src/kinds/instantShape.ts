@@ -141,7 +141,7 @@ function spelledOf(utc: Intl.DateTimeFormat, type: string, calendar: string, lat
   for (const ms of samples) {
     const written = utc.formatToParts(ms).find((p) => p.type === type)?.value;
     if (written === undefined || /^\d+$/.test(latin(written))) continue;
-    const n = type === 'year' ? Number(numbered.formatToParts(ms).find((p) => p.type === 'year' || p.type === 'relatedYear')?.value) : NaN;
+    const n = type === 'year' ? Number(numbered.formatToParts(ms).find((p) => ['year', 'relatedYear'].includes(p.type))?.value) : NaN;
     spelled.set(wordKey(latin(written)), Number.isFinite(n) ? n : undefined);
   }
   return spelled;
