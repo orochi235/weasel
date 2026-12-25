@@ -22,6 +22,7 @@ import type { ReactNode } from 'react';
 import { autoQuotes } from '../config/autoConfig';
 import type { InDialogOptions, LeafRenderer } from '../config/types';
 import { DraftDialogRow } from './DraftDialogRow';
+import { draftLeafContext } from './draftContext';
 import { extra } from './fields';
 
 export type { InDialogOptions };
@@ -161,20 +162,20 @@ export function inDialog(body: LeafRenderer, opts: InDialogOptions = {}): LeafRe
           auto={auto}
           setAuto={pinned ? undefined : setAuto}
         >
-          {(draft, setDraft, update, drafted) => {
-            // Every way the body writes goes to the draft, from the draft: a write past it would land at once
-            // and survive Cancel. Its drafts are the draft too, and so is its auto choice, which Done alone writes.
-            return body({
-              ...ctx,
-              value: draft,
-              each: [draft],
-              setValue: setDraft,
-              update,
-              drafts: { setValue: setDraft, update },
-              auto: drafted.auto,
-              setAuto: pinned ? () => {} : drafted.setAuto,
-            });
-          }}
+          {(draft, setDraft, update, drafted) =>
+            // Every way the body writes goes to the draft, from the draft, its source included: a write past it
+            // would land at once and survive Cancel. Its auto choice and its reset are drafted too; Done alone
+            // writes them.
+            body(
+              draftLeafContext(ctx, {
+                value: draft,
+                setValue: setDraft,
+                update,
+                auto: drafted.auto,
+                setAuto: pinned ? undefined : drafted.setAuto,
+              }),
+            )
+          }
         </DraftDialogRow>
       </RowScope>
     );
