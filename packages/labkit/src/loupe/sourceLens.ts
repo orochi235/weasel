@@ -12,7 +12,14 @@ import {
 } from '@weasel-js/loupe';
 import { createPart } from '@weasel-js/registry';
 import { contentBoxOf } from '@weasel-js/routing';
-import { type Affine, composeAffine, NOWHERE, placementOf, type SourcePlacement, uprightPlacement } from './placement';
+import {
+  type Affine,
+  composeAffine,
+  NOWHERE,
+  placementOf,
+  type SourcePlacement,
+  uprightPlacement,
+} from './placement';
 import { drawEnlarged, drawTurned, type PixelRect } from './sources/captureRect';
 import { clearCell } from './sources/frameCell';
 import { type PerAxis, patchSize } from './sources/lensAim';

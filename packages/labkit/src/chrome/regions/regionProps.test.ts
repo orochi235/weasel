@@ -25,6 +25,8 @@ describe('a region renderer’s region prop', () => {
     panes.push('footer');
     // @ts-expect-error -- a section is not a tool
     palette.push('sidebar');
-    expect([toolbar, status, sidebar, panes, palette].map((r) => r.length)).toEqual([3, 3, 3, 3, 2]);
+    expect([toolbar, status, sidebar, panes, palette].map((r) => r.length)).toEqual([
+      3, 3, 3, 3, 2,
+    ]);
   });
 });

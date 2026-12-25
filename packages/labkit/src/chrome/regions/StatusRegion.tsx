@@ -39,7 +39,10 @@ export function StatusRegion<TCtx = TrialChromeContext>({
 }
 
 /** What one drawn readout shows: its `render`'s body, or its item's text. */
-function cellOf<TCtx>(e: DrawnEntry<RegionContribution<TCtx>>): { body: ReactNode; title?: string } {
+function cellOf<TCtx>(e: DrawnEntry<RegionContribution<TCtx>>): {
+  body: ReactNode;
+  title?: string;
+} {
   if (e.rendered) return { body: e.body };
   const item = e.contribution.item as StatusReadout;
   return { body: item.text, title: item.title };

@@ -91,7 +91,8 @@ export interface DrawnEntry<T> {
 }
 
 /** A laid-out group of a region, holding only the entries that draw. */
-export interface DrawnGroup<T extends ContributionBase> extends Omit<ContributionGroup<T>, 'entries'> {
+export interface DrawnGroup<T extends ContributionBase>
+  extends Omit<ContributionGroup<T>, 'entries'> {
   entries: DrawnEntry<T>[];
 }
 

@@ -27,7 +27,16 @@ afterEach(() => {
 });
 
 function rect(left: number, top: number, width: number, height: number): DOMRect {
-  return { left, top, width, height, right: left + width, bottom: top + height, x: left, y: top } as DOMRect;
+  return {
+    left,
+    top,
+    width,
+    height,
+    right: left + width,
+    bottom: top + height,
+    x: left,
+    y: top,
+  } as DOMRect;
 }
 
 /** `el` laid out `width` × `height` and drawn at `drawn`. */
@@ -96,7 +105,7 @@ function sourceOver(canvas: HTMLCanvasElement) {
 function sampled(canvas: HTMLCanvasElement, host: HTMLElement, client: { x: number; y: number }) {
   const { source, pixel } = sourceOver(canvas);
   const pixels = createPixelSource<null>({ source, host: () => host, onFrame: () => {} });
-  const got = pixels.sample(client);
+  const got = pixels.sample?.(client) ?? null;
   return got === null ? null : (pixel.mock.calls.at(-1)?.[0] ?? null);
 }
 
@@ -218,7 +227,14 @@ describe('drawSourceLens on a mirrored canvas', () => {
       drawImage,
       imageSmoothingEnabled: true,
     } as unknown as CanvasRenderingContext2D;
-    drawSourceLens(ctx, { aim: { x: 20, y: 10 }, factor: 4, diameter: 40, dpr: 1, source, placement });
+    drawSourceLens(ctx, {
+      aim: { x: 20, y: 10 },
+      factor: 4,
+      diameter: 40,
+      dpr: 1,
+      source,
+      placement,
+    });
     expect(drawImage).toHaveBeenCalled();
     const [a, b, c, d, e, f] = transforms.at(-1) as number[];
     const toLens = { a, b, c, d, e, f };

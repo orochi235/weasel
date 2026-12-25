@@ -84,7 +84,10 @@ export const NOWHERE: SourcePlacement = {
 };
 
 /** A placement stretching a `natural`-sized bitmap upright over `rect`, with all of it shown. */
-export function uprightPlacement(rect: Rect, natural: { width: number; height: number }): SourcePlacement {
+export function uprightPlacement(
+  rect: Rect,
+  natural: { width: number; height: number },
+): SourcePlacement {
   const kx = rect.width > 0 ? natural.width / rect.width : 0;
   const ky = rect.height > 0 ? natural.height / rect.height : 0;
   return {
@@ -176,10 +179,12 @@ export function isDrawn(el: Element): boolean {
   const view = el.ownerDocument.defaultView;
   if (!view) return true;
   const own = view.getComputedStyle(el);
-  if (own.display === 'none' || own.visibility === 'hidden' || own.visibility === 'collapse') return false;
+  if (own.display === 'none' || own.visibility === 'hidden' || own.visibility === 'collapse')
+    return false;
   for (let up = composedParent(el); up; up = composedParent(up)) {
     const style = view.getComputedStyle(up);
-    if (style.display === 'none' || style.getPropertyValue('content-visibility') === 'hidden') return false;
+    if (style.display === 'none' || style.getPropertyValue('content-visibility') === 'hidden')
+      return false;
   }
   return true;
 }
@@ -264,7 +269,10 @@ export function placementOf(canvas: HTMLCanvasElement, host: HTMLElement | null)
   const fromHost = composeAffine(stretch(1 / hs.x, 1 / hs.y), toHost);
   const fromBitmap = composeAffine(
     fromHost,
-    composeAffine(shift(fit.x, fit.y), stretch(fit.width / natural.width, fit.height / natural.height)),
+    composeAffine(
+      shift(fit.x, fit.y),
+      stretch(fit.width / natural.width, fit.height / natural.height),
+    ),
   );
   const toBitmap = invertAffine(fromBitmap);
   if (!toBitmap) return NOWHERE;

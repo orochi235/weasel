@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { icon } from '../../icons.gen';
 import type { TrialChromeContext, TrialContribution, TrialRegion } from '../types';
@@ -34,7 +34,7 @@ const itemFor: Record<TrialRegion, unknown> = {
   status: { text: 'Go' },
 };
 
-const regions: [TrialRegion, (cs: TrialContribution[]) => ReactNode][] = [
+const regions: [TrialRegion, (cs: TrialContribution[]) => ReactElement][] = [
   ['titlebar', (cs) => <TitleBarRegion placement="lead" contributions={cs} ctx={ctx} />],
   ['toolbar', (cs) => <ToolbarRegion contributions={cs} ctx={ctx} />],
   ['palette', (cs) => <PaletteRegion contributions={cs} ctx={ctx} />],
@@ -104,14 +104,17 @@ describe.each(regions)('the %s region', (region, draw) => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it.each(nothings)('adds no element beside one that draws, for a render returning %s', (_, body) => {
-    const alone = renderWithIcons(draw([shown(region)]));
-    const count = alone.container.querySelectorAll('*').length;
-    alone.unmount();
-    const { container } = renderWithIcons(draw([shown(region), hidden(region, body)]));
-    expect(count).toBeGreaterThan(0);
-    expect(container.querySelectorAll('*')).toHaveLength(count);
-  });
+  it.each(nothings)(
+    'adds no element beside one that draws, for a render returning %s',
+    (_, body) => {
+      const alone = renderWithIcons(draw([shown(region)]));
+      const count = alone.container.querySelectorAll('*').length;
+      alone.unmount();
+      const { container } = renderWithIcons(draw([shown(region), hidden(region, body)]));
+      expect(count).toBeGreaterThan(0);
+      expect(container.querySelectorAll('*')).toHaveLength(count);
+    },
+  );
 });
 
 describe('a hidden end render', () => {

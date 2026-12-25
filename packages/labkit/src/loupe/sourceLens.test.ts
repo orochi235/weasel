@@ -160,7 +160,8 @@ describe('sourceBoxIn for a canvas the page does not draw', () => {
       return new Proxy(style, {
         get: (t, k) =>
           k === 'getPropertyValue'
-            ? (name: string) => (name === 'content-visibility' ? 'hidden' : t.getPropertyValue(name))
+            ? (name: string) =>
+                name === 'content-visibility' ? 'hidden' : t.getPropertyValue(name)
             : Reflect.get(t, k, t),
       });
     });
@@ -198,7 +199,12 @@ describe('sourceBoxIn under a flattened host', () => {
     Object.defineProperty(host, 'offsetWidth', { value: 300 });
     Object.defineProperty(host, 'offsetHeight', { value: 150 });
     host.getBoundingClientRect = () =>
-      ({ left: 100, top: 50, width: axis === 'x' ? 0 : 300, height: axis === 'y' ? 0 : 150 }) as DOMRect;
+      ({
+        left: 100,
+        top: 50,
+        width: axis === 'x' ? 0 : 300,
+        height: axis === 'y' ? 0 : 150,
+      }) as DOMRect;
     return host;
   }
 
@@ -217,7 +223,9 @@ describe('sourceBoxIn under a flattened host', () => {
       const host = flattened(axis);
       expect(hasArea(sourceBoxIn(createCanvasSource(canvas()), host))).toBe(false);
       const box = { x: 4, y: 5, width: 6, height: 7 };
-      expect(hasArea(sourceBoxIn(createCanvasSource(canvas(), { box: () => box }), host))).toBe(false);
+      expect(hasArea(sourceBoxIn(createCanvasSource(canvas(), { box: () => box }), host))).toBe(
+        false,
+      );
       host.remove();
     });
   }
@@ -246,7 +254,10 @@ describe('drawSourceLens', () => {
       diameter: 40,
       dpr: 1,
       source,
-      placement: uprightPlacement({ x: 0, y: 0, width: 100, height: 50 }, { width: 200, height: 100 }),
+      placement: uprightPlacement(
+        { x: 0, y: 0, width: 100, height: 50 },
+        { width: 200, height: 100 },
+      ),
     });
     // 40 CSS px at 4× is 10 CSS px of the box, which the 100-px frame holds at one device px each.
     expect(drawImage).toHaveBeenCalledWith(frame, 45, 20, 10, 10, 0, 0, 40, 40);
@@ -302,7 +313,10 @@ describe('drawSourceLens', () => {
       diameter: 40,
       dpr: 1,
       source,
-      placement: uprightPlacement({ x: 10, y: 10, width: 0, height: 0 }, { width: 200, height: 100 }),
+      placement: uprightPlacement(
+        { x: 10, y: 10, width: 0, height: 0 },
+        { width: 200, height: 100 },
+      ),
     });
     expect(clearRect).toHaveBeenCalled();
     expect(drawImage).not.toHaveBeenCalled();
@@ -331,7 +345,10 @@ describe('drawSourceLens', () => {
       diameter: 101,
       dpr: 1.5,
       source,
-      placement: uprightPlacement({ x: 0, y: 0, width: 200, height: 100 }, { width: 200, height: 100 }),
+      placement: uprightPlacement(
+        { x: 0, y: 0, width: 200, height: 100 },
+        { width: 200, height: 100 },
+      ),
     };
     drawSourceLens(ctx, opts);
     frame = null;

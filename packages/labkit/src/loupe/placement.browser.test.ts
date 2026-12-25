@@ -51,7 +51,8 @@ const request = (x: number, y: number): LensSourceRequest<null> => ({
 
 const frames = (n: number): Promise<void> =>
   new Promise((resolve) => {
-    const step = (k: number): void => (k === 0 ? resolve() : void requestAnimationFrame(() => step(k - 1)));
+    const step = (k: number): void =>
+      k === 0 ? resolve() : void requestAnimationFrame(() => step(k - 1));
     step(n);
   });
 
@@ -75,7 +76,17 @@ async function readings(canvas: HTMLCanvasElement, x: number, y: number) {
   let captured: number[] = [];
   if ('bitmap' in got) {
     const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-    probe?.drawImage(got.bitmap, Math.floor(got.at.x * got.dpr), Math.floor(got.at.y * got.dpr), 1, 1, 0, 0, 1, 1);
+    probe?.drawImage(
+      got.bitmap,
+      Math.floor(got.at.x * got.dpr),
+      Math.floor(got.at.y * got.dpr),
+      1,
+      1,
+      0,
+      0,
+      1,
+      1,
+    );
     captured = [...(probe?.getImageData(0, 0, 1, 1).data ?? [])];
   }
   return { lensPx, sample, captured };
@@ -84,7 +95,10 @@ async function readings(canvas: HTMLCanvasElement, x: number, y: number) {
 const opaque = (c: [number, number, number]) => [...c, 255];
 
 test('a mirrored canvas reads the band the page shows under the reticle in all three readers', async () => {
-  const canvas = bands(document, 'position:fixed;left:0;top:0;width:200px;height:100px;transform:scaleX(-1)');
+  const canvas = bands(
+    document,
+    'position:fixed;left:0;top:0;width:200px;height:100px;transform:scaleX(-1)',
+  );
   // 20 px in from the visible left edge: the page shows the last band there.
   const r = await readings(canvas, 20, 50);
   expect(r.sample).toBe(hex(BANDS[3] as [number, number, number]));

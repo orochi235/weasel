@@ -18,13 +18,7 @@ import {
   toFrame,
 } from '../sourceLens';
 import { createCanvasHold } from './canvasHold';
-import {
-  captureRect,
-  captureTurned,
-  createCaptureSides,
-  sideOf,
-  wholePixels,
-} from './captureRect';
+import { captureRect, captureTurned, createCaptureSides, sideOf, wholePixels } from './captureRect';
 import { attachFrameCell, clearCell, screenDensity } from './frameCell';
 import { aimIn, lensAimIn, patchSize } from './lensAim';
 import type { LensCapture, LensSource, LensSourceRequest } from './lensSource';
@@ -51,7 +45,8 @@ export { CAPTURE_HOLD_MS } from './canvasHold';
 /** Backing px per host px of `src` as `placement` lays it, along the host's x axis. */
 function densityOf(src: CanvasSource, placement: SourcePlacement): number {
   const backing = imageSizeOf(src.frame() ?? src.canvas);
-  if (placement.upright) return placement.upright.width > 0 ? backing.width / placement.upright.width : 1;
+  if (placement.upright)
+    return placement.upright.width > 0 ? backing.width / placement.upright.width : 1;
   const m = toFrame(placement, backing);
   return Math.hypot(m.a, m.b);
 }
@@ -59,10 +54,7 @@ function densityOf(src: CanvasSource, placement: SourcePlacement): number {
 /** `src` as one layer of a sampled picture: a host point lands on the pixel of its frame `placement` puts there, and
  *  on none outside the part it shows. It does not hold `src`: a captured one answers only while something has it
  *  retained. */
-function placedPixelSource(
-  src: CanvasSource,
-  placement: () => SourcePlacement,
-): PixelSource {
+function placedPixelSource(src: CanvasSource, placement: () => SourcePlacement): PixelSource {
   return {
     pixel(p: LoupePoint) {
       const placed = placement();
@@ -82,7 +74,10 @@ function placedPixelSource(
       const at = applyAffine(toFrame(placed, backing), p);
       const shown = shownIn(placed, backing);
       const inside =
-        at.x >= shown.sx && at.y >= shown.sy && at.x < shown.sx + shown.sw && at.y < shown.sy + shown.sh;
+        at.x >= shown.sx &&
+        at.y >= shown.sy &&
+        at.x < shown.sx + shown.sw &&
+        at.y < shown.sy + shown.sh;
       return inside ? src.pixel(at) : null;
     },
   };
@@ -106,7 +101,14 @@ async function capturePixels<C>(
   const box = placement.upright;
   if (!box) {
     const shown = shownIn(placement, backing);
-    const got = await captureTurned(el?.ownerDocument, frame, toFrame(placement, backing), shown, aim, span);
+    const got = await captureTurned(
+      el?.ownerDocument,
+      frame,
+      toFrame(placement, backing),
+      shown,
+      aim,
+      span,
+    );
     if (!got) return { reason: NO_FRAME };
     sides.keep(sideOf(request), got.bitmap);
     return {
@@ -146,7 +148,9 @@ export function createPixelSource<C>({
 }: PixelSourceOptions): LensSource<C> {
   const ready = (
     src: CanvasSource | null,
-  ): { src: CanvasSource; el: HTMLElement | null; placement: SourcePlacement } | { reason: string } => {
+  ):
+    | { src: CanvasSource; el: HTMLElement | null; placement: SourcePlacement }
+    | { reason: string } => {
     if (!src) return { reason: NO_CANVAS };
     const el = host();
     const placement = sourcePlacementIn(src, el);

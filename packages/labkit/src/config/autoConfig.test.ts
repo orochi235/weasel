@@ -357,7 +357,9 @@ describe('a resolver on a schema drawn over another', () => {
         compact: f.alias('compact'),
         spacing: f
           .number(30)
-          .auto((c) => (c.compact === true || 'compact' in c || Object.keys(c).length > 0 ? 12 : 24)),
+          .auto((c) =>
+            c.compact === true || 'compact' in c || Object.keys(c).length > 0 ? 12 : 24,
+          ),
       },
       { over },
     ),

@@ -317,7 +317,11 @@ function seededAt<TC>(
   if (!schema) return config;
   let reads: unknown;
   try {
-    const resolving = { group: schema.group, over: schema.over, asker: schema.asker } as ResolvedConfig;
+    const resolving = {
+      group: schema.group,
+      over: schema.over,
+      asker: schema.asker,
+    } as ResolvedConfig;
     reads = configValueAt(resolveAutoConfig(resolving, config, new Set(autoPaths)), at);
   } catch {
     // A cycle among the resolvers: the write still lands, over the raw value.
