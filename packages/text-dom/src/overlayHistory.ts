@@ -8,11 +8,13 @@ import { deepEqual } from '@weasel-js/registry';
 import type { StyledRun, TextStyle } from '@weasel-js/text';
 import type { TextEditSelection } from './textEditTypes';
 
-/** What one step puts back: the runs less the caret holder, the selection, and the node style the edit holds. */
+/** What one step puts back: the runs less the caret holder, the selection, the node style the edit holds, and whether
+ *  the overlay held a caret holder, which a step alone never makes and putting the step back restores. */
 export interface OverlayState {
   runs: StyledRun[];
   selection: TextEditSelection;
   style: TextStyle | null;
+  holder?: boolean;
 }
 
 /** How a change joins the one before it: typing and deleting each join a run of their own kind that the caret

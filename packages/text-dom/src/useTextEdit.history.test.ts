@@ -126,3 +126,42 @@ describe('useTextEdit — undo inside the edit', () => {
     expect(domToRuns(el)).toEqual([{ text: 'ab' }]);
   });
 });
+
+describe('useTextEdit — undo over a selection and the caret holder', () => {
+  const paste = (el: HTMLElement, text: string) => act(() => {
+    const ev = new InputEvent('beforeinput', { inputType: 'insertFromPaste', cancelable: true, bubbles: true });
+    Object.defineProperty(ev, 'dataTransfer', { value: { getData: (t: string) => (t === 'text/plain' ? text : '') } });
+    el.dispatchEvent(ev);
+  });
+  const shown = (el: HTMLElement) => domToRuns(el).map((r) => r.text).join('');
+
+  it('puts back the blank last line a caret holder held open, and commits none of it', () => {
+    const { hook, h, el } = open('ab');
+    placeCaretAtChar(el, 2);
+    paste(el, 'x\n');
+    expect(shown(el)).toBe('abx\n\n');
+    selectChars(el, 0, 4);
+    paste(el, 'Y');
+    expect(shown(el)).toBe('Y');
+    undo(el);
+    expect(shown(el)).toBe('abx\n\n');
+    expect(readSelectionOffsets(el)).toEqual({ start: 0, end: 4 });
+    redo(el);
+    expect(shown(el)).toBe('Y');
+    undo(el);
+    expect(shown(el)).toBe('abx\n\n');
+    act(() => hook.result.current.commitEdit());
+    expect(h.data.a!.text).toBe('abx\n');
+  });
+
+  it('adds no holder in putting back text that ended in a break of its own', () => {
+    const { hook, h, el } = open('ab\n');
+    selectChars(el, 0, 3);
+    paste(el, 'Y');
+    undo(el);
+    expect(shown(el)).toBe('ab\n');
+    expect(readSelectionOffsets(el)).toEqual({ start: 0, end: 3 });
+    act(() => hook.result.current.commitEdit());
+    expect(h.data.a!.text).toBe('ab\n');
+  });
+});
