@@ -3,7 +3,7 @@ import type { SankeyData, SankeyLink } from '@weasel-js/plot';
 import type { ImportResult, PlotPage } from '../../document';
 import { Warnings } from '@weasel-js/registry';
 import { lineError } from '../../lineError';
-import { readPageName, statementsOf } from '../common/lines';
+import { chartTitle, readPageName, statementsOf } from '../common/lines';
 import { mermaidNumber } from '../common/number';
 
 /** The page a sankey is read onto. */
@@ -52,7 +52,8 @@ export function readMermaidSankey(text: string): ImportResult {
   });
   const warnings = new Warnings();
   const name = readPageName(src, warnings);
-  const data: SankeyData = { kind: 'sankey', ...(src.title !== undefined && src.title !== '' ? { title: src.title } : {}), links };
+  const title = chartTitle(src);
+  const data: SankeyData = { kind: 'sankey', ...(title !== undefined ? { title } : {}), links };
   const page: PlotPage = { kind: 'plot', id: 'page-1', ...(name ? { name } : {}), ...SANKEY_PAGE, data };
   return { document: { pages: [page] }, warnings: warnings.all() };
 }

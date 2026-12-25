@@ -119,6 +119,12 @@ export function readPageName(
   return title ?? src.accTitle;
 }
 
+/** A chart's own title: `own` (a title statement's text), else the front matter's title, whichever first is not empty.
+ *  An empty one titles nothing, so it never stands over the page name {@link readPageName} gives. */
+export function chartTitle(src: Pick<MermaidSource, 'title'>, own?: string): string | undefined {
+  return [own, src.title].find((t) => t !== undefined && t !== '');
+}
+
 /** The front matter naming a page, as lines to start a diagram with. */
 export const titleLines = (name: string | undefined): string[] => (name === undefined ? [] : ['---', `title: ${JSON.stringify(name)}`, '---']);
 

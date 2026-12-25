@@ -3,7 +3,7 @@ import type { PacketData, PacketField } from '@weasel-js/plot';
 import type { ImportResult, PlotPage } from '../../document';
 import { Warnings } from '@weasel-js/registry';
 import { lineError } from '../../lineError';
-import { readPageName, statementsOf, type Statement } from '../common/lines';
+import { chartTitle, readPageName, statementsOf, type Statement } from '../common/lines';
 import { mermaidNumber, requireNumber } from '../common/number';
 import { settingOf } from '../common/setting';
 import { unquote } from '../xychart/parse';
@@ -42,13 +42,13 @@ export function readMermaidPacket(text: string): ImportResult {
   const src = statementsOf(text);
   if (!/^packet(?:-beta)?$/.test(src.header.text)) throw lineError('Mermaid', src.header.line, `"${src.header.text}" is not a packet header`);
   const warnings = new Warnings();
-  let title: string | undefined;
+  let own: string | undefined;
   const fields: PacketField[] = [];
   let after = -1;
   for (const s of src.body) {
     const t = /^title(?:\s+(.*))?$/s.exec(s.text);
     if (t !== null) {
-      title = t[1]?.trim() || undefined;
+      own = t[1]?.trim() || undefined;
       continue;
     }
     const field = fieldOf(s, after);
@@ -56,10 +56,9 @@ export function readMermaidPacket(text: string): ImportResult {
     if (field.label !== '') fields.push(field);
   }
   const bits = settingOf(src, 'packet', 'bitsPerRow', bitsOf);
-  const named = readPageName(bits.rest, warnings, title);
-  title ??= src.title;
+  const name = readPageName(bits.rest, warnings, own);
+  const title = chartTitle(src, own);
   const data: PacketData = { kind: 'packet', ...(title !== undefined ? { title } : {}), ...(bits.value !== undefined ? { bitsPerRow: bits.value } : {}), fields };
-  const name = title ?? named;
   const page: PlotPage = { kind: 'plot', id: 'page-1', ...(name !== undefined ? { name } : {}), ...PACKET_PAGE, data };
   return { document: { pages: [page] }, warnings: warnings.all() };
 }
