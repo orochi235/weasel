@@ -6,7 +6,8 @@ import { Stoat as Stoat21 } from '../21-surfaces/Stoat';
 import { Stoat as Stoat22 } from '../22-editing/Stoat';
 
 const disk = vi.hoisted(() => ({ file: null as Blob | null, text: null as string | null }));
-vi.mock('@weasel-js/storage', () => ({
+vi.mock('@weasel-js/storage', async (original) => ({
+  ...await original<typeof import('@weasel-js/storage')>(),
   downloadBlob: (blob: Blob) => { disk.file = blob; },
   pickFile: async () => (disk.text !== null
     ? { name: 'broken.json', text: async () => disk.text! }
@@ -28,6 +29,7 @@ vi.mock('@weasel-js/guides', async (original) => {
 
 afterEach(() => {
   cleanup();
+  localStorage.clear();
   disk.file = null;
   disk.text = null;
   held.guides = null;
