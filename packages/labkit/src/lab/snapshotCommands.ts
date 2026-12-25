@@ -6,7 +6,7 @@ import {
 } from '@weasel-js/clock';
 import { freshId } from '@weasel-js/registry';
 import { useEffect, useState } from 'react';
-import { declaredClock } from '../clock/trialClock';
+import { createTrialClock, declaredClock } from '../clock/trialClock';
 import type { InstrumentList } from '../instrument/types';
 import type { LabStore } from '../state/store';
 import type { LabCommands } from './LabContext';
@@ -52,14 +52,26 @@ export function snapshotCommands(
       const before = store.getState().trials.find((w) => w.id === trialId);
       store.getState().loadSnapshot(snapshotId, trialId);
       const after = store.getState().trials.find((w) => w.id === trialId);
-      const position = store.getState().savedSnapshots.find((s) => s.id === snapshotId)?.clock;
       const handle = ownClock(trialId);
-      if (after === before) return;
+      if (after === before || !after) return;
       holds.get(trialId)?.release();
       holds.delete(trialId);
+      const saved = store.getState().savedSnapshots.find((s) => s.id === snapshotId)?.clock;
+      const instrument = instruments.find((i) => i.name === after.instrumentName);
+      // A snapshot saved with no clock restores none, so a clock there now goes back to where its
+      // declaration opens rather than keeping where it stood.
+      const position = saved ?? (handle && instrument && openingOf(instrument, after.config, trialId));
       if (position && handle) holds.set(trialId, holdPosition(handle, position));
     },
   };
+}
+
+/** Where a clock declared by `instrument` under `config` opens, or null for one declaring none. */
+function openingOf(instrument: InstrumentList[number], config: unknown, trialId: string) {
+  const spec = declaredClock(instrument, config, trialId);
+  if (!spec) return null;
+  const { clock } = createTrialClock({ ...spec, mix: undefined });
+  return clockPosition(clock, spec.duration, spec.origin, spec.loop);
 }
 
 /** The load holds `snapshotCommands` keeps, each released and dropped once
