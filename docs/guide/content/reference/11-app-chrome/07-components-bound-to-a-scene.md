@@ -251,7 +251,7 @@ Each handler is one history entry, through `adapter` or the scene.
 
 | Handler | Ops | Entry label |
 |---|---|---|
-| `onReorder` | `reparent` for each node coming from another container, back to front, then `moveToIndex` | `label` |
+| `onReorder` | `reparent` for each node coming from another container, back to front, then `setChildOrder`, landing the dragged rows as one block in list order | `label` |
 | `onVisibilityChange` | `setHidden` per node | `Show`, `Hide`, or `Show Only` for an Alt-click that went both ways |
 | `onLockChange` | `setLocked` per node | `Lock`, `Unlock`, or `Lock Only` |
 | `onRename` | `setData` to what `rename` answers | `Rename` |
@@ -262,7 +262,10 @@ Each handler is one history entry, through `adapter` or the scene.
 - **A drop index** counts among the rows the drag left behind, front first; the page run's children count by their
   own rows beside the other roots.
 - **An annotation layer's row** toggles the layer itself (`scene.setLayerVisible`, `scene.setLayerLocked`), which
-  is no node and has no op. A toggle of layer rows alone commits no ops.
+  is no node and has no op. The layer setters and the node ops run in one `scene.batch`, so a toggle, layer rows
+  included, is one entry.
+- **A drop is refused** (`canMove`) when it would put a node under a parent on a higher layer than its own, which
+  the scene refuses. A group or a page row holds `children` even when empty, so it still takes a drop.
 
 ### Annotation layers
 
