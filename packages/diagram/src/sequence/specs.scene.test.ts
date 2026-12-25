@@ -1,5 +1,5 @@
 import { createScene, type RectPose } from '@weasel-js/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { withDiagramRegistry } from '../edge';
 import { applyDiagramTheme } from '../theme/applyTheme';
 import { DIAGRAM_THEMES } from '../theme/themes';
@@ -9,6 +9,7 @@ import { moveStep } from './edit';
 import { SEQ_FIXTURE as data } from './fixture';
 import { sequenceSpecs } from './specs';
 import { sequencePartOf, sequenceRootOf } from './trait';
+import type { SeqStep } from './types';
 
 const sceneOf = () => createScene<unknown, 'main', RectPose>({
   systemLayers: [{ id: 'main' }], initial: sequenceSpecs(data, { id: 'seq', at: { x: 100, y: 50 } }) as never, registry: withDiagramRegistry(),
@@ -22,6 +23,33 @@ describe('sequenceSpecs', () => {
   it('refuses data two of whose parts would share an id', () => {
     const clash = { participants: [{ id: 'A' }, { id: 'A/text' }], steps: [{ kind: 'message' as const, id: 'm', from: 'A', to: 'A/text', text: 'hi', line: 'solid' as const, head: 'arrow' as const }] };
     expect(() => sequenceSpecs(clash, { id: 'seq' })).toThrow('"seq/head:A/text"');
+  });
+
+  it('refuses data two of whose steps share an id, whatever their kinds', () => {
+    const clash = { ...data, steps: [...data.steps, { kind: 'note', id: 'm1', over: ['a'], text: 'same id' } as SeqStep] };
+    expect(() => sequenceSpecs(clash, { id: 'seq' })).toThrow('two steps share the id "m1"');
+  });
+
+  it('draws a fragment\'s and a box\'s border, divider, and tab from their own colors', () => {
+    type Drawn = { stroke: { width: number; dash?: number[] }; fill?: { paint: { color: string } } };
+    const colors = { strokeWidth: 3, dash: [6, 4], fill: '#336699' };
+    const own = {
+      ...data,
+      steps: data.steps.map((s) => (s.kind === 'fragment' ? { ...s, colors } : s)),
+      boxes: [{ id: 'x', members: ['a'], colors }],
+    };
+    const drawn = (id: string) => sequenceSpecs(own, { id: 'seq' }).find((p) => p.id === `seq/${id}`)!.data as Drawn;
+    for (const id of ['frag:f1', 'box:x']) expect(drawn(id).stroke).toMatchObject({ width: 3, dash: [6, 4] });
+    expect(drawn('frag:f1/divider:1').stroke.width).toBe(3);
+    expect(drawn('frag:f1/tab').fill?.paint.color).toBe('#336699');
+    const plain = sequenceSpecs(data, { id: 'seq' }).find((p) => p.id === 'seq/frag:f1')!.data as Drawn;
+    expect(plain.stroke.width).toBe(1);
+    expect(plain.stroke.dash).toBeUndefined();
+  });
+
+  it('refuses a side note naming more than one participant', () => {
+    const wide = { ...data, steps: [{ kind: 'note', id: 'n', over: ['a', 'b'], side: 'right', text: 'x' } as unknown as SeqStep] };
+    expect(() => sequenceSpecs(wide, { id: 'seq' })).toThrow('a side note names one');
   });
 
   it('draws a message head it does not know, toString included, with no marker', () => {
@@ -80,6 +108,21 @@ describe('editing a sequence in a scene', () => {
     expect(scene.historyIndex()).toBe(before + 1);
     expect(sequenceRootOf(scene.get('seq' as never)!)?.sequence.participants[1]!.label).toBe('Robert');
     expect((scene.get(textId as never)!.data as Painted).text).toBe('Robert');
+  });
+
+  it('restores a head\'s default text when its label is cleared', () => {
+    const scene = createScene<unknown, 'main', RectPose>({
+      systemLayers: [{ id: 'main' }], registry: withDiagramRegistry(),
+      initial: sequenceSpecs({ ...data, participants: [{ id: 'A' }, ...data.participants] }, { id: 'seq' }) as never,
+    });
+    const before = scene.historyIndex();
+    const textId = 'seq/head:A/text';
+    scene.update(textId as never, { data: { ...(scene.get(textId as never)!.data as object), text: '' } });
+    const commit = vi.fn();
+    foldSequenceText(scene, textId, commit);
+    expect(commit).not.toHaveBeenCalled();
+    expect(scene.historyIndex()).toBe(before);
+    expect((scene.get(textId as never)!.data as Painted).text).toBe('A');
   });
 
   it('draws the parts again in a new theme', () => {

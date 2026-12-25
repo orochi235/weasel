@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { SEQ_FIXTURE as data } from './fixture';
 import { messageReach } from './layer';
 import { sequenceLayout } from './layout';
-import { SEQ } from './metrics';
+import { contentBox } from '../outline';
+import { SEQ, seqMeasure } from './metrics';
 import type { SequenceData } from './types';
 
 const msg = (id: string, from: string, to: string, text = '') =>
@@ -191,4 +192,96 @@ it('includes the entire autonumber badge in the message grip', () => {
   expect(grip.x).toBeLessThanOrEqual(badge.x);
   expect(grip.y).toBeLessThanOrEqual(badge.y);
   expect(grip.y + grip.height).toBeGreaterThanOrEqual(badge.y + badge.height);
+});
+
+it('starts a fragment\'s first activation inside its border, not at the message before it', () => {
+  const l = sequenceLayout({
+    participants: [{ id: 'a' }, { id: 'b' }],
+    steps: [msg('m0', 'a', 'b'), { kind: 'fragment', id: 'f', type: 'loop', sections: [{ steps: [{ kind: 'activate', participant: 'b' }, msg('m1', 'a', 'b')] }] }],
+  });
+  const bar = l.activations.find((a) => a.participant === 'b')!;
+  expect(bar.box.y).toBeGreaterThan(l.fragments[0]!.box.y);
+  expect(bar.box.y).toBeGreaterThan(l.messages.find((q) => q.id === 'm0')!.y);
+});
+
+it('ends a destroyed lifeline at the next message to it, not one it sends', () => {
+  const l = sequenceLayout({
+    participants: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
+    steps: [{ kind: 'destroy', participant: 'b' }, msg('m1', 'b', 'c', 'last word'), msg('m2', 'a', 'b', 'stop')],
+  });
+  expect(l.lifelines.find((x) => x.id === 'b')!.y1).toBeCloseTo(l.messages.find((q) => q.id === 'm2')!.y);
+});
+
+it('ends a destroyed lifeline no later message reaches at the destruction\'s own row', () => {
+  const l = sequenceLayout({
+    participants: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
+    steps: [msg('m1', 'a', 'c'), { kind: 'destroy', participant: 'b' }, msg('m2', 'a', 'c'), msg('m3', 'a', 'c')],
+  });
+  const y1 = l.lifelines.find((x) => x.id === 'b')!.y1;
+  expect(y1).toBeGreaterThan(l.messages.find((q) => q.id === 'm1')!.y);
+  expect(y1).toBeLessThan(l.messages.find((q) => q.id === 'm2')!.y);
+});
+
+it('ends a bar opened by the destroying message at the cross, however short', () => {
+  const l = sequenceLayout({
+    participants: [{ id: 'a' }, { id: 'b' }],
+    steps: [{ kind: 'destroy', participant: 'b' }, { ...msg('m1', 'a', 'b'), activate: 'to' }],
+  });
+  const line = l.lifelines.find((x) => x.id === 'b')!;
+  const bar = l.activations.find((a) => a.participant === 'b')!;
+  expect(bar.box.y + bar.box.height).toBeCloseTo(line.y1);
+});
+
+it('keeps a head at the top when its creation comes below a message to it', () => {
+  const l = sequenceLayout({
+    participants: [{ id: 'a' }, { id: 'b' }],
+    steps: [msg('m1', 'a', 'b', 'early'), { kind: 'create', participant: 'b' }, msg('m2', 'a', 'b')],
+  });
+  const head = l.heads.find((h) => h.id === 'b')!;
+  expect(head.created).toBe(false);
+  expect(head.box.y).toBe(l.heads.find((h) => h.id === 'a')!.box.y);
+  const life = l.lifelines.find((x) => x.id === 'b')!;
+  expect(life.y0).toBeLessThan(l.messages.find((q) => q.id === 'm1')!.y);
+});
+
+it('sends a self-call that opens a nested bar from the outer bar and returns it to the new one', () => {
+  const l = sequenceLayout({
+    participants: [{ id: 'a' }, { id: 'b' }],
+    steps: [{ ...msg('m1', 'a', 'b'), activate: 'to' }, { ...msg('m2', 'b', 'b', 'self'), activate: 'to' }],
+  });
+  const b = l.columns.find((c) => c.id === 'b')!.x;
+  const self = l.messages.find((q) => q.id === 'm2')!;
+  expect(self.x1).toBeCloseTo(b + SEQ.barWidth / 2);
+  expect(self.x2).toBeCloseTo(b + SEQ.barWidth / 2 + SEQ.barStep);
+});
+
+it('sizes a tall note so the box below its fold holds its measured text', () => {
+  const text = `one\ntwo\nthree\nfour\n${'w'.repeat(14)}`;
+  for (const side of [undefined, 'right'] as const) {
+    const l = sequenceLayout({ participants: [{ id: 'a' }, { id: 'b' }], steps: [{ kind: 'note', id: 'n', over: ['a'], ...(side ? { side } : {}), text }] });
+    const box = l.notes[0]!.box;
+    expect(contentBox('note', box).height).toBeGreaterThanOrEqual(seqMeasure(undefined).text(text).height + SEQ.notePad * 2);
+  }
+});
+
+it('gives the slots either side of a mark their own drop positions, in order', () => {
+  const l = sequenceLayout({
+    participants: [{ id: 'a' }, { id: 'b' }],
+    steps: [msg('m0', 'a', 'b'), { kind: 'activate', participant: 'b' }, msg('m1', 'a', 'b')],
+  });
+  const ys = l.slots.map((s) => s.y);
+  expect(l.slots.map((s) => s.place.index)).toEqual([0, 1, 2, 3]);
+  expect([...ys].sort((p, q) => p - q)).toEqual(ys);
+  expect(new Set(ys).size).toBe(ys.length);
+});
+
+it('lists outer activations before the bars nested in them, so a nested bar draws on top', () => {
+  const l = sequenceLayout({
+    participants: [{ id: 'a' }, { id: 'b' }],
+    steps: [
+      { ...msg('m1', 'a', 'b'), activate: 'to' }, { ...msg('m2', 'a', 'b'), activate: 'to' },
+      { ...msg('r2', 'b', 'a'), deactivate: 'from' }, { ...msg('r1', 'b', 'a'), deactivate: 'from' },
+    ],
+  });
+  expect(l.activations.map((a) => a.depth)).toEqual([0, 1]);
 });

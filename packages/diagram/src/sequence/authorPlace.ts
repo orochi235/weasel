@@ -5,6 +5,7 @@
  */
 import type { Vec2, AnyScene } from '@weasel-js/core';
 import { collectSequences, placedSequences, type PlacedSequence } from './layer';
+import { SLOT_STEP } from './rows';
 import { sequenceRootOf } from './trait';
 import type { SequenceData, StepPlace } from './types';
 
@@ -56,23 +57,31 @@ export function columnNear(root: PlacedSequence, x: number): { id: string; x: nu
 /** The participant index a new lifeline at local `x` takes: after every lifeline left of it. */
 export const columnIndexAt = (root: PlacedSequence, x: number): number => root.geometry.columns.filter((c) => c.x < x).length;
 
-/** The row slot nearest local `y`, among those `keep` passes. */
+/**
+ * The row slot nearest local `y`, among those `keep` passes. Slots either side of a mark stand only `SLOT_STEP`
+ * apart; such a cluster shares out the reach of the row it stands in, in order, so each one has a band a pointer can
+ * find rather than a sliver.
+ */
 export function slotNear(root: PlacedSequence, y: number, keep: (place: StepPlace) => boolean = () => true): { y: number; place: StepPlace } | null {
-  const slots = root.geometry.slots.filter((s) => keep(s.place));
+  const slots = root.geometry.slots.filter((s) => keep(s.place)).sort((a, b) => a.y - b.y);
   const i = nearestIndex(slots.map((s) => s.y), y);
   if (i < 0) return null;
-  const row = slots[i]!.y;
-  const tied = slots.filter((slot) => slot.y === row);
+  const close = (a: number, b: number) => slots[b]!.y - slots[a]!.y <= SLOT_STEP + 1e-6;
+  let lo = i;
+  let hi = i;
+  while (lo > 0 && close(lo - 1, lo)) lo--;
+  while (hi < slots.length - 1 && close(hi, hi + 1)) hi++;
+  const tied = slots.slice(lo, hi + 1);
   if (tied.length === 1) return tied[0]!;
-  const above = Math.max(...slots.filter((slot) => slot.y < row).map((slot) => slot.y));
-  const below = Math.min(...slots.filter((slot) => slot.y > row).map((slot) => slot.y));
-  const first = Number.isFinite(above) ? (above + row) / 2 : row - (below - row) / 2;
-  const last = Number.isFinite(below) ? (row + below) / 2 : row + (row - above) / 2;
+  const top = tied[0]!.y;
+  const bottom = tied.at(-1)!.y;
+  const above = lo > 0 ? slots[lo - 1]!.y : -Infinity;
+  const below = hi < slots.length - 1 ? slots[hi + 1]!.y : Infinity;
+  if (!Number.isFinite(above) && !Number.isFinite(below)) return slots[i]!;
+  const first = Number.isFinite(above) ? (above + top) / 2 : top - (below - bottom) / 2;
+  const last = Number.isFinite(below) ? (bottom + below) / 2 : bottom + (top - above) / 2;
   if (y <= first) return tied[0]!;
   if (y >= last) return tied.at(-1)!;
-  const index = Number.isFinite(last - first)
-    ? Math.ceil((y - first) / (last - first) * tied.length) - 1
-    : y < row ? 0 : y > row ? tied.length - 1 : Math.floor((tied.length - 1) / 2);
-  return tied[index]!;
+  return tied[Math.ceil((y - first) / (last - first) * tied.length) - 1]!;
 }
 

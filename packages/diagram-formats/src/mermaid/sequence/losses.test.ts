@@ -40,7 +40,7 @@ describe('what the Mermaid sequence writer lost without a word', () => {
   it('writes a note over three participants from the first to the last, and one beside two beside the first, as it is drawn', () => {
     const note = { kind: 'note', id: 'n', text: 'x' } as const;
     expect(write({ steps: [{ ...note, over: ['B', 'C', 'A'] }] }).text).toContain('Note over A,C: x');
-    expect(write({ steps: [{ ...note, over: ['B', 'A'], side: 'left' }] }).text).toContain('Note left of A: x');
+    expect(write({ steps: [{ ...note, over: ['B', 'A'] as unknown as readonly [string], side: 'left' }] }).text).toContain('Note left of A: x');
   });
 
   it('calls an outline path a path', () => {

@@ -105,7 +105,7 @@ function participantSpecs(out: PartSpecs, data: SequenceData, layout: SequenceLa
       const c = SEQ.cross;
       out.line(`destroy:${l.id}`, 'destroy', l.id, { x: l.x - c / 2, y: l.y1 - c / 2, width: c, height: c }, 'M0 0L1 1M1 0L0 1',
         { paint: { color: style.stroke }, width: 2 });
-      if (l.destroyedBy) out.marks([{ place: l.destroyedBy }]);
+      if (l.destroyedBy) out.marks(l.destroyedBy.map((place) => ({ place })));
     }
   }
   for (const [i, a] of layout.activations.entries()) {
@@ -127,7 +127,7 @@ function headSpecs(out: PartSpecs, data: SequenceData, layout: SequenceLayout, t
 
 export function messagePaths(at: SequenceLayout['messages'][number], lost: boolean): { suffix: string; box: Rect; path: string }[] {
   const line = at.loopY !== undefined
-    ? { box: { x: at.x1, y: at.y, width: SEQ.loopWidth, height: at.loopY - at.y }, path: 'M0 0H1V1H0' }
+    ? { box: { x: at.x1, y: at.y, width: SEQ.loopWidth, height: at.loopY - at.y }, path: `M0 0H1V1H${(at.x2 - at.x1) / SEQ.loopWidth}` }
     : { box: { x: Math.min(at.x1, at.x2), y: at.y, width: Math.abs(at.x2 - at.x1), height: 0 },
       path: at.x2 >= at.x1 ? 'M0 0H1' : 'M1 0H0' };
   const parts = [{ suffix: '', ...line }];
@@ -178,25 +178,35 @@ function noteSpecs(out: PartSpecs, steps: readonly SeqStep[], layout: SequenceLa
   }
 }
 
+/**
+ * A fragment's or box's style: the theme's container under its own colors. Its border defaults to a solid one unit,
+ * where the colors name no width or dash of their own.
+ */
+const frameStyle = (theme: DiagramTheme, base: Partial<NodeStyle>, colors: Partial<NodeStyle> | undefined): NodeStyle =>
+  withColors({ ...theme.container, strokeWidth: 1, dash: [], ...base }, colors);
+
 function fragmentSpecs(out: PartSpecs, steps: readonly SeqStep[], layout: SequenceLayout, theme: DiagramTheme, boxesOnly: boolean): void {
   const byId = new Map(layout.fragments.map((f) => [f.id, f]));
   for (const s of flatSteps(steps)) {
     const at = s.kind === 'fragment' ? byId.get(s.id) : undefined;
     if (at === undefined || s.kind !== 'fragment') continue;
-    const style = withColors({ ...theme.container, ...(s.type === 'region' ? {} : { fill: 'transparent' }) }, s.colors);
+    const style = frameStyle(theme, s.type === 'region' ? {} : { fill: 'transparent' }, s.colors);
+    const width = style.strokeWidth ?? 1;
     if (boxesOnly) {
-      out.body(`frag:${s.id}`, 'fragment', s.id, at.box, 'rect', { ...style, strokeWidth: 1 }, []);
+      out.body(`frag:${s.id}`, 'fragment', s.id, at.box, 'rect', style);
       continue;
     }
     at.sections.forEach((sec, k) => {
       if (k > 0) {
         out.line(`frag:${s.id}/divider:${k}`, 'divider', s.id, { x: at.box.x, y: sec.y, width: at.box.width, height: 0 }, 'M0 0H1',
-          { paint: { color: style.stroke }, width: 1, dash: DASH });
+          { paint: { color: style.stroke }, width, dash: DASH });
       }
       if (sec.label) out.text(`frag:${s.id}/label:${k}`, sec.label, s.sections[k]!.label ?? '', style.text, { fragment: s.id, section: k });
     });
     if (at.tab) {
-      out.line(`frag:${s.id}/tab`, 'fragment', s.id, at.tab, 'M0 0H1V0.6L0.85 1H0Z', { paint: { color: style.stroke }, width: 1 }, theme.container.fill);
+      const dash = style.dash !== undefined && style.dash.length > 0 ? { dash: style.dash } : {};
+      out.line(`frag:${s.id}/tab`, 'fragment', s.id, at.tab, 'M0 0H1V0.6L0.85 1H0Z', { paint: { color: style.stroke }, width, ...dash },
+        s.colors?.fill ?? theme.container.fill);
       out.text(`frag:${s.id}/type`, at.tab, s.type, style.text, s.id, { fontWeight: 700 });
     }
   }
@@ -205,8 +215,8 @@ function fragmentSpecs(out: PartSpecs, steps: readonly SeqStep[], layout: Sequen
 function boxSpecs(out: PartSpecs, data: SequenceData, layout: SequenceLayout, theme: DiagramTheme): void {
   for (const b of layout.boxes) {
     const own = data.boxes?.find((q) => q.id === b.id);
-    const style = withColors(theme.container, own?.colors);
-    out.body(`box:${b.id}`, 'box', b.id, b.box, 'rect', { ...style, strokeWidth: 1 }, []);
+    const style = frameStyle(theme, {}, own?.colors);
+    out.body(`box:${b.id}`, 'box', b.id, b.box, 'rect', style);
     if (b.label) out.text(`box:${b.id}/text`, b.label, own?.label ?? '', style.text, { box: b.id });
   }
 }
@@ -233,10 +243,21 @@ const crossGrip = (x: number, y: number): Rect => {
  * The root and parts of a sequence diagram: its root at `at`, sized to the
  * layout, holding `data`; boxes, fragments, lifelines, activations, messages,
  * notes, and heads drawn over one another in that order, each from the
- * theme's roles, its own colors over them. Throws when two parts would share
- * an id, as a participant `A/text` beside `A` would.
+ * theme's roles, its own colors over them. Throws on a side note naming other
+ * than one participant, and when two steps share an id,
+ * whatever their kinds (a message and a note both `request`), or two parts
+ * would share an id, as a participant `A/text` beside `A` would.
  */
 export function sequenceSpecs<TLayer extends string = 'main'>(data: SequenceData, opts: SequenceSpecsOptions<TLayer>): DiagramSpec<TLayer>[] {
+  const stepIds = new Set<string>();
+  for (const s of flatSteps(data.steps)) {
+    if (s.kind === 'note' && s.side !== undefined && s.over.length !== 1) {
+      throw new Error(`sequenceSpecs: note "${s.id}" stands ${s.side} of ${s.over.length} participants; a side note names one`);
+    }
+    if (s.kind !== 'message' && s.kind !== 'note' && s.kind !== 'fragment') continue;
+    if (stepIds.has(s.id)) throw new Error(`sequenceSpecs: two steps share the id "${s.id}"`);
+    stepIds.add(s.id);
+  }
   const theme = opts.theme ?? diagramThemeFrom(undefined);
   const font = opts.font ?? themeFont(theme);
   const layout = sequenceLayout(data, { font, ...(opts.measure ? { measure: opts.measure } : {}) });

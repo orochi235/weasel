@@ -59,8 +59,8 @@ export const STEP_SAMPLES: { readonly [K in SeqStep['kind']]: SequenceSample<Omi
     },
   },
   note: {
-    base: note, within: (n) => of({ ...n, kind: 'note' }),
-    samples: { id: IDS, over: { changes: [['b'], ['a', 'b'], ['a', 'b', 'c'], []] }, side: { changes: ['left', 'right'] }, text: TEXT },
+    base: note, within: (n) => of({ ...n, kind: 'note' } as SeqStep),
+    samples: { id: IDS, over: { changes: [['b'], ['a', 'b'], ['a', 'b', 'c'], [] as unknown as readonly [string]] }, side: { changes: ['left', 'right'] }, text: TEXT },
   },
   activate: marked('activate'), deactivate: marked('deactivate'), create: marked('create'), destroy: marked('destroy'),
   fragment: {
