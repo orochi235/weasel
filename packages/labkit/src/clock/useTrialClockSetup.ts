@@ -15,6 +15,7 @@ import type { Instrument } from '../instrument/types';
 import type { LabStore } from '../state/store';
 import type { TrialRecord } from '../state/types';
 import { ClockRegistryContext, NO_CLOCK, PENDING_CLOCK } from './contexts';
+import { trialClockDeclarations } from './trialDeclarations';
 import { carryTransportHold } from './transportHold';
 import {
   type ClockCapability,
@@ -191,6 +192,22 @@ export function useTrialClockSetup({ instrument, config, record, store, target }
     },
   );
   const handle = onLab ? (clocks?.shared ?? null) : (held?.handle ?? null);
+
+  // What the lab reads for this trial's clock: the declaration taken up here, under the resolved config, rather than
+  // one the lab would work out from the stored config. Every commit, so a save reads a function's latest spec.
+  const declarations = trialClockDeclarations(store);
+  const [owner] = useState(() => ({}));
+  useLayoutEffect(() => {
+    declarations.set(
+      record.id,
+      owner,
+      onLab ? { kind: 'lab' } : spec ? { kind: 'own', spec } : { kind: 'none' },
+    );
+  });
+  useLayoutEffect(
+    () => () => declarations.delete(record.id, owner),
+    [declarations, record.id, owner],
+  );
 
   const shape = spec ? declaredShape(spec) : null;
   useLayoutEffect(() => {

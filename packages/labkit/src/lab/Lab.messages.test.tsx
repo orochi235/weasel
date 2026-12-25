@@ -4,6 +4,9 @@ import { withIcons } from '@weasel-js/ui/testing/withIcons';
 import { afterEach, beforeEach, describe, expect, type MockInstance, vi } from 'vitest';
 import { transportHoldOf } from '../clock/transportHold';
 import type { ClockCapability, TrialClock } from '../clock/trialClock';
+import { AUTO } from '../config/auto';
+import { f } from '../config/builder';
+import { defineInstrument } from '../instrument/defineInstrument';
 import type { Instrument } from '../instrument/types';
 import { it as liveTest } from '../testing/liveTest';
 import { Lab } from './Lab';
@@ -226,6 +229,34 @@ describe('a presented lab’s messages', () => {
     expect(lastState()?.playing).toBe(true);
     await host.send({ type: 'labkit:pause' });
     expect(c().rate).toBe(0);
+  });
+
+  /** A clock declared by an auto switch whose stored value is `stored` and whose resolved value is `resolved`. */
+  const switched = (stored: boolean, resolved: boolean) =>
+    defineInstrument({
+      name: 'Switched',
+      config: f.schema({ on: f.boolean(stored).auto(() => resolved).initial(AUTO) }),
+      initialState: () => ({}),
+      clock: (config) => ((config as { on?: boolean }).on ? { duration: SPAN } : null),
+      render: (ctx) => {
+        clock = ctx.trial.clock ?? null;
+        return <div data-testid="content" />;
+      },
+    }) as unknown as Instrument;
+
+  it('reports no clock for a trial whose auto switch resolves its clock off', async ({ host }) => {
+    await host.mount(undefined, { instruments: [switched(true, false)], opening: ['Switched'] });
+    expect(lastState()).toMatchObject({ clock: false });
+    const before = states().length;
+    await host.send({ type: 'labkit:query' });
+    expect(states()).toHaveLength(before + 1);
+  });
+
+  it('waits for the clock of a trial whose auto switch resolves it on', async ({ host }) => {
+    await host.mount(undefined, { instruments: [switched(false, true)], opening: ['Switched'] });
+    expect(states().map((s) => s.clock)).toEqual([true]);
+    await host.send({ type: 'labkit:play' });
+    expect(c().rate).toBe(1);
   });
 
   it('answers only its host: the window around it, or its own', async ({ host }) => {

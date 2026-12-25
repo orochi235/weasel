@@ -108,7 +108,7 @@ export function useStoreCommands(
         if (handle !== clocks.shared) handle?.reset();
       },
       savedSnapshots,
-      ...snapshotCommands(store, clocks, instruments, loadHolds),
+      ...snapshotCommands(store, clocks, loadHolds),
       deleteSnapshot: (snapshotId) => {
         store.getState().deleteSnapshot(snapshotId);
       },

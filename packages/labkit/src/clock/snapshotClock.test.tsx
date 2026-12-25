@@ -2,6 +2,9 @@ import { act, fireEvent, screen } from '@testing-library/react';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
 import { describe, expect, it, vi } from 'vitest';
+import { AUTO } from '../config/auto';
+import { f } from '../config/builder';
+import { defineInstrument } from '../instrument/defineInstrument';
 import type { Instrument } from '../instrument/types';
 import { Lab } from '../lab/Lab';
 import { type LabContextValue, useLabContext } from '../lab/LabContext';
@@ -132,5 +135,26 @@ describe('a trial clock in a snapshot', () => {
     act(() => requireLab().closeTrial(trialId));
     expect(requireLab().trials.map((t) => t.id)).not.toContain(trialId);
     expect(released.count).toBe(before + 1);
+  });
+  it('records no override for a duration an auto setting declares', async () => {
+    // Stored 1000, resolved 3000: the clock runs 3000, as the trial declares it.
+    const auto = defineInstrument({
+      name: 'AutoTimed',
+      config: f.schema({ ms: f.number(1000).auto(() => 3000).initial(AUTO) }),
+      initialState: () => ({}),
+      clock: (config) => ({ duration: (config as { ms?: number }).ms ?? 1000 }),
+      render: () => (
+        <>
+          <Readout />
+          <Probe />
+        </>
+      ),
+    }) as unknown as Instrument;
+    await renderSettled(<Lab instruments={[auto]} />, { wrapper: withIcons });
+    const trialId = requireAt(requireLab().trials, 0).id;
+    act(() => requireLab().saveSnapshot(trialId, 'auto'));
+    const saved = requireAt(requireLab().savedSnapshots, 0);
+    expect(saved.clock).toBeDefined();
+    expect(saved.clock).not.toHaveProperty('duration');
   });
 });

@@ -6,8 +6,7 @@ import {
 } from '@weasel-js/clock';
 import { freshId } from '@weasel-js/registry';
 import { useEffect, useState } from 'react';
-import { declaredClock } from '../clock/trialClock';
-import type { InstrumentList } from '../instrument/types';
+import { trialClockDeclarations } from '../clock/trialDeclarations';
 import type { LabStore } from '../state/store';
 import type { LabCommands } from './LabContext';
 
@@ -21,7 +20,6 @@ import type { LabCommands } from './LabContext';
 export function snapshotCommands(
   store: LabStore,
   clocks: ClockRegistry,
-  instruments: InstrumentList,
   holds: Map<string, PlayheadHold>,
 ): Pick<LabCommands, 'saveSnapshot' | 'loadSnapshot'> {
   const ownClock = (trialId: string) => {
@@ -36,14 +34,15 @@ export function snapshotCommands(
       );
       const fallback = freshId('Snapshot', taken, { from: taken.size + 1, sep: ' ' });
       const handle = ownClock(trialId);
-      const trial = current.trials.find((w) => w.id === trialId);
-      const instrument = instruments.find((i) => i.name === trial?.instrumentName);
+      // Measured against the declaration the trial's clock took up, under its resolved config, as the clock's own
+      // writes are: one worked out from the stored config would record an automatic duration as an override.
+      const declared = trialClockDeclarations(store).get(trialId);
       // The record lags a playing clock, and holds nothing for one never moved.
-      if (handle && trial && instrument) {
-        const spec = declaredClock(instrument, trial.config, trialId);
+      if (handle && declared?.kind === 'own') {
+        const { spec } = declared;
         current.updateTrialClock(
           trialId,
-          clockPosition(handle.clock, spec?.duration, spec?.origin, spec?.loop),
+          clockPosition(handle.clock, spec.duration, spec.origin, spec.loop),
         );
       }
       store.getState().saveSnapshot(trialId, name ?? fallback);

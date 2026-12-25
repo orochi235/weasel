@@ -11,7 +11,7 @@ import {
 } from 'react';
 import { useStore } from 'zustand/react';
 import { TrialRootContext } from '../clock/contexts';
-import { declaredClock } from '../clock/trialClock';
+import { trialClockDeclarations } from '../clock/trialDeclarations';
 import type { LabStore } from '../state/store';
 import { useSurfaceOptional } from '../surface/useSurfaceTile';
 import { bareOf } from './bare';
@@ -130,15 +130,23 @@ export function useLabPresentation(
   const presenting = presentedBy !== null;
   const still = useStill(start.still, clocks, labBody);
   const framed = useFramed(labBody);
-  const clocked = useStore(store, (s) => {
+  // A trial whose instrument the lab lacks never mounts a clock setup, and declares nothing to wait for.
+  const playable = useStore(store, (s) => {
     const record = s.trials.find((t) => t.id === focusedTrialId);
-    const instrument = record && s.instruments?.find((i) => i.name === record.instrumentName);
-    if (!record || !instrument) return false;
-    // A function is asked under the trial's config: one resolving to no clock never registers one to wait for.
-    return (
-      instrument.clock === 'lab' || declaredClock(instrument, record.config, record.id) !== null
-    );
+    return !!record && !!s.instruments?.some((i) => i.name === record.instrumentName);
   });
+  const declarations = trialClockDeclarations(store);
+  const declares = useSyncExternalStore(
+    declarations.subscribe,
+    () => {
+      if (focusedTrialId === null) return false;
+      // A trial not mounted yet has not said: it may yet declare a clock, so a host waits for it rather than hearing
+      // `clock: false`. One resolving to no clock under its config declares none, and is not waited for.
+      return declarations.get(focusedTrialId)?.kind !== 'none';
+    },
+    () => true,
+  );
+  const clocked = playable && declares;
   usePresentationMessages(
     presenting && !start.still && options.messages !== false,
     labBody?.ownerDocument.defaultView ?? null,

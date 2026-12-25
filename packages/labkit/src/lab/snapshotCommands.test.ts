@@ -13,7 +13,7 @@ describe('snapshotCommands', () => {
       state: {},
       view: { zoom: 1, pan: { x: 0, y: 0 } },
     });
-    const commands = snapshotCommands(store, createClockRegistry(null), [], new Map());
+    const commands = snapshotCommands(store, createClockRegistry(null), new Map());
     commands.saveSnapshot('t1');
     commands.saveSnapshot('t1');
     const first = store.getState().savedSnapshots[0];
