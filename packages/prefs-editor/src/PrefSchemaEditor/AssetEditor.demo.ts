@@ -34,8 +34,8 @@ export const DEMO_ACTIONS: readonly EditorAction[] = [
   { key: 'view.zoom.in', label: 'Zoom in', shortcut: '⌘=' },
   { key: 'view.zoom.out', label: 'Zoom out', shortcut: '⌘-' },
   { key: 'view.grid', label: 'Toggle grid' },
-  { key: 'align:left', label: 'Align left' },
-  { key: 'align:right', label: 'Align right' },
+  { key: 'align:left', id: 'align', label: 'Align left' },
+  { key: 'align:right', id: 'align', label: 'Align right' },
   { key: 'export', label: 'Export' },
 ];
 

@@ -80,6 +80,36 @@ describe('scrolling to the selection', () => {
     });
   });
 
+  it('scrolls to a row selected from outside after the owner ignored a pick here and kept its selection, once the reader went on', () => {
+    for (const go of [() => fireEvent.pointerDown(document.body), () => fireEvent.keyDown(document.body, { key: 'Tab' })]) {
+      scrolls((scrolled) => {
+        const kept = ['a'];
+        const view = (selected: string[]) => <PrefsForm schema={FLAT} onChange={() => {}} selected={selected} onSelect={vi.fn()} />;
+        const { rerender, unmount } = render(view(kept));
+        fireEvent.pointerDown(screen.getByText('B'));
+        rerender(view(kept));
+        go();
+        scrolled.length = 0;
+        rerender(view(['b']));
+        expect(scrolled).toEqual(['b']);
+        unmount();
+      });
+    }
+  });
+
+  it('scrolls nowhere for an owner that answers a pick late, before the reader goes on', () => {
+    scrolls((scrolled) => {
+      const kept = ['a'];
+      const view = (selected: string[]) => <PrefsForm schema={FLAT} onChange={() => {}} selected={selected} onSelect={vi.fn()} />;
+      const { rerender } = render(view(kept));
+      fireEvent.pointerDown(screen.getByText('B'));
+      rerender(view(kept));
+      scrolled.length = 0;
+      rerender(view(['b']));
+      expect(scrolled).toEqual([]);
+    });
+  });
+
   it('scrolls to the first row with a box when a selected fragment opens with another fragment', () => {
     scrolls((scrolled) => {
       const schema: PrefGroup = {
@@ -134,6 +164,35 @@ describe('a press', () => {
       expect(live.size).toBe(1);
       unmount();
       expect(live.size).toBe(0);
+    } finally {
+      add.mockRestore();
+      remove.mockRestore();
+    }
+  });
+
+  it("leaves no listener for a pick's expiry once the form unmounts, and one for the last pick before", () => {
+    const add = vi.spyOn(document, 'addEventListener');
+    const remove = vi.spyOn(document, 'removeEventListener');
+    // A pick's expiry is one function heard in capture for both a press and a keystroke.
+    const expiries = (calls: ReadonlyArray<readonly unknown[]>): Set<unknown> => {
+      const types = new Map<unknown, Set<unknown>>();
+      for (const [type, fn, capture] of calls) {
+        if (capture === true && (type === 'pointerdown' || type === 'keydown')) types.set(fn, (types.get(fn) ?? new Set()).add(type));
+      }
+      return new Set([...types].filter(([, heard]) => heard.size === 2).map(([fn]) => fn));
+    };
+    const live = (): number => {
+      const now = expiries(add.mock.calls);
+      for (const fn of expiries(remove.mock.calls)) now.delete(fn);
+      return now.size;
+    };
+    try {
+      const { unmount } = render(<PrefsForm schema={FLAT} onChange={() => {}} onSelect={vi.fn()} />);
+      fireEvent.pointerDown(screen.getByText('A'));
+      fireEvent.pointerDown(screen.getByText('B'));
+      expect(live()).toBe(1);
+      unmount();
+      expect(live()).toBe(0);
     } finally {
       add.mockRestore();
       remove.mockRestore();

@@ -1,7 +1,7 @@
 /** The edits the asset editor makes to the asset it shows, and how each one leaves the selection and the open rows. */
 import type { Dispatch, SetStateAction } from 'react';
 import {
-  aliasNodes, assetOf, type AssetSet, copyNodes, editAsset, freeBundleKey, isBundleAt, joinPath, type LinkRule, moveInAsset, NO_MOVES,
+  aliasNodes, assetOf, type AssetSet, copyInAsset, editAsset, freeBundleKey, isBundleAt, joinPath, type LinkRule, moveInAsset, NO_MOVES,
   parentPath, rebasePaths, removeInAsset, renameInAsset, type SchemaRoot, type SchemaTarget,
 } from '@weasel-js/prefs/edit';
 import { setDefaults, type DefaultEdit } from './defaults';
@@ -74,8 +74,10 @@ export function createAssetEdits(
     else reveal(moved.paths);
   };
   const copyTo = (paths: readonly string[], target: SchemaTarget, restore?: readonly string[]) => {
-    const copied = copyNodes(current().schema, paths, target);
-    if (!commit(copied.root)) return;
+    const ws = current().assetSet;
+    const copied = copyInAsset(ws, assetId, paths, target);
+    if (copied.assetSet === ws) return;
+    write(copied.assetSet);
     if (keepsSelection() && restore !== undefined) selection.set(restore);
     reveal(copied.paths);
   };

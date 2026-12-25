@@ -40,11 +40,26 @@ function splitObject(
   return { agreed, mixed };
 }
 
-/** `held` with `value` at the field `keys` name, a field holding nothing left out: `undefined` once no field is left. */
-function withObjectField(held: unknown, keys: readonly string[], value: unknown): Record<string, unknown> | undefined {
+/** The fields an `object` leaf defines, each by its key's path: a field in a section is keyed `nib.angle`. */
+type FieldDefs = ReadonlyArray<readonly [readonly string[], PrefLeaf]>;
+const fieldDefsOf = (def: PrefObject): FieldDefs => prefSectionLeaves(prefChildrenOf(def)).map(([key, leaf]) => [key.split('.'), leaf]);
+
+/**
+ * `held` with `value` at the field `keys` name, a field holding nothing left out: `undefined` once no field is left.
+ * Given the `object` leaf `def` that `held` is a value of, a scalar there starts from what its `fromScalar` lifts it
+ * to, and so does one at each `object` field on the way down, by that field's own definition.
+ */
+function withObjectField(held: unknown, keys: readonly string[], value: unknown, def?: PrefObject, fields: FieldDefs = def ? fieldDefsOf(def) : []): Record<string, unknown> | undefined {
   const [key, ...rest] = keys;
-  const next = { ...fieldsOf(held) };
-  const inner = rest.length === 0 ? value : withObjectField(getOwn(next, key!), rest, value);
+  const next = { ...fieldsOf(def ? prefObjectOf(def, held) ?? held : held) };
+  let inner = value;
+  if (rest.length > 0) {
+    const under = fields.filter(([parts]) => parts[0] === key).map(([parts, leaf]) => [parts.slice(1), leaf] as const);
+    const whole = under.find(([parts, leaf]) => parts.length === 0 && leaf.kind === 'object');
+    inner = whole
+      ? withObjectField(getOwn(next, key!), rest, value, whole[1] as PrefObject)
+      : withObjectField(getOwn(next, key!), rest, value, undefined, under.filter(([parts]) => parts.length > 0));
+  }
   if (inner === undefined) delete next[key!];
   else setOwn(next, key!, inner);
   return Object.keys(next).length > 0 ? next : undefined;
@@ -64,14 +79,15 @@ function objectAttr(schema: AttributeSchema, name: string): PrefObject | undefin
 
 /**
  * The field `attr` names set on the node at each of `paths`, inside that node's own object, as one edit. Given the
- * `schema` the attribute is in, a node holding a scalar there starts from what the attribute's `fromScalar` lifts it to.
+ * `schema` the attribute is in, a node holding a scalar there starts from what the attribute's `fromScalar` lifts it to,
+ * and one holding a scalar in an `object` field on the way from what that field's own `fromScalar` does.
  */
 export function setObjectField<R extends SchemaRoot>(root: R, paths: ReadonlyArray<string | null>, attr: string, value: unknown, schema?: AttributeSchema): R {
   const [top, ...field] = attr.split('.');
   const def = schema && objectAttr(schema, top!);
   return paths.reduce<R>((next, path) => {
     const holds = getOwn(nodeAt(next, path) as unknown as Record<string, unknown>, top!);
-    return setAttribute(next, path, top!, withObjectField(def ? prefObjectOf(def, holds) ?? holds : holds, field, value));
+    return setAttribute(next, path, top!, withObjectField(holds, field, value, def));
   }, root);
 }
 

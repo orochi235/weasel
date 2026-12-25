@@ -3,7 +3,7 @@ import { describePresets, type PresetDescription } from '@weasel-js/core';
 import { FEATURE_PRESETS } from '@weasel-js/editing';
 import {
   aliasNodes, BUNDLE_LINKS, type BundleMember, bundleParts, bundleTree, isBundleAt, membership, moveNodes, nodeAt,
-  readBundles, removeNodes, renameKey, setAttribute,
+  readBundles, removeNodes, renameBundle, setAttribute,
 } from '@weasel-js/prefs/edit';
 
 const CORE = describePresets({ '@weasel-js/core': Object.values(FEATURE_PRESETS) });
@@ -55,7 +55,7 @@ describe('bundleTree', () => {
     const all = [d('inner', { actions: ['x'] }), d('outer', { includes: ['inner'] }), d('other')];
     const tree = bundleTree(all);
     expect(nodeAt(tree, 'pkg/outer/inner')).toMatchObject({ kind: 'alias', of: 'pkg.inner' });
-    const renamed = renameKey(tree, 'pkg/inner', 'core2');
+    const renamed = renameBundle(tree, 'pkg/inner', 'core2');
     expect(readBundles(renamed).find((b) => b.id === 'outer')!.members).toEqual([{ kind: 'bundle', id: 'core2' }]);
     const gone = removeNodes(tree, ['pkg/inner']);
     expect(readBundles(gone).find((b) => b.id === 'outer')!.members).toEqual([]);

@@ -42,6 +42,13 @@ describe('carrying edits onto a changed source', () => {
     expect(out.children.a.min).toBe(0.2);
   });
 
+  it('keeps a row the reader moved when the source removes it, and drops one the source removed that the reader left in place', () => {
+    const from = { grid: { name: 'Grid' }, snap: { name: 'Snap' }, units: { name: 'Units' } };
+    const mine = { snap: { name: 'Snap' }, grid: { name: 'Grid' }, units: { name: 'Units' } };
+    expect(Object.keys(carry(mine, from, { grid: { name: 'Grid' }, units: { name: 'Units' } }) as object)).toEqual(['snap', 'grid', 'units']);
+    expect(Object.keys(carry(mine, from, { grid: { name: 'Grid' }, snap: { name: 'Snap' } }) as object)).toEqual(['snap', 'grid']);
+  });
+
   it('keeps a row the reader inserted where they put it when the source added one of that key elsewhere', () => {
     const from = { general: { name: 'General' }, advanced: { name: 'Advanced' } };
     const mine = { general: { name: 'General' }, shortcuts: { name: 'Mine' }, advanced: { name: 'Advanced' } };

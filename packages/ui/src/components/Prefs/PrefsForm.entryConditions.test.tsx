@@ -71,6 +71,14 @@ describe('PrefsForm conditions that read the entry', () => {
     expect(second).toBeEnabled();
   });
 
+  it("disables one map entry's key by the item's own enableIf, leaves the next, and still lets it be removed", () => {
+    const lock = schema.children.locks as PrefLeaf & { item: PrefLeaf };
+    renderWithIcons(<PrefsForm schema={{ name: '', children: { byLock: map('By lock', lock.item) } }} values={{ byLock: { a: { locked: true }, b: { locked: false } } }} onChange={() => {}} />);
+    expect(screen.getByRole('textbox', { name: 'Lock 1 key' })).toBeDisabled();
+    expect(screen.getByRole('textbox', { name: 'Lock 2 key' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Remove Lock 1' })).toBeEnabled();
+  });
+
   it("disables one text entry by the item's own enableIf, leaves the next, and still lets it be removed", () => {
     const tags = list('Tags', { kind: 'string', name: 'Tag', description: '', default: '', enableIf: { from: 'item', path: '', isNot: 'fixed' } } as PrefLeaf);
     renderWithIcons(<PrefsForm schema={{ name: '', children: { tags } }} values={{ tags: ['fixed', 'free'] }} onChange={() => {}} />);

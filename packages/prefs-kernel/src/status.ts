@@ -14,7 +14,7 @@ import { deferEntryConditions, type PrefConditionJudge } from './judge';
 import type { PrefList } from './list';
 import type { PrefMap } from './map';
 import type { PrefLeaf, PrefObject } from './schema';
-import { PREF_ENTRY, ROOT_PREF_STATUS, prefAliasStatus, prefHeldVariants, prefLeafPathsIn, prefOwner, prefSectionOwner, prefStatusIn, prefSwitchOf, prefStatusUnder, prefSectionPath, type PrefOwner, type PrefStatus } from './statusAt';
+import { PREF_ENTRY, ROOT_PREF_STATUS, prefAliasStatus, prefHeldVariants, prefLeafPathsIn, prefOwner, prefSectionOwner, prefSettledThrough, prefStatusIn, prefVariantsMark, prefSwitchOf, prefStatusUnder, prefSectionPath, type PrefOwner, type PrefStatus } from './statusAt';
 import type { PrefUnion } from './union';
 
 export { PREF_CONDITION_FIELDS, prefJudge, prefReader, type PrefConditionField, type PrefConditionJudge, type PrefEntry } from './judge';
@@ -99,7 +99,9 @@ function variantMarks(marks: readonly Set<string>[], seen: Set<string>) {
       for (const { saw } of held) for (const one of saw) seen.add(one);
       marks.forEach((set, i) => {
         for (const { marked } of held) {
-          for (const one of marked[i]!) if (!agreed || held.every((other) => !other.saw.has(one) || other.marked[i]!.has(one))) set.add(one);
+          for (const one of marked[i]!) {
+            if (prefVariantsMark(held.map((other) => ({ has: other.saw.has(one), marks: other.marked[i]!.has(one) })), agreed)) set.add(one);
+          }
         }
       });
     },
@@ -120,9 +122,32 @@ function leafWalk({ keepEmpty, keepHidden, inItem, aliasOver, aliasHolds, answer
     const own = prefStatusUnder(above, node, holds);
     const isAlias = node.kind === 'alias' && aliasOver !== undefined;
     const status = isAlias ? prefAliasStatus(own, node as PrefAlias, aliasOver, aliasHolds ?? holds) : own;
-    if (!status.shown && !keepHidden) return null;
+    if (!status.shown && !keepHidden) return dropped(node, path);
     if (isAlias) activeThrough(node as PrefAlias, path, aliasHolds ?? holds);
     return inside(node, path, status, holds, above, entry, false, switchOf);
+  };
+
+  /** Nothing, for `node` at `path` dropped unwalked, with its path and every path declared inside it seen: a variant
+   *  that hides a field still has it, and so has a say in whether the field is marked. */
+  const dropped = (node: PrefLeaf, path: string): null => {
+    seen.add(path);
+    if (node.kind === 'object') droppedMembers(prefChildrenOf(node as PrefObject), path, path);
+    if (node.kind === 'list' || node.kind === 'map') {
+      const { item } = node as Partial<PrefList | PrefMap>;
+      if (item !== undefined) dropped(item, under(path, PREF_ENTRY));
+    }
+    if (node.kind === 'union') for (const variant of Object.values(prefVariantsOf(node as PrefUnion))) droppedMembers(prefChildrenOf(variant), path, path);
+    return null;
+  };
+
+  const droppedMembers = (held: PrefSection['members'], prefix: string, within: string): void => {
+    for (const [key, child] of Object.entries(held)) {
+      if (isPrefLeaf(child)) dropped(child, under(prefix, key));
+      else {
+        seen.add(prefSectionPath(within, key));
+        droppedMembers(child.members, prefix, prefSectionPath(within, key));
+      }
+    }
   };
 
   /** Marks an alias of an action active while the action's `activeIf` holds, asked of the action's side. */
@@ -157,9 +182,11 @@ function leafWalk({ keepEmpty, keepHidden, inItem, aliasOver, aliasHolds, answer
       if (item === undefined) return node;
       // An item is drawn with its entry, so its own `showIf` is not asked.
       const at = under(path, PREF_ENTRY);
+      // Only a map can tell where a key a switch's path names ends.
+      const by = node.kind === 'map' ? prefSettledThrough(owner, node, path) : owner;
       // An entry sits in the leaf as a field does, so a switch read inside it spares only the way there.
-      const sits = prefStatusIn(owner, at, inItem);
-      const entry = inside(item, at, prefStatusUnder(sits, { enableIf: item.enableIf }, inItem), inItem, sits, at, true, prefSwitchOf(owner, at));
+      const sits = prefStatusIn(by, at, inItem);
+      const entry = inside(item, at, prefStatusUnder(sits, { enableIf: item.enableIf }, inItem), inItem, sits, at, true, prefSwitchOf(by, at));
       return entry === item ? node : ({ ...node, item: entry } as PrefLeaf);
     }
     return node.kind === 'union' ? union(node as PrefUnion, path, owner, holds, entry) : node;
@@ -185,6 +212,12 @@ function leafWalk({ keepEmpty, keepHidden, inItem, aliasOver, aliasHolds, answer
       setOwnPrefValue(next, key, children === declared ? variant : { ...variant, children });
     }
     marks.putBack(holding, unread);
+    // The tag is a field of the union's value beside every variant's, marked once for the union.
+    const tag = under(path, node.tag);
+    const chosen = prefStatusIn(owner, tag, holds);
+    seen.add(tag);
+    if (!chosen.shown) hidden.add(tag);
+    if (!chosen.enabled) disabled.add(tag);
     return changed ? ({ ...node, variants: next } as PrefLeaf) : node;
   };
 
@@ -210,7 +243,10 @@ function leafWalk({ keepEmpty, keepHidden, inItem, aliasOver, aliasHolds, answer
     const owner = prefSectionOwner(outer, node, prefLeafPathsIn(node.members, prefix), holds);
     const { status } = owner;
     seen.add(path);
-    if (!status.shown && !keepHidden) return null;
+    if (!status.shown && !keepHidden) {
+      droppedMembers(node.members, prefix, path);
+      return null;
+    }
     if (!status.shown) hidden.add(path);
     if (!status.enabled) disabled.add(path);
     const kept = members(node.members, prefix, owner, holds, path);
@@ -262,7 +298,9 @@ export function applyPrefConditions(
   const walk = leafWalk({ keepEmpty, keepHidden, inItem, aliasOver: aliasOver ?? schema, aliasHolds, answers });
   const { disabled, hidden, active } = walk;
 
-  const group = (node: PrefGroup, path: string, above: PrefStatus): PrefGroup | null => {
+  /** `node` at `path`, sitting in `above`; `switchOf` as {@link PrefOwner} has it, for a group on the way to the switch of
+   *  a group further out, where everything but the way stays disabled. */
+  const group = (node: PrefGroup, path: string, above: PrefStatus, switchOf?: PrefOwner): PrefGroup | null => {
     const status = prefStatusUnder(above, node, holds);
     if (!status.shown && !keepHidden) return null;
     if (!status.shown && path !== '') hidden.add(path);
@@ -271,8 +309,10 @@ export function applyPrefConditions(
     const children: PrefGroup['children'] = {};
     for (const [key, child] of Object.entries(node.children)) {
       const at = under(path, key);
-      const owner = prefOwner(node, status, above);
-      const kept = isPrefLeaf(child) ? walk.leaf(child, at, prefStatusIn(owner, at, holds), holds, undefined, prefSwitchOf(owner, at)) : group(child, at, status);
+      const owner = prefOwner(node, status, above, undefined, switchOf);
+      // A group, like a leaf, holding the switch of the group it is in is on the way to it, and spared.
+      const sits = prefStatusIn(owner, at, holds);
+      const kept = isPrefLeaf(child) ? walk.leaf(child, at, sits, holds, undefined, prefSwitchOf(owner, at)) : group(child, at, sits, prefSwitchOf(owner, at));
       changed ||= kept !== child;
       if (kept !== null) setOwnPrefValue(children, key, kept);
     }
@@ -299,27 +339,32 @@ export interface PrefEntryApplied {
   active: ReadonlySet<string>;
 }
 
-const ALWAYS: PrefConditionJudge = () => true;
-
 /**
  * The conditions {@link applyPrefConditions} leaves unanswered, answered for
  * one entry: `item`, as that pass left it, drawn for the entry at `path`
  * (`'phases.2'`) while `holds` says which conditions hold. `holds` reads the
- * entry: `prefJudge` given it. Only a condition that reads the entry is
- * asked, the rest being applied already, but inside the variant a union of
+ * entry: `prefJudge` given it. A condition that reads the entry is asked; one
+ * that does not was applied by that pass, but inside the variant a union of
  * the entry holds every condition is, the schema's pass not knowing which
- * variant that is. One inside a list or a map within the entry is left for
- * that one's own entries.
+ * variant that is. Inside a list or a map within the entry, a condition that
+ * reads the entry there is left for that one's own entries, and the rest are
+ * asked, so the marks inside it name its entries with {@link PREF_ENTRY}
+ * (`'sections.0.rows.*.size'`). An alias is narrowed by the leaf it shows in
+ * `aliasOver`, asked of `aliasHolds`, as {@link applyPrefConditions} narrows
+ * one.
  */
 export function applyPrefEntryConditions(
   item: PrefLeaf,
   path: string,
   holds: PrefConditionJudge,
-  { keepEmpty = false, keepHidden = false }: Pick<PrefConditionsOptions, 'keepEmpty' | 'keepHidden'> = {},
+  { keepEmpty = false, keepHidden = false, aliasOver, aliasHolds }: PrefConditionsOptions = {},
 ): PrefEntryApplied {
   const asked: PrefConditionJudge = (condition, field) => !prefConditionReadsItem(condition) || holds(condition, field);
-  const answers = (condition: PrefCondition, by: PrefConditionJudge): boolean => by === holds || (by === asked && prefConditionReadsItem(condition));
-  const walk = leafWalk({ keepEmpty, keepHidden, inItem: ALWAYS, answers, inVariant: holds });
+  const inItem = deferEntryConditions(holds);
+  const answers = (condition: PrefCondition, by: PrefConditionJudge): boolean =>
+    by === holds || by === aliasHolds || (by === asked && prefConditionReadsItem(condition)) || (by === inItem && !prefConditionReadsItem(condition));
+  const over = aliasOver && resolvePrefGroupConditions(aliasOver);
+  const walk = leafWalk({ keepEmpty, keepHidden, inItem, answers, inVariant: holds, ...(over === undefined ? {} : { aliasOver: over }), ...(aliasHolds === undefined ? {} : { aliasHolds }) });
   const status = prefStatusUnder(ROOT_PREF_STATUS, { enableIf: item.enableIf }, asked);
   return { item: walk.inside(item, path, status, asked, ROOT_PREF_STATUS, path, true), disabled: walk.disabled, hidden: walk.hidden, active: walk.active };
 }

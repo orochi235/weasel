@@ -31,15 +31,33 @@ function addDecimals(a: number, b: number): number {
   return written ? Number((a + b).toFixed(places)) : a + b;
 }
 
-/** `stored`, a value of a linear unit worth `scale` with its zero at `offset`, as display text: to `places` decimals,
- *  padded to them under `pad`. An infinity is its sign and `∞`. */
-export function formatLinear(stored: number, scale: number, offset: number, places: number, pad: boolean): string {
-  const shown = addDecimals(scale === 1 ? stored : stored / scale, addDecimals(0, -offset) / scale);
-  if (!Number.isFinite(shown)) return Number.isNaN(shown) ? 'NaN' : shown > 0 ? '∞' : '-∞';
-  const text = Math.abs(shown) >= 1e21 ? String(shown) : new Intl.NumberFormat('en-US', {
+/** `stored`, a value of a linear unit worth `scale` with its zero at `offset`, as the number shown, unrounded. */
+export function shownLinear(stored: number, scale: number, offset: number): number {
+  return addDecimals(scale === 1 ? stored : stored / scale, addDecimals(0, -offset) / scale);
+}
+
+/** `shown` as text to `places` decimals, padded to them under `pad`, rounding the decimal `shown` is written as. */
+function decimalText(shown: number, places: number, pad: boolean): string {
+  if (Math.abs(shown) >= 1e21) return String(shown);
+  return new Intl.NumberFormat('en-US', {
     useGrouping: false,
     maximumFractionDigits: places,
     minimumFractionDigits: pad ? places : 0,
   }).format(shown);
+}
+
+/** `stored`, a value of a linear unit worth `scale` with its zero at `offset`, as the number shown to `places`
+ *  decimals: the number {@link formatLinear} writes, so a value and its text never round apart. */
+export function roundLinear(stored: number, scale: number, offset: number, places: number): number {
+  const shown = shownLinear(stored, scale, offset);
+  return Number.isFinite(shown) ? Number(decimalText(shown, places, false)) : shown;
+}
+
+/** `stored`, a value of a linear unit worth `scale` with its zero at `offset`, as display text: to `places` decimals,
+ *  padded to them under `pad`. An infinity is its sign and `∞`. */
+export function formatLinear(stored: number, scale: number, offset: number, places: number, pad: boolean): string {
+  const shown = shownLinear(stored, scale, offset);
+  if (!Number.isFinite(shown)) return Number.isNaN(shown) ? 'NaN' : shown > 0 ? '∞' : '-∞';
+  const text = decimalText(shown, places, pad);
   return text.startsWith('-') && Number(text) === 0 ? text.slice(1) : text;
 }

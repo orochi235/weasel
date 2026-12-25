@@ -9088,3 +9088,13 @@ Calls the lanes made without a ruling:
   reports only what its last plan draws without. `reportCommandLosses` counts a picture still loading when drawn as a
   loss, so a strict export refuses a placeholder and a best-effort one says so. A loss reported by the warm's last
   plan still stands when a registration lands between that plan and the export's read.
+## Audit scour fix 1800 (2026-12-25): Prefs leaves
+
+- 2026-12-25 (the ruling's direction, scour fix 1800): a `MapEditor` row whose key is typed to repeat another stored
+  row's key is held back, as an empty or `$` key is: the entry already stored under that key keeps it, whether the
+  row typing it comes before or after, and the held row is stored once the other is renamed or removed. The later of
+  two rows with one key winning was the old rule. A map entry's draft is the record its commit would write, and a held
+  row has none (ui.components.Prefs.leaves D55, D48).
+- 2026-12-25 (the ruling's direction, scour fix 1800): a map entry that the item's own condition disables keeps its
+  remove button enabled while its key field is disabled, as a list's disabled entry can still be removed
+  (ui.components.Prefs.leaves D58).

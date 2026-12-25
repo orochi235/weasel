@@ -5,7 +5,8 @@ import {
   type SchemaRoot, type SchemaTarget, type ValueMove,
 } from './schemaEdit';
 import { assetOf, type Asset, type AssetSet } from './assetSet';
-import { renameBundle } from './bundleEdit';
+import { renameBundle, withOwnBundleIds } from './bundleEdit';
+import { copyNodes } from './schemaCopy';
 import { breaksBundleShape } from './bundleShape';
 
 /** What an edit that renames and moves nothing passes {@link editAsset}: an attribute set, an add, a copy, a removal. */
@@ -71,7 +72,7 @@ export function renameInAsset(assetSet: AssetSet, id: string, path: string, next
 
 /**
  * `assetSet` with the nodes at `paths` in the asset `id` moved to `target`, and `from` and `paths` as `moveNodes`
- * gives them. A read-only asset reads as a move that put nothing anywhere new.
+ * gives them. A read-only asset, or a move {@link editAsset} refuses, reads as a move that put nothing anywhere new.
  */
 export function moveInAsset(
   assetSet: AssetSet, id: string, paths: readonly string[], target: SchemaTarget,
@@ -81,7 +82,24 @@ export function moveInAsset(
   const isLayout = asset.kind === 'layout';
   const moved = isLayout ? moveLayoutNodes(asset.root, paths, target) : moveNodes(asset.root, paths, target);
   const moves = isLayout ? NO_MOVES : moved.from.flatMap((from, i) => valueMoves(asset.root, from, moved.root, moved.paths[i]!));
-  return { assetSet: editAsset(assetSet, id, moved.root, moves), from: moved.from, paths: moved.paths };
+  const next = editAsset(assetSet, id, moved.root, moves);
+  // A move editAsset refused put nothing anywhere new, and its paths must name rows in what comes back.
+  if (next === assetSet) return { assetSet, from: outermost(paths), paths: outermost(paths) };
+  return { assetSet: next, from: moved.from, paths: moved.paths };
+}
+
+/**
+ * `assetSet` with copies of the nodes at `paths` in the asset `id` set down at `target`, and the copies' `paths`. In a
+ * Bundles asset each bundle copied takes an id of its own. A read-only asset, or a copy {@link editAsset} refuses,
+ * reads as one that made nothing.
+ */
+export function copyInAsset(assetSet: AssetSet, id: string, paths: readonly string[], target: SchemaTarget): { assetSet: AssetSet; paths: string[] } {
+  const asset = editable(assetSet, id);
+  if (!asset) return { assetSet, paths: [] };
+  const copied = copyNodes(asset.root, paths, target);
+  const made = asset.kind === 'bundles' ? withOwnBundleIds(copied.root, copied.paths) : copied;
+  const next = editAsset(assetSet, id, made.root, NO_MOVES);
+  return next === assetSet ? { assetSet, paths: [] } : { assetSet: next, paths: made.paths };
 }
 
 /** `assetSet` without the nodes at `paths` in the asset `id`; `assetSet` itself for a read-only asset. */

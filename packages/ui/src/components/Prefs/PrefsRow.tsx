@@ -249,7 +249,8 @@ function LeafRow({ ctx, path: own, pref, at }: { ctx: WalkCtx; path: string; pre
       hint={marked || split ? <>{marked && <HiddenBadge />}{inheritHint}{split && <SplitMarks levels={split.shape.levels} />}</> : inheritHint}
       disabled={renderCtx.disabled}
       disabledReason={pref.disabledReason}
-      holds={custom !== undefined || pref.kind !== 'object'}
+      // An object's fields and a union's tag each answer by their own path, so a switch among them stays live.
+      holds={custom !== undefined || (pref.kind !== 'object' && pref.kind !== 'union')}
     >
       <span className={width === 'filled' ? `${s.rowControl} ${s.rowControlFilled}` : s.rowControl}>
         {control}

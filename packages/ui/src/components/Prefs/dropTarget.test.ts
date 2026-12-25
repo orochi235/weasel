@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { prefDropTargetAt } from './dropTarget';
+import { formAttrs, prefDropTargetAt } from './dropTarget';
 
 // jsdom lays nothing out, so each element is given its client rect in `data-r` ("left,top,right,bottom").
 let under: Element | null = null;
@@ -82,6 +82,61 @@ describe('prefDropTargetAt', () => {
     expect(prefDropTargetAt(form, 75, 5)).toEqual({ path: 'b', where: 'before' });
   });
 
+  it('takes a slide still running off a row as drawn under a scaled ancestor', () => {
+    const form = draw(`<div id="under" data-pref-form data-dropping data-r="0,0,300,400">
+      <div data-pref-path="a" data-pref-leaf data-r="0,0,300,100"></div>
+      <div data-pref-path="b" data-pref-leaf data-r="0,120,300,220"></div>
+    </div>`);
+    // Drawn at twice its size, so the slide's 10 CSS pixels left in it are 20 client pixels.
+    Object.defineProperty(form, 'offsetWidth', { value: 150 });
+    Object.defineProperty(form, 'offsetHeight', { value: 200 });
+    const b = form.querySelector('[data-pref-path="b"]')!;
+    Object.defineProperty(form, 'getAnimations', { configurable: true, value: () => [{ id: 'pref-drop-reflow', effect: { target: b } }] });
+    // jsdom computes no transform: b is drawn 10 CSS pixels down from where it lies.
+    const computed = window.getComputedStyle;
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
+      const style = computed(el, pseudo);
+      return el === b ? Object.defineProperty(Object.create(style) as CSSStyleDeclaration, 'transform', { value: 'slid' }) : style;
+    });
+    vi.stubGlobal('DOMMatrixReadOnly', class {
+      m41 = 0;
+      m42: number;
+      constructor(transform: string) { this.m42 = transform === 'slid' ? 10 : 0; }
+    });
+    try {
+      expect(prefDropTargetAt(form, 150, 105)).toEqual({ path: 'b', where: 'before' });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('follows a scroller inside a scroller through either scroll, and shows nothing the outer one clips', () => {
+    const form = draw(`<div data-pref-form data-dropping data-r="0,0,300,400">
+      <div id="under" data-pref-scroll data-r="0,0,300,200">
+        <div data-pref-path="o" data-pref-leaf data-r="0,0,300,100"></div>
+        <div data-pref-scroll data-r="0,100,300,300">
+          <div data-pref-path="i.a" data-pref-leaf data-r="0,100,300,150"></div>
+          <div data-pref-path="i.b" data-pref-leaf data-r="0,150,300,200"></div>
+          <div data-pref-path="i.c" data-pref-leaf data-r="0,200,300,300"></div>
+        </div>
+      </div>
+    </div>`);
+    const outer = form.firstElementChild!;
+    const inner = outer.lastElementChild!;
+    expect(prefDropTargetAt(form, 150, 110)).toEqual({ path: 'i.a', where: 'before' });
+    inner.scrollTop = 50;
+    expect(prefDropTargetAt(form, 150, 110)).toEqual({ path: 'i.b', where: 'before' });
+    inner.scrollTop = 0;
+    outer.scrollTop = 50;
+    expect(prefDropTargetAt(form, 150, 60)).toEqual({ path: 'i.a', where: 'before' });
+    inner.scrollTop = 50;
+    expect(prefDropTargetAt(form, 150, 60)).toEqual({ path: 'i.b', where: 'before' });
+    inner.scrollTop = 0;
+    outer.scrollTop = 0;
+    // Inside the inner scroller's rect, but below the outer one's bottom edge.
+    expect(prefDropTargetAt(form, 150, 250)).toBeNull();
+  });
+
   it('drops before a cell set across from its leading side, which is its right in a right-to-left row', () => {
     // A fragment's rows: `a` is first, so drawn rightmost.
     const form = draw(`<div data-pref-form data-r="0,0,300,30">
@@ -124,4 +179,10 @@ describe('prefDropTargetAt', () => {
     </div>`);
     expect(prefDropTargetAt(form, 150, 150)).toBeNull();
   });
+
+  it('reads a form drawing a drop with nowhere to land as it lay before, as for any drop', () => {
+    expect(formAttrs({ path: '', where: 'home', nodes: [], from: ['a'] }, true)).toMatchObject({ 'data-dropping': '' });
+    expect(formAttrs(null, true)['data-dropping']).toBeUndefined();
+  });
 });
+

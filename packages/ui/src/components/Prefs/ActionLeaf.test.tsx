@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { ActionsProvider, DepRegistryProvider, useDepRegistry, useDepSource } from '@weasel-js/routing/react';
+import { useLeafAction } from './useLeafAction';
 import type { Action, DepName, DepRegistry } from '@weasel-js/routing';
 import type { PrefAction, PrefActionBase } from '@weasel-js/prefs';
 import { ActionButton } from '../ActionButton/ActionButton';
@@ -159,6 +160,18 @@ describe('ActionLeaf', () => {
     expect(button).toHaveAttribute('data-missing', 'gone.missing');
   });
 
+  it('reports a leaf disabled through its hook while the key it names is not registered, and enabled once it is', () => {
+    const seen: boolean[] = [];
+    function Probe() {
+      seen.push(useLeafAction(leaf({ action: 'later.save' }), 'save').disabled);
+      return null;
+    }
+    const { rerender } = render(<Host actions={[]}><Probe /></Host>);
+    expect(seen.at(-1)).toBe(true);
+    rerender(<Host actions={[action('later.save')]}><Probe /></Host>);
+    expect(seen.at(-1)).toBe(false);
+  });
+
   it('keeps a disabled button focusable and says why, given a reason', () => {
     render(<ActionButton label="Move by" labeled disabled disabledReason="Selection required" onPress={() => {}} />);
     const button = screen.getByRole('button', { name: 'Move by' });
@@ -196,6 +209,32 @@ describe('ActionLeaf', () => {
   it('is disabled where its leaf has neither an action nor a `run`, as one read back from JSON has', () => {
     render(<ActionLeaf leaf={JSON.parse(JSON.stringify(leaf({ run: () => {} }))) as PrefAction} path="go" />);
     expect(screen.getByRole('button', { name: 'Bold' })).toBeDisabled();
+  });
+
+  it('holds a pending press to the action that made it: not a replacement at its path, but one rebuilt with an inline `run`', async () => {
+    const deferred = () => {
+      let resolve!: () => void;
+      const promise = new Promise<void>((r) => { resolve = r; });
+      return { promise, resolve };
+    };
+    const first = deferred();
+    const second = deferred();
+    const { rerender } = render(<ActionLeaf leaf={leaf({ name: 'Export', run: () => first.promise })} path="file.go" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Export' }));
+    expect(screen.getByRole('button', { name: 'Export' })).toBeDisabled();
+    // The same action, its schema rebuilt with a new inline `run`.
+    rerender(<ActionLeaf leaf={leaf({ name: 'Export', run: () => first.promise })} path="file.go" />);
+    expect(screen.getByRole('button', { name: 'Export' })).toBeDisabled();
+    // Another action at the path.
+    rerender(<ActionLeaf leaf={leaf({ name: 'Recover', run: () => second.promise })} path="file.go" />);
+    const recover = screen.getByRole('button', { name: 'Recover' });
+    expect(recover).not.toBeDisabled();
+    fireEvent.click(recover);
+    expect(recover).toBeDisabled();
+    await act(async () => { first.resolve(); await first.promise; });
+    expect(recover).toBeDisabled();
+    await act(async () => { second.resolve(); await second.promise; });
+    expect(recover).not.toBeDisabled();
   });
 
   it('clears its pending state when the promise `run` returned rejects, raising nothing of its own', async () => {

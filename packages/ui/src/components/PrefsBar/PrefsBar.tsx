@@ -68,7 +68,7 @@ export function PrefsBar(props: PrefsBarProps) {
   // Ordered whole, so a child its conditions hide still holds its place.
   const ordered = orderPrefGroup(schema, props.order);
   const { shown, disabled, active } = applyPrefConditions(ordered, judge(), { aliasOver: over, aliasHolds: targets.holds });
-  const entryAt = entryApplier(judge);
+  const entryAt = entryApplier(judge, false, { aliasOver: over, aliasHolds: targets.holds });
   const { settles, textWaitMs } = useParamsPolicy('panel');
   // As a form's source does: a path the bar draws disabled is held, so a reset passes it by.
   const stateAt = (path: string) => ({ enabled: !disabled.has(path), shown: true, active: active.has(path) });
