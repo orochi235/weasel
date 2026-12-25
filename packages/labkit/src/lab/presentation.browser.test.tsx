@@ -11,7 +11,7 @@ import {
   usePresentation,
 } from '@weasel-js/labkit';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, describe, expect, test } from 'vitest';
 import type { Instrument } from '../instrument/types';
 
 // What presenting hides and what it fills is layout, and what it hands the page
@@ -325,4 +325,81 @@ test('a lab that starts presenting gets its sidebar and aside once it leaves, an
   } finally {
     window.removeEventListener('error', onError);
   }
+});
+
+describe('a lab nested in a trial', () => {
+  /** An instrument whose content is a lab of its own, presenting or not. */
+  const host = (name: string, innerPresents: boolean): Instrument => ({
+    name,
+    initialState: () => ({}),
+    render: () => (
+      <div className="lk-test-inner">
+        <Lab instruments={[Painted]} present={innerPresents} />
+      </div>
+    ),
+  });
+  const inner = (container: HTMLElement, selector: string) =>
+    container.querySelector(`.lk-test-inner ${selector}`);
+  const outer = (container: HTMLElement, selector: string) =>
+    [...container.querySelectorAll(selector)].find((el) => !el.closest('.lk-test-inner')) ?? null;
+  const stageShown = (container: HTMLElement) =>
+    expect.poll(() => box(inner(container, '.lk-trial__stage'))?.width).toBeGreaterThan(0);
+
+  test('presenting inside presenting: each lab hides its own chrome only', async () => {
+    const { container } = renderWithIcons(
+      <div className="lk-present-frame">
+        <Lab instruments={[host('Host', true)]} present />
+      </div>,
+    );
+    await stageShown(container);
+    expect(hasBox(outer(container, '.lk-trial__titlebar'))).toBe(false);
+    expect(hasBox(inner(container, '.lk-trial__titlebar'))).toBe(false);
+    expect(box(inner(container, '.lk-trial__stage'))?.width).toBeGreaterThan(0);
+  });
+
+  test('not presenting inside presenting: the nested lab keeps its workspace and chrome', async () => {
+    const { container } = renderWithIcons(
+      <div className="lk-present-frame">
+        <Lab instruments={[host('Host', false)]} present />
+      </div>,
+    );
+    await expect
+      .poll(() => box(inner(container, '.lk-trial__titlebar'))?.width)
+      .toBeGreaterThan(0);
+    expect(hasBox(outer(container, '.lk-trial__titlebar'))).toBe(false);
+    expect(inner(container, '[data-lk-presented]')).toBeNull();
+    expect(hasBox(inner(container, '.lk-trial'))).toBe(true);
+  });
+
+  test('presenting inside not presenting: the outer lab keeps its chrome', async () => {
+    const { container } = renderWithIcons(
+      <div className="lk-present-frame">
+        <Lab instruments={[host('Host', true)]} />
+      </div>,
+    );
+    await stageShown(container);
+    expect(hasBox(outer(container, '.lk-trial__titlebar'))).toBe(true);
+    expect(hasBox(inner(container, '.lk-trial__titlebar'))).toBe(false);
+  });
+
+  test('a tile beside the presented trial stays hidden though it holds a presenting lab', async () => {
+    presentation = null;
+    const { container } = renderWithIcons(
+      <div className="lk-present-frame">
+        <Lab instruments={[Painted, host('Host', true)]} opening={['Painted', 'Host']}>
+          <Capture />
+        </Lab>
+      </div>,
+    );
+    await stageShown(container);
+    await act(async () => presentation?.enter());
+    await expect
+      .poll(() => box(outer(container, '.lk-trial__stage'))?.width)
+      .toBeGreaterThan(0);
+    expect(outer(container, '[data-lk-presented]')?.getAttribute('data-trial-id')).toBe(
+      lab?.trials[0]?.id,
+    );
+    expect(hasBox(inner(container, '.lk-trial__stage'))).toBe(false);
+    expect(hasBox(container.querySelector('.lk-test-inner'))).toBe(false);
+  });
 });

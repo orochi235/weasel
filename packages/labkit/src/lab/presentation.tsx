@@ -15,6 +15,8 @@ import { trialClockDeclarations } from '../clock/trialDeclarations';
 import type { LabStore } from '../state/store';
 import { useSurfaceOptional } from '../surface/useSurfaceTile';
 import { bareOf } from './bare';
+import { labBodyOf } from './labBody';
+import { TRIAL_ATTR } from './owningTrial';
 import { type PresentationMessageOptions, usePresentationMessages } from './presentationMessages';
 import { type Still, stillOf, useStill } from './still';
 
@@ -244,7 +246,40 @@ export function usePresentedTrial(trialId: string): {
     surface.scope(el);
     return () => surface.scope(null);
   }, [presented, el, surface]);
+  // Every commit: a tile the grid re-creates around the trial comes back unmarked.
+  useLayoutEffect(() => (presented && el ? markPresentedPath(el) : undefined));
   return { presented, ref };
+}
+
+const PATH_ATTR = 'data-lk-present-path';
+const PRESENTING_ATTR = 'data-lk-presenting';
+
+/**
+ * Marks the path presentation styles keep, for the presented trial `trial`: its lab's body, every element from that
+ * body down to the trial, and every element from the trial down to its own stage. Selectors alone cannot say "this
+ * lab's presented trial" once a trial's stage holds a lab of its own. Returns the unmarking.
+ */
+export function markPresentedPath(trial: HTMLElement): () => void {
+  const body = trial.parentElement ? labBodyOf(trial.parentElement) : null;
+  const stage = [...trial.querySelectorAll<HTMLElement>('.lk-trial__stage')].find(
+    (s) => s.parentElement?.closest(`[${TRIAL_ATTR}]`) === trial,
+  );
+  const marked: HTMLElement[] = [];
+  const mark = (from: HTMLElement | null | undefined, to: HTMLElement): void => {
+    for (let at = from; at && at !== to; at = at.parentElement) {
+      at.setAttribute(PATH_ATTR, '');
+      marked.push(at);
+    }
+  };
+  if (body) {
+    mark(trial.parentElement, body);
+    body.setAttribute(PRESENTING_ATTR, '');
+  }
+  if (stage) mark(stage.parentElement, trial);
+  return () => {
+    for (const at of marked) at.removeAttribute(PATH_ATTR);
+    body?.removeAttribute(PRESENTING_ATTR);
+  };
 }
 
 /** Whether the page's URL asks for presentation with `?present`. */
