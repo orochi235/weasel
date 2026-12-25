@@ -152,3 +152,38 @@ describe('createAudioEngine booking a voice already inside the window', () => {
     expect(ctx._sources).toHaveLength(0);
   });
 });
+
+describe('a start time already past', () => {
+  for (const past of [-50, 20]) {
+    it(`plays a buffer and a note from now, for ${past} ms with the clock at 40`, async () => {
+      const { ctx, engine, tick } = engineHarness();
+      await engine.unlock();
+      const sound = await engine.load('/a.wav');
+      ctx._advance(40);
+      const buffer = engine.play(sound, { when: past });
+      const note = engine.playNote({ pitch: 440, when: past });
+      await endOfTask();
+      tick();
+      expect([buffer.isPlaying(), note.isPlaying()]).toEqual([true, true]);
+      expect(ctx._sources[0].started[0]).toBeCloseTo(0.04, 9);
+      expect(ctx._oscillators[0].started[0]).toBeCloseTo(0.04, 9);
+    });
+  }
+
+  it("ranks a voice played with a past time by when it started, under 'oldest'", async () => {
+    const { ctx, engine, tick } = engineHarness({ voiceLimit: 2 });
+    await engine.unlock();
+    const sound = await engine.load('/a.wav');
+    const a = engine.play(sound, { loop: true });
+    await endOfTask();
+    ctx._advance(100);
+    // Catching up a cue stamped before A started: it still started after A.
+    const b = engine.play(sound, { loop: true, when: -50 });
+    await endOfTask();
+    ctx._advance(100);
+    engine.play(sound, { loop: true });
+    await endOfTask();
+    tick();
+    expect([a.isPlaying(), b.isPlaying()]).toEqual([false, true]);
+  });
+});

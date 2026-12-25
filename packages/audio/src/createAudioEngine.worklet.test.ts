@@ -57,6 +57,16 @@ describe("synthVoices: 'worklet'", () => {
     }]);
   });
 
+  it('posts a note played with a time already past for now', async () => {
+    const { ctx, engine, posted } = await harness();
+    ctx._advance(40);
+    engine.playNote({ pitch: 440, when: -50 });
+    engine.playNote({ pitch: 440, when: 20 });
+    const at = posted('note').map((m) => (m as { at: number }).at);
+    expect(at).toHaveLength(2);
+    for (const t of at) expect(t).toBeCloseTo(ctx.currentTime, 9);
+  });
+
   it('runs one processor per bus, wired into that bus', async () => {
     const { engine, worklet } = await harness();
     engine.playNote({ pitch: 440 });

@@ -119,6 +119,9 @@ function startVoice(
     teardown(voice, 'unready');
     return;
   }
+  // A node voice dispatched late, after a stall, starts now, and 'oldest' ranks it by that. A booked voice's
+  // processor started it on time.
+  if (!booked && !voice.remote && scheduledWhen < now) voice.when = now;
 
   let source: SourceLike;
   try {
@@ -346,7 +349,8 @@ export function createVoices(deps: VoicesDeps): Voices {
       }
 
       const bookedAt = ctx.currentTime * 1000;
-      const when = common.when ?? bookedAt;
+      // A time already past starts now, read the same by every starter, the scheduler, the processor and the steal policy.
+      const when = Math.max(common.when ?? bookedAt, bookedAt);
       const voice = newVoice(id, slots, common, starter.book !== undefined, when);
       const placement = () => voice.position ? spatialOf(voice.position) : { gain: 1, pan: voice.pan };
       const due = starter.book !== undefined && when <= bookedAt;

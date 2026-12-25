@@ -18,7 +18,8 @@ export interface PlayOptions {
   pan?: number;
   /** World position; spatialized against the engine listener. */
   position?: SpatialPoint;
-  /** Engine time in ms (see `engine.now()`). Default: as soon as possible. Throws when not finite. */
+  /** Engine time in ms (see `engine.now()`). Default: as soon as possible; a time already past, negative
+   *  included, is now. Throws when not finite. */
   when?: number;
   /** `cancelKey(key)` stops every voice sharing this key. */
   cancelKey?: string;
