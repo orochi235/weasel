@@ -127,6 +127,14 @@ describe('routeToSpec', () => {
     expect(() => spec('[*:*] drop(image/*|)')).toThrow(/MIME/);
   });
 
+  it('refuses a hand-built route that fills a slot its gesture lacks', () => {
+    const base = { phases: [{ channel: '*', phase: '*' }] as const, modifiers: {} };
+    expect(() => routeToSpec({ ...base, gesture: 'click', arg: undefined, target: '*', held: 'required' })).toThrow(/held/);
+    expect(() => routeToSpec({ ...base, gesture: 'click', arg: 'up', target: '*' })).toThrow(/has no arg/);
+    expect(() => routeToSpec({ ...base, gesture: 'keyDown', arg: 'a', target: 'kind:rect' })).toThrow(/has no target/);
+    expect(routeToSpec({ ...base, gesture: 'hover', arg: 'move', target: '*', held: 'required' })).toEqual({ kind: 'hover', held: true });
+  });
+
   it('rejects routes no GestureSpec can express', () => {
     expect(() => spec('[*:*] keyUp(a)')).toThrow(/keyUp/);
     expect(() => spec('[*:*] keyDown')).toThrow(/key/);

@@ -3,6 +3,7 @@ import { parseTargetSpec } from '../ui/match';
 import { formatRoute, type ParsedRoute } from './routeGrammar';
 import { keyArgRoute, keyRouteToSpec } from './keyRouteGrammar';
 import { specKindForRouteGesture } from './specKinds';
+import { getGestureDescriptor } from './gestures';
 import { decodeMimeList } from './routeEscape';
 
 /**
@@ -18,12 +19,20 @@ import { decodeMimeList } from './routeEscape';
  * `*` takes either button rather than being dropped.
  *
  * Throws on a route no spec can express: `keyUp`, a key, finger-count or
- * hover-motion wildcard, or a target that is not a `TargetSpec` form.
+ * hover-motion wildcard, a target that is not a `TargetSpec` form, or a slot
+ * the gesture lacks — `held` on anything but `hover`, an `arg` where the
+ * descriptor has none, a `target` where it has no target — which a spec could
+ * only drop, matching more than the route says. An undefined slot is absent.
  */
 export function routeToSpec(parsed: ParsedRoute): GestureSpec {
   const fail = (why: string): never => {
     throw new Error(`routeToSpec: ${why}: ${formatRoute(parsed)}`);
   };
+  // A slot the gesture lacks would be dropped, widening the match, so it is refused instead.
+  const desc = getGestureDescriptor(parsed.gesture);
+  if (parsed.held !== undefined && parsed.gesture !== 'hover') fail(`${parsed.gesture} takes no held button`);
+  if (parsed.arg !== undefined && !desc.arg) fail(`${parsed.gesture} has no arg`);
+  if (parsed.target !== undefined && !desc.hasTarget) fail(`${parsed.gesture} has no target`);
   const arg = parsed.arg === '*' ? undefined : parsed.arg;
 
   const mods: ModSpec = {};
