@@ -8702,3 +8702,7 @@ Calls the lanes made without a ruling:
   compact picker sharing a key with a 12-color one never shortens the larger one's history, and the stored list never
   outgrows the largest limit asked of it; `clear` still empties it. A write builds on a fresh read of storage and is
   skipped only when storage already holds that list (ui.components.part7 D99, D83, D93).
+- 2026-12-25 (the ruling's direction, scour fix 1778): a `ReorderHandle` sets `aria-keyshortcuts` only when it is not
+  disabled, held with a reason included, and either has `onNudge` or is told by the new `ancestorNudges` prop that an
+  ancestor moves the item on those keys, as ListEditor's and EffectList's rows do. This reapplies 39db1d7d29
+  (2026-12-10), reverted only for adding a prop to a published type (ui.components.part7 D86).
