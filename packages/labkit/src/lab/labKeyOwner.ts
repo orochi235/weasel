@@ -1,4 +1,9 @@
-import { composedParentOf, focusedElementOf, isElement, pressedElementOf } from '@weasel-js/gestures';
+import {
+  composedParentOf,
+  focusedElementOf,
+  isElement,
+  pressedElementOf,
+} from '@weasel-js/gestures';
 import { createEmitter, createPart } from '@weasel-js/registry';
 import { useCallback, useSyncExternalStore } from 'react';
 

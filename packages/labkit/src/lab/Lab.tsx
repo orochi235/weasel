@@ -51,7 +51,10 @@ function LabFallback({
   header = true,
   pages,
   path,
-}: Pick<LabBaseProps, 'title' | 'mode' | 'density' | 'theme' | 'nebula' | 'header' | 'pages' | 'path'>) {
+}: Pick<
+  LabBaseProps,
+  'title' | 'mode' | 'density' | 'theme' | 'nebula' | 'header' | 'pages' | 'path'
+>) {
   return (
     <LabTheme
       theme={theme}

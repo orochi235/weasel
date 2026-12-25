@@ -1,5 +1,10 @@
 import type { ReactNode } from 'react';
-import { type LabCommands, LabCommandsContext, LabContext, type LabContextValue } from './LabContext';
+import {
+  type LabCommands,
+  LabCommandsContext,
+  LabContext,
+  type LabContextValue,
+} from './LabContext';
 
 /** Props for `<LabContextProvider>`. */
 export interface LabContextProviderProps {

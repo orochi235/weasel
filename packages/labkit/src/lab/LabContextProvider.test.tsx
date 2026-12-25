@@ -4,7 +4,12 @@ import { withIcons } from '@weasel-js/ui/testing/withIcons';
 import { describe, expect, it } from 'vitest';
 import type { Instrument } from '../instrument/types';
 import { Lab } from './Lab';
-import { type LabCommands, type LabContextValue, useLabCommands, useLabContext } from './LabContext';
+import {
+  type LabCommands,
+  type LabContextValue,
+  useLabCommands,
+  useLabContext,
+} from './LabContext';
 import { LabContextProvider } from './LabContextProvider';
 
 const Stub: Instrument<{ n: number }> = {
@@ -15,7 +20,11 @@ const Stub: Instrument<{ n: number }> = {
 
 describe('<LabContextProvider>', () => {
   it('gives both hooks the inner lab when nested in a <Lab>', async () => {
-    const inner = { instruments: [], trials: [], focusedTrialId: 'inner' } as unknown as LabContextValue;
+    const inner = {
+      instruments: [],
+      trials: [],
+      focusedTrialId: 'inner',
+    } as unknown as LabContextValue;
     const seen: { lab?: LabContextValue; commands?: LabCommands } = {};
     function Read() {
       seen.lab = useLabContext();

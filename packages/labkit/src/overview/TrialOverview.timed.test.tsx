@@ -2,9 +2,9 @@ import { render } from '@testing-library/react';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CanvasStack } from '../canvas/CanvasStack';
+import type { CanvasLayerDescriptor } from '../canvas/useLayerScheduler';
 import type { DragState } from '../dragdrop/DragDropRuntime';
 import { withDragFeedback } from '../dragdrop/feedbackLayer';
-import type { CanvasLayerDescriptor } from '../canvas/useLayerScheduler';
 import { TrialOverview } from './TrialOverview';
 
 afterEach(() => {
@@ -120,10 +120,9 @@ describe('<TrialOverview> over a canvas stack', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (
       this: HTMLCanvasElement,
     ) {
-      const canvas = this;
       let path = 0;
       const ctx: Record<string, unknown> = {
-        canvas,
+        canvas: this,
         beginPath: () => {
           path = 0;
         },
@@ -131,7 +130,7 @@ describe('<TrialOverview> over a canvas stack', () => {
           path += 1;
         },
         stroke: () => {
-          strokes.set(canvas, [...(strokes.get(canvas) ?? []), path]);
+          strokes.set(this, [...(strokes.get(this) ?? []), path]);
         },
       };
       return new Proxy(ctx, { get: (t, key) => t[key as string] ?? (() => {}) }) as never;
@@ -193,11 +192,7 @@ describe('<TrialOverview> over a canvas stack', () => {
         return new Proxy({}, { get: (_t, key) => (key === 'canvas' ? this : () => {}) }) as never;
       });
       return render(
-        <CanvasStack
-          layers={layers}
-          view={{ zoom: 1, pan: { x: 0, y: 0 } }}
-          onViewChange={vi.fn()}
-        >
+        <CanvasStack layers={layers} view={{ zoom: 1, pan: { x: 0, y: 0 } }} onViewChange={vi.fn()}>
           <TrialOverview width={200} height={150} />
         </CanvasStack>,
         { wrapper: withIcons },

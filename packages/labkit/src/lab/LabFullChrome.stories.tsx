@@ -38,8 +38,7 @@ interface ScanState {
 const WINDOW_WIDTH = 30;
 
 const MARK_KINDS: readonly Mark['kind'][] = ['peak', 'baseline', 'window'];
-const markKindOf = (id: string): Mark['kind'] =>
-  MARK_KINDS.find((k) => k === id) ?? 'peak';
+const markKindOf = (id: string): Mark['kind'] => MARK_KINDS.find((k) => k === id) ?? 'peak';
 
 const PLOT = { width: 240, height: 120 };
 

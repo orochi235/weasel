@@ -93,7 +93,12 @@ describe('ChromeCanvas', () => {
 
     it('under a <Stage>', async () => {
       const stage = (x: number) => (
-        <Stage size={{ width: 400, height: 300 }} view={at(x)} onViewChange={() => {}} overlay={chrome} />
+        <Stage
+          size={{ width: 400, height: 300 }}
+          view={at(x)}
+          onViewChange={() => {}}
+          overlay={chrome}
+        />
       );
       const { rerender } = render(stage(0));
       await act(async () => {});

@@ -13,11 +13,7 @@ import {
 import { type CameraContextValue, pointerElsewhere } from '../canvas/CameraInput';
 import { CanvasStackContext } from '../canvas/CanvasStackContext';
 import { fromCameraView } from '../canvas/cameraView';
-import {
-  type CanvasLayerDescriptor,
-  isLabkitLayer,
-  paintLayer,
-} from '../canvas/useLayerScheduler';
+import { type CanvasLayerDescriptor, isLabkitLayer, paintLayer } from '../canvas/useLayerScheduler';
 import { type ThemeColorSpec, useThemeColors } from '../canvas/useThemeColors';
 import type { ViewportSize, WorldFrame } from '../canvas/worldSpec';
 

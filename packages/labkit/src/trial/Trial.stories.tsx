@@ -1,6 +1,11 @@
 import { createPointerStore } from '@weasel-js/core';
 import type { Meta, StoryObj } from '@weasel-js/forge';
-import { DEFAULT_VIEW, LabContextProvider, type LabContextValue, TrialChrome } from '@weasel-js/labkit';
+import {
+  DEFAULT_VIEW,
+  LabContextProvider,
+  type LabContextValue,
+  TrialChrome,
+} from '@weasel-js/labkit';
 import { createLabStore, LabStoreContext } from '@weasel-js/labkit/state';
 import { useState } from 'react';
 import { useStore } from 'zustand/react';

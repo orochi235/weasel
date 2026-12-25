@@ -136,9 +136,7 @@ function MenuEntryCommand({
     typeof entry.shortcut === 'string' ? entry.shortcut : formatShortcut(entry.shortcut);
   const linked = useMemo(
     () =>
-      withLinks([entry], (href) =>
-        navigateMenuLink(root ?? document, href),
-      )[0] as MenuItemEntry,
+      withLinks([entry], (href) => navigateMenuLink(root ?? document, href))[0] as MenuItemEntry,
     [entry, root],
   );
   useCommand(id, entry.label, () => linked.run(), {
