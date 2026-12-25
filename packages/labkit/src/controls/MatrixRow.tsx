@@ -113,13 +113,15 @@ function RowLabel({ label, about }: { label: string; about: string | undefined }
   const text = <span className="lk-control-matrix__label-text">{label}</span>;
   return (
     <th scope="row" className="lk-control-matrix__label">
-      {about ? (
-        <PropertyHelp label={label} description={about} within="tr">
-          {text}
-        </PropertyHelp>
-      ) : (
-        text
-      )}
+      <span className="lk-control-matrix__label-line">
+        {about ? (
+          <PropertyHelp label={label} description={about} within="tr">
+            {text}
+          </PropertyHelp>
+        ) : (
+          text
+        )}
+      </span>
     </th>
   );
 }

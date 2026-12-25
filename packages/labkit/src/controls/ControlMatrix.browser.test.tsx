@@ -3,6 +3,7 @@ import '../styles.less';
 import { cleanup, render, screen } from '@testing-library/react';
 import { f, resolveConfigSchema } from '@weasel-js/labkit/config';
 import { ControlMatrix, type ControlMatrixColumn } from '@weasel-js/labkit/controls';
+import { KitSettingsProvider } from '@weasel-js/react';
 import { baselineOf } from '@weasel-js/react/testing/baselineOf';
 import { DefaultMotif, divider, plaque } from '@weasel-js/ui/components/MotifFrame';
 import { afterEach, expect, test } from 'vitest';
@@ -187,4 +188,54 @@ test("under prefers-reduced-motion a switch's thumb jumps to its side, and its t
   } finally {
     await commands.reducedMotion('no-preference');
   }
+});
+
+test.each([
+  ['no description', false, false],
+  ['a description, help.icon off', true, false],
+  ['a description, help.icon on', true, true],
+])('a row label with %s takes the width its help glyph leaves', (_, described, icon) => {
+  const long = 'Background brightness of every window';
+  const glowed = resolveConfigSchema(
+    f.schema({
+      looks: f.group({
+        defaults: f.group({
+          glow: described
+            ? f.number(0.25).label(long).describe('How bright.')
+            : f.number(0.25).label(long),
+        }),
+      }),
+    }),
+    [],
+  );
+  render(
+    <KitSettingsProvider value={{ help: { icon } }}>
+      <div className="lk-root" style={{ width: 200 }}>
+        <ControlMatrix
+          schema={glowed}
+          columns={columns.slice(0, 1)}
+          rows={[{ key: 'glow' }]}
+          config={{ looks: { defaults: { glow: 0.25 } } }}
+          auto={new Set()}
+          setConfig={() => {}}
+        />
+      </div>
+    </KitSettingsProvider>,
+  );
+  const th = document.querySelector('.lk-control-matrix__label') as HTMLElement;
+  const text = (
+    th.querySelector('.lk-control-matrix__label-text') as Element
+  ).getBoundingClientRect();
+  const box = th.getBoundingClientRect();
+  const end = box.right - Number.parseFloat(getComputedStyle(th).paddingInlineEnd);
+  const glyph = th.querySelector('[role="img"]');
+  expect(glyph !== null).toBe(icon);
+  if (!glyph) {
+    expect(end - text.right).toBeLessThan(1);
+    return;
+  }
+  const g = glyph.getBoundingClientRect();
+  expect(g.right).toBeLessThanOrEqual(end + 0.5);
+  expect(text.right).toBeLessThanOrEqual(g.left + 0.5);
+  expect(g.left - text.right).toBeLessThan(4);
 });

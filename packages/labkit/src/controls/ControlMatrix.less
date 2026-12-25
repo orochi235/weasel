@@ -116,13 +116,22 @@
   white-space: nowrap;
 }
 
-// The text truncates; the help glyph after it never does.
+// The text truncates and takes the whole width; a help glyph, where `help.icon` draws one, takes its own beside it
+// and never truncates. Without the glyph the help wraps the text in a span of its own, which shrinks as the text.
+.lk-control-matrix__label-line {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.lk-control-matrix__label-line > * {
+  min-width: 0;
+}
+
 .lk-control-matrix__label-text {
-  display: inline-block;
-  max-width: calc(100% - 1.4em);
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
-  vertical-align: middle;
 }
 
 .lk-control-matrix__cell {
