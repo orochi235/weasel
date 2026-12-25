@@ -4,8 +4,9 @@ import { Dialog } from '../Dialog';
 import { type PropertyRowLayout, PropertyRow } from './PropertyRow';
 import { type PropertyMetricProps } from './metrics';
 import s from './Properties.module.css';
-import { Disabled, useDisabled, type DisableableProps } from '../Disabled';
+import { Disabled, type DisableableProps } from '../Disabled';
 import { describedBy } from '../Disabled/HoldReason';
+import { useNativeHold } from '../Disabled/nativeHold';
 import { useFieldControl } from '../Field/fieldSemantics';
 
 /** Props for `<DialogRow>`. Its auto, changed, reset, and error state come from the `<RowScope>` around it. */
@@ -61,8 +62,6 @@ export function DialogRow({
   disabledReason,
 }: DialogRowProps) {
   const [open, setOpen] = useState(false);
-  // Disabled, its button opens nothing and still reads the summary; with a reason it stays focusable.
-  const { disabled, reason } = useDisabled({ disabled: own, disabledReason });
   const close = (): void => {
     setOpen(false);
     onDone?.();
@@ -88,8 +87,6 @@ export function DialogRow({
     >
       <DialogTrigger
         summary={summary}
-        disabled={disabled}
-        reachable={reason !== undefined}
         onPress={() => {
           setOpen(true);
           onOpen?.();
@@ -130,32 +127,28 @@ export function DialogRow({
   );
 }
 
-/** The button that opens the dialog, drawn inside the row so it reads the row's label: named "Edit" and the row's
- *  label, and described by the summary it shows. */
-function DialogTrigger({ summary, disabled, reachable, onPress }: {
-  summary: ReactNode;
-  disabled: boolean;
-  reachable: boolean;
-  onPress: () => void;
-}) {
+/** The button that opens the dialog, drawn inside the row so it reads the row's label and hold: named "Edit" and
+ *  the row's label, and described by the summary it shows and by the reason it is held. Disabled, it opens nothing;
+ *  with a reason it stays focusable and shows it. */
+function DialogTrigger({ summary, onPress }: { summary: ReactNode; onPress: () => void }) {
   const field = useFieldControl();
+  const hold = useNativeHold({ 'aria-describedby': field['aria-describedby'] }, { readOnly: false });
   const id = useId();
   const editId = `${id}-edit`;
   const summaryId = `${id}-summary`;
   const labelledBy = field['aria-labelledby'];
-  return (
+  return hold.wrap(
     <button
       type="button"
       className={s.dialogTrigger}
       aria-haspopup="dialog"
       aria-labelledby={labelledBy === undefined ? undefined : `${editId} ${labelledBy}`}
-      // The label replaces the button's text as its name, so the value it shows comes back as its description.
-      aria-describedby={describedBy(labelledBy === undefined ? undefined : summaryId, field['aria-describedby'])}
       aria-invalid={field['aria-invalid']}
-      disabled={disabled && !reachable}
-      aria-disabled={disabled || undefined}
+      {...hold.attrs}
+      // The label replaces the button's text as its name, so the value it shows comes back as its description.
+      aria-describedby={describedBy(labelledBy === undefined ? undefined : summaryId, hold.attrs['aria-describedby'])}
       onClick={() => {
-        if (disabled) return;
+        if (hold.refuses) return;
         onPress();
       }}
     >
@@ -164,7 +157,7 @@ function DialogTrigger({ summary, disabled, reachable, onPress }: {
       <span className={s.dialogGlyph} aria-hidden="true">
         …
       </span>
-    </button>
+    </button>,
   );
 }
 
