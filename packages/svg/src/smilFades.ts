@@ -49,7 +49,7 @@ function fadedRuns(runs: readonly StyledRun[], unfaded: readonly StyledRun[] | u
   });
 }
 
-/** `data` with its paints at `fill` and `stroke` times what they are unfaded, and an image at `whole`. */
+/** `data` with its paints at `fill` and `stroke` times what they are unfaded, and an image and a background at `whole`. */
 function faded(data: Data, unfaded: Data, [fill, stroke, whole]: Strength): Data {
   const out: Data = { ...data };
   if (isPaintHolder(data.fill) && 'paint' in data.fill) {
@@ -60,6 +60,11 @@ function faded(data: Data, unfaded: Data, [fill, stroke, whole]: Strength): Data
   if (data.stroke !== undefined) out.stroke = strokeTo(data.stroke, unfaded.stroke, stroke) as Data['stroke'];
   if (Array.isArray(data.runs)) out.runs = fadedRuns(data.runs as StyledRun[], unfaded.runs as StyledRun[] | undefined, fill, stroke);
   if (isPaintHolder(data.image)) out.image = { ...(data.image as object), opacity: whole } as Data['image'];
+  // A text's background is the box its element draws, which the element's opacity fades and its text's fill-opacity does not.
+  if (isPaintHolder(data.background) && data.background.paint) {
+    const base = (unfaded.background as { paint?: Paint } | undefined)?.paint;
+    out.background = { ...data.background, paint: opacityTo(data.background.paint, base, whole) } as Data['background'];
+  }
   return out;
 }
 

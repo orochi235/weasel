@@ -125,12 +125,16 @@ function visitFramedText<TData>(w: DraftWalk<TData>, n: SvgGroupNode, parts: Fra
   const source: SvgLeafNode = {
     ...parts.text, ...(n.meta ? { meta: n.meta } : {}), ...(n.hidden ? { hidden: true } : {}), ...(n.id !== undefined ? { id: n.id } : {}),
   };
-  const text = leafDraft(parts.text, NO_INHERIT, k);
-  const content = boxContentIn(parts.box, text.pose);
-  const box = boxOfPath(content.path);
-  const paint = fillDataFromSvg(content.fill, box);
-  const { pose, data } = framedTextDraft(parts, text, box, paint && fadeFill(paint, k));
-  return w.pushLeaf(source, parentId, pose, data);
+  // One function of the opacity, so an animation that fades the frame rebuilds its glyphs and its box from it at 1.
+  const draft = (by: number) => {
+    const text = leafDraft(parts.text, NO_INHERIT, by);
+    const content = boxContentIn(parts.box, text.pose);
+    const box = boxOfPath(content.path);
+    const paint = fillDataFromSvg(content.fill, box);
+    return framedTextDraft(parts, text, box, paint && fadeFill(paint, by));
+  };
+  const { pose, data } = draft(k);
+  return w.pushLeaf(source, parentId, pose, data, () => draft(1).data);
 }
 
 // A mark with children as `svgNodesFromKit`'s `mark` option writes one.
