@@ -116,6 +116,40 @@ describe('compileRadar', () => {
     expect(radarDomain({ kind: 'radar', axes: [], curves: [{ id: 'c', values: long }] })).toEqual([0, 49]);
   });
 
+  it('sizes its radius from each label\'s own angle and anchor, so one wide label does not collapse it', () => {
+    const wide = (text: string) => ({ width: text === 'top' ? 220 : text.length * 7, height: 14 });
+    const four: RadarData = { kind: 'radar', axes: [{ id: 'top' }, { id: 'r' }, { id: 'b' }, { id: 'l' }], curves: [], max: 10, showLegend: false };
+    const inside = (marks: { key: string; pose: { x: number; y: number; width: number; height: number } }[], size: { width: number; height: number }) => {
+      for (const m of marks.filter((k) => k.key.startsWith('axis:'))) {
+        expect(m.pose.x).toBeGreaterThanOrEqual(-1e-6);
+        expect(m.pose.x + m.pose.width).toBeLessThanOrEqual(size.width + 1e-6);
+        expect(m.pose.y).toBeGreaterThanOrEqual(-1e-6);
+        expect(m.pose.y + m.pose.height).toBeLessThanOrEqual(size.height + 1e-6);
+      }
+    };
+    // A 220 px label centered over the top spoke of a 400 px chart takes no width from the sides.
+    const size = { width: 400, height: 400 };
+    const top = compileRadar(four, size, PLOT_THEME, wide);
+    expect(top.layout.scale.radius[1]).toBeGreaterThan(120);
+    inside(top.marks, size);
+    // Long side labels take their width on their own side only, and stay inside.
+    const sides = { ...four, axes: [{ id: 't' }, { id: 'a_long_right_label' }, { id: 'b' }, { id: 'left' }] };
+    const side = compileRadar(sides, SIZE, PLOT_THEME, measure);
+    inside(side.marks, SIZE);
+    const right = side.marks.find((m) => m.key === 'axis:1:label')!;
+    expect(right.pose.x + right.pose.width).toBeCloseTo(SIZE.width - 12, 0);
+    // A centered label wider than the whole chart overflows; it does not shrink the radius to nothing.
+    const huge = (text: string) => ({ width: text === 'top' ? 900 : 7, height: 14 });
+    expect(compileRadar(four, size, PLOT_THEME, huge).layout.scale.radius[1]).toBeGreaterThan(100);
+    // One, two and many axes.
+    for (const n of [1, 2, 9]) {
+      const many: RadarData = { kind: 'radar', axes: Array.from({ length: n }, (_, i) => ({ id: `axis_${i}` })), curves: [], showLegend: false };
+      const out = compileRadar(many, size, PLOT_THEME, measure);
+      expect(out.layout.scale.radius[1]).toBeGreaterThan(80);
+      inside(out.marks, size);
+    }
+  });
+
   it('does not throw on an empty chart or a tiny box', () => {
     expect(byKey({ kind: 'radar', axes: [], curves: [] }).marks.length).toBeGreaterThan(0);
     expect(() => byKey(GRADES, { width: 5, height: 5 })).not.toThrow();

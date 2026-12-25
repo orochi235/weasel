@@ -1,6 +1,6 @@
 /** A radar compiled to its scales and marks. */
 import type { PlotHold } from '../hold';
-import { lerp, maxOf } from '@weasel-js/geom';
+import { lerp } from '@weasel-js/geom';
 import { CHART_PAD as PAD, chartTitle } from '../chartTitle';
 import { legendCellAt, legendEntryFor, legendGridFor, legendShare } from '../legendGrid';
 import { circleArea, clipPolygon, clipPolyline, type ConvexArea } from '../marks/clip';
@@ -171,6 +171,42 @@ function curveMarks(data: RadarData, scale: PolarScale, theme: PlotTheme, held: 
   return marks;
 }
 
+/** Where a label's box lies from its anchor, as [low, high] along each axis, by how it is placed. */
+function labelSpan(size: { width: number; height: number }, angle: number): { x: [number, number]; y: [number, number] } {
+  const { anchor, baseline } = labelPlacement(angle);
+  const { width: w, height: h } = size;
+  return {
+    x: anchor === 'start' ? [0, w] : anchor === 'end' ? [-w, 0] : [-w / 2, w / 2],
+    y: baseline === 'top' ? [0, h] : baseline === 'bottom' ? [-h, 0] : [-h / 2, h / 2],
+  };
+}
+
+/**
+ * The largest radius at which the rim and every axis label stay inside a box of half-extents `half` about the center.
+ * A label's anchor stands at radius + GAP along its angle, and its box grows from there as {@link labelPlacement}
+ * says, so each side the label grows toward bounds the radius by itself. A side a label overflows even at radius 0
+ * (a centered label wider than the box) is not one the radius can fix, so it bounds nothing. At least 1.
+ */
+function outerRadius(labels: readonly { width: number; height: number }[], angleOf: (i: number) => number, half: { x: number; y: number }): number {
+  let r = Math.min(half.x, half.y);
+  // The bound `a * (R + GAP) + b <= c` puts on R, where a larger R pushes the label's edge out (a > 0).
+  const bound = (a: number, b: number, c: number) => {
+    if (a <= 0 || a * GAP + b > c) return;
+    r = Math.min(r, (c - b) / a - GAP);
+  };
+  labels.forEach((size, i) => {
+    const a = angleOf(i);
+    const s = Math.sin(a);
+    const c = Math.cos(a);
+    const span = labelSpan(size, a);
+    bound(s, span.x[1], half.x); // right edge
+    bound(-s, -span.x[0], half.x); // left edge
+    bound(c, -span.y[0], half.y); // top edge: the label rises as cos grows
+    bound(-c, span.y[1], half.y); // bottom edge
+  });
+  return Math.max(1, r);
+}
+
 /** Lays out a radar in a box of `size`: its title, graticule, axis labels, curves and legend; its radius over `hold`'s
  *  domain where given. */
 export function compileRadar(
@@ -179,12 +215,12 @@ export function compileRadar(
   const { marks, top } = chartTitle(data.title, size.width, theme, measure);
   const key = legend(data, top, size.height - PAD, size.width, theme, measure);
   const labels = data.axes.map((a) => measure(labelOf(a), theme.font));
-  const across = GAP + Math.max(0, maxOf(labels, (l) => l.width));
-  const down = GAP + Math.max(0, maxOf(labels, (l) => l.height));
   const box = { x: PAD, y: top, width: size.width - 2 * PAD - key.width, height: size.height - PAD - top };
-  const outer = Math.max(1, Math.min(box.width / 2 - across, box.height / 2 - down));
+  const placing = { center: { x: box.x + box.width / 2, y: box.y + box.height / 2 }, axes: data.axes.length };
+  const angles = polarScale({ ...placing, radius: [0, 1], domain: [0, 1] });
+  const outer = outerRadius(labels, (i) => angles.angle(i), { x: box.width / 2, y: box.height / 2 });
   const scale = polarScale({
-    center: { x: box.x + box.width / 2, y: box.y + box.height / 2 }, radius: [0, outer], domain: hold?.domain === undefined ? radarDomain(data) : [hold.domain[0], hold.domain[1]], axes: data.axes.length,
+    ...placing, radius: [0, outer], domain: hold?.domain === undefined ? radarDomain(data) : [hold.domain[0], hold.domain[1]],
   });
   appendMarks(marks, graticule(data, scale, theme, measure), curveMarks(data, scale, theme, hold?.domain !== undefined), key.marks);
   return { marks, layout: { scale } };
