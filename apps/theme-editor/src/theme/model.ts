@@ -171,6 +171,22 @@ export function reachableAt(v: unknown, selection: AxisChoice): boolean {
   return true;
 }
 
+/** `v` without the branch on `selection`'s path that varies by an axis `selection` names no value for, which no selection
+ *  reaches; every other branch kept. Undefined when nothing is left, and `v` itself where its path is reachable. */
+export function withoutUnreachableAt<T>(v: Varying<T> | undefined, selection: AxisChoice): Varying<T> | undefined {
+  if (!isByAxis(v)) return v;
+  const key = getOwn(selection, v.by);
+  if (key === undefined || key === 'by') return undefined;
+  if (!Object.hasOwn(v, key)) return v;
+  const branch = getOwn(v, key) as Varying<T> | undefined;
+  const inner = withoutUnreachableAt(branch, selection);
+  if (inner === branch) return v;
+  const rest: Record<string, unknown> = { ...v };
+  if (inner === undefined) delete rest[key];
+  else setOwn(rest, key, inner);
+  return Object.keys(rest).some((k) => k !== 'by') ? (rest as Varying<T>) : undefined;
+}
+
 /** The branch of `v` that `selection` names; throws when it names none, where writing a leaf would drop every branch. */
 function branchOf(v: { readonly by: string }, selection: AxisChoice): string {
   const key = getOwn(selection, v.by);
@@ -224,13 +240,13 @@ function pathAt<T>(template: unknown, selection: AxisChoice, leaf: T, used: Read
 export const ownPinLeafAt = (def: ThemeDefinition, name: string, selection: AxisChoice): boolean =>
   leafAt(getOwn(def.pins ?? {}, name), selection) !== undefined;
 
-/** `def` without its own pin's leaf at `selection`, every other branch kept; the pin goes once nothing is left of it. A pin
- *  that no selection reaches (one varying by an axis the theme does not declare) goes whole. `def` itself where it holds no leaf there. */
+/** `def` without its own pin's leaf at `selection`, every other branch kept; the pin goes once nothing is left of it. Where
+ *  the pin's path here varies by an axis the theme does not declare, that branch goes, and the branches other selections
+ *  reach stay. `def` itself where it holds no leaf there. */
 export function clearPinAt(def: ThemeDefinition, name: string, selection: AxisChoice): ThemeDefinition {
   const pinned = getOwn(def.pins ?? {}, name);
   if (pinned === undefined) return def;
-  if (!reachableAt(pinned, selection)) return removePin(def, name);
-  const rest = clearAt(pinned, selection);
+  const rest = reachableAt(pinned, selection) ? clearAt(pinned, selection) : withoutUnreachableAt(pinned, selection);
   if (rest === pinned) return def;
   return rest === undefined ? removePin(def, name) : setPin(def, name, rest);
 }

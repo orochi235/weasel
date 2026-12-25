@@ -3,7 +3,7 @@ import { derive, mergeChain } from '@weasel-js/theme/engine';
 import { describe, expect, it } from 'vitest';
 import { child, lookupOf, weasel } from './fixtures';
 import { layerEntries } from './entries';
-import { adoptGenerated, clearAt, countTokens, jumpLayerFor, layerNames, removePin, ruleSummary, runtimeTheme, setPin, setRamp, stepOf, tokenValueFromText, writeAt } from './model';
+import { adoptGenerated, clearAt, clearPinAt, countTokens, jumpLayerFor, layerNames, removePin, ruleSummary, runtimeTheme, setPin, setRamp, stepOf, tokenValueFromText, writeAt } from './model';
 
 const lookup = lookupOf(child);
 
@@ -81,6 +81,20 @@ describe('pins', () => {
     const result = derive(adopted, { mode: 'dark' }, lookup);
     expect(result.tokens['gray-800'].value).toBe('#1a1c21');
     expect(countTokens(adopted, result, adopted, { mode: 'dark' }).overridden).toBe(13);
+  });
+});
+
+describe('clearPinAt', () => {
+  const pinned = (fg: unknown): ThemeDefinition => ({ name: 'p', pins: { fg, other: '#000' } }) as ThemeDefinition;
+
+  it('drops only the branch here that varies by an undeclared axis, keeping the branches other selections reach', () => {
+    const def = pinned({ by: 'mode', light: '#111', dark: { by: 'contrast', high: '#fff' } });
+    expect(clearPinAt(def, 'fg', { mode: 'dark' }).pins?.fg).toEqual({ by: 'mode', light: '#111' });
+  });
+
+  it('drops a pin whole when no selection reaches any of it', () => {
+    expect(clearPinAt(pinned({ by: 'contrast', high: '#fff' }), 'fg', { mode: 'dark' }).pins).toEqual({ other: '#000' });
+    expect(clearPinAt(pinned({ by: 'mode', dark: { by: 'contrast', high: '#fff' } }), 'fg', { mode: 'dark' }).pins).toEqual({ other: '#000' });
   });
 });
 
