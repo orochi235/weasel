@@ -48,14 +48,14 @@ export function cycleVertexColors(
     throw new RangeError(`cycleVertexColors: msPerCycle is a positive time, not ${opts.msPerCycle}`);
   }
   const interp = resolveInterpolator(opts);
-  const { id, channel } = opts;
+  const { id, channel, msPerCycle } = opts;
   const direction = opts.direction ?? 1;
   const easing = resolveKeyEasing(opts.easing);
 
   const override = (base: readonly number[], tMs: number): number[] => {
     const n = base.length / 4;
     if (n === 0 || !Number.isInteger(n)) return base.slice();
-    const cycles = tMs / opts.msPerCycle;
+    const cycles = tMs / msPerCycle;
     const whole = Math.floor(cycles);
     const phase = wrapPositive((whole + easing(cycles - whole)) * n * direction, n);
     const phaseInt = Math.floor(phase);
