@@ -91,6 +91,24 @@ describe('tokensReadAt in a browser', () => {
     expect(readsWith(css, '<div class="pane"><div class="wrap"><button class="btn" id="t">b</button></div></div>')).toEqual([]);
   });
 
+  it('lets a logical longhand and the physical one it sets there displace each other', () => {
+    const css = `.btn { width: var(--wzl-space-7); padding-left: var(--wzl-space-3); } .btn.b { inline-size: var(--wzl-space-4); padding-inline-start: var(--wzl-space-5); }`;
+    expect(readsWith(css, '<div class="pane"><button class="btn b" id="t">b</button></div>')).toEqual(['space-4', 'space-5']);
+  });
+
+  it('maps logical longhands by the element\'s own direction and writing mode', () => {
+    const css = `.btn { padding-left: var(--wzl-space-3); padding-right: var(--wzl-space-2); height: var(--wzl-space-7); }
+      .btn.b { padding-inline-start: var(--wzl-space-5); inline-size: var(--wzl-space-4); }
+      .rtl { direction: rtl; } .vertical { writing-mode: vertical-rl; }`;
+    expect(readsWith(css, '<div class="pane"><button class="btn b rtl" id="t">b</button></div>')).toEqual(['space-3', 'space-7', 'space-5', 'space-4']);
+    expect(readsWith(css, '<div class="pane"><button class="btn b vertical" id="t">b</button></div>')).toEqual(['space-3', 'space-2', 'space-5', 'space-4']);
+  });
+
+  it('lets all: unset displace every declaration it resets', () => {
+    const css = `.btn { color: var(--wzl-fg); --own: var(--wzl-accent); border-color: var(--own); } .btn.bare { all: unset; }`;
+    expect(readsWith(css, '<div class="pane"><button class="btn bare" id="t">b</button></div>')).toEqual([]);
+  });
+
   it('never matches a top-level & against the clicked element itself', () => {
     expect(readsWith(`& { color: var(--wzl-danger); }`, '<div class="pane"><button id="t">b</button></div>')).toEqual([]);
   });

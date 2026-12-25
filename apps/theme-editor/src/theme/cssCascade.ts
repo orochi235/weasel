@@ -1,6 +1,7 @@
 import { cssUnescape } from '@weasel-js/registry';
 import { cssTokens, splitTopLevel, stripComments } from '@weasel-js/svg';
 import type { Block } from './cssBlocks';
+import { flowOf, HORIZONTAL_LTR, physicalLonghand, type Flow } from './cssFlow';
 import { compareMatch, matching, pseudosIn, type Match } from './cssMatch';
 
 const IMPORTANT = /!\s*important\s*$/i;
@@ -64,15 +65,32 @@ const substitutes = (value: string): boolean => {
   return false;
 };
 
+/** What `all` sets: every longhand but the custom properties, `direction` and `unicode-bidi`. */
+const NOT_IN_ALL = new Set(['direction', 'unicode-bidi']);
+
+/** Gives the longhands a declaration sets on an element laid out in a flow. */
+export type Longhands = (prop: string, value: string, flow?: Flow) => readonly string[];
+
 /**
- * The longhands a declaration sets, as the browser expands it: a scratch element's style is given the declaration and
- * lists what it holds. Listing nothing, a custom property, or a value holding a substitution (which this engine may not
- * expand), sets the property itself; any other value is one the browser refuses, and sets nothing.
+ * The longhands a declaration sets, as the browser expands it, keyed as they compete on an element laid out in `flow`: a
+ * scratch element's style is given the declaration and lists what it holds, a lone `all` standing for every longhand it
+ * resets, and each flow-relative longhand is mapped to the physical one it sets there. Listing nothing, a custom property,
+ * or a value holding a substitution (which this engine may not expand), sets the property itself; any other value is one
+ * the browser refuses, and sets nothing.
  */
-export function longhandExpander(doc: Document): (prop: string, value: string) => readonly string[] {
+export function longhandExpander(doc: Document): Longhands {
   const scratch = doc.createElement('div').style;
   const cache = new Map<string, readonly string[]>();
-  return (prop, value) => {
+  const physical = new Map<string, readonly string[]>();
+  let every: readonly string[] | null = null;
+  /** Every longhand `all` resets, as a computed style enumerates them. */
+  const allLonghands = (): readonly string[] => {
+    if (every) return every;
+    const computed = doc.defaultView?.getComputedStyle?.(doc.documentElement);
+    const names = computed ? Array.from({ length: computed.length }, (_, i) => computed.item(i)) : [];
+    return (every = names.filter((p) => p !== '' && !p.startsWith('--') && !NOT_IN_ALL.has(p)));
+  };
+  const expand = (prop: string, value: string): readonly string[] => {
     if (prop.startsWith('--')) return [prop];
     const key = `${prop}:${value}`;
     const held = cache.get(key);
@@ -84,8 +102,16 @@ export function longhandExpander(doc: Document): (prop: string, value: string) =
       // An engine that throws on a value it cannot parse lists nothing.
     }
     const listed = Array.from({ length: scratch.length }, (_, i) => scratch.item(i)).filter((p) => p !== '');
-    const out = listed.length > 0 ? listed : substitutes(value) ? [prop.toLowerCase()] : [];
+    const out = listed.length === 1 && listed[0] === 'all' ? allLonghands() : listed.length > 0 ? listed : substitutes(value) ? [prop.toLowerCase()] : [];
     cache.set(key, out);
+    return out;
+  };
+  return (prop, value, flow = HORIZONTAL_LTR) => {
+    const key = `${flow.writingMode} ${flow.direction}\n${prop}:${value}`;
+    const held = physical.get(key);
+    if (held) return held;
+    const out = [...new Set(expand(prop, value).map((p) => physicalLonghand(p, flow)))];
+    physical.set(key, out);
     return out;
   };
 }
@@ -93,10 +119,10 @@ export function longhandExpander(doc: Document): (prop: string, value: string) =
 /** What wins each longhand on one element (or pseudo-element), keyed by longhand. */
 export type Cascade = Map<string, Winner>;
 
-function put(into: Cascade, declarations: readonly Declaration[], longhands: (prop: string, value: string) => readonly string[], rank: Omit<Winner, 'declaration'>) {
+function put(into: Cascade, declarations: readonly Declaration[], longhands: Longhands, flow: Flow, rank: Omit<Winner, 'declaration'>) {
   for (const declaration of declarations) {
     const next: Winner = { declaration, ...rank };
-    for (const longhand of longhands(declaration.prop, declaration.value)) {
+    for (const longhand of longhands(declaration.prop, declaration.value, flow)) {
       const was = into.get(longhand);
       if (!was || beats(next, was)) into.set(longhand, next);
     }
@@ -126,20 +152,22 @@ export function cascadeAt(
   pseudo: string | null,
   read: readonly ReadBlock[],
   layerRanks: ReadonlyMap<string, number>,
-  longhands: (prop: string, value: string) => readonly string[],
+  longhands: Longhands,
   inlineOrder: number,
 ): Cascade {
   const out: Cascade = new Map();
+  // A pseudo-element lays out in the flow it inherits from its element.
+  const flow = flowOf(el);
   for (const { block, declarations } of read) {
     if (pseudo !== null && !pseudosIn(block.target.selector).has(pseudo)) continue;
     const match = matching(el, block.target, pseudo);
     if (match === null) continue;
-    put(out, declarations, longhands, { match, layerRank: layerRanks.get(block.layer) ?? 0, tentative: block.tentative });
+    put(out, declarations, longhands, flow, { match, layerRank: layerRanks.get(block.layer) ?? 0, tentative: block.tentative });
   }
   // The attribute as written, not `el.style`, which loses the text of a `var()` shorthand a later longhand partly overrides;
   // so its comments are dropped here, and a declaration the browser refuses sets nothing in `longhands`.
   if (pseudo === null) {
-    put(out, declarationsOf(stripComments(el.getAttribute('style') ?? ''), inlineOrder), longhands, { match: null, layerRank: 0, tentative: false });
+    put(out, declarationsOf(stripComments(el.getAttribute('style') ?? ''), inlineOrder), longhands, flow, { match: null, layerRank: 0, tentative: false });
   }
   return out;
 }
