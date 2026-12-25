@@ -1,6 +1,6 @@
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { SurfaceContext } from '../surface/SurfaceContext';
@@ -372,6 +372,97 @@ describe('Lightbox', () => {
     fireEvent.doubleClick(screen.getByRole('button', { name: 'portaled' }));
     fireEvent.doubleClick(screen.getByTestId('portaled-text'));
     expect(expanded()).toBe(false);
+  });
+
+  it('makes inert what mounts outside it after it opens', async () => {
+    renderWithIcons(
+      <Lightbox>
+        <div>output</div>
+      </Lightbox>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Expand' }));
+    const late = document.body.appendChild(document.createElement('button'));
+    try {
+      await waitFor(() => expect(late.hasAttribute('inert')).toBe(true));
+      fireEvent.keyDown(document.body, { key: 'Escape' });
+      expect(late.hasAttribute('inert')).toBe(false);
+    } finally {
+      late.remove();
+    }
+  });
+
+  it('keeps its own content live when a layer it lifts sits inside it', () => {
+    function View() {
+      const [layer, setLayer] = useState<HTMLDivElement | null>(null);
+      const above = useMemo(() => [layer], [layer]);
+      return (
+        <LightboxLayers above={above}>
+          <Lightbox>
+            <canvas data-testid="canvas" />
+            <div ref={setLayer} />
+          </Lightbox>
+        </LightboxLayers>
+      );
+    }
+    renderWithIcons(<View />);
+    fireEvent.click(screen.getByRole('button', { name: 'Expand' }));
+    const close = root().querySelector('.lk-lightbox__close') as HTMLElement;
+    expect(screen.getByTestId('canvas').hasAttribute('inert')).toBe(false);
+    expect(close.hasAttribute('inert')).toBe(false);
+  });
+
+  it('keeps live what sits beside it inside a layer that holds it', () => {
+    function View() {
+      const [layer, setLayer] = useState<HTMLDivElement | null>(null);
+      const below = useMemo(() => [layer], [layer]);
+      return (
+        <>
+          <nav data-testid="page" />
+          <div ref={setLayer}>
+            <menu data-testid="toolbar" />
+            <LightboxLayers below={below}>
+              <Lightbox>
+                <div>output</div>
+              </Lightbox>
+            </LightboxLayers>
+          </div>
+        </>
+      );
+    }
+    renderWithIcons(<View />);
+    fireEvent.click(screen.getByRole('button', { name: 'Expand' }));
+    expect(screen.getByTestId('toolbar').hasAttribute('inert')).toBe(false);
+    expect(screen.getByTestId('page').hasAttribute('inert')).toBe(true);
+  });
+
+  it('keeps an outer lightbox whole when a layer it shares sits in it beside an inner one', () => {
+    function View() {
+      const [layer, setLayer] = useState<HTMLDivElement | null>(null);
+      const above = useMemo(() => [layer], [layer]);
+      return (
+        <LightboxLayers above={above}>
+          <Lightbox label="outer">
+            <Lightbox label="inner">
+              <div />
+            </Lightbox>
+            <div ref={setLayer} />
+          </Lightbox>
+        </LightboxLayers>
+      );
+    }
+    renderWithIcons(<View />);
+    const [outer, inner] = [...document.querySelectorAll('.lk-lightbox')] as [
+      HTMLElement,
+      HTMLElement,
+    ];
+    const buttonOf = (el: HTMLElement) =>
+      el.querySelector(':scope > .lk-lightbox__button') as HTMLElement;
+    fireEvent.click(buttonOf(outer));
+    expect(inner.hasAttribute('inert')).toBe(false);
+    expect(buttonOf(outer).hasAttribute('inert')).toBe(false);
+    fireEvent.click(buttonOf(inner));
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect([inner, buttonOf(outer)].map((el) => el.hasAttribute('inert'))).toEqual([false, false]);
   });
 
   it("gives a surface back the outer lightbox's scope when the inner one closes", () => {

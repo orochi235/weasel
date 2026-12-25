@@ -1,11 +1,12 @@
 import { useLatest } from '@weasel-js/core';
+import { inertOutside } from '@weasel-js/react';
 import { createClaims, createPart } from '@weasel-js/registry';
 import { type RefObject, useEffect, useLayoutEffect, useRef } from 'react';
 import type { SurfaceScope } from '../surface/measureTiles';
 import { useSurfaceOptional } from '../surface/useSurfaceTile';
 import type { SurfaceHandle } from '../surface/useTiledSurface';
 import { useLightboxLayers } from './LightboxLayers';
-import { inertOutside, liftStack } from './modal';
+import { liftStack } from './modal';
 
 /** The lightboxes open in each document. Escape closes only the last: with one
  *  open inside another, every one hears the key on the document, and the outer

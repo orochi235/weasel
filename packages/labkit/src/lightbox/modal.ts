@@ -1,5 +1,3 @@
-import { claimAttribute } from '@weasel-js/react';
-
 /**
  * Elements whose double-click already means something: a press there edits,
  * selects text, or works a control. `data-lk-lightbox-ignore` is the opt-out
@@ -46,35 +44,6 @@ export function opensLightbox(
   if (target.nodeType !== ELEMENT_NODE) return true;
   const owner = (target as Element).closest(OWN_DOUBLE_CLICK);
   return owner === null || !root.contains(owner);
-}
-
-/**
- * Marks everything outside `keep` inert — every sibling of each kept element
- * and of each of their ancestors, up to the body — and returns the undo.
- * What another lightbox or dialog also holds inert stays so until the last of
- * them lets go, and what was inert before any of them stays inert.
- */
-export function inertOutside(keep: readonly Element[]): () => void {
-  const path = new Set<Element>();
-  for (const el of keep) {
-    for (
-      let node: Element | null = el;
-      node && node !== el.ownerDocument.body;
-      node = node.parentElement
-    ) {
-      path.add(node);
-    }
-  }
-  const outside = new Set<Element>();
-  for (const node of path) {
-    for (const sibling of Array.from(node.parentElement?.children ?? [])) {
-      if (!path.has(sibling)) outside.add(sibling);
-    }
-  }
-  const claims = Array.from(outside, (el) => claimAttribute(el, 'inert', ''));
-  return () => {
-    for (const claim of claims) claim.release();
-  };
 }
 
 /**

@@ -6,7 +6,6 @@ import { Button, DialogTrigger } from 'react-aria-components';
 import { renderWithIcons } from '../../testing/withIcons';
 import { OverlayPortalProvider } from '../../overlays/portalHost';
 import { Dialog } from './Dialog';
-import { inertOutside } from './ContainedModal';
 
 /** A page with chrome outside a box that stands in for the viewport, the way a workshop holds one story. */
 function Page({ open, onOpenChange, keep, handleTab }: { open: boolean; onOpenChange?: (open: boolean) => void; keep?: (el: Element) => boolean; handleTab?: boolean }) {
@@ -200,98 +199,5 @@ describe('Dialog in a contained portal, given ModalOverlay props', () => {
     renderWithIcons(<Animated />);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('ignores onExit'));
     warn.mockRestore();
-  });
-});
-
-describe('inertOutside', () => {
-  it('makes inert what joins the root while it holds, but not an overlay', async () => {
-    const root = document.createElement('div');
-    const keep = document.createElement('div');
-    root.append(keep);
-    document.body.append(root);
-    const release = inertOutside(root, keep);
-    const late = document.createElement('div');
-    const overlay = document.createElement('div');
-    overlay.setAttribute('data-weasel-overlay', '');
-    root.append(late, overlay);
-    await waitFor(() => expect(late.hasAttribute('inert')).toBe(true));
-    expect(overlay.hasAttribute('inert')).toBe(false);
-    release();
-    expect(late.hasAttribute('inert')).toBe(false);
-    root.remove();
-  });
-
-  it('updates overlay stacking when a sibling moves across the modal', async () => {
-    const root = document.createElement('div');
-    const keep = root.appendChild(document.createElement('div'));
-    const overlay = document.createElement('div');
-    overlay.setAttribute('data-weasel-overlay', '');
-    const release = inertOutside(root, keep);
-    try {
-      root.prepend(overlay);
-      await waitFor(() => expect(overlay).toHaveAttribute('inert'));
-      root.append(overlay);
-      await waitFor(() => expect(overlay).not.toHaveAttribute('inert'));
-    } finally {
-      release();
-    }
-  });
-
-  it('makes new siblings inert inside an iframe', async () => {
-    const frame = document.body.appendChild(document.createElement('iframe'));
-    const doc = frame.contentDocument!;
-    const keep = doc.body.appendChild(doc.createElement('div'));
-    const release = inertOutside(doc.body, keep);
-    try {
-      const toolbar = doc.body.appendChild(doc.createElement('button'));
-      await waitFor(() => expect(toolbar).toHaveAttribute('inert'));
-    } finally {
-      release();
-      frame.remove();
-    }
-  });
-
-  it('leaves live an overlay already after the kept one, as one opened in the same render', () => {
-    const root = document.createElement('div');
-    const [lower, upper] = [0, 1].map(() => {
-      const el = document.createElement('div');
-      el.setAttribute('data-weasel-overlay', '');
-      return el;
-    });
-    root.append(lower, upper);
-    const releaseLower = inertOutside(root, lower);
-    const releaseUpper = inertOutside(root, upper);
-    expect(upper.hasAttribute('inert')).toBe(false);
-    expect(lower.hasAttribute('inert')).toBe(true);
-    releaseUpper();
-    releaseLower();
-  });
-
-  it('frees an element moved out of the root while it holds', async () => {
-    const root = document.createElement('div');
-    const keep = document.createElement('div');
-    const toolbar = document.createElement('div');
-    root.append(keep, toolbar);
-    document.body.append(root);
-    const release = inertOutside(root, keep);
-    expect(toolbar.hasAttribute('inert')).toBe(true);
-    document.body.append(toolbar);
-    await waitFor(() => expect(toolbar.hasAttribute('inert')).toBe(false));
-    root.append(toolbar);
-    await waitFor(() => expect(toolbar.hasAttribute('inert')).toBe(true));
-    release();
-    expect(toolbar.hasAttribute('inert')).toBe(false);
-    root.remove();
-    toolbar.remove();
-  });
-
-  it('leaves alone what was inert before it', () => {
-    const root = document.createElement('div');
-    const keep = document.createElement('div');
-    const before = document.createElement('div');
-    before.setAttribute('inert', '');
-    root.append(keep, before);
-    inertOutside(root, keep)();
-    expect(before.hasAttribute('inert')).toBe(true);
   });
 });

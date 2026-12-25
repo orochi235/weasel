@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { inertOutside, liftStack, opensLightbox } from './modal';
+import { inertOutside } from '@weasel-js/react';
+import { liftStack, opensLightbox } from './modal';
 
 // jsdom has no popover support: track the top layer here, in show order.
 const topLayer: HTMLElement[] = [];
