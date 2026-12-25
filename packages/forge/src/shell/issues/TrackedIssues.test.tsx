@@ -35,6 +35,12 @@ function mount() {
   );
 }
 
+/** Opens the report form and waits out the checkout read it asks for. */
+async function openReport() {
+  fireEvent.click(screen.getByRole('button', { name: 'Report an issue…' }));
+  await waitFor(() => expect(screen.queryByText('Reading the checkout…')).toBeNull());
+}
+
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -52,7 +58,7 @@ describe('TrackedIssues', () => {
     serve({ ...CHECKOUT, unavailable: 'The GitHub CLI (gh) is not installed.' });
     mount();
     expect(await screen.findByText('The GitHub CLI (gh) is not installed.')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Report an issue…' }));
+    await openReport();
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Thumb drifts' } });
     expect(screen.getByRole('button', { name: 'Report' }).hasAttribute('disabled')).toBe(false);
   });
@@ -68,7 +74,7 @@ describe('TrackedIssues', () => {
     const open = vi.spyOn(window, 'open').mockImplementation(() => null);
     mount();
     await screen.findByText('No open issues for Slider.');
-    fireEvent.click(screen.getByRole('button', { name: 'Report an issue…' }));
+    await openReport();
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Thumb drifts' } });
     fireEvent.click(screen.getByRole('button', { name: 'Report' }));
     expect(open).toHaveBeenCalledTimes(1);
@@ -86,7 +92,7 @@ describe('TrackedIssues', () => {
     const open = vi.spyOn(window, 'open').mockImplementationOnce(() => null).mockImplementationOnce(() => tab);
     mount();
     await screen.findByText('No open issues for Slider.');
-    fireEvent.click(screen.getByRole('button', { name: 'Report an issue…' }));
+    await openReport();
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Thumb drifts' } });
     fireEvent.click(screen.getByRole('button', { name: 'Report' }));
     const link = screen.getByRole('link', { name: 'Open the report on GitHub' });
@@ -110,7 +116,7 @@ describe('TrackedIssues', () => {
       </LabContext.Provider>,
     );
     await screen.findByText('No open issues for Slider.');
-    fireEvent.click(screen.getByRole('button', { name: 'Report an issue…' }));
+    await openReport();
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Thumb drifts' } });
     fireEvent.click(screen.getByRole('button', { name: 'Report' }));
     const body = new URL(open.mock.calls[0]![0] as string).searchParams.get('body')!;
