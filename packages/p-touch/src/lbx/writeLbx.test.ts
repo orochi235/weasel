@@ -131,6 +131,16 @@ describe('lbxConfig', () => {
     expect((await lbxConfig(page([over]))).config.objects.map((o) => o.type)).toEqual(['rect']);
   });
 
+  it('keeps a shape crossing either end of a fixed-length label an object, as P-touch crops it there', async () => {
+    const fill = { fill: { paint: { color: '#000' } } };
+    const lead = await lbxConfig(page([rect(-1, 2, 40, 5, fill)]));
+    expect(lead.skipped).toEqual([]);
+    expect(lead.config.objects).toMatchObject([{ type: 'rect', position: { x: -1, y: 2, width: 40, height: 5 } }]);
+    const line: DrawCommand = { kind: 'path', path: new PathBuilder().moveTo(-3, 10).lineTo(20, 10).build(), stroke: { paint: { color: '#000' }, width: 1 } };
+    expect((await lbxConfig(page([line]))).config.objects.map((o) => o.type)).toEqual(['line']);
+    expect((await lbxConfig(page([text([run('a')], { x: -4 })]))).config.objects.map((o) => o.type)).toEqual(['text']);
+  });
+
   it('refuses a raster dpi that is not a positive finite number', async () => {
     for (const rasterDpi of [0, -180, NaN, Infinity]) {
       await expect(lbxConfig(page([]), { rasterDpi })).rejects.toThrow(RangeError);

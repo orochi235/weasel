@@ -121,15 +121,16 @@ function finiteObject(v: unknown): boolean {
   return Object.values(v).every(finiteObject);
 }
 
-/** Whether an object lies along the tape within `[0, end]`, the stretch the rasterizer draws. */
-function withinLength(object: LabelObject, end: number): boolean {
+/** Whether an object lies along the tape within `[0, end]`, the stretch the rasterizer draws; always, at a fixed length. */
+function withinLength(object: LabelObject, end: number | undefined): boolean {
+  if (end === undefined) return true;
   const { x0, x1 } = inkBox(object);
   return x0 >= -CLIP_EPS && x1 <= end + CLIP_EPS;
 }
 
-/** `end`: under auto length, the label's length, past which P-touch would grow the label for an object. */
+/** `end`: under auto length, the label's length, past which P-touch would grow the label for an object; undefined at a fixed length. */
 function collect(
-  commands: readonly DrawCommand[], state: DrawState, clips: readonly Clip[], end: number, out: Item[], skipped: LbxSkip[],
+  commands: readonly DrawCommand[], state: DrawState, clips: readonly Clip[], end: number | undefined, out: Item[], skipped: LbxSkip[],
 ): void {
   const raster = (cmd: DrawCommand) => {
     const at = placed(cmd, state, clips);
@@ -148,7 +149,7 @@ function collect(
       const placed = placeCarried(carried, state);
       if (typeof placed === 'string') skipped.push({ kind: 'group', detail: placed });
       else if (!placed.every(finiteObject)) skipped.push({ kind: 'group', detail: 'lbxObjectsCommand placed at a position no number can say' });
-      else if (Number.isFinite(end) && !placed.every((o) => withinLength(o, end))) {
+      else if (!placed.every((o) => withinLength(o, end))) {
         skipped.push({ kind: 'group', detail: 'lbxObjectsCommand reaching past the end of an auto-length label' });
       }
       else if (placed.length > 0 && !insideClips(placed, clips)) {
@@ -268,7 +269,7 @@ export async function lbxConfig(page: LbxPage, opts: WriteLbxOptions = {}): Prom
   }
   const items: Item[] = [];
   const skipped: LbxSkip[] = [];
-  collect(page.commands, { transform: mat3.identity(), alpha: 1 }, [], page.autoLength ? page.length : Infinity, items, skipped);
+  collect(page.commands, { transform: mat3.identity(), alpha: 1 }, [], page.autoLength ? page.length : undefined, items, skipped);
   const objects = await settle(items, page, opts, skipped);
   const paper = {
     width: page.tape.widthPt,
