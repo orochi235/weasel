@@ -21,25 +21,25 @@ export type HandleEdge = CornerEdge | 'mid';
  *  which edges it pins, and what a press on it reports. */
 export interface ResizeHandleAnchor {
   /** Where the handle sits on x (`'min'` = left, `'mid'` = centered, `'max'` = right). */
-  xEdge: HandleEdge;
+  readonly xEdge: HandleEdge;
   /** Where the handle sits on y (`'min'` = top, `'mid'` = centered, `'max'` = bottom). */
-  yEdge: HandleEdge;
+  readonly yEdge: HandleEdge;
   /** Anchor that pins the opposite side: the axis-wise opposite of each
    *  edge the handle sits on, and `'free'` on an axis it sits mid-way along,
-   *  which the drag leaves alone. */
-  anchor: ResizeAnchor;
+   *  which the drag leaves alone. Frozen in the shared table: copy it to change it. */
+  readonly anchor: Readonly<ResizeAnchor>;
   /** Affordance/handle discriminator string for this handle. */
-  kind: string;
+  readonly kind: string;
   /** Short positional tag (`'<xEdge>-<yEdge>'`), e.g. `'min-max'`. */
-  tag: string;
+  readonly tag: string;
 }
 
 /** A corner entry of {@link RESIZE_HANDLE_ANCHORS}. */
 export interface CornerAnchor extends ResizeHandleAnchor {
   /** Which x-edge the corner sits on (`'min'` = left, `'max'` = right). */
-  xEdge: CornerEdge;
+  readonly xEdge: CornerEdge;
   /** Which y-edge the corner sits on (`'min'` = top, `'max'` = bottom). */
-  yEdge: CornerEdge;
+  readonly yEdge: CornerEdge;
 }
 
 /**

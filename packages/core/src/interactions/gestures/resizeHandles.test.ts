@@ -16,6 +16,21 @@ describe('edgeHandlesFit', () => {
   });
 });
 
+describe('RESIZE_HANDLE_ANCHORS', () => {
+  it('refuses a write to an entry, in the type and at run time', () => {
+    const entry = RESIZE_HANDLE_ANCHORS[0]!;
+    expect(() => {
+      // @ts-expect-error The table's entries are frozen, and typed so.
+      entry.kind = 'other';
+    }).toThrow(TypeError);
+    expect(() => {
+      // @ts-expect-error So is each entry's anchor.
+      entry.anchor.x = 'free';
+    }).toThrow(TypeError);
+    expect(entry).toMatchObject({ kind: 'handle:top-left', anchor: { x: 'max', y: 'max' } });
+  });
+});
+
 describe('cornerResizeHandles', () => {
   it('hands each caller anchors of its own, leaving the shared table as it was', () => {
     const box = { x: 0, y: 0, width: 10, height: 10 };
