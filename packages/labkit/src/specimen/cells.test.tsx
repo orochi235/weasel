@@ -218,6 +218,45 @@ describe('the tool palette', () => {
   });
 });
 
+describe('the resize handle cell', () => {
+  const width = () => screen.getByText(/^\d+px$/).textContent;
+  const handle = () => screen.getByRole('separator', { name: 'Resize' });
+  const dragLeft = () => {
+    fireEvent.pointerDown(handle(), { button: 0, pointerId: 1, clientX: 500 });
+    fireEvent.pointerMove(handle(), { pointerId: 1, clientX: 460 });
+    fireEvent.pointerUp(handle(), { pointerId: 1, clientX: 460 });
+  };
+
+  it('grows the pane after it as the handle moves toward it, left to right', () => {
+    renderWithIcons(<ToolChrome />);
+    fireEvent.keyDown(handle(), { key: 'ArrowLeft' });
+    expect(width()).toBe('161px');
+    dragLeft();
+    expect(width()).toBe('201px');
+  });
+
+  it('shrinks the pane after it as the handle moves toward it, right to left', () => {
+    renderWithIcons(
+      <div dir="rtl">
+        <ToolChrome />
+      </div>,
+    );
+    fireEvent.keyDown(handle(), { key: 'ArrowRight' });
+    expect(width()).toBe('161px');
+    dragLeft();
+    expect(width()).toBe('121px');
+  });
+
+  it('follows a direction set after mount', async () => {
+    const { container } = renderWithIcons(<ToolChrome />);
+    await act(async () => {
+      container.setAttribute('dir', 'rtl');
+    });
+    fireEvent.keyDown(handle(), { key: 'ArrowRight' });
+    expect(width()).toBe('161px');
+  });
+});
+
 function Refused() {
   const registry = useActionsRegistry() as ActionsRegistry;
   useCommand('edit.duplicate', 'Duplicate', () => {}, {

@@ -1,4 +1,5 @@
 import { ActionButton } from '@weasel-js/ui/components/ActionButton';
+import { useInlineDirection } from '@weasel-js/ui/components/Along';
 import { Button } from '@weasel-js/ui/components/Button';
 import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { ToolGroup } from '@weasel-js/ui/components/ToolGroup';
@@ -43,6 +44,10 @@ export function ToolChrome() {
   const [bold, setBold] = useState(false);
   const [italic, setItalic] = useState(false);
   const [paneWidth, setPaneWidth] = useState(160);
+  // The pane follows the handle along the row: on its right in a left-to-right row, which `invert` is for, and on its
+  // left in a right-to-left one, where the handle's physical sense already grows it.
+  const resizeRow = useRef<HTMLDivElement>(null);
+  const paneLeads = useInlineDirection(resizeRow) === 'rtl';
   return (
     <Section title="Tool chrome">
       <Cell label="ToolGroup, ActionButton">
@@ -84,13 +89,13 @@ export function ToolChrome() {
         </ToolOptionsBar>
       </Cell>
       <Cell label="ResizeHandle">
-        <div className="lk-specimen__box">
+        <div className="lk-specimen__box" ref={resizeRow}>
           <div className="lk-specimen__box-main">content</div>
           <ResizeHandle
             value={paneWidth}
             min={100}
             max={220}
-            invert
+            invert={!paneLeads}
             onInput={setPaneWidth}
             aria-label="Resize"
           />
