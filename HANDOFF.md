@@ -4,7 +4,7 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## Merging weasel by hand (2026-12-25, msb account): the fourteenth batch landed, the fifteenth is open, start here
+## Merging weasel by hand (2026-12-25, msb account): the fourteenth batch landed, the fifteenth is in its last run, the sixteenth is open, start here
 
 Mike, word for word:
 
@@ -22,13 +22,17 @@ Mike, word for word:
 
 **Waiting on Mike:** whether to push `main` (asked at ~00:55 and in every report since), 1770's D13 (should draw-style XML warn that a header band and its dividers are lost,
 draw them, or stay silent as DOT and Mermaid do), and the departures from rulings in `docs/unruled.md`: 1751 D33, 1757 D27 and D22, 1758 D24 (asks Mike outright),
-1759 D4 and D20, 1762's two, and 1773's D43 and F32. 1775's scene recording costs more on a no-op `update(data)` over 300 nodes, 0.374 to 0.743 ms (runs in
+1759 D4 and D20, 1762's two, 1773's D43 and F32, 1783's (react.testing D20 paints in the same frame, ui-input D12 has `at(1)` return the end as given, and ui-input D15), and 1786's (D10 and D3). 1786 also asks one question, stroke.markers D7: where a fixed-orient head with an inset should sit. 1775's scene recording costs more on a no-op `update(data)` over 300 nodes, 0.374 to 0.743 ms (runs in
 `tests/perf/recorded/scene-samevalue-2026-12-25/`), argued in its changeset as the price of comparing correctly: tell him when it lands.
 
 **Fifteenth batch:** `batch/2026-12-25-hand15`, in `.worktrees/batch-2026-12-25-hand15`, closed at 20d5ea5b72 with 1784 (guides and path-tools, 9e17553722) and 1785 (the ui-canvas panels and inspector, cd87d5b8e8, 22 fixes).
-The first full run, at bc045c883d with 1784 alone, was red, and its post-build half passed. All its failures but two timeouts (`CssVarsPanel`, `PathDirectionLabDemo`; both pass alone) came from 1784 and are fixed in the batch: 57250fceef (a canvas with no size yet has rulers),
-87120ebbfc (every warp drag on a canvas committed in a stretched frame, since the release re-read the scene under the drag's own preview), and 51a26a1487 (a draw test). Next: 1785's preflight (`BASE=51a26a1487 $S/pre15all.sh`), any failure the first
-full run still reports, then both halves again on the tip, which hold everything since `main`. The sixteenth's scripts are in $S already, for 1786, 1787, and **1763** (a mermaid repair, which conflicts with `main` in `gantt/write.ts`) once called.
+Its first full run, with 1784 alone, found real defects in 1784, fixed in the batch at 57250fceef (rulers on a canvas with no size yet), 87120ebbfc (every warp drag on a canvas committed in a stretched frame), and 51a26a1487 (a draw test).
+At the tip: the preflight and gate are green, and the post-build half passed. The second full run started at 08:26 (`$S/hand15-full.log`, `.exit` when done). It has one failure so far, `SandLabDemo` "refits at the control panel's tolerance", a 5 s timeout under load: it takes 0.48 s
+alone on the same tip and passed there. When the run ends, start `$S/start-halves15.sh`'s full half again (the pass ledger leaves only what failed), read it green, and land with `$S/land15.txt`. The ledger previews matched: 38 fixed for 1784 (its call said 36, a miscount) and 22 for 1785.
+
+**Sixteenth batch:** `batch/2026-12-25-hand16`, in `.worktrees/batch-2026-12-25-hand16`, is on the fifteenth's tip and holds 1786 (stroke markers and paint patterns, a8d62d82ab, 30 fixed) at 6a33cecf76. Its gate and property tests (20) are green and no browser test changed; its jsdom job
+(`$S/hand16-jsdom.sum`) was waiting on keiei. It has room for 1787 (audio engine and clock) and **1763** (a mermaid repair, which conflicts with `main` in `gantt/write.ts`) once called; 1789 is also under way. Its other scripts are `$S/*16.sh`. `$S/pre16all.sh` runs the whole preflight: give it `BASE`, and `EXTRA` with the
+tests in other packages that use what the branch changed, since all of 1784's failures were in files its fixer never ran.
 - 1783 met `main` in `useLayerGesture.ts` and `segmentSweep.tsx`, and the merge kept `main`'s side of both: it already passes on an explicit `undefined`, and its sweep puts back only the segments it changed after a reorder.
 - 1784 left one cost unmeasured: `resamplePath.enabled` now computes the resample on each enabled check.
 - 1781's keyframe path costs 2.7 to 3.7 times what it did, at worst 0.13 ms per pointer move (runs in `tests/perf/recorded/keyframe-path-1781-2026-12-25/`). Most of the hit test's share is probably
@@ -55,7 +59,7 @@ ancestor moves it advertises those keys only when told through `ancestorNudges`.
 `show-data-field-reads-node`, `momentum-sparse-sample-throw`, `history-journal-resume-journal`, `scene-batch-refuses-stack-steps`, and `scene-untracked-refuses-record-entry`. 1777, on `main` since the twelfth, adds three: `diagram-layout-pin-list-or-set`,
 `diagram-generated-loop-stop`, and `diagram-route-edit-drops-stale-route`. 1781 and 1780, on `main` since the thirteenth, add five: `set-curve-op-coalesces-per-curve`, `token-panel-scale-input-carries-steps`,
 `token-panel-shadow-by-browser`, `button-icon-only-refuses-labeled-options`, and `dom-button-measure-refuses-sizing-style`; and 1782 and 1783, on `main` since the fourteenth, add five: `debug-override-follows-url`, `edit-cancel-explicit-undefined`,
-`grid-key-null-when-focus-stays`, `kit-setting-path-no-dotted-keys`, and `sweep-step-lands-on-end`; and 1784, in the fifteenth, adds `scalebar-reports-places` and `spacing-hints-readout-per-canvas`, and 1785, also in the fifteenth, two more (`isCharacterChrome` no longer claims unrelated menus, and text's `supersededKeys` replaces `supersededKey`). Their changesets say major. The release level is his call.
+`grid-key-null-when-focus-stays`, `kit-setting-path-no-dotted-keys`, and `sweep-step-lands-on-end`; and 1784, in the fifteenth, adds `scalebar-reports-places` and `spacing-hints-readout-per-canvas`, and 1785, also in the fifteenth, two more (`isCharacterChrome` no longer claims unrelated menus, and text's `supersededKeys` replaces `supersededKey`); and 1786, in the sixteenth, one: `scaledDash` returns the new `ScaledDash<T>`. Their changesets say major. The release level is his call.
 
 **Next, for each batch:**
 
