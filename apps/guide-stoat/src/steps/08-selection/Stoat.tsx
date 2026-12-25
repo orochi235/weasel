@@ -14,15 +14,15 @@ import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { Sidebar } from '@weasel-js/ui/components/Sidebar';
 import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
 import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
-import { BOX_PAINTER, LABEL_PAINTER } from './drawBox';
-import type { StoatData, StoatLayer } from './model';
+import { BOX_PAINTER, LABEL_PAINTER } from '../05-tree/drawBox';
+import type { StoatData, StoatLayer } from '../05-tree/model';
 import { addBox, canAddBox, canDeleteBox, canPose, canRecolor, deleteBox, moveGroup, recolor, turnGroup } from './edits';
 import { GROUP_BORDER, groupMembersOf, groupSelection, ungroupSelection, ungroupableOf } from './groups';
-import { HistoryPanel } from './HistoryPanel';
-import { PageCaption } from './PageCaption';
+import { HistoryPanel } from '../07-history/HistoryPanel';
+import { PageCaption } from '../03-view/PageCaption';
 import { SelectionList, listedOf } from './SelectionList';
 import { StartColor } from './StartColor';
-import { TreePanel } from './TreePanel';
+import { TreePanel } from '../07-history/TreePanel';
 import './Stoat.css';
 
 /** The canvas's size in CSS pixels. */

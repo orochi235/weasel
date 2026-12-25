@@ -2,10 +2,10 @@ import type { Dispatch, SetStateAction } from 'react';
 import { HOME_VIEW, useCommand, zoomAt, type NodeId, type Scene, type View } from '@weasel-js/core';
 import { useNewCommand, useOpenCommand, useSaveCommand, type DocPages } from '@weasel-js/editor';
 import { icon } from '../../icons.gen';
-import type { StoatLayer, StoatData } from './model';
+import type { StoatLayer, StoatData } from '../27-clipboard/model';
 import { loadFirstDocument } from './document';
-import { recolor } from './edits';
-import { dropOpens, openFromFile, saveToFile } from './file';
+import { recolor } from '../30-kit/edits';
+import { dropOpens, openFromFile, saveToFile } from '../32-editor/file';
 
 /** How far the zoom commands may zoom: 25% to 400%. */
 const ZOOM_LIMITS = { min: 0.25, max: 4 };

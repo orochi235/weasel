@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createPageRun, pagesBounds, placedPagesOf } from '@weasel-js/core';
 import { createBlankScene } from './document';
 import { LARGE, LARGE_PAGE_SIZE } from './large';
-import { OVERVIEW } from './shell';
+import { OVERVIEW } from '../31-themes/shell';
 import { Stoat } from './Stoat';
 
 const held = vi.hoisted(() => ({

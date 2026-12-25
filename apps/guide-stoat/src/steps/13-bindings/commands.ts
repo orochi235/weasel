@@ -5,7 +5,7 @@ import {
 } from '@weasel-js/core';
 import { icon } from '../../icons.gen';
 import { CANVAS, PAGE } from './Stoat';
-import type { StoatLayer, StoatData } from './model';
+import type { StoatLayer, StoatData } from '../09-actions/model';
 import { canRecolor, recolor } from './edits';
 import { openFromFile, saveToFile } from './file';
 

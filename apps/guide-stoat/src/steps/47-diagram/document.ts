@@ -7,8 +7,8 @@ import { readStored } from '@weasel-js/editor';
 import { EDGE_STROKE, ROUTER } from './diagram';
 import { GROUP_BORDER } from './drawBox';
 import type { BoxData, StoatData, StoatLayer } from './model';
-import { labelData } from './label';
-import { LANE_LAYOUT, LANE_LAYOUT_KEY } from './lane';
+import { labelData } from '../26-text/label';
+import { LANE_LAYOUT, LANE_LAYOUT_KEY } from '../25-followers/lane';
 
 /** The document value holding the grid's spacing in world units. It saves with the file and undoes with the rest. */
 export const GRID_KEY = 'stoat:grid';

@@ -17,19 +17,19 @@ import { Sidebar } from '@weasel-js/ui/components/Sidebar';
 import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
 import { Slider } from '@weasel-js/ui/components/Slider';
 import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
-import { ActionButton } from './ActionButton';
+import { ActionButton } from '../09-actions/ActionButton';
 import { useCommands, useOpeningFit } from './commands';
-import { BOX_PAINTER, GROUP_BORDER, GROUP_FACTORIES, LABEL_PAINTER } from './drawBox';
-import type { StoatData, StoatLayer } from './model';
+import { BOX_PAINTER, GROUP_BORDER, GROUP_FACTORIES, LABEL_PAINTER } from '../10-deps/drawBox';
+import type { StoatData, StoatLayer } from '../09-actions/model';
 import { BOX_COLORS, addBox, canAddBox, canSetBoxColor, colorIndexOf, setBoxColor } from './edits';
 import { GestureLog } from './GestureLog';
-import { HistoryPanel } from './HistoryPanel';
+import { HistoryPanel } from '../09-actions/HistoryPanel';
 import { icon } from '../../icons.gen';
-import { MENU_BAR } from './menus';
-import { PageCaption } from './PageCaption';
-import { paintAction } from './paint';
-import { SelectionList, listedOf } from './SelectionList';
-import { TreePanel } from './TreePanel';
+import { MENU_BAR } from '../11-save/menus';
+import { PageCaption } from '../03-view/PageCaption';
+import { paintAction } from '../11-save/paint';
+import { SelectionList, listedOf } from '../11-save/SelectionList';
+import { TreePanel } from '../09-actions/TreePanel';
 import './Stoat.css';
 
 /** The page: a sheet 600 by 300 world units, its top-left corner at the world origin. */

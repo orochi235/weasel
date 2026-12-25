@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { DerivedDep, RectPose } from '@weasel-js/core';
-import { linkPath, linkPose } from './link';
+import { linkPath, linkPose } from '../27-clipboard/link';
 
 /** A box centered at (x, y), 120 by 80 unless given a size, as the scene hands a link its end. */
 const boxAt = (x: number, y = 0, rotation = 0, width = 120, height = 80) => (

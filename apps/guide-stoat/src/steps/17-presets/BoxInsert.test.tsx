@@ -3,7 +3,7 @@ import { act, cleanup, render } from '@testing-library/react';
 import { SceneCanvas, asNodeId, createScene, worldPoseOf, type RectPose } from '@weasel-js/core';
 import { createEnteredGroup } from '@weasel-js/core/engine';
 import * as presets from '@weasel-js/editing/presets';
-import type { StoatData, StoatLayer } from './model';
+import type { StoatData, StoatLayer } from '../09-actions/model';
 import { stoatPreset } from './preset';
 
 beforeAll(() => {

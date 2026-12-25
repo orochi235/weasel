@@ -2,7 +2,7 @@ import type { FeaturePreset } from '@weasel-js/core';
 import { insert } from '@weasel-js/editing/presets';
 import { BoxInsert } from './BoxInsert';
 import { connectPreset } from './connect';
-import { BOX_PAINTER, GROUP_FACTORIES, LABEL_PAINTER } from './drawBox';
+import { BOX_PAINTER, GROUP_FACTORIES, LABEL_PAINTER } from '../20-schemas/drawBox';
 import { BOX_PROPERTIES, BOX_ROUTING } from './properties';
 import { BOX_TOOL } from './tools';
 

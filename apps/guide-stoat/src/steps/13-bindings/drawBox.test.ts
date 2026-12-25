@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { asNodeId, createScene, nodeShapesOf, shapeCoversPoint, type RectPose } from '@weasel-js/core';
-import { BOX_PAINTER } from './drawBox';
-import type { StoatData, StoatLayer } from './model';
+import { BOX_PAINTER } from '../09-actions/drawBox';
+import type { StoatData, StoatLayer } from '../09-actions/model';
 
 function startOn() {
   const scene = createScene<StoatData, StoatLayer, RectPose>({ systemLayers: [{ id: 'backdrop' }, { id: 'boxes' }] });

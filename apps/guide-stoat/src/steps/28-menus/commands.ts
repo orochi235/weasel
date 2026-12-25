@@ -5,11 +5,11 @@ import {
 } from '@weasel-js/core';
 import { icon } from '../../icons.gen';
 import { CANVAS } from './Stoat';
-import type { StoatLayer, StoatData } from './model';
-import { PAGE_SIZE } from './document';
-import { recolor } from './edits';
-import { openFromFile, saveToFile } from './file';
-import { shownPage, viewForPage } from './pages';
+import type { StoatLayer, StoatData } from '../27-clipboard/model';
+import { PAGE_SIZE } from '../27-clipboard/document';
+import { recolor } from '../27-clipboard/edits';
+import { openFromFile, saveToFile } from '../27-clipboard/file';
+import { shownPage, viewForPage } from '../25-followers/pages';
 
 /** How far the zoom commands may zoom: 25% to 400%. */
 const ZOOM_LIMITS = { min: 0.25, max: 4 };

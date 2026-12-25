@@ -1,7 +1,7 @@
 import { usePrefsState } from '@weasel-js/prefs/react';
 import { MenuBar } from '@weasel-js/ui/components/MenuBar';
 import { MENU_BAR } from './menus';
-import { STOAT_PREFS, type StoatPrefs } from './prefs';
+import { STOAT_PREFS, type StoatPrefs } from '../22-editing/prefs';
 
 // --8<-- [start:stoat-menu-bar]
 /** Stoat's menu bar. An action row needs nothing passed: it finds its action in the registry around the bar. A value

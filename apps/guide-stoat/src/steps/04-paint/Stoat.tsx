@@ -7,8 +7,8 @@ import { createGridLayer } from '@weasel-js/guides';
 import { BOX_PAINTER, type BoxData } from './drawBox';
 import { Bar } from '@weasel-js/ui/components/Bar';
 import { Button } from '@weasel-js/ui/components/Button';
-import { PageCaption } from './PageCaption';
-import './Stoat.css';
+import { PageCaption } from '../03-view/PageCaption';
+import '../03-view/Stoat.css';
 
 /** The canvas's size in CSS pixels. */
 export const CANVAS = { width: 560, height: 320 };

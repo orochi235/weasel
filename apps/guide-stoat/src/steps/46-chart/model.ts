@@ -1,6 +1,6 @@
 import type { Fill, ImageNodeData, Stroke } from '@weasel-js/core';
 import type { ChartData } from './chart';
-import type { LabelData } from './label';
+import type { LabelData } from '../26-text/label';
 
 /** The scene's layers, bottom first. */
 export type StoatLayer = 'backdrop' | 'boxes';

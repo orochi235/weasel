@@ -3,7 +3,7 @@ import {
   type InsertDep, type InsertExtrasCommon, type PresetComponentProps, type RectPose,
 } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
-import type { BoxData, LabelData } from './model';
+import type { BoxData, LabelData } from '../09-actions/model';
 
 /** `box` is an insert kind of Stoat's own: declared, so an insert of it type-checks, and of no other undeclared kind. */
 declare module '@weasel-js/core' {

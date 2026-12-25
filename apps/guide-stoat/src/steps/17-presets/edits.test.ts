@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { asNodeId, createScene, type RectPose } from '@weasel-js/core';
-import type { BoxData, StoatData, StoatLayer } from './model';
+import type { BoxData, StoatData, StoatLayer } from '../09-actions/model';
 import { canRecolor, recolor } from './edits';
 
 const pose = { x: 0, y: 0, width: 10, height: 10 };

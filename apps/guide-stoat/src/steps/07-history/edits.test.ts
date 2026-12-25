@@ -1,6 +1,6 @@
 import { asNodeId, createScene, type RectPose } from '@weasel-js/core';
 import { expect, it } from 'vitest';
-import type { StoatData, StoatLayer } from './model';
+import type { StoatData, StoatLayer } from '../05-tree/model';
 import { addBox, canAddBox, canDeleteBox, canPose, canRecolor, deleteBox, moveGroup, recolor, turnGroup } from './edits';
 
 const BORDER = { paint: { color: '#8a94a6' }, width: 1 };

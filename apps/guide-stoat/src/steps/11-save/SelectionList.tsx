@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { asNodeId, type Scene, type SceneNode, type SelectionApi } from '@weasel-js/core';
 import { ItemList } from '@weasel-js/ui/components/ItemList';
-import type { StoatData, StoatLayer } from './model';
+import type { StoatData, StoatLayer } from '../09-actions/model';
 
 type StoatScene = Scene<StoatData, StoatLayer>;
 type StoatNode = SceneNode<StoatData, StoatLayer>;

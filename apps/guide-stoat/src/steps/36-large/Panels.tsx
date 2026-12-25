@@ -11,10 +11,10 @@ import { Inspector } from './Inspector';
 import { LIST_NODE_LIMIT } from './large';
 import type { StoatPrefs } from './prefs';
 import { SelectionList } from './SelectionList';
-import { TABS, type TabId } from './shell';
+import { TABS, type TabId } from '../32-editor/shell';
 import type { SideFit } from './sideFit';
 import { TreePanel } from './TreePanel';
-import { useRtl } from './useRtl';
+import { useRtl } from '../10-deps/useRtl';
 
 interface PanelsProps {
   prefs: StoatPrefs;

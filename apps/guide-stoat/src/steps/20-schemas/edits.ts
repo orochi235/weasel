@@ -1,6 +1,6 @@
 import { asNodeId, defaultCommitAdapter, isSolidPaint, type NodeId, type Scene } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
-import type { StoatData, StoatLayer } from './model';
+import type { StoatData, StoatLayer } from '../18-picking/model';
 
 type StoatScene = Scene<StoatData, StoatLayer>;
 

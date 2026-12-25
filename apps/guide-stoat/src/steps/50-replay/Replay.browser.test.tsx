@@ -7,7 +7,7 @@ import { lerpPoint } from '@weasel-js/geom';
 import { isApplePlatform } from '@weasel-js/gestures';
 import type { RecordedEvent, Recording } from '@weasel-js/replay';
 import { ID, createFirstScene } from '../47-diagram/document';
-import { ICONS } from '../47-diagram/icons';
+import { ICONS } from '../36-large/icons';
 import { baselineOf, playBack, type ReplayTarget } from './baseline';
 import { Replay, ReplayApp } from './Replay';
 import { expectPanesFit } from '../37-views/testing/narrowFrame';

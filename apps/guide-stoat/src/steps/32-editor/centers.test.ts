@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { SnapCollect } from '@weasel-js/core';
-import { BOX_CENTERS } from './centers';
+import { BOX_CENTERS } from '../19-snapping/centers';
 import { ID, createFirstScene } from './document';
 
 type StoatScene = ReturnType<typeof createFirstScene>;

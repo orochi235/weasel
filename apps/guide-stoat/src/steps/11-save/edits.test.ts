@@ -1,6 +1,6 @@
 import { createScene, type RectPose } from '@weasel-js/core';
 import { expect, it } from 'vitest';
-import type { StoatData, StoatLayer } from './model';
+import type { StoatData, StoatLayer } from '../09-actions/model';
 import { addBox, canAddBox } from './edits';
 
 it('refuses to add a box to a document with no boxes layer', () => {

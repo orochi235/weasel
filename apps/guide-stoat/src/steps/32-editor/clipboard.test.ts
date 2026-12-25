@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { PasteOmission } from '@weasel-js/core';
-import { omissionNote } from './clipboard';
+import { omissionNote } from '../28-menus/clipboard';
 
 const omission = (reason: PasteOmission['reason']) => ({ id: 'n', reason, missing: [] }) as unknown as PasteOmission;
 

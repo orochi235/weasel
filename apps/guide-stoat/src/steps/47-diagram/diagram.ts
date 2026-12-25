@@ -5,7 +5,7 @@ import {
 } from '@weasel-js/diagram';
 import { LINK_CURSOR } from './cursors';
 import type { StoatData, StoatLayer } from './model';
-import { STOAT_FONT } from './fonts';
+import { STOAT_FONT } from '../26-text/fonts';
 
 /** The scene as the diagram package reads it: any data, any layer, and Stoat's rect poses. */
 type DiagramScene = Scene<unknown, string, RectPose>;

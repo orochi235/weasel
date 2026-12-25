@@ -5,7 +5,7 @@ import { page } from 'vitest/browser';
 import { HOME_VIEW, WeaselProvider, isSolidPaint, viewWorldToScreen, type NodeId, type RectPose } from '@weasel-js/core';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
 import { lerpPoint } from '@weasel-js/geom';
-import { ICONS } from '../47-diagram/icons';
+import { ICONS } from '../36-large/icons';
 import { ID, openSavedDocument, type ViewerScene } from './document';
 import { ViewerApp } from './Viewer';
 

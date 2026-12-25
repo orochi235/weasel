@@ -5,8 +5,8 @@ import {
   type MenuContributions, type MenuTitle,
 } from '@weasel-js/editor';
 import { pref, type PrefAlias } from '@weasel-js/prefs';
-import { ARRANGE_ROWS, ARRANGE_RUNS } from './arrange';
-import { PALETTE_ID } from './CommandDialogs';
+import { ARRANGE_ROWS, ARRANGE_RUNS } from '../32-editor/arrange';
+import { PALETTE_ID } from '../32-editor/CommandDialogs';
 
 /** Runs of rows that more than one menu shows. A row names a registered action, by its id or by its action group,
  *  and a group with no `as` draws its rows in line, set off by separators. */

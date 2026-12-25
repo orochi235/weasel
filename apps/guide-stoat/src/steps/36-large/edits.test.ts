@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { ID, createFirstScene } from './document';
-import { LANE_LAYOUT } from './lane';
+import { LANE_LAYOUT } from '../25-followers/lane';
 import { addBox, canAddBox } from './edits';
 
 type StoatScene = ReturnType<typeof createFirstScene>;

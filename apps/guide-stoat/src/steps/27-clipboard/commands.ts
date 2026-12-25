@@ -9,7 +9,7 @@ import type { StoatLayer, StoatData } from './model';
 import { PAGE_SIZE } from './document';
 import { recolor } from './edits';
 import { openFromFile, saveToFile } from './file';
-import { shownPage, viewForPage } from './pages';
+import { shownPage, viewForPage } from '../25-followers/pages';
 
 /** How far the zoom commands may zoom: 25% to 400%. */
 const ZOOM_LIMITS = { min: 0.25, max: 4 };

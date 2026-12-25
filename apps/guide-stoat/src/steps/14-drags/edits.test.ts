@@ -1,6 +1,6 @@
 import { createScene, type RectPose } from '@weasel-js/core';
 import { expect, it } from 'vitest';
-import type { StoatData, StoatLayer } from './model';
+import type { StoatData, StoatLayer } from '../09-actions/model';
 import { addBox, canRecolor } from './edits';
 
 it('offers Recolor only with two boxes to trade fills', () => {

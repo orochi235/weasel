@@ -5,8 +5,8 @@ import {
 } from '@weasel-js/core';
 import { icon } from '../../icons.gen';
 import { PAGE } from './Stoat';
-import type { StoatLayer, StoatData } from './model';
-import { canRecolor, recolor } from './edits';
+import type { StoatLayer, StoatData } from '../09-actions/model';
+import { canRecolor, recolor } from '../14-drags/edits';
 import { openFromFile, saveToFile } from './file';
 
 /** How far the zoom commands may zoom: 25% to 400%. */

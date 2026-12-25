@@ -24,7 +24,7 @@ import { BoxColorSlider } from './BoxColorSlider';
 import { HistoryPanel } from './HistoryPanel';
 import { icon } from '../../icons.gen';
 import { MENU_BAR } from './menus';
-import { PageCaption } from './PageCaption';
+import { PageCaption } from '../03-view/PageCaption';
 import { SelectionList, listedOf } from './SelectionList';
 import { TreePanel } from './TreePanel';
 import './Stoat.css';

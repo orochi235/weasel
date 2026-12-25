@@ -2,9 +2,9 @@ import { act, fireEvent, render } from '@testing-library/react';
 import { useSyncExternalStore } from 'react';
 import { expect, it } from 'vitest';
 import type { Paint } from '@weasel-js/core';
-import { BoxColorSlider } from './BoxColorSlider';
+import { BoxColorSlider } from '../30-kit/BoxColorSlider';
 import { ID, createFirstScene } from './document';
-import { BOX_COLORS, addBox } from './edits';
+import { BOX_COLORS, addBox } from '../30-kit/edits';
 
 type StoatScene = ReturnType<typeof createFirstScene>;
 

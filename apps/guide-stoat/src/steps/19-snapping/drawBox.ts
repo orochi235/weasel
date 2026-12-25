@@ -2,7 +2,7 @@ import {
   commandFill, commandStroke, linePath, roundRectPath, textCommand,
   type DrawCommand, type InsertNodeFactories, type NodeShapeEntry, type RectPose, type Stroke,
 } from '@weasel-js/core';
-import type { GroupData, LinkData, StoatData } from './model';
+import type { GroupData, LinkData, StoatData } from '../18-picking/model';
 
 /** The opening group's border: a thin dashed gray line around its box. */
 export const GROUP_BORDER: Stroke = { paint: { color: '#8a94a6' }, width: 1, dash: [4, 3] };

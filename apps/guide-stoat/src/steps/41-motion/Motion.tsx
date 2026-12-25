@@ -12,7 +12,7 @@ import { SidebarPanel, type FoldMove } from '@weasel-js/ui/components/SidebarPan
 import { Slider } from '@weasel-js/ui/components/Slider';
 import { StatRow } from '@weasel-js/ui/components/StatRow';
 import { ICONS } from '../36-large/icons';
-import { stoatTheme } from '../36-large/theme';
+import { stoatTheme } from '../31-themes/theme';
 import { useSplit } from '../37-views/split';
 import { useReadout } from './readout';
 import './Motion.css';

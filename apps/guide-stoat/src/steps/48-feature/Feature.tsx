@@ -13,7 +13,7 @@ import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
 import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
 import { useSplit } from '../37-views/split';
 import { HistoryPanel } from '../47-diagram/HistoryPanel';
-import { ICONS } from '../47-diagram/icons';
+import { ICONS } from '../36-large/icons';
 import { stoatTheme } from '../47-diagram/theme';
 import { BOX_TOOLS, stoatFeature } from './authoring';
 import { createFeatureScene } from './document';

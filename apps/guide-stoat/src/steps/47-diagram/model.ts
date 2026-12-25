@@ -2,7 +2,7 @@ import type { Fill, ImageNodeData, Stroke } from '@weasel-js/core';
 import type { DiagramEdge, DiagramLabel, DiagramNode } from '@weasel-js/diagram';
 import type { TextNodeData } from '@weasel-js/text-tools';
 import type { ChartData } from './chart';
-import type { LabelData } from './label';
+import type { LabelData } from '../26-text/label';
 
 /** The scene's layers, bottom first. */
 export type StoatLayer = 'backdrop' | 'boxes';

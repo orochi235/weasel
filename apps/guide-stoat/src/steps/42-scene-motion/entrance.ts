@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Animator } from '@weasel-js/animator';
 import { documentPose, tweenPose, useSceneAdapter, type NodeId, type RectPose, type Scene } from '@weasel-js/core';
-import type { StoatLayer, StoatData } from '../40-export/model';
+import type { StoatLayer, StoatData } from '../36-large/model';
 import { ID } from '../40-export/document';
 
 /** What eases in when the example opens, in the order it lands: each page's content. */

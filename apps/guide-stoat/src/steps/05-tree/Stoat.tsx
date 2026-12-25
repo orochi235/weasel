@@ -13,7 +13,7 @@ import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
 import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import { BOX_PAINTER, LABEL_PAINTER } from './drawBox';
 import type { StoatData, StoatLayer } from './model';
-import { PageCaption } from './PageCaption';
+import { PageCaption } from '../03-view/PageCaption';
 import { TreePanel } from './TreePanel';
 import './Stoat.css';
 

@@ -13,11 +13,11 @@ import { Sidebar } from '@weasel-js/ui/components/Sidebar';
 import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
 import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import numeric from '@weasel-js/theme/numeric.module.css';
-import { BOX_PAINTER, LABEL_PAINTER } from './drawBox';
-import type { StoatData, StoatLayer } from './model';
+import { BOX_PAINTER, LABEL_PAINTER } from '../05-tree/drawBox';
+import type { StoatData, StoatLayer } from '../05-tree/model';
 import { addBox, canAddBox, canDeleteBox, canPose, canRecolor, deleteBox, moveGroup, recolor, turnGroup } from './edits';
-import { PageCaption } from './PageCaption';
-import { TreePanel } from './TreePanel';
+import { PageCaption } from '../03-view/PageCaption';
+import { TreePanel } from '../05-tree/TreePanel';
 import './Stoat.css';
 
 /** The canvas's size in CSS pixels. */

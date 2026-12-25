@@ -2,8 +2,8 @@ import { toolSet, type FeaturePreset } from '@weasel-js/core';
 import { clampMinSize } from '@weasel-js/editing';
 import { insert } from '@weasel-js/editing/presets';
 import { BoxInsert } from '../47-diagram/BoxInsert';
-import { BOX_PROPERTIES, BOX_ROUTING } from '../47-diagram/properties';
-import { BOX_TOOL } from '../47-diagram/tools';
+import { BOX_PROPERTIES, BOX_ROUTING } from '../25-followers/properties';
+import { BOX_TOOL } from '../32-editor/tools';
 import { BOX_CENTERS } from './centers';
 import { stoatRuntime } from './runtime';
 

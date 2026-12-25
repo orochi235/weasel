@@ -2,7 +2,7 @@ import type { MenuDef } from '@weasel-js/core';
 import * as groups from '@weasel-js/editing/groups';
 import { pref, type PrefAlias } from '@weasel-js/prefs';
 import { SHORTCUT_SHEET_ID } from '@weasel-js/ui/components/ShortcutSheet';
-import { ARRANGE_ROWS } from './arrange';
+import { ARRANGE_ROWS } from '../28-menus/arrange';
 import { PALETTE_ID } from './CommandDialogs';
 import { PREFS_ID } from './Preferences';
 

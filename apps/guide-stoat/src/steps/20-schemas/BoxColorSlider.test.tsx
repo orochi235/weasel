@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { fireEvent, render } from '@testing-library/react';
 import { asNodeId, createScene, type Paint, type RectPose } from '@weasel-js/core';
 import { BoxColorSlider, boxColorOf } from './BoxColorSlider';
-import type { StoatData, StoatLayer } from './model';
+import type { StoatData, StoatLayer } from '../18-picking/model';
 import { BOX_COLORS } from './edits';
 
 const START = asNodeId('start');

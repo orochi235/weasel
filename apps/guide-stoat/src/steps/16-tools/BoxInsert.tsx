@@ -1,6 +1,6 @@
 import { asNodeId, createCommitSelectionOps, defaultCommitAdapter, useDepSource, type InsertDep, type InsertExtrasCommon, type Scene } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
-import type { BoxData, StoatData, LabelData, StoatLayer } from './model';
+import type { BoxData, StoatData, LabelData, StoatLayer } from '../09-actions/model';
 
 /** `box` is an insert kind of Stoat's own: declared, so an insert of it type-checks, and of no other undeclared kind. */
 declare module '@weasel-js/core' {

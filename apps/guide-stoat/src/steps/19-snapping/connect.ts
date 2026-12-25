@@ -4,7 +4,7 @@ import {
 } from '@weasel-js/core';
 import { BOX_CENTERS } from './centers';
 import { LINK_PAINTER } from './drawBox';
-import type { StoatData } from './model';
+import type { StoatData } from '../18-picking/model';
 import { CONNECT_CURSOR, CONNECT_HANDLE, createConnectLayer, type ConnectScratch } from './handle';
 
 /** The `scene` dep erases the scene's types; Stoat's poses are rects, so the action casts it back. */

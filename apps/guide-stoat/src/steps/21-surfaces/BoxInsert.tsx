@@ -4,7 +4,7 @@ import {
 } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
 import type { InsertStyle } from '@weasel-js/editing';
-import type { BoxData, LabelData } from './model';
+import type { BoxData, LabelData } from '../18-picking/model';
 import { useStoatPrefs } from './prefs';
 
 /** `box` is an insert kind of Stoat's own: declared, so an insert of it type-checks, and of no other undeclared kind. */

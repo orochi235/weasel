@@ -3,7 +3,7 @@ import { BETWEEN_GESTURES, key, useCommand } from '@weasel-js/core';
 import { useScopedTools } from '@weasel-js/routing/react';
 import { CommandPalette } from '@weasel-js/ui/components/CommandPalette';
 import { ShortcutSheet, useShortcutSheetCommand } from '@weasel-js/ui/components/ShortcutSheet';
-import { STOAT_TOOLS } from './tools';
+import { STOAT_TOOLS } from '../21-surfaces/tools';
 
 /** The id of the command that opens the palette: what a menu row, a button, or a key names to run it. */
 export const PALETTE_ID = 'stoat.commands';

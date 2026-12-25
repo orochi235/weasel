@@ -8,7 +8,7 @@ import {
 import { THEMES } from '@weasel-js/theme';
 import type { StoatLayer, StoatData } from './model';
 import { PAPER } from './document';
-import { STOAT_FONT } from './fonts';
+import { STOAT_FONT } from '../26-text/fonts';
 
 type StoatScene = Scene<StoatData, StoatLayer>;
 

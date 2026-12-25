@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { asNodeId, createScene, type RectPose } from '@weasel-js/core';
 import { expect, it } from 'vitest';
-import type { StoatData, StoatLayer } from './model';
-import { TreePanel } from './TreePanel';
+import type { StoatData, StoatLayer } from '../09-actions/model';
+import { TreePanel } from '../09-actions/TreePanel';
 
 it("writes a node's flags when its id reads as a layer's row, and the layer's row still writes the layer's", () => {
   const scene = createScene<StoatData, StoatLayer, RectPose>({ systemLayers: [{ id: 'boxes' }] });

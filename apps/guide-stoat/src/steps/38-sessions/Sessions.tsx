@@ -6,7 +6,7 @@ import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { Tab, TabList, TabPanel, Tabs } from '@weasel-js/ui/components/Tabs';
 import { HistoryPanel } from '../36-large/HistoryPanel';
 import { ICONS } from '../36-large/icons';
-import { stoatTheme } from '../36-large/theme';
+import { stoatTheme } from '../31-themes/theme';
 import { useSplit } from '../37-views/split';
 import { openDocuments, type StoatScene, type PaneId } from './documents';
 import { Pane } from './Pane';

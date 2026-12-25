@@ -4,7 +4,7 @@ import {
   type SelectionApi,
 } from '@weasel-js/core';
 import { ItemList } from '@weasel-js/ui/components/ItemList';
-import type { StoatData, StoatLayer } from './model';
+import type { StoatData, StoatLayer } from '../36-large/model';
 
 type StoatScene = Scene<StoatData, StoatLayer>;
 type StoatNode = SceneNode<StoatData, StoatLayer>;

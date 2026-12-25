@@ -5,14 +5,14 @@ import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { Sidebar } from '@weasel-js/ui/components/Sidebar';
 import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
 import { Tab, TabList, TabPanel, Tabs } from '@weasel-js/ui/components/Tabs';
-import type { StoatData, StoatLayer } from './model';
-import { HistoryPanel } from './HistoryPanel';
+import type { StoatData, StoatLayer } from '../36-large/model';
+import { HistoryPanel } from '../36-large/HistoryPanel';
 import { Inspector } from './Inspector';
 import { LIST_NODE_LIMIT } from './large';
 import { useSideWidth, type StoatPrefs } from './prefs';
 import { SelectionList } from './SelectionList';
-import { TABS, type TabId } from './shell';
-import { TreePanel } from './TreePanel';
+import { TABS, type TabId } from '../31-themes/shell';
+import { TreePanel } from '../36-large/TreePanel';
 
 interface PanelsProps {
   prefs: StoatPrefs;

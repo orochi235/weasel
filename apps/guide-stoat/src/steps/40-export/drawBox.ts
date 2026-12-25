@@ -3,8 +3,8 @@ import {
   type DrawCommand, type InsertNodeFactories, type NodeInkCtx, type NodeShapeEntry,
   type RectPose, type Stroke,
 } from '@weasel-js/core';
-import { STOAT_FONT } from './fonts';
-import type { GroupData, StoatData } from './model';
+import { STOAT_FONT } from '../26-text/fonts';
+import type { GroupData, StoatData } from '../36-large/model';
 
 /** The opening group's border: a thin dashed gray line around its box. */
 export const GROUP_BORDER: Stroke = { paint: { color: '#8a94a6' }, width: 1, dash: [4, 3] };

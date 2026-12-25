@@ -1,5 +1,5 @@
 import { aabbCenter, linePath, rotatePoint, type DerivedDep, type Path, type RectPose, type Stroke } from '@weasel-js/core';
-import { CORNER } from './drawBox';
+import { CORNER } from '../27-clipboard/drawBox';
 
 /** The key a link's two functions are registered under: what a saved file holds in place of them. */
 export const LINK_KEY = 'stoat:link';

@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import type { NodeId, Scene } from '@weasel-js/core';
 import { Field } from '@weasel-js/ui/components/Field';
 import { Slider } from '@weasel-js/ui/components/Slider';
-import type { StoatData, StoatLayer } from './model';
+import type { StoatData, StoatLayer } from '../05-tree/model';
 import { BOX_COLORS, canSetBoxColor, colorIndexOf, setBoxColor } from './edits';
 
 /** The palette control for Start. Each move of a drag folds into one Color entry, and the drag's end seals it, so the

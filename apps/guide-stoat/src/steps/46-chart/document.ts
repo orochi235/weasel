@@ -5,7 +5,7 @@ import {
 import { readStored } from '@weasel-js/editor';
 import { GROUP_BORDER } from './drawBox';
 import type { StoatData, StoatLayer } from './model';
-import { labelData } from './label';
+import { labelData } from '../26-text/label';
 import { LANE_LAYOUT, LANE_LAYOUT_KEY } from './lane';
 import { LINK_KEY, linkPath, linkPose } from './link';
 

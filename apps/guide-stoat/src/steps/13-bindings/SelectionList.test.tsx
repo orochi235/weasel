@@ -2,8 +2,8 @@ import { expect, it } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { asNodeId, createScene, type RectPose, type Scene } from '@weasel-js/core';
 import { useSelection } from '@weasel-js/editing';
-import type { StoatData, StoatLayer } from './model';
-import { SelectionList, listedOf } from './SelectionList';
+import type { StoatData, StoatLayer } from '../09-actions/model';
+import { SelectionList, listedOf } from '../10-deps/SelectionList';
 
 type StoatScene = Scene<StoatData, StoatLayer, RectPose>;
 const box = { role: 'box', fill: { paint: { color: '#000' } }, stroke: { paint: { color: '#000' }, width: 1 } } as const;

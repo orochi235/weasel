@@ -5,9 +5,9 @@ import {
 import { useNewCommand, useOpenCommand, useSaveCommand, type DocPages } from '@weasel-js/editor';
 import { icon } from '../../icons.gen';
 import { CANVAS } from './Stoat';
-import type { StoatLayer, StoatData } from './model';
+import type { StoatLayer, StoatData } from '../27-clipboard/model';
 import { loadFirstDocument } from './document';
-import { recolor } from './edits';
+import { recolor } from '../30-kit/edits';
 import { dropOpens, openFromFile, saveToFile } from './file';
 
 /** How far the main canvas may zoom: 25% to 400%. */

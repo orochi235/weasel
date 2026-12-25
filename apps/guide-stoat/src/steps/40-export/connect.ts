@@ -3,10 +3,10 @@ import {
   worldPoseOf,
   type FeaturePreset, type InvocationCtx, type NodeId, type RectPose, type Scene, type SurfaceContribution,
 } from '@weasel-js/core';
-import { BOX_CENTERS } from './centers';
-import { LINK_CURSOR } from './cursors';
-import type { StoatData } from './model';
-import { CONNECT_CURSOR, CONNECT_HANDLE, createConnectLayer, type ConnectScratch } from './handle';
+import { BOX_CENTERS } from '../36-large/centers';
+import { LINK_CURSOR } from '../31-themes/cursors';
+import type { StoatData } from '../36-large/model';
+import { CONNECT_CURSOR, CONNECT_HANDLE, createConnectLayer, type ConnectScratch } from '../36-large/handle';
 import { LINK_STROKE, linkPath, linkPose } from './link';
 
 /** The `scene` dep erases the scene's types; Stoat's poses are rects, so the action casts it back. */

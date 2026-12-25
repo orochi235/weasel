@@ -7,12 +7,12 @@ import { BoxInsert } from './BoxInsert';
 import { chartPreset } from './chart';
 import { diagramPreset } from './diagram';
 import { GROUP_FACTORIES, STOAT_PAINTERS } from './drawBox';
-import { LaneDrops } from './lane';
+import { LaneDrops } from '../25-followers/lane';
 import { CONTEXT_MENUS } from './menus';
-import { BOX_PROPERTIES, BOX_ROUTING } from './properties';
-import { dropStencilAction } from './stencilDrop';
-import { STENCIL_HANDLER } from './stencilHandler';
-import { BOX_TOOL } from './tools';
+import { BOX_PROPERTIES, BOX_ROUTING } from '../25-followers/properties';
+import { dropStencilAction } from '../28-menus/stencilDrop';
+import { STENCIL_HANDLER } from '../28-menus/stencilHandler';
+import { BOX_TOOL } from '../32-editor/tools';
 
 /** The kit's text preset, opening only text that is not a chart's. A chart's text is compiled from its spec, so an
  *  edit to a mark's own text would be lost at the chart's next edit. */

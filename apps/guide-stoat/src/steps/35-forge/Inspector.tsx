@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import type { FeaturePreset, Scene, SelectionApi } from '@weasel-js/core';
 import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
 import { SelectionPanel } from '@weasel-js/ui-canvas/components/inspector/SelectionPanel';
-import type { StoatData, StoatLayer } from './model';
+import type { StoatData, StoatLayer } from '../27-clipboard/model';
 import { DOCUMENT_UNITS } from './rulers';
 import { StylePanel } from './StylePanel';
 import './Inspector.css';

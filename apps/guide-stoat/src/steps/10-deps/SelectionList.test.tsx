@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { asNodeId, createScene, type RectPose, type Scene } from '@weasel-js/core';
 import { useSelection } from '@weasel-js/editing';
-import type { StoatData, StoatLayer } from './model';
+import type { StoatData, StoatLayer } from '../09-actions/model';
 import { SelectionList, listedOf } from './SelectionList';
 
 type StoatScene = Scene<StoatData, StoatLayer, RectPose>;

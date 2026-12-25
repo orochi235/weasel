@@ -1,5 +1,5 @@
 import { arrivalBounds, type ContentHandlerEntry } from '@weasel-js/core';
-import { STENCIL_SIZE, STENCIL_TYPE, insertStencil, stencilNamed } from './stencils';
+import { STENCIL_SIZE, STENCIL_TYPE, insertStencil, stencilNamed } from '../27-clipboard/stencils';
 
 /** Stoat's own content handler: a string in the stencil type names a stencil, and becomes its box. A click on the
  *  palette hands the canvas such a string, which is the palette's way in for a keyboard, where a carry needs a

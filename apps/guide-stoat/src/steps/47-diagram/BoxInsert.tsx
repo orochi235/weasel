@@ -5,8 +5,8 @@ import {
 import * as ops from '@weasel-js/core/ops';
 import type { InsertStyle } from '@weasel-js/editing';
 import type { BoxData } from './model';
-import { labelData } from './label';
-import { useStoatPrefs } from './prefs';
+import { labelData } from '../26-text/label';
+import { useStoatPrefs } from '../46-chart/prefs';
 
 /** `box` is an insert kind of Stoat's own: declared, so an insert of it type-checks, and of no other undeclared kind. */
 declare module '@weasel-js/core' {
