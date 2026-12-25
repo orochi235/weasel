@@ -1,6 +1,7 @@
-import { createMemoryAdapter } from '@weasel-js/storage';
+import { createMemoryAdapter, type StorageAdapter } from '@weasel-js/storage';
 import { describe, expect, it, vi } from 'vitest';
 import type { Instrument, InstrumentList } from '../instrument/types';
+import type { TrialRecord } from '../state/types';
 import { openStoredLab, openUnstoredLab, presentStorageKey } from './openLab';
 
 const counter: Instrument<{ count: number }, { n: number }> = {
@@ -77,6 +78,50 @@ describe('opening a presented lab', () => {
     const third = await openStoredLab(base, 'lab', storage, { config: { n: 3 } });
     expect(third.store.getState().trials[0]?.id).toBe(trials[0]?.id);
     await third.close();
+  });
+});
+
+/** A memory adapter whose writes land 20 ms after they are made, in order. */
+function lateWrites(): StorageAdapter {
+  const memory = createMemoryAdapter();
+  let last = Promise.resolve();
+  const later = (write: () => Promise<void>): Promise<void> => {
+    const landed = last.then(() => new Promise<void>((r) => setTimeout(r, 20))).then(write);
+    last = landed.catch(() => {});
+    return landed;
+  };
+  return {
+    ...memory,
+    set: (key, value) => later(() => memory.set(key, value)),
+    delete: (key) => later(() => memory.delete(key)),
+  };
+}
+
+describe('reopening a stored lab while its last close is still writing', () => {
+  it('reads the edits that close is sending', async () => {
+    const storage = lateWrites();
+    const first = await openStoredLab(base, 'lab', storage);
+    const [trial] = first.store.getState().trials;
+    first.store.getState().addTrial({ ...(trial as TrialRecord), id: 'added' });
+    const closing = first.close();
+    const second = await openStoredLab(base, 'lab', storage);
+    expect(second.store.getState().trials.map((t) => t.id)).toContain('added');
+    await closing;
+    await second.close();
+  });
+
+  it('reads the state a presentation was left in', async () => {
+    const storage = lateWrites();
+    const key = presentStorageKey('lab');
+    const seed = { config: { n: 2 } };
+    const first = await openStoredLab(base, key, storage, seed);
+    const id = first.store.getState().trials[0]?.id as string;
+    first.store.getState().updateTrialState(id, { count: 99 });
+    const closing = first.close();
+    const second = await openStoredLab(base, key, storage, seed);
+    expect(second.store.getState().trials[0]).toMatchObject({ id, state: { count: 99 } });
+    await closing;
+    await second.close();
   });
 });
 

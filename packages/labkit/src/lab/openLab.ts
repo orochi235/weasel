@@ -1,5 +1,4 @@
 import { stableStringify } from '@weasel-js/core';
-import { createHolds, type Holds } from '@weasel-js/registry';
 import {
   createRecordCache,
   noneAdapter,
@@ -100,35 +99,6 @@ export function openUnstoredLab(options: OpenLabOptions, seed?: PresentationSeed
   return { store, records, close: () => records.close(), marks: new Map() };
 }
 
-/** The labs open now on each storage, by storage key. */
-const openLabs = new WeakMap<StorageAdapter, Map<string, Holds<RecordCache>>>();
-
-/** Note `records` open as lab `storageKey` on `storage`, until the returned close. */
-function heldOpen(
-  storage: StorageAdapter,
-  storageKey: string,
-  records: RecordCache,
-  close: () => Promise<boolean>,
-): () => Promise<boolean> {
-  const byKey = openLabs.get(storage) ?? new Map<string, Holds<RecordCache>>();
-  openLabs.set(storage, byKey);
-  const live = byKey.get(storageKey) ?? createHolds<RecordCache>();
-  byKey.set(storageKey, live);
-  const release = live.hold(records);
-  return () => {
-    release();
-    if (live.size === 0 && byKey.get(storageKey) === live) byKey.delete(storageKey);
-    return close();
-  };
-}
-
-/** Send what every lab open as `storageKey` on `storage` has queued: one that a remount replaces
- *  in the same commit closes only after its successor has begun to read. */
-async function flushOpen(storage: StorageAdapter, storageKey: string): Promise<void> {
-  const live = openLabs.get(storage)?.get(storageKey);
-  if (live) await Promise.all([...live.keys()].map((records) => records.flush()));
-}
-
 export async function openStoredLab(
   options: OpenLabOptions,
   storageKey: string,
@@ -137,19 +107,16 @@ export async function openStoredLab(
 ): Promise<OpenedLab> {
   const { instruments, mode } = options;
   const adapter = storage ?? (await defaultStorage());
-  await flushOpen(adapter, storageKey);
   // The store reads the instruments' serializers and defaults while it is being
   // built, so they go in with it rather than being pushed onto it afterwards.
-  const stored = await openLabStore({
+  // A lab still open on this key, one a remount replaces in the same commit, shares its records with this one, which
+  // so reads its last edits; one still closing is read only once its writes have landed (`holdRecords`).
+  const opened = await openLabStore({
     storageKey,
     storage: adapter,
     initialMode: mode ?? 'auto',
     instruments,
   });
-  const opened = {
-    ...stored,
-    close: heldOpen(adapter, storageKey, stored.records, stored.close),
-  };
   if (seed) seedPresentedTrial(opened.store, opened.records, options, seed);
   else seedDefaultTrials(opened.store, options);
   const marks = new Map<string, unknown>();
