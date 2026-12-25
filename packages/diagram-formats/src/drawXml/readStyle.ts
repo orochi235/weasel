@@ -214,31 +214,74 @@ function pointAlong(line: readonly Vec2[], fraction: number): { at: Vec2; dir: V
   return undefined;
 }
 
+/** The point on `line` nearest `p`, and the unit direction of the stretch it is on; `undefined` for a line of no length. */
+function nearestOn(line: readonly Vec2[], p: Vec2): { at: Vec2; dir: Vec2 } | undefined {
+  let best: { at: Vec2; dir: Vec2; distance: number } | undefined;
+  for (let i = 1; i < line.length; i++) {
+    const a = line[i - 1]!;
+    const b = line[i]!;
+    const l = Math.hypot(b.x - a.x, b.y - a.y);
+    if (l === 0) continue;
+    const dir = { x: (b.x - a.x) / l, y: (b.y - a.y) / l };
+    const t = Math.max(0, Math.min(l, (p.x - a.x) * dir.x + (p.y - a.y) * dir.y));
+    const at = { x: a.x + dir.x * t, y: a.y + dir.y * t };
+    const distance = Math.hypot(p.x - at.x, p.y - at.y);
+    if (best === undefined || distance < best.distance) best = { at, dir, distance };
+  }
+  return best;
+}
+
+/** To the left of the direction of travel, as a draw app turns a label's `y` off its line. */
+const leftOf = (dir: Vec2): Vec2 => ({ x: dir.y, y: -dir.x });
+
+/** Where a label is drawn on the page, as a draw app works it out, or `undefined` where it cannot be. */
+function labelPoint(cell: RawCell, geo: CellGeometry, line: readonly Vec2[], origin: Vec2, fraction: number): Vec2 | undefined {
+  const off = offsetOf(cell);
+  if (!geo.relative) {
+    // An edge's own label off a relative geometry stands at the middle of its ends, its `x` and `y` unread; a label cell's
+    // box stands where `x` and `y` put it from the corner its edge measures from, its text in the box's middle.
+    if (cell.edge) {
+      const a = line[0];
+      const b = line.at(-1);
+      return a === undefined || b === undefined ? undefined : { x: (a.x + b.x) / 2 + off.x, y: (a.y + b.y) / 2 + off.y };
+    }
+    return { x: origin.x + geo.x + geo.width / 2 + off.x, y: origin.y + geo.y + geo.height / 2 + off.y };
+  }
+  const along = pointAlong(line, fraction);
+  if (along === undefined) return undefined;
+  const across = leftOf(along.dir);
+  return { x: along.at.x + across.x * geo.y + off.x, y: along.at.y + across.y * geo.y + off.y };
+}
+
 /**
- * Where a label sits along its edge, from an edge or edge-label geometry: `x` runs from -1 to 1, and `y` is how far off the
- * line. A label dragged off its place has an `offset` point too, which a draw app adds to where `x` and `y` put it; then the
- * label sits on `line` (the edge's ends and bends, straight between) nearest that point, `offset` the part of it across.
+ * Where a label sits along its edge, from an edge or edge-label geometry. A relative one that was not dragged keeps its
+ * place as a fraction: `x` runs from -1 to 1, and `y` is how far off the line. Any other is first placed on the page as a
+ * draw app places it, an `offset` point added to where its geometry puts it, and then projected once onto `line` (the
+ * edge's ends and bends, straight between): `near` is the point on it nearest the label, and `offset` how far the label
+ * stands to the left of the stretch that point is on. `origin` is the corner the edge's own geometry measures from.
  */
-export function labelPlacementOf(cell: RawCell, geo: CellGeometry, line: readonly Vec2[] = []): DiagramLabel | undefined {
+export function labelPlacementOf(cell: RawCell, geo: CellGeometry, line: readonly Vec2[] = [], origin: Vec2 = { x: 0, y: 0 }): DiagramLabel | undefined {
   const g = cell.geometry;
   const off = offsetOf(cell);
   const moved = off.x !== 0 || off.y !== 0;
   if (g === null || (!g.hasAttribute('x') && !g.hasAttribute('y') && !moved)) return undefined;
+  // An edge's own label on a geometry that is not relative stands at the middle of its ends unless dragged, where the
+  // diagram puts one too.
+  if (cell.edge && !geo.relative && !moved) return undefined;
   const fraction = Math.min(1, Math.max(0, geo.x / 2 + 0.5));
-  const anchor = moved ? pointAlong(line, fraction) : undefined;
-  if (anchor !== undefined) {
-    // As a draw app turns `y` off the line: to the left of the direction of travel, as `offset` is.
-    const normal = { x: anchor.dir.y, y: -anchor.dir.x };
-    const across = off.x * normal.x + off.y * normal.y;
-    const along = off.x * anchor.dir.x + off.y * anchor.dir.y;
-    const offset = geo.y + across;
-    return { at: { near: { x: anchor.at.x + anchor.dir.x * along, y: anchor.at.y + anchor.dir.y * along } }, ...(offset !== 0 ? { offset } : {}) };
+  if (geo.relative && !moved) {
+    const at = fraction === 0.5 ? 'mid' : fraction === 0 ? 'start' : fraction === 1 ? 'end' : fraction;
+    return { at, ...(geo.y !== 0 ? { offset: geo.y } : {}) };
   }
-  if (moved && line.length > 0) {
-    // A line of no length, as a self-loop's with no bends is, has no direction to turn `offset` by.
-    const at = line[0]!;
-    return { at: { near: { x: at.x + off.x, y: at.y + off.y } }, ...(geo.y !== 0 ? { offset: geo.y } : {}) };
+  const p = labelPoint(cell, geo, line, origin, fraction);
+  if (p === undefined) {
+    // A line of no length, as a self-loop's with no bends is, has no direction to turn `y` by or to measure `offset` across.
+    const at = line[0];
+    return at === undefined ? undefined : { at: { near: { x: at.x + off.x, y: at.y + off.y } }, ...(geo.y !== 0 ? { offset: geo.y } : {}) };
   }
-  const at = fraction === 0.5 ? 'mid' : fraction === 0 ? 'start' : fraction === 1 ? 'end' : fraction;
-  return { at, ...(geo.y !== 0 ? { offset: geo.y } : {}) };
+  const near = nearestOn(line, p);
+  if (near === undefined) return { at: { near: p } };
+  const across = leftOf(near.dir);
+  const offset = (p.x - near.at.x) * across.x + (p.y - near.at.y) * across.y;
+  return { at: { near: near.at }, ...(offset !== 0 ? { offset } : {}) };
 }

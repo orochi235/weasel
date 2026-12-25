@@ -174,7 +174,7 @@ function readEdge({ page, idOf, groups, claimId, warn, warnings }: Reader, cell:
     warn(holder === undefined ? 'Labels at a connector\'s ends colored apart were drawn in one color.' : 'Labels at connectors\' ends were drawn in the color of the one between them.');
   }
   const colors = named === undefined ? own : { ...own, label: named };
-  const placement = holder === undefined ? undefined : labelPlacementOf(holder, geometryOf(holder), line);
+  const placement = holder === undefined ? undefined : labelPlacementOf(holder, geometryOf(holder), line, origin);
   const still = style.values.get(DODGE_KEY) === '0' && placement !== undefined ? { dodge: false as const } : {};
   return {
     id: claimId(cell), from, to, router: routerOf(style),
