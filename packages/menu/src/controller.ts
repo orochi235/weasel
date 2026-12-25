@@ -3,7 +3,7 @@ import { createNumberValues } from './numberValues';
 import { createHeldValues } from './heldValues';
 import { entriesAt, isChoosable, isRow, type MenuColorEntry, type MenuEntry, type MenuNumberEntry, type MenuTextEntry } from './entries';
 import { firstRow, type KeyEffect, type MenuStack } from './keys';
-import { EMPTY_TYPEAHEAD, timerScheduler, type Scheduler, type TypeaheadBuffer } from '@weasel-js/ui-input';
+import { EMPTY_TYPEAHEAD, timerScheduler, typeaheadSearching, type Scheduler, type TypeaheadBuffer } from '@weasel-js/ui-input';
 import { planKey } from './keyPlan';
 import { carriedRows, carryStack } from './carryStack';
 import type { MenuDirection, Point, MenuRect } from './placement';
@@ -40,8 +40,11 @@ export interface MenuControllerOptions {
 export interface MenuController {
   stack(): MenuStack;
   entriesAt(level: number): readonly MenuEntry[];
-  /** Returns whether the key was the menu's. `dir` is the inline direction the menu is laid out in. */
-  key(key: string, dir?: MenuDirection): boolean;
+  /** Returns whether the key was the menu's. `dir` is the inline direction the menu is laid out in. A `repeat` (a
+   *  held key's auto-repeat) of Enter or Space is the menu's and does nothing, so a held Enter that opened the menu
+   *  or chose a row does not go on to choose, open, or edit another; a Space in a running typeahead search is still
+   *  text, and every other key repeats as pressed. */
+  key(key: string, dir?: MenuDirection, repeat?: boolean): boolean;
   /** The pointer is over row `index` of `level`, or over none of its rows. */
   hover(level: number, index: number | null, point?: Point): void;
   press(level: number, index: number): void;
@@ -159,8 +162,9 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
   return {
     stack: () => stack,
     entriesAt: (level) => entriesAt(root, stack, level),
-    key(key, dir) {
+    key(key, dir, repeat = false) {
       if (closed || closing) return false;
+      if (repeat && (key === 'Enter' || (key === ' ' && !typeaheadSearching(typed, sched.now())))) return true;
       const plan = planKey(root, stack, typed, key, sched.now(), dir);
       if (!plan) return false;
       // A key that moves nothing leaves a pending submenu open, and the pointer's diagonal, as they were.

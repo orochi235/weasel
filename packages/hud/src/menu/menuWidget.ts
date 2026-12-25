@@ -117,7 +117,7 @@ function menuKey(
   // A key an edit lets through (copy, cut, paste) goes on to the platform, which fires the clipboard event.
   if (typing.current()) return false;
   // A chord activates no row, as in the DOM menu.
-  if (plain) { c.key(evt.key, direction); moved(); }
+  if (plain) { c.key(evt.key, direction, evt.repeat); moved(); }
   // Every key belongs to the open menu, so no canvas binding fires under it.
   return true;
 }

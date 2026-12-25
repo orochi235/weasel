@@ -413,3 +413,28 @@ describe('access letters and edges', () => {
     expect(onEdge).toHaveBeenCalledWith(1);
   });
 });
+
+describe('a held key\'s auto-repeat', () => {
+  it('swallows a repeated Enter or Space, choosing and opening nothing, and repeats arrows as pressed', () => {
+    const { c, ran, onClose } = setup(true);
+    expect(c.key('Enter', 'ltr', true)).toBe(true);
+    expect(c.key(' ', 'ltr', true)).toBe(true);
+    expect(ran).toEqual([]);
+    expect(onClose).not.toHaveBeenCalled();
+    c.key('ArrowDown', 'ltr', true);
+    c.key('ArrowDown', 'ltr', true);
+    expect(c.stack()).toEqual([2]);
+    c.key('Enter', 'ltr', true);
+    expect(c.stack()).toEqual([2]);
+  });
+
+  it('still reads a repeated Space in a running typeahead search as text', () => {
+    const entries: MenuEntry[] = ['New tab', 'New window', 'Newer'].map((label) => ({ kind: 'item', key: label, label, run: () => {} }));
+    const { s } = fakeScheduler();
+    const c = createMenuController({ entries, onClose: () => {}, scheduler: s });
+    for (const ch of 'new') c.key(ch);
+    c.key(' ', 'ltr', true);
+    c.key('w');
+    expect(c.stack()).toEqual([1]);
+  });
+});

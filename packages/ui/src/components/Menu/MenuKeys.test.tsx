@@ -48,3 +48,18 @@ it('takes Space as part of a typeahead search under way on a value row, and open
     vi.useRealTimers();
   }
 });
+
+it('runs nothing on a held Enter\'s auto-repeat, and still steps on a held arrow', () => {
+  const ran: string[] = [];
+  const entries: MenuEntry[] = ['Cut', 'Copy', 'Paste'].map((label) => ({ kind: 'item', key: label, label, run: () => { ran.push(label); } }));
+  const close = vi.fn();
+  render(<OpenPanels open={{ seq: 1, entries, client: { x: 0, y: 0 }, source: 'keyboard' }} close={close} />);
+  const menu = screen.getByRole('menu');
+  act(() => { fireEvent.keyDown(menu, { key: 'Enter', repeat: true }); });
+  act(() => { fireEvent.keyDown(menu, { key: ' ', repeat: true }); });
+  expect(ran).toEqual([]);
+  expect(close).not.toHaveBeenCalled();
+  const before = menu.getAttribute('aria-activedescendant');
+  act(() => { fireEvent.keyDown(menu, { key: 'ArrowDown', repeat: true }); });
+  expect(menu.getAttribute('aria-activedescendant')).not.toBe(before);
+});

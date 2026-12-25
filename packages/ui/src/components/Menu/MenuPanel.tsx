@@ -187,5 +187,5 @@ function panelKey(e: KeyboardEvent<HTMLDivElement>, c: MenuController, dir: 'ltr
     highlightRow(target);
     e.currentTarget.focus();
   }
-  if (c.key(e.key, dir ?? inlineDirection(e.currentTarget))) e.preventDefault();
+  if (c.key(e.key, dir ?? inlineDirection(e.currentTarget), e.repeat)) e.preventDefault();
 }
