@@ -146,7 +146,8 @@ export function createMinimapContribution<TData = unknown, TLayer extends string
   // under a fit that reads them the overrides and scroll offsets — as it is read on every
   // frame and every event.
   let cached: {
-    scene: unknown; descriptor: unknown; version: number; shown: number; scrolled: number; width: number; height: number; view: View;
+    scene: unknown; descriptor: unknown; version: number; shown: number; scrolled: number; width: number; height: number;
+    unpainted: string; view: View;
   } | null = null;
   const fitCamera = (outer: View, dims: Dims): View => {
     const scene = deps?.get('scene') as Scene<unknown, string, unknown> | undefined;
@@ -157,7 +158,7 @@ export function createMinimapContribution<TData = unknown, TLayer extends string
       // asked on every read. Its answer keeps the last one's identity while it frames the same view.
       const view = fit(scene, { width: r.width, height: r.height });
       if (cached?.view && sameView(cached.view, view)) return cached.view;
-      cached = { scene, descriptor: null, version: -1, shown: -1, scrolled: -1, width: r.width, height: r.height, view };
+      cached = { scene, descriptor: null, version: -1, shown: -1, scrolled: -1, width: r.width, height: r.height, unpainted: '', view };
       return view;
     }
     const version = scene.getVersion();
@@ -166,12 +167,19 @@ export function createMinimapContribution<TData = unknown, TLayer extends string
     const shown = live ? scene.overrides.getGeneration() : 0;
     const scrolled = live ? scene.scroll.getGeneration() : 0;
     const descriptor = (deps?.get('poseDescriptor') ?? AUTO_POSE_DESCRIPTOR) as PoseDescriptor<unknown>;
+    // The fit frames what this view paints: its own gate says which scene layers `opts.layers` leaves it. Before
+    // the view mounts there is no gate, and every layer counts.
+    const painted = deps?.get('rootView')?.viewFor?.(id)?.layerIsPainted;
+    const hidden = painted ? scene.layers.filter((l) => !painted(l.id)).map((l) => l.id) : [];
+    const unpainted = hidden.join('\u0000');
     if (cached && cached.scene === scene && cached.descriptor === descriptor && cached.version === version
-        && cached.shown === shown && cached.scrolled === scrolled && cached.width === r.width && cached.height === r.height) {
+        && cached.shown === shown && cached.scrolled === scrolled && cached.width === r.width && cached.height === r.height
+        && cached.unpainted === unpainted) {
       return cached.view;
     }
-    const view = computeFitView(scene, r, fit, descriptor);
-    cached = { scene, descriptor, version, shown, scrolled, width: r.width, height: r.height, view };
+    const layerVisibility = Object.fromEntries(hidden.map((l) => [`scene:${l}`, false]));
+    const view = computeFitView(scene, r, fit, descriptor, hidden.length > 0 ? { layers: { layerVisibility } } : {});
+    cached = { scene, descriptor, version, shown, scrolled, width: r.width, height: r.height, unpainted, view };
     return view;
   };
 
