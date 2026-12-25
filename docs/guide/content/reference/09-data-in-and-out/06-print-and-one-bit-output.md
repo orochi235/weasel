@@ -192,7 +192,7 @@ and the printable dots for each width.
 
 | Function | Answers |
 |---|---|
-| `printableBand(tape, media)` | `{ y, height }` in points from the tape's top edge: the strip the printhead reaches, `printableDots × 72 / dpi` tall and centered across `tape.widthPt`. Content outside it does not print. |
+| `printableBand(tape, media)` | `{ y, height }` in points from the tape's top edge: the strip the printhead reaches, `printableDots × 72 / dpi` tall and centered across `tape.widthPt`. Content outside it does not print. Throws a `RangeError` when `media.tapeWidthMm` is neither `tape.widthMm` nor its whole-millimeter ceiling, and so do the functions built on it. |
 | `labelRenderPlan(geometry)` | `{ sourceRect, scale }` for `renderSceneToPixels`: the printable band of the label, at `dpi / 72` pixels per point on both axes, so the image is `printableDots` tall and one pixel per dot long. |
 | `labelGrid({ tape, media, origin? })` | The printer's `OutputGrid` in scene units: pitch `72 / dpi`, origin at the label's x and the top of the printable band. Hand it to `protectRects`. |
 
