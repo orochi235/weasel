@@ -9,7 +9,7 @@ import { f } from './builder';
 import { configFromPrefs } from './fromPrefs';
 import { resolveConfigSchema } from './resolve';
 import { prefsFromConfig } from './toPrefs';
-import type { ConfigActionContext, ConfigActionRun, LeafRenderer } from './types';
+import type { ConfigActionContext, ConfigActionRun, LeafRenderer, SectionSpec } from './types';
 import { isRowVisible } from './visible';
 
 const swatch: LeafRenderer = () => null;
@@ -49,7 +49,10 @@ describe('prefsFromConfig', () => {
   it('reads back through `f.prefs` as the schema it came from', () => {
     const again = resolveConfigSchema(configFromPrefs(prefs), []);
     expect(again.group).toEqual(resolved.group);
-    expect(again.sections).toEqual(resolved.sections);
+    // Sections under one group keep their order; those under different groups have none between them.
+    const byGroup = (sections: readonly SectionSpec[]) =>
+      [...sections].sort((a, b) => a.at.localeCompare(b.at));
+    expect(byGroup(again.sections)).toEqual(byGroup(resolved.sections));
     expect([...again.showIf]).toEqual([...resolved.showIf]);
     expect(again.renderers).toEqual(resolved.renderers);
     expect(again.dialogs).toEqual(resolved.dialogs);
@@ -89,7 +92,7 @@ describe('a section titled with digits alone', () => {
 });
 
 describe('the order of an exported schema', () => {
-  it('is the order the panel draws: loose rows first, then each section, a numeric loose key among them', () => {
+  it('is the order the panel draws: loose rows first, then each section, a numeric loose key among them, no section key spelling a member’s', () => {
     const mixed = resolveConfigSchema(
       f.schema({
         0: f.number(0).section('Display'),
@@ -102,7 +105,7 @@ describe('the order of an exported schema', () => {
       [],
     );
     const out = prefsFromConfig(mixed);
-    expect(Object.keys(out.members)).toEqual(['1', 'name', 'look', 'display', 'grid']);
+    expect(Object.keys(out.members)).toEqual(['1', 'name', 'look', 'display', 'grid-2']);
     expect(Object.keys((out.members.display as PrefSection).members)).toEqual(['0', 'size']);
     const look = out.members.look as PrefLeaf & { children: Record<string, unknown> };
     expect(Object.keys(look.children)).toEqual(['b', 'inner']);
@@ -120,7 +123,9 @@ describe('an exported action', () => {
     const go = out.members.go as PrefAction;
     const write = vi.fn();
     go.run?.({ path: 'go', read: (at) => ({ enabled: true })[at as 'enabled'], write });
-    expect(run).toHaveBeenCalledWith(expect.objectContaining({ path: 'go', config: { enabled: true } }));
+    expect(run).toHaveBeenCalledWith(
+      expect.objectContaining({ path: 'go', config: { enabled: true } }),
+    );
     expect(write).toHaveBeenCalledWith('enabled', false);
   });
 
@@ -131,13 +136,27 @@ describe('an exported action', () => {
       name: 'Go',
       description: '',
       default: undefined,
-      run: ({ read, write }: { read: (at: string) => unknown; write: (at: string, v: unknown) => void }) => {
+      run: ({
+        read,
+        write,
+      }: {
+        read: (at: string) => unknown;
+        write: (at: string, v: unknown) => void;
+      }) => {
         seen(read('n'));
         write('n', 2);
       },
     } as unknown as PrefLeaf;
-    const schema = configFromPrefs({ name: '', members: { n: { kind: 'number', name: 'N', description: '', default: 1 } as PrefLeaf, go: leaf } });
-    const run = (resolveConfigSchema(schema, []).group.children.go as unknown as { run: ConfigActionRun }).run;
+    const schema = configFromPrefs({
+      name: '',
+      members: {
+        n: { kind: 'number', name: 'N', description: '', default: 1 } as PrefLeaf,
+        go: leaf,
+      },
+    });
+    const run = (
+      resolveConfigSchema(schema, []).group.children.go as unknown as { run: ConfigActionRun }
+    ).run;
     const setConfig = vi.fn();
     run({ path: 'go', config: { n: 5 }, setConfig });
     expect(seen).toHaveBeenCalledWith(5);

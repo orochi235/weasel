@@ -36,7 +36,11 @@ export function prefVariantDefault(leaf: PrefUnion, key: string): Record<string,
 }
 
 /** `value` with the union's tag set to `key`, through the fields a dotted tag names. */
-export function prefTaggedAs(leaf: PrefUnion, value: Record<string, unknown>, key: string): Record<string, unknown> {
+export function prefTaggedAs(
+  leaf: Pick<PrefUnion, 'tag'>,
+  value: Record<string, unknown>,
+  key: string,
+): Record<string, unknown> {
   return tagAt(value, leaf.tag.split('.'), key);
 }
 

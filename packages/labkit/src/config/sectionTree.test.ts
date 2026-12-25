@@ -228,7 +228,7 @@ describe('sectionTree, sections inside a group', () => {
         pump: f.boolean(true).label('Running').heading().section('Pumping'),
         tank: f
           .group({
-            fill: f.boolean(true).label('Fill').section('Fill'),
+            filling: f.boolean(true).label('Fill').section('Fill'),
             level: f.number(1).label('Level').section('Fill'),
             open: f.boolean(false).label('Open').heading(),
           })
@@ -238,14 +238,14 @@ describe('sectionTree, sections inside a group', () => {
     const { group } = sectionTree(resolved, {
       pump: true,
       rate: 1,
-      tank: { fill: true, level: 1, open: false },
+      tank: { filling: true, level: 1, open: false },
     });
     const pumping = groupAt(group, 'pumping');
     expect(pumping.children.pump).toMatchObject({ heading: true });
     expect(pumping.children.rate).not.toMatchObject({ heading: true });
     const tank = groupAt(group, 'tank');
     expect(tank.children.open).toMatchObject({ heading: true });
-    expect(groupAt(tank, 'fill').children.fill).toMatchObject({ heading: true });
+    expect(groupAt(tank, 'fill').children.filling).toMatchObject({ heading: true });
     warn.mockRestore();
   });
 

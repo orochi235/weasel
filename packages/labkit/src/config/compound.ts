@@ -1,4 +1,4 @@
-import { type PrefLeaf, type PrefObject, type PrefUnion, prefTaggedAs } from '@weasel-js/prefs';
+import { type PrefLeaf, type PrefObject, prefTaggedAs } from '@weasel-js/prefs';
 import type { PrefTagValue } from '@weasel-js/prefs-schema';
 import { BaseNode, ValuelessNode } from './baseNode';
 import { setOwn } from './path';
@@ -240,7 +240,7 @@ export const compound = {
     const [first] = Object.entries(variants);
     if (!first) throw new Error('[labkit] f.union needs at least one variant');
     for (const [key, node] of Object.entries(variants)) refuseTagClash(key, node, tag);
-    const def = prefTaggedAs({ tag } as PrefUnion, { ...first[1].default }, first[0]);
+    const def = prefTaggedAs({ tag }, { ...first[1].default }, first[0]);
     return new UnionNode(def as VariantValues<Tag, V>, {
       tag,
       variants: Object.fromEntries(
