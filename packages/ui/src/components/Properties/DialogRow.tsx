@@ -108,6 +108,7 @@ export function DialogRow({
       </button>
       <Dialog
         open={open}
+        dismissable
         onOpenChange={(next) => {
           if (next) return;
           if (onCancel) cancel();

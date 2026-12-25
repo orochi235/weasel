@@ -35,6 +35,15 @@ describe('DialogRow given onCancel', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('cancels on a press outside the dialog', () => {
+    const calls = setup();
+    const outside = document.querySelector('[data-weasel-overlay]')!;
+    fireEvent.pointerDown(outside, { button: 0, pointerId: 1, pointerType: 'mouse' });
+    fireEvent.pointerUp(outside, { button: 0, pointerId: 1, pointerType: 'mouse' });
+    expect(calls).toEqual(['open', 'cancel']);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('cancels on Escape', () => {
     const calls = setup();
     fireEvent.keyDown(screen.getByRole('textbox', { name: 'glob' }), { key: 'Escape' });
