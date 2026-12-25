@@ -136,15 +136,29 @@ describe('gridSnapSource — a container\'s own frame', () => {
     for (const p of [{ x: 7.6, y: 8.9 }, { x: 11.2, y: 4.1 }, { x: 16.4, y: 21.7 }]) expectNear(at(p, plane), at(p));
   });
 
-  it('keeps the world lattice for a subject spread over two containers', () => {
-    const scene = createScene<object, 'default', Bounds>({ systemLayers: [{ id: 'default', visible: true, locked: false }] });
-    const ids = [3, 1].map((at) => {
-      const g = scene.add({ kind: 'group', layer: 'default', pose: { x: at, y: at, width: 20, height: 20 }, data: {}, units: HALF });
-      return scene.add({ kind: 'mark', layer: 'default', parent: g, pose: { x: 10 - at, y: 10 - at, width: 1, height: 1 }, data: {} }) as string;
+  /** A child in each of two half-scale containers with corners at `corners`, stored in their frames. */
+  const spread = (corners: readonly number[]) => {
+    const scene = createScene<object, 'default', Bounds>({
+      systemLayers: [{ id: 'default', visible: true, locked: false }], composition: RIGID_POSE_COMPOSITION,
     });
-    const s = scene as unknown as AnyScene;
-    // On the containers' 5-unit lattice, the union box's left edge at 11.8
-    // rounds to 10 and its bottom at 9.1 to 10.
-    expectNear(moveBy({ sources: [grid], scene: s, ids }).by(1.8, -1.9).point, { x: 0, y: -1 });
+    const ids = corners.map((at) => {
+      const g = scene.add({ kind: 'group', layer: 'default', pose: { x: at, y: at, width: 20, height: 20 }, data: {}, units: HALF });
+      return scene.add({ kind: 'mark', layer: 'default', parent: g, pose: { x: 2, y: 2, width: 1, height: 1 }, data: {} }) as string;
+    });
+    return { scene: scene as unknown as AnyScene, ids };
+  };
+
+  it('snaps a subject spread over two containers on the lines both lattices run', () => {
+    // 5-unit lattices from corners 3 and 8 are the same lines. The children's
+    // union box runs 5..11; moved by (1.8, -1.9), its right edge at 12.8 is
+    // nearest 13 and its top at 3.1 nearest 3.
+    const { scene, ids } = spread([3, 8]);
+    expectNear(moveBy({ sources: [grid], scene, ids }).by(1.8, -1.9).point, { x: 2, y: -2 });
+  });
+
+  it('offers a subject spread over two containers no lines where their lattices run apart', () => {
+    // Corners 3 and 1: the same pitch, but the lines fall in different places, and none at world multiples of 5.
+    const { scene, ids } = spread([3, 1]);
+    expectNear(moveBy({ sources: [grid], scene, ids }).by(1.8, -1.9).point, { x: 1.8, y: -1.9 });
   });
 });
