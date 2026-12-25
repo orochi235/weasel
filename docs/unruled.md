@@ -9105,3 +9105,13 @@ Calls the lanes made without a ruling:
   locked", while the page run is locked, and stays enabled while only the boxes layer is. The rulings asked for both to
   disable it, but the scene's lock guard passes over pages and the page run when a layer is locked, so the edit goes
   through (apps.guide-stoat.src.steps.26-text D6, apps.guide-stoat.src.steps.28-menus D13).
+
+## Audit scour fix 1811 (2026-12-25): Stoat's diagram step
+
+- 2026-12-25 (beyond the ruling, scour fix 1811): step 47's main canvas zooms out to 2%, so a page of its large
+  document fits the narrowest canvas its panels leave. Its sidebar, and step 46's, goes no narrower than the 240 px
+  overview it holds, and a narrower stored width reads as 240 (apps.guide-stoat.src.steps.47-diagram_1 D9).
+- 2026-12-25 (a different mechanism than the ruling's, scour fix 1811): Auto layout keeps no pin list of its own, since
+  `buildGraph` already pins a locked box. When a plan moves nothing, it plans again with the locked boxes free, and
+  names the locks as the reason only if that would move something (apps.guide-stoat.src.steps.47-diagram_1 D3,
+  apps.guide-stoat.src.steps.47-diagram_2 D7, D11).
