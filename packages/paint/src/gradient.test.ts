@@ -4,7 +4,9 @@ import {
   withGradientKind,
   gradientGeometry,
   gradientForBounds,
+  lerpPremultiplied,
 } from './gradient';
+import { mixRgba } from './mix';
 import type { GradStop, GradientPaint } from './paint';
 
 const BW: GradStop[] = [
@@ -186,5 +188,26 @@ describe('withGradientKind, over a blend', () => {
     for (const kind of ['radial-gradient', 'conic-gradient'] as const) {
       expect(withGradientKind(linear, kind)).toMatchObject({ interpolate: 'oklch', hue: 'longer', stops: RB });
     }
+  });
+});
+
+describe('lerpPremultiplied', () => {
+  const close = (got: readonly number[], want: readonly number[]): void => want.forEach((v, i) => expect(got[i]).toBeCloseTo(v, 6));
+
+  it('keeps the color going from one clear end to the other, which mixRgba lets go of', () => {
+    close(lerpPremultiplied([1, 0, 0, 0], [0, 0, 1, 0], 0.25), [0.75, 0, 0.25, 0]);
+    for (const space of ['rgb', 'srgb-linear', 'hsl', 'oklab', 'oklch'] as const) {
+      close(lerpPremultiplied([1, 0, 0, 0], [1, 0, 0, 0], 0.5, space), [1, 0, 0, 0]);
+      expect(mixRgba([1, 0, 0, 0], [1, 0, 0, 0], 0.5, space)).toEqual([0, 0, 0, 0]);
+    }
+  });
+
+  it('is a clear end in its own color at that end', () => {
+    close(lerpPremultiplied([1, 0, 0, 0], [0, 0, 1, 1], 0, 'oklch'), [1, 0, 0, 0]);
+    close(lerpPremultiplied([1, 0, 0, 1], [0, 0, 1, 0], 1, 'oklch'), [0, 0, 1, 0]);
+  });
+
+  it('lends no color from a clear end between the two', () => {
+    close(lerpPremultiplied([1, 0, 0, 0], [0, 0, 1, 1], 0.5), [0, 0, 1, 0.5]);
   });
 });

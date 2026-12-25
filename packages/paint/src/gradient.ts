@@ -5,7 +5,7 @@
  */
 
 import type { ColorSpace } from './colorSpaces';
-import { blendRgba } from './mix';
+import { mixColor } from './mix';
 import type { Paint, GradStop, GradientPaint, GradientKind } from './paint';
 
 type Rgba = readonly [number, number, number, number];
@@ -22,13 +22,13 @@ export function isGradientPaint(fill: Paint | null | undefined): fill is Gradien
  * Straight RGBA (0..1), one color each, `t` of the way from `from` to `to`, blended premultiplied
  * as CSS blends gradient stops: alpha is linear, and the color channels travel
  * through `space` weighted by each end's alpha, so a transparent end lends
- * opacity and no color. A hue is not weighted, as in CSS. Two clear ends blend
- * to transparent black.
+ * opacity and no color. A hue is not weighted, as in CSS. A clear result
+ * keeps the color it would have opaque, so one blended again, as a mesh's edges are, still has its hue.
  */
 export function lerpPremultiplied(
   from: readonly number[], to: readonly number[], t: number, space: ColorSpace = 'rgb',
 ): [number, number, number, number] {
-  return blendRgba(from as Rgba, to as Rgba, t, space, 'shorter');
+  return mixColor(from as Rgba, to as Rgba, t, space);
 }
 
 /**
