@@ -8,7 +8,7 @@ import {
   tileExtent,
 } from '@weasel-js/renderer';
 import { createPart } from '@weasel-js/registry';
-import { foldPixels, foldsBeforeBlend } from './color';
+import { foldPixels, foldsBeforeSampling } from './color';
 import { type DrawState, type PageCtx, pageFlip, skip } from './drawCommands';
 import { affinePlaces, ContentStream } from './content';
 import { num } from './num';
@@ -35,6 +35,9 @@ const idOf = createPart((_image: Source): number => ++nextId);
 /** An object embedded once, and for a bitmap, its size in texels. */
 interface Embedded { ref: PdfRef; width: number; height: number }
 const embeddedIn = createPart((_objects: object) => new Map<string, Embedded>());
+/** Per image and color matrix, whether its texels go through the matrix before PDF smooths them as the renderer's
+ *  go through it after: see `foldsBeforeSampling`. */
+const foldsIn = createPart((_objects: object) => new Map<string, boolean>());
 
 function sizeOf(image: Source): { width: number; height: number } {
   const w = 'naturalWidth' in image ? image.naturalWidth : image.width;
@@ -224,23 +227,38 @@ function place(ctx: PageCtx, ref: PdfRef, iw: number, ih: number, p: Place): voi
   out.op('Q');
 }
 
-/** Draws the command's quads. Answers whether its image could be read. */
 /**
  * Whether PDF's own blending of `image`'s texels, each `width` by `height` points on the page, shows a color
  * the renderer does not: it blends them before the color matrix, and a PDF image holds texels already through
- * it. Not for a texel finer than a raster's pixel, whose raster would hold less than the bitmap does.
+ * it. Not for a texel finer than a raster's pixel, whose raster would hold less than the bitmap does. An image
+ * that cannot be read is left to `imageXObject`, which reports it.
  */
-function blendsWrong(image: Source, state: DrawState, width: number, height: number): boolean {
+function blendsWrong(ctx: PageCtx, image: Source, state: DrawState, width: number, height: number): boolean {
+  const m = state.colorMatrix;
   const { width: iw, height: ih } = sizeOf(image);
-  return iw * ih > 1 && Math.max(width, height) * RASTER_SCALE > 1 && !foldsBeforeBlend(state.colorMatrix);
+  if (!m || iw * ih <= 1 || Math.max(width, height) * RASTER_SCALE <= 1) return false;
+  const key = `${idOf(image)} ${m.join(',')}`;
+  const cache = foldsIn(ctx.objects);
+  let folds = cache.get(key);
+  if (folds === undefined) {
+    let raw: RasterPixels | null;
+    try {
+      raw = (ctx.opts.readPixels ?? defaultReadPixels)(image);
+    } catch {
+      raw = null;
+    }
+    folds = !raw || !fitsPixels(raw) || foldsBeforeSampling(raw.data, m);
+    cache.set(key, folds);
+  }
+  return !folds;
 }
 
 /** Whether an image command is one PDF would color wrong between texels: see `blendsWrong`. */
-export function imageBlendsWrong(cmd: ImageDrawCommand | SpritesDrawCommand, state: DrawState): boolean {
+export function imageBlendsWrong(ctx: PageCtx, cmd: ImageDrawCommand | SpritesDrawCommand, state: DrawState): boolean {
   if (cmd.sampling === 'nearest') return false;
   const [a, b, c, d] = mat3.toAffine(state.transform);
   const wrong = (dw: number, dh: number, sw: number, sh: number) =>
-    blendsWrong(cmd.image, state, Math.abs(dw / sw) * Math.hypot(a, b), Math.abs(dh / sh) * Math.hypot(c, d));
+    blendsWrong(ctx, cmd.image, state, Math.abs(dw / sw) * Math.hypot(a, b), Math.abs(dh / sh) * Math.hypot(c, d));
   if (cmd.kind === 'image') {
     const { width, height } = cmd.source ?? sizeOf(cmd.image);
     return wrong(cmd.width, cmd.height, width, height);
@@ -256,7 +274,7 @@ export function textureBlendsWrong(ctx: PageCtx, paint: TextureFill, state: Draw
   const matrix = entry && tileMatrix(ctx, paint, entry, state);
   if (!matrix) return false;
   const { width, height } = sizeOf(entry.source);
-  return blendsWrong(entry.source, state, Math.hypot(matrix[0]!, matrix[1]!) / width, Math.hypot(matrix[2]!, matrix[3]!) / height);
+  return blendsWrong(ctx, entry.source, state, Math.hypot(matrix[0]!, matrix[1]!) / width, Math.hypot(matrix[2]!, matrix[3]!) / height);
 }
 
 export function writeImage(ctx: PageCtx, cmd: ImageDrawCommand | SpritesDrawCommand, state: DrawState): boolean {

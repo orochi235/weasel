@@ -9045,3 +9045,32 @@ Calls the lanes made without a ruling:
   into layout; `resolveRuns`, `resolveRunsInto` and `hasOwnSmallCaps` take an optional last `shaper`, defaulting to the
   registered one as `layoutRuns` does, and a caller overriding `layoutRuns`' shaper is told to pass the same one to
   both (text.runs D21).
+## Audit scour fix 1795 (2026-12-25): export
+
+- 2026-12-25 (the ruling's direction, scour fix 1795): `registerExportFormat` refuses, at compile time, a format whose
+  `TOptions` requires a key, since `exportRegions` looks a format up by id and hands it whatever its caller passed,
+  `{}` included. A way for a format to declare required options, checked against the caller's, was the alternative;
+  the caller's options cannot be checked against a format named by a run-time id.
+
+## Audit scour fix 1795 (2026-12-25): PDF fonts and texel color matrices
+
+- 2026-12-25 (the ruling's direction, scour fix 1795): an enlarged, smoothed image, sprite, or texture fill under a
+  color matrix stays an embedded image, its texels put through the matrix, wherever the matrix leaves alpha alone
+  and maps none of its texels' channels outside 0 to 1, since an affine map commutes with linear filtering unless it
+  clamps. One whose texels it does clamp, drawn larger than a raster's pixel, goes to `rasterize` inside a group
+  carrying the matrix; with no hook it keeps the folded image and is reported. The renderer samples first and maps
+  after (`PATTERN_PAINT_GLSL`), and this picks its order. Deciding on the matrix alone, whatever the texels, was the
+  alternative, and rasterized images the matrix never clamps (pdf.fonts D28).
+- 2026-12-25 (departs from the ruling, scour fix 1795): a composite's backdrop keeps leaving out what the stream
+  does not hold through the record of what was dropped, keyed by each command's place (`replay.ts`), rather than
+  a record of what each level wrote. The ruling described an older writer whose drops were a page-wide set keyed by
+  object identity and filled at two sites; 06e7e09232 (2026-12-24) had already keyed them by place and recorded every
+  skip that leaves a command or part of one out, so each symptom is met, and tests pin each (pdf.fonts D21, D23, D26).
+
+- 2026-12-25 (the ruling's direction, scour fix 1795): an export waits for what it draws and reports exactly what the
+  written file lacks. `warmRender` plans the render again after a wait that loaded something and loads what that plan
+  asks for and was not waited for yet (faces, paint kinds, pictures, an SVG's raster at the size drawn), until a plan
+  asks for nothing new, waiting for each at most once (a picture twice: its load, then a raster or a reload); it
+  reports only what its last plan draws without. `reportCommandLosses` counts a picture still loading when drawn as a
+  loss, so a strict export refuses a placeholder and a best-effort one says so. A loss reported by the warm's last
+  plan still stands when a registration lands between that plan and the export's read.

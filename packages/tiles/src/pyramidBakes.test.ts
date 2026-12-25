@@ -70,4 +70,25 @@ describe('TilePyramid bakes out', () => {
     pyramid.run(view(10, 10), 40, () => 1, many);
     expect(pyramid.cache.get(A)?.stale).toBe(true);
   });
+
+  it('takes tiles never asked for as fresh after many forgotten bakes and each of several edits', () => {
+    const pyramid = setup();
+    for (let i = 1; i <= 200; i++) pyramid.run(view(i * 100_000, 0), i, () => null, many);
+    for (let edit = 0; edit < 3; edit++) {
+      pyramid.dirtyAll();
+      const frame = pyramid.run(view(-100_000 * (edit + 1), 0), 300 + edit, () => 1, many);
+      expect(frame.stale).toHaveLength(0);
+      expect(frame.pending).toBe(0);
+    }
+  });
+
+  it('takes a restarted bake as fresh after many forgotten bakes and an edit', () => {
+    const pyramid = setup();
+    pyramid.run(view(10, 10), 0, () => null, many);
+    for (let i = 1; i <= 200; i++) pyramid.run(view(i * 100_000, 0), i, () => null, many);
+    pyramid.dirtyAll();
+    pyramid.restartBake({ z: 1, x: 0, y: 0 });
+    pyramid.run(view(10, 10), 300, () => 1, many);
+    expect(pyramid.cache.get(A)?.stale).toBe(false);
+  });
 });

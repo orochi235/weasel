@@ -29,10 +29,15 @@ export type RenderDiagnosticSink = (diagnostic: RenderDiagnostic) => void;
 export const imageDiagnostic = (src: string): RenderDiagnostic =>
   ({ kind: 'image', subject: src, message: `the picture ${src} did not load; it is drawn as a placeholder` });
 
+/** The diagnostic for a picture at `src` that was still loading when it was drawn. */
+export const imageLoadingDiagnostic = (src: string): RenderDiagnostic =>
+  ({ kind: 'image', subject: src, message: `the picture ${src} had not loaded when it was drawn; it is drawn as a placeholder` });
+
 /**
  * Report what `commands` will draw without when a WebGL2 renderer draws them:
  * each paint kind nothing registered or loads, each image pattern and each of
- * `images`, the pictures building them asked for, that failed to load,
+ * `images`, the pictures building them asked for, that failed to load or is
+ * loading still,
  * each shader program with no GLSL source, and each marker a stroke names
  * that nothing registered.
  */
@@ -44,7 +49,9 @@ export function reportCommandLosses(commands: readonly DrawCommand[], images: re
     }
   }
   for (const src of new Set([...(needs.images ?? []), ...images])) {
-    if (imageStatus(src) === 'error') report(imageDiagnostic(src));
+    const status = imageStatus(src);
+    if (status === 'error') report(imageDiagnostic(src));
+    else if (status === 'loading') report(imageLoadingDiagnostic(src));
   }
   for (const id of shaderPrograms(commands)) {
     if (!getProgramSource(id)?.glsl) {
@@ -78,10 +85,12 @@ function shaderPrograms(commands: readonly DrawCommand[], out = new Set<string>(
   return out;
 }
 
-/** Wait for `load` of each of `items`, reporting the ones that fail, by throwing or rejecting, through `diagnose` rather than failing. */
+/** Wait for `load` of each of `items`, reporting the ones that fail, by throwing or rejecting, through `diagnose` rather
+ *  than failing. `report` hears the item beside its diagnostic. */
 export async function settleReporting<T>(
-  items: readonly T[], load: (item: T) => Promise<unknown>, diagnose: (item: T, err: unknown) => RenderDiagnostic, report: RenderDiagnosticSink,
+  items: readonly T[], load: (item: T) => Promise<unknown>, diagnose: (item: T, err: unknown) => RenderDiagnostic,
+  report: (diagnostic: RenderDiagnostic, item: T) => void,
 ): Promise<void> {
   const results = await Promise.allSettled(items.map(async (item) => load(item)));
-  results.forEach((r, i) => { if (r.status === 'rejected') report(diagnose(items[i]!, r.reason)); });
+  results.forEach((r, i) => { if (r.status === 'rejected') report(diagnose(items[i]!, r.reason), items[i]!); });
 }

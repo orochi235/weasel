@@ -3,6 +3,7 @@ import { blur, type DrawCommand, registerProgram } from '@weasel-js/renderer';
 import { _resetProgramRegistryForTests } from '@weasel-js/renderer/test-seams';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { composeMatrix, foldColor, foldPixels } from './color';
+import { NESTING_LIMIT } from './drawCommands';
 import { latin1 } from './latin1';
 import { NO_FONTS } from './testing/noFonts';
 import { type RasterPixels, type WritePdfOptions, writePdf } from './writePdf';
@@ -416,6 +417,21 @@ describe('writeGroup', () => {
       expect(await backdrop([{ ...kindFill, stroke } as DrawCommand])).toEqual([{ kind: 'path', path: rect, stroke }]);
       const odd = { ...red, stroke: { paint: { kind: 'pdf-test-kind' }, width: 2 } } as unknown as DrawCommand;
       expect(await backdrop([odd])).toEqual([red]);
+      const unregistered = { kind: 'path', path: rect, stroke, fill: { paint: { kind: 'texture', texture: { id: 'pdf-no-such-texture' }, units: 'local' } } };
+      expect(await backdrop([unregistered as unknown as DrawCommand])).toEqual([{ kind: 'path', path: rect, stroke }]);
+    });
+
+    it('for one group object, only where it was left out: past the nesting limit, and not where it was drawn', async () => {
+      const stamp: DrawCommand = { kind: 'group', children: [red] };
+      let deep = stamp;
+      for (let i = 0; i < NESTING_LIMIT + 8; i++) deep = { kind: 'group', children: [deep] };
+      const rasterize = vi.fn(async () => pixels());
+      const { skipped } = await render([deep, stamp, under], { rasterize });
+      expect(skipped.map((k) => k.detail)).toEqual([`groups nest more than ${NESTING_LIMIT} deep; what is deeper is not drawn`]);
+      const [cmds] = rasterize.mock.calls[0] as unknown as [DrawCommand[]];
+      expect(cmds.slice(1)).toEqual([stamp, under]);
+      // The deep occurrence is gone from the backdrop, and only the drawn stamp's red is left.
+      expect(JSON.stringify(cmds).match(/#ff0000/g)).toHaveLength(2);
     });
 
     it('for an image that could not be read', async () => {

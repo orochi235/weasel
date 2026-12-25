@@ -53,7 +53,8 @@ export interface ExportOptions {
  * One way of writing regions of a scene to a file, registered with
  * `registerExportFormat`. `TOptions` is what the format reads beyond
  * {@link ExportOptions}. `exportRegions` hands a format whatever its caller
- * passed, so a format treats every option of its own as optional there.
+ * passed, so every option of its own is optional: `registerExportFormat`
+ * refuses a `TOptions` that requires one.
  */
 export interface ExportFormat<TOptions extends ExportOptions = ExportOptions> {
   /** The id `exportRegions` names it by: `'png'`, `'svg'`, `'pdf'`. */

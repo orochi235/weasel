@@ -34,9 +34,13 @@ export const exportFormatRegistry: Reflection<ExportFormat> = {
  * registration. Registering an id already held overrides it, `png` included;
  * disposing uncovers what it displaced. `fallback` marks an engine default,
  * which a later registration replaces without the development clash warning.
+ *
+ * A format whose `TOptions` requires a key does not compile: `exportRegions`
+ * looks it up by id and hands it whatever its caller passed, `{}` included,
+ * so every option of its own is optional.
  */
 export function registerExportFormat<TOptions extends ExportOptions>(
-  format: ExportFormat<TOptions>,
+  format: ExportFormat<TOptions> & (Partial<TOptions> extends TOptions ? unknown : never),
   options?: Pick<PushOptions, 'fallback'>,
 ): () => void {
   ensureBuiltIns();
@@ -58,19 +62,22 @@ export function exportFormats(): readonly ExportFormat[] {
  * format that is not `multiRegion` (a multi-region format takes one or more),
  * and with whatever the format throws, synchronously or not. Regions given as
  * a function of the document are counted each time the export reads them.
+ * `opts` is any object carrying {@link ExportOptions}: the format's own
+ * options interface, `PngExportOptions` say, as it is.
  */
-export function exportRegions(
+export function exportRegions<TOptions extends object>(
   scene: ExportScene,
   regions: ExportRegions,
   formatId: string,
-  opts: ExportOptions & Readonly<Record<string, unknown>> = {},
+  given?: TOptions & ExportOptions,
 ): Promise<Blob> {
+  const opts: ExportOptions = given ?? {};
   const format = exportFormatRegistry.get(formatId);
   if (!format) {
     const known = exportFormats().map((f) => f.id).join(', ');
     return Promise.reject(new Error(`exportRegions: no export format "${formatId}" is registered (registered: ${known})`));
   }
-  warnUnreadOptions(format, opts);
+  warnUnreadOptions(format, opts as Readonly<Record<string, unknown>>);
   // Every failure rejects, a format's own synchronous throw included, so a caller has one channel to hear it on.
   try {
     if (typeof regions !== 'function') return Promise.resolve(format.export(scene, checkCount(format, regions), opts));
