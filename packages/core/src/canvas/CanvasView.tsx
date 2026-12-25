@@ -6,7 +6,7 @@
  * surface's `views` prop, which renders one of these per descriptor.
  */
 import {
-  useCallback, useEffect, useImperativeHandle, useInsertionEffect, useLayoutEffect, useMemo,
+  useCallback, useEffect, useImperativeHandle, useInsertionEffect, useLayoutEffect, useMemo, useRef,
 } from 'react';
 import type { Dims, RenderLayer } from 'core/layers/render';
 import { IDENTITY_VIEW, type View } from 'core/viewport/view';
@@ -214,10 +214,12 @@ export function CanvasView(props: CanvasViewProps): null {
        affordanceAt, classifyTarget, clientToWorldHere, clientToLocalHere, ruleInputs, drawnLayers,
        layerGate, inputsRef, helpersRef, frameIn, registry, live, dispatcher, toCanvas, dispatchDeps]);
 
+  // One owner for every registration this view builds, so an id it lets go of in a rebuild comes back to it.
+  const owner = useRef<object>({}).current;
   useEffect(() => {
     if (!registry) return;
-    return registry.register(registration);
-  }, [registry, registration]);
+    return registry.register(registration, owner);
+  }, [registry, registration, owner]);
 
   // Apart from the registration, which is replaced whenever a prop it reads
   // changes: only the view going away ends what is in flight over it.

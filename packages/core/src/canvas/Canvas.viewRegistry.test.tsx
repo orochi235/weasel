@@ -98,8 +98,8 @@ describe('view registration', () => {
     try {
       const first = { id: 'detail', order: 0 } as unknown as ViewRegistration;
       const second = { id: 'detail', order: 0 } as unknown as ViewRegistration;
-      const release = registry.register(first);
-      registry.register(second);
+      const release = registry.register(first, {});
+      registry.register(second, {});
       expect(registry.list()).toEqual([first]);
       expect(error).toHaveBeenCalledTimes(1);
       expect(String(error.mock.calls[0]![0])).toContain('"detail"');
@@ -121,9 +121,9 @@ describe('view registration', () => {
     try {
       const view = () => ({ id: 'detail', order: 0 }) as unknown as ViewRegistration;
       const [first, second, third] = [view(), view(), view()];
-      const releaseFirst = registry.register(first);
-      const releaseSecond = registry.register(second);
-      registry.register(third);
+      const releaseFirst = registry.register(first, {});
+      const releaseSecond = registry.register(second, {});
+      registry.register(third, {});
       releaseSecond();
       releaseFirst();
       expect(registry.list()).toEqual([third]);
@@ -143,10 +143,11 @@ describe('view registration', () => {
     try {
       const view = () => ({ id: 'detail', order: 0 }) as unknown as ViewRegistration;
       const [held, duplicate, rebuilt] = [view(), view(), view()];
-      const releaseHeld = registry.register(held);
-      registry.register(duplicate);
+      const owner = {};
+      const releaseHeld = registry.register(held, owner);
+      registry.register(duplicate, {});
       releaseHeld();
-      registry.register(rebuilt);
+      registry.register(rebuilt, owner);
       expect(registry.list()).toEqual([rebuilt]);
       expect(error).toHaveBeenCalledTimes(1);
     } finally {
@@ -168,7 +169,7 @@ it('finds the source view without resolving cameras that follow the lookup', () 
     const layer = createViewportLayer({
       id, label: id, source: [], view, bounds: () => ({ x, y: 0, width: 20, height: 20 }),
     });
-    registry.register({ id, order: 0, layer, followsView: () => followsView } as ViewRegistration);
+    registry.register({ id, order: 0, layer, followsView: () => followsView } as ViewRegistration, {});
   };
   add('source', 0, () => camera);
   add('outside', 50, resolveOutside);

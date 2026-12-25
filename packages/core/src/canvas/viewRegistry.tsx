@@ -135,8 +135,9 @@ export interface ViewRegistration {
 
 /** @internal */
 export interface ViewRegistry extends ViewMarkerRegistry {
-  /** Returns an unregister. */
-  register(reg: ViewRegistration): () => void;
+  /** Returns an unregister. `owner` is one object per mounted view, the same across the registrations it rebuilds,
+   *  which an id handed on in the same task goes back to. */
+  register(reg: ViewRegistration, owner: object): () => void;
   /** Live registrations in paint order, each nested view after the view it
    *  is nested in. */
   list(): readonly ViewRegistration[];
