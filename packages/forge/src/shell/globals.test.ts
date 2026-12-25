@@ -98,12 +98,10 @@ describe('labGlobals over globals whose `shows` depend on each other', () => {
 
 describe('labGlobals where `shows` never settle', () => {
   /** Whether every value is one its lab control offers at the final values. */
-  const offeredAtEnd = (decls: GlobalDeclarations, values: Record<string, unknown>, chrome?: { mode: 'light' | 'dark' | 'auto' }) => {
-    const asked = chrome ? followApp(decls, values, chrome) : values;
-    return Object.entries(decls).every(([key, declaration]) =>
-      labOptions(declaration, asked).some((option) => option.value === values[key] && !option.disabled),
+  const offeredAtEnd = (decls: GlobalDeclarations, values: Record<string, unknown>) =>
+    Object.entries(decls).every(([key, declaration]) =>
+      labOptions(declaration, values).some((option) => option.value === values[key] && !option.disabled),
     );
-  };
 
   it('keeps the enabled fallback when the value it fell back from shows only under the fallback', () => {
     const selfish: GlobalDeclarations = {
