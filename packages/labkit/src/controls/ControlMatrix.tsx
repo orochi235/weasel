@@ -110,6 +110,10 @@ export function ControlMatrix({
   const hintFor = inheritHint ?? firstColumnHint(columns[0]);
   const [openAt, setOpenAt] = useState<OpenAt | null>(null);
   const choices = useFieldChoicesOf(schema.group);
+  const overChoices = useFieldChoicesOf(over ?? schema.group);
+  // An alias cell's leaf names a setting of the schema it lives in, not of the matrix's: its closed cell and its
+  // editor alike.
+  const fieldsOf = (cell: MatrixTarget) => (cell.own ? choices : overChoices);
   const triggerRef = useRef<HTMLElement | null>(null);
   const { anchor, provide, ready } = useOverlayPortal();
 
@@ -134,6 +138,7 @@ export function ControlMatrix({
     setConfig,
     visible,
     hintFor,
+    fieldsOf,
     onOpen: (el, at) => {
       triggerRef.current = el;
       setOpenAt(at);
@@ -169,19 +174,21 @@ export function ControlMatrix({
         </tbody>
       </table>
       {ready && (
-        <MatrixPopover
-          open={live}
-          close={() => setOpenAt(null)}
-          triggerRef={triggerRef}
-          provide={provide}
-          schema={schema}
-          over={over}
-          config={config}
-          auto={auto}
-          setConfig={setConfig}
-          inherit={inherit}
-          inheritHint={(cell) => hintFor(cell.column)}
-        />
+        <FieldChoicesContext.Provider value={live ? fieldsOf(live.cell) : choices}>
+          <MatrixPopover
+            open={live}
+            close={() => setOpenAt(null)}
+            triggerRef={triggerRef}
+            provide={provide}
+            schema={schema}
+            over={over}
+            config={config}
+            auto={auto}
+            setConfig={setConfig}
+            inherit={inherit}
+            inheritHint={(cell) => hintFor(cell.column)}
+          />
+        </FieldChoicesContext.Provider>
       )}
     </div>
   );
