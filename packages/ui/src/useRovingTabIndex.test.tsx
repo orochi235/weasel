@@ -386,10 +386,16 @@ describe('useRovingTabIndex — columns', () => {
     render(<Grid columns={3} groupSelector='[role="group"]' groups={[['a', 'b', 'c', 'd'], ['e', 'f']]} />);
     fireEvent.keyDown(byName('b'), { key: 'ArrowDown' });
     expect(document.activeElement).toBe(byName('d'));
+    // Down again keeps b's column, past the short row.
     fireEvent.keyDown(byName('d'), { key: 'ArrowDown' });
-    expect(document.activeElement).toBe(byName('e'));
+    expect(document.activeElement).toBe(byName('f'));
     fireEvent.keyDown(byName('c'), { key: 'ArrowDown' });
     expect(document.activeElement).toBe(byName('d'));
+    // Arrived at d another way, Down reads d's own column.
+    act(() => byName('a').focus());
+    act(() => byName('d').focus());
+    fireEvent.keyDown(byName('d'), { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(byName('e'));
   });
 
   it('rows a fractional column count as the grid draws it, its whole part across', () => {
