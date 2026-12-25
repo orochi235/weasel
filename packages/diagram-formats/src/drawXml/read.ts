@@ -96,7 +96,9 @@ function pageOf(model: Element, id: string, name: string | undefined, ids: IdSpa
  * bare graph model. A page is unnamed only where its name is the one its
  * `weaselUnnamed` mark says it was written under for having none, so a name
  * an author gave, `Page 1` included, is kept whatever place the page is in,
- * and a page renamed in a draw app keeps its new name. Throws on text that is not
+ * and a page renamed in a draw app keeps its new name. An `<mxfile>` with no
+ * `<diagram>` is a document of no pages, with a warning, since a document may
+ * have none and the writer writes one so. Throws on text that is not
  * well-formed XML, on another root element, and on a page that holds no graph
  * model.
  */
@@ -120,7 +122,7 @@ export async function readDrawXml(text: string): Promise<ImportResult> {
     pages.push(pageOf(root, pageId(null, 0), undefined, ids, warnings));
   } else if (root.tagName === 'mxfile') {
     const diagrams = childElements(root).filter((c) => c.tagName === 'diagram');
-    if (diagrams.length === 0) throw new Error('The file has no pages');
+    if (diagrams.length === 0) warnings.add('The file has no pages.');
     for (const [i, diagram] of diagrams.entries()) {
       const given = diagram.getAttribute('name');
       const name = given === null || given === diagram.getAttribute(UNNAMED_ATTR) ? undefined : given;

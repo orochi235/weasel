@@ -185,8 +185,17 @@ describe('reading malformed files', () => {
     await expect(read('<svg/>')).rejects.toThrow(/root element/);
   });
 
-  it('rejects a file with no pages', async () => {
-    await expect(read('<mxfile></mxfile>')).rejects.toThrow(/no pages/);
+  it('reads a file with no pages as a document of none, with a warning', async () => {
+    const { document: doc, warnings } = await read('<mxfile></mxfile>');
+    expect(doc.pages).toEqual([]);
+    expect(warnings).toEqual(['The file has no pages.']);
+  });
+
+  it('reads back what it writes of a document with no graph page', async () => {
+    const written = DIAGRAM_DRAW_XML.write!({ pages: [{ kind: 'sequence', id: 's', width: 400, height: 300, data: { participants: [], steps: [] } as never }] });
+    expect(written.warnings.some((w) => /sequence page/.test(w))).toBe(true);
+    const { document: doc } = await read(written.text);
+    expect(doc.pages).toEqual([]);
   });
 
   it('rejects a page whose compressed content does not inflate', async () => {
