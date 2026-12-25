@@ -28,10 +28,16 @@ export interface ExportCaptureSteps<T> {
 export const regionsOfOne = (region: ExportRegionSource): ExportRegions =>
   typeof region === 'function' ? (doc) => [region(doc)] : [region];
 
-/** `regions` as of `doc`: each a copy, so a caller's later edit to one reaches no export in flight. */
+/** `regions` as of `doc`: each a copy of its declared fields, so a caller's later edit to one reaches no export in
+ *  flight, and a rect whose fields are accessors, a `DOMRect`, keeps them. */
 export function exportRegionsOf(regions: ExportRegions, doc: ExportScene): readonly ExportRegion[] {
   const list = typeof regions === 'function' ? regions(doc) : regions;
-  return Object.freeze(list.map((r) => Object.freeze({ ...r })));
+  return Object.freeze(list.map(copyRegion));
+}
+
+function copyRegion(r: ExportRegion): ExportRegion {
+  const { x, y, width, height, name } = r;
+  return Object.freeze(name === undefined ? { x, y, width, height } : { x, y, width, height, name });
 }
 
 /**

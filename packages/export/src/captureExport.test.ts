@@ -10,6 +10,7 @@ import { asNodeId, createScene, type DerivedDep, type RectPose } from '@weasel-j
 import type { Path } from '@weasel-js/geom';
 import { plainScene, RED, GREEN } from './testing/plainScene';
 import { captureExport, EXPORT_CAPTURE_ATTEMPTS, ExportRevisionError } from './captureExport';
+import type { ExportRegion } from './exportTypes';
 import { capturePngRegion } from './regionPng';
 import { pageRegion } from './exportPages';
 import { selectionRegion } from './selectionRegion';
@@ -123,6 +124,23 @@ describe('captureExport', () => {
     const read = captureExport(scene, [region], { warm: tick, read: (_doc, [r]) => r! });
     region.x = 99;
     expect(await read).toEqual({ x: 1, y: 2, width: 3, height: 4 });
+  });
+
+  it('copies a rect whose fields are prototype accessors, as a DOMRect holds them', async () => {
+    const { scene } = plainScene();
+    class AccessorRect {
+      readonly #r = { x: 1, y: 2, width: 3, height: 4 };
+      get x() { return this.#r.x; }
+      get y() { return this.#r.y; }
+      get width() { return this.#r.width; }
+      get height() { return this.#r.height; }
+    }
+    const read = captureExport(scene, [new AccessorRect()], { warm: tick, read: (_doc, [r]) => r! });
+    expect(await read).toEqual({ x: 1, y: 2, width: 3, height: 4 });
+    const named = captureExport(scene, (): ExportRegion[] => [Object.assign(Object.create({ x: 5, y: 6, width: 7, height: 8 }), { name: 'n' })], {
+      warm: tick, read: (_doc, [r]) => r!,
+    });
+    expect(await named).toEqual({ x: 5, y: 6, width: 7, height: 8, name: 'n' });
   });
 
   it('reads the regions it warmed, even when a resolver would answer differently by then', async () => {
