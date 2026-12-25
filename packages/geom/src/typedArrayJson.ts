@@ -1,7 +1,7 @@
 import { getOwn, hasOwnKey, setOwn } from '@weasel-js/registry';
 
 // ES2022's lib, which this repo compiles against, has no `Float16Array`; its API is `Float32Array`'s.
-const Float16 = (globalThis as { Float16Array?: typeof Float32Array }).Float16Array;
+const Float16 = (globalThis as unknown as { Float16Array?: typeof Float32Array }).Float16Array;
 
 /** The constructor of each typed array of numbers, under the tag its type is written by. `f16` is there where the
  *  platform has a `Float16Array` (Node 24, current browsers). */
@@ -185,7 +185,7 @@ function boxedKind(value: object): (typeof BOXES)[number][0] | undefined {
   for (const [kind, box, valueOf] of BOXES) {
     if (tag !== kind && !(value instanceof box)) continue;
     try {
-      valueOf.call(value);
+      (valueOf as (this: unknown) => unknown).call(value);
       return kind;
     } catch {
       // Not a box of this kind, whatever its tag says.
