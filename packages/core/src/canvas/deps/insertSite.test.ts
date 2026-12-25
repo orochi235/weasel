@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PAGE_A, pagedScene } from 'core/pages/pagedFixture';
 import { createScene } from 'core/scene/scene';
 import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
+import { RIGID_POSE_COMPOSITION } from 'core/scene/composePose';
 import { insertSite, siteIn } from './insertSite';
 
 describe('insertSite', () => {
@@ -43,5 +44,35 @@ describe('insertSite', () => {
   it('keeps the parent\'s layer when it is unlocked', () => {
     const { scene } = pagedScene();
     expect(siteIn(scene as never, PAGE_A).layer).toBe('paper');
+  });
+
+});
+
+describe('siteIn under a container that derives its pose', () => {
+  type Box = { x: number; y: number; width: number; height: number };
+  const box = (x: number, y = 0, width = 10, height = 10): Box => ({ x, y, width, height });
+  const follow = (_n: unknown, deps: readonly ({ pose: Box } | undefined)[]): Box | null => deps[0]?.pose ?? null;
+  /** A frame stored at x = 10 that derives x = 30 from `a`; inside it `inner`, stored at 0, deriving x = 70 from `b`. */
+  function derived() {
+    const scene = createScene<object, 'main', Box>({ systemLayers: [{ id: 'main' }], composition: RIGID_POSE_COMPOSITION });
+    const a = scene.add({ kind: 'mark', layer: 'main', pose: box(30), data: {} });
+    const b = scene.add({ kind: 'mark', layer: 'main', pose: box(70), data: {} });
+    const p = scene.add({ kind: 'group', layer: 'main', pose: box(10), data: {}, dependsOn: [a], derivePose: follow as never });
+    const inner = scene.add({ kind: 'group', layer: 'main', parent: p, pose: box(0), data: {}, dependsOn: [b], derivePose: follow as never });
+    return { scene, p, inner };
+  }
+
+  it('stores an insert against the pose the container draws at, nested and scrolled too', () => {
+    const { scene, p, inner } = derived();
+    expect((siteIn(scene as never, p).local(box(50)) as Box).x).toBeCloseTo(20);
+    expect((siteIn(scene as never, inner).local(box(90)) as Box).x).toBeCloseTo(20);
+    scene.scroll.set(p, { x: 5, y: 0 });
+    expect((siteIn(scene as never, p).local(box(50)) as Box).x).toBeCloseTo(25);
+  });
+
+  it('puts an insert at the top of the tree under a singular frame', () => {
+    const scene = createScene<object, 'main', Box>({ systemLayers: [{ id: 'main' }], composition: RIGID_POSE_COMPOSITION });
+    const flat = scene.add({ kind: 'group', layer: 'main', pose: { ...box(10), transform: [1, 0, 0, 0] } as never, data: {} });
+    expect(siteIn(scene as never, flat).parent).toBeNull();
   });
 });

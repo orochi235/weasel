@@ -1,9 +1,8 @@
 import type { NodeId } from 'core/scene/types';
 import type { CanDropIntoDep } from 'interactions/actions/layoutDeps';
 import { insertParent } from 'canvas/deps/insertParent';
-import { composeChildFrame, composesFrames, frameAtOrAbove, type PoseAdapter } from 'core/scene/composeFrame';
-import { viewPoseAdapter } from 'core/scene/scrollOffsets';
-import { definesFrame } from 'core/scene/effectivePose';
+import { composesFrames } from 'core/scene/composeFrame';
+import { scenePoseFrame } from 'interactions/actions/poseFrame';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import { translatePoseViaDescriptor, type PoseDescriptor } from 'core/geometry/poseDescriptor';
 import { keepOnPage, pasteboardOn, placedPage } from 'core/pages/pagePlacement';
@@ -22,8 +21,9 @@ export interface InsertSite {
 /**
  * A new node under `parentId`: on that container's layer, or the first unlocked, shown one above it when
  * that one is locked (`childInsertLayerOf`), with the pose made
- * local to it when the scene composes frames — through its scroll offset,
- * since the world pose is where the view shows it — or at the top of the
+ * local to it when the scene composes frames — through the frame the view
+ * draws it in, its derived pose and scroll offset included, since the world
+ * pose is where the view shows it (`scenePoseFrame`) — or at the top of the
  * tree, on the first layer that takes it, for `null` and for a container
  * whose frame is singular, where nothing inserted could keep its place.
  */
@@ -37,16 +37,10 @@ export function siteIn(sc: AnyScene, parentId: NodeId | null): InsertSite {
   if (composition === undefined || !composesFrames(composition)) {
     return { parent: parent.id, layer, local: (p) => p };
   }
-  const reads = viewPoseAdapter(sc, {
-    getPose: (id) => sc.get(id as NodeId)!.pose,
-    getParent: (id) => sc.get(id as NodeId)?.parent ?? null,
-    definesFrame: (id) => definesFrame(sc.get(id as NodeId) ?? {}),
-  } as PoseAdapter<unknown>);
-  const frameId = frameAtOrAbove(reads, parent.id);
-  if (frameId === null) return { parent: parent.id, layer, local: (p) => p };
-  const frame = composeChildFrame(reads, frameId, composition.compose);
-  if (composition.decompose(frame, frame) === null) return siteIn(sc, null);
-  return { parent: parent.id, layer, local: (p) => composition.decompose(frame, p) ?? p };
+  // The frame the view draws the container in: derived poses through scrolled frames, as every gesture writer reads.
+  const frame = scenePoseFrame(sc);
+  if (frame.localUnder(parent.id, frame.world(parent.id)) === null) return siteIn(sc, null);
+  return { parent: parent.id, layer, local: (p) => frame.localUnder(parent.id, p) ?? p };
 }
 
 /** `world`, measured by `d`, shifted by {@link keepOnPage}, so part of it is on `page`. */
