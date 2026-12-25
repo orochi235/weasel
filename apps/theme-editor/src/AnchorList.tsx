@@ -8,7 +8,13 @@ import styles from './PaletteLab.module.css';
 
 export interface AnchorListProps {
   anchors: readonly Anchor[];
-  onChange: (next: readonly Anchor[]) => void;
+  /** A committed edit, one undo step. `key` names the operation and the anchor (`recolor:red`, `hue:red`,
+   *  `lightness:red`, `unpin:red`), so unrelated edits never coalesce. */
+  onChange: (next: readonly Anchor[], key: string) => void;
+  /** A color pick in flight, to draw without committing. Without it the list shows no live preview. */
+  onPreview?: (next: readonly Anchor[]) => void;
+  /** The pick in flight ended with nothing to commit: drop the preview, leaving the anchor as it was. */
+  onCancel?: () => void;
   /** Where the host offers colors to pin, as `the panel below`. Without one, the list says nothing about pinning more. */
   pickFrom?: string;
 }
@@ -32,14 +38,16 @@ function rowKeys(anchors: readonly Anchor[]): string[] {
  * pinning, since a color gets pinned precisely when the lightness law would
  * have excluded it. Yellow is the sharpest case, not a special one.
  */
-export function AnchorList({ anchors, onChange, pickFrom }: AnchorListProps) {
+export function AnchorList({ anchors, onChange, onPreview, onCancel, pickFrom }: AnchorListProps) {
   const keys = rowKeys(anchors);
-  const replace = (i: number, next: Partial<Anchor>) =>
-    onChange(anchors.map((a, j) => (j === i ? { ...a, ...next } : a)));
-  const remove = (i: number) => onChange(anchors.filter((_, j) => j !== i));
-  const recolor = (i: number, hex: string) => replace(i, anchorFromHex(hex, anchors[i]!.name));
+  const replaced = (i: number, next: Partial<Anchor>) => anchors.map((a, j) => (j === i ? { ...a, ...next } : a));
+  const commit = (op: string, i: number, next: Partial<Anchor>) => onChange(replaced(i, next), `${op}:${keys[i]}`);
+  const remove = (i: number) => onChange(anchors.filter((_, j) => j !== i), `unpin:${keys[i]}`);
+  // The picked hex becomes coordinates only on commit: a preview or a cancel's restore never writes them, so the
+  // anchor's exact hue, lightness and chroma survive a pick that is put back.
+  const picked = (i: number, hex: string) => anchorFromHex(hex, anchors[i]!.name);
   const setNumber = (i: number, key: 'hue' | 'lightness', value: number) => {
-    if (Number.isFinite(value)) replace(i, { [key]: value });
+    if (Number.isFinite(value)) commit(key, i, { [key]: value });
   };
 
   return (
@@ -56,8 +64,9 @@ export function AnchorList({ anchors, onChange, pickFrom }: AnchorListProps) {
         <div key={keys[i]} className={styles.anchorRow}>
           <ColorField
             value={toHexPreview(a)}
-            onInput={(hex) => recolor(i, hex)}
-            onChange={(hex) => recolor(i, hex)}
+            onInput={onPreview && ((hex) => onPreview(replaced(i, picked(i, hex))))}
+            onChange={(hex) => commit('recolor', i, picked(i, hex))}
+            onCancel={onCancel}
             aria-label={`Edit ${a.name}`}
           />
           <span className={styles.anchorName} title={a.name}>

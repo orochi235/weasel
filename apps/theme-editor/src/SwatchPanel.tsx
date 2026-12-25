@@ -41,7 +41,8 @@ interface Swatch {
 
 export interface SwatchPanelProps {
   anchors: readonly Anchor[];
-  onChange: (next: readonly Anchor[]) => void;
+  /** One undo step; `key` names the operation and the anchor (`pin:red`, `unpin:red`), as AnchorList's do. */
+  onChange: (next: readonly Anchor[], key: string) => void;
   /** Anchors cannot outnumber the set. */
   count: number;
 }
@@ -117,13 +118,13 @@ export function SwatchPanel({ anchors, onChange, count }: SwatchPanelProps) {
     const taken = new Set(anchors.map((x) => x.name));
     let name = a.name;
     for (let n = 2; taken.has(name); n += 1) name = `${a.name}-${n}`;
-    onChange([...anchors, { ...a, name }]);
+    onChange([...anchors, { ...a, name }], `pin:${name}`);
   };
   const unpin = (s: Swatch) => {
     const color = colors.get(s.key);
     const same = anchors.filter((a) => colorOf(a) === color);
     const drop = same.find((a) => namedFor(a.name, s.name)) ?? same[0];
-    onChange(anchors.filter((a) => a !== drop));
+    if (drop) onChange(anchors.filter((a) => a !== drop), `unpin:${drop.name}`);
   };
   const hexPinned = HEX6.test(hex) && pinnedColors.has(colorOf(anchorFromHex(hex)));
   const byKey = new Map(swatches.map((s) => [s.key, s]));

@@ -33,6 +33,10 @@ export interface RampsLayerProps {
   readonly focused: string | null;
   readonly onFocus: (ramp: string | null) => void;
   readonly onChange: (next: ThemeDefinition, key: string, label?: string) => void;
+  /** Draw `next` without committing it, as an anchor's color pick in flight does. */
+  readonly onPreview?: (next: ThemeDefinition) => void;
+  /** Drop the preview: the pick ended with nothing to commit. */
+  readonly onCancelPreview?: () => void;
 }
 
 const PARAMS = [
@@ -110,7 +114,19 @@ function LightnessParams({ name, entry, draft, lookup, onChange, readOnly }: Edi
 const GATE_DEFAULTS: Readonly<Record<string, unknown>> = { ...DEFAULT_CONSTRAINTS };
 const HEX6 = /^#[0-9a-f]{6}$/i;
 
-function GatesEditor({ name, entry, draft, merged, lookup, onChange, readOnly, infeasible }: EditorProps<CategoricalRampDef> & { readonly merged: ThemeDefinition; readonly infeasible: boolean }) {
+function GatesEditor({
+  name,
+  entry,
+  draft,
+  merged,
+  lookup,
+  onChange,
+  onPreview,
+  onCancelPreview,
+  readOnly,
+  infeasible,
+}: EditorProps<CategoricalRampDef> &
+  Pick<RampsLayerProps, 'onPreview' | 'onCancelPreview'> & { readonly merged: ThemeDefinition; readonly infeasible: boolean }) {
   // A gate written as a variation by axis or a reference is shown as written, never overwritten by a slider.
   const { c, held } = useMemo(() => {
     const entries = isByAxis(entry.gates) ? [] : Object.entries(entry.gates ?? {});
@@ -156,7 +172,12 @@ function GatesEditor({ name, entry, draft, merged, lookup, onChange, readOnly, i
     <div className={styles.gates}>
       <PropertyPanel title={`${name} gates`}>
         <ConstraintsPanel c={c} onSet={setGate} fixedCount held={held} setRows={surface} />
-        <AnchorList anchors={c.anchors} onChange={(anchors) => edit((e) => ({ ...e, anchors }), `ramps.${name}.anchors`)} />
+        <AnchorList
+          anchors={c.anchors}
+          onChange={(anchors, key) => edit((e) => ({ ...e, anchors }), `ramps.${name}.anchors.${key}`)}
+          onPreview={onPreview && ((anchors) => onPreview(setRamp(draft, lookup, name, (e) => ({ ...(e as CategoricalRampDef), anchors }) as RampDef)))}
+          onCancel={onCancelPreview}
+        />
       </PropertyPanel>
       {report && (
         <p role="status" className={styles.status}>
@@ -167,7 +188,7 @@ function GatesEditor({ name, entry, draft, merged, lookup, onChange, readOnly, i
   );
 }
 
-export function RampsLayer({ draft, derived, lookup, highlight, focused, onFocus, onChange }: RampsLayerProps) {
+export function RampsLayer({ draft, derived, lookup, highlight, focused, onFocus, onChange, onPreview, onCancelPreview }: RampsLayerProps) {
   const [confirming, setConfirming] = useState<string | null>(null);
   const [editingGates, setEditingGates] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
@@ -310,7 +331,7 @@ export function RampsLayer({ draft, derived, lookup, highlight, focused, onFocus
             </div>
             {entry.kind === 'lightness' && <LightnessParams name={name} entry={entry} draft={draft} lookup={lookup} onChange={onChange} readOnly={!own} />}
             {entry.kind === 'categorical' && editingGates === name && (
-              <GatesEditor name={name} entry={entry} draft={draft} merged={chain} lookup={lookup} onChange={onChange} readOnly={!own} infeasible={infeasible} />
+              <GatesEditor name={name} entry={entry} draft={draft} merged={chain} lookup={lookup} onChange={onChange} onPreview={onPreview} onCancelPreview={onCancelPreview} readOnly={!own} infeasible={infeasible} />
             )}
           </section>
         );

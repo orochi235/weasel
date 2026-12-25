@@ -30,14 +30,16 @@ export function PaletteLab() {
   // configuration someone was in the middle of building.
   const [initial] = useState<LabState>(() => loadLive() ?? INITIAL);
   const history = useLabHistory<LabState>(initial, liveHistory);
-  const { state, update } = history;
+  const { state, update, committed } = history;
   const [saved, setSaved] = useState<readonly Preset[]>(loadSaved);
   const { c, surfaceKey, anchors } = state;
 
   const set = <K extends keyof Constraints>(key: K, value: Constraints[K]) =>
-    update({ ...state, c: { ...state.c, [key]: value } }, `c.${String(key)}`);
-  const setSurfaceKey = (next: SurfaceKey) => update({ ...state, surfaceKey: next }, 'surface');
-  const setAnchors = (next: readonly Anchor[]) => update({ ...state, anchors: next }, 'anchors');
+    update({ ...committed, c: { ...committed.c, [key]: value } }, `c.${String(key)}`);
+  const setSurfaceKey = (next: SurfaceKey) => update({ ...committed, surfaceKey: next }, 'surface');
+  // Each anchor operation keys its own step, so a pin, an unpin and an edit never coalesce into one.
+  const setAnchors = (next: readonly Anchor[], key: string) => update({ ...committed, anchors: next }, `anchors.${key}`);
+  const previewAnchors = (next: readonly Anchor[]) => history.preview({ ...committed, anchors: next });
 
   const constraints = useMemo<Constraints>(
     () => ({ ...c, surface: SURFACES[surfaceKey], anchors }),
@@ -50,11 +52,11 @@ export function PaletteLab() {
   const [unkept, setUnkept] = useState(false);
   useEffect(() => {
     let live = true;
-    void persistLive(state).then((ok) => live && setUnkept(!ok));
+    void persistLive(committed).then((ok) => live && setUnkept(!ok));
     return () => {
       live = false;
     };
-  }, [state]);
+  }, [committed]);
 
   const labChrome = useMemo<readonly LabContribution[]>(
     () => [
@@ -93,13 +95,13 @@ export function PaletteLab() {
               }
             />
 
-            <AnchorList anchors={anchors} onChange={setAnchors} pickFrom="the panel below" />
+            <AnchorList anchors={anchors} onChange={setAnchors} onPreview={previewAnchors} onCancel={history.cancelPreview} pickFrom="the panel below" />
           </PropertyPanel>
         </aside>
 
         <main className={styles.preview}>
           <PresetBar
-            state={state}
+            state={committed}
             saved={saved}
             onSavedChange={setSaved}
             onLoad={(next, name) => update(next, `preset:${name}`, `load ${name}`)}

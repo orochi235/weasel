@@ -168,16 +168,19 @@ export function ThemeWorkbench({ api, themes, stored, start, onPick, onSaved, on
     if (document.activeElement === null || document.activeElement === document.body) editorRef.current?.focus();
   }, [derived]);
 
-  // Only a draft that derives is stored: the stored one is what a reload opens, with no last good one to show.
+  // Only a draft that derives is stored: the stored one is what a reload opens, with no last good one to show. A
+  // preview in flight (a color pick) is not stored; its commit or cancel runs this again.
   const [unkept, setUnkept] = useState(false);
+  const previewing = draft !== history.committed;
   useEffect(() => {
     let live = true;
+    if (previewing) return;
     if (!dirty) void clearDraft(draft.name);
     else if (error === null) void persistDraft({ definition: draft, baseHash }).then((ok) => live && setUnkept(!ok));
     return () => {
       live = false;
     };
-  }, [dirty, draft, baseHash, error]);
+  }, [dirty, draft, baseHash, error, previewing]);
 
   const contributions = useMemo<readonly LabContribution[]>(
     () => [
@@ -283,7 +286,7 @@ export function ThemeWorkbench({ api, themes, stored, start, onPick, onSaved, on
   const layerEditor = (() => {
     switch (layer) {
       case 'ramps':
-        return <RampsLayer draft={draft} derived={derived} lookup={lookup} highlight={highlight} focused={focusRamp} onFocus={setFocusRamp} onChange={history.update} />;
+        return <RampsLayer draft={draft} derived={derived} lookup={lookup} highlight={highlight} focused={focusRamp} onFocus={setFocusRamp} onChange={history.update} onPreview={history.preview} onCancelPreview={history.cancelPreview} />;
       case 'scales':
         return <ScalesLayer draft={draft} derived={derived} lookup={lookup} highlight={highlight} onChange={history.update} />;
       case 'semantics':
