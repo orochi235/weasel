@@ -49,6 +49,8 @@ const config = f.schema({
   }),
 });
 
+const DEFAULTS = config.defaults();
+
 const columns: ControlMatrixColumn[] = [
   { key: 'looks.defaults', label: 'Def', title: 'Defaults' },
   { key: 'looks.window', label: 'Win', title: 'Window' },
@@ -62,13 +64,14 @@ const rows = LOOK_KEYS.map((key) => ({ key }));
 
 /**
  * The store the consumer keeps: Defaults always, a primitive's setting only
- * once it is pinned. A missing value inherits.
+ * once it is pinned. A missing value inherits, or with `inherit` off reads as
+ * the primitive's own default.
  */
-function useLooks() {
+function useLooks(inherit = true) {
   const schema = useMemo(() => resolveConfigSchema(config, []), []);
   const [stored, setStored] = useState<Record<string, unknown>>(() => ({
     looks: {
-      defaults: config.defaults().looks.defaults,
+      defaults: DEFAULTS.looks.defaults,
       window: { fill: '#6b3f8f', glow: 0.35 },
       arrow: { border: 2 },
     },
@@ -79,6 +82,10 @@ function useLooks() {
     for (const key of LOOK_KEYS) {
       const path = `looks.${p}.${key}`;
       if (configValueAt(stored, path) !== undefined) continue;
+      if (!inherit) {
+        shown = withConfigValueAt(shown, path, configValueAt(DEFAULTS, path));
+        continue;
+      }
       autoPaths.add(path);
       shown = withConfigValueAt(shown, path, configValueAt(stored, `looks.defaults.${key}`));
     }
@@ -92,7 +99,7 @@ function useLooks() {
  *  it, Option-click a pinned one to hand it back to Defaults. */
 export const Looks: Story = {
   render: function Render(args) {
-    const { schema, shown, autoPaths, setConfig } = useLooks();
+    const { schema, shown, autoPaths, setConfig } = useLooks(args.inherit !== false);
     const [focused, setFocused] = useState<string | null>(null);
     return (
       <div className="lk-control-matrix-story">
@@ -116,7 +123,7 @@ export const Looks: Story = {
 /** The matrix under the panel it sits beside, to check the two read as one family. */
 export const BesideControlPanel: Story = {
   render: function Render(args) {
-    const { schema, shown, autoPaths, setConfig } = useLooks();
+    const { schema, shown, autoPaths, setConfig } = useLooks(args.inherit !== false);
     return (
       <div className="lk-control-matrix-story">
         <ControlPanel
