@@ -19,16 +19,17 @@
   padding-inline: var(--wzl-well-inset-start, var(--wzl-space-5)) var(--wzl-well-inset-end, var(--wzl-space-4));
 }
 
+/* The rule and its room sit on the block axis, between the heading and the body in any writing mode. */
 .head {
   display: flex;
   flex-direction: column;
   gap: var(--wzl-space-1);
-  padding-bottom: var(--wzl-well-head-pad, 0);
+  padding-block-end: var(--wzl-well-head-pad, 0);
 }
 
 .head[data-ruled] {
-  padding-bottom: var(--wzl-well-head-pad, var(--wzl-space-2));
-  border-bottom: 1px solid var(--wzl-border);
+  padding-block-end: var(--wzl-well-head-pad, var(--wzl-space-2));
+  border-block-end: 1px solid var(--wzl-border);
 }
 
 .row {

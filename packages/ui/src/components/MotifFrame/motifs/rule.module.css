@@ -18,7 +18,8 @@
   display: flex;
   align-items: center;
   gap: var(--wzl-space-4);
-  margin: 0 0 var(--wzl-prop-group-title-gap, 4px);
+  margin: 0;
+  margin-block-end: var(--wzl-prop-group-title-gap, 4px);
 }
 
 /* The row holds the gap under the title, so the handle and actions center on the title itself. */
@@ -55,7 +56,7 @@
 
 /* Drawn lines rather than `hr`s: a heading holds only phrasing content, and the lines separate nothing. */
 .line {
-  border-top: 1px solid var(--_s-border-color);
+  border-block-start: 1px solid var(--_s-border-color);
 }
 
 /* The title and disclosure share the middle track so either reserves its rendered size. */

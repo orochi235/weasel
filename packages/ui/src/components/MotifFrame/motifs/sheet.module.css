@@ -22,7 +22,8 @@
   text-transform: var(--_s-title-case);
   color: var(--_s-title-color);
   padding: var(--_s-title-inset, 0);
-  margin: 0 0 var(--wzl-prop-panel-title-gap, 8px);
+  margin: 0;
+  margin-block-end: var(--wzl-prop-panel-title-gap, 8px);
 }
 
 .head {
@@ -30,7 +31,8 @@
   display: flex;
   align-items: center;
   gap: var(--wzl-space-4);
-  margin: 0 0 var(--wzl-prop-panel-title-gap, 8px);
+  margin: 0;
+  margin-block-end: var(--wzl-prop-panel-title-gap, 8px);
 }
 
 .head > .title {

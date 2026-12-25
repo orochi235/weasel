@@ -33,7 +33,9 @@
   max-width: 100%;
   padding: var(--wzl-space-1) var(--wzl-space-5);
   background: var(--_edge);
-  border-radius: var(--wzl-radius-md) var(--wzl-radius-md) 0 0;
+  border-radius: 0;
+  border-start-start-radius: var(--wzl-radius-md);
+  border-start-end-radius: var(--wzl-radius-md);
 }
 
 /* A title with no break in it breaks anywhere, rather than running past the tab's width cap. */
