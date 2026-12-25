@@ -157,6 +157,11 @@ export interface CanvasProps<TPose = unknown> extends SurfaceSizeProps {
    * The element pointer input, focus and the cursor come from, and the element
    * every client→world conversion measures. Only read alongside `paintInto`;
    * an attached canvas uses the one it renders.
+   *
+   * While the canvas holds it, the element carries `data-wzl-input`, so the
+   * kit's zero-specificity `touch-action: none` keeps a finger's drag from
+   * the page as it does on a rendered canvas. The mark comes off when the last
+   * canvas holding the element lets go, unless it was there before.
    */
   inputElement?: HTMLElement | null;
 
