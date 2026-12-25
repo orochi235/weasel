@@ -937,8 +937,9 @@ Defects a triage pass found too big for one fix run, each with the scour defects
 
 - **(P2) [agent] Gradient ramps point-sample their stops at 256 fixed texels, so a band narrower than a texel is lost
   at every zoom and every hard stop smears across one texel (about 4px on a 1,000px gradient) (scour renderer.cache
-  D22).** Have the shader find the stop interval and blend within it, from stop offsets and colors stored in the atlas
-  row, keeping baked texels only where a non-sRGB `interpolate` needs them. This changes the atlas row format, the GLSL
+  D22).** Have the shader find the stop interval and blend within it, from the offsets and colors of the `ColorRamp`'s
+  stops stored in the atlas row, keeping baked texels only where a non-sRGB `interpolate` (with its `hue`) or a stop's
+  `ease` needs them; a hard stop beside an eased one still has to stay hard. This changes the atlas row format, the GLSL
   and WGSL gradient programs, both batch programs, gradient-filled text, and the `ramp` `PaintBindContext` gives
   registered paint kinds, so it is an arc of its own with before/after benchmarks (CLAUDE.md, architectural changes).
   Averaging texels or widening the ramp are not the fix. Closes when a 0.499–0.501 red band on a 1,000px rect draws as a
