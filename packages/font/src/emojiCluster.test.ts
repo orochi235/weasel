@@ -9,6 +9,8 @@ describe('hasEmojiPresentation', () => {
     ['a joined family', '👨‍👩‍👧'],
     ['a text-default symbol asked for as emoji', '❤\uFE0F'],
     ['a keycap', '1\uFE0F\u20E3'],
+    ['a keycap without its variation selector', '1\u20E3'],
+    ['a hash keycap without its variation selector', '#\u20E3'],
   ])('holds for %s', (_name, cluster) => {
     expect(hasEmojiPresentation(cluster)).toBe(true);
   });
@@ -20,6 +22,7 @@ describe('hasEmojiPresentation', () => {
     ['a text-default symbol on its own', '❤'],
     ['an emoji asked for as text', '⌚\uFE0E'],
     ['an ideograph', '漢'],
+    ['a keycap asked for as text', '1\uFE0E\u20E3'],
   ])('does not hold for %s', (_name, cluster) => {
     expect(hasEmojiPresentation(cluster)).toBe(false);
   });
