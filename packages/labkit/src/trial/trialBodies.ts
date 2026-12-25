@@ -1,4 +1,4 @@
-import { createEmitter, createPart } from '@weasel-js/registry';
+import { createEmitter, createHolds, createPart } from '@weasel-js/registry';
 import { useLayoutEffect } from 'react';
 import type { LabStore } from '../state/store';
 
@@ -10,35 +10,24 @@ export interface TrialBodies {
   subscribe(listener: () => void): () => void;
 }
 
-interface Shown {
-  token: object;
-  count: number;
-}
-
 function createBodies(): TrialBodies & {
   add(trialId: string): () => void;
 } {
-  const byTrial = new Map<string, Shown>();
+  const tokens = new Map<string, object>();
   const changed = createEmitter();
+  const show = (trialId: string, token: object | null): void => {
+    if (token) tokens.set(trialId, token);
+    else tokens.delete(trialId);
+    changed.emit();
+  };
+  const holds = createHolds<string>((trialId) => {
+    show(trialId, {});
+    return () => show(trialId, null);
+  });
   return {
-    shown: (trialId) => byTrial.get(trialId)?.token ?? null,
+    shown: (trialId) => tokens.get(trialId) ?? null,
     subscribe: changed.subscribe,
-    add(trialId) {
-      const known = byTrial.get(trialId);
-      if (known) known.count += 1;
-      else {
-        byTrial.set(trialId, { token: {}, count: 1 });
-        changed.emit();
-      }
-      return () => {
-        const now = byTrial.get(trialId);
-        if (!now) return;
-        now.count -= 1;
-        if (now.count > 0) return;
-        byTrial.delete(trialId);
-        changed.emit();
-      };
-    },
+    add: holds.hold,
   };
 }
 
