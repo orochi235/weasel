@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { BaseSampler } from './bases/types';
 
 /**
  * Built-in badge silhouettes. `pill` and `plain` are drawn in CSS; the rest
@@ -43,6 +44,13 @@ export interface ShapeModule<P = Record<string, never>> {
   /** Provide a Component for legacy SVG rendering OR a compose() returning a base+effects spec. At least one is required. */
   Component?: (props: ShapeRenderProps<P>) => ReactNode;
   compose?: (params: P) => ShapeComposeSpec;
+  /**
+   * The outline a shape with its own `Component` draws, for a box `boxW` by `boxH` CSS px: what its focus ring is
+   * offset from, in CSS px as a composed badge's is, and what its label is fitted against when it `fitsContent`.
+   */
+  build?: (params: P, boxW: number, boxH: number) => BaseSampler;
+  /** As a base's: the outline from `build` dips inside the box by a share of it, so `insets` are the least the label is padded by. */
+  fitsContent?: boolean;
   /** What the label is padded by, on a composed shape too, where the base's outline can grow it. */
   insets: ShapeInsets | ((params: P) => ShapeInsets);
   stretches: boolean;

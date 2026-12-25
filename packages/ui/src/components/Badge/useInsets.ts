@@ -4,7 +4,7 @@ import type { BaseModule, BaseSampler } from './bases/types';
 import { fitInsets, outlineSamples } from './bases/inscribedRect';
 import { inwardReach } from './composeOutline';
 import type { BadgeEffectSpec } from './effects';
-import { cssPx, watchResize } from '@weasel-js/react';
+import { borderBoxOf, cssPx, watchResize } from '@weasel-js/react';
 
 const NONE: ShapeInsets = { top: 0, right: 0, bottom: 0, left: 0 };
 const SIDES = ['top', 'right', 'bottom', 'left'] as const;
@@ -59,8 +59,8 @@ function useMeasured(ref: RefObject<HTMLElement | null>, enabled: boolean): Meas
     // The badge is watched for its own padding, which changes its size and not the content's.
     // The observer's size is the layout's own, where a bounding rect is scaled by any transform.
     return watchResize([el, badge], (entries) => {
-      const box = entries.find((entry) => entry.target === el)?.borderBoxSize?.[0];
-      if (box) size = { width: box.inlineSize, height: box.blockSize };
+      const entry = entries.find((e) => e.target === el);
+      if (entry?.borderBoxSize?.[0]) size = borderBoxOf(entry);
       set(size.width, size.height);
     });
   }, [ref, enabled]);

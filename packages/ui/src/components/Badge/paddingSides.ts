@@ -55,22 +55,32 @@ const loneVar = (parts: string[]) => parts.length === 1 && /^var\(/i.test(parts[
 
 const SIDES = { paddingTop: 'top', paddingRight: 'right', paddingBottom: 'bottom', paddingLeft: 'left' } as const;
 
-/** The physical sides the block axis starts and ends on, and the inline axis's two sides, in `writingMode`. */
-function axesIn(writingMode: string): { block: [string, string]; inline: [string, string] } {
-  if (writingMode.endsWith('-rl')) return { block: ['right', 'left'], inline: ['top', 'bottom'] };
-  if (writingMode.endsWith('-lr')) return { block: ['left', 'right'], inline: ['top', 'bottom'] };
-  return { block: ['top', 'bottom'], inline: ['left', 'right'] };
+/** A physical side of a box. */
+export type PhysicalSide = 'top' | 'right' | 'bottom' | 'left';
+
+/**
+ * The physical sides each logical axis starts and ends on, in `writingMode` and `direction`. A vertical mode's inline
+ * axis runs top to bottom, but `sideways-lr`'s runs bottom to top; `rtl` reverses the inline axis either way.
+ */
+export function axesIn(writingMode: string, direction = 'ltr'): { block: [PhysicalSide, PhysicalSide]; inline: [PhysicalSide, PhysicalSide] } {
+  let block: [PhysicalSide, PhysicalSide] = ['top', 'bottom'];
+  let inline: [PhysicalSide, PhysicalSide] = ['left', 'right'];
+  if (writingMode.endsWith('-rl')) block = ['right', 'left'];
+  else if (writingMode.endsWith('-lr')) block = ['left', 'right'];
+  if (block[0] !== 'top') inline = writingMode === 'sideways-lr' ? ['bottom', 'top'] : ['top', 'bottom'];
+  return { block, inline: direction === 'rtl' ? [inline[1], inline[0]] : inline };
 }
 
 /**
  * `style` with its padding, and the badge's `padding` prop under it, moved onto the properties
  * {@link paddingStyle} sets, so padding reaches the label of a removable badge by whichever of the two
- * it was given. A two-part `paddingInline` stays as it is: which side each part pads is the text
- * direction's to say. A side that a shorthand left as plain padding covers is set as plain padding
- * too, since that shorthand outranks the stylesheet's. `writingMode` is the badge's computed one, which
- * decides the physical sides `paddingBlock` and `paddingInline` pad.
+ * it was given. A side that a shorthand left as plain padding covers is set as plain padding
+ * too, since that shorthand outranks the stylesheet's. `writingMode` and `direction` are the badge's
+ * computed ones, which decide the physical sides `paddingBlock` and `paddingInline` pad.
  */
-export function liftPadding(style: CSSProperties | undefined, padding?: Length, writingMode = 'horizontal-tb'): CSSProperties {
+export function liftPadding(
+  style: CSSProperties | undefined, padding?: Length, writingMode = 'horizontal-tb', direction = 'ltr',
+): CSSProperties {
   const { padding: own, paddingBlock, paddingInline, paddingTop, paddingRight, paddingBottom, paddingLeft, ...rest } = style ?? {};
   const out: Record<string, Length> = { ...(rest as Record<string, Length>), ...(paddingStyle((own ?? padding) as Length | undefined) as Record<string, Length>) };
   const plain = new Set<string>(out.padding !== undefined ? ['top', 'right', 'bottom', 'left'] : []);
@@ -78,7 +88,7 @@ export function liftPadding(style: CSSProperties | undefined, padding?: Length, 
     if (plain.has(side)) out[`padding${side[0].toUpperCase()}${side.slice(1)}`] = value;
     else out[`--badge-pad-${side}`] = value;
   };
-  const { block, inline } = axesIn(writingMode);
+  const { block, inline } = axesIn(writingMode, direction);
   if (paddingBlock !== undefined) {
     const parts = parse(paddingBlock as Length);
     const [start, end = start] = parts;
@@ -89,10 +99,11 @@ export function liftPadding(style: CSSProperties | undefined, padding?: Length, 
   }
   if (paddingInline !== undefined) {
     const parts = parse(paddingInline as Length);
-    if (parts.length !== 1 || loneVar(parts)) {
+    const [start, end = start] = parts;
+    if (start === undefined || parts.length > 2 || loneVar(parts)) {
       out.paddingInline = paddingInline as Length;
       plain.add(inline[0]).add(inline[1]);
-    } else { set(inline[0], parts[0]); set(inline[1], parts[0]); }
+    } else { set(inline[0], start); set(inline[1], end); }
   }
   const sides = { paddingTop, paddingRight, paddingBottom, paddingLeft };
   for (const [prop, side] of Object.entries(SIDES) as [keyof typeof SIDES, string][]) {

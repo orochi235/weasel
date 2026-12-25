@@ -2,6 +2,13 @@ import { useEffect, type ReactNode } from 'react';
 import { isDev } from '@weasel-js/react';
 import { nodeText } from '../../nodeText';
 
+/** The role and name of the element that takes a badge's focus: its root, or its label when that splits off. */
+export interface BadgeFocusAttrs {
+  role?: string;
+  'aria-label'?: string;
+  'aria-labelledby'?: string;
+}
+
 /** Which element a badge's root is, whether its label splits off to take the action, and its accessible name. */
 export interface BadgeRoles {
   element: 'span' | 'button' | 'a';
@@ -9,7 +16,8 @@ export interface BadgeRoles {
   tooltipOnPlainBadge: boolean;
   /** The root is a `<span>` and the label inside it takes the action, the tooltip and the name. */
   split: boolean;
-  ariaLabel: string | undefined;
+  /** What goes on the element that takes focus, resolved from the badge's props, its root attributes and `labelProps`. */
+  focus: BadgeFocusAttrs;
 }
 
 interface RoleInputs {
@@ -22,6 +30,8 @@ interface RoleInputs {
   'aria-label'?: string;
 }
 
+type NameAttrs = BadgeFocusAttrs | undefined;
+
 function chooseElement(props: RoleInputs): 'span' | 'button' | 'a' {
   if (props.as) return props.as;
   if (props.href) return 'a';
@@ -29,26 +39,32 @@ function chooseElement(props: RoleInputs): 'span' | 'button' | 'a' {
   return 'span';
 }
 
-export function badgeRoles(props: RoleInputs): BadgeRoles {
+/**
+ * A badge's roles. The name is the badge's `aria-label`, then `labelProps`', then, for a tooltip badge drawn as an
+ * image, its label's text. `aria-labelledby` goes to the element that takes focus, the root's over `labelProps`'.
+ * `img` is only the default role of that element: a caller's role in `labelProps` wins, and unsplit, one on the root.
+ */
+export function badgeRoles(props: RoleInputs, labelProps?: NameAttrs, domProps?: NameAttrs): BadgeRoles {
   const { onRemove, tooltip, children } = props;
   const element = chooseElement(props);
   const tooltipOnPlainBadge = tooltip != null && element === 'span';
   const split = onRemove != null && (element !== 'span' || tooltip != null);
-  const ariaLabel = props['aria-label'] ?? ((tooltipOnPlainBadge && nodeText(children).trim()) || undefined);
-  return { element, tooltipOnPlainBadge, split, ariaLabel };
+  const ariaLabel = props['aria-label'] ?? labelProps?.['aria-label']
+    ?? ((tooltipOnPlainBadge && nodeText(children).trim()) || undefined);
+  const callerRole = split ? labelProps?.role : labelProps?.role ?? domProps?.role;
+  const focus: BadgeFocusAttrs = {
+    role: callerRole ?? (tooltipOnPlainBadge ? 'img' : undefined),
+    'aria-label': ariaLabel,
+    'aria-labelledby': domProps?.['aria-labelledby'] ?? labelProps?.['aria-labelledby'],
+  };
+  return { element, tooltipOnPlainBadge, split, focus };
 }
 
 let warnedUnnamed = false;
 
-type NameAttrs = { role?: string; 'aria-label'?: string; 'aria-labelledby'?: string } | undefined;
-
-/**
- * Warns once, in development, of a tooltip badge drawn as an image with no name: one whose label has no text and
- * that neither its own attributes nor `labelProps` name.
- */
-export function useUnnamedImageWarning(roles: Omit<BadgeRoles, 'element'>, labelProps: NameAttrs, domProps: NameAttrs): void {
-  const named = roles.ariaLabel ?? labelProps?.['aria-label'] ?? labelProps?.['aria-labelledby'] ?? domProps?.['aria-labelledby'];
-  const unnamed = roles.tooltipOnPlainBadge && named === undefined && (roles.split || domProps?.role === undefined);
+/** Warns once, in development, of a tooltip badge drawn as an image with no name. */
+export function useUnnamedImageWarning({ tooltipOnPlainBadge, focus }: BadgeRoles): void {
+  const unnamed = tooltipOnPlainBadge && focus.role === 'img' && focus['aria-label'] === undefined && focus['aria-labelledby'] === undefined;
   useEffect(() => {
     if (!unnamed || warnedUnnamed || !isDev()) return;
     warnedUnnamed = true;

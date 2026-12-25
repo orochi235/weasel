@@ -212,8 +212,9 @@ describe('<CanvasStack> under a scaled ancestor', () => {
       'ResizeObserver',
       class {
         constructor(private readonly fn: ResizeObserverCallback) {}
-        observe() {
+        observe(target: Element) {
           const entry = {
+            target,
             contentRect: { width: 200, height: 100 },
             borderBoxSize: [{ inlineSize: 200, blockSize: 100 }],
           } as unknown as ResizeObserverEntry;

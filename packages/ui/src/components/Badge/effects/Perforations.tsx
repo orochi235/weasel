@@ -67,17 +67,19 @@ function along(walk: DrawnWalk, len: number): { s: number; x: number; y: number 
 /**
  * How many holes fit round `walk` a drawn `pitch` apart, fewer where a tight corner would bring two
  * neighbors closer than `clearance` in a straight line wherever along the outline they sit, so the
- * count holds as the holes crawl.
+ * count holds as the holes crawl. Each station is tried as the first hole, the second, and the
+ * midpoint between them: two holes straddling a corner come closest when they sit evenly about it.
  */
 function holeCount(walk: DrawnWalk, pitch: number, clearance: number): number {
   let n = Math.max(1, Math.floor(walk.drawn / pitch));
   const clear = (count: number) => {
     const gap = walk.drawn / count;
-    return walk.at.every((len) => {
-      const a = along(walk, len);
-      const b = along(walk, len + gap);
+    const apart = (from: number) => {
+      const a = along(walk, from);
+      const b = along(walk, from + gap);
       return Math.hypot(b.x - a.x, b.y - a.y) >= clearance - 1e-9;
-    });
+    };
+    return walk.at.every((len) => apart(len) && apart(len - gap) && apart(len - gap / 2));
   };
   while (n > 1 && !clear(n)) n--;
   return n;
@@ -88,7 +90,7 @@ const Perforations: EffectModule<BadgePerforationsEffectParams> = {
     const cfg = { ...DEFAULTS, ...params };
     const sx = 100 / boxW;
     const sy = 100 / boxH;
-    // A radius past the box's longer side already masks the whole badge, as the `perforated` shape's does.
+    // A radius past the box's longer side already masks the whole badge; the `perforated` shape is this effect.
     const holeRadius = clampParam(cfg.holeRadius, 0, Math.max(boxW, boxH), DEFAULTS.holeRadius);
     const holeSpacing = finiteOr(cfg.holeSpacing, DEFAULTS.holeSpacing);
     const pitch = Math.max(MIN_HOLE_PITCH, 2 * holeRadius, holeSpacing);

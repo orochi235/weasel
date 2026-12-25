@@ -17,20 +17,11 @@ const House: ShapeModule<BadgeHouseShapeParams> = {
     const ey = clampParam(cfg.eaveY, 2, 95, DEFAULTS.eaveY);
     const peakY = ey - clampParam(cfg.peakHeight, 0, ey, DEFAULTS.peakHeight);
     const ov = clampParam(cfg.roofOverhang, 0, 12, DEFAULTS.roofOverhang);
-    return {
-      base: 'polygon',
-      baseParams: {
-        vertices: [
-          [50, peakY],
-          [100 + ov, ey],
-          [100, ey],
-          [100, 100],
-          [0, 100],
-          [0, ey],
-          [-ov, ey],
-        ],
-      },
-    };
+    // A roof with no rise has no thickness: its eaves would run out along the eave line and back.
+    const vertices: [number, number][] = peakY === ey
+      ? [[0, ey], [100, ey], [100, 100], [0, 100]]
+      : [[50, peakY], [100 + ov, ey], [100, ey], [100, 100], [0, 100], [0, ey], [-ov, ey]];
+    return { base: 'polygon', baseParams: { vertices } };
   },
   insets: { top: 10, right: 4, bottom: 0, left: 4 },
   stretches: true,

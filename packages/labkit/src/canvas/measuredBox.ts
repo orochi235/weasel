@@ -1,6 +1,6 @@
 import { useLatest, watchDevicePixelRatio } from '@weasel-js/core';
 import { shownLayoutOf } from '@weasel-js/gestures';
-import { watchResize } from '@weasel-js/react';
+import { borderBoxOf, watchResize } from '@weasel-js/react';
 import { type RefObject, useContext, useEffect, useRef, useState } from 'react';
 import { bordersOf, embedScale } from './hostBox';
 import { TransformChangesContext } from './transformChanges';
@@ -23,23 +23,6 @@ export function backingDensity(width: number, height: number, dpr: number, scale
 /** Whether a client size and a layout size, both known, are more than rounding apart. */
 function differs(client: number, layout: number): boolean {
   return client > 0 && layout > 0 && Math.abs(client - layout) > 0.5;
-}
-
-/** Whether `el` lays its lines out top to bottom, so its inline axis is vertical. */
-function isVertical(el: Element): boolean {
-  const mode = el.ownerDocument.defaultView?.getComputedStyle(el).writingMode ?? '';
-  return mode.startsWith('vertical') || mode.startsWith('sideways');
-}
-
-/** An observer's border-box size on the page's axes: its inline and block sizes are along the element's writing
- *  mode, which a vertical one turns. */
-function physicalBorderBox(
-  el: Element,
-  size: ResizeObserverSize,
-): { width: number; height: number } {
-  return isVertical(el)
-    ? { width: size.blockSize, height: size.inlineSize }
-    : { width: size.inlineSize, height: size.blockSize };
 }
 
 /** `el`'s padding box in its own layout px, and how much ancestor transforms in its document show it enlarged on each
@@ -88,8 +71,8 @@ export function useMeasuredBox(ref: RefObject<HTMLElement | null>): {
     // The border box in layout px on the page's axes, as the observer last reported it; a transform does not reach it.
     let observed: { width: number; height: number } | null = null;
     const update = (entries?: readonly ResizeObserverEntry[]) => {
-      const reported = entries?.at(-1)?.borderBoxSize?.[0];
-      if (reported) observed = physicalBorderBox(el, reported);
+      const entry = entries?.at(-1);
+      if (entry?.borderBoxSize?.[0]) observed = borderBoxOf(entry);
       const { width, height, scale } = measureBox(el, observed);
       const embed = embedScale(win);
       const shown = Math.max(scale.x * embed.x, scale.y * embed.y);

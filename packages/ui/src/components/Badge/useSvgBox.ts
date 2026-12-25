@@ -1,5 +1,5 @@
 import { useLayoutEffect, useState, type RefObject } from 'react';
-import { watchResize } from '@weasel-js/react';
+import { borderBoxOf, watchResize } from '@weasel-js/react';
 
 /**
  * Live CSS-pixel size of the SVG `ref`'s element belongs to; an outermost `<svg>` is its own.
@@ -19,8 +19,9 @@ export function useSvgBox(ref: RefObject<SVGElement | null>, when: unknown = tru
     set(r.width, r.height);
     // The observer's size is the layout's own, where a bounding rect is scaled by any transform.
     return watchResize(svg, ([entry]) => {
-      const size = entry?.borderBoxSize?.[0];
-      if (size) set(size.inlineSize, size.blockSize);
+      if (!entry?.borderBoxSize?.[0]) return;
+      const size = borderBoxOf(entry);
+      set(size.width, size.height);
     });
   }, [ref, when]);
 
