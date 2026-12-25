@@ -1,10 +1,10 @@
-import { prefCanAuto, prefValueOrDefault } from '@weasel-js/prefs';
+import { prefAliasTarget, prefCanAuto, prefHoldsValue, prefValueOrDefault } from '@weasel-js/prefs';
 import { copyText } from '@weasel-js/react';
 import { useState } from 'react';
 import { resolveAutoConfig } from '../config/autoConfig';
 import { withAutoReports } from '../config/autoReports';
-import { configLeaves } from '../config/leaves';
-import { overValuesIn, withOverValues } from '../config/over';
+import { configLeafAt, configLeaves } from '../config/leaves';
+import { overValuesIn, withOverValues, writesOver } from '../config/over';
 import { configValueAt, withConfigValueAt } from '../config/path';
 import { isEncodedLeaf } from '../config/storedDefault';
 import type { ResolvedConfig } from '../config/types';
@@ -45,6 +45,25 @@ function withAutoDefaults(
   return out;
 }
 
+/** `values`, the lab's values for the schema the trial is drawn over, with each leaf of it the trial shows through
+ *  an alias at its default where the lab holds nothing for it, as the Settings panel shows it. Only aliased paths:
+ *  those are the settings this trial shows. An encoded leaf holds nothing at its default, so it stays absent. */
+function withAliasDefaults(
+  schema: ResolvedConfig,
+  values: Record<string, unknown>,
+): Record<string, unknown> {
+  let out = values;
+  for (const [, leaf] of configLeaves(schema.group)) {
+    if (leaf.kind !== 'alias') continue;
+    const target = prefAliasTarget(leaf, (path) => configLeafAt(schema, path));
+    if (!target || !writesOver(schema, target.path)) continue;
+    if (!prefHoldsValue(target.leaf) || isEncodedLeaf(target.leaf)) continue;
+    if (configValueAt(out, target.path) !== undefined) continue;
+    out = withConfigValueAt(out, target.path, prefValueOrDefault(target.leaf, undefined));
+  }
+  return out;
+}
+
 /** The trial's settings as JSON, at the values it runs with: each auto path at the value its instrument reported,
  *  else its resolved one, else its default, as the Settings panel shows it. */
 export function settingsJson(ctx: TrialChromeContext): string {
@@ -53,7 +72,9 @@ export function settingsJson(ctx: TrialChromeContext): string {
   const config = withAutoDefaults(ctx.configSchema, reported, ctx.auto);
   // The panel reads the lab's whole `over` store; the copy keeps only the trial's schema's share of it.
   const { over } = ctx.configSchema;
-  const overValues = over && ctx.overValues ? overValuesIn(ctx.overValues, over) : undefined;
+  const overValues = over
+    ? withAliasDefaults(ctx.configSchema, ctx.overValues ? overValuesIn(ctx.overValues, over) : {})
+    : undefined;
   return JSON.stringify(settingsConfig({ ...ctx, config, overValues }), settingsReplacer, 2);
 }
 
