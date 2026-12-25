@@ -38,7 +38,8 @@ The advisory `check:size` flags three files 1745 grew: core's `pathEditState.ts`
    `skulkr scour land --hand --dry --tenant weasel`. It should list those two; run it without `--dry` (about 3 minutes, so in the background).
 3. Remove the batch worktree and branch.
 
-**The batch after**: 1742's repair, and whatever else the guided-drive session ("Weasel skulkr guided fix rounds") sends as green. It commits nothing more to a
+**The batch after**: 1742 with its repair (green, `scour1742-group-b1` at 1b1504e2a7; a `minor` react changeset for `observeLaidOut`; it edits
+`watchResize.ts`, which 1739 also changed, so check that merge), and whatever else the guided-drive session ("Weasel skulkr guided fix rounds") sends as green. It commits nothing more to a
 branch once it is in a batch, and it is filing 1705's sibling bugs in the other chapters itself.
 
 **Traps met.** `npm run test:batch` stops one half when the other fails, so the halves run apart, each started in a session of its own so `/clear` cannot take it. A
