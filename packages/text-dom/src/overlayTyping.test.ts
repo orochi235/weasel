@@ -357,3 +357,23 @@ describe('typingHandlers: input that cannot be canceled', () => {
     ]);
   });
 });
+
+describe('typingHandlers: the end of a composition', () => {
+  beforeEach(() => { document.body.innerHTML = ''; });
+
+  it('settles the history before the edit hears of the change, for one that commits and one that is canceled', () => {
+    for (const shown of ['abか', 'ab']) {
+      const { overlay, host, onCompositionStart, onCompositionEnd } = mount();
+      runsToDom([{ text: 'ab' }], overlay);
+      caretAt(overlay.firstChild!.firstChild!, 2);
+      const order: string[] = [];
+      vi.mocked(host.history.endCompose).mockImplementation(() => { order.push('endCompose'); });
+      vi.mocked(host.onEdited).mockImplementation(() => { order.push('onEdited'); });
+      onCompositionStart();
+      runsToDom([{ text: shown }], overlay);
+      caretAt(overlay.firstChild!.firstChild!, shown.length);
+      onCompositionEnd();
+      expect(order).toEqual(['endCompose', 'onEdited']);
+    }
+  });
+});

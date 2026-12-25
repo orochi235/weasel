@@ -64,8 +64,8 @@ interface Landed {
   readonly runs?: readonly StyledRun[];
 }
 
-/** Writing text into the overlay through its runs. */
-function runWriter(overlay: HTMLElement, host: TypingHost, edited: () => void) {
+/** Writing text into the overlay through its runs, reporting each change through `notify`. */
+function runWriter(overlay: HTMLElement, host: TypingHost, edited: () => void, notify: () => void) {
   /** Put `insert` where `landing` says. */
   const put = ({ at: over, style }: Landing, insert: readonly StyledRun[]): void => {
     const { runs, at } = ownRuns(overlay, host.holder, over);
@@ -73,7 +73,7 @@ function runWriter(overlay: HTMLElement, host: TypingHost, edited: () => void) {
     const caret = { start: after, end: after };
     writeRunsPreservingSelection(overlay, replaceRunRange(runs, at.start, at.end, styledFor(style, insert)), caret, host.base());
     host.onWritten(caret);
-    host.onEdited();
+    notify();
   };
   /** Put what the browser inserted, from `start` to the caret it left, through the runs. */
   const restyle = ({ start, style, runs: insert }: Landed): void => {
@@ -93,13 +93,22 @@ export function typingHandlers(overlay: HTMLElement, host: TypingHost): {
   onCompositionStart: () => void;
   onCompositionEnd: () => void;
 } {
+  /** What the history must settle before the edit is told of the next change: nothing reaches the host, which may
+   *  carry the history off, until the history is current. */
+  let settle: (() => void) | null = null;
+  const notify = (): void => {
+    const s = settle;
+    settle = null;
+    s?.();
+    host.onEdited();
+  };
   const edited = (e?: Event): void => {
     // Before the split, which reads whether the text ends in a holder.
     host.holder.edited(overlay);
     resplitSmallCaps(overlay, host.base(), e);
-    host.onEdited();
+    notify();
   };
-  const { put, restyle } = runWriter(overlay, host, edited);
+  const { put, restyle } = runWriter(overlay, host, edited, notify);
 
   /** What to do once the browser has made an input it would not let be canceled. */
   let onLanded: (() => void) | null = null;
@@ -171,12 +180,14 @@ export function typingHandlers(overlay: HTMLElement, host: TypingHost): {
 
   // Chrome sends the composition's last `input` while it is still composing,
   // so this is the first point the DOM may be rewritten.
+  // The composition's history is settled once the DOM is final and before the edit hears of it, so a canceled
+  // composition's provisional step never goes out with the draft.
   const onCompositionEnd = (): void => {
     const landed = composing;
     composing = null;
+    settle = () => host.history.endCompose();
     if (landed) restyle(landed);
     else edited();
-    host.history.endCompose();
   };
 
   return { onBeforeInput, onInput, onCompositionStart, onCompositionEnd };

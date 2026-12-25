@@ -102,16 +102,17 @@ export function useSelectionStyling(host: SelectionStylingHost) {
   } = host;
   // The open overlay scroller's `focus`, which keeps a clipped box's scroll.
   const focusRef = useRef<(() => void) | null>(null);
-  const applyStyle = useCallback(function applyStyle(patch: RunStylePatch) {
+  /** Apply `patch` to the selection; whether it rewrote the overlay, which then has a draft to send. */
+  const applyStyle = useCallback(function applyStyle(patch: RunStylePatch): boolean {
     const overlay = overlayRef.current;
-    if (!overlay) return;
+    if (!overlay) return false;
     // An empty patch would still round-trip the runs through
     // `applyStyleToRange`, whose normalization applies to the whole array.
-    if (Object.keys(patch).length === 0) return;
+    if (Object.keys(patch).length === 0) return false;
     // Fall back to the last range that WAS in the overlay: the caller may be
     // a control that took focus (and with it the DOM selection) to be clicked.
     const range = readSelectionOffsets(overlay) ?? selectionRef.current;
-    if (!range) return;
+    if (!range) return false;
 
     // Lowering a flag the node itself sets is not expressible additively, so
     // it takes the rewrite in `setFlagOverRange`: clear the node flag, raise
@@ -131,7 +132,7 @@ export function useSelectionStyling(host: SelectionStylingHost) {
     if (!canWriteStyle && nodeUnsets.length > 0) {
       patch = { ...patch };
       for (const key of nodeUnsets) delete patch[key];
-      if (Object.keys(patch).length === 0) return;
+      if (Object.keys(patch).length === 0) return false;
     }
     const key = canWriteStyle ? nodeUnsets[0] : undefined;
     if (key !== undefined && id !== null) {
@@ -153,8 +154,7 @@ export function useSelectionStyling(host: SelectionStylingHost) {
       const rest = { ...patch };
       delete rest[key];
       if (Object.keys(rest).length > 0) applyStyle(rest);
-      sendDraft(overlay);
-      return;
+      return true;
     }
 
     // A collapsed caret has no run to restyle, so the styling is armed for
@@ -163,7 +163,7 @@ export function useSelectionStyling(host: SelectionStylingHost) {
       const armed = unbolding ? { ...patch, ...unboldPatch((id !== null ? styleOf(id) : undefined) ?? {}) } : patch;
       armPending(armPatch(runStyleAt(runs, range.start), pendingAt(range.start), armed), range.start);
       restoreOverlayFocus(overlay, range, focusRef.current);
-      return;
+      return false;
     }
 
     const next = unbolding
@@ -175,19 +175,21 @@ export function useSelectionStyling(host: SelectionStylingHost) {
     // Republish from the range we just styled, not from the DOM selection:
     // when the patch came from chrome the selection is in that control.
     publishRange(overlay, range);
-    sendDraft(overlay);
-  }, [publishRange, armPending, editingIdRef, optsRef, draftRef, styleOf, restyleNode, sendDraft, pendingAt, selectionRef, baseRef, overlayRef]);
+    return true;
+  }, [publishRange, armPending, editingIdRef, optsRef, draftRef, styleOf, restyleNode, pendingAt, selectionRef, baseRef, overlayRef]);
 
   /** `applyStyle`, as one step of the edit's undo; one that only armed a style still ends the typing step before it.
-   *  Plain text takes none. */
+   *  Plain text takes none. The draft goes out once the step is recorded: the host may carry the history off with it. */
   const applyStyleToSelection = useCallback((patch: RunStylePatch) => {
     const id = editingIdRef.current;
     if (id !== null && isPlainText(optsRef.current, id)) return;
     historyRef.current?.before('other');
-    applyStyle(patch);
+    const rewrote = applyStyle(patch);
     historyRef.current?.after();
     historyRef.current?.seal();
-  }, [applyStyle, historyRef, editingIdRef, optsRef]);
+    const overlay = overlayRef.current;
+    if (rewrote && overlay) sendDraft(overlay);
+  }, [applyStyle, historyRef, editingIdRef, optsRef, overlayRef, sendDraft]);
 
   const toggleStyle = useCallback((toggle: StyleToggle) => {
     const overlay = overlayRef.current;

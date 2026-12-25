@@ -1,6 +1,6 @@
 /**
  * How an open edit changes its overlay: typing, and stepping its undo history. Either way the change ends the same:
- * the caret holder is told, the overlay follows its new line count, the draft goes out, and the change is a step.
+ * the caret holder is told, the overlay follows its new line count, the change is a step, and the draft goes out.
  */
 import type { TextStyle } from '@weasel-js/text';
 import { domToRuns, type OverlayRunBase } from './domRuns';
@@ -41,10 +41,12 @@ export function createOverlayEdits(
   };
   // Typing can change the line count; re-placing on `input` rather than on the
   // next frame keeps a center/bottom-aligned overlay from jumping a frame late.
+  // The step is recorded before the draft goes out: a host that moves the edit
+  // to another overlay from its draft callback carries the history as it stands.
   const edited = () => {
     host.follow();
-    host.sendDraft(overlay);
     history.after();
+    host.sendDraft(overlay);
   };
   const history = overlayHistory({
     read: (): OverlayState | null => {
