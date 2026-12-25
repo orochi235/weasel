@@ -41,7 +41,7 @@ export interface ExtensionApi {
       files?: string[];
       func?: () => unknown;
       world?: 'MAIN' | 'ISOLATED';
-    }): Promise<{ result?: unknown }[] | undefined>;
+    }): Promise<{ frameId?: number; result?: unknown }[] | undefined>;
   };
   action?: {
     setBadgeText(details: { tabId: number; text: string }): Promise<void> | void;
