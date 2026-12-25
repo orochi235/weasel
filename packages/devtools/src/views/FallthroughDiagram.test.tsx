@@ -30,9 +30,15 @@ describe('FallthroughDiagram', () => {
     const winners = rows.filter((r) => r.hasAttribute('data-winner'));
     expect(winners).toHaveLength(1);
     expect(winners[0]!.textContent).toContain('leavePathEdit');
-    expect(winners[0]!.getAttribute('aria-current')).toBe('true');
     expect(rows[0]!.textContent).toContain('declined: not-applicable');
     expect(rows[2]!.textContent).toContain('not asked');
+  });
+
+  it('marks every row a broadcast hover fired, none of them as the current one', () => {
+    const { container } = renderWithIcons(<FallthroughDiagram record={fixtures.broadcastHover} />);
+    const winners = rankedRows(container).filter((r) => r.hasAttribute('data-winner'));
+    expect(winners.map((r) => r.querySelector('code')?.textContent)).toEqual(['snap.guides', 'hover.highlight']);
+    expect(container.querySelector('[aria-current]')).toBeNull();
   });
 
   it('numbers ranked rows from 1 and prints the specificity tuple', () => {

@@ -125,6 +125,25 @@ export const predictedHover: DispatchRecord = {
   outcome: 'handled',
 };
 
+const snapGuides = candidate({ actionId: 'snap.guides', routes: ['[*] hover'], ownerId: 'snap' });
+const hoverHighlight = candidate({ actionId: 'hover.highlight', routes: ['[*] hover'], ownerId: 'select' });
+
+/** A hover heard by two bindings: a hover broadcasts, so both actions run. */
+export const broadcastHover: DispatchRecord = {
+  kind: 'dispatch',
+  ts: 53528500,
+  input: { eventKind: 'hover', modifiers: NO_MODS, viewId: 'main', world: { x: 64, y: 96 }, mode: 'normal' },
+  matched: [snapGuides, hoverHighlight],
+  dropped: [],
+  ranked: [
+    { candidate: snapGuides, placedBy: { step: 'first' }, walk: { kind: 'fired' } },
+    { candidate: hoverHighlight, placedBy: { step: 'order' }, walk: { kind: 'fired' } },
+  ],
+  predicted: false,
+  fired: 'snap.guides',
+  outcome: 'handled',
+};
+
 /** Shift+Space with nothing bound to it. */
 export const nothingMatched: DispatchRecord = {
   kind: 'dispatch',

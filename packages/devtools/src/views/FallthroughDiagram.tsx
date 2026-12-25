@@ -183,7 +183,6 @@ function RankedStage({ ranked }: { ranked: readonly RankedCandidate[] }) {
                 className={winner ? s.winner : undefined}
                 data-walk={r.walk.kind}
                 data-winner={winner || undefined}
-                aria-current={winner || undefined}
               >
                 <td className={s.num}>{i + 1}</td>
                 <td><Code size="sm">{c.actionId}</Code></td>
@@ -215,8 +214,8 @@ export interface FallthroughDiagramProps {
 /**
  * One dispatch drawn top to bottom: the input, every binding it matched, what
  * the claim and eligibility filters dropped, and the ranked survivors with the
- * step that placed each one and what the walk did with it. The winner's row
- * carries `data-winner`.
+ * step that placed each one and what the walk did with it. Each row that fired
+ * (several, where a hover broadcasts) carries `data-winner`.
  */
 export function FallthroughDiagram({ record, className }: FallthroughDiagramProps) {
   const cls = className ? `${s.diagram} ${className}` : s.diagram;
