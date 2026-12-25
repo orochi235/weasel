@@ -1,4 +1,6 @@
 import { penner, placeStops, type Ease, type LinearPoint } from '@msb235/blits';
+import { rampStops, type ColorRamp } from './ramp';
+import { lerp } from './scalar';
 
 /** How many steps stand in for a ramp in another space as plain sRGB stops: enough that a hue arc reads as a curve. */
 export const RAMP_SAMPLES = 24;
@@ -6,31 +8,39 @@ export const RAMP_SAMPLES = 24;
 /** A fraction as a CSS percentage, without the last digits a product by 100 leaves. */
 export const percent = (v: number): string => `${Number((v * 100).toPrecision(12))}%`;
 
-/** One point a sampled ramp reads its color at: `before` approaching from below, `after` leaving above. */
-export interface RampSample {
+/** One point a sampled ramp reads its value at, a hex color unless said: `before` approaching from below, `after`
+ *  leaving above. */
+export interface RampSample<T = string> {
   t: number;
-  before: string;
-  after: string;
+  before: T;
+  after: T;
 }
 
-/** How far to either side of a break its two colors are read. */
+/** How far to either side of a break its two colors are read, as a fraction of the span sampled. */
 const BREAK_SIDE = 1e-9;
 
 /**
- * Where a sampled ramp from 0 to 1 takes its colors: `samples + 1` even steps, and each of `breaks` inside the span,
- * in order. A break is where the ramp may jump or turn, such as a gradient stop, so it is read from both sides and
- * a jump there stays a jump. One at 0 or 1 is read there and just inside, never outside the span.
+ * Where a sampled ramp takes its values from `span[0]` to `span[1]`, 0 to 1 unless given: `samples + 1` even steps, and
+ * each of `breaks` inside the span, in order. A break is where the ramp may jump or turn, such as a gradient stop, so
+ * it is read from both sides and a jump there stays a jump. One at an end of the span is read there and just inside,
+ * never outside it.
  */
-export function rampSamples(colorAt: (t: number) => string, samples: number, breaks: readonly number[] = []): RampSample[] {
-  const even = Array.from({ length: samples + 1 }, (_, i) => i / samples);
-  const inside = breaks.filter((t) => t > 0 && t < 1);
-  const at = [...new Set([...even, ...inside])].sort((a, b) => a - b);
-  return at.map((t) => {
-    if (!breaks.includes(t)) {
-      const color = colorAt(t);
-      return { t, before: color, after: color };
+export function rampSamples<T = string>(
+  colorAt: (t: number) => T, samples: number, breaks: readonly number[] = [], span: readonly [from: number, to: number] = [0, 1],
+): RampSample<T>[] {
+  const [from, to] = span;
+  const side = BREAK_SIDE * (to - from);
+  const inside = [...new Set(breaks)].filter((t) => t >= from - side && t <= to + side);
+  // A step a rounding error away from a break is that break: read as a place of its own, it would land on the jump.
+  const isBreak = (t: number): boolean => inside.some((at) => Math.abs(at - t) <= side);
+  const even = Array.from({ length: samples + 1 }, (_, i) => lerp(from, to, i / samples));
+  const between = inside.filter((at) => at > from && at < to && !even.some((t) => Math.abs(at - t) <= side));
+  return [...even, ...between].sort((a, b) => a - b).map((t) => {
+    if (!isBreak(t)) {
+      const value = colorAt(t);
+      return { t, before: value, after: value };
     }
-    return { t, before: colorAt(Math.max(0, t - BREAK_SIDE)), after: colorAt(Math.min(1, t + BREAK_SIDE)) };
+    return { t, before: colorAt(Math.max(from, t - 2 * side)), after: colorAt(Math.min(to, t + 2 * side)) };
   });
 }
 
@@ -62,6 +72,22 @@ export function easeBreaks(ease: Ease | undefined): number[] {
   if ('bezier' in shape && shape.bezier !== undefined) return bezierInputs(shape.bezier);
   if (!('linear' in shape) || shape.linear === undefined) return [];
   return shape.linear.length > MAX_BREAKS ? evenly(MAX_BREAKS) : linearInputs(shape.linear);
+}
+
+/** How many even places an easing with no jump or turn of its own is read at, so a span narrower than a whole ramp's
+ *  steps still bends. */
+const GENTLE_SAMPLES = 8;
+
+/** Where along a ramp its color may jump or turn, for {@link rampSamples}: at each stop, and wherever the easing into
+ *  one jumps, turns, or bends. */
+export function rampBreaks(stops: ColorRamp['stops']): number[] {
+  if (stops.length === 0) return [];
+  return placeStops(rampStops(stops, () => null)).flatMap(({ at, ease }, i, placed) => {
+    const from = i === 0 ? at : placed[i - 1]!.at;
+    if (ease === undefined || at <= from) return [at];
+    const turns = easeBreaks(ease);
+    return [...(turns.length > 0 ? turns : evenly(GENTLE_SAMPLES)).map((f) => lerp(from, at, f)), at];
+  });
 }
 
 /**

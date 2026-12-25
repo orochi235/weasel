@@ -8,15 +8,13 @@
 // included, into the stops themselves, and the browser only interpolates the
 // short hops between.
 
-import { placeStops } from '@msb235/blits';
 import { rgbaToHex, tryParseColor } from './color';
 import { isGradientPaint } from './gradient';
 import type { GradientPaint, Paint } from './paint';
 import { solidColorOf } from './paintValue';
 import { isTilePaint } from './patternPaint';
-import { colorSampler, rampStops, sampleColorRamp } from './ramp';
-import { easeBreaks, percent, RAMP_SAMPLES, rampSamples } from './rampSamples';
-import { lerp } from './scalar';
+import { colorSampler, sampleColorRamp } from './ramp';
+import { percent, RAMP_SAMPLES, rampBreaks, rampSamples } from './rampSamples';
 
 const RAD_TO_DEG = 180 / Math.PI;
 const paintAlpha = (paint: Paint): number => paint.opacity ?? 1;
@@ -61,15 +59,6 @@ export function sampledCssStops(colorAt: (t: number) => string, samples: number,
     if (after !== before) out.push(`${after} ${positionOf(t)}`);
   }
   return out.join(', ');
-}
-
-/** Where along a gradient its color may jump or turn: at each stop, and where the easing into one does. */
-function rampBreaks(stops: GradientPaint['stops']): number[] {
-  if (stops.length === 0) return [];
-  return placeStops(rampStops(stops, () => null)).flatMap(({ at, ease }, i, placed) => {
-    const from = i === 0 ? at : placed[i - 1].at;
-    return [...(at > from ? easeBreaks(ease).map((f) => lerp(from, at, f)) : []), at];
-  });
 }
 
 /** CSS color stops across the whole ramp, blended as the gradient blends, or `undefined` when a stop's color

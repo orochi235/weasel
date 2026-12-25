@@ -111,6 +111,9 @@ export type ColorSpace = 'rgb' | 'srgb-linear' | 'hsl' | 'oklab' | 'oklch';
 
 const POLAR: Readonly<Record<ColorSpace, boolean>> = { rgb: false, 'srgb-linear': false, hsl: true, oklab: false, oklch: true };
 
+/** Every space a blend can run in, in the order a picker lists them. */
+export const COLOR_SPACES: readonly ColorSpace[] = Object.keys(POLAR) as ColorSpace[];
+
 /** Whether `value` names a space a blend can run in. Untyped data can hold one that does not, which blends through OKLab. */
 export const isColorSpace = (value: unknown): value is ColorSpace => typeof value === 'string' && Object.hasOwn(POLAR, value);
 
