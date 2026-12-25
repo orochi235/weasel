@@ -25,13 +25,17 @@ export function probeUnderLens<T>(el: Element, kind: LensProbe, fn: () => T): T 
     kind === 'interior'
       ? [...layer.querySelectorAll<HTMLElement>(`[${LENS_COPY_ATTR}]`)].filter((c) => c.inert)
       : [];
+  // A probe run inside another's `fn` hands the layer back marked as it found it, so the outer one's later hit tests
+  // still see its own kind.
+  const outer = layer.dataset.probe;
   layer.dataset.probe = kind;
   for (const copy of lifted) copy.inert = false;
   try {
     return fn();
   } finally {
     for (const copy of lifted) copy.inert = true;
-    delete layer.dataset.probe;
+    if (outer === undefined) delete layer.dataset.probe;
+    else layer.dataset.probe = outer;
   }
 }
 
