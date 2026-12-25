@@ -177,6 +177,8 @@ export function createRecorder(env: RecorderEnv): Recorder {
   let collecting: Collecting | null = null;
   /** The kit ops applied since the innermost `capturing` opened. */
   let captured: Op[] | null = null;
+  /** How deep the handlers of recorded registered ops are running now. */
+  let runningOp = 0;
   /** What each untracked run inside the open batch settled, reported once the batch lands. */
   let heldReflows: ArrangedPose[][] = [];
 
@@ -242,17 +244,41 @@ export function createRecorder(env: RecorderEnv): Recorder {
     }));
   }
 
+  /** Run a recorded registered op's handler: the scene writes it makes are its own, which its entry already holds. */
+  function asOwnOp<T>(fn: () => T): T {
+    runningOp++;
+    try {
+      return fn();
+    } finally {
+      runningOp--;
+    }
+  }
+
   function record(kind: string, payload: unknown, label: string): void {
+    // A write a recorded registered op's handler makes: its op holds it, and its revert undoes it, so it applies and
+    // is logged, for a throw to take back, but goes in no entry.
+    if (runningOp > 0 && !mode.untracked()) {
+      passes.note(kind, payload);
+      env.labeled(label, 'call', () => log.logApplied(env.runOp(kind, payload), false));
+      return void notifier.notify();
+    }
     // While passes listen, a bare edit is a batch of its own, so their ops land in its entry.
     if (mode.records() && !collecting && passes.any()) return void batch(label, () => record(kind, payload, label));
     passes.note(kind, payload);
     if (mode.records() && !collecting) {
-      pushOwn(env, env.makeOp(kind, payload), label);
+      // A kit op's handler writes the scene directly; any other kind's may call back into it, and a throw partway
+      // takes back what it wrote.
+      if (kind.startsWith('kit:')) pushOwn(env, env.makeOp(kind, payload), label);
+      else log.atomically(() => asOwnOp(() => pushOwn(env, env.makeOp(kind, payload), label)), () => true);
     } else {
       env.labeled(label, 'call', () => {
-        const ran = env.runOp(kind, payload);
-        log.logApplied(ran, false);
         const into = mode.records() ? collecting!.ops : mode.untracked() ? null : captured;
+        // As on the bare path, a throw partway through a handler takes back what it wrote; once it ran, its writes
+        // join the enclosing edit's log.
+        const ran = into && !kind.startsWith('kit:')
+          ? log.atomically(() => asOwnOp(() => env.runOp(kind, payload)), () => false)
+          : env.runOp(kind, payload);
+        log.logApplied(ran, false);
         if (into) into.push(env.ranOp(ran));
         else env.unrecorded(kind, payload);
       });
