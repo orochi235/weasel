@@ -160,11 +160,16 @@ function readEdge({ page, idOf, groups, claimId, warn, warnings }: Reader, cell:
     if (endLabels[at] === undefined) endLabels[at] = labelOf(c)!;
     else warn('Connectors with more than one label at an end kept only the first.');
   }
-  // Each label in a cell of its own may be colored apart; a connector's labels share one color.
+  // Each label in a cell of its own may be colored apart; a connector's labels share one color: the middle label's, else
+  // the first an end label names, else the connector's own.
   const own = edgeColorsOf(style, warn);
   const labelColors = children.map((c) => ({ c, color: colorOf(styleAs(LABEL_KEYS, c, warnings), 'fontColor', warn) }));
-  const named = labelColors.find(({ c }) => c === holder)?.color ?? own?.label;
-  if (labelColors.some(({ c, color }) => color !== undefined && c !== holder && color !== named)) warn('Labels at connectors\' ends were drawn in the color of the one between them.');
+  const endColors = labelColors.filter(({ c }) => ends.includes(c));
+  const named = holder === undefined ? endColors.find(({ color }) => color !== undefined)?.color ?? own?.label
+    : labelColors.find(({ c }) => c === holder)?.color ?? own?.label;
+  if (endColors.some(({ color }) => color !== undefined && color !== named)) {
+    warn(holder === undefined ? 'Labels at a connector\'s ends colored apart were drawn in one color.' : 'Labels at connectors\' ends were drawn in the color of the one between them.');
+  }
   const colors = named === undefined ? own : { ...own, label: named };
   const placement = holder === undefined ? undefined : labelPlacementOf(holder, geometryOf(holder), line);
   const still = style.values.get(DODGE_KEY) === '0' && placement !== undefined ? { dodge: false as const } : {};

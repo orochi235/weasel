@@ -7,7 +7,7 @@ import { freshId } from '@weasel-js/registry';
 import { DODGE_KEY } from './cells';
 import type { Warn } from './readStyle';
 import { writeStyle, type StylePart } from './style';
-import { edgeStyle } from './writeStyle';
+import { edgeLabelColor, edgeStyle } from './writeStyle';
 import { edgeXml, endLabelXml } from './writeXml';
 import { lerp, type Rect } from '@weasel-js/geom';
 
@@ -92,10 +92,11 @@ export function writeEdge(edge: DataEdge, page: EdgePage): string | null {
   const label = labelGeometry(edge.labelPlacement, line, page.warn);
   const id = freshId(edgeIdOf(edge), page.taken, { from: 2, bare: true });
   page.taken.add(id);
+  const labelColor = edgeLabelColor(edge, page.theme);
   const ends = (['from', 'to'] as const).filter((end) => edge.endLabels?.[end]).map((end) => {
     const labelId = freshId(endLabelIdOf(id, end), page.taken, { from: 2, bare: true });
     page.taken.add(labelId);
-    return endLabelXml({ id: labelId, value: edge.endLabels![end]!, parent: id }, end === 'from' ? -1 : 1);
+    return endLabelXml({ id: labelId, value: edge.endLabels![end]!, parent: id }, end === 'from' ? -1 : 1, labelColor);
   });
   return edgeXml({ id, value: edge.label ?? '', style, parent: page.layer, source: edge.from, target: edge.to }, label, points)
     + ends.join('');

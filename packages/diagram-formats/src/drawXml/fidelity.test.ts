@@ -307,3 +307,29 @@ describe('draw-style XML placeholders', () => {
     expect(warnings.join('\n')).not.toContain('owner');
   });
 });
+
+describe('draw-style XML labels at a connector\'s ends', () => {
+  it('writes them in the connector\'s label color and reads that color back, with no warning', async () => {
+    const { text, writeWarnings, data } = await roundTrip({ nodes: TWO, edges: [{ id: 'e', from: 'a', to: 'b', endLabels: { from: '1', to: '*' }, colors: { label: '#ff0000' } }] });
+    expect(text.match(/edgeLabel;[^"]*fontColor=#ff0000;/g)).toHaveLength(2);
+    expect(writeWarnings).toEqual([]);
+    expect(edge(data, 'e').colors?.label).toBe('#ff0000');
+    const read = await DIAGRAM_DRAW_XML.read!(text);
+    expect(read.warnings).toEqual([]);
+  });
+
+  it('reads the color of the only label, at an end, as the connector\'s label color', async () => {
+    const { data, warnings } = await readCells(vertex('a', '', 'width="40" height="20"') + vertex('b', '', 'x="200" width="40" height="20"')
+      + '<mxCell id="e" edge="1" parent="1" source="a" target="b"><mxGeometry relative="1" as="geometry"/></mxCell>'
+      + vertex('m', 'edgeLabel;fontColor=#ff0000;align=left;verticalAlign=bottom;', 'x="-1" relative="1"', '1', 'e'));
+    expect(edge(data, 'e')).toMatchObject({ endLabels: { from: '1' }, colors: { label: '#ff0000' } });
+    expect(warnings.filter((w) => /color/.test(w))).toEqual([]);
+  });
+
+  it('warns, without naming a middle label, when end labels name different colors', async () => {
+    const { warnings } = await readCells(vertex('a', '', 'width="40" height="20"') + vertex('b', '', 'x="200" width="40" height="20"')
+      + '<mxCell id="e" edge="1" parent="1" source="a" target="b"><mxGeometry relative="1" as="geometry"/></mxCell>'
+      + vertex('m', 'edgeLabel;fontColor=#ff0000;', 'x="-1" relative="1"', '1', 'e') + vertex('n', 'edgeLabel;fontColor=#0000ff;', 'x="1" relative="1"', '2', 'e'));
+    expect(warnings).toContain('Labels at a connector\'s ends colored apart were drawn in one color.');
+  });
+});
