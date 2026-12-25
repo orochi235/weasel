@@ -89,3 +89,67 @@ describe('ColorField pick interrupted', () => {
     expect(calls).toEqual(['#00ff00', '#ff0000', 'cancel']);
   });
 });
+
+describe('ColorField pick after a hold', () => {
+  it.each([['onInput', true], ['onChange only', false]] as const)(
+    'begins a new pick, %s, when the field is made editable again before the held one closed', (_, live) => {
+      const calls: string[] = [];
+      const at = (readOnly: boolean) => (
+        <ColorField
+          value="#ff0000" readOnly={readOnly} aria-label="Fill"
+          onInput={live ? (hex) => calls.push(hex) : undefined}
+          onChange={(hex) => { calls.push(`change ${hex}`); }} onCancel={() => calls.push('cancel')}
+        />
+      );
+      const { rerender } = render(at(false));
+      fireEvent.input(chip(), { target: { value: '#00ff00' } });
+      rerender(at(true));
+      rerender(at(false));
+      fireEvent.input(chip(), { target: { value: '#0000ff' } });
+      close(chip());
+      expect(calls).toEqual(live
+        ? ['#00ff00', '#ff0000', 'cancel', '#0000ff', 'change #0000ff']
+        : ['cancel', 'change #0000ff']);
+    },
+  );
+});
+
+describe("ColorField pick under an owner's write", () => {
+  it.each([['previewing', true], ['commit-only', false]] as const)(
+    'a %s caller that writes another color mid-pick keeps it through a close with no further tick', (_, live) => {
+      const onChange = vi.fn();
+      const at = (value: string) => (
+        <ColorField value={value} aria-label="Fill" onInput={live ? () => {} : undefined} onChange={onChange} />
+      );
+      const { rerender } = render(at('#ff0000'));
+      fireEvent.input(chip(), { target: { value: '#00ff00' } });
+      if (live) rerender(at('#00ff00'));
+      expect(chip().value).toBe('#00ff00');
+      rerender(at('#0000ff'));
+      expect(chip().value).toBe('#0000ff');
+      close(chip());
+      expect(onChange.mock.calls).toEqual([['#0000ff']]);
+    },
+  );
+
+  it('does not revive a draft the owner wrote over when the value it was made over returns', () => {
+    const at = (value: string) => <ColorField value={value} aria-label="Fill" onChange={() => {}} />;
+    const { rerender } = render(at('#ff0000'));
+    fireEvent.input(chip(), { target: { value: '#00ff00' } });
+    rerender(at('#0000ff'));
+    rerender(at('#ff0000'));
+    expect(chip().value).toBe('#ff0000');
+  });
+
+  it("draws an owner's opacity write during an opacity drag over the drag's draft", () => {
+    const at = (value: string) => <ColorField value={value} alpha aria-label="Fill" onChange={() => {}} />;
+    const { rerender } = render(at('#11223380'));
+    const slider = screen.getByLabelText<HTMLInputElement>('Fill opacity');
+    fireEvent.pointerDown(slider);
+    fireEvent.input(slider, { target: { value: '100' } });
+    expect(slider.value).toBe('100');
+    rerender(at('#11223340'));
+    expect(slider.value).toBe('25');
+    expect(slider.nextElementSibling!.textContent).toBe('25%');
+  });
+});

@@ -83,9 +83,17 @@ export function ColorField(props: ColorFieldProps) {
   const alpha01 = hexAlpha(hex8);
 
   // The chip holds the color through a pick; this is the pick it last reported, until it commits, so the
-  // opacity slider composes against it and an indeterminate chip stops looking indeterminate once edited.
-  const [picked, setPicked] = useState<string | null>(null);
-  const [alphaDraft, setAlphaDraft] = useState<number | null>(null);
+  // opacity slider composes against it and an indeterminate chip stops looking indeterminate once edited. Each draft
+  // keeps the part of the value it was made over: once the owner writes another, the owner's wins, and a value that
+  // later returns does not revive the draft.
+  const [pickDraft, setPickDraft] = useState<{ rgb: string; over: string } | null>(null);
+  const [alphaHeld, setAlphaHeld] = useState<{ a01: number; over: number } | null>(null);
+  if (pickDraft !== null && pickDraft.over !== rgb6) setPickDraft(null);
+  if (alphaHeld !== null && alphaHeld.over !== alpha01) setAlphaHeld(null);
+  const picked = pickDraft !== null && pickDraft.over === rgb6 ? pickDraft.rgb : null;
+  const alphaDraft = alphaHeld !== null && alphaHeld.over === alpha01 ? alphaHeld.a01 : null;
+  const setPicked = (rgb: string | null): void => setPickDraft(rgb === null ? null : { rgb, over: rgb6 });
+  const setAlphaDraft = (a01: number | null): void => setAlphaHeld(a01 === null ? null : { a01, over: alpha01 });
   const visibleRgb = picked ?? rgb6;
   // The slider moves in whole percents; an alpha it has not moved keeps its exact byte.
   const visibleAlpha = alphaDraft ?? alpha01;

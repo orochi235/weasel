@@ -43,9 +43,9 @@ export function ColorChip(
   { value, placeholder = false, onInput, onChange, onCancel, refuses = false, onClick, ...input }: ColorChipProps,
 ): ReactElement {
   const recordApplied = useRecordApplied();
-  // The pick under way: its edit, the last color it reported, and whether it began on a placeholder, which a gesture
-  // keeps though a preview makes the value a real one.
-  const pick = useRef<{ edit: Edit<string>; rgb: string; placeholder: boolean } | null>(null);
+  // The pick under way: its edit, and whether it began on a placeholder, which a gesture keeps though a preview makes
+  // the value a real one. It stays here while the edit's last callback runs, which reads it after the edit has closed.
+  const pick = useRef<{ edit: Edit<string>; placeholder: boolean } | null>(null);
   const began = (): boolean => pick.current?.placeholder ?? false;
   const { shown, edits } = useControlEdits<string>(value, {
     onInput: onInput && ((rgb) => onInput(rgb, began())),
@@ -54,8 +54,8 @@ export function ColorChip(
   }, { refuses });
   const picker = usePickerClose(close);
   function close(): void {
-    const done = pick.current;
-    done?.edit.commit(done.rgb);
+    // Ends where the edit has reached: what the owner wrote since the last tick, else that tick.
+    pick.current?.edit.commit();
     pick.current = null;
   }
 
@@ -68,13 +68,12 @@ export function ColorChip(
       onClick={refuses ? (e) => e.preventDefault() : onClick}
       onInput={(e) => {
         const rgb = (e.target as HTMLInputElement).value;
-        if (pick.current === null) {
+        // A pick whose edit has closed, as a hold cancels it with the input still focused, is no pick.
+        if (!pick.current?.edit.open) {
           const edit = edits.begin(undefined, { mixed: placeholder, same: sameHex });
-          if (edit) pick.current = { edit, rgb, placeholder };
+          pick.current = edit && { edit, placeholder };
         }
-        if (pick.current === null) return;
-        pick.current.rgb = rgb;
-        pick.current.edit.input(rgb);
+        pick.current?.edit.input(rgb);
       }}
       onBlur={close}
     />
