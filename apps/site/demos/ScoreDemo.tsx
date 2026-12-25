@@ -130,6 +130,7 @@ export function ScoreDemo() {
   // lands on the next bar line, as it does in the sound.
   const cue = heard?.cue ?? readScoreCue(mood);
   const params = heard?.params ?? resolveScoreMood(mood);
+  const bar = heard?.bar ?? BUILT_BAR;
   const cueBar = heard?.cueBar ?? BUILT_BAR;
   const device = SCORE_CUES.find((c) => c.name === cue.name)!.device;
 
@@ -153,7 +154,7 @@ export function ScoreDemo() {
             <DrawCanvas
               className="ckd-canvas"
               background={{ kind: 'solid', color: '#2a2622' }}
-              draw={(size) => scoreRoll(scoreBar(params, cueBar), size)}
+              draw={(size) => scoreRoll(scoreBar(params, bar, {}, cueBar), size)}
             />
           </DemoStage>
           <div className={s.cue}>
