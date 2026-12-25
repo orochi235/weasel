@@ -4,7 +4,7 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## Merging weasel by hand (2026-12-25, msb account): the seventh batch landed, the eighth is next, start here
+## Merging weasel by hand (2026-12-25, msb account): the ninth batch landed, the tenth is open, start here
 
 Mike, word for word:
 
@@ -13,35 +13,35 @@ Mike, word for word:
 - 2026-12-25 ~00:06 "y", to pushing `main` once the second batch landed. That is pushed; the yes does not cover the third or later.
 - ~00:35 "keep things flowing"
 
-**The number this moves:** scour branches not on `main`, `git branch --no-merged main | grep -c ' scour17'`: 27 before the fifth batch, 6 after the seventh
-(1771 is new). Two of the 6 are 1705's old `-b1` and `-b2`, which never merge.
+**The number this moves:** scour branches not on `main`, `git branch --no-merged main | grep -c ' scour17'`: 27 before the fifth batch, 8 after the ninth
+(1776 to 1778 are new). Two of the 8 are 1705's old `-b1` and `-b2`, which never merge.
 
-**On `main`, not pushed:** the third batch (5cbec00955), the fourth (efb3dfa199), the fifth (31f27442fa), the sixth (2a0c3e1a43), and the seventh (896348efd3: 1764 and
-1768), all with ledgers recorded. The seventh's full run found nine failures, all from 1764, fixed in 22dedc328f and 11ff2cb4b6 and confirmed green at 4d75f9bf0a.
+**On `main`, not pushed:** the third batch (5cbec00955), the fourth (efb3dfa199), the fifth (31f27442fa), the sixth (2a0c3e1a43), the seventh (896348efd3: 1764 and
+1768), the eighth (aa48514a83: 1769, 1770, and 1771), and the ninth (e44b553343: 1772 and 1774), all with ledgers recorded. The seventh's full run found nine failures, all from 1764, fixed in 22dedc328f and 11ff2cb4b6 and confirmed green at 4d75f9bf0a.
 
 **Waiting on Mike:** whether to push `main` (asked at ~00:55 and in every report since), 1770's D13 (should draw-style XML warn that a header band and its dividers are lost,
 draw them, or stay silent as DOT and Mermaid do), and the departures from rulings in `docs/unruled.md`: 1751 D33, 1757 D27 and D22, 1758 D24 (asks Mike outright),
 1759 D4 and D20, and 1762's two.
 
-**Eighth batch:** no branch or worktree yet. Make `batch/2026-12-25-hand8` from `main` in `.worktrees/batch-2026-12-25-hand8`.
+**Tenth batch:** `batch/2026-12-25-hand10`, in `.worktrees/batch-2026-12-25-hand10`. It holds 1776 at ed8a43b910; its preflight went out at ~06:35.
+1773 was called at 968401db1f and conflicts with 1771 in seven labkit files, so its fixer was asked to merge `main` in and call it again. 1763, 1775, 1777, and 1778 aren't called yet.
+"Weasel skulkr guided fix drives" sends each call, and whichever arrive before the preflight is green go in.
 
-- **1770** is green and frozen at 9f0ea066e0 (Mermaid sequence, draw-style XML). Its D13 is asked, not fixed: df522a917d still carries the trailer and 02524d9658 reverts it,
-  so when the ledger is recorded, see that `record.mjs`'s preview doesn't list D13 as fixed. `@weasel-js/registry` gains `xmlParseError`.
-- **1763** and **1769** are not called yet. "Weasel skulkr guided fix rounds [00f45b]" sends each call. 1763's fixer merges `main` in first, and overlaps 1770 in Mermaid's gantt
-  and timeline code. 1771 is newer still.
-- Don't hold 1770 long for them: merge it, run its preflight, and take whichever others are called by the time that is green.
-
-S8 = `/private/tmp/claude-501/s/943538855979/scratchpad/`; S0 = `/private/tmp/claude-501/s/928290618151/scratchpad/`.
-`$S8/mergeall8.sh <branch>@<10-digit sha>...`, run in the batch worktree, merges pinned tips; `$S8/half8.sh <name> <command...>` runs a command there with `$S8/<name>.log` and `.exit`;
-`$S8/pre8.sh <gen|gate|jsdom|browser>` runs its preflight on the fleet; `$S8/r8.sh <name> <expect> <dir> <command>` runs one fleet job and prints its failures;
-`$S8/start-halves8.sh` starts both halves detached; `$S8/watch.sh $S8 half8.sh hand8-full hand8-postbuild`, under a Monitor, prints each new failure and then the exits. For the
-next batch, copy them with `sed s/hand8/hand9/g`. `checks:gate` goes to keiei (`--node keiei`), after a vitest start: teitou fails four of its checks for reasons of its own.
-A batch worktree has no install, so no vitest runs in it here: send even one file to the fleet with `r8.sh`.
+S9 = `/private/tmp/claude-501/s/335352829493/scratchpad/`; S0 = `/private/tmp/claude-501/s/928290618151/scratchpad/`.
+`$S9/mergeall10.sh <branch>@<10-digit sha>...`, run in the batch worktree, merges pinned tips; `$S9/half10.sh <name> <command...>` runs a command there with `$S9/<name>.log` and `.exit`;
+`$S9/pre10.sh <gen|gate|jsdom|browser|pbt>` runs its preflight on the fleet, each on a node of its own (`jsdom` skips the property suites, so run `pbt` when one changed); `$S9/r10.sh <name> <expect> <dir> <command>` runs one fleet job and prints its failures;
+`$S9/start-halves10.sh` starts both halves detached; `$S9/watch.sh $S9 half10.sh hand10-full hand10-postbuild`, under a Monitor, prints each new failure and then the exits. For the
+next batch, copy them with `sed s/hand10/hand11/g`. `checks:gate` goes to keiei (`--node keiei`), after a vitest start: teitou fails four of its checks for reasons of its own.
+A batch worktree has no install, so no vitest runs in it here: send even one file to the fleet with `r10.sh`, but not while a run of the batch is going, since it ships the working tree.
 
 **For the report to Mike, the breaking changes a release would carry:** `LodSkips.rungOf` names every rung but full (1767, on `main`); `ViewMarkerHost.canSetAim` is required
 (1764), and `TimeScale.tickUnit` is required, a backward or fractional packet field throws, and a gantt date-format change that would lose information is refused (1768), both on `main`
-since the seventh; and three from 1770, each refusing input that used to import: sequence metadata that isn't `key: value` pairs, text after `sequenceDiagram` that isn't a
-statement, and an xychart list that leaves a quote open. Their changesets say major. The release level is his call.
+since the seventh; three from 1770, each refusing input that used to import: sequence metadata that isn't `key: value` pairs, text after `sequenceDiagram` that isn't a
+statement, and an xychart list that leaves a quote open; two from 1769: `SCORE_CUES` and
+`SCORE_MODES` are frozen, and `engine.stream` throws on a `crossOrigin` given with a media element; and one from 1771: `panelKey` answers differently for ids holding `:`, with no migration of
+stored panels; one from 1772: a number typed past an `endless` end stays finite, and readouts commit once typing pauses; and two from 1774: a lens sample names the document its point is in, and
+`LensRegionProps` takes `render` or `sceneView`, never both. 1776, in the tenth, adds five: `ViewportData` is required, `AimRect` is axis-aligned, the surface publishing a shared pointer no longer
+follows listener order, `pageShown` answers the fitted page first, and `dropRegion` gets a turned container's upright bounds. Their changesets say major. The release level is his call.
 
 **Next, for each batch:**
 
@@ -50,8 +50,8 @@ statement, and an xychart list that leaves a quote open. Their changesets say ma
    "this run is void". Fix a failure, commit, and confirm with `npm run test:fleet -- HEAD --since <the tip that ran>`. Say `HEAD`: given a sha, the runner sees no
    branch and selects every test. A change to a fleet trigger file, or to `package-lock.json`, selects everything too.
 3. Green: from the main checkout, on `main`, `git merge --no-ff` the batch. Do not push.
-4. Ledgers, from the main checkout: `node $S0/record.mjs $S0/ledger-bak <runs>` previews, `--write` saves; then `skulkr scour land --hand --dry --tenant weasel`, which should
-   list those runs, then without `--dry`.
+4. Ledgers, from the main checkout: `node $S9/record.mjs $S9/ledger-bak <runs>` previews, `--write` saves; then `skulkr scour land --hand --dry --tenant weasel`, which should
+   list those runs, then without `--dry`. `$S9/record.mjs` reads a fix its branch reverted as a question or not fixed, which skulkr's own `--hand` landing misses.
 5. Remove the batch's worktree and branch, and tell the guided session.
 
 **Traps met.** A filling canvas reports a measured 0 × 0 to `onResize` since 1764, so a jsdom test of anything that reads it stubs the canvas's
@@ -173,39 +173,40 @@ scarce while many land at once) just needs `--land` again: `<scratchpad>/retry-t
 per drive, run as a Monitor. A stale `.git/index.lock` (no process in `lsof`, minutes old) failed 1722's final
 fast-forward at 22:10; removed, relaunched.
 
-State at 2026-12-25 ~05:30 (`skulkr scour drive ls` for live state; a drive stays "fixing" until the hand merger
-records its ledger with `skulkr scour land --hand`, so "fixing" there is not a live fixer):
-- Merging is by hand, by the session "Session resume and 1730 status" (same checkout, uds:/tmp/cc-socks/22136.sock).
-  Batches 1-3 are on main (hand3 at 5cbec00955); hand4 (1744, 1745, reorder-edge-scroll) was in its full run; hand5's
-  list is 1742, 1746, 1747, 1748, 1750 (sent, frozen: commit nothing more to those branches). **The merger asked
-  (~04:00) to hold further green tips and send them all at once when it asks**, because each message costs it a lot.
-  They are in the green ledger (below), with branch, tip, checks, and points for the merger.
-- Green, held in the ledger: 1749, 1751, 1752, 1753, 1754, 1755, 1756, 1757, 1758, 1759, 1760.
-- Fixing (subagents of the passing session; it stays open until they report and forwards each): labkit.lab.page
-  +labkit.rulers, labkit.lab.shell+labkit.specimen, diagram-formats.mermaid.c4Class+gantt, core.canvas.part4+reach+
-  viewHooks.
-- Briefs and ledger in /private/tmp/claude-501/s/386460832581/scratchpad/ (copy forward): `fixer-brief.md` (now also:
-  check:changesets and check:size; consumers' tests incl. labkit; `inventory:core -- --update` when a core export
-  changes; print `git rev-parse HEAD` in every plain onto job, since teitou jobs twice seemed to read the node's stale
-  tree; honest `breaking`/`major` for any newly refused input), `green-ledger.md`, `next-pools.md`, `held-areas.txt`.
-- **Pools are hand-built now.** `hybrid.mjs --plan` lists only guide groups: it drops areas of 13+ open as "big" and
-  its held filter drops the rest, though ~90 non-guide areas still have open defects (`skulkr scour fix ls --tenant
-  weasel`). `next-pools.md` lists family pools of 12+ (two big areas in one family per pool where they fit). Never
-  pool held-areas.txt (fixed in a batch not yet recorded) or anything under apps.guide-stoat or prefs-editor.
-- Mine, open: `ui.components.transport` (lowercase, 8 open by fix ls) is the ledger from before the area became
-  `ui.components.Transport`. `skulkr scour carry ui.components.transport --tenant weasel` was refused while 1755's
-  drive held it; retry once 1755 is recorded, then pool Transport.
-- Filed this session: 1705's sibling bugs as carryover defects (D18 handle click, D20 canLink in chapters 19-31; D14
-  insertLayerOf under core.core.scene.history, though its fix likely belongs in editing's insert dep).
-- Done for Mike (his ~01:15 ask, "i can't drag a queue band to a scroll boundary and have it scroll down as long as
-  the drag dwells"): `reorder-edge-scroll` (f4c5dbf6ac) is in hand4. skulkr pins @weasel-js/ui 2.1.0 exactly, so the
-  Scour queue gets it after a release and a bump.
-- Asked of Mike, waiting in `skulkr scour rule`: diagram.body D24 (labelled tall bar strip: a/b/c), plus the earlier
-  D59 routing dispatcher, scene.serialization D29/D33/D34, 1715 D14, 1726 D24, 1717 D4. Departures from rulings to
-  look at: 1748 D15, 1751 D33, 1757 D27/D22, 1759 D4/D20 (each in docs/unruled.md on its branch).
-- Also for Mike: push main?; 1709's +13-15% on wrapped non-kerning `textLineBounds`; 1724's 5-9 s custom-snap listing;
-  registry's `deepEqual` treats a typed array as equal only to itself; windease lays panes out inside its own RO
-  callback, so a shallow element observed then can trip Chrome's loop check (1742's cause; labkit works around it).
+State at 2026-12-25 ~05:40 by the clock (`skulkr scour drive ls` for live state; a drive stays "fixing" until the hand merger
+records its ledger, so "fixing" there is not a live fixer):
+- **Merging is by hand, and the merger session changes often**: whoever messages last owns it. Now "Weasel eighth hand
+  batch" (uds:/tmp/cc-socks/75656.sock). It asked for each green call **as it is called** (branch, full sha, points),
+  not held; earlier mergers wanted them pooled. Batches 5-8 are on main, unpushed (hand8 merge aa48514a83, records
+  31adf009bb). Ninth (closed, in its runs): 1772 9bea4a30d8, 1774 eb9f0a6772: keep both frozen until it says landed.
+  Tenth takes 1763, 1773, 1775, 1776.
+- Fixing (subagents of the passing session "Weasel skulkr guided fix rounds", which stays open and forwards each report
+  to you): **1763** mermaid c4Class+gantt, a TAKEOVER (its first fixer was stopped at 7/28; brief
+  `<old scratchpad>/takeover-1763.md`; it merges current main at the end, keeping 1770's gantt/write.ts line, and runs
+  the fleet on the merged tip); **1773** labkit.lab.presentation+trial.hooks; **1775** core.animation.behaviors+
+  core.core.scene.recording; **1776** core.input+core.domains.viewports.
+- Scratch files (copy forward) in /private/tmp/claude-501/s/356324482158/scratchpad/: `fixer-brief.md` (now also:
+  required-member and changed-output rules -> major, check:needs for base-tier packages, `lint -w labkit` for biome,
+  revert commits name the full 40-char sha, 1764's onResize 0x0 and viewBounds clamp), `green-ledger.md`,
+  `next-pools.md` (pools 18-24 not yet launched; recheck counts with `skulkr scour fix ls --tenant weasel`, 15 s),
+  `held-areas.txt`.
+- **Check every report's changeset levels yourself before calling.** This session raised three fixer changesets to
+  major and committed the raise on the branch before calling: 1768 TimeScale.tickUnit (required member), 1771
+  panelKey (output changes for ids with `:`), 1772 slider readout (typed values no longer reach infinity; commits on
+  idle). Fixers keep writing these as minor/patch.
+- Asked of Mike: 1770 drawXml D13 (header band/dividers lost in draw-style XML: warn, draw, or stay silent; in the ledger
+  as `question`). 1750-repair residual: prefs' `prefSwitchOf` treats a whole-read object switch's other fields
+  differently with and without an ungated section between (a prefs behaviour change; not done). 1772: ColorControl
+  opacity and EnumControl get no accessible name with a non-text row label (nameOf.ts says text-only is deliberate).
+- **skulkr bug, not fixed (merger found it):** `scour land --hand` misses reverted fixes: it looks in main..HEAD (empty
+  once on main) and `revertedShasIn` matches only 40-char shas. The merger works around it in its record script.
+- Parked: `skulkr scour carry ui.components.transport --tenant weasel` still answers "another skulkr scour is working
+  on" it after 1755 landed, though no drive holds it and its ledger dir has no lock file; `withLedgerHeld` in
+  skulkr/src/scourCarry.mjs refuses. Unfound where the lease lives. Transport stays out of pools until then.
+- Found, unowned: Mermaid ER lexer `.*direction\s+TB` can match a relationship label; labkit lab-level sidebar Undock
+  drops focus to body; ui Select/ActionSettings cap width with 100vw (wrong inside a zoomed overlay frame).
+- Also for Mike, carried: push main?; 1709's +13-15% on wrapped non-kerning `textLineBounds`; 1724's 5-9 s
+  custom-snap listing; windease RO-callback layout (1742's cause).
 **Pool every drive (Mike, 2026-12-24 ~23:50: "we're supposed to be batching by default").** skulkr widens a named area only to small siblings in its own family, so a lone area like `history` or `geom.part2_2` opened as a 1-defect round. Hand each fixer several areas and have it open them as ONE group, `skulkr scour drive <a> <b> <c>… --tenant weasel`, pooled to about 16 open defects (at most 10 areas). Never brief one area per fixer, and **never spawn a group under 12 open defects** (Mike, same evening: "make sure we don't spawn any more small batches"): when the free areas can't reach 12, leave the slot empty until a landing frees more. Before pooling, drop areas whose open defects are all asks already waiting in `skulkr scour rule`: the drive refuses those with `nothing to fix`.
 Next drives: non-guide areas with an empty blocking column in `skulkr scour fix ls --tenant weasel` that no run holds
 (guide chapters stay off until `guide-shared` lands). `node scripts/audit/guided/hybrid.mjs --plan 8` lists pooled groups; take the non-guide ones.

@@ -26,7 +26,8 @@ export type KernelNoise = Pick<
 /** One voice, rendered a block at a time. */
 export interface VoiceKernel {
   /** Add the voice's next samples into `out[from..to)`, the whole of `out` by
-   *  default. False once the voice has ended; it adds nothing from then on. */
+   *  default. False once the voice has ended, this block's last sample being its
+   *  last included; it adds nothing from then on. */
   render(out: Float32Array, from?: number, to?: number): boolean;
   /** Note-off at the next sample: the envelopes release from wherever they
    *  have got to. Does nothing once the gate has closed. */
@@ -113,7 +114,9 @@ function createKernel(patch: Shaping, sampleRate: number, source: Source): Voice
         out[i] += gain * envelopeLevel(env, t, gate) * (filter ? filter(raw, t, gate) : raw);
         n += 1;
       }
-      return true;
+      // One whose last sample this block held has ended now, not when the next block finds nothing left.
+      if (gate !== undefined && n * msPerSample >= gate + env.release) ended = true;
+      return !ended;
     },
     release() {
       const t = n * msPerSample;

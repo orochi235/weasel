@@ -4,6 +4,7 @@ import type { PieData, PlotData, SankeyData, TimelineData } from '@weasel-js/plo
 import { oddText, runs, timeoutFor } from '../pbt.fixture';
 import type { DiagramDocument, ImportResult, PlotPage } from '../document';
 import { DIAGRAM_MERMAID } from './format';
+import { trimmedLine } from '../graphRead';
 
 const RUNS = runs(150);
 const TIMEOUT = timeoutFor(150, 20);
@@ -15,6 +16,8 @@ const back = (data: PlotData) => ((DIAGRAM_MERMAID.read!(write(docOf(data))) as 
 const amount = fc.oneof(fc.integer({ min: 0, max: 10_000 }), fc.integer({ min: 0, max: 100_000 }).map((n) => n / 100));
 const title = fc.option(oddText.filter((t) => t.trim() !== ''), { nil: undefined });
 const trimmed = (t: string | undefined) => (t === undefined || t.trim() === '' ? undefined : t.trim());
+/** Timeline text as it reads back: blank as blank, else as written, the writer spelling out the whitespace at its ends. */
+const spelled = (t: string, blank: string) => (trimmedLine(t) === '' ? blank : t);
 
 const pie: fc.Arbitrary<PieData> = fc.record({
   title, showData: fc.boolean(),
@@ -56,8 +59,8 @@ describe('Mermaid charts, property', () => {
       tally.untitled += data.sections.flatMap((s) => s.periods).filter((q) => q.label.trim() === '').length;
       const p = back(data) as TimelineData;
       expect([p.title, p.sections.map((s) => [s.name, s.periods.map((q) => [q.label, q.events])])]).toEqual([
-        trimmed(data.title),
-        data.sections.map((s) => [(s.name ?? '').trim(), s.periods.map((q) => [q.label.trim() === '' ? '(untitled)' : q.label.trim(), q.events.map((e) => e.trim())])]),
+        data.title,
+        data.sections.map((s) => [spelled(s.name ?? '', ''), s.periods.map((q) => [spelled(q.label, '(untitled)'), q.events])]),
       ]);
     }), RUNS);
     expect(tally.untitled).toBeGreaterThan(0);

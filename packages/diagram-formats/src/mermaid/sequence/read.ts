@@ -9,18 +9,21 @@ import { readPageName } from '../common/lines';
 import { mermaidColor } from '../common/styles';
 import { PAGE_MARGIN } from '../../pageLayout';
 import { FRAGMENTS, parseSequence, type SeqStmt } from './parse';
-import { TYPE_OUTLINES, leadingColor, plainText } from './syntax';
+import { CLEAR, TRANSPARENT, TYPE_OUTLINES, clearSpelling, leadingColor, plainText } from './syntax';
 import { getOwn, Warnings } from '@weasel-js/registry';
 
 type Draft = Omit<SeqFragment, 'sections'> & { sections: { label?: string; steps: SeqStep[] }[] };
 type Open = { kind: 'fragment'; frag: Draft; line: number } | { kind: 'box'; box: SeqBox & { members: string[] }; line: number };
 
 /** A box's or a rect's color, and the box's label after it. A bare word is a color only where it names one; a color
- *  written as a function or in hex that a diagram cannot draw is dropped, with a warning. */
-function colorAndLabel(rest: string, warnings: Warnings): { color?: string; label?: string } {
+ *  written as a function or in hex that a diagram cannot draw is dropped, with a warning. Of the two spellings of a clear
+ *  color ({@link CLEAR}), a box's `transparent` and a rect's `rgba(0, 0, 0, 0)` are no fill, and the other a transparent one. */
+function colorAndLabel(rest: string, warnings: Warnings, of: 'box' | 'rect'): { color?: string; label?: string } {
   const color = leadingColor(rest);
   const label = (color !== undefined ? rest.slice(color.length) : rest).trim();
-  const drawn = color !== undefined && color.toLowerCase() !== 'transparent' ? mermaidColor(color, warnings) : undefined;
+  const clear = color === undefined ? undefined : clearSpelling(color);
+  const none = clear === (of === 'box' ? TRANSPARENT : CLEAR);
+  const drawn = color === undefined || none ? undefined : clear !== undefined ? TRANSPARENT : mermaidColor(color, warnings);
   return { ...(drawn !== undefined ? { color: drawn } : {}), ...(label !== '' ? { label: plainText(label) } : {}) };
 }
 
@@ -88,7 +91,7 @@ class SequenceReader {
       }
       case 'rect': {
         // A rect holds nothing but its color, so a word that names none is one a diagram cannot draw.
-        const { color } = leadingColor(s.color) === undefined ? { color: mermaidColor(s.color || undefined, this.warnings) } : colorAndLabel(s.color, this.warnings);
+        const { color } = leadingColor(s.color) === undefined ? { color: mermaidColor(s.color || undefined, this.warnings) } : colorAndLabel(s.color, this.warnings, 'rect');
         const frag: Draft = { kind: 'fragment', id: this.id('f'), type: 'region', sections: [{ steps: [] }], ...(color ? { colors: { fill: color } } : {}) };
         this.list.push(frag);
         this.open.push({ kind: 'fragment', frag, line: s.line });
@@ -97,7 +100,7 @@ class SequenceReader {
       case 'section': return this.section(s);
       case 'box': {
         if (this.open.length > 0) throw lineError('Mermaid', s.line, 'a box must be at the top level');
-        const { color, label } = colorAndLabel(s.rest, this.warnings);
+        const { color, label } = colorAndLabel(s.rest, this.warnings, 'box');
         const box = { id: this.id('b'), members: [] as string[], ...(label ? { label } : {}), ...(color ? { colors: { fill: color } as Partial<NodeStyle> } : {}) };
         this.boxes.push(box);
         this.open.push({ kind: 'box', box, line: s.line });

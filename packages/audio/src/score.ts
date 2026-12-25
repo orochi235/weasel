@@ -1,6 +1,6 @@
 import type { AudioEngine } from './createAudioEngine';
 import { checkFinite, checkGain } from './param';
-import { createPatternPlayer } from './patternPlayer';
+import { createPatternPlayer, type PatternNote } from './patternPlayer';
 import { SCORE_BAR_STEPS, scoreBar, type ScoreBarOptions } from './scoreBar';
 import {
   checkScoreMood, readScoreCue, resolveScoreMood, type ScoreCueReading, type ScoreMood, type ScoreSettings,
@@ -24,7 +24,8 @@ export interface ScoreOptions extends ScoreBarOptions {
   mood: ScoreMood;
   /** Called as each bar's first step is booked — up to a lookahead before it
    *  sounds — with what the bar plays and its engine time in ms. A bar whose
-   *  first steps a stall skipped is reported at the first step it books. */
+   *  first steps a stall skipped is reported at the first step it books, and
+   *  its notes still held at that step sound from there for the rest of the bar. */
   onBar?: (state: ScoreState, when: number) => void;
 }
 
@@ -44,7 +45,25 @@ export interface Score {
 }
 
 // A copy, so a caller editing its own object later can't skip `checkScoreMood` or rewrite bars already reported.
+/** A bar's `events` as booked from step `from`: one begun earlier and still held there moves to `from` with what
+ *  is left of its length, and one already over stays skipped. */
+const resumedAt = (events: readonly PatternNote[], from: number): PatternNote[] => events.flatMap((e) => {
+  if (Math.floor(e.step) >= from) return [e];
+  const end = e.step + (e.length ?? 1);
+  return end > from ? [{ ...e, step: from, length: end - from }] : [];
+});
+
 const copyMood = ({ valence, tension, urgency }: ScoreMood): ScoreMood => ({ valence, tension, urgency });
+
+// What `state()` and `onBar` hand out: the score schedules from its own `current`, comparing its `bar` and its
+// `mood` by identity, so a caller editing a report must reach none of it.
+const snapshot = (state: ScoreState): ScoreState => ({
+  bar: state.bar,
+  cueBar: state.cueBar,
+  mood: copyMood(state.mood),
+  cue: { name: state.cue.name, weights: { ...state.cue.weights } },
+  params: { ...state.params },
+});
 
 /**
  * Music written continuously from a mood rather than chosen from clips. Each
@@ -76,9 +95,10 @@ export function createScore(engine: AudioEngine, opts: ScoreOptions): Score {
   let current = stateAt(0, null);
   /** The bar last reported in this run, -1 before its first. */
   let reported = -1;
-  const write = (state: ScoreState): void => {
+  /** Book `state`'s bar from step `from` on: a note begun before it and held past it sounds from there. */
+  const write = (state: ScoreState, from = 0): void => {
     player.setTempo(state.params.tempo);
-    player.setEvents(eventsOf(state), SCORE_BAR_STEPS);
+    player.setEvents(from > 0 ? resumedAt(eventsOf(state), from) : eventsOf(state), SCORE_BAR_STEPS);
   };
 
   const player = createPatternPlayer(engine, {
@@ -90,13 +110,14 @@ export function createScore(engine: AudioEngine, opts: ScoreOptions): Score {
       // From the count, not the step: a stall can skip a bar's first or last steps, or whole bars.
       const bar = Math.floor(count / SCORE_BAR_STEPS);
       if (bar <= reported) return;
+      const step = count % SCORE_BAR_STEPS;
       // `start` wrote bar 0, which a stall may have skipped whole, from the mood then.
-      if (bar !== current.bar || current.mood !== target) {
-        current = stateAt(bar, current);
-        write(current);
-      }
+      const changed = bar !== current.bar || current.mood !== target;
+      if (changed) current = stateAt(bar, current);
+      // A bar first reached past its first step still sounds the notes held over the step it resumed on.
+      if (changed || step > 0) write(current, step);
       reported = bar;
-      onBar?.(current, when);
+      onBar?.(snapshot(current), when);
     },
   });
 
@@ -115,6 +136,6 @@ export function createScore(engine: AudioEngine, opts: ScoreOptions): Score {
       checkScoreMood(mood);
       target = copyMood(mood);
     },
-    state: () => current,
+    state: () => snapshot(current),
   };
 }

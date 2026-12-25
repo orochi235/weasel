@@ -44,7 +44,7 @@ export {
 } from './voiceKernel';
 export { biquadCoefficients, biquadResponseDb, type BiquadCoefficients } from './biquad';
 export type {
-  AudioEngineOptions, PlayOptions, StreamOptions, VoiceHandle, VoiceDropReason,
+  AudioEngineOptions, PlayOptions, StreamOptions, StreamUrlOptions, VoiceHandle, VoiceDropReason,
   NoteOptions, SynthPatch, Waveform, Glide, Inharmonic, SynthPartial, VoiceFilter,
   NoiseColor, NoiseOptions, NoisePatch,
 } from './types';

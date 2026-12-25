@@ -16,22 +16,29 @@ import { createStackSource } from '../sources/stackSource';
 import { useFrameSchedule } from '../sources/useFrameSchedule';
 import { useLensRegion } from './lensRegionContext';
 
-/** Props for `<LensRegion>`. */
-export interface LensRegionProps<TData = unknown, TLayer extends string = string, TPose = unknown> {
-  /** Draws the region's DOM content again at a magnified camera: a lens over it shows that. */
-  render?: (args: LoupeRenderArgs) => ReactNode;
-  /** A bare `@weasel-js/core` scene, re-rendered through a zoomed view. */
-  sceneView?: SceneViewSource<TData, TLayer, TPose>;
+/** Props for `<LensRegion>`. It draws a lens through one renderer at most: `render` or `sceneView`, never both. */
+export type LensRegionProps<TData = unknown, TLayer extends string = string, TPose = unknown> = {
   /** A canvas whose pixels a lens enlarges. Beside `render` or `sceneView`, it is what the eyedropper samples. */
   source?: LoupeSource;
-  /** With none of the above, inside a `<CanvasStack>`: `pixel` has a Live lens enlarge the stack's pixels rather than
-   *  re-run its layers. */
+  /** With none of `render`, `sceneView` or `source`, inside a `<CanvasStack>`: `pixel` has a Live lens enlarge the
+   *  stack's pixels rather than re-run its layers. */
   mode?: LoupeMode;
   /** The camera `render` composes its magnification onto. Defaults to the stack's or camera's around it. */
   view?: ViewTransform2D;
   className?: string;
   children?: ReactNode;
-}
+} & (
+  | {
+      /** Draws the region's DOM content again at a magnified camera: a lens over it shows that. */
+      render?: (args: LoupeRenderArgs) => ReactNode;
+      sceneView?: never;
+    }
+  | {
+      render?: never;
+      /** A bare `@weasel-js/core` scene, re-rendered through a zoomed view. */
+      sceneView?: SceneViewSource<TData, TLayer, TPose>;
+    }
+);
 
 const IDENTITY: ViewTransform2D = { zoom: 1, pan: { x: 0, y: 0 } };
 
@@ -121,8 +128,16 @@ export function LensRegion<TData = unknown, TLayer extends string = string, TPos
     for (const s of Object.values(built.sources)) s?.refresh?.();
   });
 
+  // An empty region over a stack fills its overlay and takes the pointer there (routing finds it by hit test), so it
+  // carries the camera's touch policy that the layers beneath carry. A region with children holds controls, which the
+  // stack keeps the policy off on purpose.
+  const touch = children == null ? stack?.touch : undefined;
   return (
-    <div ref={ref} className={className ? `lk-lens-region ${className}` : 'lk-lens-region'}>
+    <div
+      ref={ref}
+      className={className ? `lk-lens-region ${className}` : 'lk-lens-region'}
+      data-lk-touch={touch}
+    >
       {children}
       {built.portals && <RenderSourcePortals source={built.portals} />}
     </div>

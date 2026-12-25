@@ -11,7 +11,7 @@ import { edgeStyleIn, graphOut, nodeLines, type Cluster, type GraphOut } from '.
 import { ACC_WORDS, titleLines } from '../common/lines';
 import { dashed, styleProps } from '../common/styles';
 import { STATE_COVERAGE } from './coverage';
-import { lineOpening, mermaidEscaped, mermaidIds } from '../common/text';
+import { lineOpening, mermaidEscaped, mermaidIds, mermaidText } from '../common/text';
 
 const HEADER: Readonly<Record<LayoutDirection, string>> = { down: 'TB', up: 'BT', right: 'LR', left: 'RL' };
 
@@ -51,17 +51,20 @@ class StateWriter {
     const id = this.id(node.id);
     const lines = nodeLines(node, this.out.warnings, 'Mermaid');
     if (node.outline === 'bar') {
-      const outs = this.out.edges.filter((e) => e.from === node.id).length;
-      const ins = this.out.edges.filter((e) => e.to === node.id).length;
+      // Counted from the transitions written, not a note's connector or a transition a scope cannot hold.
+      const written = this.out.edges.filter((e) => this.edgeScope(e) !== undefined);
+      const outs = written.filter((e) => e.from === node.id).length;
+      const ins = written.filter((e) => e.to === node.id).length;
       this.lines.push(`${indent}state ${id} <<${outs > ins ? 'fork' : 'join'}>>`);
     } else if (node.outline === 'diamond' && lines.length === 0) {
       this.lines.push(`${indent}state ${id} <<choice>>`);
-    } else if (lines.length === 0 || (lines.length === 1 && lines[0] === id)) {
+    } else if (lines.length === 1 && lines[0] === id) {
       this.lines.push(`${indent}${id}`);
     } else {
+      // A bare id is a state named by its id, so one with no text is named blank, which reads back as none.
       const described = lines.slice(1).filter((l) => trimmedLine(l) !== '');
       if (described.length < lines.length - 1) this.out.warnings.add('Mermaid states describe themselves in lines of text; blank lines past a name were dropped.');
-      this.lines.push(`${indent}state "${mermaidEscaped([lines[0]!])}" as ${id}`, ...described.map((l) => `${indent}${id} : ${mermaidEscaped([l])}`));
+      this.lines.push(`${indent}state ${mermaidText(lines.slice(0, 1))} as ${id}`, ...described.map((l) => `${indent}${id} : ${mermaidEscaped([l])}`));
     }
     if (node.outline === 'bar' && lines.some((l) => l.trim() !== '')) {
       this.out.warnings.add('Mermaid forks and joins hold no text; text on bars was dropped.');
@@ -73,7 +76,8 @@ class StateWriter {
   }
 
   cluster(c: Cluster, indent: string): void {
-    const head = c.label !== undefined && c.label !== this.id(c.id) ? `state "${mermaidEscaped([c.label])}" as ${this.id(c.id)}` : `state ${this.id(c.id)}`;
+    // A composite with no label is named blank, as a state with no text is, since a bare id labels it with the id.
+    const head = c.label !== this.id(c.id) ? `state ${mermaidText(c.label === undefined ? [] : [c.label])} as ${this.id(c.id)}` : `state ${this.id(c.id)}`;
     this.lines.push(`${indent}${head} {`);
     if (this.pools.has(c.id)) {
       const lanes = c.clusters.filter((k) => this.lanes.has(k.id));
@@ -96,6 +100,7 @@ class StateWriter {
     for (const id of c.nodes) this.node(this.out.byId.get(id)!, indent);
     for (const child of c.clusters) this.cluster(child, indent);
     for (const e of this.out.edges) if (this.edgeScope(e) === c.id) this.lines.push(this.transition(e, indent));
+    for (const id of c.nodes) if (this.notes.has(id)) this.note(id, indent);
   }
 
   /** Where an edge is written: in the scope of a `[*]` it has, else at the top. Notes' edges are written as notes, and
@@ -152,23 +157,22 @@ class StateWriter {
     }
   }
 
-  noteLines(): void {
-    for (const id of this.notes) {
-      const joined = this.out.edges.filter((e) => e.from === id || e.to === id);
-      const beside = joined.map((e) => (e.from === id ? e.to : e.from)).find((other) => !isPseudo(this.out.byId.get(other)) && !this.notes.has(other));
-      if (joined.length > 1) this.out.warnings.add('Mermaid notes sit beside one state; their other connectors were dropped.');
-      if (beside === undefined) {
-        this.out.warnings.add('Mermaid notes sit beside a state; notes beside none were dropped.');
-        continue;
-      }
-      const rows = nodeLines(this.out.byId.get(id)!, this.out.warnings, 'Mermaid');
-      if (rows.some((l) => trimmedLine(l) !== l || (rows.length > 1 && l === ''))) {
-        this.out.warnings.add('Mermaid notes hold no blank lines and no spaces around a line; they were dropped.');
-      }
-      const text = (rows.length > 1 ? rows.filter((l) => trimmedLine(l) !== '') : rows).map((l) => mermaidEscaped([trimmedLine(l)]));
-      if (text.length === 1) this.lines.push(`  note right of ${this.id(beside)} : ${text[0]}`);
-      else this.lines.push(`  note right of ${this.id(beside)}`, ...text.map((t) => `    ${lineOpening(t, ['end note'])}`), '  end note');
+  /** A note, written in the scope that holds it, so it reads back there. */
+  note(id: string, indent: string): void {
+    const joined = this.out.edges.filter((e) => e.from === id || e.to === id);
+    const beside = joined.map((e) => (e.from === id ? e.to : e.from)).find((other) => !isPseudo(this.out.byId.get(other)) && !this.notes.has(other));
+    if (joined.length > 1) this.out.warnings.add('Mermaid notes sit beside one state; their other connectors were dropped.');
+    if (beside === undefined) {
+      this.out.warnings.add('Mermaid notes sit beside a state; notes beside none were dropped.');
+      return;
     }
+    const rows = nodeLines(this.out.byId.get(id)!, this.out.warnings, 'Mermaid');
+    if (rows.some((l) => trimmedLine(l) !== l || (rows.length > 1 && l === ''))) {
+      this.out.warnings.add('Mermaid notes hold no blank lines and no spaces around a line; they were dropped.');
+    }
+    const text = (rows.length > 1 ? rows.filter((l) => trimmedLine(l) !== '') : rows).map((l) => mermaidEscaped([trimmedLine(l)]));
+    if (text.length === 1) this.lines.push(`${indent}note right of ${this.id(beside)} : ${text[0]}`);
+    else this.lines.push(`${indent}note right of ${this.id(beside)}`, ...text.map((t) => `${indent}  ${lineOpening(t, ['end note'])}`), `${indent}end note`);
   }
 
   styles(): void {
@@ -209,7 +213,7 @@ export function writeStateDiagram(doc: DiagramDocument, opts?: WriteOptions): Ex
     out.warnings.add('Mermaid joins a composite\'s [*] only to states inside it; transitions joining one to a state outside were dropped.');
   }
   w.pseudoWarnings();
-  w.noteLines();
+  for (const n of out.nodes) if (w.notes.has(n.id)) w.note(n.id, '  ');
   w.styles();
   return { text: `${w.lines.join('\n')}\n`, warnings: out.warnings.all() };
 }

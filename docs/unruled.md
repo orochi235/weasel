@@ -9,6 +9,26 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1774 (2026-12-25): labkit lens routing
+
+- 2026-12-25 (the ruling's direction, scour fix 1774): a routed lens source no longer guesses the document a slotless
+  point is in from its first registered region. `LensSource.sample` takes the point's document as a third argument,
+  `LensSampler` and `LensSourceRequest` carry an optional `doc`, and `LoupeSampler` and `sampleOf` pass one on; the
+  eyedropper, the Lite loupe and the Difference view supply it. With none given and no cell attached, a routed source
+  hit-tests the page's own document.
+
+- 2026-12-25 (the ruling's direction, scour fix 1774): `LensSource.status` takes an optional `at: LensSampler`, and
+  a routed source answers for the delegate it would hand that lens to, with the innermost region's refusal or
+  `noRegionOffers(kind)` where none answers. `sourceStatus`, `captureStatus`, `readoutStatus`, `resolveSource`,
+  `shownSource`, `useLensResolution` and `useShownSource` pass it on. A new optional `producesAt(at)` says what a
+  source makes for one lens; a routed Revision or Reference source answers for its delegate, so a DOM delegate gets
+  one cell and no capture. A routed Live source stays `produces: 'dom'` with no capture. Region routing walks out past a
+  source whose `status()` is not `true`, and re-places attached cells when an offered source's status changes.
+
+- 2026-12-25 (the ruling's direction, scour fix 1774): `LensRegionProps` is a union in which `render` and `sceneView`
+  exclude each other (`?: never` on the other arm), so passing both no longer types; `source` stays allowed beside
+  either. No precedence between the two was picked, and both are never drawn.
+
 ## Audit scour fix 1747 (2026-12-25): effect symbols and the runner
 
 - 2026-12-25 (the ruling's direction, scour fix 1747): `many` moved off `EffectPort` onto a new `EffectInputPort`,
@@ -91,6 +111,38 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-25 (the fixer's call, scour fix 1762): the lab switcher ranks a page by the length of the match first and
   by exact spelling over an `/index` alias second, so at `/lab/index` a page listed as `/index` still beats one listed
   as `/lab/`. Ranking the spelling first was the alternative.
+## Audit scour fix 1769 (2026-12-25): audio score and voices
+
+- 2026-12-25 (the ruling's direction, scour fix 1769): `resolveScoreMood` caps `layers` at 4 (`SCORE_LAYERS`), the
+  layers `scoreBar` has, keeping the `1 + round(4 * tension)` curve below it, so no note any mood plays changes.
+  Rescaling to `3 * tension` was the alternative, and would drop the urgency cue from 4 layers to 3.
+
+- 2026-12-25 (the ruling's direction, scour fix 1769): audio's `SCORE_CUES` and `SCORE_MODES` are frozen to the
+  bottom and typed readonly (`ScoreCue`'s fields and its `mood`), since `readScoreCue` and `scoreChord` read them live
+  and an edit changed every score. A private second copy for the engine to read was the alternative, and would let
+  the published cues and the ones in use disagree.
+
+- 2026-12-25 (the ruling's direction, scour fix 1769): audio's noise loops are periodic at the source rather than
+  detrended: white takes no join correction, and pink and brown filter one period of white input after settling the
+  filter's state on that same period, so the last sample leads into the first as any other does. Subtracting a ramp
+  across the loop was the old way, and added a low-frequency component to every sample.
+
+- 2026-12-25 (the ruling's direction, scour fix 1769): audio's `stream` takes `crossOrigin` only with a URL
+  (`StreamUrlOptions`; `StreamOptions.crossOrigin` is `undefined`), and throws a `TypeError` before launching when an
+  element comes with it, leaving the element's earlier stream playing. Setting it on the caller's element was the
+  alternative, and restarts a loaded element's load, losing its playhead.
+
+- 2026-12-25 (the ruling's direction, scour fix 1769): a `setGain` ramp on a voice still waiting to start runs on
+  the audio clock from the call, on nodes as on the worklet: the voice keeps the ramp, and the chain made when the
+  scheduler reaches it starts at the level the ramp has reached and ramps on to the same end. Dropping the ramp and
+  starting at the target, as queued node voices did, was the alternative, and made the result depend on lookahead
+  timing the caller cannot see.
+
+- 2026-12-25 (the ruling's direction, scour fix 1769): a voice worklet bus whose processor raises
+  `processorerror` warns once, is taken apart (out of the bus map, its slot watch cleared, its node disconnected),
+  and settles what it had booked: a voice already due ends with `onDone`, one still waiting drops as `'failed'`.
+  Later synth voices on that bus play on nodes, following the 2026-10-18 call that synth voices play on nodes where
+  the processor cannot run; rebuilding a processor that may fail every time was the alternative.
 
 ## Audit scour fix 1725 (2026-12-24): group entry and the select presets
 
@@ -1970,6 +2022,17 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 
 ## Diagram, audio, and labkit
 
+- 2026-12-25 (the ruling's direction, scour fix 1769): an audio voice holds its bus for an interval, from its
+  start to the least of three deadlines kept apart: its own end (where it plays out, or its release does), its
+  fade's end, and a steal's cut naming its thief. One function (`settle` in `voiceSlots.ts`) writes that end to the
+  source and to the processor's hold. A steal is decided by who sounds at the incoming voice's start, by the rule the
+  processor's guard uses (`makeRoom`, now shared), so a voice with no length takes no one's place, and a booked voice
+  that will have ended is not cut. Steals stay revocable until their time: every one still to come is decided again,
+  in start order, when a voice is seated or freed or an end moves, and a withdrawn cut moves a node's stop to
+  `Number.MAX_SAFE_INTEGER` seconds (a source takes no `stop(Infinity)`) and sends the processor a `cut` with `at`
+  null. A worklet voice's end comes from its duration and release at the call, and moves on a release. So two voices
+  booked in turn on a one-voice bus each play until the next starts, where the second used to discard the first.
+
 - Ruled 2026-12-22 (fixer's call): after routing and nudging, an avoid commit rechecks peer labels
   against the final routes and tries up to three repair passes. It keeps the earliest arrangement with
   the fewest crossings and keeps a found route if a retry fails. If spreading a repaired channel
@@ -2178,6 +2241,10 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   report can be bar 1 or more), and `cueBar` counts the skipped bars. A bar whose first steps were skipped is
   reported, and written from its mood, at the first step it books, with that step's time; the steps of it already
   booked play the bar before's notes. The pattern player's `onStep` gets that count as a third argument.
+- 2026-12-25 (the ruling's direction, scour fix 1769): a score bar first reached past its step 0 (a stall, or a
+  start time in the past, bar 0 included) is written from the step it resumed on: a note begun earlier and held past
+  that step sounds from it with the rest of its length, and one already over stays skipped. The pattern player still
+  skips the steps it missed; only the score moves held notes.
 - 2026-11-11 (second property pass, my call): `impulseResponse` refuses a `decayDb` below -770, where the rising
   tail ends past float32's range, as well as one that is not finite, and a `channels` that is not a whole number
   above 0.

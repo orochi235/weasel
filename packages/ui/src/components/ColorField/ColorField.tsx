@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react';
-import { normalizeHex, parseColor, rgbaToHex, hexAlpha, withAlpha01 } from '@weasel-js/paint';
+import { hexAlpha, withAlpha01 } from '@weasel-js/paint';
 import { OpacityRange } from '../OpacityRange/OpacityRange';
 import { ColorChip, useRecordApplied, type AppliedColor } from './ColorChip';
 import { ClearColor } from './ClearColor';
 import s from './ColorField.module.css';
 import { holdScope, type HoldProps } from '../Disabled';
 import { useNativeHold } from '../Disabled/nativeHold';
+import { readHex8 } from './readHex8';
 
 /**
  * Props for {@link ColorField}. `onInput` fires throughout a gesture and
@@ -57,14 +58,6 @@ function hex8Of(value: string): string {
   return readHex8(value) ?? '#000000ff';
 }
 
-/** `value` as `#rrggbbaa`, or null where it cannot be read here. */
-function readHex8(value: string): string | null {
-  try {
-    return normalizeHex(rgbaToHex(parseColor(value)), 'rgba');
-  } catch {
-    return null;
-  }
-}
 
 /**
  * Compact color editor: native color input + optional opacity slider.

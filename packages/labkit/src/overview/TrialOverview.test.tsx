@@ -85,6 +85,13 @@ describe('<TrialOverview>', () => {
     expect(h.box.querySelector('[data-testid="picture"]')).toBeNull();
   });
 
+  it('keeps the copy it draws out of focus and the accessibility tree', async () => {
+    const h = await mount();
+    const content = h.box.querySelector('.lk-overview__content');
+    expect(content?.hasAttribute('inert')).toBe(true);
+    expect(h.box.getAttribute('tabindex')).toBe('0');
+  });
+
   it('lays the content out where the stage does when bounds frame part of it', async () => {
     const framedPart = defineInstrument<Record<string, never>, Record<string, never>>({
       name: 'Framed',
@@ -156,6 +163,23 @@ describe('<TrialOverview>', () => {
       h.box.dispatchEvent(new Event(kind, { bubbles: true, cancelable: true }));
     }
     expect(heard).not.toHaveBeenCalled();
+  });
+
+  it('cancels a pinch over it, so the browser does not zoom the page, and leaves a scroll alone', async () => {
+    const h = await mount();
+    const pinches = [
+      new WheelEvent('wheel', { bubbles: true, cancelable: true, ctrlKey: true, deltaY: 4 }),
+      ...['gesturestart', 'gesturechange', 'gestureend'].map(
+        (kind) => new Event(kind, { bubbles: true, cancelable: true }),
+      ),
+    ];
+    for (const pinch of pinches) {
+      h.box.dispatchEvent(pinch);
+      expect(pinch.defaultPrevented).toBe(true);
+    }
+    const scroll = new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 4 });
+    h.box.dispatchEvent(scroll);
+    expect(scroll.defaultPrevented).toBe(false);
   });
 
   it("publishes the pointer over it as the overview's, and the stage draws it", async () => {

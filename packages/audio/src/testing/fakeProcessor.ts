@@ -1,11 +1,13 @@
-import { createVoiceMixer } from '../worklet/voiceMixer';
+import { createVoiceMixer, endedMessage } from '../worklet/voiceMixer';
 import type { FromProcessor } from '../worklet/protocol';
 import type { FakeAudioContext } from './fakeAudioContext';
 import type { FakeWorkletNode } from './fakeWorklet';
 
 const QUANTUM = 128;
 
-const clockFrame = (ctx: FakeAudioContext): number => ctx.currentTime * ctx.sampleRate;
+// Rounded: a clock moved in thirds of a millisecond reads 2559.9999… frames where it has reached 2560, and would leave
+// the quantum ending there unrendered until the next move.
+const clockFrame = (ctx: FakeAudioContext): number => Math.round(ctx.currentTime * ctx.sampleRate * 1e6) / 1e6;
 
 /** The audio thread behind one `FakeWorkletNode`: the real mixer, run by hand. */
 export interface FakeProcessor {
@@ -48,7 +50,7 @@ export function createFakeProcessor(ctx: FakeAudioContext, node: FakeWorkletNode
         }
         for (const id of mixer.render(left, right, frame)) {
           starts.delete(id);
-          outbox.push({ kind: 'ended', id });
+          outbox.push(endedMessage(mixer, id));
         }
         for (const id of mixer.over) outbox.push({ kind: 'over', id });
         peak = Math.max(peak, [...starts.values()].filter((at) => at < frame + QUANTUM).length);

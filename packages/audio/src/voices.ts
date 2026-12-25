@@ -1,3 +1,4 @@
+import { lerp } from './lerp';
 import { checkFinite, checkGain, checkParamValue, checkPoint, checkRate } from './param';
 import type { Scheduler } from './scheduler';
 import { spatialize, type SpatialOptions, type SpatialPoint } from './spatialize';
@@ -5,7 +6,7 @@ import type { VoiceDropReason, VoiceHandle } from './types';
 import type { ChainPool, VoiceOut } from './voiceChains';
 import { reportDrop, type DropWarnings } from './voiceDrops';
 import type { LiveVoice, Slots, SourceLike, Starter, VoiceOptions } from './liveVoice';
-import { admitSlot, claimSlot, freeSlot, holding, readmitSlot, stealGain, stealNode } from './voiceSlots';
+import { admitSlot, claimSlot, freeSlot, holding, readmitSlot, settle, stealGain, stealNode } from './voiceSlots';
 
 /** Every voice the engine has booked or is playing, whatever makes its node. */
 export interface Voices {
@@ -24,6 +25,8 @@ export interface Voices {
   over(voice: LiveVoice): void;
   /** A voice processor did not carry out the steal of `voice`. */
   kept(voice: LiveVoice): void;
+  /** Drop `voice` as `'failed'`: what was to play it is gone. */
+  fail(voice: LiveVoice): void;
 }
 
 export interface VoicesDeps {
@@ -40,7 +43,8 @@ export interface VoicesDeps {
 }
 
 interface VoiceOps {
-  teardown(voice: LiveVoice, reason?: VoiceDropReason): void;
+  /** `unheard` says the voice made no sound, whatever the clock says. */
+  teardown(voice: LiveVoice, reason?: VoiceDropReason, unheard?: boolean): void;
   applySpatial(voice: LiveVoice): void;
   /** Pan `voice` explicitly, dropping its position and the distance gain that came with it. */
   setPan(voice: LiveVoice, pan: number): void;
@@ -60,6 +64,13 @@ const dropped = (id: number): VoiceHandle => ({
   isPlaying: () => false,
 });
 
+/** The gain `voice`'s last `setGain` ramp has reached at context time `t`, or its gain when none is running. */
+function rampedGain(voice: LiveVoice, t: number): number {
+  if (!(voice.rampEnd > t)) return voice.baseGain;
+  const span = voice.rampEnd - voice.rampStart;
+  return lerp(voice.rampFrom, voice.baseGain, span > 0 ? Math.max(0, (t - voice.rampStart) / span) : 1);
+}
+
 function teardownVoice(voice: LiveVoice, reason: VoiceDropReason, live: Map<number, LiveVoice>): void {
   // First, and never at a call site: teardown is what makes a voice dead, and
   // a queued callback that outlives it must find it canceled. The steal path
@@ -68,6 +79,8 @@ function teardownVoice(voice: LiveVoice, reason: VoiceDropReason, live: Map<numb
   // A start booked far ahead would otherwise sit in the queue, holding the voice, until its time.
   voice.unqueue?.();
   voice.unqueue = null;
+  // Its start, which holds the starter and its options: nothing may run it now.
+  voice.catchUp = null;
   if (!voice.playing && voice.source === null) return;
   voice.playing = false;
   if (voice.source === null) {
@@ -117,6 +130,9 @@ function startVoice(
     teardown(voice, 'unready');
     return;
   }
+  // A node voice dispatched late, after a stall, starts now, and 'oldest' ranks it by that. A booked voice's
+  // processor started it on time.
+  if (!booked && !voice.remote && scheduledWhen < now) voice.when = now;
 
   let source: SourceLike;
   try {
@@ -132,7 +148,15 @@ function startVoice(
   voice.unbook = null;
   voice.catchUp = null;
   voice.source = source;
-  source.onended = () => { teardown(voice); onDone?.(); };
+  settle(voice);
+  source.onended = () => {
+    // Cut before its first sample, on the audio thread or by a steal at its start: dropped, never heard.
+    if (source.unheard || (voice.cut !== null && voice.cut.at <= voice.when)) teardown(voice, 'stopped', true);
+    else {
+      teardown(voice);
+      onDone?.();
+    }
+  };
   // Already ended on the worklet: it must not evict a sounding voice.
   if (source.ended) return;
 
@@ -143,7 +167,7 @@ function startVoice(
   // A worklet voice due at the call has its slot already, taken ahead of the post.
   if (voice.slot !== null) return;
   if (voice.remote && scheduledWhen <= now) admitSlot(voice);
-  else claimSlot(voice, now, teardown);
+  else claimSlot(voice, teardown);
 }
 
 function voiceHandle(ctx: BaseAudioContext, voice: LiveVoice, ops: VoiceOps): VoiceHandle {
@@ -165,8 +189,8 @@ function voiceHandle(ctx: BaseAudioContext, voice: LiveVoice, ops: VoiceOps): Vo
         voice.fading = true;
         poolGain(voice);
         voice.out.level(0, fadeMs);
-        holding(voice, () => { voice.until = ctx.currentTime * 1000 + fadeMs; });
-        try { voice.source.stop(ctx.currentTime + fadeMs / 1000); } catch { /* ended */ }
+        // Its own deadline: a steal's cut or its own end, if earlier, still ends it first.
+        holding(voice, () => { voice.fadeEnd = ctx.currentTime * 1000 + fadeMs; });
         return;
       }
       teardown(voice);
@@ -192,9 +216,17 @@ function voiceHandle(ctx: BaseAudioContext, voice: LiveVoice, ops: VoiceOps): Vo
     },
     setGain(value, rampMs) {
       checkGain('voice', value, rampMs);
+      if (voice.fading) {
+        voice.baseGain = value;
+        return;
+      }
+      // On the audio clock from the call, whether or not the voice has its output yet: `allocate` picks it up.
+      const now = ctx.currentTime;
+      voice.rampFrom = rampedGain(voice, now);
+      voice.rampStart = now;
       voice.baseGain = value;
-      if (!voice.out || voice.fading) return;
-      voice.rampEnd = rampMs && rampMs > 0 ? ctx.currentTime + rampMs / 1000 : 0;
+      voice.rampEnd = rampMs && rampMs > 0 ? now + rampMs / 1000 : 0;
+      if (!voice.out) return;
       voice.out.level(value * voice.spatialGain, rampMs);
       poolGain(voice);
     },
@@ -243,27 +275,30 @@ function newVoice(id: number, slots: Slots, common: VoiceOptions, remote: boolea
     id, slots, remote, slot: null, token: 0, key: common.cancelKey, onDrop: common.onDrop,
     source: null, env: null, retune: null, release: null, releasing: false,
     out: null, unbook: null, unqueue: null, catchUp: null,
-    when, until: Infinity, baseGain: common.gain ?? 1, spatialGain: 1, pan: common.pan ?? 0,
+    when, ends: Infinity, endsItself: true, fadeEnd: Infinity, cut: null, written: { stop: Infinity, cut: null },
+    until: Infinity, baseGain: common.gain ?? 1, spatialGain: 1, pan: common.pan ?? 0,
     rate: common.rate ?? 1, detune: common.detune ?? 0,
     position: common.position,
-    playing: true, canceled: false, fading: false, rampEnd: 0,
+    playing: true, canceled: false, fading: false, rampEnd: 0, rampStart: 0, rampFrom: common.gain ?? 1,
   };
 }
 
-/** Post a worklet voice to its processor. One due at `dueAt` takes its slot first, so the steal is posted ahead of it
- *  and the processor starts it with the room made. */
+/** Post a worklet voice to its processor. One due now takes its slot between preparing and posting: after
+ *  what can fail, so a booking that throws has stolen no one, and before the post, so the steal reaches the
+ *  processor ahead of the voice and it starts with the room made. */
 function bookVoice(
   voice: LiveVoice,
   book: NonNullable<Starter['book']>,
   bus: string,
   spatial: { gain: number; pan: number },
-  dueAt: number | null,
+  due: boolean,
   teardown: VoiceOps['teardown'],
 ): void {
   voice.spatialGain = spatial.gain;
-  if (dueAt !== null) claimSlot(voice, dueAt, teardown);
+  const prepared = book(voice, { bus, when: voice.when, level: voice.baseGain * spatial.gain, pan: spatial.pan });
+  if (due) claimSlot(voice, teardown);
   try {
-    const booking = book(voice, { bus, when: voice.when, level: voice.baseGain * spatial.gain, pan: spatial.pan });
+    const booking = prepared.commit();
     voice.out = booking.out;
     voice.unbook = booking.cancel;
   } catch (err) {
@@ -312,9 +347,9 @@ export function createVoices(deps: VoicesDeps): Voices {
     else voice.out.pan(pan);
   };
 
-  const teardown = (voice: LiveVoice, reason: VoiceDropReason = 'stopped'): void => {
+  const teardown = (voice: LiveVoice, reason: VoiceDropReason = 'stopped', silent = false): void => {
     // Started ahead of its time by the scheduler's lookahead, but not yet heard: dropped, as before it started.
-    const unheard = voice.source !== null && !voice.canceled && ctx.currentTime * 1000 < voice.when;
+    const unheard = voice.source !== null && (silent || (!voice.canceled && ctx.currentTime * 1000 < voice.when));
     if (unheard && voice.source) voice.source.onended = null;
     teardownVoice(voice, reason, live);
     if (unheard) reportDrop(voice.onDrop, reason);
@@ -344,16 +379,21 @@ export function createVoices(deps: VoicesDeps): Voices {
       }
 
       const bookedAt = ctx.currentTime * 1000;
-      const when = common.when ?? bookedAt;
+      // A time already past starts now, read the same by every starter, the scheduler, the processor and the steal policy.
+      const when = Math.max(common.when ?? bookedAt, bookedAt);
       const voice = newVoice(id, slots, common, starter.book !== undefined, when);
       const placement = () => voice.position ? spatialOf(voice.position) : { gain: 1, pan: voice.pan };
       const due = starter.book !== undefined && when <= bookedAt;
-      if (starter.book) bookVoice(voice, starter.book, busName, placement(), due ? bookedAt : null, teardown);
+      if (starter.book) bookVoice(voice, starter.book, busName, placement(), due, teardown);
       live.set(id, voice);
       const allocate = (): VoiceOut => {
         const spatial = placement();
         voice.spatialGain = spatial.gain;
-        return chains.take(deps.busInput(busName), voice.baseGain * spatial.gain, spatial.pan);
+        const now = ctx.currentTime;
+        const out = chains.take(deps.busInput(busName), rampedGain(voice, now) * spatial.gain, spatial.pan);
+        // A `setGain` ramp asked for while the voice waited runs on from the level it has reached, to the same end.
+        if (voice.rampEnd > now) out.level(voice.baseGain * spatial.gain, (voice.rampEnd - now) * 1000);
+        return out;
       };
       const begin = (): void => {
         voice.unqueue = null;
@@ -385,8 +425,9 @@ export function createVoices(deps: VoicesDeps): Voices {
     },
     over(voice) {
       voice.catchUp?.();
-      if (voice.source) stealNode(voice.slots, ctx.currentTime * 1000, teardown);
+      if (voice.source) stealNode(voice.slots, teardown);
     },
     kept: readmitSlot,
+    fail: (voice) => teardown(voice, 'failed'),
   };
 }

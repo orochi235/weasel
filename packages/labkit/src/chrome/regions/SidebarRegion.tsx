@@ -1,7 +1,7 @@
 import { getOwn } from '@weasel-js/registry';
 import type { AppearanceProps } from '@weasel-js/ui/appearance';
 import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
-import type { ReactNode, Ref } from 'react';
+import { type ReactNode, type Ref, useContext, useLayoutEffect, useRef } from 'react';
 import type {
   RegionContribution,
   SidebarSection,
@@ -9,6 +9,7 @@ import type {
   TrialChromeContext,
 } from '../types';
 import { canUndock, isDocked } from './docked';
+import { DockFocusContext } from './dockFocus';
 import { drawnGroups, groupsOf, inRegion } from './groupsOf';
 
 /** Props for `<SidebarRegion>`. */
@@ -24,20 +25,33 @@ export interface SidebarRegionProps<TCtx extends SidebarSlotContext = TrialChrom
 export function DockButton({
   title,
   dock,
+  sectionId,
   onPress,
 }: {
   title: string;
   dock: boolean;
+  /** The section's contribution id, which hands focus to its control on the other side of the move. */
+  sectionId?: string;
   onPress: () => void;
 }) {
   const label = `${dock ? 'Dock' : 'Undock'} ${title}`;
+  const handoff = useContext(DockFocusContext);
+  const button = useRef<HTMLButtonElement | null>(null);
+  useLayoutEffect(() => {
+    if (handoff && sectionId !== undefined && button.current)
+      handoff.claim(sectionId, dock ? 'dock' : 'undock', button.current);
+  }, [handoff, sectionId, dock]);
   return (
     <button
+      ref={button}
       type="button"
       className="lk-sidebar-section__dock"
       aria-label={label}
       title={label}
-      onClick={onPress}
+      onClick={() => {
+        if (sectionId !== undefined) handoff?.moved(sectionId, dock ? 'undock' : 'dock');
+        onPress();
+      }}
     >
       {dock ? '⇤' : '⧉'}
     </button>
@@ -113,6 +127,7 @@ export function undockButton(ctx: SidebarSlotContext, id: string, item: SidebarS
     <DockButton
       title={item.title}
       dock={false}
+      sectionId={id}
       onPress={() => undockPanel(id, item.undockAs ?? 'tile')}
     />
   );

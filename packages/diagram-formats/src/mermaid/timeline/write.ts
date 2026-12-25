@@ -30,7 +30,7 @@ export function writeMermaidTimeline(page: PlotPage): ExportResult {
       const events = period.events.filter((e) => trimmedLine(e) !== '');
       if (events.length < period.events.length) warnings.add('Mermaid holds no empty events; they were dropped.');
       const rest = events.map((e) => ` : ${text(e)}`).join('');
-      lines.push(`${indent}${blank ? UNTITLED : lineOpening(text(period.label).trim(), ['title', 'section'], rest)}${rest}`);
+      lines.push(`${indent}${blank ? UNTITLED : lineOpening(text(period.label), ['title', 'section'], rest)}${rest}`);
     }
   });
   return { text: `${lines.join('\n')}\n`, warnings: warnings.all() };

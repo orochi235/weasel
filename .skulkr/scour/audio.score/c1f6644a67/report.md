@@ -4,8 +4,8 @@ Repeated blind reviews of the area `audio.score` (9 files, 1200 lines) at the fr
 `c1f6644a67`, with no fixes between them, from `claude`, `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Stopped: D11 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $2.48. `skulkr scour report audio.score` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
+Stopped: D18 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.21. `skulkr scour report audio.score` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -27,7 +27,12 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  10 | claude |        3 |   2 |       14 |   5 |   4 |       16.8 |    2.8 |    12.5% | $1.57 |    $0.91 |     3.9 |
 |  11 | claude |        2 |   0 |       14 |   5 |   4 |       16.8 |    2.8 |    12.0% | $1.09 |    $0.99 |     3.8 |
 |  12 | codex  |        1 |   0 |       14 |   5 |   3 |       17.8 |    3.8 |    12.2% | $0.22 |    $1.01 |     0.1 |
-|  13 | codex  |        1 |   1 |       15 |   6 |   3 |       20.5 |    5.5 |    14.6% | $0.14 |    $0.95 |     0.1 |
+|  13 | codex  |        1 |   1 |       14 |   5 |   3 |       17.8 |    3.8 |    12.3% | $0.14 |    $1.02 |     0.1 |
+|  14 | codex  |        8 |   7 |       21 |  12 |   3 |       43.3 |   22.3 |    26.3% | $0.29 |    $0.69 |     1.2 |
+|  15 | codex  |        9 |   4 |       25 |  11 |   8 |       32.1 |    7.1 |    18.8% | $0.33 |    $0.59 |     1.4 |
+|  16 | codex  |        7 |   1 |       26 |  11 |   4 |       40.2 |   14.2 |    17.5% | $0.37 |    $0.58 |     1.6 |
+|  17 | codex  |        7 |   2 |       28 |  11 |   6 |       37.5 |    9.5 |    15.1% | $0.27 |    $0.55 |     1.0 |
+|  18 | codex  |        8 |   1 |       29 |  10 |   8 |       34.9 |    5.9 |    12.0% | $0.30 |    $0.54 |     1.3 |
 
 ## Estimates
 
@@ -36,10 +41,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| claude         | Chao2     |         5 |        8 |       12.0 |    4.0 |    35.0% |       – |
-| codex          | Chao2     |         2 |        2 |        2.5 |    0.5 |    33.3% |       – |
-| all sources    | Chao2     |        24 |       17 |       13.0 |    7.8 |    13.5% |       – |
-| claude × codex | Chapman   |         – |       15 |       21.5 |    6.5 |        – |       1 |
+| codex          | Chao2     |         5 |       15 |       17.0 |    2.0 |     8.5% |       – |
+| all sources    | Chao2     |        29 |       31 |       18.0 |   95.5 |    75.5% |       – |
+| claude × codex | Chapman   |         – |       29 |      126.5 |   97.5 |        – |       1 |
 
 ## Defects
 
@@ -63,4 +67,19 @@ Each source's column counts the occasions that found the defect.
 | D14 | A score keeps the caller's mood object by reference, so editing that object later bypasses checkScoreMood and changes the state the score reports      | packages/audio/src/score.ts:105 (createScore setMood), score.ts:57, score.ts:65 (stateAt)         |     9 |      1 |     0 | low      |
 | D15 | A mood set after start(when) but before bar 0 is booked never reaches bar 0                                                                            | packages/audio/src/score.ts:91 (createScore, beforeStep)                                          |    10 |      1 |     0 | low      |
 | D16 | stream of a consumer's element overrides that element's own loop setting                                                                               | packages/audio/src/streamStarter.ts:90 (createStreamStarters.starter)                             |    10 |      1 |     0 | low      |
-| D17 | A failed batch load leaves its siblings' decoded buffers cached with no handles returned to the caller                                                 | packages/audio/src/soundCache.ts:77                                                               |    13 |      0 |     1 | low      |
+| D17 | A failed batch load leaves its siblings' decoded buffers cached with no handles returned to the caller                                                 | packages/audio/src/soundCache.ts:77                                                               |    13 |      0 |     2 | medium   |
+| D18 | The score reports its live mood object, so editing a reported mood rewrites the score's target mood                                                    | packages/audio/src/score.ts:69 (createScore)                                                      |    14 |      0 |     5 | medium   |
+| D19 | Editing a reported bar object can suppress future bar updates                                                                                          | packages/audio/src/score.ts:118 (createScore)                                                     |    14 |      0 |     2 | medium   |
+| D20 | High tension resolves to a fifth layer that the score never plays                                                                                      | packages/audio/src/scoreMood.ts:141 (resolveScoreMood)                                            |    14 |      0 |     5 | low      |
+| D21 | Stopped streams remain reachable through retained media elements                                                                                       | packages/audio/src/streamStarter.ts:127 (restream)                                                |    14 |      0 |     4 | medium   |
+| D22 | A media element that was streamed before cannot be moved to a fresh audio context                                                                      | packages/audio/src/streamStarter.ts:94 (createStreamStarters)                                     |    14 |      0 |     1 | medium   |
+| D23 | Reusing and editing a note options object can make an already booked glide throw                                                                       | packages/audio/src/synthStarters.ts:118 (createSynthStarters)                                     |    14 |      0 |     5 | medium   |
+| D24 | Bars share one pluck envelope object, so editing a returned one affects independent score bars                                                         | packages/audio/src/scoreBar.ts:94 (scoreBar)                                                      |    14 |      0 |     5 | medium   |
+| D25 | Editing an entry in the exported cue catalog changes engine-wide cue recognition                                                                       | packages/audio/src/scoreMood.ts:24 (SCORE_CUES)                                                   |    15 |      0 |     2 | low      |
+| D26 | A queued ended event from the previous playback can stop a replacement stream on the same media element                                                | packages/audio/src/streamStarter.ts:55 (mediaSource)                                              |    15 |      0 |     1 | medium   |
+| D27 | A noise patch edited after the call can reach the starter with shaping that was never validated                                                        | packages/audio/src/synthStarters.ts:134 (createSynthStarters)                                     |    15 |      0 |     1 | medium   |
+| D28 | Worker timers add worker startup and dispatch latency to the requested delay                                                                           | packages/audio/src/tickTimer.ts:18 (WORKER_SOURCE)                                                |    15 |      0 |     2 | medium   |
+| D29 | Matching the noise loop endpoints injects a slow ramp into white noise                                                                                 | packages/audio/src/synthVoice.ts:52 (noiseSamples)                                                |    16 |      0 |     2 | low      |
+| D30 | Stream options accept CORS configuration on a path that discards it                                                                                    | packages/audio/src/streamStarter.ts:81 (createStreamStarters)                                     |    17 |      0 |     1 | low      |
+| D31 | Early release removes the active envelope ramp                                                                                                         | packages/audio/src/synthVoice.ts:183 (envelopeOnParam)                                            |    17 |      0 |     2 | medium   |
+| D32 | A stalled sustained score can go silent until the next bar                                                                                             | packages/audio/src/score.ts:87 (createScore)                                                      |    18 |      0 |     1 | medium   |

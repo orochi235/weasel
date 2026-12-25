@@ -70,11 +70,51 @@ describe('createScore', () => {
     await run(1475);
     const before = starts().length;
     score.setMood(home('dread'));
-    // Past bar 0's last step unbooked: the next pass lands on bar 1's fifth step, which dread leaves empty.
+    // Past bar 0's last step unbooked: the next pass lands on bar 1's fifth step, after dread's chord began.
     ctx._advance(600);
     await run(1000);
     expect(score.state().cue.name).toBe('dread');
-    expect(starts().slice(before)).toEqual([]);
+    // Dread's chord, held across the bar, sounds from the step the bar resumed on; urgency's bar 0 plays nothing more.
+    const resumed = Math.round(URGENT_BAR + 4 * (URGENT_BAR / 16));
+    expect(starts().slice(before)).toEqual([resumed, resumed, resumed]);
+    expect(ctx._oscillators.slice(before).map((o) => o.frequency.holds[0].value))
+      .toEqual([36, 37, 42].map(midiToFrequency));
+  });
+
+  it('sounds the notes held over the step a late start resumes bar 0 on', async () => {
+    const { ctx, engine, run, starts } = await engineHarness();
+    const bars: [number, number][] = [];
+    // Wonder holds its chord all bar; a start 500 ms in the past resumes past step 0.
+    const score = createScore(engine, { mood: home('wonder'), onBar: (state, when) => bars.push([state.bar, Math.round(when)]) });
+    ctx._advance(1000);
+    score.start(500);
+    await run(100);
+    expect(bars).toHaveLength(1);
+    const [bar, at] = bars[0];
+    expect(bar).toBe(0);
+    expect(at).toBeGreaterThan(500);
+    const chord = scoreBar(resolveScoreMood(home('wonder')), 0).map((e) => midiToFrequency((e.pitch as { midi: number }).midi));
+    expect(starts()).toEqual(chord.map(() => at));
+    expect(ctx._oscillators.map((o) => o.frequency.holds[0].value)).toEqual(chord);
+  });
+
+  it('leaves out a bar\'s notes that ended before the step it resumed on, and books the rest whole', async () => {
+    const { ctx, engine, run } = await engineHarness();
+    // Investigation is 100 bpm, 150 ms steps: eighth-note ostinato, a bass on steps 0 and 8.
+    const p = resolveScoreMood(home('investigation'));
+    const step = 60_000 / p.tempo / 4;
+    const score = createScore(engine, { mood: home('investigation') });
+    // 700 ms late: the first step booked is step 5, at 750 ms.
+    ctx._advance(700);
+    score.start(0);
+    await run(16 * step - 700 + 10);
+    const bar = scoreBar(p, 0, {}, 0);
+    // Resumed on step 5: the note begun on step 4 still sounds; those on steps 0 and 2 have ended.
+    const expected = bar
+      .flatMap((e) => (e.step >= 5 ? [e.step] : e.step + (e.length ?? 1) > 5 ? [5] : []))
+      .map((s) => Math.round(s * step)).sort((a, b) => a - b);
+    const got = ctx._oscillators.map((o) => Math.round(o.started[0] * 1000)).filter((t) => t < 16 * step).sort((a, b) => a - b);
+    expect(got).toEqual(expected);
   });
 
   it('names the bar it is in when a stall skips the whole of bar 0', async () => {
@@ -146,6 +186,38 @@ describe('createScore', () => {
     await run(100);
     expect(ctx._oscillators.map((o) => o.frequency.holds[0].value))
       .toEqual([38, 39, 44].map(midiToFrequency));
+  });
+
+  it('hands out copies, so editing a reported state changes neither the score nor the next bar', async () => {
+    const vandalize = (state: ScoreState): void => {
+      state.bar += 100;
+      state.cueBar += 100;
+      state.mood.urgency = 1;
+      state.mood.tension = 0;
+      state.cue.name = 'wonder';
+      state.cue.weights.dread = 0;
+      state.params.tempo = 999;
+      state.params.layers = 0;
+    };
+    const play = async (edit: boolean) => {
+      const h = await engineHarness();
+      const bars: ScoreState[] = [];
+      const score = createScore(h.engine, {
+        mood: home('investigation'),
+        onBar: (state) => { bars.push(structuredClone(state)); if (edit) vandalize(state); },
+      });
+      score.start(0);
+      if (edit) vandalize(score.state());
+      await h.run(9000);
+      if (edit) vandalize(score.state());
+      return { bars, mood: score.mood(), state: score.state(), starts: h.starts() };
+    };
+    const [clean, edited] = [await play(false), await play(true)];
+    expect(edited.mood).toEqual(home('investigation'));
+    expect(edited.bars).toEqual(clean.bars);
+    expect(edited.state).toEqual(clean.state);
+    expect(edited.starts).toEqual(clean.starts);
+    expect(clean.bars.length).toBeGreaterThan(2);
   });
 
   it('refuses a mood with a NaN axis, keeping the mood it had', async () => {

@@ -1,0 +1,691 @@
+{
+ "area": "labkit.loupe.regions",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/labkit/src/loupe/Loupe.less",
+  "packages/labkit/src/loupe/canvasLens.ts",
+  "packages/labkit/src/loupe/index.ts",
+  "packages/labkit/src/loupe/loupe.stories.less",
+  "packages/labkit/src/loupe/loupeStories.fixture.tsx",
+  "packages/labkit/src/loupe/presets.tsx",
+  "packages/labkit/src/loupe/regions/LensRegion.stories.tsx",
+  "packages/labkit/src/loupe/regions/LensRegion.tsx",
+  "packages/labkit/src/loupe/regions/lensRegionContext.ts",
+  "packages/labkit/src/loupe/regions/lensRegions.ts",
+  "packages/labkit/src/loupe/regions/probeUnderLens.ts",
+  "packages/labkit/src/loupe/regions/routedSource.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1417692,
+   "minutes": 0.0876,
+   "at": "2026-12-23T22:29:55.614Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.309223,
+   "minutes": 1.1612500000000001,
+   "at": "2026-12-23T22:31:06.634Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3554526,
+   "minutes": 1.5985,
+   "at": "2026-12-23T22:32:46.307Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.31456449999999997,
+   "minutes": 1.2202833333333334,
+   "at": "2026-12-23T22:34:02.787Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.32754320000000003,
+   "minutes": 1.4035666666666666,
+   "at": "2026-12-23T22:35:30.417Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3619373,
+   "minutes": 1.5592833333333334,
+   "at": "2026-12-23T22:37:07.462Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A null source leaves the last frame visible because the frame loop returns before clearing the destination canvas",
+   "where": "packages/labkit/src/loupe/SourceLoupe.tsx:48",
+   "severity": "medium",
+   "scenario": "source getter returns null after returning a live canvas; the loupe keeps displaying the stale frame while the getter stays null",
+   "fix": [
+    "packages/labkit/src/loupe/SourceLoupe.tsx"
+   ],
+   "size": "line",
+   "cause": "early return skips the clear",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Focusable elements in the aria-hidden magnified DOM copy stay in the tab order, creating duplicate tab stops",
+   "where": "packages/labkit/src/loupe/LoupeBubble.tsx:49",
+   "severity": "medium",
+   "scenario": "render callback draws a button or input; Tab moves focus into the hidden duplicate inside the lens",
+   "fix": [
+    "packages/labkit/src/loupe/LoupeBubble.tsx"
+   ],
+   "size": "line",
+   "cause": "aria-hidden copy not made inert",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   },
+   "movedTo": {
+    "area": "labkit.loupe.lite",
+    "id": "D23"
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "routedSource stops at the first region with a source of the requested kind without checking its status, so an unavailable inner region masks a working enclosing or fallback source and the lens shows no content",
+   "where": "packages/labkit/src/loupe/regions/routedSource.ts:41",
+   "severity": "medium",
+   "scenario": "The lens is over an inner region whose source is unavailable while an enclosing region or the fallback can draw; the routed source reports itself available but attaches the unavailable inner source, leaving the lens without content",
+   "cause": "region source chosen by kind without checking its status",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/loupe/regions/routedSource.ts"
+   ],
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D4",
+   "claim": "Replacing a region's DOM element leaves the old element registered",
+   "where": "packages/labkit/src/loupe/regions/lensRegionContext.ts:14 (useLensRegion)",
+   "severity": "medium",
+   "scenario": "A component using the public hook keeps the same ref object and source map while replacing its keyed host div. React moves the ref to the new element, but the effect never runs again. Hit tests on the visible replacement miss the region, and the registry still advertises its sources under the detached element.",
+   "size": "function",
+   "cause": "registration dependencies track the ref object instead of its element",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/loupe/regions/lensRegionContext.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "Disposing an earlier registration can remove its replacement",
+   "where": "packages/labkit/src/loupe/regions/lensRegions.ts:32 (createLensRegions)",
+   "severity": "low",
+   "scenario": "Register an element with a shared source map, then register the same element with that map again before releasing the original registration. Calling the first cleanup removes the second registration. The identity check only protects a replacement using a different map.",
+   "size": "function",
+   "cause": "source identity doubles as registration identity",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/loupe/regions/lensRegions.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "An inner hit test erases the outer probe's mode",
+   "where": "packages/labkit/src/loupe/regions/probeUnderLens.ts:34 (probeUnderLens)",
+   "severity": "low",
+   "scenario": "An interior probe runs a helper that performs its own beneath probe on the same layer, then calls elementFromPoint again. The inner cleanup deletes the probe marker, so the second hit test no longer reaches the lens interior even though the outer callback is still running.",
+   "size": "function",
+   "cause": "cleanup deletes the marker instead of restoring its prior value",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/loupe/regions/probeUnderLens.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "A failed source attachment leaves a routed cell behind",
+   "where": "packages/labkit/src/loupe/regions/routedSource.ts:141 (createRoutedSource)",
+   "severity": "medium",
+   "scenario": "A custom source rejects attachment by throwing, or its canvas cell's supplied frame scheduler throws during setup. The caller receives no handle to detach, but the routed source keeps the slot and request, with the chosen source already recorded. A later successful attachment for the same lens can leave labels and sampling reading the abandoned cell first.",
+   "size": "function",
+   "cause": "cell and source selection are committed before attachment succeeds",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A failed reroute cannot retry the same destination",
+   "where": "packages/labkit/src/loupe/regions/routedSource.ts:77 (place)",
+   "severity": "medium",
+   "scenario": "A parked lens moves onto a region whose source temporarily throws during attach. When attachment becomes possible again, an update or remeasure at the same point treats the source as already attached and sends updates to the previous, detached handle. The lens stays empty until routed elsewhere.",
+   "size": "function",
+   "cause": "chosen source is updated before its handle is installed",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     6
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/loupe/regions/routedSource.ts"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "A vector lens carries the previous layer's path into the next layer",
+   "where": "packages/labkit/src/loupe/canvasLens.ts:148 (drawLayers)",
+   "severity": "medium",
+   "scenario": "One visible layer builds a path and another starts by stroking the current path. The lens strokes the first layer's geometry in the second layer's style. The original stack starts every paint with beginPath. Clearing the shared scratch canvas and restoring its context leave its current path intact, including across frames.",
+   "size": "line",
+   "cause": "reused scratch context retains its current path",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/loupe/canvasLens.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "A throwing layer prevents the vector lens from showing healthy layers above it",
+   "where": "packages/labkit/src/loupe/canvasLens.ts:148 (drawLayers)",
+   "severity": "medium",
+   "scenario": "A layer throws during a temporary resource failure after a lens is opened. The stack catches its paint error and continues painting the other layers. The lens clears its canvas and aborts at the failing layer every frame, omitting all healthy layers above it.",
+   "size": "function",
+   "cause": "lens rendering bypasses the stack's per-layer failure isolation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/loupe/canvasLens.ts"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "Rounded backing dimensions resample the vector lens's finished layer",
+   "where": "packages/labkit/src/loupe/canvasLens.ts:152 (drawLayers)",
+   "severity": "low",
+   "scenario": "With a 101 CSS px lens at DPR 1.25, the cell and scratch canvas are 126 backing pixels wide. The layer is painted there, then drawImage maps those 126 pixels into 126.25 backing pixels. With smoothing enabled, sharp marks can be softened by the extra resampling even though the two backing stores have identical dimensions.",
+   "size": "function",
+   "cause": "scratch compositing uses nominal CSS-to-backing scale for a backing-to-backing copy",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/loupe/canvasLens.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "A region update can notify listeners before the parked lens has rerouted",
+   "where": "packages/labkit/src/loupe/regions/routedSource.ts:93 (watch)",
+   "severity": "medium",
+   "scenario": "A caller subscribes before attaching a lens, then unregisters the region supplying the lens while its reticle stays still. The subscriber's registry callback runs first and reads the old label or color. The cell then moves to its replacement without emitting a reroute notification, so a subscriber that caches the reported value can keep showing the removed source.",
+   "size": "function",
+   "cause": "registry notification and cell rerouting depend on subscription order",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/loupe/regions/routedSource.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "Slotless sampling can hit an overlay from a different lab",
+   "where": "packages/labkit/src/loupe/regions/routedSource.ts:22 (anchorOf)",
+   "severity": "medium",
+   "scenario": "Two labs share a document and each has opened a lens. A slotless eyedropper sample in the second lab lands under its lens chrome. The probe stands down the first lab's layer because it is first in document order. The second lab's hit box stays at the top, and the sample misses the region beneath it.",
+   "size": "design",
+   "cause": "slotless probes select a document-global layer",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/loupe/regions/routedSource.ts",
+    "packages/labkit/src/loupe/regions/probeUnderLens.ts"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "A detached routed handle can attach a new source when updated",
+   "where": "packages/labkit/src/loupe/regions/routedSource.ts:145 (update)",
+   "severity": "medium",
+   "scenario": "A host retains a routed handle in a scheduled update, closes the lens before the update executes, and then the update fires. Detach clears chosen and removes the cell, but update still calls place on it and attaches a new source. Further detach calls return immediately, leaving the source attached to the abandoned slot. A detached handle should ignore the late update.",
+   "fix": [
+    "packages/labkit/src/loupe/regions/routedSource.ts"
+   ],
+   "size": "line",
+   "cause": "update lacks an attachment ownership check",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "LensRegion accepts two renderers and silently ignores one",
+   "where": "packages/labkit/src/loupe/regions/LensRegion.tsx:23 (LensRegionProps)",
+   "severity": "low",
+   "scenario": "An instrument supplies sceneView and render together, for example after adding a scene to an existing DOM region and leaving its render callback in place. The props type accepts both, but the DOM render callback is never invoked. The declarations should reject the mutually exclusive renderer props.",
+   "fix": [
+    "packages/labkit/src/loupe/regions/LensRegion.tsx"
+   ],
+   "size": "design",
+   "cause": "independent optional props describe alternative renderers",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Routing cannot see a LensRegion inside an open shadow root",
+   "where": "packages/labkit/src/loupe/regions/routedSource.ts:36 (chooseAt)",
+   "severity": "low",
+   "scenario": "A lab instrument uses a web component with an open shadow root and renders a LensRegion into that root with a React portal. The region registers through the lab's context, but a document hit test over the region sees the shadow host. Walking the host's ancestors misses the registered region and the lens uses an outer source or fallback.",
+   "fix": [
+    "packages/labkit/src/loupe/regions/probeUnderLens.ts",
+    "packages/labkit/src/loupe/regions/lensRegions.ts"
+   ],
+   "size": "design",
+   "cause": "document hit testing and parentElement traversal omit shadow descendants",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The pixel-mode story covers the stack's touch-action surface",
+   "where": "packages/labkit/src/loupe/regions/LensRegion.stories.tsx:141 (PixelModeBesideVector)",
+   "severity": "medium",
+   "scenario": "Drag or pinch the right-hand trial on a touch screen. The full-size empty region is the pointer target because CanvasStack enables pointer events on its overlay children. The stack applies its gesture touch-action policy only to the layers sibling, so the browser can take over and cancel gestures that the left-hand stack reserves for its camera.",
+   "fix": [
+    "packages/labkit/src/loupe/regions/LensRegion.stories.tsx",
+    "packages/labkit/src/loupe/loupe.stories.less"
+   ],
+   "size": "function",
+   "cause": "overlay hit target bypasses the canvas layers' touch policy",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A parked lens from another lab can block region routing",
+   "where": "packages/labkit/src/loupe/regions/probeUnderLens.ts:49 (elementsBeneath)",
+   "severity": "medium",
+   "scenario": "Two labs overlap on the same page, with a parked lens's pointer-active hit box over a registered region in the other lab. Routing from the second lab removes only its own lens layer from the hit stack. The first lab's hit box is not marked as a copy and wins the hit test, so the route falls back even though a registered region is immediately below it. Slotless sampling can hit the same issue when anchorOf selects the document's first layer.",
+   "fix": [
+    "packages/labkit/src/loupe/regions/routedSource.ts"
+   ],
+   "size": "function",
+   "cause": "filtering is limited to one lens layer",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Pixels capture can answer from the old region for a new reticle",
+   "where": "packages/labkit/src/loupe/regions/routedSource.ts:164 (capture)",
+   "severity": "medium",
+   "scenario": "Attach a routed Pixels source to a cell over one canvas and request a capture for the same lens at a reticle over another canvas before updating the attached handle. The capture delegates to the first canvas with the second canvas's coordinates, producing a blank or unrelated crop. A capture request carries its own reticle and should route at that point.",
+   "size": "function",
+   "cause": "capture looks up the attached cell by lens ID alone",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Difference lenses do not recapture when a still reticle changes regions",
+   "where": "packages/labkit/src/loupe/regions/routedSource.ts:106 (remeasure)",
+   "severity": "medium",
+   "scenario": "A Difference lens has captured a pair from one of two registered static pixel canvases. Scroll the content so the second canvas moves under the still reticle and remeasure the overlay. Difference uses capture without attaching a cell. The routed Pixels source sees no cell to re-place and publishes no change, so the displayed comparison stays on the old canvas until another capture trigger.",
+   "size": "design",
+   "cause": "remeasurement invalidates attached cells only",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Pixels mode can stay blank over a DOM trial when another trial offers pixels",
+   "where": "packages/labkit/src/loupe/regions/routedSource.ts:110 (createRoutedSource)",
+   "severity": "medium",
+   "scenario": "Open a plain canvas trial and a DOM-only trial in one lab, select Pixels, then move the lens reticle from the canvas to the DOM trial. The canvas keeps the routed Pixels source globally available. The current cell has no delegate, but LensSlot gets no unavailable reason and never falls back to Live for the DOM trial.",
+   "fix": [
+    "packages/labkit/src/loupe/sources/lensSource.ts",
+    "packages/labkit/src/loupe/lens/LensSlot.tsx"
+   ],
+   "size": "design",
+   "cause": "availability is lab-wide while the delegate is reticle-specific",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Slotless routing can sample the wrong window after a trial pops out",
+   "where": "packages/labkit/src/loupe/regions/routedSource.ts:64 (createRoutedSource)",
+   "severity": "medium",
+   "scenario": "Keep one trial in the main window and pop another into a second document while sharing the lab's region registry. A slotless sample has client coordinates from the caller's window, but the router always uses the first registered region's document. Picking the same numerical point in the other window can return the main trial's color or null.",
+   "fix": [
+    "packages/labkit/src/loupe/sources/lensSource.ts"
+   ],
+   "size": "design",
+   "cause": "client coordinates carry no document and routing guesses from registration order",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Routed Revision and Reference sources are treated as pixel producers",
+   "where": "packages/labkit/src/loupe/regions/routedSource.ts:159 (createRoutedSource)",
+   "severity": "low",
+   "scenario": "A consumer registers a DOM-producing Revision source and passes a Revision router into LensSlot. The router reports that it produces pixels, so with two configured DPRs the DOM revision is mounted twice in two narrow cells. Directly supplying the same Revision source renders one full-width cell.",
+   "fix": [
+    "packages/labkit/src/loupe/regions/routedSource.ts"
+   ],
+   "size": "design",
+   "cause": "producer capability inferred from the requested kind",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "labkit.loupe",
+ "carried": {
+  "area": "labkit.loupe",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1687884,
+    "minutes": 0.17141666666666666,
+    "at": "2026-11-26T05:10:29.150Z",
+    "findings": 2
+   }
+  ],
+  "lines": 1958
+ },
+ "firstArea": "labkit.loupe_1",
+ "reviewAt": "041f031c4c2418ffc4a976c5ad743c67f730fdec",
+ "fixMoves": [
+  {
+   "run": 697,
+   "after": 0,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "59910359be7938094ec62efdda4e223ab21bd5b4",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 0,
+   "from": "59910359be7938094ec62efdda4e223ab21bd5b4",
+   "to": "041f031c4c2418ffc4a976c5ad743c67f730fdec",
+   "kept": 0.901
+  }
+ ],
+ "lines": 1058
+}

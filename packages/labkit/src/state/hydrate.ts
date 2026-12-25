@@ -242,6 +242,7 @@ export function rehydratedTrial(
   held: TrialRecord,
   before: InstrumentSerializers,
   after: ConfigHydration & { serializers: InstrumentSerializers },
+  onFailed?: () => void,
 ): TrialRecord {
   return withDeclaredTool(carriedTrial(held, before, after), after);
 }
@@ -252,16 +253,24 @@ function carriedTrial(
   after: ConfigHydration & { serializers: InstrumentSerializers },
 ): TrialRecord {
   const current = broughtUpToDate('trial', held, after);
-  if (!current) return held;
+  if (!current) {
+    onFailed?.();
+    return held;
+  }
   const configured = withMovedSeed(withRehydratedUndo(current, held, after), after);
   const was = ownAt(before, held.instrumentName);
   const now = ownAt(after.serializers, held.instrumentName);
   if (!was?.serialize && !now?.deserialize) return configured;
-  const [moved] = hydrated('trial', held, () => {
-    const data = was?.serialize ? was.serialize(held.state) : held.state;
-    const state = now?.deserialize ? now.deserialize(data, configured.config) : data;
-    return [{ ...configured, state }];
-  });
+  const [moved] = hydrated(
+    'trial',
+    held,
+    () => {
+      const data = was?.serialize ? was.serialize(held.state) : held.state;
+      const state = now?.deserialize ? now.deserialize(data, configured.config) : data;
+      return [{ ...configured, state }];
+    },
+    onFailed,
+  );
   return moved ?? held;
 }
 

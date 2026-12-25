@@ -6,7 +6,7 @@ import { EDGE_SAMPLES } from '../testing/graphSamples';
 import { sweepGraph } from '../testing/sweepGraph';
 import { DRAW_COVERAGE } from './coverage';
 import { DIAGRAM_DRAW_XML } from './format';
-import { EDGE_KEYS, LABEL_KEYS, REGION_KEYS, VERTEX_KEYS } from './vocabulary';
+import { EDGE_KEYS, EDGE_LABEL_KEYS, REGION_KEYS, VERTEX_KEYS } from './vocabulary';
 
 it('the draw-style XML writer does what its tables say', () => {
   expect(sweepGraph(DRAW_COVERAGE, DIAGRAM_DRAW_XML.write!, {
@@ -80,7 +80,7 @@ it('the draw-style XML reader does what its vocabulary says with a swimlane\'s s
   expect(await faultsOf(REGION_KEYS, {
     ...COLORS, ...DEFAULTS, dashPattern: { changes: ['8 8'] }, fixDash: { changes: ['1'] },
     shape: { changes: ['table'], same: ['swimlane'], given: { container: '1' } }, container: { changes: ['1'], same: ['0'] }, html: { changes: ['1'], same: ['0'] },
-    horizontal: { changes: ['0'], same: ['1'] }, startSize: { changes: ['0'], same: ['40'] }, weaselRole: { changes: ['container'], same: ['pool'] },
+    horizontal: { changes: ['0'], same: ['1'] }, startSize: { changes: ['0', '40'] }, weaselRole: { changes: ['container'], same: ['pool'] },
     swimlaneFillColor: COLOR, fontStyle: { changes: ['2'], same: ['0', '1'] }, rotation: { changes: ['45'], same: ['0'] },
   }, (p) => vertex('&lt;b&gt;p&lt;/b&gt;', styled(p, p.shape === undefined ? 'swimlane;' : ''), 'width="400" height="300"')
     + vertex('l', 'swimlane;', 'y="40" width="200" height="260"', '&lt;b&gt;p&lt;/b&gt;'))).toEqual([]);
@@ -92,6 +92,7 @@ it('the draw-style XML reader does what its vocabulary says with a connector\'s 
   expect(await faultsOf(EDGE_KEYS, {
     ...COLORS, ...DEFAULTS, html: { changes: ['1'], same: ['0'] }, weaselDodge: { changes: ['0'] },
     edgeStyle: { changes: ['orthogonalEdgeStyle'], same: ['none'] }, curved: { changes: ['1'], same: ['0'] },
+    noEdgeStyle: { changes: ['1'], same: ['0'], given: { edgeStyle: 'orthogonalEdgeStyle' } },
     startArrow: HEADS, endArrow: { changes: ['none', 'open', 'classic'], same: ['block'] },
     startFill: { changes: ['0'], same: ['1'], given: { startArrow: 'diamond' } }, endFill: { changes: ['0'], same: ['1'], given: { endArrow: 'diamond' } },
     exitX: onto('1', 'exitY', '0.5'), exitY: onto('1', 'exitX', '0.5'), entryX: onto('1', 'entryY', '0.5'), entryY: onto('1', 'entryX', '0.5'),
@@ -103,10 +104,10 @@ it('the draw-style XML reader does what its vocabulary says with a connector\'s 
 });
 
 it('the draw-style XML reader does what its vocabulary says with a label in a cell of its own', async () => {
-  expect(await faultsOf(LABEL_KEYS, {
+  expect(await faultsOf(EDGE_LABEL_KEYS, {
     ...DEFAULTS, html: { changes: ['1'], same: ['0'] }, fontColor: COLOR, shape: { changes: ['group'] },
     fillColor: { changes: ['#123456'], same: ['none'] }, strokeColor: { changes: ['#123456'], same: ['none'] },
   }, (p) => vertex('a', '', 'width="80" height="60"') + vertex('b', '', 'x="200" width="80" height="60"')
     + '<mxCell id="e" edge="1" parent="1" source="a" target="b"><mxGeometry relative="1" as="geometry"/></mxCell>'
-    + vertex('&lt;b&gt;l&lt;/b&gt;', styled(p), 'relative="1"', 'e'))).toEqual(['shape = "group" is lost without a word.']);
+    + vertex('&lt;b&gt;l&lt;/b&gt;', styled(p), 'relative="1"', 'e'))).toEqual([]);
 });

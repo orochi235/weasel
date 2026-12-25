@@ -28,7 +28,7 @@ export function LabLiteLoupe() {
   useEffect(() => {
     if (!lab) return;
     const source = regions ? liteSourceOf(regions) : null;
-    return lab.mount((client) => source?.sample?.(client) ?? null);
+    return lab.mount((client, doc) => source?.sample?.(client, undefined, doc) ?? null);
   }, [lab, regions]);
 
   return (

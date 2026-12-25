@@ -1,12 +1,11 @@
 /** What one cell's style and value say in diagram terms: an outline, colors, text, a router, markers, ports. */
 import type { MarkerRef } from '@weasel-js/core';
 import {
-  DEFAULT_PORTS, type DataNode, type DiagramLabel, type DiagramRouter, type EdgeStyle, type NodeStyle, type Outline, type Row,
-  type RowTextStyle,
+  DEFAULT_PORTS, LANE_STROKE_WIDTH, containerShape, type ContainerRole, type DataNode, type DiagramLabel, type DiagramRouter, type EdgeStyle,
+  type NodeStyle, type Outline, type Row, type RowTextStyle,
 } from '@weasel-js/diagram';
 import type { Vec2 } from '@weasel-js/core/math';
 import { hasText, offsetOf, type CellGeometry, type RawCell } from './cells';
-import { cellLines } from './cellText';
 import { BOX_NAMES, ORTHOGONAL_EDGE_STYLES, STADIUM_ARC, flippedAway, markerOf, shapeEntry, turnedAway } from './mapping';
 import { checkedColor } from '../colorCheck';
 import { hasStyleName, shapeOf, styleFlag, styleNumber, type CellStyle } from './style';
@@ -84,6 +83,8 @@ const defined = <T extends object>(o: { [K in keyof T]?: T[K] | undefined }): Pa
 
 /** The colors and outline width a vertex's style names. A text cell draws no fill or stroke unless it says otherwise. */
 function paintOf(style: ColoredStyle, warn: Warn) {
+  // By its bare name, whatever `shape` overrides it: the named `text` style sets fill and stroke to none, and those keys
+  // hold under another shape.
   const bare = hasStyleName(style, 'text') ? 'transparent' : undefined;
   return {
     fill: colorOf(style, 'fillColor', warn, bare), stroke: colorOf(style, 'strokeColor', warn, bare), text: colorOf(style, 'fontColor', warn),
@@ -95,17 +96,37 @@ function paintOf(style: ColoredStyle, warn: Warn) {
 export const nodeColorsOf = (style: VertexStyle, warn: Warn): Partial<NodeStyle> | undefined =>
   defined<NodeStyle>({ ...paintOf(style, warn), dash: dashOf(style) });
 
-/** A container's, pool's, or lane's colors: a swimlane's body is its `swimlaneFillColor`, where it names one, and else its
- *  `fillColor`, which a draw app paints in the header. The diagram outlines a region undashed, so a dash warns. */
-export function regionColorsOf(style: RegionStyle, warn: Warn): Partial<NodeStyle> | undefined {
+/** What a swimlane says, held to what the diagram draws for the region it became, `role` in a pool stacking along `axis`:
+ *  its colors, with a warning for each thing it sets that the role draws otherwise. A region's header is as deep as
+ *  `containerShape` makes it, on the side it gives, so a `startSize` or `horizontal` naming another warns (an unset one
+ *  goes without saying). A swimlane's body is its `swimlaneFillColor`, where it names one, and else its `fillColor`, which
+ *  a draw app paints in the header and the diagram over the whole region, so a header filled apart warns. A lane is
+ *  outlined `LANE_STROKE_WIDTH` wide and filled not at all, so neither is kept, and either set otherwise warns. The
+ *  diagram outlines a region undashed, so a dash warns. */
+export function regionColorsOf(style: RegionStyle, role: ContainerRole, axis: 'x' | 'y', warn: Warn): Partial<NodeStyle> | undefined {
+  const { header } = containerShape(role, axis);
+  const depth = styleNumber(style, 'startSize');
+  if (depth !== undefined && depth !== header.size) warn('Swimlane headers were drawn as deep as the diagram draws them; the depths their styles give were dropped.');
+  const horizontal = style.values.get('horizontal');
+  if (horizontal !== undefined && horizontal !== '' && (horizontal === '0' ? 'left' : 'top') !== header.side) {
+    warn(role === 'lane' ? 'Lanes\' headers were drawn on the side their pool\'s are; the sides their styles give were dropped.'
+      : 'Containers\' headers were drawn on top; the sides their styles give were dropped.');
+  }
   const colors = paintOf(style, warn);
   if (styleFlag(style, 'dashed')) warn('Dashed outlines on containers, pools, and lanes were drawn solid.');
   const body = colorOf(style, 'swimlaneFillColor', warn);
-  return defined<NodeStyle>(body === undefined ? colors : { ...colors, fill: body });
+  if (body !== undefined && colors.fill !== undefined && colors.fill !== body) warn('Swimlane headers filled apart from their bodies were filled as their bodies.');
+  const fill = body ?? colors.fill;
+  if (role !== 'lane') return defined<NodeStyle>({ ...colors, fill });
+  if (colors.strokeWidth !== undefined && colors.strokeWidth !== LANE_STROKE_WIDTH) {
+    warn('Lanes were outlined as wide as the diagram outlines them; the widths their styles give were dropped.');
+  }
+  if (fill !== undefined && fill !== 'transparent') warn('Lanes draw no fill; their fills were dropped.');
+  return defined<NodeStyle>({ ...colors, fill: undefined, strokeWidth: undefined });
 }
 
 /** A cell's value as text. */
-export const valueLines = (cell: RawCell): string[] => cellLines(cell.value, styleFlag(cell.style, 'html'));
+export const valueLines = (cell: RawCell): readonly string[] => cell.lines;
 
 /** A vertex's text: plain lines, or label rows when its style sets a font. `fontStyle`'s underline and strikethrough
  *  bits, which a row has no style for, warn. */
@@ -127,17 +148,25 @@ export function textOf(cell: RawCell, own: VertexStyle, warn: Warn): Pick<DataNo
 
 const VERTICAL: Readonly<Record<string, DataNode['verticalAlign']>> = { top: 'top', middle: 'center', bottom: 'bottom' };
 
-/** Where a vertex's text sits, when its style says, and not only because its shape is written that way. */
+/** Where a vertex's text sits, when its style says, and not only because its shape is written that way: a `verticalAlign`
+ *  is the shape's own only beside the `verticalLabelPosition` the shape is written with, since the two together place the
+ *  text, and one alone means something else. */
 export function verticalAlignOf(style: VertexStyle): DataNode['verticalAlign'] {
   const raw = style.values.get('verticalAlign') ?? '';
-  const own = entryOf(style)?.write;
-  if (own?.some((part) => Array.isArray(part) && part[0] === 'verticalAlign' && part[1] === raw)) return undefined;
+  const written = (key: string): string | undefined => {
+    const part = entryOf(style)?.write?.find((p) => Array.isArray(p) && p[0] === key);
+    return Array.isArray(part) ? String(part[1]) : undefined;
+  };
+  const position = style.values.get('verticalLabelPosition') || 'middle';
+  if (written('verticalAlign') === raw && (written('verticalLabelPosition') ?? 'middle') === position) return undefined;
   return getOwn(VERTICAL, raw);
 }
 
-/** The router an edge style draws with. */
+/** The router an edge style draws with. `noEdgeStyle` turns its `edgeStyle` off, as a draw app reads it, so the edge runs
+ *  straight between its points. */
 export function routerOf(style: EdgeCellStyle): DiagramRouter {
   if (styleFlag(style, 'curved')) return 'bezier';
+  if (styleFlag(style, 'noEdgeStyle')) return 'straight';
   return ORTHOGONAL_EDGE_STYLES.has(style.values.get('edgeStyle') ?? '') ? 'orthogonal' : 'straight';
 }
 
@@ -205,31 +234,74 @@ function pointAlong(line: readonly Vec2[], fraction: number): { at: Vec2; dir: V
   return undefined;
 }
 
+/** The point on `line` nearest `p`, and the unit direction of the stretch it is on; `undefined` for a line of no length. */
+function nearestOn(line: readonly Vec2[], p: Vec2): { at: Vec2; dir: Vec2 } | undefined {
+  let best: { at: Vec2; dir: Vec2; distance: number } | undefined;
+  for (let i = 1; i < line.length; i++) {
+    const a = line[i - 1]!;
+    const b = line[i]!;
+    const l = Math.hypot(b.x - a.x, b.y - a.y);
+    if (l === 0) continue;
+    const dir = { x: (b.x - a.x) / l, y: (b.y - a.y) / l };
+    const t = Math.max(0, Math.min(l, (p.x - a.x) * dir.x + (p.y - a.y) * dir.y));
+    const at = { x: a.x + dir.x * t, y: a.y + dir.y * t };
+    const distance = Math.hypot(p.x - at.x, p.y - at.y);
+    if (best === undefined || distance < best.distance) best = { at, dir, distance };
+  }
+  return best;
+}
+
+/** To the left of the direction of travel, as a draw app turns a label's `y` off its line. */
+const leftOf = (dir: Vec2): Vec2 => ({ x: dir.y, y: -dir.x });
+
+/** Where a label is drawn on the page, as a draw app works it out, or `undefined` where it cannot be. */
+function labelPoint(cell: RawCell, geo: CellGeometry, line: readonly Vec2[], origin: Vec2, fraction: number): Vec2 | undefined {
+  const off = offsetOf(cell);
+  if (!geo.relative) {
+    // An edge's own label off a relative geometry stands at the middle of its ends, its `x` and `y` unread; a label cell's
+    // box stands where `x` and `y` put it from the corner its edge measures from, its text in the box's middle.
+    if (cell.edge) {
+      const a = line[0];
+      const b = line.at(-1);
+      return a === undefined || b === undefined ? undefined : { x: (a.x + b.x) / 2 + off.x, y: (a.y + b.y) / 2 + off.y };
+    }
+    return { x: origin.x + geo.x + geo.width / 2 + off.x, y: origin.y + geo.y + geo.height / 2 + off.y };
+  }
+  const along = pointAlong(line, fraction);
+  if (along === undefined) return undefined;
+  const across = leftOf(along.dir);
+  return { x: along.at.x + across.x * geo.y + off.x, y: along.at.y + across.y * geo.y + off.y };
+}
+
 /**
- * Where a label sits along its edge, from an edge or edge-label geometry: `x` runs from -1 to 1, and `y` is how far off the
- * line. A label dragged off its place has an `offset` point too, which a draw app adds to where `x` and `y` put it; then the
- * label sits on `line` (the edge's ends and bends, straight between) nearest that point, `offset` the part of it across.
+ * Where a label sits along its edge, from an edge or edge-label geometry. A relative one that was not dragged keeps its
+ * place as a fraction: `x` runs from -1 to 1, and `y` is how far off the line. Any other is first placed on the page as a
+ * draw app places it, an `offset` point added to where its geometry puts it, and then projected once onto `line` (the
+ * edge's ends and bends, straight between): `near` is the point on it nearest the label, and `offset` how far the label
+ * stands to the left of the stretch that point is on. `origin` is the corner the edge's own geometry measures from.
  */
-export function labelPlacementOf(cell: RawCell, geo: CellGeometry, line: readonly Vec2[] = []): DiagramLabel | undefined {
+export function labelPlacementOf(cell: RawCell, geo: CellGeometry, line: readonly Vec2[] = [], origin: Vec2 = { x: 0, y: 0 }): DiagramLabel | undefined {
   const g = cell.geometry;
   const off = offsetOf(cell);
   const moved = off.x !== 0 || off.y !== 0;
   if (g === null || (!g.hasAttribute('x') && !g.hasAttribute('y') && !moved)) return undefined;
+  // An edge's own label on a geometry that is not relative stands at the middle of its ends unless dragged, where the
+  // diagram puts one too.
+  if (cell.edge && !geo.relative && !moved) return undefined;
   const fraction = Math.min(1, Math.max(0, geo.x / 2 + 0.5));
-  const anchor = moved ? pointAlong(line, fraction) : undefined;
-  if (anchor !== undefined) {
-    // As a draw app turns `y` off the line: to the left of the direction of travel, as `offset` is.
-    const normal = { x: anchor.dir.y, y: -anchor.dir.x };
-    const across = off.x * normal.x + off.y * normal.y;
-    const along = off.x * anchor.dir.x + off.y * anchor.dir.y;
-    const offset = geo.y + across;
-    return { at: { near: { x: anchor.at.x + anchor.dir.x * along, y: anchor.at.y + anchor.dir.y * along } }, ...(offset !== 0 ? { offset } : {}) };
+  if (geo.relative && !moved) {
+    const at = fraction === 0.5 ? 'mid' : fraction === 0 ? 'start' : fraction === 1 ? 'end' : fraction;
+    return { at, ...(geo.y !== 0 ? { offset: geo.y } : {}) };
   }
-  if (moved && line.length > 0) {
-    // A line of no length, as a self-loop's with no bends is, has no direction to turn `offset` by.
-    const at = line[0]!;
-    return { at: { near: { x: at.x + off.x, y: at.y + off.y } }, ...(geo.y !== 0 ? { offset: geo.y } : {}) };
+  const p = labelPoint(cell, geo, line, origin, fraction);
+  if (p === undefined) {
+    // A line of no length, as a self-loop's with no bends is, has no direction to turn `y` by or to measure `offset` across.
+    const at = line[0];
+    return at === undefined ? undefined : { at: { near: { x: at.x + off.x, y: at.y + off.y } }, ...(geo.y !== 0 ? { offset: geo.y } : {}) };
   }
-  const at = fraction === 0.5 ? 'mid' : fraction === 0 ? 'start' : fraction === 1 ? 'end' : fraction;
-  return { at, ...(geo.y !== 0 ? { offset: geo.y } : {}) };
+  const near = nearestOn(line, p);
+  if (near === undefined) return { at: { near: p } };
+  const across = leftOf(near.dir);
+  const offset = (p.x - near.at.x) * across.x + (p.y - near.at.y) * across.y;
+  return { at: { near: near.at }, ...(offset !== 0 ? { offset } : {}) };
 }

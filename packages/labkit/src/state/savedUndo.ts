@@ -1,8 +1,9 @@
-import type {
-  History,
-  SerializedHistory,
-  SerializedHistoryEntry,
-  SerializedOp,
+import {
+  type History,
+  type SerializedHistory,
+  type SerializedHistoryEntry,
+  type SerializedOp,
+  withoutSerializedOps,
 } from '@weasel-js/core';
 import { getOwn, isPlainObject } from '@weasel-js/registry';
 import type { TrialSettings } from '../trial/trialEdit';
@@ -58,25 +59,11 @@ export function latestStamp(saved: SerializedHistory): number {
 
 const SESSION_OPS: ReadonlySet<string | undefined> = new Set([TRIAL_LAYERS_OP, TRIAL_GUIDES_OP]);
 
-const isSessionStep = (e: SerializedHistoryEntry): boolean =>
-  e.forwardOps.length > 0 && e.forwardOps.every((o) => SESSION_OPS.has(o.name));
-
-/** `saved` without the entries that step only what the trial does not save, its layers and its guides: a snapshot
- *  written before those ops were `sessionOnly` may hold one, which nothing rebuilds. */
+/** `saved` without the ops that step only what the trial does not save, its layers and its guides: a snapshot
+ *  written before those ops were `sessionOnly` may hold one, which nothing rebuilds. Projected as a live history's
+ *  snapshot projects them: op by op, with a branch forked from a step left empty re-anchored beneath it. */
 export function withoutSessionSteps<T extends SerializedHistory>(saved: T): T {
-  const keep = (entries: SerializedHistoryEntry[]) => entries.filter((e) => !isSessionStep(e));
-  return {
-    ...saved,
-    undoStack: keep(saved.undoStack),
-    redoStack: keep(saved.redoStack),
-    ...(saved.branches
-      ? {
-          branches: saved.branches
-            .map((b) => ({ ...b, entries: keep(b.entries) }))
-            .filter((b) => b.entries.length > 0),
-        }
-      : {}),
-  };
+  return withoutSerializedOps(saved, (op: SerializedOp) => SESSION_OPS.has(op.name));
 }
 
 function isSettings(value: unknown): value is TrialSettings {

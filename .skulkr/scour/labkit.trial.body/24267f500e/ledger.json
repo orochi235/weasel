@@ -1,0 +1,374 @@
+{
+ "area": "labkit.trial.body",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/labkit/src/trial/FloatSidebar.tsx",
+  "packages/labkit/src/trial/LoupeDropper.tsx",
+  "packages/labkit/src/trial/MissingTrial.tsx",
+  "packages/labkit/src/trial/Trial.less",
+  "packages/labkit/src/trial/Trial.stories.tsx",
+  "packages/labkit/src/trial/Trial.tsx",
+  "packages/labkit/src/trial/TrialBody.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.14152119999999999,
+   "minutes": 0.07558333333333334,
+   "at": "2026-12-23T22:39:54.609Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3634447,
+   "minutes": 1.5431333333333335,
+   "at": "2026-12-23T22:41:30.191Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3809898,
+   "minutes": 1.4629333333333334,
+   "at": "2026-12-23T22:43:00.119Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3367098,
+   "minutes": 1.3121166666666668,
+   "at": "2026-12-23T22:44:20.051Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3732783,
+   "minutes": 1.5163166666666668,
+   "at": "2026-12-23T22:45:53.337Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3254631,
+   "minutes": 1.1862166666666667,
+   "at": "2026-12-23T22:47:07.858Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "marksFirst uses the stale render-time marks.moves snapshot, so undo skips a newer annotation and undoes an older instrument edit",
+   "where": "packages/labkit/src/trial/trialUndo.ts:77 (marksFirst)",
+   "severity": "medium",
+   "scenario": "An annotation is added after the bindings were created and undo fires before the next render; the captured false skips the annotation undo and undoes an earlier instrument edit instead",
+   "fix": [
+    "packages/labkit/src/trial/trialUndo.ts"
+   ],
+   "cause": "stale render-time snapshot of mark history",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.trial.part1",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   },
+   "movedTo": {
+    "area": "labkit.trial.history",
+    "id": "D24"
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "FloatSidebar checks the global document for focus falling back to the body, so in a same-origin iframe focus recovery is skipped after undocking a section and Escape may not reach the open settings panel",
+   "where": "packages/labkit/src/trial/FloatSidebar.tsx:48",
+   "severity": "low",
+   "scenario": "Trial rendered through a portal into a same-origin iframe; undocking a section drops focus to the iframe's body while the global document still reports the iframe element as focused, so the sidebar skips focus recovery and Escape may no longer be routed to the open settings panel",
+   "cause": "focus check uses the global document instead of the sidebar's owner document",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Replacing an instrument under the same name reuses its previous render hook state",
+   "where": "packages/labkit/src/trial/Trial.tsx:57 (Trial)",
+   "severity": "medium",
+   "scenario": "A Lab changes its instruments prop from one DOM instrument definition to another with the same name while its trial stays open. The record keeps its id, so TrialRuntime and the InstrumentOutput in trialContent.tsx keep their React identity. The new render function inherits the old function's hook state, and React can throw if the two functions call different numbers of hooks. The replacement should get its own hook lifecycle.",
+   "fix": [
+    "packages/labkit/src/trial/trialContent.tsx"
+   ],
+   "size": "function",
+   "cause": "render hook identity is independent of instrument identity",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Floating settings can extend beyond the viewport on narrow screens",
+   "where": "packages/labkit/src/trial/Trial.less:185 (lk-float-sidebar__body)",
+   "severity": "medium",
+   "scenario": "Open a floating settings panel in a lab embedded in a 280 CSS pixel wide viewport, or at a browser zoom that yields that width. The dialog alone demands 300 CSS pixels before borders. Flipping or shifting the popover cannot fit that box into the available width, and the dialog's vertical scrolling provides no way to bring offscreen controls into view. The panel should shrink to the available width.",
+   "size": "line",
+   "cause": "fixed inline size without a viewport bound",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/trial/FloatSidebar.tsx"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "The title-bar action group fails to align to the trailing edge in RTL",
+   "where": "packages/labkit/src/trial/Trial.less:153 (lk-trial__titlebar-actions)",
+   "severity": "low",
+   "scenario": "Put a lab with a short trial title inside an Arabic or Hebrew page with `dir=\"rtl\"`. The flex row runs right to left, but the auto left margin puts the free space after the actions. The buttons sit next to the title, with empty space at the left edge where the trailing group belongs.",
+   "size": "line",
+   "cause": "physical auto margin on a direction-dependent flex row",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The default Trial story presents buttons that cannot perform their actions",
+   "where": "packages/labkit/src/trial/Trial.stories.tsx:40 (Harness)",
+   "severity": "low",
+   "scenario": "Click the enabled Clone trial button in the Default story. TrialChrome calls the lab's cloneTrial command, which the harness defines as a no-op, so the story stays at one trial. Reset and snapshot commands are also stubbed out while their buttons remain enabled. The interactive fixture should exercise the commands it offers.",
+   "size": "function",
+   "cause": "enabled built-in controls wired to stub commands",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Switching the id of a mounted Trial can save the previous trial's marks to the new record",
+   "where": "packages/labkit/src/trial/Trial.tsx:57 (Trial)",
+   "severity": "medium",
+   "scenario": "Use the exported `Trial` as a detail view with `<Trial id={selectedId} />`. Draw a record-backed annotation on A, then select B before the 250 ms save debounce. With both records still holding no saved annotations and both instruments using the same annotation capability, the unkeyed runtime retains A’s mark store and pending save. The pending flush reads the latest writer, which now targets B, and persists A’s mark there.",
+   "size": "line",
+   "cause": "runtime identity is independent of the selected trial id",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A trial with a missing instrument cannot become the focused trial by clicking it",
+   "where": "packages/labkit/src/trial/MissingTrial.tsx:21 (MissingTrial)",
+   "severity": "low",
+   "scenario": "Open a saved workspace with a valid first trial and a second trial whose instrument was renamed. Click the second trial’s placeholder. The lab’s focus picker looks for `data-trial-id` and the placeholder supplies none, so the first trial stays current even though the click landed in the second trial.",
+   "size": "line",
+   "cause": "placeholder omits the trial ownership marker",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A trial waiting for its marks cannot be closed from its tile",
+   "where": "packages/labkit/src/trial/Trial.tsx:55 (Trial)",
+   "severity": "medium",
+   "scenario": "In a lab that already has a trial, add another instrument whose AnnotationStorage.load reads a remote store. While that read is pending, the new tile contains only an empty div, so the user has neither a loading status nor the Close trial button that could remove the new tile. A slow or stalled read keeps the tile in this state even though closing it does not require the loaded marks.",
+   "fix": [
+    "packages/labkit/src/trial/Trial.tsx",
+    "packages/labkit/src/trial/MissingTrial.tsx"
+   ],
+   "size": "function",
+   "cause": "loading gate replaces the entire tile and its close affordance",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Tearing out the last floating section drops keyboard focus",
+   "where": "packages/labkit/src/trial/FloatSidebar.tsx:47 (FloatSidebar)",
+   "severity": "medium",
+   "scenario": "Open a floating sidebar with one detachable section and activate its Undock button by keyboard. The trial removes the floating toggle as soon as it has no remaining sections, unmounting both the focused dialog contents and the button the popover would restore focus to. The layout effect only handles a dialog that stays mounted, so focus falls back to the page instead of following the section or returning to a surviving trial control.",
+   "fix": [
+    "packages/labkit/src/trial/useTrialContributions.ts",
+    "packages/labkit/src/trial/TrialChrome.tsx"
+   ],
+   "size": "function",
+   "cause": "focus restoration depends on a trigger removed in the same update",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Missing-trial diagnostics can clip the name they are meant to identify",
+   "where": "packages/labkit/src/trial/Trial.less:112 (.lk-trial--unknown)",
+   "severity": "low",
+   "scenario": "Open a saved layout whose removed instrument had a long unbroken name, such as a namespaced demo identifier, in a narrow tile. The message span preserves the unbroken name, and the trial clips overflow, hiding part of the name without an alternate way to read it. The diagnostic should wrap or otherwise expose the complete name.",
+   "fix": [
+    "packages/labkit/src/trial/MissingTrial.tsx"
+   ],
+   "size": "line",
+   "cause": "unbroken diagnostic text inside a clipped tile",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "labkit.trial.part1",
+ "carried": {
+  "area": "labkit.trial.part1",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.16969839999999997,
+    "minutes": 0.1892,
+    "at": "2026-11-26T05:12:51.675Z",
+    "findings": 2
+   }
+  ],
+  "lines": 2278
+ },
+ "firstArea": "labkit.trial.part1_1",
+ "reviewAt": "d87912975a3f84d7b8f798ad3fad840d27f620e5",
+ "fixMoves": [
+  {
+   "run": 507,
+   "after": 0,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "59631160591e3cc6c5d74967a716605b0c38f9f4",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 0,
+   "from": "59631160591e3cc6c5d74967a716605b0c38f9f4",
+   "to": "d87912975a3f84d7b8f798ad3fad840d27f620e5",
+   "kept": 0.946
+  }
+ ],
+ "lines": 715
+}

@@ -1,5 +1,6 @@
 import type { StateCreator, StoreApi } from 'zustand/vanilla';
 import { createStore } from 'zustand/vanilla';
+import { ownAt } from '../config/path';
 import type { InstrumentList } from '../instrument/types';
 import { emptyDocument } from './document';
 import {
@@ -11,12 +12,14 @@ import {
 } from './hydrate';
 import { changedInstruments, initialHooks, mergedHooks } from './instrumentHooks';
 import { type SnapshotActions, snapshotActions } from './snapshotActions';
+import { staleTrialsOf } from './staleTrials';
 import { type TrialRecordActions, trialRecordActions } from './trialRecordActions';
 import type {
   CreateLabStoreOptions,
   InstrumentHooks,
   LabMode,
   LabStoreState,
+  TrialRecord,
   UnreadableRecord,
 } from './types';
 import {
@@ -72,6 +75,8 @@ export function createLabStore(options: CreateLabStoreOptions = {}): LabStore {
     setLabTool: (id) => set({ activeToolId: id }),
 
     undockPanel: (trialId, sectionId, as) => {
+      // A panel belongs to an open trial; a callback held past its trial's close undocks nothing.
+      if (!get().trials.some((t) => t.id === trialId)) return;
       set((s) => ({ undockedPanels: undockPanelIn(s.undockedPanels, trialId, sectionId, as) }));
     },
 
@@ -94,9 +99,21 @@ export function createLabStore(options: CreateLabStoreOptions = {}): LabStore {
         return;
       }
       const s = get();
-      const trials = s.trials.map((w) =>
-        changed.has(w.instrumentName) ? rehydratedTrial(w, hooks.serializers, next) : w,
-      );
+      const stale = staleTrialsOf(api);
+      const trials = s.trials.map((w) => {
+        if (!changed.has(w.instrumentName)) return w;
+        // A trial a definition before could not convert still holds the state of the one before that.
+        const codec = stale.has(w.id)
+          ? stale.get(w.id)
+          : ownAt(hooks.serializers, w.instrumentName);
+        let failed = false;
+        const moved = rehydratedTrial(w, { [w.instrumentName]: codec }, next, () => {
+          failed = true;
+        });
+        if (failed) stale.set(w.id, codec);
+        else stale.delete(w.id);
+        return withoutRetiredTool(moved, before, instruments);
+      });
       const savedSnapshots = s.savedSnapshots.map((sn) =>
         changed.has(sn.instrumentName) ? rehydrated('snapshot', sn, next) : sn,
       );
@@ -111,6 +128,12 @@ export function createLabStore(options: CreateLabStoreOptions = {}): LabStore {
     instrumentHooks: () => hooks,
   });
   const store = createStore<LabStoreState & LabStoreActions>()(dockingDepartedTrials(init));
+  // A trial that closes takes its stale mark with it; its record is still deleted.
+  store.subscribe((s, prev) => {
+    const stale = staleTrialsOf(store);
+    if (stale.size === 0 || s.trials === prev.trials) return;
+    for (const id of stale.keys()) if (!s.trials.some((t) => t.id === id)) stale.delete(id);
+  });
 
   return store;
 }
@@ -136,4 +159,22 @@ function loadedState(
     layout: initial.layout,
     undockedPanels: initial.undockedPanels,
   };
+}
+
+/** `trial` without a tool the old definition's list declared, where the new definition declares no list: its slot
+ *  falls back to the definition's `initial`. A tool a new list leaves out was dropped already, by `rehydratedTrial`
+ *  from the hooks' `toolIds`; an id neither definition declared stays, as an instrument without `tools` may use its
+ *  own. */
+function withoutRetiredTool(
+  trial: TrialRecord,
+  before: InstrumentList | null,
+  instruments: InstrumentList,
+): TrialRecord {
+  const id = trial.activeToolId;
+  if (id == null) return trial;
+  const declared = (list: InstrumentList | null) =>
+    list?.find((i) => i.name === trial.instrumentName)?.tools?.tools;
+  if (declared(instruments) || !declared(before)?.some((t) => t.id === id)) return trial;
+  const { activeToolId: _dropped, ...rest } = trial;
+  return rest;
 }

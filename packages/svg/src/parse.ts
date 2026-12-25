@@ -8,7 +8,7 @@
  * carries `transform` data — even on `<g>` nodes.
  */
 
-import { appendAll, Warnings } from '@weasel-js/registry';
+import { appendAll, Warnings, xmlParseError } from '@weasel-js/registry';
 import { IDENTITY_MATRIX, type Matrix, type ParseOptions, type ParseResult, type SvgNode } from './types';
 import { multiply } from './transform';
 import { transformOf } from './cssGeometry';
@@ -63,17 +63,13 @@ export function parseSvg(svg: string, opts: ParseOptions = {}): ParseResult {
   }
 }
 
-/** Where a `DOMParser` puts the `<parsererror>` it reports with: Gecko and jsdom in their own
- *  namespace, Blink and WebKit in XHTML's. One in any other namespace is the document's own. */
-const PARSE_ERROR_NAMESPACES = ['http://www.mozilla.org/newlayout/xml/parsererror.xml', 'http://www.w3.org/1999/xhtml'];
-
 function readDocument(
   doc: Document, opts: ParseOptions, unreadable: (error: string) => ParseResult,
 ): ParseResult {
   const warnings = new Warnings();
   const onWarn = (m: string): void => warnings.add(m);
   const keepHidden = opts.keepHidden === true;
-  const errEl = PARSE_ERROR_NAMESPACES.map((ns) => doc.getElementsByTagNameNS(ns, 'parsererror')[0]).find(Boolean);
+  const errEl = xmlParseError(doc);
   if (errEl) return unreadable(`SVG parse error: ${errEl.textContent ?? 'unknown'}`);
   const root = doc.documentElement;
   if (!root || tagOf(root) !== 'svg') return unreadable('root element is not <svg>');

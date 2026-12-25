@@ -152,6 +152,107 @@ describe('useHashLink', () => {
     expect(hash()).toBe(packLink({ hue: 6 }, spec));
   });
 
+  it('drops a waiting write when the fragment changed before it unmounts', () => {
+    const { unmount } = render(<Probe />);
+    act(() => vi.advanceTimersByTime(250));
+    act(() => set({ hue: 6 }));
+    location.hash = 'pasted';
+    unmount();
+    expect(hash()).toBe('pasted');
+  });
+
+  it('drops a waiting write when the page moved to another path before it unmounts', () => {
+    const { unmount } = render(<Probe />);
+    act(() => vi.advanceTimersByTime(250));
+    act(() => set({ hue: 6 }));
+    history.pushState(null, '', `/elsewhere${location.hash}`);
+    unmount();
+    expect(location.pathname).toBe('/elsewhere');
+    expect(hash()).toBe(packLink(DEFAULT, spec));
+  });
+
+  it('drops a waiting write on unmount after the query changed, but writes it on the timer', () => {
+    const first = render(<Probe />);
+    act(() => vi.advanceTimersByTime(250));
+    act(() => set({ hue: 6 }));
+    history.replaceState(null, '', `/lab?x=2${location.hash}`);
+    first.unmount();
+    expect(hash()).toBe(packLink(DEFAULT, spec));
+    render(<Probe />);
+    act(() => vi.advanceTimersByTime(250));
+    act(() => set({ hue: 7 }));
+    history.replaceState(null, '', `/lab?x=3${location.hash}`);
+    act(() => vi.advanceTimersByTime(250));
+    expect(hash()).toBe(packLink({ hue: 7 }, spec));
+  });
+
+  it('hands over a link whose state is undefined', async () => {
+    const optional: LinkSpec<string | undefined> = {
+      version: 1,
+      codec: {
+        pack: (value) => new TextEncoder().encode(value ?? ''),
+        unpack: (bytes) => new TextDecoder().decode(bytes) || undefined,
+      },
+    };
+    const seen: (string | undefined)[] = [];
+    function Selection() {
+      const [state, setState] = useState<string | undefined>('a');
+      useHashLink(
+        state,
+        (next) => {
+          seen.push(next);
+          setState(next);
+        },
+        optional,
+      );
+      return <output>{state ?? 'none'}</output>;
+    }
+    const { container } = render(<Selection />);
+    act(() => vi.advanceTimersByTime(250));
+    await pasteHash(packLink(undefined, optional));
+    expect(seen).toEqual([undefined]);
+    expect(container.textContent).toBe('none');
+  });
+
+  it('rewrites the hash, a waiting write included, when the spec version changes', () => {
+    const state: Shape = { hue: 3 };
+    function Versioned({ version }: { version: number }) {
+      useHashLink(state, () => {}, { version });
+      return null;
+    }
+    const { rerender } = render(<Versioned version={1} />);
+    act(() => vi.advanceTimersByTime(250));
+    expect(hash()).toBe(packLink(state, { version: 1 }));
+    rerender(<Versioned version={2} />);
+    act(() => vi.advanceTimersByTime(250));
+    expect(hash()).toBe(packLink(state, { version: 2 }));
+  });
+
+  it('applies a link the old version refused once the lab reads its version', () => {
+    const link = packLink({ hue: 50 }, { version: 2 });
+    history.replaceState(null, '', `#${link}`);
+    const seen: Shape[] = [];
+    function Versioned({ version }: { version: number }) {
+      const [state, setState] = useState<Shape>(DEFAULT);
+      useHashLink(
+        state,
+        (next) => {
+          seen.push(next);
+          setState(next);
+        },
+        { version },
+      );
+      return null;
+    }
+    const { rerender } = render(<Versioned version={1} />);
+    act(() => vi.advanceTimersByTime(250));
+    expect(hash()).toBe(link);
+    rerender(<Versioned version={2} />);
+    act(() => vi.advanceTimersByTime(250));
+    expect(seen).toEqual([{ hue: 50 }]);
+    expect(hash()).toBe(link);
+  });
+
   it('hands a stored state the link at mount when they differ', () => {
     history.replaceState(null, '', `#${packLink({ hue: 33 }, spec)}`);
     const state: Shape = { hue: 1 };

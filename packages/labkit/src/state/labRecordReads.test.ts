@@ -26,7 +26,7 @@ describe('remoteState', () => {
       [{ name: UNDOCK_RECORD, value: { x: null, y: tile }, origin: 'remote' }],
       new Map([['a', 0]]),
     );
-    expect(next.undockedPanels).toEqual({ y: tile });
+    expect(next.undockedPanels).toEqual({ 'a::s': tile });
   });
 
   it('lists a snapshot another tab saved earlier before one saved here later, as a reload does', () => {

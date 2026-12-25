@@ -166,14 +166,34 @@ async function foldOther(storage: StorageAdapter, storageKey: string): Promise<b
   return deleteConfirmed(storage, [labDocumentKey(storageKey), ...legacyKeys(storageKey)]);
 }
 
-/** Fold a version-3 document, or the four keys before it, into records. The
+/** Run `fold` holding the exclusive Web Lock `name`, so two tabs opening one lab fold its old storage one at a
+ *  time. Where there are no Web Locks (an insecure context, jsdom) it runs unlocked, and two folds can still meet. */
+function exclusively<T>(name: string, fold: () => Promise<T>): Promise<T> {
+  const locks: LockManager | undefined =
+    typeof navigator === 'undefined' ? undefined : (navigator.locks as LockManager | undefined);
+  return locks ? (locks.request(name, { mode: 'exclusive' }, () => fold()) as Promise<T>) : fold();
+}
+
+/** Fold a version-3 document, or the four keys before it, into records, under a lock named for the records. The
  *  old keys are deleted only once every record has been read back. */
-async function foldOldStorage(
+function foldOldStorage(options: OpenLabStoreOptions, records: OwnedRecordCache): Promise<ReadLab> {
+  return exclusively(`labkit:fold:${records.prefix}`, async () => {
+    // The open that held the lock before this one has folded and deleted the old keys: what it wrote stands.
+    const done = await foldedElsewhere(options.storage, records, options.initialMode ?? 'auto');
+    return done ?? foldOldStorageNow(options, records);
+  });
+}
+
+async function foldOldStorageNow(
   options: OpenLabStoreOptions,
   records: OwnedRecordCache,
 ): Promise<ReadLab> {
   const { storage, storageKey } = options;
   const mode = options.initialMode ?? 'auto';
+  // An old key that is also one of this lab's record names: the layout bucket is the layout record when the
+  // storage key needs no encoding. It holds a live record unless another old bucket says the lab is old.
+  const ownRecord = (key: string): boolean =>
+    key.startsWith(records.prefix) && parseRecordName(key.slice(records.prefix.length)) !== null;
 
   let raw: unknown;
   let oldKeys: string[];
@@ -191,8 +211,13 @@ async function foldOldStorage(
       raw = stored;
       oldKeys = [labDocumentKey(storageKey)];
     } else {
-      raw = await readLegacyDocument(get, storageKey, mode);
-      oldKeys = legacyKeys(storageKey).filter((key) => !theirs.has(key));
+      const legacy = legacyKeys(storageKey).filter((key) => !theirs.has(key));
+      const values = new Map<string, unknown>();
+      for (const key of legacy) values.set(key, await storage.get(key));
+      const present = legacy.filter((key) => values.get(key) !== undefined);
+      if (present.every(ownRecord)) return labWithoutMeta(records, mode);
+      raw = await readLegacyDocument(async (key) => values.get(key), storageKey, mode);
+      oldKeys = legacy;
       if (raw === null) return labWithoutMeta(records, mode);
     }
   } catch (error) {
@@ -208,18 +233,25 @@ async function foldOldStorage(
     const quarantined =
       !theirs.has(quarantineKey(storageKey)) &&
       (await quarantineDocument(storage, storageKey, value));
-    if (quarantined) {
-      console.warn(`[labkit] ${why}; quarantined it and starting empty`, error);
-      await deleteConfirmed(storage, oldKeys);
-      records.set(META_RECORD, { version: CURRENT_DOCUMENT_VERSION, mode } satisfies LabMeta);
-    } else {
+    if (!quarantined) {
       console.warn(
         `[labkit] ${why} and could not be quarantined; leaving it in place and not persisting`,
         error,
       );
       records.stopWriting();
+      return emptyLab(mode);
     }
-    return emptyLab(mode);
+    console.warn(
+      `[labkit] ${why}; quarantined it and opening whatever records the lab already holds`,
+      error,
+    );
+    await deleteConfirmed(
+      storage,
+      oldKeys.filter((key) => !ownRecord(key)),
+    );
+    // Records an interrupted fold wrote are recovered, as a first write left without meta is, with the meta
+    // written at binding, so this open, the next and another tab all read the same lab.
+    return labWithoutMeta(records, mode);
   };
 
   const parsed = parseStored(raw);
