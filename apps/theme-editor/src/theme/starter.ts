@@ -1,9 +1,12 @@
 import type { ThemeDefinition } from '@weasel-js/theme';
+import { isStorableThemeName } from '@weasel-js/theme/engine';
 
-const NAME = /^[a-z][a-z0-9-]*$/;
+const SPELLING = /^[a-z][a-z0-9-]*$/;
 
+/** Why a new theme cannot take `name`, or null: the theme store's own rule decides what it can save. */
 export function themeNameProblem(name: string, existing: readonly string[]): string | null {
-  if (!NAME.test(name)) return 'Use lowercase letters, digits and hyphens, starting with a letter.';
+  if (!SPELLING.test(name)) return 'Use lowercase letters, digits and hyphens, starting with a letter.';
+  if (!isStorableThemeName(name)) return `${name} is reserved; the theme store cannot save it.`;
   if (existing.includes(name)) return `${name} already exists.`;
   return null;
 }

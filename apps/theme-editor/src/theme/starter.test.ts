@@ -26,4 +26,8 @@ describe('themeNameProblem', () => {
     expect(themeNameProblem('weasel', ['weasel'])).toBe('weasel already exists.');
     expect(themeNameProblem('Harbor', ['weasel'])).toMatch(/lowercase/);
   });
+
+  it('refuses a name the theme store cannot save', () => {
+    expect(themeNameProblem('list', [])).toMatch(/reserved/);
+  });
 });
