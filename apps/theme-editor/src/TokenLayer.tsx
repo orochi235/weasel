@@ -2,7 +2,6 @@ import { getOwn } from '@weasel-js/registry';
 import type { AxisChoice, PinObject, ThemeDefinition, Varying } from '@weasel-js/theme';
 import type { DeriveResult } from '@weasel-js/theme/engine';
 import { type OnTokenChange, type TokenCategory, type TokenChange, TokenPanel, tokenCategory } from '@weasel-js/ui/components/TokenPanel';
-import { useLatest } from '@weasel-js/react';
 import { useEffect, useRef, useState } from 'react';
 import styles from './ThemeEditor.module.css';
 import { layerEntries } from './theme/entries';
@@ -67,27 +66,25 @@ export function TokenLayer({ layer, draft, result, merged, selection, highlight,
   // Sections the user folded. A jump opens the one holding its token, since a folded section renders no rows to scroll to;
   // each jump is a new `highlight`, so the same link reopens a section closed since, and an edit opens nothing.
   const [collapsed, setCollapsed] = useState<Partial<Record<TokenCategory, boolean>>>({});
-  const latest = useLatest(entries);
-  const pending = useRef<string | null>(null);
+  const [jumped, setJumped] = useState<readonly string[] | null>(null);
+  if (jumped !== highlight) {
+    setJumped(highlight);
+    const entry = entries.find((e) => e.name === highlight[0]);
+    const category = entry && tokenCategory(entry);
+    if (category !== undefined && collapsed[category]) setCollapsed({ ...collapsed, [category]: false });
+  }
+  // Scrolled once per jump, at the first commit that has its row: the one after the section opened, if it was folded.
+  const scrolled = useRef<readonly string[] | null>(null);
   useEffect(() => {
+    if (scrolled.current === highlight) return;
     const first = highlight[0];
-    const entry = first === undefined ? undefined : latest.current.find((e) => e.name === first);
-    pending.current = entry ? entry.name : null;
-    if (!entry) return;
-    const category = tokenCategory(entry);
-    setCollapsed((c) => (c[category] ? { ...c, [category]: false } : c));
-  }, [highlight]);
-  // After the commit that opened the section, so its row exists to scroll to.
-  useEffect(() => {
-    const first = pending.current;
-    if (first === null) return;
     // A token is a row's group label, and a swatch's in a color family. Compared as text: a token name is the user's, and
     // a quote or backslash in it would break a selector.
     const labeled = ref.current?.querySelectorAll('[aria-label]') ?? [];
-    const found = Array.from(labeled).find((el) => el.getAttribute('aria-label') === first);
-    if (!found) return;
-    pending.current = null;
-    found.scrollIntoView?.({ block: 'nearest' });
+    const found = first === undefined ? undefined : Array.from(labeled).find((el) => el.getAttribute('aria-label') === first);
+    // A jump to a token this layer does not list has nothing to wait for.
+    if (found || !entries.some((e) => e.name === first)) scrolled.current = highlight;
+    found?.scrollIntoView?.({ block: 'nearest' });
   });
 
   // A drag previews through `onInput` and ends through `onChange`, which is told even of an end that changes nothing, so
