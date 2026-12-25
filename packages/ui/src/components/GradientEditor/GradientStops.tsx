@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, type CSSProperties, type ReactElement, type ReactNode, type RefObject } from 'react';
-import { sampleColorRamp, type GradStop, type GradientPaint, type Paint } from '@weasel-js/paint';
+import { colorRampKey, sampleColorRamp, type GradStop, type GradientPaint, type Paint } from '@weasel-js/paint';
+import { useStableByContent } from '@weasel-js/react';
 import { Slider } from '../Slider';
 import { POSITION_FORMAT, StopEditor } from './StopEditor';
 import { stopOrder, useStopSelection } from './useStopSelection';
@@ -194,6 +195,8 @@ function GradientStopTrack({
   canInsert: () => boolean;
   remove: (index: number) => void;
 }): ReactElement {
+  const drawn = useStableByContent({ ramp, key: colorRampKey(ramp) }, (a, b) => a.key === b.key);
+  const renderTrack = useMemo(() => stopTrack(drawn.ramp), [drawn]);
   useLayoutEffect(() => {
     const track = trackRef.current;
     if (!track) return;
@@ -232,7 +235,7 @@ function GradientStopTrack({
         onCancel={track.onCancel}
         onAddThumb={(at) => canInsert() ? { value: at, stop: -1, color: sampleColorRamp(ramp, at) } : null}
         onRemoveThumb={() => removable}
-        renderTrack={stopTrack(ramp)}
+        renderTrack={renderTrack}
       />
     </div>
   );
