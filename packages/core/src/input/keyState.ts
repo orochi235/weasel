@@ -55,7 +55,11 @@ export interface KeyState {
    * platform, which delivers no keyup for a key released while Cmd is held,
    * the last Meta key coming up also releases every key but the modifiers.
    * A key that reports no `code` (virtual and IME keyboards) is seen only by
-   * `isKeyDown`. Returns the detach, which also releases.
+   * `isKeyDown`. Its keyup releases the press that produced the same key; when
+   * none did (Shift changed `!` to `1` in between), it releases the code-less
+   * press with the same `keyCode`, or failing that every code-less press: a key
+   * let go early is better than one held down with nothing held. Returns the
+   * detach, which also releases.
    */
   attach(target: Window | HTMLElement, options?: KeyStateAttachOptions): () => void;
 }
@@ -111,6 +115,7 @@ function isWithin(host: HTMLElement, node: EventTarget | null): boolean {
   return false;
 }
 
+const meaningful = (keyCode: number): boolean => keyCode !== 0 && keyCode !== 229;
 const list = (v: string | readonly string[]): readonly string[] => (typeof v === 'string' ? [v] : v);
 
 /** A new {@link KeyState} with nothing down. It hears nothing until attached;
@@ -125,9 +130,22 @@ export function createKeyState(): KeyState {
   const listeners = createEmitter();
   const notify = listeners.emit;
 
+  // A code-less entry's `keyCode` at its press, when it said one: 0 and 229 (IME) name no key.
+  const keyCodes = new Map<string, number>();
+
   const remove = (code: string): boolean => {
     codeSet.delete(code);
+    keyCodes.delete(code);
     return down.delete(code);
+  };
+
+  /** Release the code-less press a keyup matching no key value belongs to, or all of them if `keyCode` cannot say. */
+  const removeCodeless = (keyCode: number): boolean => {
+    const loose = [...down.keys()].filter((id) => id.startsWith(' '));
+    const same = loose.filter((id) => keyCodes.get(id) === keyCode);
+    let changed = false;
+    for (const id of same.length > 0 ? same : loose) changed = remove(id) || changed;
+    return changed;
   };
 
   // Each attachment's claims, dropped with what is down: a keyup after a release has no press of ours to finish.
@@ -138,6 +156,7 @@ export function createKeyState(): KeyState {
     const changed = down.size > 0 || presses.size > 0 || mods.shift || mods.ctrl || mods.alt || mods.meta;
     down.clear();
     codeSet.clear();
+    keyCodes.clear();
     presses.clear();
     mods.shift = mods.ctrl = mods.alt = mods.meta = false;
     if (changed) notify();
@@ -221,6 +240,7 @@ export function createKeyState(): KeyState {
         if (!down.has(id)) {
           down.set(id, fold(e.key));
           if (e.code) codeSet.add(e.code);
+          else if (meaningful(e.keyCode)) keyCodes.set(id, e.keyCode);
           changed = true;
         }
         if (e.code && !e.repeat && !presses.has(e.code)) {
@@ -234,7 +254,8 @@ export function createKeyState(): KeyState {
         const e = event as KeyboardEvent;
         follow();
         let changed = reconcile(e, apple);
-        changed = remove(idOf(e)) || changed;
+        const id = idOf(e);
+        changed = (e.code || down.has(id) ? remove(id) : removeCodeless(e.keyCode)) || changed;
         if (changed) notify();
       };
 

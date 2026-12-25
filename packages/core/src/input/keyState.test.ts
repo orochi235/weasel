@@ -263,6 +263,34 @@ describe('createKeyState', () => {
     expect(keys.take('')).toBe(false);
   });
 
+  describe('a code-less keyup whose key changed since its press', () => {
+    it('releases the code-less press, so `!` let go as `1` does not stay down', () => {
+      const keys = attached();
+      fire('keydown', '', { key: '!' });
+      fire('keyup', '', { key: '1' });
+      expect(keys.isKeyDown('!')).toBe(false);
+    });
+
+    it('releases only the code-less press with the same keyCode when there is one', () => {
+      const keys = attached();
+      fire('keydown', '', { key: '!', keyCode: 49 });
+      fire('keydown', '', { key: 'b', keyCode: 66 });
+      fire('keyup', '', { key: '1', keyCode: 49 });
+      expect(keys.isKeyDown('!')).toBe(false);
+      expect(keys.isKeyDown('b')).toBe(true);
+    });
+
+    it('releases every code-less press, and no coded one, when keyCode cannot say', () => {
+      const keys = attached();
+      fire('keydown', 'KeyW', { key: 'w' });
+      fire('keydown', '', { key: '!', keyCode: 229 });
+      fire('keydown', '', { key: 'b', keyCode: 229 });
+      fire('keyup', '', { key: '1', keyCode: 229 });
+      expect(keys.isKeyDown(['!', 'b'])).toBe(false);
+      expect(keys.isDown('KeyW')).toBe(true);
+    });
+  });
+
   describe('autorepeat', () => {
     it('is not a press', () => {
       const keys = attached();
