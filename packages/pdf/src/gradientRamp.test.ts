@@ -57,6 +57,23 @@ describe('rampPieces', () => {
     expect(over).toEqual([]);
   }, 60_000);
 
+  it.each([[0, 1e4], [-1e4, 1e4], [-1e308, 1e308], [0, 1e308], [-1e308, 0.5]])('draws stops at %s and %s in as many pieces as any', (from, to) => {
+    for (const interpolate of COLOR_SPACES) for (const ease of [undefined, 'ease-in', { steps: 3 }] as const) {
+      const paint = linear([{ offset: from, color: '#ff0000' }, { offset: to, color: '#0000ff', ease }], { interpolate, hue: 'longer' });
+      const pieces = rampPieces(paint, null);
+      expect(pieces.length).toBeLessThan(200);
+      expect(pieces.every((p) => [p.lo, p.hi, ...p.c0, ...p.c1].every(Number.isFinite))).toBe(true);
+      expect(apart(paint)).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it('draws an easing with the largest numbers there are as the canvas does', () => {
+    // A polar space's hue would turn thousands of times around.
+    for (const interpolate of ['rgb', 'srgb-linear', 'oklab']) for (const ease of [{ bezier: [0.5, 1e308, 0.5, 1] }, { linear: [0, 1e308, -1e308, 1] }]) {
+      expect(apart(eased(ease, { interpolate }))).toBeLessThanOrEqual(2);
+    }
+  });
+
   it('draws an easing held in a typed array or a Set, or with a jump there is none of, as the canvas does', () => {
     const cases: [unknown, unknown][] = [
       [{ linear: new Float32Array([0, 0.25, 1]) }, { linear: [0, 0.25, 1] }], [{ linear: new Set([0, 0.2, 1]) }, { linear: [0, 0.2, 1] }],

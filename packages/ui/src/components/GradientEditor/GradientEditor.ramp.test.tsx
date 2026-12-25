@@ -123,6 +123,20 @@ describe("GradientEditor's track", () => {
     }));
   };
 
+  /** How far the track strays from the ramp between every two of its stops, at the most, in 8-bit levels. */
+  const straysBetween = (paint: GradientPaint): number => {
+    const at = colorSampler(paint), stops = trackStops();
+    const read = (color: string) => (color.startsWith('#') ? [1, 3, 5].map((i) => Number.parseInt(color.slice(i, i + 2), 16)) : color.match(/[\d.]+/g)!.slice(0, 3).map(Number));
+    const off = stops.slice(1).flatMap((to, i) => {
+      const from = stops[i]!, [a, b] = [read(from.color), read(to.color)];
+      return to.at - from.at < 1e-5 ? [] : [0.1, 0.5, 0.9].map((f) => {
+        const want = at(from.at + (to.at - from.at) * f);
+        return Math.max(...a.map((v, c) => Math.abs(v + (b[c]! - v) * f - want[c]! * 255)));
+      });
+    });
+    return Math.max(...off);
+  };
+
   it('draws the ramp as the canvas does, its steps hard', () => {
     renderWithIcons(<GradientEditor value={RAMP} onChange={() => {}} />);
     expect(trackStops().length).toBeGreaterThan(32);
@@ -141,16 +155,28 @@ describe("GradientEditor's track", () => {
   it('draws the ramp between its samples too, where the easing overshoots', () => {
     const paint: GradientPaint = { ...RAMP, stops: [FIRST, { offset: 1, color: '#0000ff', ease: { linear: [0, [1.4, 0.3], [-0.4, 0.6], 1] } }] };
     renderWithIcons(<GradientEditor value={paint} onChange={() => {}} />);
-    const at = colorSampler(paint), stops = trackStops();
-    const read = (color: string) => (color.startsWith('#') ? [1, 3, 5].map((i) => Number.parseInt(color.slice(i, i + 2), 16)) : color.match(/[\d.]+/g)!.slice(0, 3).map(Number));
-    const off = stops.slice(1).flatMap((to, i) => {
-      const from = stops[i]!, [a, b] = [read(from.color), read(to.color)];
-      return to.at - from.at < 1e-5 ? [] : [0.1, 0.5, 0.9].map((f) => {
-        const want = at(from.at + (to.at - from.at) * f);
-        return Math.max(...a.map((v, c) => Math.abs(v + (b[c]! - v) * f - want[c]! * 255)));
-      });
-    });
-    expect(Math.max(...off)).toBeLessThanOrEqual(2);
+    expect(straysBetween(paint)).toBeLessThanOrEqual(2);
+  });
+
+  it.each([[24, 'oklch', 'longer'], [40, 'oklch', 'shorter'], [40, 'oklab', 'shorter']] as const)('draws the ramp between its samples for %i stops in %s, %s', (count, interpolate, hue) => {
+    const channel = (i: number) => [0, 255, 128, 255, 0, 64, 255][(i * 5 + (i >> 2)) % 7]!.toString(16).padStart(2, '0');
+    const stops = Array.from({ length: count }, (_, i) => ({ offset: i / (count - 1), color: `#${channel(i)}${channel(i + 2)}${channel(3 * i + 1)}` }));
+    const paint: GradientPaint = { ...RAMP, interpolate, hue, stops };
+    renderWithIcons(<GradientEditor value={paint} onChange={() => {}} />);
+    expect(straysBetween(paint)).toBeLessThanOrEqual(2);
+  });
+
+  it('draws stops far past its ends, and easings with the largest numbers there are', () => {
+    const far = [[0, 1e4], [-1e4, 1e4], [-1e308, 1e308], [0, 1e308]].map(([from, to]) => [{ ...FIRST, offset: from! }, { ...THIRD, offset: to! }]);
+    const huge = [{ bezier: [0.5, 1e308, 0.5, 1] as const }, { linear: [0, 1e308, -1e308, 1] }].map((ease) => [FIRST, { ...THIRD, ease }]);
+    for (const stops of [...far, ...huge]) {
+      const paint: GradientPaint = { ...RAMP, interpolate: 'oklab', stops };
+      const { unmount } = renderWithIcons(<GradientEditor value={paint} onChange={() => {}} />);
+      expect(trackStops().length).toBeGreaterThan(1);
+      expect(trackStops().length).toBeLessThan(300);
+      expect(straysBetween(paint)).toBeLessThanOrEqual(2);
+      unmount();
+    }
   });
 
   it('draws and edits a paint whose easing is held in a typed array or a Set, or has a jump there is none of', () => {

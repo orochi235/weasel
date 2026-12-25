@@ -6,7 +6,7 @@ import { rgbaToHex } from './color';
 import { FROZEN_RAMPS } from './frozenRamps.fixture';
 import { isPaint } from './isPaint';
 import type { GradientPaint } from './paint';
-import { maxDiff } from './pbt.fixture';
+import { BLENDS, FAR_PLACES, HARD_PAIRS, HUGE_EASES, maxDiff } from './pbt.fixture';
 import { colorRamp, colorRampKey, colorSampler, placedStops, rampColor, sampleColorRamp, type ColorRamp } from './ramp';
 import { colorRampCss } from './rampCss';
 
@@ -162,6 +162,19 @@ describe('colorSampler', () => {
       }
     }
     expect(clear).toBeGreaterThan(0);
+  });
+
+  it('reads channels in 0..1 whatever the size of the numbers in an easing or an offset', () => {
+    const bad: string[] = [];
+    const inRange = (ramp: ColorRamp, what: unknown) => {
+      const at = colorSampler(ramp);
+      for (let i = 0; i <= 200; i++) if (!at(i / 200).every((v) => v >= 0 && v <= 1)) return void bad.push(JSON.stringify(what));
+    };
+    for (const blend of BLENDS) for (const [a, b] of HARD_PAIRS) {
+      for (const ease of HUGE_EASES) inRange({ ...blend, stops: [a, { offset: 1, color: b, ease }] }, [blend, a, b, ease]);
+      for (const [from, to] of FAR_PLACES) inRange({ ...blend, stops: [{ offset: from, color: a }, { offset: to, color: b, ease: 'ease-in' }] }, [blend, a, b, from, to]);
+    }
+    expect(bad).toEqual([]);
   });
 });
 

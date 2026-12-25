@@ -20,6 +20,15 @@ describe('plainEase', () => {
     expect(plain({ linear: (function* () { yield* [0, 0.2, 1]; })() })).toEqual({ linear: [0, 0.2, 1] });
   });
 
+  it('holds a number so large that a blend of it would overflow to one that will not', () => {
+    for (const ease of [{ bezier: [0.5, 1e308, 0.5, 1] }, { linear: [0, 1e308, -1e308, 1] }, { linear: [0, [-1e308, 0.4], 1] }]) {
+      const at = curve(plain(ease)!);
+      for (let i = 0; i <= 20; i++) expect(Number.isFinite(at(i / 20)), JSON.stringify(ease)).toBe(true);
+    }
+    expect(plain({ bezier: [0.5, 1000, 0.5, -1000] })).toEqual({ bezier: [0.5, 1000, 0.5, -1000] });
+    expect(plain({ bezier: [0.5, Infinity, 0.5, 1] })).toBeUndefined();
+  });
+
   it('eases as the easing it was given', () => {
     for (const make of [() => ({ linear: new Float32Array([0, 0.2, 1]) }), () => ({ bezier: new Set([0.1, 0, 0.9, 1]) }), () => ({ steps: 3, jump: null })]) {
       const [want, got] = [curve(make() as unknown as Ease), curve(plain(make())!)];

@@ -1,8 +1,8 @@
 import type { Ease } from '@msb235/blits';
 import { describe, expect, it } from 'vitest';
 import { parseColor, tryParseColor } from './color';
-import type { ColorSpace } from './colorSpaces';
-import { BLENDS, HARD_PAIRS, maxDiff, NAMED_EASES, ROUGH_EASES, worstApart } from './pbt.fixture';
+import { isPolar, type ColorSpace } from './colorSpaces';
+import { BLENDS, FAR_PLACES, HARD_PAIRS, HUGE_EASES, maxDiff, NAMED_EASES, ROUGH_EASES, worstApart } from './pbt.fixture';
 import { colorSampler, type ColorRamp } from './ramp';
 import { colorRampCss } from './rampCss';
 
@@ -94,6 +94,31 @@ describe('colorRampCss', () => {
       }
       expect(over).toEqual([]);
     }, 60_000);
+
+    it('is no longer for stops far past its ends', () => {
+      for (const [from, to] of FAR_PLACES) for (const ease of ['ease-in', { steps: 3 }, 'easeOutElastic'] as const) {
+        const ramp: ColorRamp = { stops: [{ offset: from, color: '#f00' }, { offset: to, color: '#00f', ease }], interpolate: 'oklab' };
+        const css = colorRampCss(ramp)!;
+        expect(css.length).toBeLessThan(6000);
+        expect(css).not.toMatch(/NaN|Infinity/);
+        const drawn = readBack(css), [got, want] = [colorSampler(drawn), colorSampler(ramp)];
+        if (to - from < 1e5) {
+          const along = (read: typeof got) => (f: number) => read(from + (to - from) * f);
+          expect(worstApart(along(got), along(want), drawn.stops.map((s) => (s.offset - from) / (to - from)))).toBeLessThanOrEqual(2);
+        }
+        // From -1e308 to 0.5, all of 0..1 is one place to a number, and `want` is past the last step there already.
+        if (to !== 0.5 || typeof ease === 'string') expect(worstApart(got, want)).toBeLessThanOrEqual(2);
+      }
+    });
+
+    it('writes an easing with the largest numbers there are', () => {
+      for (const ease of HUGE_EASES) for (const blend of BLENDS) {
+        const ramp: ColorRamp = { ...blend, stops: ['#ff0000', { offset: 1, color: '#0000ff', ease }] };
+        const drawn = readBack(colorRampCss(ramp)!);
+        // An easing thousands of times past a color turns a hue thousands of times around, which no list of stops can show.
+        if (!isPolar(blend.interpolate)) expect(worstApart(colorSampler(drawn), colorSampler(ramp))).toBeLessThanOrEqual(2);
+      }
+    });
 
     it('writes an easing held in a typed array, a Set, or with a jump there is none of, as the one it draws', () => {
       const css = (ease: unknown) => colorRampCss({ stops: ['#000', { offset: 1, color: '#fff', ease: ease as Ease }] });

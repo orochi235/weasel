@@ -5,11 +5,11 @@ import { lerp } from './scalar';
 /** How many even steps a ramp drawn as plain stops begins from. */
 export const RAMP_SAMPLES = 24;
 
-/** How many of those steps a span covering `share` of its ramp begins with. */
-export const spanSteps = (share: number): number => Math.max(1, Math.ceil(share * RAMP_SAMPLES - 1e-9));
+/** How many of those steps a span covering `share` of its ramp begins with, and one wider than its ramp has no more. */
+export const spanSteps = (share: number): number => Math.max(1, Math.ceil(Math.min(1, share) * RAMP_SAMPLES - 1e-9));
 
-/** A fraction as a CSS percentage, without the last digits a product by 100 leaves. */
-export const percent = (v: number): string => `${Number((v * 100).toPrecision(12))}%`;
+/** A fraction as a CSS percentage, without the last digits a product by 100 leaves, and never past what a number holds. */
+export const percent = (v: number): string => `${Number(Math.max(-1e308, Math.min(1e308, v * 100)).toPrecision(12))}%`;
 
 /** One point a sampled ramp reads its value at, a hex color unless said: `before` approaching from below, `after`
  *  leaving above. */
@@ -20,7 +20,18 @@ export interface RampSample<T = string> {
 }
 
 /** How far to either side of a break its two colors are read, as a fraction of the span sampled. */
-const BREAK_SIDE = 1e-9;
+export const BREAK_SIDE = 1e-9;
+
+/** Whether any of `places`, in order, is within `reach` of `t`. */
+function isNear(places: readonly number[], t: number, reach: number): boolean {
+  let [lo, hi] = [0, places.length];
+  while (lo < hi) {
+    const middle = (lo + hi) >> 1;
+    if (places[middle]! < t - reach) lo = middle + 1;
+    else hi = middle;
+  }
+  return lo < places.length && places[lo]! <= t + reach;
+}
 
 /**
  * Where a sampled ramp takes its values from `span[0]` to `span[1]`, 0 to 1 unless given: `samples + 1` even steps, and
@@ -33,11 +44,11 @@ export function rampSamples<T = string>(
 ): RampSample<T>[] {
   const [from, to] = span;
   const side = BREAK_SIDE * (to - from);
-  const inside = [...new Set(breaks)].filter((t) => t >= from - side && t <= to + side);
+  const inside = [...new Set(breaks)].filter((t) => t >= from - side && t <= to + side).sort((a, b) => a - b);
   // A step a rounding error away from a break is that break: read as a place of its own, it would land on the jump.
-  const isBreak = (t: number): boolean => inside.some((at) => Math.abs(at - t) <= side);
+  const isBreak = (t: number): boolean => isNear(inside, t, side);
   const even = Array.from({ length: samples + 1 }, (_, i) => lerp(from, to, i / samples));
-  const between = inside.filter((at) => at > from && at < to && !even.some((t) => Math.abs(at - t) <= side));
+  const between = inside.filter((at) => at > from && at < to && !isNear(even, at, side));
   return [...even, ...between].sort((a, b) => a - b).map((t) => {
     if (!isBreak(t)) {
       const value = colorAt(t);

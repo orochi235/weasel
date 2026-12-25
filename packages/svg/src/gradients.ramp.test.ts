@@ -29,9 +29,8 @@ const eased = (ease: unknown) => linear({ stops: [{ offset: 0, color: '#ff0000' 
 
 /** How far apart two ramps draw, at the most, at even places and between every two stops of `b`: premultiplied, in
  *  8-bit levels. */
-function apart(a: GradientPaint, b: GradientPaint): number {
+function apart(a: GradientPaint, b: GradientPaint, places = b.stops.map((s) => s.offset)): number {
   const [x, y] = [colorSampler(a), colorSampler(b)];
-  const places = b.stops.map((s) => s.offset);
   // Offsets are written to six places, so two stops nearer than that say nothing of what is between them.
   const between = places.slice(1).flatMap((to, i) => (to - places[i]! < 3e-6 ? [] : [0.05, 0.31, 0.52, 0.79, 0.95].map((f) => places[i]! + (to - places[i]!) * f)));
   return 255 * Math.max(...[...Array.from({ length: 331 }, (_, i) => (i + 0.37) / 331), ...between].flatMap((t) => {
@@ -158,6 +157,25 @@ describe('a gradient with stops past 0 or 1, through a file', () => {
     }
     expect(over).toEqual([]);
   }, 60_000);
+
+  it.each([[0, 1e4], [-1e4, 1e4], [-1e308, 1e308], [0, 1e308], [-1e308, 0.5]])('is written in as many stops as any from %s to %s', (from, to) => {
+    for (const interpolate of COLOR_SPACES) for (const ease of [undefined, 'ease-in', { steps: 3 }]) {
+      const paint = linear({ stops: [{ offset: from, color: '#ff0000' }, { offset: to, color: '#0000ff', ease }], interpolate, hue: 'longer' });
+      const svg = write(paint);
+      expect(svg).not.toMatch(/NaN|Infinity/);
+      expect(svg.match(/<stop /g)!.length).toBeLessThan(200);
+      expect(apart(paint, read(svg).paint)).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it('is sampled as the canvas draws an easing with the largest numbers there are', () => {
+    // A polar space's hue would turn thousands of times around. In the others the color runs from one end to the other in
+    // about 5e-5 of the ramp, where an offset's six places alone are several levels, so only even places are compared.
+    for (const interpolate of ['rgb', 'srgb-linear', 'oklab']) for (const ease of [{ bezier: [0.5, 1e308, 0.5, 1] }, { linear: [0, 1e308, -1e308, 1] }]) {
+      const paint = linear({ stops: [{ offset: -0.5, color: '#ff0000' }, { offset: 1, color: '#0000ff', ease }], interpolate });
+      expect(apart(paint, read(write(paint)).paint, [])).toBeLessThanOrEqual(2);
+    }
+  });
 
   it('keeps a stepped easing hard where it is sampled', () => {
     const back = read(write(linear({ stops: [{ offset: -1, color: '#000000' }, { offset: 1, color: '#ffffff', ease: { steps: 4 } }] }))).paint;

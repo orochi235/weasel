@@ -112,7 +112,8 @@ export { colorRamp, colorRampKey, colorSampler, placedStops, rampBlend, rampColo
 export { isEase, plainEase } from './ease';
 export { colorRampCss } from './rampCss';
 export { rampBreaks, rampSamples, type RampSample } from './rampSamples';
-export { hexBlend, plainSamples, type StopBlend } from './plainStops';
+export { hexBlend, plainSamples } from './plainStops';
+export type { StopBlend } from './strays';
 export { solidColorOf, strokeColorOf, type PaintSlot } from './paintValue';
 export { paintChipColor, paintPreviewCss, sampledCssStops } from './paintPreview';
 export {

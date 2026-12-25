@@ -62,3 +62,12 @@ export function mixRgbaWeighted(
   }
   return total > 0 ? mixed : [0, 0, 0, 0];
 }
+
+/** `t` of the way from `a` to `b`, through OKLab. Where both are clear the
+ *  color still travels, so a clear red stays red rather than turning black. */
+export function mixColor(a: Rgba, b: Rgba, t: number): [number, number, number, number] {
+  const mixed = mixOklab(a, b, 1 - t);
+  if (mixed[3] > 0) return mixed;
+  const [r, g, bl] = mixOklab([a[0], a[1], a[2], 1], [b[0], b[1], b[2], 1], 1 - t);
+  return [r, g, bl, 0];
+}

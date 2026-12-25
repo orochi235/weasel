@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import type { Ease } from '@msb235/blits';
 import { rgbaToHex } from './color';
 import { BLENDS, HARD_PAIRS, NAMED_EASES, ROUGH_EASES, worstApart } from './pbt.fixture';
-import { followSamples, hexBlend, plainSamples } from './plainStops';
+import { hexBlend, plainSamples } from './plainStops';
 import { colorSampler, type ColorRamp } from './ramp';
+import { rampSamples } from './rampSamples';
+import { followSamples } from './strays';
 
 const hexStops = (ramp: ColorRamp, space = ramp.interpolate!) =>
   plainSamples(ramp, hexBlend(space))
@@ -36,7 +38,7 @@ describe('plainSamples', () => {
   it('finds a jump no break names, as where the gamut folds beside pure blue, and keeps it hard', () => {
     const ramp: ColorRamp = { stops: ['#ff0000', { offset: 1.7, color: '#0000ff', ease: 'easeOutElastic' }], interpolate: 'oklab' };
     const step = (t: number) => (t < 0.31234567 ? [0, 0, 0, 1] : [1, 1, 1, 1]) as [number, number, number, number];
-    const jumps = followSamples(step, hexBlend('rgb'), [], [0, 1], 24).filter(({ before, after }) => before[0] !== after[0]);
+    const jumps = followSamples(rampSamples(step, 24), step, hexBlend('rgb'), 1).filter(({ before, after }) => before[0] !== after[0]);
     expect(jumps).toHaveLength(1);
     expect(jumps[0]!.t).toBeCloseTo(0.31234567, 8);
     expect(plainSamples(ramp, hexBlend('oklab')).some(({ before, after }) => Math.abs(before[1] - after[1]) > 0.1)).toBe(true);
@@ -44,6 +46,16 @@ describe('plainSamples', () => {
 
   it('adds no stop where even ones draw the ramp', () => {
     expect(plainSamples({ stops: ['#000', '#fff'] }, hexBlend('rgb'), [0, 1], 4).map(({ t }) => t)).toEqual([0, 0.25, 0.5, 0.75, 1]);
+  });
+
+  it('takes even samples of an easing that turns too often to follow, and follows one as long that does not', () => {
+    const with4096 = (value: (x: number, i: number) => number): Ease => ({ linear: Array.from({ length: 4096 }, (_, i) => value(i / 4095, i)) });
+    const ramp = (ease: Ease): ColorRamp => ({ stops: ['#000', { offset: 1, color: '#fff', ease }] });
+    const jagged = ramp(with4096((_, i) => ((i * 7919) % 4096) / 4096));
+    expect(plainSamples(jagged, hexBlend('rgb')).length).toBeLessThan(200);
+    // What a baked spring is: thousands of points, few turns, and a tremble no eye could see.
+    const spring = ramp(with4096((x, i) => 1 - Math.exp(-5 * x) * Math.cos(60 * x) + (i % 2) * 1e-5));
+    expect(worstApart(colorSampler({ stops: hexStops({ ...spring, interpolate: 'rgb' }) }), colorSampler(spring), [], 1000)).toBeLessThanOrEqual(2);
   });
 
   it('holds a list down where an easing turns too often to follow', () => {

@@ -8,12 +8,11 @@ import { rgbaToHex, tryParseColor } from './color';
 import { isPolar } from './colorSpaces';
 import { easeKey } from './ease';
 import { isSolidPaint } from './commandPaint';
-import { mixOklab } from './mix';
+import { mixColor } from './mix';
 import { isGradientPaint } from './gradient';
 import { paintAlpha, paintWithAlpha } from './paintDefaults';
-import { colorSampler, placedStops, rampBlend } from './ramp';
-import { followSamples, hexBlend, hexSamples } from './plainStops';
-import { easeBreaks, segmentStops, spanSteps } from './rampSamples';
+import { lerpRamps } from './lerpRamps';
+import { placedStops, rampBlend } from './ramp';
 import { lerp } from './scalar';
 import { shortArc } from './shortArc';
 import { scaleVertexWidth, vertexHalfWidths, vertexWidthFallbackOf, vertexWidthFromSides, type VertexWidth } from './vertexWidth';
@@ -27,15 +26,6 @@ type Rgba = [number, number, number, number];
 function rgbaOf(color: string, opacity: number | undefined): Rgba | null {
   const rgba = tryParseColor(color);
   return rgba === null ? null : [rgba[0], rgba[1], rgba[2], rgba[3] * (opacity ?? 1)];
-}
-
-/** `t` of the way from `a` to `b`, through OKLab. Where both are clear the
- *  color still travels, so a clear red stays red rather than turning black. */
-function mixColor(a: Rgba, b: Rgba, t: number): Rgba {
-  const mixed = mixOklab(a, b, 1 - t);
-  if (mixed[3] > 0) return mixed;
-  const [r, g, bl] = mixOklab([a[0], a[1], a[2], 1], [b[0], b[1], b[2], 1], 1 - t);
-  return [r, g, bl, 0];
 }
 
 function solidOf(rgba: Rgba): Paint {
@@ -62,7 +52,7 @@ function fadedPaint(paint: Paint, share: number): Paint {
  * kind fades in or out. Two solids mix through OKLab. Two gradients of one
  * kind with as many stops interpolate their geometry and every stop; where they
  * differ in space, hue direction, or a stop's ease, a paint between them has
- * more stops, sampled from both, and blends in sRGB. Any other pair — a pattern, two unlike gradients, a
+ * more stops, sampled from both and as many at every `t`, and blends in sRGB. Any other pair — a pattern, two unlike gradients, a
  * color `parseColor` cannot read — holds `a` until halfway and `b` after.
  */
 export function lerpPaint(a: Paint | undefined, b: Paint | undefined, t: number): Paint | undefined {
@@ -99,30 +89,6 @@ function blendAlike(a: GradientPaint, b: GradientPaint): boolean {
   if (p.space !== q.space || (isPolar(p.space) && p.hue !== q.hue)) return false;
   const to = placedStops(b.stops);
   return placedStops(a.stops).every(({ ease }, i) => easeKey(ease) === easeKey(to[i]!.ease));
-}
-
-/** `t` of the way between two ramps that blend differently, as stops to blend in sRGB: each pair of neighboring stops
- *  is sampled along its span, each side in its own way. `null` where a color cannot be read. */
-function lerpRamps(a: GradientPaint, b: GradientPaint, t: number): GradStop[] | null {
-  const from = placedStops(a.stops), to = placedStops(b.stops);
-  if ([...from, ...to].some((stop) => tryParseColor(stop.color) === null)) return null;
-  const across = (p: GradStop, q: GradStop, paint: GradientPaint) =>
-    colorSampler({ stops: [{ offset: 0, color: p.color }, { ...q, offset: 1 }], interpolate: paint.interpolate, hue: paint.hue });
-  const out: GradStop[] = [];
-  for (const [i, p1] of from.entries()) {
-    const q1 = to[i]!, p0 = from[i - 1], q0 = to[i - 1];
-    if (p0 && q0 && (p0.offset !== p1.offset || q0.offset !== q1.offset)) {
-      const x = across(p0, p1, a), y = across(q0, q1, b);
-      const mixed = (at: number): Rgba => mixColor([...x(at)], [...y(at)], t);
-      const steps = spanSteps(Math.max(p1.offset - p0.offset, q1.offset - q0.offset));
-      const samples = followSamples(mixed, hexBlend('rgb'), [0, ...easeBreaks(p1.ease), ...easeBreaks(q1.ease), 1], [0, 1], steps);
-      for (const { f, color } of segmentStops(hexSamples(samples))) {
-        out.push({ offset: lerp(lerp(p0.offset, p1.offset, f), lerp(q0.offset, q1.offset, f), t), color });
-      }
-    }
-    out.push({ offset: lerp(p1.offset, q1.offset, t), color: mixStopColor(p1.color, q1.color, t)! });
-  }
-  return out;
 }
 
 /** A stop's color `t` of the way from `a` to `b`, alpha included, or `null` where either cannot be read. */

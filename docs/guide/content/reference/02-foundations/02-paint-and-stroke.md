@@ -166,7 +166,8 @@ At an offset several stops share, the last of them wins, as in CSS.
   The same holds for a stroke's shape.
 - **Blending.** Two solids mix through OKLab, and a missing side is the other's color fully transparent,
   so a paint fades in or out. Two gradients of one kind with as many stops interpolate their geometry and
-  every stop. Anything else holds `a` until halfway and `b` after. `lerpStroke` interpolates width, paint,
+  every stop; two that differ in space, hue direction, or an `ease` pass through sRGB stops sampled from both, as many
+  at every `t`. Anything else holds `a` until halfway and `b` after. `lerpStroke` interpolates width, paint,
   and per-anchor widths and colors of one length; every other field is the nearer side's.
 
 `DEFAULT_FILL_COLOR` (opaque white), `DEFAULT_STROKE_COLOR` (opaque black), `DEFAULT_PALETTE`, and
@@ -349,7 +350,8 @@ whose `offset` is not finite. `interpolate` defaults to `'rgb'` and `hue` to `'s
   `breaks` from both sides, for a target that blends plainly between the samples. `rampBreaks(stops)` is where a ramp jumps or
   turns: at each stop, and along each `ease`.
 - **`plainSamples(ramp, blend, span?, steps?)`** is `rampSamples` for such a target, with more samples wherever its blend
-  would stray, so it draws the ramp to within about two 8-bit levels. `blend` is what the target draws between two samples:
+  would stray, so it draws the ramp to within about two 8-bit levels. An `ease` that turns back more than 256 times is
+  drawn by even samples alone, and loses its finer turns. `blend` is what the target draws between two samples:
   `hexBlend(space)` for hex stops in SVG or CSS.
 - **`colorRampCss(ramp, to)`** writes a `linear-gradient()` the browser blends, so a `var()` color follows its
   theme. CSS has no easing between stops, so a ramp with an `ease` is written as many stops along each segment,

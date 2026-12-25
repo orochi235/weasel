@@ -17,19 +17,29 @@ interface Read {
   readonly key: string;
 }
 
+/** An easing is held to outputs this far past its two colors: any blend is clamped long before, and a far larger one
+ *  overflows. */
+const FARTHEST = 1e4;
+
+const held = (v: unknown): unknown => (typeof v === 'number' && Number.isFinite(v) ? Math.min(FARTHEST, Math.max(-FARTHEST, v)) : v);
+
 /** Reads each field once. Throws where the easing cannot be drawn. */
 function readShape(ease: object): Read {
   const { bezier, steps, jump, linear } = ease as Shape;
   const plain: { -readonly [K in keyof Shape]: unknown } = {};
   if (bezier !== undefined) {
     const [x1, y1, x2, y2] = bezier;
-    plain.bezier = Object.freeze([+x1!, y1, +x2!, y2]);
+    plain.bezier = Object.freeze([+x1!, held(y1), +x2!, held(y2)]);
   }
   if (steps !== undefined) plain.steps = steps;
   // `curve` draws a jump it does not know as `end`, and refuses any beside another form.
   if (jump !== undefined && (steps === undefined || JUMPS.includes(jump))) plain.jump = jump;
   if (linear !== undefined) {
-    plain.linear = Object.freeze([...linear].map((point) => (typeof point === 'number' ? point : Object.freeze([...point]))));
+    plain.linear = Object.freeze([...linear].map((point) => {
+      if (typeof point === 'number') return held(point);
+      const [output, ...inputs] = point;
+      return Object.freeze([held(output), ...inputs]);
+    }));
   }
   const built = Object.freeze(plain) as Ease;
   curve(built);

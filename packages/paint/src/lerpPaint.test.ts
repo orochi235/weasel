@@ -3,7 +3,7 @@ import { lerpFill, lerpPaint, lerpStroke } from './lerpPaint';
 import { parseColor } from './color';
 import { mixOklab } from './mix';
 import type { GradientPaint, GradStop, Paint, Stroke } from './paint';
-import { worstApart } from './pbt.fixture';
+import { BLENDS, brightStops, FAR_PLACES, HARD_PAIRS, HUGE_EASES, maxDiff, ROUGH_EASES, worstApart } from './pbt.fixture';
 import { colorSampler, sampleColorRamp } from './ramp';
 
 describe('lerpPaint', () => {
@@ -140,6 +140,89 @@ describe('lerpPaint', () => {
       expect(worstApart(got!, (t) => mixOklab(from!(t), to!(t), 0.5), mid.stops.map((s) => s.offset))).toBeLessThanOrEqual(2);
       expect(lerpPaint(a, b, 0)).toEqual(a);
       expect(lerpPaint(a, b, 1)).toEqual(b);
+    });
+
+    const between = (a: GradientPaint, b: GradientPaint, t: number) => lerpPaint(a, b, t) as GradientPaint;
+    /** How far `t` of the way from `a` to `b` is, at the most, from its two sides' colors mixed. */
+    const strays = (a: GradientPaint, b: GradientPaint, t: number): number => {
+      const mid = between(a, b, t), [from, to, got] = [a, b, mid].map(colorSampler);
+      return worstApart(got!, (at) => mixOklab(from!(at), to!(at), 1 - t), mid.stops.map((s) => s.offset), 300);
+    };
+    const TIMES = [0.01, 0.16, 0.33, 0.5, 0.71, 0.86, 0.985];
+
+    /** {@link strays}, but between two stops where the mix itself jumps: OKLab folds beside pure blue, at a place that
+     *  moves with `t`, and a stop held in one place cannot stay on it. */
+    const straysOffJumps = (a: GradientPaint, b: GradientPaint, t: number): number => {
+      const mid = between(a, b, t), [from, to, got] = [a, b, mid].map(colorSampler);
+      const want = (at: number) => mixOklab(from!(at), to!(at), 1 - t);
+      return Math.max(...mid.stops.slice(1).map(({ offset: hi }, i) => {
+        const lo = mid.stops[i]!.offset, within = (f: number) => lo + (hi - lo) * f;
+        if (hi - lo < 2e-6) return 0;
+        const worst = worstApart((f) => got!(within(f)), (f) => want(within(f)), [], 12);
+        if (worst <= 2) return 0;
+        const steps = Array.from({ length: 4001 }, (_, k) => want(within(Math.min(1 - 1e-7, Math.max(1e-7, k / 4000)))));
+        return steps.some((c, k) => k > 0 && 255 * maxDiff(c, steps[k - 1]!) > worst / 3) ? 0 : worst;
+      }));
+    };
+
+    // A hue going the longer way crosses so many edges of the gamut that where the mix turns moves with `t`, and stops that
+    // keep their places miss some of it.
+    it('is within 2 of 255 levels of both sides mixed at any time, where no hue goes the longer way around', () => {
+      const over: string[] = [];
+      for (const [i, p] of BLENDS.entries()) for (const [j, q] of BLENDS.entries()) {
+        if (p.hue === 'longer' || q.hue === 'longer') continue;
+        for (const [x, y] of HARD_PAIRS) for (const ease of i === j ? [...ROUGH_EASES, 'ease-in' as const, 'easeOutElastic' as const] : [undefined]) {
+          const a = ramp({ ...p, stops: [{ offset: 0, color: x }, { offset: 1, color: y }] });
+          const b = ramp({ ...q, stops: [{ offset: 0, color: x }, { offset: 1, color: y, ease }] });
+          for (const t of TIMES) {
+            const worst = straysOffJumps(a, b, t);
+            if (worst > 2) over.push(`${worst.toFixed(2)} ${x} ${y} ${p.interpolate} ${p.hue} to ${q.interpolate} ${q.hue} ${JSON.stringify(ease)} at ${t}`);
+          }
+        }
+      }
+      expect(over).toEqual([]);
+    }, 60_000);
+
+    it('holds one count of stops, each in its place, the whole way across', () => {
+      for (const ease of [...ROUGH_EASES, 'easeOutElastic' as const]) {
+        const places = TIMES.map((t) => between(ramp(), ramp({ hue: 'longer' }, ease), t).stops.map((s) => s.offset));
+        for (const at of places) expect(at).toEqual(places[0]);
+      }
+      const many = (interpolate: 'oklch' | 'rgb', seed: number) => ramp({ interpolate, stops: brightStops(12, seed) });
+      expect(new Set(TIMES.map((t) => between(many('oklch', 1), many('rgb', 2), t).stops.length)).size).toBe(1);
+    });
+
+    it('moves each stop evenly between two ramps whose own stops sit apart', () => {
+      const at = (offset: number, interpolate: 'oklch' | 'rgb') => ramp({ interpolate, stops: [{ offset: 0, color: '#f00' }, { offset, color: '#0f0' }, { offset: 1, color: '#00f' }] });
+      const [early, mid, late] = [0.2, 0.5, 0.8].map((t) => between(at(0.2, 'oklch'), at(0.6, 'rgb'), t).stops);
+      mid!.forEach((s, i) => expect(s.offset).toBeCloseTo((early![i]!.offset + late![i]!.offset) / 2, 12));
+    });
+
+    it('reads a paint edited in place as it now is', () => {
+      const a = ramp(), b = ramp({ hue: 'longer' }) as GradientPaint & { stops: GradStop[] };
+      between(a, b, 0.5);
+      b.stops[1]!.color = '#00ff00';
+      expect(between(a, b, 0.5)).toEqual(between(ramp(), ramp({ hue: 'longer', stops: [{ offset: 0, color: '#ff0000' }, { offset: 1, color: '#00ff00' }] }), 0.5));
+      expect(between(a, b, 0.5).stops.at(-1)!.color).not.toBe('#0000ff');
+    });
+
+    it('keeps a step hard from both sides, whichever ramp steps', () => {
+      const rgb = { interpolate: 'rgb' } as const, plain = ramp(rgb), stepped = ramp(rgb, { steps: 4 });
+      for (const [a, b] of [[plain, stepped], [stepped, plain]] as const) {
+        const at = colorSampler(between(a, b, 0.5));
+        for (const step of [0.25, 0.5, 0.75]) expect(at(step - 1e-6)[0] - at(step + 1e-6)[0]).toBeGreaterThan(0.05);
+        expect(at(0.3)[0] - at(0.3001)[0]).toBeLessThan(0.01);
+      }
+    });
+
+    it('stays small, and finite, for stops however far past the ends and easings of any size', () => {
+      for (const [from, to] of FAR_PLACES) for (const ease of ['ease-in', { steps: 3 }] as const) {
+        const far = (eased?: GradStop['ease']) => ramp({ stops: [{ offset: from, color: '#f00' }, { offset: to, color: '#00f', ...(eased && { ease: eased }) }] });
+        const { stops } = between(far(), far(ease), 0.5);
+        expect(stops.length).toBeLessThan(300);
+        expect(stops.every((s) => Number.isFinite(s.offset))).toBe(true);
+      }
+      for (const ease of HUGE_EASES) expect(strays(ramp({ interpolate: 'oklab' }), ramp({ interpolate: 'oklab' }, ease), 0.5)).toBeLessThanOrEqual(2);
     });
 
     it('carries space, hue, and ease through where both sides share them', () => {
