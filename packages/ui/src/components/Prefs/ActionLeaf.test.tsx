@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { ActionsProvider, DepRegistryProvider, useDepRegistry, useDepSource } from '@weasel-js/routing/react';
+import { useLeafAction } from './useLeafAction';
 import type { Action, DepName, DepRegistry } from '@weasel-js/routing';
 import type { PrefAction, PrefActionBase } from '@weasel-js/prefs';
 import { ActionButton } from '../ActionButton/ActionButton';
@@ -157,6 +158,18 @@ describe('ActionLeaf', () => {
     const button = screen.getByRole('button', { name: 'Bold' });
     expect(button).toHaveAttribute('aria-disabled', 'true');
     expect(button).toHaveAttribute('data-missing', 'gone.missing');
+  });
+
+  it('reports a leaf disabled through its hook while the key it names is not registered, and enabled once it is', () => {
+    const seen: boolean[] = [];
+    function Probe() {
+      seen.push(useLeafAction(leaf({ action: 'later.save' }), 'save').disabled);
+      return null;
+    }
+    const { rerender } = render(<Host actions={[]}><Probe /></Host>);
+    expect(seen.at(-1)).toBe(true);
+    rerender(<Host actions={[action('later.save')]}><Probe /></Host>);
+    expect(seen.at(-1)).toBe(false);
   });
 
   it('keeps a disabled button focusable and says why, given a reason', () => {

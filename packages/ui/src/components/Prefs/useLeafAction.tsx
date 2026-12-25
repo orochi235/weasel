@@ -94,7 +94,7 @@ export function useLeafAction(
       description,
       icon,
       shortcut: leaf.shortcut ?? (item ? actionShortcutText(item) : undefined),
-      disabled: disabled || (item !== undefined && shown.disabled),
+      disabled: disabled || item === undefined || shown.disabled,
       disabledReason: why ?? (item && shown.disabled && shown.disabledReason !== undefined ? reasonLabel(shown.disabledReason) : undefined),
       active: own ?? shown.active,
       grade: leaf.grade ?? item?.grade,
