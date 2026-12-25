@@ -30,7 +30,14 @@ export const WithAlpha: Story = {
 
 /** Colors that differ: a checkered chip, and the opacity slider held off until a color is picked. */
 export const Mixed: Story = {
-  args: { mixed: true, alpha: true, onChange: () => {}, 'aria-label': 'Fill' },
+  args: { alpha: true },
+  render: (args) => {
+    const [color, setColor] = useState<string | undefined>(undefined);
+    return (
+      <ColorField aria-label="Fill" {...args} value={color} mixed={color === undefined}
+        onInput={setColor} onChange={setColor} />
+    );
+  },
 };
 
 /** With `onClear`, a button beside the swatch unsets the color; it is inert while nothing is set. */
