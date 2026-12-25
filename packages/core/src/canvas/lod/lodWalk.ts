@@ -60,11 +60,17 @@ const BUILT_IN: Record<string, Rung> = {
   none: { id: 'none', fromPx: 0, children: 'skip' },
 };
 
+/** The child policy of `r`: a reserved rung's (`box`, `none`) is the built-in one, whoever declares it, since what
+ *  they draw stands in for the children; any other rung says for itself. */
+function childrenOf(r: Rung): Rung['children'] {
+  return (r.id === 'full' ? undefined : getOwn(BUILT_IN, r.id)?.children) ?? r.children;
+}
+
 function resolve(rungs: readonly Rung[], sizeOf: Ladder['sizeOf'], h: LodHysteresis | undefined, fadeMs = 0): Resolved {
   const sorted = [...rungs].sort((a, b) => a.fromPx - b.fromPx);
   return {
     from: sorted.map((r, i) => (i === 0 ? 0 : r.fromPx)),
-    picks: sorted.map((r) => ({ rung: r.id, skip: r.id === 'none' || r.children === 'skip', ...(r.keeps ? { keeps: r.keeps } : {}) })),
+    picks: sorted.map((r) => ({ rung: r.id, skip: childrenOf(r) === 'skip', ...(r.keeps ? { keeps: r.keeps } : {}) })),
     sizeOf,
     h: h ?? DEFAULT_HYSTERESIS,
     fadeMs,
@@ -179,7 +185,8 @@ export function createLodWalk<TNode extends LadderNode, TPose>(args: {
       const r = own !== undefined ? nodeLodRungs(own, ladder)
         : ladder !== undefined ? ladderRungs(ladder)
         : group ? collapsed : null;
-      if (r === null || r.picks.length === 0 || (r.picks.length === 1 && r.picks[0]!.rung === 'full')) return null;
+      // One rung that is the painter's own paint over walked children draws as no ladder would.
+      if (r === null || r.picks.length === 0 || (r.picks.length === 1 && r.picks[0]!.rung === 'full' && !r.picks[0]!.skip)) return null;
       const world = r.sizeOf ? r.sizeOf(node as never, pose) : args.sizeOf ? args.sizeOf(node, pose) : poseSizeOf(pose);
       const finest = r.picks[r.picks.length - 1]!;
       // Every node of a kind whose ladder is for some of them: in full, with no size to work out and nothing to record.

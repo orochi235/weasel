@@ -49,4 +49,30 @@ describe('createLodWalk', () => {
     const walk = createLodWalk<LadderNode, unknown>({ dpr: 1 });
     expect(walk.pick({ id: 'n', lod: [...lod] }, {}, view(0))?.rung ?? 'full').toBe('full');
   });
+
+  it("skips a painter's box rung's children as the built-in box does, even one that says to walk them", () => {
+    const shapes = createNodeShapes();
+    const ladder: Ladder = { rungs: [{ id: 'box', fromPx: 0 }, { id: 'full', fromPx: 50 }] };
+    shapes.register({ id: 'test:boxed', matches: (n) => n.kind === 'group', paint: () => [], ladder } as NodeShapeEntry);
+    const walk = createLodWalk<LadderNode, unknown>({ shapes, dpr: 1 });
+    expect(walk.pick({ id: 'g', kind: 'group' }, pose(10), view(1))).toMatchObject({ rung: 'box', skip: true });
+    const walking = createNodeShapes();
+    walking.register({
+      id: 'test:walking-box', matches: (n) => n.kind === 'group', paint: () => [],
+      ladder: { rungs: [{ id: 'box', fromPx: 0, children: 'walk' }, { id: 'full', fromPx: 50 }] },
+    } as NodeShapeEntry);
+    const again = createLodWalk<LadderNode, unknown>({ shapes: walking, dpr: 1 });
+    expect(again.pick({ id: 'g', kind: 'group' }, pose(10), view(1))).toMatchObject({ rung: 'box', skip: true });
+  });
+
+  it('draws a single full rung that skips in place of the children at every size, keeping what it keeps', () => {
+    const shapes = createNodeShapes();
+    const keeps = () => ['a'];
+    shapes.register({
+      id: 'test:summary', matches: (n) => n.kind === 'group', paint: () => [],
+      ladder: { rungs: [{ id: 'full', fromPx: 0, children: 'skip', keeps }] },
+    } as NodeShapeEntry);
+    const walk = createLodWalk<LadderNode, unknown>({ shapes, dpr: 1 });
+    expect(walk.pick({ id: 'g', kind: 'group' }, pose(500), view(1))).toEqual({ rung: 'full', skip: true, keeps });
+  });
 });
