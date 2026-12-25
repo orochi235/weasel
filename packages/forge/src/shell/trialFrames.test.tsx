@@ -1,4 +1,4 @@
-import { Lab, LabContext, type LabContextValue, TrialIdContext } from '@weasel-js/labkit';
+import { Lab, useLabContext, type LabContextValue, TrialIdContext } from '@weasel-js/labkit';
 import { f } from '@weasel-js/labkit/config';
 import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -12,6 +12,12 @@ import { storyInstrument } from './storyInstrument';
 import { createTrialFrames, TrialFramesContext, varsReported } from './trialFrames';
 import { flush, installResizeObserver, sayHello } from './labHarness';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
+
+/** Hands `set` the lab around it, on each render. */
+function CaptureLab({ set }: { set: (lab: LabContextValue) => void }) {
+  set(useLabContext());
+  return null;
+}
 
 const entry: IndexEntry = {
   id: 'test-counter--counter',
@@ -110,12 +116,7 @@ describe('FrameView audits its frame', () => {
     const view = renderWithIcons(
       <TrialFramesContext.Provider value={frames}>
         <Lab instruments={[instrument]}>
-          <LabContext.Consumer>
-            {(value) => {
-              lab = value;
-              return null;
-            }}
-          </LabContext.Consumer>
+          <CaptureLab set={(value) => { lab = value; }} />
         </Lab>
       </TrialFramesContext.Provider>,
     );
@@ -161,12 +162,7 @@ describe('FrameView audits its frame', () => {
     const view = renderWithIcons(
       <TrialFramesContext.Provider value={frames}>
         <Lab instruments={[instrument]}>
-          <LabContext.Consumer>
-            {(value) => {
-              lab = value;
-              return null;
-            }}
-          </LabContext.Consumer>
+          <CaptureLab set={(value) => { lab = value; }} />
         </Lab>
       </TrialFramesContext.Provider>,
     );

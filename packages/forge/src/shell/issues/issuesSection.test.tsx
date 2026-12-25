@@ -1,4 +1,4 @@
-import { LabContext, type LabContextValue } from '@weasel-js/labkit';
+import { LabContextProvider, type LabContextValue } from '@weasel-js/labkit';
 import { fireEvent, screen } from '@testing-library/react';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { describe, expect, it } from 'vitest';
@@ -27,7 +27,7 @@ const sectionBody = () => {
 };
 
 function mount(instrumentName: string) {
-  return renderWithIcons(<LabContext.Provider value={labFocused(instrumentName)}>{sectionBody()}</LabContext.Provider>);
+  return renderWithIcons(<LabContextProvider value={labFocused(instrumentName)}>{sectionBody()}</LabContextProvider>);
 }
 
 describe('issuesSection', () => {
@@ -43,21 +43,21 @@ describe('issuesSection', () => {
 
   it('drops an open draft when focus moves to another trial of the same story', () => {
     const body = sectionBody();
-    const { rerender } = renderWithIcons(<LabContext.Provider value={labFocused('ui-slider--basic')}>{body}</LabContext.Provider>);
+    const { rerender } = renderWithIcons(<LabContextProvider value={labFocused('ui-slider--basic')}>{body}</LabContextProvider>);
     fireEvent.click(screen.getByRole('button', { name: 'Report an issue…' }));
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Thumb drifts' } });
-    rerender(<LabContext.Provider value={labFocused('ui-slider--basic', 't2')}>{body}</LabContext.Provider>);
+    rerender(<LabContextProvider value={labFocused('ui-slider--basic', 't2')}>{body}</LabContextProvider>);
     expect(screen.queryByLabelText('Title')).toBeNull();
   });
 
   it('points a report at the mark tools only on a trial that takes marks', () => {
     const body = sectionBody();
     const marked = [{ name: 'ui-slider--basic', annotations: {} }];
-    const { rerender } = renderWithIcons(<LabContext.Provider value={labFocused('ui-slider--basic')}>{body}</LabContext.Provider>);
+    const { rerender } = renderWithIcons(<LabContextProvider value={labFocused('ui-slider--basic')}>{body}</LabContextProvider>);
     fireEvent.click(screen.getByRole('button', { name: 'Report an issue…' }));
     expect(screen.queryByText(/mark tools/)).toBeNull();
     expect(screen.getByText('Take a screenshot of the trial to paste.')).toBeTruthy();
-    rerender(<LabContext.Provider value={labFocused('ui-slider--basic', 't1', marked)}>{body}</LabContext.Provider>);
+    rerender(<LabContextProvider value={labFocused('ui-slider--basic', 't1', marked)}>{body}</LabContextProvider>);
     expect(screen.getByText(/mark tools/)).toBeTruthy();
   });
 });

@@ -2,7 +2,8 @@ import { fireEvent, screen } from '@testing-library/react';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
 import { describe, expect, it, vi } from 'vitest';
-import { LabContext, type LabContextValue } from '../lab/LabContext';
+import type { LabContextValue } from '../lab/LabContext';
+import { LabContextProvider } from '../lab/LabContextProvider';
 import { LabStoreContext } from '../state/context';
 import { createLabStore } from '../state/store';
 import { Trial } from './Trial';
@@ -28,9 +29,9 @@ function renderTrial(id: string, closeTrial: (id: string) => void, others = 1) {
   const lab = { instruments: [], trials: [], closeTrial } as unknown as LabContextValue;
   return renderSettled(
     <LabStoreContext.Provider value={{ store }}>
-      <LabContext.Provider value={lab}>
+      <LabContextProvider value={lab}>
         <Trial id={id} />
-      </LabContext.Provider>
+      </LabContextProvider>
     </LabStoreContext.Provider>,
     { wrapper: withIcons },
   );

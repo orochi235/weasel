@@ -2,7 +2,8 @@ import { type ReactNode, useEffect } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, expect, test, vi } from 'vitest';
-import { LabContext, type LabContextValue } from '../../lab/LabContext';
+import type { LabContextValue } from '../../lab/LabContext';
+import { LabContextProvider } from '../../lab/LabContextProvider';
 import { useElementWatch } from '../../surface/useElementWatch';
 import { useLensRemeasure } from './useLensRemeasure';
 
@@ -63,9 +64,9 @@ test('useLensRemeasure mounted inside a deeper delivery watches the lab body wit
   }
   await renderInDelivery(
     deep,
-    <LabContext.Provider value={{ trials: [], mode: 'dark' } as unknown as LabContextValue}>
+    <LabContextProvider value={{ trials: [], mode: 'dark' } as unknown as LabContextValue}>
       <Host />
-    </LabContext.Provider>,
+    </LabContextProvider>,
   );
   await frames(3);
   remeasure.mockClear();

@@ -8337,3 +8337,10 @@ Calls the lanes made without a ruling:
   nothing, and releasing the last puts back the title the page had before the first. `<Lab>` claims it above its
   fallbacks, so a custom `fallback` and an embed still loading hold the lab's title too. Newest-live-claim keeps the
   old outcome for labs mounted in order and never shows a lab that is gone (labkit.lab.page D29, D20).
+- 2026-12-25 (the ruling's direction, scour fix 1761): providing a lab is one act. `LabContextProvider` sets both
+  the lab's contexts from one value (with an optional `commands` that keeps its identity while only `trials` change),
+  `useLabCommands` no longer falls back to `LabContext`, and the raw `LabContext` and `LabCommandsContext` are no
+  longer exported. A provider nested in a `<Lab>` now gives `useLabContext` and `useLabCommands` the same lab. React
+  says nothing about which of two contexts is nearer, and comparing them in the hook would bring back the re-render
+  on every record change, so a breaking change to the public surface was taken over a fix in the hook (labkit.lab.page
+  D36).

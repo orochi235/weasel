@@ -2,7 +2,7 @@
  * A CSF argType's `if` on an arg the story keeps in its frame: each trial's control shows and hides by its own
  * story's args, in the document and in a frame.
  */
-import { createMemoryAdapter, Lab, LabContext, type LabContextValue, TrialIdContext } from '@weasel-js/labkit';
+import { createMemoryAdapter, Lab, useLabContext, type LabContextValue, TrialIdContext } from '@weasel-js/labkit';
 import type { LensSourceRequest } from '@weasel-js/labkit/loupe';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { act, fireEvent, waitFor, within } from '@testing-library/react';
@@ -18,6 +18,12 @@ import { type ForgeComparison, resolveComparison } from './loupe/conditions';
 import { createLiveLenses, LiveLensesContext } from './loupe/liveLenses';
 import { createLiveSource } from './loupe/liveSource';
 import { useStoryRegistry } from './useStoryRegistry';
+
+/** Hands `set` the lab around it, on each render. */
+function CaptureLab({ set }: { set: (lab: LabContextValue) => void }) {
+  set(useLabContext());
+  return null;
+}
 
 installResizeObserver();
 
@@ -57,12 +63,7 @@ function Registry({ of }: { of: IndexEntry }) {
   return (
     <LiveLensesContext.Provider value={lenses}>
       <Lab instruments={registry.instruments} opening={[of.id]} storage={storage} storageKey="local-if">
-        <LabContext.Consumer>
-          {(value) => {
-            lab = value;
-            return null;
-          }}
-        </LabContext.Consumer>
+        <CaptureLab set={(value) => { lab = value; }} />
       </Lab>
     </LiveLensesContext.Provider>
   );

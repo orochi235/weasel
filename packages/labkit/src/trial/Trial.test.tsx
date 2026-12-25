@@ -12,7 +12,8 @@ import { icon } from '../icons.gen';
 import type { Instrument } from '../instrument/types';
 import { Lab } from '../lab/Lab';
 import { LabActions } from '../lab/LabActions';
-import { LabContext, type LabContextValue } from '../lab/LabContext';
+import type { LabContextValue } from '../lab/LabContext';
+import { LabContextProvider } from '../lab/LabContextProvider';
 import { LabStoreContext } from '../state/context';
 import { createLabStore } from '../state/store';
 import type { SavedSnapshot, TrialRecord } from '../state/types';
@@ -83,13 +84,13 @@ function ChromeHarness({
   };
   return (
     <LabStoreContext.Provider value={{ store }}>
-      <LabContext.Provider value={labCtx}>
+      <LabContextProvider value={labCtx}>
         <LabActions>
           <ChromeFromStore store={store} instrument={instrument} {...props}>
             {children ?? <div data-testid="content">content</div>}
           </ChromeFromStore>
         </LabActions>
-      </LabContext.Provider>
+      </LabContextProvider>
     </LabStoreContext.Provider>
   );
 }

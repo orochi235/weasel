@@ -1,4 +1,4 @@
-import { type LabCommands, LabCommandsContext } from '@weasel-js/labkit';
+import { LabContextProvider, type LabContextValue } from '@weasel-js/labkit';
 import { fireEvent, screen } from '@testing-library/react';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { describe, expect, it, vi } from 'vitest';
@@ -73,9 +73,9 @@ describe('IssuesPanel', () => {
     const release = vi.fn();
     const holdMarks = vi.fn(() => release);
     renderWithIcons(
-      <LabCommandsContext.Provider value={{ holdMarks } as unknown as LabCommands}>
+      <LabContextProvider value={{ holdMarks } as unknown as LabContextValue}>
         <IssuesPanel component="Slider" storyId="slider--basic" issues={[]} onReport={vi.fn()} />
-      </LabCommandsContext.Provider>,
+      </LabContextProvider>,
     );
     expect(holdMarks).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Report an issue…' }));

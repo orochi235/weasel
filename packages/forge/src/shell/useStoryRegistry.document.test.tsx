@@ -2,7 +2,7 @@ import { createMemoryAdapter, type RenderContext } from '@weasel-js/labkit';
 import { f } from '@weasel-js/labkit/config';
 import { act, fireEvent, renderHook, screen, waitFor, within } from '@testing-library/react';
 import { renderThenAbandon } from '@weasel-js/react/testing/abandonRender';
-import { LabContext, type LabContextValue, TrialIdContext } from '@weasel-js/labkit';
+import { LabContextProvider, type LabContextValue, TrialIdContext } from '@weasel-js/labkit';
 import { useContext, useLayoutEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { ShellConfig } from '../config';
@@ -128,12 +128,12 @@ describe('useStoryRegistry in the document', () => {
       return null;
     }
     const tree = () => (
-      <LabContext.Provider value={{ instruments: [] } as unknown as LabContextValue}>
+      <LabContextProvider value={{ instruments: [] } as unknown as LabContextValue}>
         <LoupeProvider captureBase="/">
           <Probe />
           <TrialIdContext.Provider value="trial-x">{result.current.instruments[2]!.render(ctx)}</TrialIdContext.Provider>
         </LoupeProvider>
-      </LabContext.Provider>
+      </LabContextProvider>
     );
     const { rerender } = renderWithIcons(tree());
     await waitFor(() => expect(result.current.isReady(xIndex.id)).toBe(true));
@@ -200,9 +200,9 @@ describe('useStoryRegistry in the document', () => {
     const load = vi.fn().mockReturnValueOnce(old).mockReturnValue(Promise.resolve(version('new')));
     const { result } = renderHook(() => useStoryRegistry([a, xIndex], { frameUrl: '/frame.html', importers: { '/x.stories.tsx': load } }));
     const page = () => (
-      <LabContext.Provider value={{ instruments: [] } as unknown as LabContextValue}>
+      <LabContextProvider value={{ instruments: [] } as unknown as LabContextValue}>
         {result.current.instruments[1]!.render(ctx)}
-      </LabContext.Provider>
+      </LabContextProvider>
     );
     const { rerender } = renderWithIcons(page());
     act(() => result.current.reload('/x.stories.tsx'));
@@ -222,9 +222,9 @@ describe('useStoryRegistry in the document', () => {
     const imports = { '/x.stories.tsx': vi.fn(() => slow), '/x2.stories.tsx': vi.fn(() => Promise.resolve(x2Module)) };
     const { result } = renderHook(() => useStoryRegistry([a, d, xIndex], { frameUrl: '/frame.html', importers: imports }));
     const page = () => (
-      <LabContext.Provider value={{ instruments: [] } as unknown as LabContextValue}>
+      <LabContextProvider value={{ instruments: [] } as unknown as LabContextValue}>
         {result.current.instruments[2]!.render(ctx)}
-      </LabContext.Provider>
+      </LabContextProvider>
     );
     const { rerender } = renderWithIcons(page());
     await waitFor(() => expect(imports['/x2.stories.tsx']).toHaveBeenCalledTimes(1));

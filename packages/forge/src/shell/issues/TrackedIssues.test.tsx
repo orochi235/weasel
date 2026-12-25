@@ -1,4 +1,4 @@
-import { LabContext, type LabContextValue } from '@weasel-js/labkit';
+import { LabContextProvider, type LabContextValue } from '@weasel-js/labkit';
 import { f } from '@weasel-js/labkit/config';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
@@ -27,11 +27,11 @@ function serve(answer: IssuesAnswer, status = 200) {
 
 function mount() {
   return renderWithIcons(
-    <LabContext.Provider value={lab}>
+    <LabContextProvider value={lab}>
       <StoryGlobalsContext.Provider value={{ mode: 'dark' }}>
         <TrackedIssues base="/" storyId="slider--basic" trialId="t1" component="Slider" />
       </StoryGlobalsContext.Provider>
-    </LabContext.Provider>,
+    </LabContextProvider>,
   );
 }
 
@@ -105,9 +105,9 @@ describe('TrackedIssues', () => {
       trials: [...lab.trials, { id: 't2', instrumentName: 'slider--basic', config: { max: 3 } }],
     } as unknown as LabContextValue;
     renderWithIcons(
-      <LabContext.Provider value={two}>
+      <LabContextProvider value={two}>
         <TrackedIssues base="/" storyId="slider--basic" trialId="t2" component="Slider" />
-      </LabContext.Provider>,
+      </LabContextProvider>,
     );
     await screen.findByText('No open issues for Slider.');
     fireEvent.click(screen.getByRole('button', { name: 'Report an issue…' }));
@@ -123,11 +123,11 @@ describe('TrackedIssues', () => {
     await screen.findByText('No open issues for Slider.');
     vi.stubGlobal('fetch', vi.fn(async () => new Response('down', { status: 502 })));
     view.rerender(
-      <LabContext.Provider value={lab}>
+      <LabContextProvider value={lab}>
         <StoryGlobalsContext.Provider value={{ mode: 'dark' }}>
           <TrackedIssues base="/other/" storyId="slider--basic" trialId="t1" component="Slider" />
         </StoryGlobalsContext.Provider>
-      </LabContext.Provider>,
+      </LabContextProvider>,
     );
     await screen.findByText(/^Could not list issues/);
     fireEvent.click(screen.getByRole('button', { name: 'Report an issue…' }));

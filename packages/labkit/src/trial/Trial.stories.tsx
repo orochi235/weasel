@@ -1,6 +1,6 @@
 import { createPointerStore } from '@weasel-js/core';
 import type { Meta, StoryObj } from '@weasel-js/forge';
-import { DEFAULT_VIEW, LabContext, type LabContextValue, TrialChrome } from '@weasel-js/labkit';
+import { DEFAULT_VIEW, LabContextProvider, type LabContextValue, TrialChrome } from '@weasel-js/labkit';
 import { createLabStore, LabStoreContext } from '@weasel-js/labkit/state';
 import { useState } from 'react';
 import { useStore } from 'zustand/react';
@@ -57,7 +57,7 @@ function Harness() {
   };
   return (
     <LabStoreContext.Provider value={{ store }}>
-      <LabContext.Provider value={lab}>
+      <LabContextProvider value={lab}>
         <div className="lk-story-h500">
           <TrialChrome trialId="ws-demo" record={live} instrument={stub} isLastTrial={true}>
             {stub.render({
@@ -86,7 +86,7 @@ function Harness() {
             })}
           </TrialChrome>
         </div>
-      </LabContext.Provider>
+      </LabContextProvider>
     </LabStoreContext.Provider>
   );
 }

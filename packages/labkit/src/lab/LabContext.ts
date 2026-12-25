@@ -50,20 +50,20 @@ export interface LabContextValue {
   renderers?: Record<string, LeafRenderer>;
 }
 
-/** Context carrying the surrounding lab. Prefer `useLabContext`. */
+/** Context carrying the surrounding lab. Provide it through `LabContextProvider`, never alone: `useLabCommands`
+ *  reads {@link LabCommandsContext}, and the two must name one lab. */
 export const LabContext = createContext<LabContextValue | null>(null);
 
 /** A lab without its `trials`: its commands, and what changes far less often
  *  than a trial's record does. */
 export type LabCommands = Omit<LabContextValue, 'trials'>;
 
-/** Context carrying {@link LabCommands}. Prefer `useLabCommands`. */
+/** Context carrying {@link LabCommands}. Provided with {@link LabContext}, by `LabContextProvider`. */
 export const LabCommandsContext = createContext<LabCommands | null>(null);
 
-/** The surrounding lab's commands, or null outside one. Under a bare
- *  `LabContext.Provider` it reads that, and re-renders with it. */
+/** The surrounding lab's commands, or null outside one. */
 export function useLabCommandsOptional(): LabCommands | null {
-  return use(LabCommandsContext) ?? use(LabContext);
+  return use(LabCommandsContext);
 }
 
 /**
