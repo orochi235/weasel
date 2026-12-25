@@ -41,7 +41,7 @@ describe('rampScale', () => {
   it('puts every value at the middle of the ramp for a domain of one value', () => {
     for (const scale of [linearScale, logScale]) {
       const s = rampScale({ domain: [5, 5], scale, sample: place });
-      expect([s.map(5), s.map(0), s.position(9)]).toEqual([0.5, 0.5, 0.5]);
+      expect([s.map(5), s.map(0), s.position(9), s.position(Number.NaN)]).toEqual([0.5, 0.5, 0.5, 0.5]);
       expect(s.ticks()).toEqual([5]);
     }
   });

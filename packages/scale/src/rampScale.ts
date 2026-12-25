@@ -32,7 +32,7 @@ export interface RampScale<T> {
  * A scale that reads a ramp of anything, colors most often, at each value's place in `domain`.
  *
  * A value past either end of the domain takes what the ramp holds there, which for 0 or less on a log scale is the
- * smaller end's. In a domain of one value every value sits at the middle, as on any other scale here.
+ * smaller end's. In a domain of one value everything sits at the middle, `NaN` included, as on any other scale here.
  */
 export function rampScale<T>(opts: RampScaleOptions<T>): RampScale<T> {
   const { sample } = opts;
