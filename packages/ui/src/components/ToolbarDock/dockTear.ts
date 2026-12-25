@@ -1,7 +1,7 @@
 import { DEFAULT_INSET } from 'windease';
 import { dragPlacement, floatingItem } from '../FloatingPanel/dragPlacement';
 import { barElement, drawnBars, dropAt, locateBar, measureDocks, ownElements, type DockBox, type DockDropMark, type DockPoint } from './dockDrop';
-import { canEnter, dockRows, floatOf, homeDock, isVerticalEdge, type BarTarget, type DockBar, type DockEdge, type DockSpec, type FloatPlace, type ToolbarLayout } from './layout';
+import { canEnter, dockRows, floatOf, homeDock, isVerticalEdge, startCount, type BarTarget, type DockBar, type DockEdge, type DockSpec, type FloatPlace, type ToolbarLayout } from './layout';
 
 /** How far across its dock row a docked bar is dragged before it lifts off to float, in pixels. */
 export const TEAR_PX = 24;
@@ -148,11 +148,14 @@ export function tearStep(grab: DockGrab, bar: DockBar, press: DockPoint, p: Dock
   return { drop, float: drop && row ? null : float };
 }
 
-/** Where Alt+Enter docks a floating bar: after the start bars of the last row of the dock it would go to by default. */
+/**
+ * Where Alt+Enter docks a floating bar: after the start bars of the last row of the dock it would go to by default,
+ * hidden ones included, so it stays the last start bar when they draw again. `index` counts the whole row.
+ */
 export function homeTarget(layout: ToolbarLayout, docks: readonly DockSpec[], bar: DockBar): BarTarget | null {
   const home = homeDock(docks, bar);
   if (!home) return null;
   const rows = dockRows(layout, home.id) ?? [];
   const last = rows.length - 1;
-  return last < 0 ? { dock: home.id, row: 0, index: 0, newRow: true } : { dock: home.id, row: last, index: rows[last]!.length };
+  return last < 0 ? { dock: home.id, row: 0, index: 0, newRow: true } : { dock: home.id, row: last, index: startCount(layout, rows[last]!) };
 }

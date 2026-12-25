@@ -111,7 +111,7 @@ export function useDockDrag({ root, layer, docks, bars, layout: given, source, o
     const specs = latest.current.docks;
     if (floatOf(was, bar.id)) {
       const to = homeTarget(was, specs, bar);
-      const next = to && movedLayout(was, bar.id, spreadTarget(was, bar.id, to, drawn));
+      const next = to && movedLayout(was, bar.id, to);
       return next && { next, words: placeWords(drawnLayout(next, drawn, bar.id), specs, bar, 'docked') };
     }
     const place = root.current && layer.current && floatWhereDrawn(root.current, layer.current, was, specs, bar.id);

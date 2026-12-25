@@ -315,6 +315,15 @@ describe('Alt+Enter on a handle', () => {
     expect(document.querySelector('[data-dock-announce]')).toHaveTextContent('File toolbar docked, top dock, row 2, position 2 of 2');
   });
 
+  it('docks after the last start bar of the row, a hidden one included', () => {
+    const later = vi.fn<(l: ToolbarLayout) => void>();
+    const initial = start([['view', 'ghost']], { file: { x: 300, y: 200, anchor: null, orientation: 'horizontal' } });
+    render(<Held initial={initial} offered={[bars[0]!, bars[1]!, bars[4]!]} onChange={later} />);
+    key(handle('File'));
+    expect(later.mock.calls[0]![0].docks.top).toEqual([['view', 'ghost', 'file']]);
+    expect(document.querySelector('[data-dock-announce]')).toHaveTextContent('File toolbar docked, top dock, row 1, position 2 of 2');
+  });
+
   it('docks into the first dock of the bar’s own list, not the first declared', () => {
     const later = vi.fn<(l: ToolbarLayout) => void>();
     const bottomFirst = { ...bars[2]!, docks: ['bottom', 'top'] };
