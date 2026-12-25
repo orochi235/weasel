@@ -34,12 +34,16 @@ type ToPose = (node: AnyNode) => unknown;
 const TAG_BITS = 30;
 
 /** A tag bit per layer, `layers` first in their order and any other as first asked, kept for the life of what the
- *  bits tag: a node's tags then still name its layer after the stack changes. Layers past the last bit share it. */
+ *  bits tag: a node's tags then still name its layer after the stack changes. Layers past the last bit share it,
+ *  and are not remembered, so the map holds at most one entry per bit however many layers come and go. */
 export function createLayerTags(layers: readonly { id: string }[]): (layer: string) => number {
   const bits = new Map<string, number>();
   const tagOf = (layer: string): number => {
     let bit = bits.get(layer);
-    if (bit === undefined) bits.set(layer, (bit = Math.min(bits.size, TAG_BITS)));
+    if (bit === undefined) {
+      if (bits.size >= TAG_BITS) return TAG_BITS;
+      bits.set(layer, (bit = bits.size));
+    }
     return bit;
   };
   for (const l of layers) tagOf(l.id);

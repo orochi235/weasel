@@ -4,7 +4,7 @@ import type { NodeId, Scene } from 'core/scene/types';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { buildSceneViewCommands } from '../sceneViewRender';
 import { defaultDrawOne, defaultPaintBounds } from '../defaultDrawOne';
-import { __visibilityIndexCountForTest, __withoutSubtreeCullForTest, sceneSubtreeCull } from './sceneVisibility';
+import { __visibilityIndexCountForTest, __withoutSubtreeCullForTest, createLayerTags, sceneSubtreeCull } from './sceneVisibility';
 import { buildSceneLayers } from '../buildSceneLayer';
 import { wireSceneSlotToScene } from '../sceneSlotWiring';
 import { sceneToAdapter } from '../sceneAdapter';
@@ -196,5 +196,22 @@ describe('render visibility: a pruned walk paints what the full walk paints', ()
     const rect = { x: 0, y: 0, width: 400, height: 300 };
     for (let i = 0; i < 20; i++) sceneSubtreeCull(scene, (n, p, v) => defaultPaintBounds(n as never, p as never, v as never), rect);
     expect(__visibilityIndexCountForTest(scene)).toBeLessThanOrEqual(4);
+  });
+});
+
+describe('layer tags', () => {
+  it('gives the first 30 layers a bit each and every later one the shared last bit, without remembering it', () => {
+    const tagOf = createLayerTags([{ id: 'first' }]);
+    expect(tagOf('first')).toBe(0);
+    for (let i = 1; i < 30; i++) expect(tagOf(`named${i}`)).toBe(i);
+    const set = vi.spyOn(Map.prototype, 'set');
+    try {
+      for (let i = 0; i < 1000; i++) expect(tagOf(`passing${i}`)).toBe(30);
+      expect(set).not.toHaveBeenCalled();
+    } finally {
+      set.mockRestore();
+    }
+    expect(tagOf('first')).toBe(0);
+    expect(tagOf('named29')).toBe(29);
   });
 });
