@@ -12,6 +12,7 @@ import { compilePlot, type PlotData } from './plotData';
 import { PLOT_THEME, type PlotTheme } from './theme';
 import type { Rect } from '@weasel-js/geom';
 import { createPart } from '@weasel-js/registry';
+import type { PlotHold } from './hold';
 
 /** What a plot's root node keeps: the spec, and the theme its marks were drawn in. */
 export interface PlotRootTrait {
@@ -43,6 +44,21 @@ export function plotMeasureOf(trait: PlotRootTrait | null, explicit?: PlotMeasur
 function withMeasure(trait: PlotRootTrait, measure: PlotMeasure | undefined): PlotRootTrait {
   if (measure !== undefined && measure !== textMeasure) compiledWith(trait).measure = measure;
   return trait;
+}
+
+/** The axis a drag's previewed trait is laid out on, held from the press, beside the trait as its measure is. */
+const heldWith = createPart((_trait: PlotRootTrait): { hold?: PlotHold } => ({}));
+
+/** The hold a drag's preview laid trait `trait` out on, or undefined for any trait the scene stores. */
+export const plotHoldOf = (trait: PlotRootTrait): PlotHold | undefined => heldWith(trait).hold;
+
+/** The trait a drag previews for root trait `trait` while it proposes `data`: laid out with `measure`, on `hold` where
+ *  given, so whatever paints the root (the summary) reads the proposal as the marks do. It is shown, never stored: the
+ *  commit writes a trait of its own through {@link replacePlotData}. */
+export function previewPlotTrait(trait: PlotRootTrait, data: PlotData, measure: PlotMeasure, hold: PlotHold | undefined): PlotRootTrait {
+  const next = withMeasure({ data, theme: trait.theme }, measure);
+  if (hold !== undefined) heldWith(next).hold = hold;
+  return next;
 }
 
 /** A scene node spec, as {@link plotSpecs} returns them. */

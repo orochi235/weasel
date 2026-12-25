@@ -1,6 +1,10 @@
 import { createScene, type InvocationCtx, type NodeId, type OngoingHandle, type RectPose } from '@weasel-js/core';
 import { describe, expect, it } from 'vitest';
-import { plotRootOf, plotSpecs, replacePlotData, type PlotSceneData, type PlotSpec } from '../plotScene';
+import { plotHoldOf, plotMeasureOf, plotRootOf, plotSpecs, replacePlotData, type PlotRootTrait, type PlotSceneData, type PlotSpec } from '../plotScene';
+import { plotShape } from '../plotShape';
+import { PLOT_THEME } from '../theme';
+import { xyValueDomain } from '../xychart/compile';
+import { xySummary } from '../xychart/summary';
 import type { GanttData } from '../gantt/types';
 import type { TimelineData } from '../timeline/types';
 import type { XyChartData } from '../xychart/types';
@@ -13,9 +17,9 @@ const DATA: XyChartData = {
   kind: 'xychart', x: { kind: 'band', categories: ['a', 'b'] }, y: { min: 0, max: 10 }, series: [{ kind: 'bar', values: [4, 6] }],
 };
 
-function setup() {
+function setup(data: XyChartData = DATA) {
   const scene = createScene<PlotSceneData, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
-  for (const spec of plotSpecs(DATA, { id: 'p', box: { x: 20, y: 30, width: 400, height: 300 }, measure })) scene.add(spec as PlotSpec);
+  for (const spec of plotSpecs(data, { id: 'p', box: { x: 20, y: 30, width: 400, height: 300 }, measure })) scene.add(spec as PlotSpec);
   const handle = [...plotHandles(scene as never)].find((h) => h.markId === 'p/bar:0:1')!;
   // The y one unit of value spans, from the bar's own scale: 6 units tall.
   const unit = scene.get('p/bar:0:1' as NodeId)!.pose.height / 6;
@@ -41,6 +45,39 @@ describe('plot.editValue', () => {
     expect(pose.height).toBeCloseTo(8 * unit);
     expect((drag.previewData!('p/bar:0:1') as PlotSceneData & { plotMark: { datum: { value: number } } }).plotMark.datum.value).toBe(8);
     expect(plotRootOf(scene.get('p' as NodeId))!.data).toBe(DATA);
+  });
+
+  it('previews the root with the proposal on the held axis, so the summary follows the drag, and stores none of it', () => {
+    const fitted: XyChartData = { ...DATA, y: { min: 0 } };
+    const { scene, handle, unit, ctx, start } = setup(fitted);
+    const held = xyValueDomain(fitted);
+    const drag = start();
+    const at = { x: handle.at.x, y: handle.at.y + 2 - 6 * unit };
+    drag.onMove!(ctx(at));
+    expect(drag.previewIds?.()).toContain('p');
+    const shown = (drag.previewData!('p') as { plot: PlotRootTrait }).plot;
+    const proposed = shown.data as XyChartData;
+    expect(proposed.series[0]!.values[1]).toBeGreaterThan(held[1]);
+    expect(plotHoldOf(shown)?.domain).toEqual(held);
+    expect(plotMeasureOf(shown)).toBe(measure);
+    // The summary paints the proposal on the held axis, not the stored spec on a refitted one.
+    const root = scene.get('p' as NodeId)!;
+    const rung = plotShape().ladder!.rungs[0]!;
+    const paint = (data: unknown) => rung.paint!({ ...root, data } as never, root.pose as never, { pixelScale: 1 } as never);
+    const size = { width: 400, height: 300 };
+    const children = (cmds: unknown[]) => (cmds[0] as { children: unknown }).children;
+    expect(children(paint(drag.previewData!('p')))).toEqual(xySummary(proposed, size, PLOT_THEME, measure, 2, { domain: held }));
+    expect(children(paint(root.data))).toEqual(xySummary(fitted, size, PLOT_THEME, measure, 2));
+    // Cancel shows nothing; a commit stores a trait with no hold.
+    drag.onEnd!(ctx(at), 'cancel');
+    expect(drag.previewIds?.()).toBeNull();
+    const again = start();
+    again.onMove!(ctx(at));
+    again.onEnd!(ctx(at), 'commit');
+    const stored = plotRootOf(scene.get('p' as NodeId))!;
+    expect((stored.data as XyChartData).series[0]!.values[1]).toBe(proposed.series[0]!.values[1]);
+    expect(plotHoldOf(stored)).toBeUndefined();
+    expect(JSON.stringify(scene.toJSON())).not.toContain('domain');
   });
 
   it('commits the value under the pointer, the grab offset kept, as one undo entry', () => {

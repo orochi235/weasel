@@ -7,7 +7,7 @@ import { defaultNodeShapes, nodeShapesOf, type DrawCommand, type KeepReads, type
 import { mat3 } from '@weasel-js/geom';
 import { createPart } from '@weasel-js/registry';
 import type { PlotMeasure } from './measure';
-import { plotMarkOf, plotMeasureOf, plotRootOf, plotSizeOf, type PlotRootTrait } from './plotScene';
+import { plotHoldOf, plotMarkOf, plotMeasureOf, plotRootOf, plotSizeOf, type PlotRootTrait } from './plotScene';
 import { xyFrame, xyLength } from './xychart/compile';
 import { XY_SUMMARY_REACH, xySummary } from './xychart/summary';
 
@@ -131,7 +131,7 @@ export function plotShape(opts: PlotShapeOptions = {}): NodeShapeEntry<unknown, 
             const bin = 2 ** Math.ceil(Math.log2(BIN_PX / (ctx?.pixelScale || 1)));
             if (!(bin > 0 && Number.isFinite(bin))) return [];
             const size = plotSizeOf({ pose });
-            const commands = summaries(ctx?.viewKey ?? noView, trait, bin, size, () => xySummary(data, size, trait.theme, plotMeasureOf(trait, opts.measure), bin));
+            const commands = summaries(ctx?.viewKey ?? noView, trait, bin, size, () => xySummary(data, size, trait.theme, plotMeasureOf(trait, opts.measure), bin, plotHoldOf(trait)));
             return [{ kind: 'group', transform: mat3.translated(mat3.identity(), pose.x, pose.y), children: commands }];
           },
           // The summary is clipped to the plot's area, but its mean line's stroke reaches past it.

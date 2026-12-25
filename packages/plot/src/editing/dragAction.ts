@@ -8,7 +8,7 @@ import type { PlotPoint } from '../marks/types';
 import type { PlotMeasure } from '../measure';
 import { compilePlot, type PlotData } from '../plotData';
 import {
-  plotMarkOf, plotMeasureOf, plotRootOf, plotSizeOf, redrawSpecs, replacePlotData, type PlotSceneData, type PlotSpec,
+  plotMarkOf, plotMeasureOf, plotRootOf, plotSizeOf, previewPlotTrait, redrawSpecs, replacePlotData, type PlotSceneData, type PlotSpec,
 } from '../plotScene';
 import { plotEditorOf } from './editors';
 import { createPlotFrame, isPlotNodeEditable, plotHandleScratchOf, type PlotFrame } from './handleLayer';
@@ -43,6 +43,9 @@ interface PlotPress {
   /** From the world to the plot's coordinates, the grab offset included. */
   toPlot: (world: PlotPoint) => PlotPoint;
   redraw: (data: PlotData) => PlotSpec<string>[];
+  /** The root's data as shown while `data` is proposed: its trait carrying the proposal and the held axis, so the
+   *  summary a dense chart paints reads what the marks read. Shown only, never stored. */
+  previewRoot: (data: PlotData) => PlotSceneData;
   isCurrent: () => boolean;
   deps: InvocationCtx['deps'];
 }
@@ -84,6 +87,7 @@ function pressOf(ctx: InvocationCtx, explicit: PlotMeasure | undefined, frame: P
     toPlot: (w) => { const p = at(w); return { x: p.x + grab.x, y: p.y + grab.y }; },
     // Drawn on the axis the pointer is read through, held from the press; the commit fits it afresh.
     redraw: (data) => redrawSpecs(scene, pressed.rootId, compilePlot(data, size, trait.theme, measure, hold)),
+    previewRoot: (data) => ({ ...(root.data as object), plot: previewPlotTrait(trait, data, measure, hold) }) as PlotSceneData,
     isCurrent,
     deps: ctx.deps,
   };
@@ -118,6 +122,8 @@ export function createPlotDragAction(opts: PlotDragOptions = {}): Action {
         let dropped = new Map<string, PlotSceneData>();
         // The marks only the proposed spec draws.
         let added: ProposedNode[] = [];
+        // The root, shown with the proposal so the summary it paints when dense follows the drag.
+        let rootShown: PlotSceneData | null = null;
         let open = true;
         const scene = ctx.deps.scene as AnyScene;
         const previewing = () => (open && next !== null && p.isCurrent() ? shown : null);
@@ -127,13 +133,18 @@ export function createPlotDragAction(opts: PlotDragOptions = {}): Action {
             if (!p.isCurrent()) return;
             next = p.propose(p.toPlot(moveCtx.world));
             ({ shown, dropped, added } = redrawnMarks(scene, p.rootId, p.redraw(next)));
+            rootShown = p.previewRoot(next);
           },
           previewIds: () => {
             const specs = previewing();
-            return specs === null ? null : [...specs.keys(), ...dropped.keys()];
+            return specs === null ? null : [...specs.keys(), ...dropped.keys(), p.rootId];
           },
           previewPose: (id) => previewing()?.get(id)?.pose ?? null,
-          previewData: (id) => (previewing() === null ? null : shown.get(id)?.data ?? dropped.get(id) ?? null),
+          previewData: (id) => {
+            if (previewing() === null) return null;
+            if (id === p.rootId) return rootShown;
+            return shown.get(id)?.data ?? dropped.get(id) ?? null;
+          },
           previewAdds: () => (previewing() === null ? null : added),
           onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
             open = false;
