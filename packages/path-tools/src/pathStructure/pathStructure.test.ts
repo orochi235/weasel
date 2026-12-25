@@ -7,7 +7,7 @@ import { reversePathAction, setPathStartAction } from './pathStructure';
 const SQUARE = polygonFromPoints([{ x: 100, y: 100 }, { x: 140, y: 100 }, { x: 140, y: 140 }, { x: 100, y: 140 }]);
 
 /** The square, open in path edit as `p1` when `editing`, and selected either way. */
-function setup(editing = true) {
+function setup(editing = true, withOps = true) {
   const commits: Array<{ path: PolygonPath; label: string; origins?: readonly (PointOrigin | null)[] }> = [];
   const batches: Array<{ ops: unknown[]; label: string }> = [];
   let current = SQUARE;
@@ -18,7 +18,7 @@ function setup(editing = true) {
       current = worldPath as PolygonPath;
       commits.push({ path: current, label, origins });
     },
-    editOps: (id, worldPath, label) => [{ id, worldPath, label }] as never,
+    ...(withOps ? { editOps: (id: string, worldPath: PolygonPath, label: string) => [{ id, worldPath, label }] as never } : {}),
   });
   const deps = {
     editAnchors: dep,
@@ -70,5 +70,14 @@ describe('reversePath', () => {
     const [op] = t.batches[0].ops as Array<{ worldPath: PolygonPath }>;
     expect(pathToAnchors(op.worldPath).anchors[0].map((a) => [a.x, a.y]))
       .toEqual([[100, 100], [100, 140], [140, 140], [140, 100]]);
+  });
+
+  it('is off outside path edit when the dep cannot make the batch ops', () => {
+    const t = setup(false, false);
+    expect(reversePathAction.enabled!(t.deps)).toBe(ActionDisabledReason.NotApplicable);
+    // In path edit it commits through applyEdit, which every dep has.
+    const open = setup(true, false);
+    open.dep.setSelectedAnchors([1]);
+    expect(reversePathAction.enabled!(open.deps)).toBe(true);
   });
 });
