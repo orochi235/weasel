@@ -46,6 +46,16 @@ export interface Score {
 // A copy, so a caller editing its own object later can't skip `checkScoreMood` or rewrite bars already reported.
 const copyMood = ({ valence, tension, urgency }: ScoreMood): ScoreMood => ({ valence, tension, urgency });
 
+// What `state()` and `onBar` hand out: the score schedules from its own `current`, comparing its `bar` and its
+// `mood` by identity, so a caller editing a report must reach none of it.
+const snapshot = (state: ScoreState): ScoreState => ({
+  bar: state.bar,
+  cueBar: state.cueBar,
+  mood: copyMood(state.mood),
+  cue: { name: state.cue.name, weights: { ...state.cue.weights } },
+  params: { ...state.params },
+});
+
 /**
  * Music written continuously from a mood rather than chosen from clips. Each
  * bar is `scoreBar` of the mood's `resolveScoreMood`, booked through a pattern
@@ -96,7 +106,7 @@ export function createScore(engine: AudioEngine, opts: ScoreOptions): Score {
         write(current);
       }
       reported = bar;
-      onBar?.(current, when);
+      onBar?.(snapshot(current), when);
     },
   });
 
@@ -115,6 +125,6 @@ export function createScore(engine: AudioEngine, opts: ScoreOptions): Score {
       checkScoreMood(mood);
       target = copyMood(mood);
     },
-    state: () => current,
+    state: () => snapshot(current),
   };
 }

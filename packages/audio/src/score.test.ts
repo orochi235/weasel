@@ -148,6 +148,38 @@ describe('createScore', () => {
       .toEqual([38, 39, 44].map(midiToFrequency));
   });
 
+  it('hands out copies, so editing a reported state changes neither the score nor the next bar', async () => {
+    const vandalize = (state: ScoreState): void => {
+      state.bar += 100;
+      state.cueBar += 100;
+      state.mood.urgency = 1;
+      state.mood.tension = 0;
+      state.cue.name = 'wonder';
+      state.cue.weights.dread = 0;
+      state.params.tempo = 999;
+      state.params.layers = 0;
+    };
+    const play = async (edit: boolean) => {
+      const h = await engineHarness();
+      const bars: ScoreState[] = [];
+      const score = createScore(h.engine, {
+        mood: home('investigation'),
+        onBar: (state) => { bars.push(structuredClone(state)); if (edit) vandalize(state); },
+      });
+      score.start(0);
+      if (edit) vandalize(score.state());
+      await h.run(9000);
+      if (edit) vandalize(score.state());
+      return { bars, mood: score.mood(), state: score.state(), starts: h.starts() };
+    };
+    const [clean, edited] = [await play(false), await play(true)];
+    expect(edited.mood).toEqual(home('investigation'));
+    expect(edited.bars).toEqual(clean.bars);
+    expect(edited.state).toEqual(clean.state);
+    expect(edited.starts).toEqual(clean.starts);
+    expect(clean.bars.length).toBeGreaterThan(2);
+  });
+
   it('refuses a mood with a NaN axis, keeping the mood it had', async () => {
     const { engine } = await engineHarness();
     const bad = { valence: Number.NaN, tension: 0.5, urgency: 0.5 };
