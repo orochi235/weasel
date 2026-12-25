@@ -68,6 +68,15 @@
   }
 }
 
+/* Below this, two cards can't hold the longest title (WeaselChart, about 90px at
+   15px semibold): 2 × (90 + 34 of padding and border) + the 12px gap + 32px of
+   pitch padding is about 292px, with room left for a scrollbar. */
+@media (max-width: 310px) {
+  .links {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .link {
   display: flex;
   flex-direction: column;
@@ -87,6 +96,7 @@
 }
 
 .linkTitle {
+  overflow-wrap: anywhere;
   color: var(--wzl-accent-fg);
   font-weight: 600;
   font-size: var(--wzl-font-size-md);

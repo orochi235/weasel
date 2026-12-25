@@ -49,3 +49,24 @@ test('the version pill overlaps the wordmark by the same share at every size, an
   }
   await page.viewport(640, 360);
 });
+
+test('each link title stays on one line inside its card at narrow widths', async () => {
+  for (const width of [240, 300, 320, 360, 480]) {
+    await page.viewport(width, 360);
+    mount();
+    for (const link of screen.getAllByRole('link')) {
+      const title = link.firstElementChild as HTMLElement;
+      const box = link.getBoundingClientRect();
+      const padRight = parseFloat(getComputedStyle(link).paddingRight);
+      // The title is a flex item as wide as the card; its text is what has to fit.
+      const range = document.createRange();
+      range.selectNodeContents(title);
+      const text = range.getBoundingClientRect();
+      expect(text.right, `${title.textContent} at ${width}px`).toBeLessThanOrEqual(box.right - padRight + 0.5);
+      expect(range.getClientRects().length, `${title.textContent} wraps at ${width}px`).toBe(1);
+    }
+    cleanup();
+    document.getElementById('root')?.remove();
+  }
+  await page.viewport(640, 360);
+});
