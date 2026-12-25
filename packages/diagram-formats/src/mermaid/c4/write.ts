@@ -4,7 +4,7 @@ import type { DiagramDocument, ExportResult, WriteOptions } from '../../document
 import { trimmedLine } from '../../graphRead';
 import { edgeStyleIn, graphOut, hexColor, nodeLines, type Cluster, type GraphOut } from '../../graphWrite';
 import { drawnRows, rowText } from '../../rowLines';
-import { MERMAID_ROWS } from '../common/coverage';
+import { MERMAID_ROWS, warnPools } from '../common/coverage';
 import { arrowHead } from '../common/styles';
 import { mermaidIds, mermaidQuoted, oneLine } from '../common/text';
 import { deepEqual } from '@weasel-js/registry';
@@ -125,6 +125,7 @@ class C4Writer {
 export function writeC4(doc: DiagramDocument, opts?: WriteOptions): ExportResult {
   const out = graphOut(doc, opts, 'Mermaid', C4_COVERAGE);
   if (out === null) return { text: 'C4Context\n', warnings: [] };
+  warnPools(out);
   const header = C4_HEADERS.find((h) => C4_NOTATIONS[h] === out.page.notation) ?? 'C4Context';
   const w = new C4Writer(out, header === 'C4Deployment');
   w.lines.push(header);

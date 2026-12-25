@@ -7,7 +7,7 @@ import { dashed, markerKey, styleProps } from '../common/styles';
 import { mermaidIds, mermaidText } from '../common/text';
 import { withEdgeIds } from '../../graphRead';
 import { rowText } from '../../rowLines';
-import { POOLS } from '../common/coverage';
+import { warnPools } from '../common/coverage';
 import { FLOWCHART_COVERAGE } from './coverage';
 import { REST_KEYWORDS } from './lex';
 import { DOTTED_DASH } from './read';
@@ -173,7 +173,7 @@ export function writeFlowchart(doc: DiagramDocument, opts?: WriteOptions): Expor
   if (out === null) return { text: 'flowchart TD\n', warnings: [] };
   const w = new MermaidWriter(out);
   const { page } = out;
-  if (page.data.containers?.some((c) => c.role === 'pool')) out.warnings.add(POOLS);
+  warnPools(out);
   if (page.name !== undefined) w.lines.push('---', `title: ${JSON.stringify(page.name)}`, '---');
   w.lines.push(`flowchart ${HEADER[page.direction ?? 'down']}`);
   for (const n of out.nodes) w.node(n, '  ');

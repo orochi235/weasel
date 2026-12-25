@@ -4,6 +4,7 @@ import type { DataEdge, DataNode, LayoutDirection } from '@weasel-js/diagram';
 import { getOwn } from '@weasel-js/registry';
 import type { DiagramDocument, ExportResult, WriteOptions } from '../../document';
 import { edgeStyleIn, graphOut, nodeLines, type Cluster, type GraphOut } from '../../graphWrite';
+import { warnPools } from '../common/coverage';
 import { readsAsStatement, titleLines } from '../common/lines';
 import { dashed, markerKey, styleProps, warnDash } from '../common/styles';
 import { mermaidIds, oneLine, spelledBreaks } from '../common/text';
@@ -162,6 +163,7 @@ class ClassWriter {
 export function writeClassDiagram(doc: DiagramDocument, opts?: WriteOptions): ExportResult {
   const out = graphOut(doc, opts, 'Mermaid', CLASS_COVERAGE);
   if (out === null) return { text: 'classDiagram\n', warnings: [] };
+  warnPools(out);
   const w = new ClassWriter(out);
   const { page } = out;
   w.lines.push(...titleLines(page.name), 'classDiagram');

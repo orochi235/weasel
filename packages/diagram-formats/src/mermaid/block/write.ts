@@ -4,6 +4,7 @@ import { freshId, getOwn } from '@weasel-js/registry';
 import type { DiagramDocument, ExportResult, WriteOptions } from '../../document';
 import { edgeStyleIn, graphOut, nodeLines, type Cluster, type GraphOut } from '../../graphWrite';
 import { ACC_WORDS, titleLines } from '../common/lines';
+import { warnPools } from '../common/coverage';
 import { arrowHead, dashed, styleProps, warnDash } from '../common/styles';
 import { mermaidIds, mermaidText } from '../common/text';
 import { BRACKETS } from '../flowchart/write';
@@ -160,6 +161,7 @@ class BlockWriter {
 export function writeBlockDiagram(doc: DiagramDocument, opts?: WriteOptions): ExportResult {
   const out = graphOut(doc, opts, 'Mermaid', BLOCK_COVERAGE);
   if (out === null) return { text: 'block-beta\n', warnings: [] };
+  warnPools(out);
   const w = new BlockWriter(out);
   w.lines.push(...titleLines(out.page.name), 'block-beta');
   const columns = w.count(w.grid.columns, 'column counts');

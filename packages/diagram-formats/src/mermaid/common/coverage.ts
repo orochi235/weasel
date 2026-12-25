@@ -4,7 +4,7 @@
  */
 import type { DataContainerFields } from '../../graphWrite';
 import type { DataCluster, DataEdge, DataLane, DataNode, EdgeStyle, NodeStyle } from '@weasel-js/diagram';
-import { deepEqual, type Coverage, type SharedLosses } from '@weasel-js/registry';
+import { deepEqual, type Coverage, type SharedLosses, type Warnings } from '@weasel-js/registry';
 import type { GraphPage, PageLayout } from '../../document';
 import {
   POOL_AXIS, textGraphCluster, textGraphContainer, textGraphEdge, textGraphEdgeStyle, textGraphLane, textGraphNode, textGraphNodeColors, textGraphPage, textGraphRows,
@@ -81,9 +81,16 @@ export const plainEdges = (kind: string) => ({
 }) satisfies SharedLosses<EdgeStyle>;
 
 export const POOLS = 'Mermaid has no pools or lanes; they were written as nested subgraphs.';
+
+/** Warns of {@link POOLS} where `page` has a pool. A writer does so itself, since a pool is more than its role: it holds
+ *  its lanes and none of its own members, as the diagram draws it, so the role changes what the subgraphs hold. */
+export function warnPools({ page, warnings }: { page: GraphPage; warnings: Pick<Warnings, 'add'> }): void {
+  if (page.data.containers?.some((c) => c.role === 'pool')) warnings.add(POOLS);
+}
+
 export const MERMAID_CONTAINER = {
   ...textGraphContainer(FORMAT),
-  role: { lost: POOLS, unless: (v) => v === 'container' },
+  role: 'warned',
   axis: POOL_AXIS,
   style: 'warned', colors: 'warned',
 } satisfies SharedLosses<DataContainerFields>;
