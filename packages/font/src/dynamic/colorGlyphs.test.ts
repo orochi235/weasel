@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
-  getDynamicFace, refreshCanvasFont, resetBakeBudget, PAGE_SIZE,
+  getDynamicFace, refreshCanvasFont, resetBakeBudget, PAGE_SIZE, MAX_MISSED_CLUSTERS,
   _resetDynamicFontsForTests, __setGlyphRasterizerForTests,
 } from './dynamicAtlas';
 import { colorPageTextureId, syncColorPageTexture, _getColorPagesForTests, _getPagesForTests } from './dynamicPages';
@@ -70,6 +70,22 @@ describe('a color glyph for a whole cluster', () => {
     expect(face.requestCluster('🇨🇦')).toBeNull();
     expect(face.requestCluster('🇨🇦')).toBeNull();
     expect(calls).toEqual(['👍', '🇨🇦']);
+  });
+
+  it('remembers at most a bounded number of clusters with no color glyph, forgetting the one asked for longest ago', () => {
+    const calls: string[] = [];
+    __setGlyphRasterizerForTests(fakeRasterizer(calls));
+    const face = getDynamicFace('Arial', 400, 'normal');
+    const misses = Array.from({ length: MAX_MISSED_CLUSTERS + 1 }, (_, i) => `🇨🇦${String.fromCodePoint(0xe0100 + i)}`);
+    face.requestCluster(misses[0]!);
+    for (const text of misses.slice(1, -1)) face.requestCluster(text);
+    face.requestCluster(misses[0]!);
+    face.requestCluster(misses.at(-1)!);
+    calls.length = 0;
+    face.requestCluster(misses[0]!);
+    face.requestCluster(misses[1]!);
+    expect(calls).toEqual([misses[1]]);
+    expect((face as unknown as { missedClusters: Set<string> }).missedClusters.size).toBe(MAX_MISSED_CLUSTERS);
   });
 
   it('has none under a rasterizer that draws no color', () => {

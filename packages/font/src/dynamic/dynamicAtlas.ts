@@ -68,9 +68,15 @@ export interface DynamicFace {
 }
 
 interface Face extends DynamicFace {
-  clusters: Map<string, BmFontChar | null>;
+  clusters: Map<string, BmFontChar>;
+  /** Clusters the platform draws no color glyph for, oldest asked first; at most {@link MAX_MISSED_CLUSTERS}. */
+  missedClusters: Set<string>;
   shaped: Map<string, BmFontChar | null>;
 }
+
+/** How many clusters with no color glyph a face remembers. A miss takes no atlas room, so emptying the pages never
+ *  clears these; past the cap the one asked for longest ago is forgotten, and measured again if asked for. */
+export const MAX_MISSED_CLUSTERS = 256;
 
 /** One family served by the dynamic canvas-SDF tier. See `listCanvasFonts`. */
 export interface CanvasFontEntry {
@@ -101,6 +107,7 @@ function forgetGlyphs(face: Face): void {
   face.font.charMap.clear();
   face.font.chars.length = 0;
   face.clusters.clear();
+  face.missedClusters.clear();
   face.shaped.clear();
 }
 
@@ -219,7 +226,6 @@ function collectGlyphs(face: Face, into: Set<BmFontChar>): void {
   for (const char of face.font.chars) into.add(char);
   for (const char of face.shaped.values()) if (char) into.add(char);
   for (const char of face.clusters.values()) {
-    if (!char) continue;
     into.add(char);
     for (const sharp of sharpBakesOf(char)) into.add(sharp);
   }
@@ -276,11 +282,12 @@ export function getDynamicFace(
     xadvance: raster.advance,
     page: -1,
   });
-  const clusters = new Map<string, BmFontChar | null>();
+  const clusters = new Map<string, BmFontChar>();
+  const missedClusters = new Set<string>();
   const shaped = new Map<string, BmFontChar | null>();
 
   const face: Face = {
-    family, weight, style, font, clusters, shaped,
+    family, weight, style, font, clusters, missedClusters, shaped,
     requestGlyph(cp: number): BmFontChar {
       const cached = font.charMap.get(cp);
       if (cached) {
@@ -296,17 +303,24 @@ export function getDynamicFace(
     },
     requestCluster(text: string): BmFontChar | null {
       const cached = clusters.get(text);
-      if (cached !== undefined) {
-        if (cached?.page === -1) retryStarved(cached);
+      if (cached) {
+        if (cached.page === -1) retryStarved(cached);
         return cached;
       }
-      const raster = r.rasterizeColor?.(family, weight, style, text) ?? null;
-      const char: BmFontChar | null = raster && { ...record(text.codePointAt(0)!, raster), color: true };
-      clusters.set(text, char);
-      if (char && raster) {
-        requestBake(char, raster);
-        addSharpSource(char, font.common.base, (size) => r.rasterizeColor?.(family, weight, style, text, size) ?? null);
+      if (missedClusters.delete(text)) {
+        missedClusters.add(text);
+        return null;
       }
+      const raster = r.rasterizeColor?.(family, weight, style, text) ?? null;
+      if (!raster) {
+        if (missedClusters.size >= MAX_MISSED_CLUSTERS) missedClusters.delete(missedClusters.values().next().value!);
+        missedClusters.add(text);
+        return null;
+      }
+      const char: BmFontChar = { ...record(text.codePointAt(0)!, raster), color: true };
+      clusters.set(text, char);
+      requestBake(char, raster);
+      addSharpSource(char, font.common.base, (size) => r.rasterizeColor?.(family, weight, style, text, size) ?? null);
       return char;
     },
     requestShaped(key: string, d: string): BmFontChar | null {
