@@ -64,6 +64,7 @@ export function EditorsAndPlots() {
       </Cell>
       <Cell label="CurveEditor">
         <CurveEditor
+          aria-label="Curve"
           value={curve}
           onInput={setCurve}
           domain="1d"
@@ -79,6 +80,7 @@ export function EditorsAndPlots() {
       <Cell label="CurveEditor, point plotter">
         <CurveEditor
           {...POINT_PLOTTER_PROPS}
+          aria-label="Points"
           value={points}
           onInput={setPoints}
           grid={{ divisions: 3 }}
@@ -98,6 +100,7 @@ export function EditorsAndPlots() {
           selectedIndex={band}
           onSelectionChange={setBand}
           renderBand={(b) => b.data.name}
+          bandLabel={(b) => b.data.name}
           ticks={[1 / 24, 1 / 12, 1 / 6].map((at) => ({ at, label: `1/${Math.round(1 / at)}` }))}
         />
       </Cell>
