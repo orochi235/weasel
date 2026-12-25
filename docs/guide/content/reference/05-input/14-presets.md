@@ -195,7 +195,7 @@ gesture runs. Turning one preset on or off runs no other preset's `build` again.
 | `everyIn(world, viewId?)` | `=> string[]` | Every id under `world` a press routed to `viewId`'s view (the surface's, absent) lands on, back to front. |
 | `bestIn(world, viewId?)` | `=> string | null` | The one id a bare press there settles on. |
 | `between(from, to)` | `=> readonly string[]` | The nodes a range press from `from` to `to` covers, walking the scene as this canvas paints it. |
-| `boundsOf(id)` | `=> Bounds | null` | `id`'s world box as the chrome draws it. |
+| `boundsOf(id, viewId?)` | `=> Bounds | null` | `id`'s world box as the chrome draws it in the view `viewId` names (the surface's, absent). |
 | `reachable(id)` | `=> boolean` | Whether `id` takes hits, so a region select may take it. |
 | `targetOf(id)` | `=> string` | The node a hit on `id` selects, inside the entered group, as a click picks. |
 | `alphaOf()` | `=> ((id: string) => number) | undefined` | The composed paint alpha where the canvas fades anything, so a region select passes over what paints at zero; absent, everything paints whole. |

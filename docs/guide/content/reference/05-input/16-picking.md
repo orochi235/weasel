@@ -182,7 +182,8 @@ adapter; a node on a layer that is not `visible` is not picked, and one on a `lo
 **One id from many.** `topmostOf(ids, tree)` drops any id that is an ancestor of another in the list, so a child
 beats its own container whatever z the two report, then takes the highest by `tree.compareZ`, else
 `tree.getZIndex`, else the last id. The canvas's single-best pick, its `getNodeAtPoint`, and the select tool's
-default all go through it.
+default all go through it with the tree alone, no z signal: their hit lists already come in the view's paint order,
+layer ranks included, so the last id left decides.
 
 ## The pick index
 
@@ -253,7 +254,7 @@ is not a 2D canvas builds on.
 | `UseSelectToolOptions` | Default | Meaning |
 |---|---|---|
 | `pickEvery` | the adapter walk | `(world, viewId?) => string[]`, bottom first. Required by `usePickerSelectTool`. |
-| `pickBest` | `topmostOf` the hits | As `selectTool.pickBest`. |
+| `pickBest` | the last hit once ancestors of other hits are dropped | As `selectTool.pickBest`. `pickEvery`'s order decides; the adapter's `compareZ`/`getZIndex` is not asked. |
 | `leafPicking` | `'aabb'` | `'aabb'` tests a leaf's pose rect; `'silhouette'` the pose rect and then the painter's ink. Containers always test their silhouette, which is how their clip is derived. |
 | `pickTolerance` | 0 | Slop in **world** units, unlike the canvas's screen pixels: this hook has no view. Read under `'silhouette'`, and under `'aabb'` around a derived node's path box. |
 | `poseDescriptor` | `AUTO_POSE_DESCRIPTOR` | How the default walk reads poses. |

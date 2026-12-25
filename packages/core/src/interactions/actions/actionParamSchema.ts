@@ -20,8 +20,9 @@ export type NudgeParams = { magnitude: 'small' | 'big' };
 export type InsertParams = { kind?: string; samples?: ReadonlyArray<DragSample>; [param: string]: unknown };
 /** `place`'s params: an insert's, the size of the node to center on the click, and where the click landed. */
 export type PlaceParams = InsertParams & { size?: { width: number; height: number } } & Pick<ImmediateParams, 'world' | 'mods'>;
-/** The params of an action stepping a tool's count option: a key binding's `delta`, or a wheel's `deltaY`. */
-export type CountStepParams = { delta?: number } & Pick<ImmediateParams, 'deltaY'>;
+/** The params of an action stepping a tool's count option: a key binding's `delta`, or a wheel's `deltaY` and
+ *  `deltaMode`, counted as travel. */
+export type CountStepParams = { delta?: number } & Pick<ImmediateParams, 'deltaY' | 'deltaMode'>;
 /** `setFillOpacity`'s and `setStrokeOpacity`'s params: the paint's opacity, 0..1. */
 export type OpacityParams = { alpha01?: number; ids?: readonly string[] };
 /** `viewport.zoom`'s params: the zoom a binding asks for, and the wheel or pinch it read. */

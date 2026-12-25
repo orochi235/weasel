@@ -4,7 +4,7 @@ import type { Tool } from '@weasel-js/core';
 import { insertBindingBehaviors, type InsertToolOptions } from '../shared/insertToolOptions';
 import { defineAction, shareToolOptions, withToolOptionDefault, type WorldPoint } from '@weasel-js/routing';
 import { DEFAULT_SHAPE_PAINT, shapeToolOptions } from '../shared/styleOptions';
-import { stepCountOption } from '../shared/countOption';
+import { countStepBindings, createCountStepper } from '../shared/countOption';
 import { cursorFor } from '@weasel-js/cursor';
 import { icon } from '../../icons.gen';
 import { INSERT_REPOSITION_BINDING } from '../../actions/insert/repositionAction';
@@ -56,6 +56,7 @@ export function createStarTool(options: CreateStarToolOptions = {}): Tool {
   const toolOptions = withToolOptionDefault(
     withToolOptionDefault(shareToolOptions(STAR_TOOL_OPTIONS, share), 'points', points), 'innerRadiusRatio', innerRatio,
   );
+  const step = createCountStepper('star', toolOptions, 'points');
   const adjust = defineAction({
     id: 'star.adjustPoints',
     label: 'Star — adjust points',
@@ -63,7 +64,7 @@ export function createStarTool(options: CreateStarToolOptions = {}): Tool {
     invoker: {
       timing: 'immediate',
       run: (deps, params) => {
-        if (stepCountOption('star', toolOptions, 'points', deps.toolOptionValues, params)) options.onCountChange?.();
+        if (step(deps.toolOptionValues, params)) options.onCountChange?.();
       },
     },
   });
@@ -90,30 +91,12 @@ export function createStarTool(options: CreateStarToolOptions = {}): Tool {
         opts: { id: 'star.drag', params: { kind: 'star' }, ...insertBindingBehaviors(behaviors) },
       },
       INSERT_REPOSITION_BINDING,
-      {
-        // Alt is optional on both wheels: it flips the drag to center mode, and stays held through it.
-        spec: { kind: 'wheel', phase: 'engaged', mods: { alt: 'optional' } },
-        actionId: 'star.adjustPoints',
-        opts: { id: 'star.wheelPoints' },
-      },
+      // Wheel and ArrowUp/Down during the drag → the point count, Alt held or not.
+      ...countStepBindings('star.adjustPoints', { wheel: 'star.wheelPoints', more: 'star.morePoints', fewer: 'star.fewerPoints' }),
       {
         spec: { kind: 'wheel', phase: 'engaged', mods: { shift: true, alt: 'optional' } },
         actionId: 'insert.rotate',
         opts: { id: 'star.wheelRotation' },
-      },
-      // ArrowUp/Down → adjust point count. Ported off the phase table for
-      // the same reason as polygon's: as an `initial.keyDown` route the
-      // key was claimed on the tool pipeline while `nudge.*` matched the
-      // same press on the interactions dispatcher, so both fired.
-      {
-        spec: { kind: 'key', key: 'ArrowUp' },
-        actionId: 'star.adjustPoints',
-        opts: { id: 'star.morePoints', params: { delta: 1 } },
-      },
-      {
-        spec: { kind: 'key', key: 'ArrowDown' },
-        actionId: 'star.adjustPoints',
-        opts: { id: 'star.fewerPoints', params: { delta: -1 } },
       },
     ],
   });

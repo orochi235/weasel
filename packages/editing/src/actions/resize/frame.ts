@@ -1,11 +1,11 @@
-import { poseFrameOf, poseLinearOf } from '@weasel-js/geom';
+import { lerp, poseFrameOf, poseLinearOf } from '@weasel-js/geom';
 import { settle } from './held';
 import type { InvocationCtx } from '@weasel-js/routing';
 import { pointerStateOf, localToWorld, worldDeltaToLocal, type TargetTransform, carryPose, planeOf, fixedCornerOf, movedEdges, remapRotatedLeaf, translatePoseViaDescriptor, type PoseDescriptor, outsetBox, quantizedPreview, framedBounds } from '@weasel-js/core';
 import type { NodeId, Bounds, GestureReaders, BoundsConstraint, GestureContext, RotatedPose, MinSize } from '@weasel-js/core';
 import { boxFrame, isTurned } from './boxFrame';
 import { grownBox, landedBox, landedWorld, sizedAtAnchor } from './landed';
-import { shortfall, type ResizeMinimum } from './minimum';
+import { shortfall, turnedLimit, type ResizeMinimum, type TurnedFloor } from './minimum';
 import type { PoseFrame } from '@weasel-js/core/engine';
 import type { ResizeBox, ResizeFrame, ResizePlace, ResizeSession } from './session';
 import { clampToMinSize, clampToMinSizeKeepingAspect } from './behaviors/clampMinSize';
@@ -161,7 +161,8 @@ interface QuantizedBox {
  *  read back off what was stored. */
 function quantizedInBox(place: ResizePlace, asked: Bounds, opts: { aspect?: boolean }): QuantizedBox {
   const { box, minimum } = place;
-  const ink = (minimum && clampedToMinimum(asked, box, minimum.box, opts.aspect === true)) ?? asked;
+  const clamped = (minimum && clampedToMinimum(asked, box, minimum.box, opts.aspect === true)) ?? asked;
+  const ink = minimum && minimum.turned.length > 0 ? heldForTurned(clamped, box, minimum.turned) : clamped;
   const proposed = poseInInk(ink, box.extents, box.anchor, box.bounds);
   const first = storedInBox(place, proposed, ink);
   const lone = first.landed.lone;
@@ -208,6 +209,20 @@ function clampedToMinimum(asked: Bounds, box: ResizeBox, min: MinSize, aspect: b
     height: min.height > 0 ? min.height + e.top + e.bottom : 0,
   };
   return (aspect ? clampToMinSizeKeepingAspect : clampToMinSize)(asked, box.anchor, least, box.ink);
+}
+
+/** `ink` drawn back toward the box's starting ink as far as its turned members' minimums need: the box goes from
+ *  where the press found it toward `ink` until the first of them reaches its own. The pose box is affine in the
+ *  ink while it has a size, so a fraction of the way in ink is the same fraction in scale. */
+function heldForTurned(ink: Bounds, box: ResizeBox, turned: readonly TurnedFloor[]): Bounds {
+  const start = box.bounds;
+  const proposed = poseInInk(ink, box.extents, box.anchor, start);
+  const sx = start.width !== 0 ? proposed.width / start.width : 1;
+  const sy = start.height !== 0 ? proposed.height / start.height : 1;
+  const u = turnedLimit(turned, sx, sy);
+  if (u >= 1) return ink;
+  const from = box.ink;
+  return { x: lerp(from.x, ink.x, u), y: lerp(from.y, ink.y, u), width: lerp(from.width, ink.width, u), height: lerp(from.height, ink.height, u) };
 }
 
 /** The pointer put on the box's diagonal, for an aspect-locked corner: the

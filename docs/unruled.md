@@ -9,6 +9,13 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1725 (2026-12-24): group entry and the select presets
+
+- 2026-12-24 (the ruling's direction, scour fix 1725): `group.enter` takes the hit the select press at the
+  double-click's press recorded (`pressRecords`, keyed on the canvas's selection) and falls back to the canvas's
+  ordinary hit, never `selectTool.pickBest` again. Re-picking with the tool's picker over the changed selection was
+  the alternative, and could enter a third group.
+
 ## Renderer (2026-12-22)
 
 - 2026-12-24 (the fixer's call, scour fix 1410): `PaintDrawKind` and `PaintKindEntry` are type aliases that refuse

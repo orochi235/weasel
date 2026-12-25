@@ -126,7 +126,7 @@ describe('group.enter', () => {
 
   it('declares every dep it reads', () => {
     const a = harness([]).action('group.enter') as Action & { requires?: string[] };
-    expect(a.requires).toEqual(['enteredGroup']);
+    expect(a.requires).toEqual(['enteredGroup', 'selection']);
   });
 });
 

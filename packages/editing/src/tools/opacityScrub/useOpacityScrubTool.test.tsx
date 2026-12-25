@@ -219,7 +219,10 @@ describe('opacity scrub', () => {
     if (nudge?.invoker?.timing !== 'immediate') throw new Error('expected an immediate nudge');
     const run = nudge.invoker.run;
     act(() => { result.current.tool.onActivate?.(); });
+    expect(result.current.percent).toBe(100);
     rerender({ scene: second });
+    // Ended as the scene is replaced, not at the next turn.
+    expect(result.current.percent).toBeNull();
     act(() => { run({} as never, { step: 0.5, deltaY: 100 }); });
     expect(paintAlpha((second.get(ID)!.data as D).fill!.paint)).toBe(1);
     expect(result.current.percent).toBeNull();
@@ -328,5 +331,110 @@ describe('opacity scrub', () => {
     const fill = (scene.get(ID)!.data as D).fill!;
     expect(fill.paint).toEqual({ color: '#0000ff', opacity: 0.95 });
     expect(t.api().percent).toBe(95);
+  });
+
+  it('drops a node hidden or locked mid-hold from the scrub and the readout, the rest going on at their scale', () => {
+    const t = setup({ other: { fill: { paint: solid('#ff00004d') } } });
+    t.key('keydown');
+    t.wheel();
+    expect(t.alpha()).toBe(95);
+    act(() => { t.api().scene.setHidden(ID, true); });
+    // B, the brightest left, reads what it draws at: 0.95 of its 0.3.
+    expect(t.api().percent).toBe(29);
+    t.wheel();
+    expect(t.alpha()).toBe(95);
+    expect(t.alpha(B)).toBe(24);
+    act(() => { t.api().scene.setHidden(ID, false); t.api().scene.setLocked(B, true); });
+    t.wheel();
+    expect(t.alpha(B)).toBe(24);
+    // Nothing the hold holds is left to paint, so it ends and the wheel goes back to the viewport.
+    expect(t.api().percent).toBeNull();
+    t.wheel();
+    expect(t.onViewChange).toHaveBeenCalled();
+  });
+
+  it('never takes in a node added mid-hold, even after a repaint rebases the hold', () => {
+    const t = setup({ data: {}, kids: [{ fill: { paint: solid('#ff0000') } }] });
+    t.key('keydown');
+    const scene = t.api().scene;
+    act(() => {
+      scene.add({ id: asNodeId('late'), parent: ID, kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 5, height: 5 }, data: { fill: { paint: solid('#00ff00') } } });
+      scene.update(asNodeId('kid0'), { data: { fill: { paint: solid('#0000ff') } } });
+    });
+    t.wheel();
+    expect(t.alpha(asNodeId('kid0'))).toBe(95);
+    expect(t.alpha(asNodeId('late'))).toBe(100);
+  });
+
+  it('ends a hold whose last paint is deleted, clearing the readout and freeing the wheel', () => {
+    const t = setup();
+    t.key('keydown');
+    expect(t.api().percent).toBe(100);
+    act(() => { t.api().scene.remove(ID); });
+    expect(t.api().percent).toBeNull();
+    t.wheel();
+    expect(t.onViewChange).toHaveBeenCalled();
+  });
+
+  it('records nothing for a turn past full opacity', () => {
+    const t = setup();
+    const before = t.api().scene.historyIndex();
+    t.key('keydown');
+    t.wheel({ deltaY: -10 });
+    t.wheel({ deltaY: -10 });
+    t.key('keyup');
+    expect(t.api().scene.historyIndex()).toBe(before);
+    expect(t.alpha()).toBe(100);
+  });
+});
+
+/** The hook alone over `scene`, its nudge run by hand. */
+function hold(scene: ReturnType<typeof createScene<D, L, P>>, ids: string[]) {
+  const selection = { current: ids };
+  const hook = renderHook(() => useOpacityScrubTool({ scene: scene as never, selection }));
+  const nudge = hook.result.current.tool.actions?.find((a) => a.id === OPACITY_SCRUB_NUDGE);
+  if (nudge?.invoker?.timing !== 'immediate') throw new Error('expected an immediate nudge');
+  const run = nudge.invoker.run;
+  return {
+    hook,
+    press: () => act(() => { hook.result.current.tool.onActivate?.(); }),
+    // Each turn a notch of its own.
+    turn: (deltaY = 100) => act(() => { vi.setSystemTime(Date.now() + WHEEL_BURST_MS + 1); run({} as never, { step: 0.1, deltaY }); }),
+    release: () => act(() => { hook.result.current.tool.onDeactivate?.(); }),
+  };
+}
+
+describe('opacity scrub, the hook alone', () => {
+  const at = (scene: ReturnType<typeof createScene<D, L, P>>, id: string) =>
+    Math.round(paintAlpha((scene.get(asNodeId(id))!.data as D).fill!.paint) * 100);
+
+  it('keeps two holds apart in the undo stack across a remount', () => {
+    const scene = createScene<D, L, P>({ systemLayers: [{ id: 'main' }] });
+    scene.add({ id: ID, kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 50, height: 50 }, data: { fill: { paint: solid('#ff0000') } } });
+    const first = hold(scene, [ID]);
+    first.press(); first.turn(); first.release();
+    first.hook.unmount();
+    const second = hold(scene, [ID]);
+    second.press(); second.turn(); second.release();
+    expect(at(scene, ID)).toBe(80);
+    act(() => scene.undo());
+    expect(at(scene, ID)).toBe(90);
+  });
+
+  it("scrubs a child's inherited fill on the child, leaving its container's alone, and undo puts back 'inherit'", () => {
+    const scene = createScene<D, L, P>({ systemLayers: [{ id: 'main' }] });
+    scene.add({ id: ID, kind: 'group', layer: 'main', pose: { x: 0, y: 0, width: 50, height: 50 }, data: { fill: { paint: solid('#ff0000') } } });
+    scene.add({ id: B, parent: ID, kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 50, height: 50 }, data: { fill: 'inherit' as never } });
+    const h = hold(scene, [B]);
+    h.press();
+    expect(h.hook.result.current.percent).toBe(100);
+    h.turn();
+    expect(at(scene, B)).toBe(90);
+    expect(at(scene, ID)).toBe(100);
+    h.turn();
+    expect(at(scene, B)).toBe(80);
+    h.release();
+    act(() => scene.undo());
+    expect((scene.get(B)!.data as D).fill).toBe('inherit');
   });
 });

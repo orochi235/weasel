@@ -306,8 +306,9 @@ not `share`, having no options.
 which becomes the option's default (3 to 32). The star also takes `innerRatio`, the `innerRadiusRatio` option's
 default (0.5). Their own actions, `polygon.adjustSides` and `star.adjustPoints`, are on the tool's `actions`.
 ArrowUp and ArrowDown (`polygon.moreSides`, `polygon.fewerSides`, `star.morePoints`, `star.fewerPoints`) step by
-`delta` 1; a wheel while engaged (`polygon.wheelSides`, `star.wheelPoints`) steps one by the sign of `deltaY`,
-up adding one. A step is held to the option's bounds. The `create…` builders take `onCountChange`, called after
+`delta` 1; a wheel while engaged (`polygon.wheelSides`, `star.wheelPoints`) steps by the travel `createWheelSteps`
+counts, one per mouse-wheel notch or per `WHEEL_STEP_PX` of a trackpad's stream, up adding. Every one of these
+admits Alt, held to draw from the center (`countStepBindings` builds them). A step is held to the option's bounds. The `create…` builders take `onCountChange`, called after
 a step so the preview repaints; the `use…` hooks re-render their caller then, and `toolkit:shape` requests a
 redraw.
 

@@ -27,8 +27,8 @@ export interface CanvasPickers {
   bestIn(world: WorldPoint, viewId?: string | null): string | null;
   /** The nodes a range press from `from` to `to` covers, walking the scene as this canvas paints it. */
   between(from: string, to: string): readonly string[];
-  /** `id`'s world box as the chrome draws it, or null. */
-  boundsOf(id: string): Bounds | null;
+  /** `id`'s world box as the chrome draws it in `viewId`'s view (the surface's, absent), or null. */
+  boundsOf(id: string, viewId?: string | null): Bounds | null;
   /** Whether `id` takes hits: what a region select may take, as a press may. */
   reachable(id: string): boolean;
   /** The node selecting a hit on `id` selects, inside the entered group, as a click picks. */
@@ -72,7 +72,7 @@ export interface PresetBuildSource {
     pickEveryIn: CanvasPickers['everyIn'];
     pickBestIn: CanvasPickers['bestIn'];
     between: CanvasPickers['between'];
-    boundsOf: (id: string) => Bounds | null;
+    boundsIn: (id: string, viewId?: string | null) => Bounds | null;
     reachable: (id: string) => boolean;
     alphaOf: ((id: string) => number) | undefined;
     lodFor: CanvasPickers['lodFor'];
@@ -115,7 +115,7 @@ export function usePresetBuilds(
       everyIn: (world, viewId) => live.current.picking.pickEveryIn(world, viewId),
       bestIn: (world, viewId) => live.current.picking.pickBestIn(world, viewId),
       between: (from, to) => live.current.picking.between(from, to),
-      boundsOf: (id) => live.current.picking.boundsOf(id),
+      boundsOf: (id, viewId) => live.current.picking.boundsIn(id, viewId),
       reachable: (id) => live.current.picking.reachable(id),
       alphaOf: () => live.current.picking.alphaOf,
       lodFor: (view) => live.current.picking.lodFor(view),
