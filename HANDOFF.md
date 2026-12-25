@@ -4,7 +4,7 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## Merging weasel by hand (2026-12-25, msb account): the thirteenth batch landed, the fourteenth is open, start here
+## Merging weasel by hand (2026-12-25, msb account): the fourteenth batch landed, the fifteenth is open, start here
 
 Mike, word for word:
 
@@ -15,30 +15,31 @@ Mike, word for word:
 
 **The number this moves:** scour branches not on `main`, `git branch --no-merged main | grep -c ' scour17'`: 27 before the fifth batch, 7 after the tenth,
 7 after the eleventh,
-8 after the twelfth, and 7 after the thirteenth (1782 to 1785 are new). Two of the 7 are 1705's old `-b1` and `-b2`, which never merge.
+8 after the twelfth, 7 after the thirteenth, and 7 after the fourteenth. Two of the 7 are 1705's old `-b1` and `-b2`, which never merge.
 
 **On `main`, not pushed:** the third batch (5cbec00955), the fourth (efb3dfa199), the fifth (31f27442fa), the sixth (2a0c3e1a43), the seventh (896348efd3: 1764 and
-1768), the eighth (aa48514a83: 1769, 1770, and 1771), the ninth (e44b553343: 1772 and 1774), the tenth (24f7c10298: 1773 and 1776), the eleventh (7cb3b33019: 1775 and 1778), the twelfth (f9aacbce67: 1777 and 1779), and the thirteenth (ad2e2c674a: 1780 and 1781), all with ledgers recorded. The seventh's full run found nine failures, all from 1764, fixed in 22dedc328f and 11ff2cb4b6 and confirmed green at 4d75f9bf0a.
+1768), the eighth (aa48514a83: 1769, 1770, and 1771), the ninth (e44b553343: 1772 and 1774), the tenth (24f7c10298: 1773 and 1776), the eleventh (7cb3b33019: 1775 and 1778), the twelfth (f9aacbce67: 1777 and 1779), the thirteenth (ad2e2c674a: 1780 and 1781), and the fourteenth (3ae3ec4fde: 1782 and 1783), all with ledgers recorded. The seventh's full run found nine failures, all from 1764, fixed in 22dedc328f and 11ff2cb4b6 and confirmed green at 4d75f9bf0a.
 
 **Waiting on Mike:** whether to push `main` (asked at ~00:55 and in every report since), 1770's D13 (should draw-style XML warn that a header band and its dividers are lost,
 draw them, or stay silent as DOT and Mermaid do), and the departures from rulings in `docs/unruled.md`: 1751 D33, 1757 D27 and D22, 1758 D24 (asks Mike outright),
 1759 D4 and D20, 1762's two, and 1773's D43 and F32. 1775's scene recording costs more on a no-op `update(data)` over 300 nodes, 0.374 to 0.743 ms (runs in
 `tests/perf/recorded/scene-samevalue-2026-12-25/`), argued in its changeset as the price of comparing correctly: tell him when it lands.
 
-**Fourteenth batch:** `batch/2026-12-25-hand14`, in `.worktrees/batch-2026-12-25-hand14`, holds 1782 (core debug and viewport, called at 4d7c331d5d), merged without a conflict at 497117f071 on top of the thirteenth.
-Green there: the changed jsdom tests (91) and property tests; no browser test changed. The gate passed 31 of 35 on msb-uai, and the other four (`audio-worklet`, `engine-boundary`, `token-reads`, `proto-index`) passed there with `CI=1`,
-which `pre14.sh` now sets. Neither half has run. It has room for **1763** (mermaid c4Class and gantt, a repair), 1783, 1784, and the ui-canvas pool (probably 1785), each once "Weasel guided skulkr fix drives" calls it. If nothing is called
-soon and the fleet is idle, land 1782 alone.
+**Fifteenth batch:** `batch/2026-12-25-hand15`, in `.worktrees/batch-2026-12-25-hand15`, holds 1784 (guides and path-tools, called at 9e17553722), merged without a conflict at dcdcfcdc0b on top of the fourteenth.
+Green there: the gate (35 of 35), the changed jsdom tests (1,214), browser tests (7), and property tests (13). Neither half has run. It has room for 1785 (the ui-canvas pool, close), and 1786, 1787, and **1763** (mermaid c4Class and gantt, a repair) once
+"Weasel guided skulkr fix drives" calls them. If nothing is called soon and the fleet is idle, land 1784 alone.
+- 1783 met `main` in `useLayerGesture.ts` and `segmentSweep.tsx`, and the merge kept `main`'s side of both: it already passes on an explicit `undefined`, and its sweep puts back only the segments it changed after a reorder.
+- 1784 left one cost unmeasured: `resamplePath.enabled` now computes the resample on each enabled check.
 - 1781's keyframe path costs 2.7 to 3.7 times what it did, at worst 0.13 ms per pointer move (runs in `tests/perf/recorded/keyframe-path-1781-2026-12-25/`). Most of the hit test's share is probably
   `keyframeHitAt` rebuilding its segments on every call; the guided session has caching them pinned for the next CurveEditor pool.
 
-S = `/private/tmp/claude-501/s/508895866516/scratchpad/`, which holds the fourteenth's scripts.
-`$S/mergeall14.sh <branch>@<10-digit sha>...`, run in the batch worktree, merges pinned tips; `$S/half14.sh <name> <command...>` runs a command there with `$S/<name>.log` and `.exit`;
-`$S/pre14.sh <gen|gate|jsdom|browser|pbt>` runs its preflight on the fleet, each on a node of its own (`jsdom` skips the property suites, so run `pbt` when one changed); `NODE="--node studio" $S/r14.sh <name> <expect> <dir> <command>` runs one fleet job, on a named node if given, and prints its failures;
-`$S/start-halves14.sh` starts both halves detached; `$S/watch.sh $S half14.sh hand14-full hand14-postbuild`, under a Monitor, prints each new failure and then the exits. Read a job's `.exit` file, never the exit code of a script or a `grep` that ran after it. For the
-next batch, copy them with `sed s/hand14/hand15/g`. `checks:gate` goes to studio or keiei (`GATE_NODE=studio $S/pre14.sh gate`; four minutes on either when idle), after a vitest start: four of its checks read stale packages on any node without `CI=1`, so run the gate with it. Run the property and browser jobs on keiei (`PBT_NODE`, `JSDOM_NODE`, and `BROWSER_NODE` choose): studio would not admit a browser job beside its render service. The full half goes the other way: on keiei it ran at 25 tests a second, and on teitou
-(`npm run test:fleet -- HEAD --node teitou`) the whole of it, 27,447 tests, took 5.6 minutes; studio took about 17 for 43,398. `BASE=<sha>` limits `pre14.sh`'s jsdom, browser, and pbt jobs to what changed since that commit, and `EXTRA="<files>"` adds test files to the first two. `check:unnameable` runs only in the post-build half, so a type declared but not exported shows up there first.
-A batch worktree has no install, so no vitest runs in it here: send even one file to the fleet with `r14.sh`, but not to a node a run of the batch is on, since it ships the working tree. An `index.lock` that is empty, minutes old, and held by no process (`lsof`) was left by a killed git and can be removed.
+S = `/private/tmp/claude-501/s/454743705953/scratchpad/`, which holds the fifteenth's scripts.
+`$S/mergeall15.sh <branch>@<10-digit sha>...`, run in the batch worktree, merges pinned tips; `$S/half15.sh <name> <command...>` runs a command there with `$S/<name>.log` and `.exit`;
+`$S/pre15.sh <gen|gate|jsdom|browser|pbt>` runs its preflight on the fleet, each on a node of its own (`jsdom` skips the property suites, so run `pbt` when one changed); `NODE="--node studio" $S/r15.sh <name> <expect> <dir> <command>` runs one fleet job, on a named node if given, and prints its failures;
+`$S/start-halves15.sh` starts both halves detached; `$S/watch.sh $S half15.sh hand15-full hand15-postbuild`, under a Monitor, prints each new failure and then the exits. Read a job's `.exit` file, never the exit code of a script or a `grep` that ran after it. For the
+next batch, copy them with `sed s/hand15/hand16/g`. `checks:gate` goes to studio or keiei (`GATE_NODE=studio $S/pre15.sh gate`; four minutes on either when idle), after a vitest start: four of its checks read stale packages on any node without `CI=1`, so run the gate with it. Run the property and browser jobs on keiei (`PBT_NODE`, `JSDOM_NODE`, and `BROWSER_NODE` choose): studio would not admit a browser job beside its render service. The full half goes the other way: on keiei it ran at 25 tests a second, and on teitou
+(`npm run test:fleet -- HEAD --node teitou`) the whole of it, 27,447 tests, took 5.6 minutes; studio took about 17 for 43,398. `BASE=<sha>` limits `pre15.sh`'s jsdom, browser, and pbt jobs to what changed since that commit, and `EXTRA="<files>"` adds test files to the first two. `check:unnameable` runs only in the post-build half, so a type declared but not exported shows up there first.
+A batch worktree has no install, so no vitest runs in it here: send even one file to the fleet with `r15.sh`, but not to a node a run of the batch is on, since it ships the working tree. An `index.lock` that is empty, minutes old, and held by no process (`lsof`) was left by a killed git and can be removed.
 
 **For the report to Mike, the breaking changes a release would carry:** `LodSkips.rungOf` names every rung but full (1767, on `main`); `ViewMarkerHost.canSetAim` is required
 (1764), and `TimeScale.tickUnit` is required, a backward or fractional packet field throws, and a gantt date-format change that would lose information is refused (1768), both on `main`
@@ -52,7 +53,8 @@ by the commit its call lands in, and a store that lands later reads its old valu
 ancestor moves it advertises those keys only when told through `ancestorNudges`. 1775, also on `main` since the eleventh, adds six, by changeset name: `path-motion-needs-descriptor`,
 `show-data-field-reads-node`, `momentum-sparse-sample-throw`, `history-journal-resume-journal`, `scene-batch-refuses-stack-steps`, and `scene-untracked-refuses-record-entry`. 1777, on `main` since the twelfth, adds three: `diagram-layout-pin-list-or-set`,
 `diagram-generated-loop-stop`, and `diagram-route-edit-drops-stale-route`. 1781 and 1780, on `main` since the thirteenth, add five: `set-curve-op-coalesces-per-curve`, `token-panel-scale-input-carries-steps`,
-`token-panel-shadow-by-browser`, `button-icon-only-refuses-labeled-options`, and `dom-button-measure-refuses-sizing-style`; and 1782, in the fourteenth, adds `debug-override-follows-url`. Their changesets say major. The release level is his call.
+`token-panel-shadow-by-browser`, `button-icon-only-refuses-labeled-options`, and `dom-button-measure-refuses-sizing-style`; and 1782 and 1783, on `main` since the fourteenth, add five: `debug-override-follows-url`, `edit-cancel-explicit-undefined`,
+`grid-key-null-when-focus-stays`, `kit-setting-path-no-dotted-keys`, and `sweep-step-lands-on-end`; and 1784, in the fifteenth, adds `scalebar-reports-places` and `spacing-hints-readout-per-canvas`. Their changesets say major. The release level is his call.
 
 **Next, for each batch:**
 
