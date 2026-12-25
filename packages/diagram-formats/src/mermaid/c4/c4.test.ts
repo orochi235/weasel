@@ -97,6 +97,18 @@ describe('reading a Mermaid C4 diagram', () => {
       .toEqual(['<<container>>', 'API', '[Go]', 'Handles orders']);
   });
 
+  it('keeps a quoted empty name empty, and names an element or boundary by its alias where it has none or a bare blank', () => {
+    const names = (src: string) => {
+      const data = onlyPage(readC4(src).document).data;
+      return [...data.nodes.map((n) => texts(n)[1]), ...(data.containers ?? []).map((c) => (c as { label?: string }).label)];
+    };
+    expect(names('C4Context\n  System(payments, "")\n  Boundary(b, "") {\n  }')).toEqual(['', '']);
+    expect(names('C4Context\n  System(payments)\n  System(pay2, )\n  Boundary(b, ) {\n  }')).toEqual(['payments', 'pay2', 'b']);
+    expect(names('C4Context\n  System(payments, $label="")')).toEqual(['']);
+    const blank = 'C4Context\n  System(payments, "")';
+    expect(names(writeC4(readC4(blank).document).text)).toEqual(['']);
+  });
+
   it('names the line it cannot read', () => {
     expect(() => parseC4('C4Context\n  Person(a, "A"')).toThrow(/^Mermaid, line 2: cannot read/);
     expect(() => parseC4('C4Context\n  Boundary(b, "B") {\n  Person(a, "A")')).toThrow('Mermaid, line 2: a boundary opened here is never closed');

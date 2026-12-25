@@ -57,17 +57,20 @@ function resolve(args: C4Args, params: readonly string[]): Resolved {
   let extra = 0;
   args.forEach((a, i) => {
     if (a.name !== undefined) return;
-    if (i < params.length) fields.set(params[i]!, a.value);
-    else extra++;
+    if (i >= params.length) extra += a.value !== undefined ? 1 : 0;
+    else if (a.value !== undefined) fields.set(params[i]!, a.value);
   });
   const unknown: string[] = [];
   for (const a of args) {
     if (a.name === undefined) continue;
-    if (params.includes(a.name)) fields.set(a.name, a.value);
-    else unknown.push(a.name);
+    if (!params.includes(a.name)) unknown.push(a.name);
+    else if (a.value !== undefined) fields.set(a.name, a.value);
   }
   return { fields, extra, unknown };
 }
+
+/** A name as written, a quoted empty one kept empty; `alias` where none was given, or only a bare blank. */
+const nameText = (s: string | undefined, alias: string): string => (s === undefined ? alias : decodeEntities(s, true));
 
 const text = (s: string | undefined): string | undefined => (s === undefined || s === '' ? undefined : decodeEntities(s, true));
 
@@ -104,7 +107,7 @@ class C4Reader {
         this.claim(alias, s.line);
         this.extras(r);
         this.nodes.set(alias, {
-          id: alias, rows: elementRows(kind, text(r.fields.get('label')) ?? alias, text(r.fields.get('techn')), text(r.fields.get('descr'))),
+          id: alias, rows: elementRows(kind, nameText(r.fields.get('label'), alias), text(r.fields.get('techn')), text(r.fields.get('descr'))),
           outline: outlineOf(kind), style: roleOf(kind), width: ELEMENT_WIDTH,
         });
         members.push(alias);
@@ -126,7 +129,7 @@ class C4Reader {
     if (s.macro === 'Node_L' || s.macro === 'Node_R') this.warnings.add('Mermaid C4 deployment node sides were dropped.');
     this.extras(r);
     const kindText = fixed ?? text(r.fields.get('type'));
-    const label = `${text(r.fields.get('label')) ?? alias}${kindText !== undefined ? ` [${kindText}]` : ''}`;
+    const label = `${nameText(r.fields.get('label'), alias)}${kindText !== undefined ? ` [${kindText}]` : ''}`;
     const inner: string[] = [];
     this.containers.push({ id: alias, role: 'container', label });
     members.push(alias);

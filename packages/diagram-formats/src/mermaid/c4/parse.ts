@@ -3,10 +3,10 @@ import { lineError } from '../../lineError';
 import { statementsOf, type MermaidSource } from '../common/lines';
 
 /** One argument of a macro call: a value in its place, or a `$name=value` one, which takes its place among the others
- *  and names the parameter it sets. */
+ *  and names the parameter it sets. A bare blank one has no value, and so gives nothing; a quoted empty one gives `''`. */
 export interface C4Arg {
   name?: string;
-  value: string;
+  value?: string;
 }
 
 /** A macro call's arguments, in order. */
@@ -40,10 +40,10 @@ export function argsOf(text: string): C4Args {
     } else at += c;
   }
   if (at.trim() !== '' || parts.length > 0) parts.push(at);
-  const value = (v: string) => (/^".*"$/s.test(v) ? v.slice(1, -1) : v);
+  const value = (v: string) => (/^".*"$/s.test(v) ? { value: v.slice(1, -1) } : v === '' ? {} : { value: v });
   return parts.map((s) => s.trim()).map((p) => {
     const named = /^\$(\w+)\s*=\s*(.*)$/s.exec(p);
-    return named !== null ? { name: named[1]!, value: value(named[2]!.trim()) } : { value: value(p) };
+    return named !== null ? { name: named[1]!, ...value(named[2]!.trim()) } : value(p);
   });
 }
 
