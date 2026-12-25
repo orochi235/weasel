@@ -158,6 +158,11 @@ export class StyleSheet {
     this.styles.set(id, [...(this.styles.get(id) ?? []), ...props]);
   }
 
+  /** The properties of the classes assigned to `id`, in order, the `default` class's left out. */
+  classPropsOf(id: string): StyleProps {
+    return (this.classes.get(id) ?? []).flatMap((c) => this.defs.get(c) ?? []);
+  }
+
   /** `id`'s colors: the `default` class's, unless `id` is a container, then its classes' in order, then its own style's. */
   colorsOf(id: string, isNode = true): Partial<NodeStyle> | undefined {
     const classes = this.classes.get(id) ?? [];

@@ -239,7 +239,8 @@ export function readFlowchart(text: string): ImportResult {
     return { id, lines: d.lines, outline: d.outline, ...(colors !== undefined ? { colors } : {}) };
   });
   const edges = r.edges.map(({ edge, index }) => {
-    const props = [...(r.linkStyles.get('default') ?? []), ...(r.linkStyles.get(index) ?? [])];
+    const classes = edge.id !== undefined ? r.styles.classPropsOf(edge.id) : [];
+    const props = [...classes, ...(r.linkStyles.get('default') ?? []), ...(r.linkStyles.get(index) ?? [])];
     const colors = edgeColors(edge.colors, props, r.warnings);
     const { colors: _c, ...rest } = edge;
     return colors !== undefined ? { ...rest, colors } : rest;

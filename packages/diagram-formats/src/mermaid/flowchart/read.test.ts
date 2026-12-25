@@ -172,7 +172,21 @@ describe('a linkStyle number past the last link', () => {
   it('is dropped with a warning naming it, counting invisible links, wherever the statement sits', () => {
     const read = readFlowchart('flowchart TD\nlinkStyle 1,5 stroke:#f00\nA --> B\nB ~~~ C\nlinkStyle 0,3 stroke:#0f0');
     expect(read.warnings).toContain('Mermaid linkStyle numbers that match no link were dropped: 5, 3.');
-    expect(read.warnings.some((w) => /match no link.*\b[12]\b/.test(w))).toBe(false);
+    expect(read.warnings.some((w) => /match no link.*\b[01]\b/.test(w))).toBe(false);
+  });
+});
+
+describe('a class assigned to a named edge', () => {
+  it('styles the edge under linkStyle, over its arrow syntax, wherever the class statement sits', () => {
+    const read = readFlowchart([
+      'flowchart TD', 'class e1,e2 emphasis', 'A e1@==> B', 'B e2@-.-> C', 'C --> D',
+      'classDef emphasis stroke:#f00,stroke-width:5px,color:#0f0,stroke-dasharray:2 2', 'classDef default stroke:#999',
+      'linkStyle default color:#00f', 'linkStyle 1 stroke:#000',
+    ].join('\n'));
+    const edges = asGraph(read.document.pages[0]!).data.edges;
+    expect(edges[0]!.colors).toEqual({ stroke: '#f00', width: 5, label: '#00f', dash: [2, 2] });
+    expect(edges[1]!.colors).toEqual({ stroke: '#000', width: 5, label: '#00f', dash: [2, 2] });
+    expect(edges[2]!.colors).toEqual({ label: '#00f' });
   });
 });
 
