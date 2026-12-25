@@ -1,0 +1,694 @@
+{
+ "area": "labkit.state.snapshots",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/labkit/src/state/ownUndo.ts",
+  "packages/labkit/src/state/readLab.ts",
+  "packages/labkit/src/state/records.fixture.tsx",
+  "packages/labkit/src/state/savedUndo.ts",
+  "packages/labkit/src/state/snapshotActions.ts",
+  "packages/labkit/src/state/snapshots.ts",
+  "packages/labkit/src/state/store.ts",
+  "packages/labkit/src/state/trialFields.ts",
+  "packages/labkit/src/state/trialRecordActions.ts",
+  "packages/labkit/src/state/trialRestarts.ts",
+  "packages/labkit/src/state/types.ts",
+  "packages/labkit/src/state/undock.ts",
+  "packages/labkit/src/state/useOpenOnce.ts",
+  "packages/labkit/src/state/usePersistedState.ts",
+  "packages/labkit/src/state/useTrialState.ts",
+  "packages/labkit/src/state/view.ts",
+  "packages/labkit/src/state/watchTrialHistories.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1412052,
+   "minutes": 0.13141666666666665,
+   "at": "2026-12-23T22:37:42.437Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3129446,
+   "minutes": 1.1991,
+   "at": "2026-12-23T22:38:56.199Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3802115,
+   "minutes": 1.5879,
+   "at": "2026-12-23T22:40:34.035Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3538725,
+   "minutes": 1.37105,
+   "at": "2026-12-23T22:41:59.831Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.45247610000000005,
+   "minutes": 2.14195,
+   "at": "2026-12-23T22:44:10.937Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4314524,
+   "minutes": 1.8962166666666667,
+   "at": "2026-12-23T22:46:06.093Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Store opened during render leaks subscriptions when the render is discarded before commit, since cleanup lives only in a passive effect",
+   "where": "packages/labkit/src/state/useOpenOnce.ts:32",
+   "severity": "medium",
+   "scenario": "A render suspends and is discarded before commit; the async open completes and subscribes, and no component closes it",
+   "cause": "side effect in render with cleanup in effect",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.state",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "as3DView accepts a stored view with near equal to far, giving a degenerate perspective matrix",
+   "where": "packages/labkit/src/state/view.ts:60 (as3DView)",
+   "severity": "medium",
+   "scenario": "A stored orbit view with equal near and far is reopened; rendering and picking become unusable",
+   "fix": [
+    "packages/labkit/src/state/view.ts"
+   ],
+   "size": "line",
+   "cause": "no near<far cross-field check",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.state",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Loading a snapshot with no deserializer configured assigns the snapshot's state directly to the live trial, so in-place edits to nested trial state mutate the saved snapshot",
+   "where": "packages/labkit/src/state/snapshots.ts:35",
+   "severity": "medium",
+   "scenario": "With no deserializer configured, load a snapshot, then have the trial mutate a nested state object in place; loading the same snapshot again can return the edited value instead of the saved one",
+   "cause": "state is cloned on save but aliased on load",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     6
+    ]
+   },
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D4",
+   "claim": "Snapshot loading keeps the target trial's clock when the saved trial had no clock",
+   "where": "packages/labkit/src/state/snapshots.ts:41 (loadedFrom)",
+   "severity": "medium",
+   "scenario": "Save a snapshot before setting a trial clock, set the clock, and reload the snapshot. The loaded record inherits the clock from the target trial, so it retains a clock the saved trial did not have.",
+   "size": "line",
+   "cause": "conditional clock assignment over the target record",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A snapshot can persist with the undo stack of the state it replaced",
+   "where": "packages/labkit/src/state/snapshotActions.ts:30 (snapshotActions)",
+   "severity": "medium",
+   "scenario": "Load a snapshot or reset a trial with a mounted serializable instrument history. The synchronous store subscriber calls ownUndoOf while the old mounted stack is still available, pairing it with the new state. The restart announcement only runs after that write. A clear or scene reload that arrives later can repair the record, but a flush before that point persists the incompatible pair.",
+   "fix": [
+    "packages/labkit/src/state/ownUndo.ts",
+    "packages/labkit/src/state/snapshotActions.ts",
+    "packages/labkit/src/trial/useTrialSnapshot.ts",
+    "packages/labkit/src/trial/trialHistory.ts"
+   ],
+   "size": "design",
+   "cause": "mounted undo remains visible during restart persistence",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A failed snapshot load discards parked undo",
+   "where": "packages/labkit/src/state/snapshotActions.ts:31 (snapshotActions)",
+   "severity": "medium",
+   "scenario": "Load a snapshot whose instrument deserializer rejects an unsupported saved format while the trial's instrument history is parked. The store retains the original trial after the throw, but the history available for its next save or remount has already been dropped. Reset has the same problem if instrument initialization throws.",
+   "size": "function",
+   "cause": "dropping history before computing a fallible replacement",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/state/snapshotActions.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "Undo sources without stamps miss subsequent steps while their availability stays constant",
+   "where": "packages/labkit/src/state/ownUndo.ts:64 (holdOwnUndo)",
+   "severity": "medium",
+   "scenario": "An instrument implements serialize and subscribe with the documented optional stamps omitted. It records two successive settings operations. The first flips canUndo, but the second has the same key and does not notify the undo persistence subscriber. The settings write can persist the new config before its already-applied operation is recorded, leaving the second operation missing after reload.",
+   "size": "design",
+   "cause": "availability used as the revision of a serializable history",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/state/ownUndo.ts",
+    "packages/labkit/src/trial/trialHistory.ts",
+    "packages/labkit/src/trial/trialHistoryOf.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "A second migrating tab can overwrite an edit made by the first tab",
+   "where": "packages/labkit/src/state/readLab.ts:168 (foldOldStorage)",
+   "severity": "high",
+   "scenario": "Two tabs open the same lab with a legacy document and both finish their meta check before either starts writing. One finishes migration and writes an edited trial. The other resumes its legacy body write for that trial and overwrites the edit with the version it read from the old document.",
+   "size": "design",
+   "cause": "migration completion check and record writes have no shared exclusion",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/state/readLab.ts",
+    "packages/storage",
+    "packages/labkit/src/state/openLabStore.ts"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "Replacing an instrument can leave an obsolete tool selected when the new definition has no tools",
+   "where": "packages/labkit/src/state/store.ts:149 (withDeclaredTool)",
+   "severity": "low",
+   "scenario": "Activate a tool from an instrument's declared list, then replace the instrument with a same-name definition that omits tools. The saved activeToolId survives because the guard returns when there is no list. An empty declared list instead clears the id, even though both definitions declare no matching tool.",
+   "size": "line",
+   "cause": "absent declarations bypass stale tool removal",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "React can reconnect a previously closed resource",
+   "where": "packages/labkit/src/state/useOpenOnce.ts:26 (mount)",
+   "severity": "medium",
+   "scenario": "Render a stored Lab inside React Activity, hide it long enough for effect cleanup to close the resource, then show it. The hook retains its ref and hands the reopened effect the closed lab and record cache, so persistence stays closed after reveal.",
+   "size": "design",
+   "cause": "deferred cleanup closes the value without invalidating the retained entry",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     6
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/state/useOpenOnce.ts",
+    "packages/labkit/src/lab/Lab.tsx"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "A partially written lab with a layout bypasses orphan record recovery",
+   "where": "packages/labkit/src/state/readLab.ts:110 (foldOldStorage)",
+   "severity": "medium",
+   "scenario": "A lab with a simple storage key writes its first trial and layout, then closes or loses the storage connection before meta lands. On reopening, the legacy layout lookup finds the new layout record at the shared key. It manufactures a legacy document with an empty trials array, so the first open shows no trials even though the trial record was recoverable by labWithoutMeta.",
+   "fix": [
+    "packages/labkit/src/state/readLab.ts"
+   ],
+   "size": "function",
+   "cause": "shared layout key treated as proof of legacy data",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A throwing history serializer leaves orphaned close and restart listeners",
+   "where": "packages/labkit/src/state/ownUndo.ts:85 (holdOwnUndo)",
+   "severity": "low",
+   "scenario": "An open trial conditionally unmounts its own history, whose serializer throws because it cannot encode the current edit. Release installs close and restart listeners before serialization throws. No parked entry holds their cleanup callbacks, so subsequent close or restart cannot unsubscribe them. Repeating this on a long-lived store accumulates listeners.",
+   "fix": [
+    "packages/labkit/src/state/ownUndo.ts"
+   ],
+   "size": "line",
+   "cause": "subscriptions acquired before a fallible serialization",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A persisted state setter cannot clear an optional value to undefined",
+   "where": "packages/labkit/src/state/usePersistedState.ts:60 (usePersistedState)",
+   "severity": "medium",
+   "scenario": "A widget initializes usePersistedState<string | undefined> with a selected tab such as \"overview\" and later explicitly sets undefined to clear its selection. RecordCache.set treats undefined as removal, so the hook immediately returns \"overview\" and reload does the same. With no persistence provider, the same setter correctly returns undefined.",
+   "fix": [
+    "packages/labkit/src/state/usePersistedState.ts"
+   ],
+   "size": "function",
+   "cause": "valid state value also used as cache deletion sentinel",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Two different trial and section ID pairs can map to the same undocked panel key",
+   "where": "packages/labkit/src/state/undock.ts:15 (panelKey)",
+   "severity": "low",
+   "scenario": "A consumer of createLabStore adds trials with ids \"review\" and \"review::details\", then undocks sections \"details::metrics\" and \"metrics\" respectively. Both resolve to \"review::details::metrics\", so the second undock replaces the first panel. Both panels should be independently addressable.",
+   "fix": [
+    "packages/labkit/src/state/undock.ts",
+    "packages/labkit/src/state/labRecords.ts"
+   ],
+   "size": "design",
+   "cause": "unescaped delimiter in composite key",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A stored field of view at or above 180 degrees is accepted as usable",
+   "where": "packages/labkit/src/state/view.ts:76 (as3DView)",
+   "severity": "low",
+   "scenario": "A caller stores an orbit camera with a vertical field of view of 200 degrees, for example via a programmatic camera setting entered in degrees and converted to radians. The reader accepts it because it is positive, and the perspective tangent changes sign, flipping the projection. The stored lens field should fall back to the default as it does for other unusable values.",
+   "fix": [
+    "packages/labkit/src/state/view.ts"
+   ],
+   "size": "line",
+   "cause": "missing upper field-of-view bound",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A snapshot serializer can leave saved state linked to the live instrument",
+   "where": "packages/labkit/src/state/snapshots.ts:21 (snapshotOf)",
+   "severity": "medium",
+   "scenario": "An instrument serializes state by returning a JSON-safe nested array it already owns. When the instrument later updates the array in place, the saved snapshot changes too. Loading should restore the array as it was when saved.",
+   "size": "line",
+   "cause": "serializer output bypasses the snapshot copy",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Writes can resurrect a parked undo stack superseded by another tab",
+   "where": "packages/labkit/src/state/ownUndo.ts:124 (ownUndoOf)",
+   "severity": "medium",
+   "scenario": "Tab A unmounts the instrument of an open trial, parking its history. Tab B edits the same trial and saves a newer nonempty instrument history. bindLabStore leaves A's parked history intact on remote replacement with nonempty undo. Retitling the trial in A before the instrument remounts then writes the older parked history over the newer history.",
+   "fix": [
+    "packages/labkit/src/state/bindLabStore.ts",
+    "packages/labkit/src/state/ownUndo.ts"
+   ],
+   "size": "function",
+   "cause": "parked payload survives remote replacement",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Replacing an instrument's codec can make previously saved snapshots unloadable",
+   "where": "packages/labkit/src/state/store.ts:104 (setInstruments)",
+   "severity": "medium",
+   "scenario": "Save a snapshot under an instrument that stores a list as an array. Replace that instrument with a definition that encodes the same list as an object and whose decoder expects that object. The live trial is passed through the old encoder and new decoder, but the saved snapshot retains the old payload. Loading the save later calls the new decoder on the array and can throw.",
+   "fix": [
+    "packages/labkit/src/state/hydrate.ts"
+   ],
+   "size": "function",
+   "cause": "snapshot rehydration only updates config",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Hook replacement can leave useTrialState on an obsolete config resolver",
+   "where": "packages/labkit/src/state/useTrialState.ts:31 (useTrialState)",
+   "severity": "medium",
+   "scenario": "Replace an instrument with a definition that changes its auto answer source while leaving its stored config unchanged and supplying no state codec. setInstruments can preserve the trial object. In a consumer mounted directly under the store and trial providers, the selected record and action functions all retain identity, so the hook does not read the new answers until an unrelated render.",
+   "size": "line",
+   "cause": "subscription selects the stable accessor",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Legacy mixed undo steps retain session operations that cannot be rebuilt",
+   "where": "packages/labkit/src/state/savedUndo.ts:61 (isSessionStep)",
+   "severity": "low",
+   "scenario": "A legacy instrument history contains a batch with a persisted scene edit and a trial guide change. The batch survives filtering because only one of its operations changes guides. Restore still encounters the guide operation, for which the trial provides no rebuilder, so the persisted edit cannot reliably round-trip as an undo step.",
+   "size": "design",
+   "cause": "filters whole entries only",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Removing a legacy session step can strand a saved redo branch",
+   "where": "packages/labkit/src/state/savedUndo.ts:66 (withoutSessionSteps)",
+   "severity": "medium",
+   "scenario": "In a branching instrument history, a persisted state edit forks from a guide-only step saved before those steps became session-only. Restore filters out the guide step but leaves the branch anchored to its id. The live history can never stand at that id to offer the branch, though the persisted edit could still be reached from the preceding state.",
+   "size": "function",
+   "cause": "legacy filtering leaves branch anchors pointing at deleted entries",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Quarantining old storage can publish previously incomplete records as a complete lab",
+   "where": "packages/labkit/src/state/readLab.ts:137 (foldOldStorage)",
+   "severity": "low",
+   "scenario": "A legacy conversion writes some trial records and stops before meta, then the remaining legacy document becomes unreadable. The next open quarantines it, returns an empty lab, and writes current meta next to the partial trial records. The following open treats those records as a complete lab and resurrects the partial trials. A tab observing the meta can also disagree with the tab that returned empty.",
+   "size": "function",
+   "cause": "quarantine path stamps meta without reconciling the existing body",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Undocking a panel for a trial that already closed leaves an orphan panel record",
+   "where": "packages/labkit/src/state/store.ts:78 (createLabStore undockPanel)",
+   "severity": "low",
+   "scenario": "Close a trial and then invoke the public undockPanel action with the id held by an earlier callback. The action writes a panel for that id with no matching trial. The departure middleware sees no later departure for that id, so the entry stays in the store and can persist. Undocking a section should require a live owning trial.",
+   "size": "line",
+   "cause": "missing trial existence check",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Replacing an instrument can publish old live state under an incompatible new serializer",
+   "where": "packages/labkit/src/state/store.ts:107 (createLabStore setInstruments)",
+   "severity": "medium",
+   "scenario": "Replace an instrument with a new definition whose deserialize rejects the old shape. rehydratedTrial keeps the old trial, but the store publishes the new definition and serializer. Rendering sees the old shape under the new definition, and the next trial write can throw when its new serializer reads fields of the new shape. The store should keep the definition and state compatible when adoption fails.",
+   "fix": [
+    "packages/labkit/src/state/store.ts",
+    "packages/labkit/src/state/hydrate.ts"
+   ],
+   "size": "design",
+   "cause": "definition switch commits despite failed state conversion",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "labkit.state",
+ "carried": {
+  "area": "labkit.state",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.16742839999999998,
+    "minutes": 0.17121666666666666,
+    "at": "2026-11-26T05:12:19.932Z",
+    "findings": 2
+   }
+  ],
+  "lines": 2877
+ },
+ "firstArea": "labkit.state_2",
+ "reviewAt": "d87912975a3f84d7b8f798ad3fad840d27f620e5",
+ "fixMoves": [
+  {
+   "run": 701,
+   "after": 0,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "92de14332088b03b97437ee38cc2de5f27dda9d8",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 0,
+   "from": "92de14332088b03b97437ee38cc2de5f27dda9d8",
+   "to": "d87912975a3f84d7b8f798ad3fad840d27f620e5",
+   "kept": 0.951,
+   "gained": 1
+  }
+ ],
+ "lines": 1338
+}

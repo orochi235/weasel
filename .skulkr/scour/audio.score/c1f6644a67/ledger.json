@@ -157,6 +157,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "de0cefd2b21863013c47074631217af414c4082a",
    "findings": 1
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.2889071,
+   "minutes": 1.1746333333333334,
+   "at": "2026-12-24T04:58:12.751Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.33137170000000005,
+   "minutes": 1.4155833333333334,
+   "at": "2026-12-24T04:59:42.515Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.36508050000000003,
+   "minutes": 1.5823,
+   "at": "2026-12-24T05:01:26.450Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.2714284,
+   "minutes": 1.0199166666666666,
+   "at": "2026-12-24T05:02:38.181Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.3036774,
+   "minutes": 1.3193166666666667,
+   "at": "2026-12-24T05:04:09.507Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -592,21 +647,406 @@
    "id": "D17",
    "claim": "A failed batch load leaves its siblings' decoded buffers cached with no handles returned to the caller",
    "where": "packages/audio/src/soundCache.ts:77",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "A batch with one failing URL rejects, while the other requests still decode and register their buffers; the caller gets no handles for them",
    "fix": [
     "packages/audio/src/soundCache.ts"
    ],
-   "size": "function",
+   "size": "design",
    "cause": "batch rejects fast while sibling loads keep going",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 13,
    "sightings": [
-    13
+    13,
+    14
    ],
    "sources": {
     "codex": [
-     13
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The score reports its live mood object, so editing a reported mood rewrites the score's target mood",
+   "where": "packages/audio/src/score.ts:69 (createScore)",
+   "severity": "medium",
+   "scenario": "An onBar consumer saves the reported mood and edits its urgency to preview another setting. The edit changes score.mood() and reaches the next bar without setMood, while the reported bar still has its original cue and tempo.",
+   "size": "function",
+   "cause": "reported state aliases the live target",
+   "confidence": "sure",
+   "recurs": "D14",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17,
+     18
+    ]
+   },
+   "fix": [
+    "packages/audio/src/score.ts"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "Editing a reported bar object can suppress future bar updates",
+   "where": "packages/audio/src/score.ts:118 (createScore)",
+   "severity": "medium",
+   "scenario": "A consumer adjusts the bar number on a state() result for one-based display before the next bar. The next bar matches the edited current.bar, so beforeStep skips rewriting its events and reports the previous bar's parameters and cue age.",
+   "size": "function",
+   "cause": "public state aliases internal scheduling state",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     17
+    ]
+   },
+   "fix": [
+    "packages/audio/src/score.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "High tension resolves to a fifth layer that the score never plays",
+   "where": "packages/audio/src/scoreMood.ts:141 (resolveScoreMood)",
+   "severity": "low",
+   "scenario": "A pulsed mood with tension 1 reports a five-layer maximum. Once the build reaches its fifth layer, scoreBar emits exactly the same four layer types as before.",
+   "fix": [
+    "packages/audio/src/scoreBar.ts",
+    "packages/audio/src/scoreMood.ts"
+   ],
+   "size": "design",
+   "cause": "layer range exceeds implemented layers",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Stopped streams remain reachable through retained media elements",
+   "where": "packages/audio/src/streamStarter.ts:127 (restream)",
+   "severity": "medium",
+   "scenario": "A page keeps its video element mounted after stopping its stream or disposing the engine. While the element and shared audio context remain live, the streaming WeakMap still holds the ended VoiceHandle, which closes over its voice and engine operations. Later streams on other elements leave that entry intact.",
+   "size": "function",
+   "cause": "stream ownership registered without teardown cleanup",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     18
+    ]
+   },
+   "fix": [
+    "packages/audio/src/streamStarter.ts"
+   ]
+  },
+  {
+   "id": "D22",
+   "claim": "A media element that was streamed before cannot be moved to a fresh audio context",
+   "where": "packages/audio/src/streamStarter.ts:94 (createStreamStarters)",
+   "severity": "medium",
+   "scenario": "A page streams its persistent video element, disposes the engine, then creates a new engine with its own context and streams the same element. The new context's map misses and createMediaElementSource rejects because the element has already been associated with a source node, even though the old voice stopped.",
+   "fix": [
+    "packages/audio/src/types.ts",
+    "packages/audio/src/createAudioEngine.ts"
+   ],
+   "size": "design",
+   "cause": "context-scoped lookup for an element-lifetime association",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Reusing and editing a note options object can make an already booked glide throw",
+   "where": "packages/audio/src/synthStarters.ts:118 (createSynthStarters)",
+   "severity": "medium",
+   "scenario": "A sequencer books a future note with a glide, then reuses its typed NoteOptions object for the next note by deleting the optional glide. The first note retains its resolved glide target, but at start noteOscillators reads ms from the now-absent glide and throws. Its booked settings should survive the later edit.",
+   "fix": [
+    "packages/audio/src/synthVoice.ts",
+    "packages/audio/src/synthStarters.ts"
+   ],
+   "size": "function",
+   "cause": "starter mixes resolved settings with live caller options",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Bars share one pluck envelope object, so editing a returned one affects independent score bars",
+   "where": "packages/audio/src/scoreBar.ts:94 (scoreBar)",
+   "severity": "medium",
+   "scenario": "A consumer takes a generated plucked bar and increases an event's envelope release for its arrangement. The event exposes the module-level PLUCK object, so later scoreBar calls with the original arguments, including calls from another score, inherit the edit.",
+   "size": "function",
+   "cause": "mutable preset escapes in generated events",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17,
+     18
+    ]
+   },
+   "fix": [
+    "packages/audio/src/scoreBar.ts"
+   ]
+  },
+  {
+   "id": "D25",
+   "claim": "Editing an entry in the exported cue catalog changes engine-wide cue recognition",
+   "where": "packages/audio/src/scoreMood.ts:24 (SCORE_CUES)",
+   "severity": "low",
+   "scenario": "A cue editor takes SCORE_CUES[0] as its initial form model and sets its mood to the user's custom mood. The assignment typechecks, and subsequent readScoreCue calls in every score now compare against the edited mood instead of the documented built-in cue.",
+   "fix": [
+    "packages/audio/src/scoreMood.ts"
+   ],
+   "size": "design",
+   "cause": "mutable public reference to built-in cue definitions",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    18
+   ],
+   "sources": {
+    "codex": [
+     15,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A queued ended event from the previous playback can stop a replacement stream on the same media element",
+   "where": "packages/audio/src/streamStarter.ts:55 (mediaSource)",
+   "severity": "medium",
+   "scenario": "A video reaches its end and queues an ended event. Before delivery the app restreams the same video from offset zero. Its new stream installs the same unconditional finish listener for ended, so delivery of the queued event pauses and tears down the replacement even though the element is playing again.",
+   "fix": [
+    "packages/audio/src/streamStarter.ts"
+   ],
+   "size": "function",
+   "cause": "ended listener does not check current playback state",
+   "confidence": "likely",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A noise patch edited after the call can reach the starter with shaping that was never validated",
+   "where": "packages/audio/src/synthStarters.ts:134 (createSynthStarters)",
+   "severity": "medium",
+   "scenario": "Schedule a future noise hit using a reusable NoiseOptions object with a low-pass filter, then change the filter frequency and envelope for the next hit. The first hit reads the later settings at startup. Its original values were checked at booking, but its graph uses the mutable object at playback.",
+   "fix": [
+    "packages/audio/src/synthStarters.ts"
+   ],
+   "size": "function",
+   "cause": "deferred noise starter retains mutable options after validation",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Worker timers add worker startup and dispatch latency to the requested delay",
+   "where": "packages/audio/src/tickTimer.ts:18 (WORKER_SOURCE)",
+   "severity": "medium",
+   "scenario": "Immediately book a short timer on a fresh timer instance while its worker is still starting. The worker waits the full delay after it eventually receives the message, even if the requested deadline has passed. The fallback instead subtracts the time already elapsed since booking. The timer can add a full scheduling interval to an already late wakeup.",
+   "fix": [
+    "packages/audio/src/tickTimer.ts"
+   ],
+   "size": "function",
+   "cause": "worker receives a relative delay with no booking timestamp",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Matching the noise loop endpoints injects a slow ramp into white noise",
+   "where": "packages/audio/src/synthVoice.ts:52 (noiseSamples)",
+   "severity": "low",
+   "scenario": "Playing white noise uses the ordinary two-second loop. The random difference between its first and last samples is removed by applying a ramp to every sample, which injects a correlated low-frequency component into the entire loop. Mean removal and RMS normalization preserve that component. Smoothing the join should preserve the white spectrum away from the join.",
+   "size": "function",
+   "cause": "endpoint correction detrends the entire buffer",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17
+    ]
+   },
+   "fix": [
+    "packages/audio/src/synthVoice.ts"
+   ]
+  },
+  {
+   "id": "D30",
+   "claim": "Stream options accept CORS configuration on a path that discards it",
+   "where": "packages/audio/src/streamStarter.ts:81 (createStreamStarters)",
+   "severity": "low",
+   "scenario": "A caller streams a cross-origin URL with crossOrigin set to anonymous, then changes its media variable to an HTMLAudioElement with that URL and keeps the same options. Both calls typecheck, but the element path silently ignores the option and a request made without CORS can produce silence in the graph. The option is documented as URL-only and should be restricted to that overload.",
+   "fix": [
+    "packages/audio/src/types.ts",
+    "packages/audio/src/createAudioEngine.ts"
+   ],
+   "size": "design",
+   "cause": "both media variants share the URL-only option",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Early release removes the active envelope ramp",
+   "where": "packages/audio/src/synthVoice.ts:183 (envelopeOnParam)",
+   "severity": "medium",
+   "scenario": "Release a note halfway through a slow linear attack. Canceling the future ramp endpoint and inserting a set-value event at release removes the ramp across that interval from the automation timeline. The transition into release can jump from the prior breakpoint to the computed midpoint instead of preserving the attack up to note-off. The filter envelope uses the same path.",
+   "fix": [
+    "packages/audio/src/synthVoice.ts"
+   ],
+   "size": "function",
+   "cause": "cancelScheduledValues removes a ramp that crosses note-off",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A stalled sustained score can go silent until the next bar",
+   "where": "packages/audio/src/score.ts:87 (createScore)",
+   "severity": "medium",
+   "scenario": "A score starts in wonder with a start time two sixteenths in the past, or its scheduler stalls across a bar line and resumes on an interior step. The player skips step zero, which holds every note in the sustained bar. onBar reports the new cue at the resumed step, but none of its notes sound until the next bar. The held chord should resume for the remainder of the reported bar.",
+   "fix": [
+    "packages/audio/src/scoreBar.ts"
+   ],
+   "size": "function",
+   "cause": "bar recovery regenerates events at skipped steps",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
     ]
    }
   }
@@ -727,7 +1167,8 @@
     "at": "2026-11-26T06:37:50.316Z",
     "findings": 3
    }
-  ]
+  ],
+  "lines": 5219
  },
  "lines": 1200,
  "spotFixes": [
@@ -746,8 +1187,34 @@
    "after": 6,
    "from": "9b6d9f90ff31d543f752c4c21fe740d7df8b7b06",
    "to": "9b6d9f90ff31d543f752c4c21fe740d7df8b7b06"
+  },
+  {
+   "id": "D11",
+   "run": null,
+   "verdict": "fixed",
+   "after": 13,
+   "from": "f5852f323bace2174e4a908c43131b1fb495f80f",
+   "to": "23a6c86c269ae420719d20ca8df0311a34992b63",
+   "changed": false
   }
  ],
- "reviewAt": "9b6d9f90ff31d543f752c4c21fe740d7df8b7b06",
- "firstArea": "audio_3"
+ "reviewAt": "1c0ab45c6f36ea49c5d680e395fd27570add9f3f",
+ "firstArea": "audio_3",
+ "fixMoves": [
+  {
+   "run": 752,
+   "after": 13,
+   "from": "9b6d9f90ff31d543f752c4c21fe740d7df8b7b06",
+   "to": "f5852f323bace2174e4a908c43131b1fb495f80f",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 13,
+   "from": "23a6c86c269ae420719d20ca8df0311a34992b63",
+   "to": "1c0ab45c6f36ea49c5d680e395fd27570add9f3f",
+   "kept": 0.996
+  }
+ ]
 }

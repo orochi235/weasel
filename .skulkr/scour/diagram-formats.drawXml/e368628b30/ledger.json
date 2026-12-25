@@ -4,6 +4,7 @@
  "files": [
   "packages/diagram-formats/src/drawXml/cellText.ts",
   "packages/diagram-formats/src/drawXml/cells.ts",
+  "packages/diagram-formats/src/drawXml/coverage.ts",
   "packages/diagram-formats/src/drawXml/format.ts",
   "packages/diagram-formats/src/drawXml/mapping.ts",
   "packages/diagram-formats/src/drawXml/pageCells.ts",
@@ -11,6 +12,7 @@
   "packages/diagram-formats/src/drawXml/readPage.ts",
   "packages/diagram-formats/src/drawXml/readStyle.ts",
   "packages/diagram-formats/src/drawXml/style.ts",
+  "packages/diagram-formats/src/drawXml/vocabulary.ts",
   "packages/diagram-formats/src/drawXml/write.ts",
   "packages/diagram-formats/src/drawXml/writeEdge.ts",
   "packages/diagram-formats/src/drawXml/writePage.ts",
@@ -39,6 +41,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "f93b57052d15f2a0fa558948cf98622d4121b6c0",
    "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4048731,
+   "minutes": 8.179016666666666,
+   "at": "2026-12-24T07:25:51.792Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 19
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.36942240000000004,
+   "minutes": 1.5014666666666667,
+   "at": "2026-12-24T07:27:23.475Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.313755,
+   "minutes": 0.9569666666666667,
+   "at": "2026-12-24T07:28:22.102Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3635319,
+   "minutes": 1.3880166666666667,
+   "at": "2026-12-24T07:29:46.509Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.34884970000000004,
+   "minutes": 1.0186333333333333,
+   "at": "2026-12-24T07:30:48.874Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
   }
  ],
  "defects": [
@@ -89,7 +146,739 @@
      2
     ]
    }
+  },
+  {
+   "id": "D4",
+   "claim": "Indented HTML blocks create spurious blank rows in the label text",
+   "where": "packages/diagram-formats/src/drawXml/cellText.ts:35 (htmlText)",
+   "severity": "medium",
+   "scenario": "An HTML label `<div>First</div> <div>Second</div>` imports with a blank row between First and Second. The separator space triggers the next opening block to insert an extra newline before trimming.",
+   "size": "function",
+   "cause": "block boundaries precede whitespace trimming",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/diagram-formats/src/drawXml/cellText.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "Quoted greater-than signs in HTML attributes leak markup into labels",
+   "where": "packages/diagram-formats/src/drawXml/cellText.ts:39 (htmlText)",
+   "severity": "medium",
+   "scenario": "An HTML label '<span title=\"1 > 0\">Ready</span>' gains the visible prefix ' 0\">'. Tag stripping terminates inside the quoted attribute.",
+   "size": "function",
+   "cause": "tag matching ignores quotation",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "packages/diagram-formats/src/drawXml/cellText.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "Wrapper tooltips can disappear without a loss warning",
+   "where": "packages/diagram-formats/src/drawXml/cells.ts:62 (extrasOf)",
+   "severity": "low",
+   "scenario": "A wrapper with placeholders enabled, label `%tooltip%`, and a tooltip attribute imports the literal token and omits the tooltip loss warning. The substitution routine expressly excludes tooltip.",
+   "size": "function",
+   "cause": "placeholder exemptions differ",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "packages/diagram-formats/src/drawXml/cells.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "Swimlane header depth is silently discarded",
+   "where": "packages/diagram-formats/src/drawXml/vocabulary.ts:97 (REGION_KEYS)",
+   "severity": "medium",
+   "scenario": "A swimlane with a 75-pixel header uses that depth for pool recognition, then imports with the diagram's standard header depth and no warning. A read classification suppresses diagnostics for the lost geometry.",
+   "fix": [
+    "packages/diagram-formats/src/drawXml/readPage.ts"
+   ],
+   "size": "function",
+   "cause": "classification reads treated as preservation",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A contrasting swimlane header fill is silently dropped",
+   "where": "packages/diagram-formats/src/drawXml/readStyle.ts:100 (regionColorsOf)",
+   "severity": "medium",
+   "scenario": "A swimlane with a blue header fill and white body imports with a white fill throughout and no warning about losing the blue.",
+   "size": "function",
+   "cause": "body color replaces distinct header color",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/diagram-formats/src/drawXml/readStyle.ts"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "Plain containers acquire a header on the wrong side without a warning",
+   "where": "packages/diagram-formats/src/drawXml/vocabulary.ts:97 (REGION_KEYS)",
+   "severity": "medium",
+   "scenario": "A titled standalone swimlane with horizontal=0 uses a left header. Its imported container gets the diagram's standard header and the style key is accepted silently. Only pool import consults horizontal when building data.",
+   "fix": [
+    "packages/diagram-formats/src/drawXml/readPage.ts"
+   ],
+   "size": "function",
+   "cause": "swimlane orientation only retained for pools",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Explicit page names that look like defaults disappear on round trip",
+   "where": "packages/diagram-formats/src/drawXml/read.ts:120 (readDrawXml)",
+   "severity": "low",
+   "scenario": "An explicitly named first page `Page 1` loses its name in export followed by import. Reordering that page afterward changes its displayed fallback name.",
+   "fix": [
+    "packages/diagram-formats/src/drawXml/writePage.ts"
+   ],
+   "size": "design",
+   "cause": "generated and explicit names share a serialization",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A written group can disappear along with the connectors attached to it",
+   "where": "packages/diagram-formats/src/drawXml/writePage.ts:57 (parentsOf)",
+   "severity": "medium",
+   "scenario": "Export a cluster whose nodes all belong to one lane, with a connector from that cluster to a node. The writer nests the group in the lane and writes the connector to it. On reimport keptGroups drops the nested group and readEdge drops the connector along with it.",
+   "fix": [
+    "packages/diagram-formats/src/drawXml/readPage.ts",
+    "packages/diagram-formats/src/drawXml/coverage.ts",
+    "packages/diagram-formats/src/drawXml/writePage.ts"
+   ],
+   "size": "design",
+   "cause": "writer emits nested groups the reader rejects",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "An imported custom lane stroke width is replaced by the lane's fixed width on export without a diagnostic",
+   "where": "packages/diagram-formats/src/drawXml/readStyle.ts:100 (regionColorsOf)",
+   "severity": "medium",
+   "scenario": "A draw.io lane with strokeWidth=4 imports with that value in colors and no loss warning. The diagram renders it at LANE_STROKE_WIDTH and subsequent export writes that fixed width.",
+   "fix": [
+    "packages/diagram-formats/src/drawXml/readPage.ts"
+   ],
+   "size": "design",
+   "cause": "region paint rules ignore the lane role",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Header rows lose the header band without a coverage warning",
+   "where": "packages/diagram-formats/src/drawXml/coverage.ts:33 (DRAW_COVERAGE)",
+   "severity": "medium",
+   "scenario": "Export a node with a header row and one body row. The header and body become lines in one cell, losing the header band, even though the coverage treats the row as kept.",
+   "fix": [
+    "packages/diagram-formats/src/drawXml/writeStyle.ts"
+   ],
+   "size": "function",
+   "cause": "coverage tracks flattened text but overlooks header presentation",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Collapsed nodes can report a font loss for text that was never drawn",
+   "where": "packages/diagram-formats/src/drawXml/writeStyle.ts:63 (fontParts)",
+   "severity": "low",
+   "scenario": "Export a collapsed node with a regular header and a hidden bold body row. The writer emits just the header, but warns that differently styled visible rows were written in the first row's style.",
+   "size": "line",
+   "cause": "font scan includes hidden rows",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "End labels drop the connector's resolved label color on export",
+   "where": "packages/diagram-formats/src/drawXml/writeEdge.ts:94 (writeEdge)",
+   "severity": "medium",
+   "scenario": "Export a connector with a red label color and a source multiplicity. Its main label gets fontColor, while the multiplicity is a separate vertex with no fontColor and uses the draw app's default.",
+   "fix": [
+    "packages/diagram-formats/src/drawXml/writeXml.ts",
+    "packages/diagram-formats/src/drawXml/writeEdge.ts",
+    "packages/diagram-formats/src/drawXml/writeStyle.ts"
+   ],
+   "size": "function",
+   "cause": "separate label cells omit resolved edge paint",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A connector with only an end label loses that label's color on import",
+   "where": "packages/diagram-formats/src/drawXml/readPage.ts:164 (readEdge)",
+   "severity": "medium",
+   "scenario": "Import a connector with no middle label and a single source multiplicity with fontColor red. The color is discarded and the warning refers to a middle label that does not exist. The shared label color could preserve the only label's color.",
+   "size": "function",
+   "cause": "color selection ignores end-only labels",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6
+    ]
+   },
+   "fix": [
+    "packages/diagram-formats/src/drawXml/readPage.ts"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "The reader silently ignores a straight-route override",
+   "where": "packages/diagram-formats/src/drawXml/readStyle.ts:139 (routerOf)",
+   "severity": "medium",
+   "scenario": "An edge with `edgeStyle=orthogonalEdgeStyle;noEdgeStyle=1` suppresses mxGraph's orthogonal routing but imports as orthogonal. The vocabulary treats the override as inert.",
+   "fix": [
+    "packages/diagram-formats/src/drawXml/vocabulary.ts",
+    "packages/diagram-formats/src/drawXml/readStyle.ts"
+   ],
+   "size": "function",
+   "cause": "router selection ignores the disable flag",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A group-shaped edge label loses its shape without a diagnostic",
+   "where": "packages/diagram-formats/src/drawXml/vocabulary.ts:128 (LABEL_KEYS)",
+   "severity": "low",
+   "scenario": "An edge-label child with `shape=group` imports as an ordinary label and receives no shape diagnostic. The existing vocabulary coverage test records this exact style as lost without a word.",
+   "size": "line",
+   "cause": "shape declared read for labels but never consulted",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "HTML comments can contribute text and line breaks to labels",
+   "where": "packages/diagram-formats/src/drawXml/cellText.ts:35 (htmlText)",
+   "severity": "low",
+   "scenario": "An HTML label `ReadyNow` should display `ReadyNow`. Block marking processes tags in the comment, and generic stripping leaves comment text visible.",
+   "size": "function",
+   "cause": "comments are not removed before block parsing",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Valid XML with an internal doctype subset is missed by format detection",
+   "where": "packages/diagram-formats/src/drawXml/format.ts:7 (ROOT)",
+   "severity": "low",
+   "scenario": "A draw XML file prefixed by `<!DOCTYPE mxfile [<!ENTITY title \"Test\">]>` parses with readDrawXml but fails format detection because the doctype pattern stops at the first `>`.",
+   "size": "function",
+   "cause": "doctype scan stops inside the internal subset",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Absolute edge label coordinates are interpreted as relative coordinates",
+   "where": "packages/diagram-formats/src/drawXml/readStyle.ts:218 (labelPlacementOf)",
+   "severity": "medium",
+   "scenario": "An edge label with non-relative geometry and x=20 gets clamped to the target endpoint. In mxGraph non-relative edge label geometry uses the edge's centered label placement and absolute offset, so x is not a fraction along the edge.",
+   "size": "function",
+   "cause": "relative-coordinate conversion ignores geometry mode",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A literal text alignment override is lost on icons whose label is external by default",
+   "where": "packages/diagram-formats/src/drawXml/readStyle.ts:134 (verticalAlignOf)",
+   "severity": "medium",
+   "scenario": "An actor with `verticalAlign=top;verticalLabelPosition=middle` explicitly places text at the top within the cell. The reader discards the top value because it matches the actor writer's default for a label below the cell, despite the different label position.",
+   "size": "line",
+   "cause": "default comparison ignores the paired label position",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Generated page IDs take IDs explicitly assigned to later pages",
+   "where": "packages/diagram-formats/src/drawXml/read.ts:106 (readDrawXml)",
+   "severity": "low",
+   "scenario": "In a two-page mxfile, the first diagram omits its ID and the second declares id=\"page-1\". The first gets page-1 and the explicitly identified second page is renamed. Reserve explicit IDs before generating IDs for unnamed pages, as the cell reader already does.",
+   "fix": [
+    "packages/diagram-formats/src/drawXml/read.ts"
+   ],
+   "size": "function",
+   "cause": "page IDs are allocated without reserving later declarations",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Shapes directly in pools lose their membership without a warning",
+   "where": "packages/diagram-formats/src/drawXml/readPage.ts:75 (readRegion)",
+   "severity": "low",
+   "scenario": "A pool with lanes also contains a shape directly in its body. The shape's nearest region is the pool, so it is absent from every lane's member list, and the pool reader drops its relationship to the pool without a warning. The shape remains geometrically placed but loses its parent relationship.",
+   "fix": [
+    "packages/diagram-formats/src/drawXml/readPage.ts"
+   ],
+   "size": "function",
+   "cause": "direct pool children are omitted from import loss reporting",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Overridden bare styles still control cell kind and default paint",
+   "where": "packages/diagram-formats/src/drawXml/style.ts:55 (hasStyleName)",
+   "severity": "medium",
+   "scenario": "A cell styled swimlane;shape=ellipse; is classified as a swimlane and imported as a region even though shapeOf resolves the effective shape to ellipse. Likewise text;shape=ellipse; can be given the text cell's transparent paint on the basis of the bare name.",
+   "fix": [
+    "packages/diagram-formats/src/drawXml/style.ts"
+   ],
+   "size": "function",
+   "cause": "style name test ignores explicit shape precedence",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Export returns XML its own reader rejects when there are no graph pages",
+   "where": "packages/diagram-formats/src/drawXml/write.ts:20 (writeDrawXml)",
+   "severity": "medium",
+   "scenario": "Exporting a document containing only a sequence page drops that page with a warning and returns an empty mxfile as a successful export. Reopening the result throws \"The file has no pages\". The writer should produce a readable result or fail the export explicitly.",
+   "fix": [
+    "packages/diagram-formats/src/drawXml/write.ts"
+   ],
+   "size": "function",
+   "cause": "writer and reader enforce different minimum page counts",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Empty HTML cells generate warnings about text they do not display",
+   "where": "packages/diagram-formats/src/drawXml/vocabulary.ts:145 (styleAs)",
+   "severity": "low",
+   "scenario": "An HTML cell whose value is `<div><br></div>` and whose style has align=left imports with no text rows, yet it warns that side-aligned text was centered. The vocabulary selects the worded branch from the raw markup, while the text reader sees an empty label.",
+   "fix": [
+    "packages/diagram-formats/src/drawXml/vocabulary.ts",
+    "packages/diagram-formats/src/drawXml/cells.ts"
+   ],
+   "size": "function",
+   "cause": "text presence checks markup instead of rendered label content",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Import ignores the stored collapse state of draw.io containers",
+   "where": "packages/diagram-formats/src/drawXml/cells.ts:70 (rawCell)",
+   "severity": "medium",
+   "scenario": "Collapse a draw.io container with children and save it. The parent cell has `collapsed=\"1\"` while its children's own visibility flags remain set. Import reads only the visibility flags and shows the collapsed container's children and their connectors.",
+   "fix": [
+    "packages/diagram-formats/src/drawXml/pageCells.ts"
+   ],
+   "size": "function",
+   "cause": "ancestor visibility ignores collapse state",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Export uses the expanded height for a collapsed node",
+   "where": "packages/diagram-formats/src/drawXml/writePage.ts:126 (writePage)",
+   "severity": "medium",
+   "scenario": "Export a node with a header, body rows, `height: 200` and `collapsed: true`, as exercised by the diagram header tests. The scene provides the collapsed height and the writer emits only the header text, but the XML geometry uses 200 instead of the visible height.",
+   "size": "line",
+   "cause": "authored height overrides the collapsed pose",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Exported end labels trigger generic alignment-loss warnings on reimport",
+   "where": "packages/diagram-formats/src/drawXml/vocabulary.ts:130 (LABEL_KEYS)",
+   "severity": "low",
+   "scenario": "Export an edge with a source multiplicity and reimport the resulting file. The writer sets left and bottom alignment to position the multiplicity, then the reader reports that text set to one side was centered even though the label returns to the source-end slot. The paired target label gets the same treatment for right alignment.",
+   "fix": [
+    "packages/diagram-formats/src/drawXml/readPage.ts"
+   ],
+   "size": "function",
+   "cause": "end labels use generic label loss rules",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "An element named parsererror in well-formed XML is mistaken for a parse failure, so the file fails to import",
+   "where": "packages/diagram-formats/src/drawXml/read.ts:13 (parseXml)",
+   "severity": "low",
+   "scenario": "An mxfile with an ordinary unnamespaced metadata element named parsererror alongside a valid diagram is rejected as malformed because the reader searches every descendant by tag name. A regular metadata element should not stand in for the parser's error result.",
+   "size": "function",
+   "cause": "parser diagnostic is recognized by descendant name alone",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A bare BPMN task marker is dropped on import without a warning",
+   "where": "packages/diagram-formats/src/drawXml/vocabulary.ts:91 (VERTEX_KEYS)",
+   "severity": "low",
+   "scenario": "Import a recognized subprocess with isLoopSub=1 and taskMarker=loop. The shape remains a subprocess, but its additional loop marker disappears. The vocabulary suppresses diagnostics for all taskMarker values, even though the writer always emits abstract and cannot render the loop detail.",
+   "size": "line",
+   "cause": "visible task marker variants are classified as inert",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Generated cell IDs can attach previously unresolved references",
+   "where": "packages/diagram-formats/src/drawXml/cells.ts:114 (referrer)",
+   "severity": "low",
+   "scenario": "A model has an ID-less vertex in position 3 and an edge with a stale source reference to `cell-3`. The vertex is assigned that ID and the edge attaches to it even though the original model names no such terminal.",
+   "size": "function",
+   "cause": "unresolved references share the generated ID space",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Connector label displacement uses the wrong segment around a bend",
+   "where": "packages/diagram-formats/src/drawXml/readStyle.ts:223 (labelPlacementOf)",
+   "severity": "medium",
+   "scenario": "An edge label just before a right-angle bend has a drag offset that moves it toward the next segment. The importer stores a near point made from only the original segment's tangent and a separate offset measured along its normal. The near point and offset are then applied independently to the imported route, so the point nearest the actual displaced label can be on a different segment from the one selected.",
+   "size": "function",
+   "cause": "displacement decomposed before choosing the destination segment",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
   }
  ],
- "lines": 1554
+ "lines": 1554,
+ "reviewAt": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "fixMoves": [
+  {
+   "run": 625,
+   "after": 2,
+   "from": "e368628b3040756c18b348d5f430643e730b71cb",
+   "to": "446c83fc16c928210ae42521d9b7e25db2e05d25",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 2,
+   "from": "446c83fc16c928210ae42521d9b7e25db2e05d25",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "kept": 0.79,
+   "gained": 2
+  }
+ ]
 }

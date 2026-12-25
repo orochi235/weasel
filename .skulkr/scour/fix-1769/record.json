@@ -1,0 +1,555 @@
+{
+ "run": 1769,
+ "areas": [
+  {
+   "area": "audio.score",
+   "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "size": 13,
+   "batches": [
+    {
+     "n": 1,
+     "on": "63ba0da791373a6b4fa1a82312ebda951b48340f",
+     "defects": [
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/scoreBar.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": true,
+       "files": [
+        "packages/audio/src/scoreBar.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/scoreMood.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": true,
+       "files": [
+        "packages/audio/src/scoreBar.ts",
+        "packages/audio/src/scoreMood.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": true,
+       "files": [
+        "packages/audio/src/synthVoice.ts",
+        "packages/audio/src/synthStarters.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/synthStarters.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/synthVoice.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": true,
+       "files": [
+        "packages/audio/src/score.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/score.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/streamStarter.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/streamStarter.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/types.ts",
+        "packages/audio/src/createAudioEngine.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/tickTimer.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed 85e5e50f04 (guided)",
+       "sha": "85e5e50f04"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] (scour): fixed 918c897a38 (guided)",
+       "sha": "918c897a38"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] (scour): fixed 4e3c8ee65f (guided)",
+       "sha": "4e3c8ee65f"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed c2aa580235 (guided)",
+       "sha": "c2aa580235"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed ced481562e (guided)",
+       "sha": "ced481562e"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed ced481562e (guided)",
+       "sha": "ced481562e"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] (scour): fixed 7e6f411c0a (guided)",
+       "sha": "7e6f411c0a"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed 84963425a1 (guided)",
+       "sha": "84963425a1"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed 84963425a1 (guided)",
+       "sha": "84963425a1"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] (scour): fixed 0ecdf6f31a (guided)",
+       "sha": "0ecdf6f31a"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed ed8a289b54 (guided)",
+       "sha": "ed8a289b54"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] (scour): fixed efff56def8 (guided)",
+       "sha": "efff56def8"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed 3d7d57d567 (guided)",
+       "sha": "3d7d57d567"
+      }
+     ],
+     "commits": 31,
+     "branch": "scour1769-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 72.24831666666667,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "audio.voices",
+   "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "size": 23,
+   "batches": [
+    {
+     "n": 1,
+     "on": "63ba0da791373a6b4fa1a82312ebda951b48340f",
+     "defects": [
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/voiceSlots.ts",
+        "packages/audio/src/worklet/workletVoices.ts",
+        "packages/audio/src/worklet/voiceMixer.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": true,
+       "files": [
+        "packages/audio/src/voiceSlots.ts",
+        "packages/audio/src/worklet/voiceMixer.ts",
+        "packages/audio/src/worklet/voiceProcessor.gen.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/voiceSlots.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/voiceSlots.ts",
+        "packages/audio/src/synthStarters.ts",
+        "packages/audio/src/worklet/voiceMixer.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/voicePool.ts",
+        "packages/audio/src/voiceSlots.ts",
+        "packages/audio/src/voices.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/worklet/workletVoices.ts",
+        "packages/audio/src/worklet/voiceGuard.ts",
+        "packages/audio/src/voiceSlots.ts",
+        "packages/audio/src/worklet/voiceMixer.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/voiceKernel.ts",
+        "packages/audio/src/voiceSlots.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/voices.ts",
+        "packages/audio/src/worklet/voiceMixer.ts",
+        "packages/audio/src/worklet/voiceProcessor.gen.ts",
+        "packages/audio/src/worklet/protocol.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/voices.ts",
+        "packages/audio/src/voicePool.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/voices.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/voices.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/voicePool.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/worklet/workletVoices.ts",
+        "packages/audio/src/worklet/voiceMixer.ts",
+        "packages/audio/src/worklet/protocol.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/worklet/voiceMixer.ts",
+        "packages/audio/src/worklet/voiceProcessor.gen.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/voices.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/voices.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/createAudioEngine.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/voices.ts",
+        "packages/audio/src/worklet/voiceGuard.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/worklet/workletVoices.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/worklet/voiceGuard.ts",
+        "packages/audio/src/worklet/voiceProcessor.gen.ts",
+        "packages/audio/src/types.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/voices.ts",
+        "packages/audio/src/worklet/voiceMixer.ts",
+        "packages/audio/src/worklet/voiceProcessor.ts",
+        "packages/audio/src/worklet/protocol.ts",
+        "packages/audio/src/worklet/workletVoices.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/worklet/workletVoices.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/worklet/voiceMixer.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] (scour): fixed 578a957d16 (guided)",
+       "sha": "578a957d16"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed 578a957d16 (guided)",
+       "sha": "578a957d16"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed 578a957d16 (guided)",
+       "sha": "578a957d16"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] (scour): fixed 578a957d16 (guided)",
+       "sha": "578a957d16"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed 578a957d16 (guided)",
+       "sha": "578a957d16"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] (scour): fixed 578a957d16 (guided)",
+       "sha": "578a957d16"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] (scour): fixed 578a957d16 (guided)",
+       "sha": "578a957d16"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] (scour): fixed 578a957d16 (guided)",
+       "sha": "578a957d16"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] (scour): fixed 578a957d16 (guided)",
+       "sha": "578a957d16"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed 578a957d16 (guided)",
+       "sha": "578a957d16"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed 578a957d16 (guided)",
+       "sha": "578a957d16"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] (scour): fixed 578a957d16 (guided)",
+       "sha": "578a957d16"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] (scour): fixed 578a957d16 (guided)",
+       "sha": "578a957d16"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] (scour): fixed 00bc25f211 (guided)",
+       "sha": "00bc25f211"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] (scour): fixed 931eeda426 (guided)",
+       "sha": "931eeda426"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] (scour): fixed a4726b0065 (guided)",
+       "sha": "a4726b0065"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] (scour): fixed 29c33fd77a (guided)",
+       "sha": "29c33fd77a"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] (scour): fixed 29c33fd77a (guided)",
+       "sha": "29c33fd77a"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] (scour): fixed ac35a6837d (guided)",
+       "sha": "ac35a6837d"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed c7d01b6c93 (guided)",
+       "sha": "c7d01b6c93"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] (scour): fixed c8f57dd575 (guided)",
+       "sha": "c8f57dd575"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] (scour): fixed 0982e6f628 (guided)",
+       "sha": "0982e6f628"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] (scour): fixed 3853904dbc (guided)",
+       "sha": "3853904dbc"
+      }
+     ],
+     "commits": 31,
+     "branch": "scour1769-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 72.24861666666666,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "63ba0da791373a6b4fa1a82312ebda951b48340f",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T09:20:30.785Z",
+ "landing": "main merged 4cb2d0db4b by hand",
+ "landedAt": "2026-12-25T10:04:39.000Z"
+}
