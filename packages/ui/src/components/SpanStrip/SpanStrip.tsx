@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, type ReactElement } from 'react';
 import type { Span } from '@weasel-js/ui-input';
 import { atFraction, atIn, placeSpans, spokenAt, stripWindow, type SpanStripSpan } from './spanLayout';
-import { SpanPlayed, SpanSegments } from './SpanSegments';
+import { SpanSegments } from './SpanSegments';
 import { SpanPlayhead, SpanSeams } from './SpanMarks';
 import { useSpanSeek } from './useSpanSeek';
 import s from './SpanStrip.module.css';
@@ -50,8 +50,7 @@ export function SpanStrip({ spans, window, at, onSeek, owner, 'aria-label': labe
       data-seekable={onSeek ? 'true' : undefined}
       {...seek}
     >
-      <SpanSegments placed={placed} />
-      <SpanPlayed placed={placed} />
+      <SpanSegments placed={placed} at={fraction} />
       <SpanSeams placed={placed} />
       <SpanPlayhead />
     </div>

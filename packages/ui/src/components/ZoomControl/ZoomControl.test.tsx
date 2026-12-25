@@ -131,6 +131,49 @@ it.each(['escape', 'return'])('restores the exact zoom outside the displayed ran
   expect(change).not.toHaveBeenCalled();
 });
 
+describe('a zoom range narrowed mid-drag', () => {
+  function Narrowing({ max, input, change }: { max: number; input: (z: number) => void; change: (z: number) => void }) {
+    const [zoom, setZoom] = useState(1);
+    return <ZoomControl zoom={zoom} min={0.125} max={max} onZoomChange={change}
+      onZoomInput={(next) => { input(next); setZoom(next); }} />;
+  }
+
+  it('commits the new end for a release that does not move', () => {
+    const input = vi.fn();
+    const change = vi.fn();
+    const { rerender } = render(<Narrowing max={8} input={input} change={change} />);
+    const thumb = screen.getByRole('slider', { name: 'Zoom' });
+    stubRect(thumb.parentElement!, { left: 0, width: 200 });
+    fireEvent.pointerDown(thumb, { clientX: 100, clientY: 4, pointerId: 1, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 190, clientY: 4, pointerId: 1 });
+    expect(input.mock.calls.at(-1)?.[0]).toBeGreaterThan(4);
+    rerender(<Narrowing max={4} input={input} change={change} />);
+    fireEvent.pointerUp(document, { clientX: 190, clientY: 4, pointerId: 1 });
+    expect(change).toHaveBeenLastCalledWith(4);
+    expect(input).toHaveBeenLastCalledWith(4);
+  });
+});
+
+it('commits the new end for a drag begun past it and released there', () => {
+  const input = vi.fn();
+  const change = vi.fn();
+  function Started({ max }: { max: number }) {
+    const [zoom, setZoom] = useState(6);
+    return <ZoomControl zoom={zoom} min={0.125} max={max} onZoomChange={change}
+      onZoomInput={(next) => { input(next); setZoom(next); }} />;
+  }
+  const { rerender } = render(<Started max={8} />);
+  const thumb = screen.getByRole('slider', { name: 'Zoom' });
+  stubRect(thumb.parentElement!, { left: 0, width: 200 });
+  const at = 100 + (Math.log2(6) * 200) / 6;
+  fireEvent.pointerDown(thumb, { clientX: at, clientY: 4, pointerId: 1, button: 0 });
+  fireEvent.pointerMove(document, { clientX: 150, clientY: 4, pointerId: 1 });
+  rerender(<Started max={4} />);
+  fireEvent.pointerMove(document, { clientX: 200, clientY: 4, pointerId: 1 });
+  fireEvent.pointerUp(document, { clientX: 200, clientY: 4, pointerId: 1 });
+  expect(change).toHaveBeenLastCalledWith(4);
+});
+
 it.each(['escape', 'unreadable', 'untouched'])('handles a typed zoom ending with %s', (end) => {
   const cancel = vi.fn();
   const input = vi.fn();

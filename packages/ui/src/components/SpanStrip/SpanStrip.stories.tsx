@@ -20,11 +20,12 @@ type Story = StoryObj<typeof SpanStrip>;
 /** A run partway through its fix step: what is done, and the step under way up to now, filled in their colors. */
 export const Progress: Story = {};
 
-/** Every span finished; the last one stopped short. */
+/** Every span finished and the run over, the playhead at its end; the last span stopped short, its own `fill` showing
+ *  how far it got. */
 export const Failed: Story = {
   args: {
-    at: 1_425_000,
-    spans: RUN.map((s) => (s.id === 'patch' ? { ...s, label: 'conflict', state: 'failed', color: 'var(--wzl-danger)' } : { ...s, state: 'done' })),
+    at: 1_440_000,
+    spans: RUN.map((s) => (s.id === 'patch' ? { ...s, label: 'conflict', state: 'failed', color: 'var(--wzl-danger)', fill: 0.5 } : { ...s, state: 'done' })),
   },
 };
 

@@ -43,6 +43,18 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   picker preview may pass through such a color, and an edit to a list that already repeats a color is allowed when it
   creates no new repeat. One helper (`anchorColor.ts`) answers for the panel's pins and the list's edits. Allowing the
   duplicate, or merging the two pins, were the alternatives.
+## Audit scour fix 1753 (2026-12-25): SpanStrip
+
+- 2026-12-25 (the fixer's call, scour fix 1753): while something in a `SpanStrip` span's content holds keyboard
+  focus, its live label paints above the span's fill in one ink: the fill's where the fill lies under the label's
+  visible start (the playhead and the span's own `fill` both pass it), else the track's. The fill stays drawn and
+  its inert copy of the label is hidden. Splitting the focused content's ink at the fill's edge, as the unfocused
+  two-ink label does, was the alternative; it needs a second live copy or text clipping that a control's own styles
+  defeat.
+
+- 2026-12-25 (the ruling's direction, scour fix 1753): a `SpanStrip` or `SpanStrips` stays horizontal in a vertical
+  page: `.strip` and `.stack` set `writing-mode: horizontal-tb` (direction stays inherited) and take the width
+  their container gives them (`width: stretch`). Turning the strip to run time down the page was the alternative.
 
 ## Audit scour fix 1725 (2026-12-24): group entry and the select presets
 
@@ -275,9 +287,15 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 
 - 2026-12-07 (my call, scour fix 371): a threshold drag whose `onStart` throws ends as a cancel, calling `onCancel`
   and never `onMove`, `onEnd` or `onClick` after, and the error is rethrown to the event that crossed the threshold.
-- 2026-12-07 (my call, scour fix 360): a `ToolPalette` tool that `carryTool` gives a payload is carried and never
-  natively draggable, even with `onToolDragStart` set; `onToolDragStart` serves only the tools `carryTool` returns
-  `null` for. A tool's carry canceled by Escape picks nothing on its release, whether or not it had passed its slop.
+- 2026-12-07 (my call, scour fix 360): a `ToolPalette` tool that is a carry source is carried and never
+  natively draggable, even with `onToolDragStart` set; `onToolDragStart` serves only the tools that are not. Which
+  tools are carry sources is `carriesTool`'s (every enabled one by default), asked while rendering; `carryTool` is
+  asked only at the press (2026-12-25, scour fix 1753), so a payload it answers `null` leaves that press a click. A
+  tool's carry canceled by Escape picks nothing on its release, whether or not it had passed its slop.
+- 2026-12-25 (scour fix 1753): a `ToolPalette` carry whose tool the palette stops offering before the release, gone
+  from the registry, filtered out by `include` or `hide`, not allowed by the mode, or the palette held by its own
+  `disabled` or a `Disabled` scope, is canceled as Escape cancels it: nothing drops, the ghost goes, and the release
+  picks nothing. Unmounting cancels it too, and every session the press opened, without swallowing a click.
 - 2026-12-07 (my call, scour fix 350): the dispatcher asks every action's `enabled` gate for a double-click at its
   press point, where the recognizer classified its target, rather than at its release; a click's gate still gets the
   release. Its run's `world` stays the release, with the press in `press`.

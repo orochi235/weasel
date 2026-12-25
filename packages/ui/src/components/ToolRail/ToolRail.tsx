@@ -31,7 +31,7 @@ export interface ToolRailProps extends ControlSizeProps, DisableableProps {
 /**
  * A toolbar of icon buttons in rule-divided runs, walked by the arrow keys along its orientation, with the tab
  * stop on the active button. It draws what its items say and holds no selection of its own: `ToolPalette` is
- * this rail over a canvas's `ToolsApi`.
+ * this rail over a canvas's `ToolsApi`. With nothing to draw it renders nothing, keeping each stack's last-used member.
  */
 export function ToolRail(props: ToolRailProps) {
   const {
@@ -49,6 +49,8 @@ export function ToolRail(props: ToolRailProps) {
     columns,
     groupSelector: '[role="group"]',
   });
+  // With nothing to draw it draws nothing, after its hooks, so the stack memory outlives a while with every item hidden.
+  if (runs.length === 0) return null;
   const horizontal = !columns && orientation === 'horizontal';
   const cls = [s.rail, horizontal && s.horizontal, className].filter(Boolean).join(' ');
 

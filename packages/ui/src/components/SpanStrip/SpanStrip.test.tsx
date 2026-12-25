@@ -110,7 +110,7 @@ describe('SpanStrip', () => {
     rerender(<SpanStrip spans={[{ id: 'fix', label: 'two', ms: 600 }, { id: 'end', label: 'end', ms: 400 }]} at={0} aria-label="lane" />);
     expect(error.mock.calls.filter(([m]) => String(m).includes('same key'))).toEqual([]);
     error.mockRestore();
-    expect(container.querySelectorAll('[title="two"]').length).toBe(2);
+    expect(container.querySelectorAll('[title="two"]').length).toBe(1);
     expect(container.querySelectorAll('[title="one"]').length).toBe(0);
   });
 
@@ -155,10 +155,12 @@ describe('SpanStrip', () => {
   it('labels each span, and colors the played copy from each span', () => {
     const { container } = render(<SpanStrip spans={SPANS} at={450} aria-label="lane" />);
     expect(screen.getAllByText('review')).toHaveLength(2);
-    const played = [...container.querySelectorAll<HTMLElement>('[aria-hidden] > [data-state]')];
+    const played = [...container.querySelectorAll<HTMLElement>('[role="meter"] > [data-state]')];
     expect(played.map((el) => el.dataset.state)).toEqual(['done', 'active', 'pending']);
+    expect(played.map((el) => el.querySelector(':scope > [data-fill][aria-hidden][inert]')?.textContent)).toEqual(['review', 'fix', 'patch']);
     expect(played[0]!.style.getPropertyValue('--span-color')).toBe('red');
     expect(played[1]!.style.getPropertyValue('--span-color')).toBe('');
+    expect(played.map((el) => el.hasAttribute('data-played'))).toEqual([true, true, false]);
   });
 
   it('is a slider with onSeek: arrows step, Home and End go to the ends', () => {
@@ -284,7 +286,7 @@ describe('SpanStrips without a playhead', () => {
       ] }]} />,
     );
     expect(screen.getByRole('meter')).toHaveAttribute('aria-valuenow', '3');
-    const played = [...container.querySelectorAll<HTMLElement>('[aria-hidden] > [data-state]')];
+    const played = [...container.querySelectorAll<HTMLElement>('[role="meter"] > [data-state]')];
     expect(played.map((el) => el.style.getPropertyValue('--span-fill'))).toEqual(['1.0000', '0.4000', '0.0000']);
     expect(container.querySelectorAll('ul ~ span[aria-hidden]')).toHaveLength(0);
   });
@@ -294,7 +296,7 @@ describe('SpanStrips without a playhead', () => {
         { id: 'x', label: 'x', ms: 1, fill: 0 / 0 }, { id: 'y', label: 'y', ms: Number.NaN },
       ] }]} />,
     );
-    const played = [...container.querySelectorAll<HTMLElement>('[aria-hidden] > [data-state]')];
+    const played = [...container.querySelectorAll<HTMLElement>('[role="meter"] > [data-state]')];
     expect(played.map((el) => el.style.getPropertyValue('--span-fill'))).toEqual(['0.0000', '1.0000']);
     expect(played.map((el) => el.style.getPropertyValue('--span-share'))).toEqual(['0.50000', '0.00000']);
   });
@@ -349,7 +351,47 @@ it('closes labels over occupied stripes and outside the window', () => {
     { id: 'point', label: 'Point', start: 300, ms: 0, track: 2 },
     { id: 'after', label: 'After', start: 1000, ms: 10, track: 3 },
   ];
-  expect(placeSpans(spans, { from: 100, to: 1000 }).map((span) => span.open)).toEqual([true, false, false, true, false]);
+  expect(placeSpans(spans, { from: 100, to: 1000 }).map((span) => span.open)).toEqual([true, false, false, false, false]);
+});
+
+describe('what the window shows of a span', () => {
+  const win = { from: 1000, to: 2000 };
+  const spans: SpanStripSpan[] = [
+    { id: 'before', label: 'before', start: 0, ms: 1000 },
+    { id: 'across', label: 'across', start: 500, ms: 1000 },
+    { id: 'point', label: 'point', start: 1600, ms: 0 },
+    { id: 'inside', label: 'inside', start: 1700, ms: 100 },
+    { id: 'after', label: 'after', start: 2000, ms: 100 },
+  ];
+
+  it('is visible only where some positive length lies inside it, and starts at the window for one begun before', () => {
+    const placed = placeSpans(spans, win);
+    expect(placed.map((p) => p.visible)).toEqual([false, true, false, true, false]);
+    expect(placed.map((p) => p.shownFrom)).toEqual([0, 0, 0.6, 0.7, 1]);
+    expect(placed[1]!.from).toBeCloseTo(-0.5);
+    expect(placed.map((p) => p.open)).toEqual([false, false, false, false, false]);
+  });
+
+  it('never opens a zero-length span, whatever follows it', () => {
+    expect(placeSpans([{ id: 'p', label: 'p', start: 500, ms: 0 }], { from: 0, to: 1000 })[0]!.open).toBe(false);
+  });
+
+  it('draws a seam only at the end of a visible span ending inside the window', () => {
+    const { container } = render(<SpanStrip spans={spans} window={win} at={1500} aria-label="lane" />);
+    const seams = [...container.querySelectorAll<HTMLElement>('[role="meter"] > span[aria-hidden]')]
+      .map((el) => el.style.getPropertyValue('--seam-at')).filter(Boolean);
+    expect(seams).toHaveLength(2);
+    expect(Number(seams[0])).toBeCloseTo(0.5);
+    expect(Number(seams[1])).toBeCloseTo(0.8);
+  });
+
+  it('takes a span with no visible part out of reach, and insets the label of one begun before the window', () => {
+    const { container } = render(<SpanStrip spans={spans} window={win} at={1500} aria-label="lane" />);
+    const segments = [...container.querySelectorAll<HTMLElement>('[role="meter"] > [data-state]')];
+    expect(segments.map((el) => el.hasAttribute('inert'))).toEqual([true, false, true, false, true]);
+    expect(segments[1]!.style.getPropertyValue('--span-inset')).toBe('0.50000');
+    expect(segments[3]!.style.getPropertyValue('--span-inset')).toBe('0.00000');
+  });
 });
 
 it('announces the topmost span on the first occupied stripe', () => {

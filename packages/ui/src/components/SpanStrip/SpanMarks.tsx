@@ -10,12 +10,12 @@ const seamAt = (el: HTMLElement | null, at: number, { track, trackSpan, tracks }
   el?.style.setProperty('--span-track-span', String(trackSpan));
 };
 
-/** A dotted line at the end of each span that stops short of the strip's end. */
+/** A dotted line at the end of each visible span that ends inside the window. */
 export function SpanSeams({ placed }: { placed: readonly PlacedSpan[] }): ReactElement {
   const keys = spanKeys(placed);
   return (
     <>
-      {placed.map((p, i) => p.share > 0 && p.from + p.share < 1 && (
+      {placed.map((p, i) => p.visible && p.from + p.share < 1 && (
         <span key={keys[i]} ref={(el) => seamAt(el, p.from + p.share, p)} className={s.seam} aria-hidden="true" />
       ))}
     </>

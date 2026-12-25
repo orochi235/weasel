@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { declaredToolShortcuts, type Carry } from '@weasel-js/routing';
 import { type Tool, type ToolsApi } from '@weasel-js/core';
 import { KitSettingsProvider } from '@weasel-js/react';
+import { createModeRegistry } from '@weasel-js/modes';
+import { DEFAULT_MODES } from '@weasel-js/modes/presets/default';
 import { renderWithIcons } from '../../testing/withIcons';
 import { ToolPalette } from './ToolPalette';
 
@@ -80,7 +82,31 @@ describe('ToolPalette onToolDragStart', () => {
 });
 
 describe('ToolPalette carryTool', () => {
-  const carryTool = (t: Tool) => (t.id === 'b' ? null : { type: 'test/tool', value: t.id });
+  const carryTool = (t: Tool) => ({ type: 'test/tool', value: t.id });
+
+  it('asks carryTool only at a press, once, never while rendering', () => {
+    const tools = fakeTools([tool('a'), tool('c')]);
+    const asked = vi.fn(carryTool);
+    const { rerender } = renderWithIcons(<ToolPalette tools={tools} carryTool={asked} />);
+    rerender(<ToolPalette tools={tools} carryTool={asked} />);
+    expect(asked).not.toHaveBeenCalled();
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'a' }), { button: 0, buttons: 1, pointerId: 1, clientX: 10, clientY: 10 });
+    expect(asked).toHaveBeenCalledOnce();
+    expect(asked).toHaveBeenCalledWith(expect.objectContaining({ id: 'a' }));
+    fireEvent.pointerUp(document, { button: 0, pointerId: 1, clientX: 10, clientY: 10 });
+  });
+
+  it('leaves a press a click when carryTool answers it null', () => {
+    const tools = fakeTools([tool('a')]);
+    renderWithIcons(<ToolPalette tools={tools} carryTool={() => null} />);
+    const a = screen.getByRole('button', { name: 'a' });
+    const before = carries.length;
+    fireEvent.pointerDown(a, { button: 0, buttons: 1, pointerId: 1, clientX: 10, clientY: 10 });
+    fireEvent.pointerUp(document, { button: 0, pointerId: 1, clientX: 60, clientY: 40 });
+    fireEvent.click(a);
+    expect(carries.length).toBe(before);
+    expect(tools.setActive).toHaveBeenCalledWith('a');
+  });
 
   it('still picks the tool on a press that does not move', () => {
     const tools = fakeTools([tool('a')]);
@@ -172,9 +198,51 @@ describe('ToolPalette carryTool', () => {
     expect(tools.setActive).not.toHaveBeenCalled();
   });
 
+  it('takes down the session Escape opened when unmounted before the release, so the release swallows nothing', () => {
+    const tools = fakeTools([tool('a')]);
+    const { unmount } = renderWithIcons(<ToolPalette tools={tools} carryTool={carryTool} />);
+    const a = screen.getByRole('button', { name: 'a' });
+    fireEvent.pointerDown(a, { button: 0, buttons: 1, pointerId: 1, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(document, { button: 0, buttons: 1, pointerId: 1, clientX: 30, clientY: 10 });
+    fireEvent.keyDown(a, { key: 'Escape' });
+    unmount();
+    const other = document.createElement('button');
+    const clicked = vi.fn();
+    other.addEventListener('click', clicked);
+    document.body.append(other);
+    fireEvent.pointerUp(document, { button: 0, pointerId: 1, clientX: 30, clientY: 10 });
+    fireEvent.click(other);
+    other.remove();
+    expect(clicked).toHaveBeenCalledOnce();
+  });
+
+  it('cancels a carry whose tool the mode stops allowing, so it drops nothing and its release picks nothing', () => {
+    const reg = createModeRegistry({ modes: DEFAULT_MODES, initial: 'normal' });
+    // 'node.select' is allowed in normal mode and not in path-edit.
+    const select = { id: 'select', eligibility: { focus: true, capabilities: ['node.select'] }, presentation: { label: 'select' } } as Tool;
+    const tools = fakeTools([select]);
+    renderWithIcons(<ToolPalette tools={tools} modeRegistry={reg} carryTool={carryTool} carryGhost={() => <span data-testid="ghost" />} />);
+    const button = screen.getByRole('button', { name: 'select' });
+    fireEvent.pointerDown(button, { button: 0, buttons: 1, pointerId: 1, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(document, { button: 0, buttons: 1, pointerId: 1, clientX: 60, clientY: 40 });
+    const carry = carries.at(-1)!;
+    expect(carry.active).toBe(true);
+    act(() => reg.setMode('path-edit'));
+    expect(carry.active).toBe(false);
+    expect(screen.queryByTestId('ghost')).toBeNull();
+    const other = document.createElement('button');
+    const clicked = vi.fn();
+    other.addEventListener('click', clicked);
+    document.body.append(other);
+    fireEvent.pointerUp(document, { button: 0, pointerId: 1, clientX: 60, clientY: 40 });
+    fireEvent.click(other);
+    other.remove();
+    expect(clicked).not.toHaveBeenCalled();
+  });
+
   it('leaves a tool it carries not natively draggable, given onToolDragStart too', () => {
     const tools = fakeTools([tool('a'), tool('b')]);
-    renderWithIcons(<ToolPalette tools={tools} carryTool={carryTool} onToolDragStart={() => {}} />);
+    renderWithIcons(<ToolPalette tools={tools} carryTool={carryTool} carriesTool={(t) => t.id !== 'b'} onToolDragStart={() => {}} />);
     expect(screen.getByRole('button', { name: 'a' })).not.toHaveAttribute('draggable');
     expect(screen.getByRole('button', { name: 'b' })).toHaveAttribute('draggable', 'true');
   });
