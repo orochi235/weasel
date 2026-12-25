@@ -78,9 +78,14 @@ function push(out: { run: LabelRun; text: string }[], run: LabelRun, c: string):
   else out.push({ run, text: c });
 }
 
+/** `face`'s label as it is measured and drawn: its white space collapsed, across its runs where it has them. */
+function labelTextOf(face: ButtonFace): string {
+  return face.runs ? collapsedRuns(face.runs).map((r) => r.text).join('') : collapseLabelWhitespace(face.label ?? '');
+}
+
 /** The extent of `face`'s label in `font`: its runs each in their own font, summed along the line. */
 function labelExtent(face: ButtonFace, font: FontSpec, env: MeasureEnv): TextExtent {
-  if (!face.runs) return env.text(collapseLabelWhitespace(face.label ?? ''), font);
+  if (!face.runs) return env.text(labelTextOf(face), font);
   const parts = collapsedRuns(face.runs).map(({ run, text }) => env.text(text, {
     ...font,
     weight: (run.weight ?? []).reduce(stepWeight, font.weight ?? 400),
@@ -158,6 +163,8 @@ export function buttonMetrics(env: MeasureEnv, size: ButtonSize = 'md', iconOnly
 export interface ButtonLayout {
   readonly parts: readonly { readonly part: ButtonPart; readonly rect: Rect }[];
   readonly metrics: ButtonMetrics;
+  /** The label as measured, its white space collapsed: what a target draws in the `label` part. Empty with no label. */
+  readonly labelText: string;
 }
 
 /**
@@ -202,5 +209,5 @@ export function measureButton(face: ButtonFace, c: Constraints, env: MeasureEnv)
   });
   // Untrimmed, the label's line height is its font size: the DOM button sets `line-height: 1`.
   const baseline = !text ? height : cap !== undefined ? (height + cap) / 2 : centeredBaseline(height, m.font.size, text);
-  return { width, height, baseline, layout: { parts: laid, metrics: m } };
+  return { width, height, baseline, layout: { parts: laid, metrics: m, labelText: label >= 0 ? labelTextOf(face) : '' } };
 }

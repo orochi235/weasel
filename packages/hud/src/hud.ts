@@ -11,8 +11,12 @@ import { createButton, type ButtonOptions, type ButtonWidget } from './widgets/b
 import { createWindow, type WindowOptions, type WindowWidget } from './widgets/window/window';
 import { createList, type ListOptions, type ListWidget } from './widgets/list/list';
 
-/** How a focus change came about: whether the focused widget shows its ring. */
-export type HudFocusOptions = FocusScopeOptions;
+/** How a focus change came about: whether the focused widget shows its ring, and whether a pointer press made it. */
+export interface HudFocusOptions extends FocusScopeOptions {
+  /** A pointer press focused the widget, ahead of the press; passed on as `onFocusChange`'s `how.pointer`. Default
+   *  false. */
+  readonly pointer?: boolean;
+}
 
 /**
  * A HUD: an ordered set of widgets drawn in screen space over the canvas, and
@@ -91,6 +95,10 @@ function focusReports(current: () => Widget | null): { emit: FocusListener; subs
   };
 }
 
+/** How focus came onto a widget, as `onFocusChange`'s arguments after `true`: nothing when it came no particular way. */
+const focusHow = (step: 'next' | 'prev' | undefined, pointer: boolean): [] | [{ step?: 'next' | 'prev'; pointer?: boolean }] =>
+  (step || pointer ? [{ ...(step ? { step } : {}), ...(pointer ? { pointer } : {}) }] : []);
+
 /** Create an empty, unbound HUD. */
 export function createHud(): Hud {
   const list: Widget[] = [];
@@ -104,7 +112,7 @@ export function createHud(): Hud {
   let focusVisible = false;
   const focusSubs = focusReports(() => focused);
 
-  const setFocus = (next: Widget | null, visible: boolean, step?: 'next' | 'prev'): void => {
+  const setFocus = (next: Widget | null, visible: boolean, step?: 'next' | 'prev', pointer = false): void => {
     const was = focused;
     const wasVisible = focusVisible;
     focused = next;
@@ -114,7 +122,7 @@ export function createHud(): Hud {
       return;
     }
     was?.onFocusChange?.(false);
-    next?.onFocusChange?.(true, ...(step ? [{ step }] as const : [] as const));
+    next?.onFocusChange?.(true, ...focusHow(step, pointer));
     focusSubs.emit(next);
     requestRedraw();
   };
@@ -174,7 +182,7 @@ export function createHud(): Hud {
     focus(widget, options) {
       if (widget === null) { setFocus(null, false); return false; }
       if (!list.includes(widget) || !isFocusable(widget)) return false;
-      setFocus(widget, options?.visible ?? false);
+      setFocus(widget, options?.visible ?? false, undefined, options?.pointer === true);
       return true;
     },
     moveFocus(direction, options) {

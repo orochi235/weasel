@@ -36,7 +36,7 @@ export {
 } from './widgets/window/zones';
 export type { HudContentCtx } from './widget';
 export { attachMenuHost, type AttachMenuHostOptions } from './menu/attachMenuHost';
-export { textLine, textWidth, type TextCell, type TextLine, type TextMeasure } from './menu/textWidth';
+export { textLine, textWidth, type TextCell, type TextFaceStyle, type TextLine, type TextMeasure } from './menu/textWidth';
 export { createMenuWidget, type MenuWidget, type MenuWidgetOptions } from './menu/menuWidget';
 export type { MenuIcons } from './menu/panelCommands';
 export { DEFAULT_MENU_PALETTE } from './menu/colorPicker';

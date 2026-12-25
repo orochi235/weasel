@@ -320,21 +320,25 @@ export function findScopedConflicts(scopes: ToolScopes): Conflict[] {
 }
 
 /**
- * Render a conflict as one line of text, in the route grammar the binding was
- * written in. A conflict without `phaseAtoms` prints its single phase as a bare
- * `'&'`-channel atom, and `'any'` as `*:*`.
+ * A conflict's route in the grammar the binding was written in: its own phase atoms when it carries them, else its
+ * single phase as a bare `'&'`-channel atom and `'any'` as `*:*`, and a key by the name the grammar reads back.
+ * `modifiers: false` leaves the modifiers out, for a reader that shows them apart.
  */
-export function formatConflict(conflict: Conflict): string {
-  const route = formatRoute({
+export function conflictRoute(conflict: Conflict, { modifiers = true }: { modifiers?: boolean } = {}): string {
+  return formatRoute({
     phases: conflict.phaseAtoms ?? [conflict.phase === 'any'
       ? { channel: '*', phase: '*' }
       : { channel: '&', phase: conflict.phase }],
     gesture: conflict.gesture,
     arg: routeArgShown(conflict.gesture, conflict.arg),
     target: conflict.target,
-    modifiers: conflict.modifiers,
+    modifiers: modifiers ? conflict.modifiers : {},
   });
-  return `${route} — declared by ${conflict.ownerIds.join(', ')}`;
+}
+
+/** Render a conflict as one line of text: its {@link conflictRoute} and who declared it. */
+export function formatConflict(conflict: Conflict): string {
+  return `${conflictRoute(conflict)} — declared by ${conflict.ownerIds.join(', ')}`;
 }
 
 /**

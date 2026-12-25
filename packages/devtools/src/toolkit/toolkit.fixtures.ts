@@ -1,4 +1,5 @@
-/** A small tool set and its actions, for the toolkit views' stories: a select tool, a pen, and two ambient entries that tie on a key. */
+/** A small tool set and its actions, for the toolkit views' stories: a select tool, a pen, a hand held on a key, and two
+ *  ambient entries that tie on a key. */
 import { hitPredicate, type Action, type Tool } from '@weasel-js/core';
 import { buildRouteRegistry } from '@weasel-js/core/routing';
 import { reportRouteConflicts, type ToolShortcuts } from '@weasel-js/routing';
@@ -30,10 +31,18 @@ const VIEWPORT: Tool = {
   id: 'viewport',
   eligibility: { always: true },
   bindings: [
+    { spec: { kind: 'drag' }, actionId: 'viewport.dragPan' },
     { spec: { kind: 'drag', button: 'middle' }, actionId: 'viewport.dragPan' },
     { spec: { kind: 'wheel', direction: 'up' }, actionId: 'viewport.zoomIn' },
     { spec: { kind: 'key', key: '0', mods: { mod: true } }, actionId: 'viewport.fit' },
   ],
+};
+
+/** A tool held on a key, as space-for-hand is: its untargeted drag outranks the active tool's while it is held. */
+const HAND: Tool = {
+  id: 'hand',
+  eligibility: { focus: true },
+  bindings: [{ spec: { kind: 'drag' }, actionId: 'hand.pan' }],
 };
 
 const MINIMAP: Tool = {
@@ -46,9 +55,9 @@ const action = (id: string, extra: Partial<Action> = {}): Action => ({
   id, label: id, invoker: { timing: 'immediate', run: () => {} }, ...extra,
 }) as Action;
 
-export const TOOLS: readonly Tool[] = [SELECT, PEN, VIEWPORT, MINIMAP];
-export const SLOTS: ToolSlots = { registry: ['pen', 'select'], ambient: ['minimap', 'viewport'] };
-export const SHORTCUTS: ToolShortcuts = { select: [{ key: 'v' }], pen: [{ key: 'p' }] };
+export const TOOLS: readonly Tool[] = [SELECT, PEN, HAND, VIEWPORT, MINIMAP];
+export const SLOTS: ToolSlots = { registry: ['hand', 'pen', 'select'], ambient: ['minimap', 'viewport'] };
+export const SHORTCUTS: ToolShortcuts = { select: [{ key: 'v' }], pen: [{ key: 'p' }], hand: [{ key: 'h' }] };
 
 export const ACTIONS: readonly Action[] = [
   action('move', { group: 'edit' }),
@@ -57,6 +66,7 @@ export const ACTIONS: readonly Action[] = [
   action('pen.adjust', { group: 'pen' }),
   action('pen.select', { group: 'pen' }),
   action('pen.delete', { group: 'pen', enabled: () => 'nothing-selected' }),
+  action('hand.pan', { group: 'view' }),
   action('viewport.dragPan', { group: 'view' }),
   action('viewport.zoomIn', { group: 'view' }),
   action('viewport.fit', { group: 'view' }),
@@ -68,7 +78,7 @@ export const ACTIONS: readonly Action[] = [
 export const ROUTES = buildRouteRegistry(TOOLS);
 
 export const CONFLICTS = reportRouteConflicts({
-  registry: [SELECT, PEN],
+  registry: [SELECT, PEN, HAND],
   ambient: [VIEWPORT, MINIMAP],
   actions: ACTIONS,
 }, () => {});

@@ -38,3 +38,6 @@ export { ConflictTable } from './toolkit/ConflictTable';
 export type { ConflictTableProps } from './toolkit/ConflictTable';
 export { ResolutionView } from './toolkit/ResolutionView';
 export type { ResolutionViewProps } from './toolkit/ResolutionView';
+export type {
+  ResolutionGesture, ResolutionHoverMotion, ResolutionInput, ResolutionMods, ResolutionPinchDirection, ResolutionWheelDirection,
+} from './toolkit/resolutionInput';

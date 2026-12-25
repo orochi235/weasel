@@ -14,6 +14,6 @@ type Story = StoryObj<typeof ResolutionView>;
 /** A drag on a selected body: the active tool's move fires, and the ambient pan sits below it. */
 export const Default: Story = {};
 /** With the pen active, a drag on its anchor chrome reaches a predicate binding, marked approximate. */
-export const PenActive: Story = { args: { activeToolId: 'pen' } };
-/** A held hotkey tool outranks the active one. */
-export const HotkeyHeld: Story = { args: { hotkeyStack: ['pen'] } };
+export const PenActive: Story = { args: { activeToolId: 'pen', startInput: { target: 'affordance:anchor' } } };
+/** A held hotkey tool outranks the active one: the hand's drag fires over select's move. */
+export const HotkeyHeld: Story = { args: { hotkeyStack: ['hand'] } };

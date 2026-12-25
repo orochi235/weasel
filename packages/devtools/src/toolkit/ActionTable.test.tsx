@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { DepRegistryProvider, useDepRegistry, type Action } from '@weasel-js/core';
+import { ActionsProvider, ActiveToolContextProvider, InputScope } from '@weasel-js/routing/react';
 import { useEffect } from 'react';
 import { describe, expect, it } from 'vitest';
 import { ActionTable } from './ActionTable';
@@ -49,6 +50,31 @@ describe('ActionTable', () => {
   });
 });
 
+describe('ActionTable beside a canvas under a shared ActionsProvider', () => {
+  /** A canvas scope whose eligibility context rejects the gated action, published through its own dep registry. */
+  function CanvasScope() {
+    const reg = useDepRegistry();
+    useEffect(() => reg.register('ruleCtx' as never, (() => () => ({ viewId: 'canvas' })) as never), [reg]);
+    return null;
+  }
+
+  it('says ineligible for an action the active scope’s eligibility rejects, with no dep provider of its own', async () => {
+    const gated = { id: 'gated', eligible: { when: (ctx: { viewId?: string }) => ctx.viewId === 'minimap' }, invoker: { timing: 'immediate', run: () => {} } } as unknown as Action;
+    render(
+      <DepRegistryProvider>
+        <ActiveToolContextProvider>
+          <ActionsProvider>
+            <ActionTable actions={[gated]} />
+            <InputScope><CanvasScope /></InputScope>
+          </ActionsProvider>
+        </ActiveToolContextProvider>
+      </DepRegistryProvider>,
+    );
+    expect(await screen.findByText('ineligible')).toBeTruthy();
+    expect(screen.queryByText('disabled')).toBeNull();
+  });
+});
+
 const bound = (id: string, defaultBinding: unknown): Action => ({
   id, label: id, defaultBinding, invoker: { timing: 'immediate', run: () => {} },
 }) as unknown as Action;
@@ -87,5 +113,28 @@ describe('ActionTable binding column', () => {
   it('names a drag button other than the primary', () => {
     expect(bindingCell(bound('pan', { kind: 'drag', button: 'middle', target: 'empty' }))).toContain('drag:middle(empty)');
     expect(bindingCell(bound('move', { kind: 'drag', button: 'primary', target: 'empty' }))).toContain('drag(empty)');
+  });
+});
+
+describe('ActionTable binding label', () => {
+  it('draws a chip for each key a key binding names', () => {
+    const cell = bindingCell(bound('del', { kind: 'key', key: ['Delete', 'Backspace'] }));
+    expect(cell).toContain('or');
+  });
+
+  it('marks a held key apart from a keystroke', () => {
+    expect(bindingCell(bound('hold', { kind: 'keyHeld', key: 'h' }))).toContain('held');
+    expect(bindingCell(bound('tap', { kind: 'key', key: 'h' }))).not.toContain('held');
+  });
+
+  it('names the filters that decide a match', () => {
+    const label = (spec: unknown): string => bindingCell(bound('x', spec));
+    expect(label({ kind: 'wheel', direction: 'up' })).toContain('wheel:up');
+    expect(label({ kind: 'wheel', direction: 'down' })).toContain('wheel:down');
+    expect(label({ kind: 'hover', motion: 'leave', target: 'affordance:anchor' })).toContain('hover:leave(affordance:anchor)');
+    expect(label({ kind: 'hover' })).not.toContain('hover:');
+    expect(label({ kind: 'hover', held: true })).toContain('hover held');
+    expect(label({ kind: 'hover', held: 'optional' })).toContain('hover held?');
+    expect(label({ kind: 'multiTouch', fingers: 3 })).toContain('multiTouch:3');
   });
 });

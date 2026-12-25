@@ -1,11 +1,12 @@
 import type { DrawCommand } from '@weasel-js/core/renderer';
 import { textCommandFromRuns } from '@weasel-js/core';
-import { ellipsePath, pathFromD, roundRectPath, type Rect } from '@weasel-js/geom';
+import { ellipsePath, roundRectPath, type Rect } from '@weasel-js/geom';
 import { solidFill } from '@weasel-js/paint';
 import { resolveCurrentColor, type ResolvedTheme } from '@weasel-js/theme';
 import type { CutBarBox, GroupHeadBox, RowListLayout } from '@weasel-js/ui-logic';
-import { startX } from '../../measureEnv';
-import { ellipsize, textWidth } from '../../menu/textWidth';
+import { hudFace, startX } from '../../measureEnv';
+import { spinnerCommands } from '../../spinner';
+import { ellipsize } from '../../menu/textWidth';
 
 /** Which cut bars the pointer and keyboard are on, by slot. */
 export interface CutMarks {
@@ -33,17 +34,6 @@ function gripDots(r: Rect, turned: boolean, fill: string): DrawCommand[] {
   });
 }
 
-/** `Spinner`'s ring and arc in `r`, held still: the HUD runs no frame loop for it. */
-function spinner(r: Rect, color: string): DrawCommand[] {
-  const k = r.width / 16;
-  const cx = r.x + r.width / 2, cy = r.y + r.height / 2, rad = 6 * k;
-  const stroke = (opacity: number) => ({ paint: { kind: 'solid' as const, color, opacity }, width: 2 * k });
-  return [
-    { kind: 'path', path: ellipsePath({ x: cx - rad, y: cy - rad, width: rad * 2, height: rad * 2 }), stroke: stroke(0.25) },
-    { kind: 'path', path: pathFromD(`M ${cx} ${cy - rad} A ${rad} ${rad} 0 0 1 ${cx + rad} ${cy}`), stroke: stroke(1) },
-  ];
-}
-
 /** A list's cut bars and group heads, as `CutBar.module.css` paints them, at `origin`, in `fontFamily`. */
 export function drawCutParts(
   layout: RowListLayout, marks: CutMarks, t: ResolvedTheme, origin: { x: number; y: number }, fontFamily: string, radius: number,
@@ -55,8 +45,10 @@ export function drawCutParts(
   const hooks = t as Readonly<Record<string, string | undefined>>;
   const own = hooks['--wzl-cut-color'] || undefined;
   const at = (r: Rect): Rect => ({ x: origin.x + r.x, y: origin.y + r.y, width: r.width, height: r.height });
-  const font = layout.metrics.parts.labelFont;
-  const headFont = layout.metrics.parts.headFont;
+  // Each part in the face the measure fitted it in: a label in `labelFont`, whose weight is `--wzl-cut-weight` or the
+  // list's own, and a head in `headFont`.
+  const labelFace = hudFace(layout.metrics.parts.labelFont, fontFamily);
+  const headFace = hudFace(layout.metrics.parts.headFont, fontFamily);
   const out: DrawCommand[] = [];
 
   const bar = (b: CutBarBox) => {
@@ -68,12 +60,10 @@ export function drawCutParts(
     if (b.label && b.labelText) {
       const r = at(b.label);
       out.push(textCommandFromRuns(
-        r.x, r.y, [{ text: b.labelText, fill: solidFill(own ?? muted) }],
-        // Rows draw in the face's own weight; a label takes `--wzl-cut-weight` only where a theme sets it.
-        { fontFamily, fontSize: font.size, ...(hooks['--wzl-cut-weight'] ? { fontWeight: font.weight! } : {}) }, undefined, r.height, 'center',
+        r.x, r.y, [{ text: b.labelText, fill: solidFill(own ?? muted) }], labelFace.font, undefined, r.height, 'center',
       ));
     }
-    if (b.spinner) out.push(...spinner(at(b.spinner), color));
+    if (b.spinner) out.push(...spinnerCommands(at(b.spinner), color));
     // `.cut:focus-visible`: the same inset ring a row draws.
     if (marks.ring && marks.focused === b.slot) {
       const r = at(b.rect), inset = RING_WIDTH / 2;
@@ -89,10 +79,10 @@ export function drawCutParts(
     const c = at(h.content);
     const line = layout.metrics.parts.headLineHeight;
     (h.lines ?? []).forEach((text, i) => {
-      const shown = ellipsize(text, c.width, headFont.size, fontFamily);
-      const x = layout.direction === 'rtl' ? startX(c, textWidth(shown, headFont.size, fontFamily), 'rtl') : c.x;
+      const shown = ellipsize(text, c.width, headFace.font.fontSize, fontFamily, headFace.measure);
+      const x = layout.direction === 'rtl' ? startX(c, headFace.width(shown), 'rtl') : c.x;
       out.push(textCommandFromRuns(
-        x, c.y + i * line, [{ text: shown, fill: solidFill(muted) }], { fontFamily, fontSize: headFont.size }, undefined, line, 'center',
+        x, c.y + i * line, [{ text: shown, fill: solidFill(muted) }], headFace.font, undefined, line, 'center',
       ));
     });
   };

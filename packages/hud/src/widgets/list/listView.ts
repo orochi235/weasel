@@ -1,9 +1,10 @@
 import { rectContainsPointHalfOpen, type Rect } from '@weasel-js/geom';
-import { fixedWidth, measureRowList, rowAtY, type RowListFace, type RowListLayout } from '@weasel-js/ui-logic';
+import { fixedWidth, measureRowList, rowAtY, type RowListLayout } from '@weasel-js/ui-logic';
 import { resolveTheme, weaselTheme, type ResolvedTheme } from '@weasel-js/theme';
 import { DEFAULT_FONT_FAMILY } from '../../fonts/registerDefaultFont';
 import { hudMeasureEnv } from '../../measureEnv';
 import type { HudDrawCtx, WidgetBounds } from '../../widget';
+import { hudListFace, type HudListState } from './drawList';
 
 /** A list's box and its scroll: where it sits, how far its rows are scrolled, and what it measures to. Each method that
  *  changes them answers whether it did. */
@@ -41,16 +42,21 @@ function builtInTokens(): ResolvedTheme {
   return builtIn;
 }
 
-/** The scroll that brings `r` fully into a view `viewH` tall, moving as little as it can from `top`. */
-function scrollToShow(r: Rect, top: number, viewH: number): number {
-  if (r.y < top) return r.y;
-  return r.y + r.height > top + viewH ? r.y + r.height - viewH : top;
+/** The scroll that brings `r` into a view `viewH` tall from `top`, moving as little as it can, by CSS's `nearest`
+ *  rule, which a focused DOM row scrolls by: a rect already in view, or covering it, stays; one that fits aligns its
+ *  nearer edge; one taller than the view aligns its bottom from above and its top from below. Applying it twice is
+ *  applying it once. */
+export function scrollToShow(r: Rect, top: number, viewH: number): number {
+  const above = r.y < top, below = r.y + r.height > top + viewH;
+  if (above === below) return top;
+  const fits = r.height <= viewH;
+  return above === fits ? r.y : r.y + r.height - viewH;
 }
 
 /** A list's view of `face()`, placed by `at`, measured against the last draw's theme, or the built-in one before any
  *  draw. */
 export function createListView(
-  at: WidgetBounds & { fixedHeight: boolean }, face: () => RowListFace, fontFamily: string | undefined,
+  at: WidgetBounds & { fixedHeight: boolean }, face: () => Pick<HudListState, 'rows' | 'empty' | 'cuts' | 'head'>, fontFamily: string | undefined,
 ): ListView {
   let bounds: WidgetBounds = { x: at.x, y: at.y, width: at.width, height: at.height };
   let fixedHeight = at.fixedHeight;
@@ -59,7 +65,7 @@ export function createListView(
 
   const measure = () => {
     const ctx = lastCtx ?? { tokens: builtInTokens(), defaultFont: DEFAULT_FONT_FAMILY };
-    const m = measureRowList(face(), fixedWidth(bounds.width), hudMeasureEnv(ctx, fontFamily));
+    const m = measureRowList(hudListFace(face()), fixedWidth(bounds.width), hudMeasureEnv(ctx, fontFamily));
     return { ...m.layout, height: m.height };
   };
   const fit = (): boolean => {

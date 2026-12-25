@@ -63,6 +63,10 @@ export interface ToolsApi<TOverlay = KernelOverlay> {
   /** The newest tool of this registry held on the hotkey stack, or `null`: a hold another canvas's tools make
    *  through a shared provider is not this one's. */
   hotkeyEngaged: string | null;
+  /** Every held tool id, oldest first, as the dispatcher walks it: unlike {@link hotkeyEngaged}, not narrowed to this
+   *  registry or to the newest hold, since ambient and preset entries can be held too and the dispatcher keeps every
+   *  held entry in its hotkey tier. An id this canvas does not mount is one the dispatcher ignores. */
+  hotkeyStack: readonly string[];
   /** Engage a hotkey-slot tool by id. */
   engageHotkey: (id: string) => void;
   /** Release the newest hold this api's `engageHotkey` made. With none it
@@ -321,6 +325,7 @@ export function useTools<TOverlay = KernelOverlay>(
       routed,
       routedNow,
       hotkeyEngaged,
+      hotkeyStack: ctx.hotkeyStack,
       engageHotkey,
       disengageHotkey,
       ambient: slotted.ambient,
@@ -329,6 +334,6 @@ export function useTools<TOverlay = KernelOverlay>(
       has,
       getActiveOverlays,
     }),
-    [active, activeNow, setActive, routed, routedNow, hotkeyEngaged, engageHotkey, disengageHotkey, has, getActiveOverlays, slotted, shortcuts],
+    [active, activeNow, setActive, routed, routedNow, hotkeyEngaged, ctx.hotkeyStack, engageHotkey, disengageHotkey, has, getActiveOverlays, slotted, shortcuts],
   );
 }

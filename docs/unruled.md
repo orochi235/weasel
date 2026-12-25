@@ -57,6 +57,28 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   so a class instance's result is not typed as the class. Copying the prototype at runtime was the alternative, and
   was refused: `#private` fields would still be missing, and `Tagged` is plain data that survives JSON and
   `structuredClone`. `withInfinity` likewise widens a literal `infinity` to `InfinityText` (`WithInfinity<D>`).
+## Audit scour fix 1792 (2026-12-25): HUD list and button
+
+- 2026-12-25 (the ruling's direction, scour fix 1792): a HUD button draws every part its measure lays out; an icon
+  name with no `icons` source on its target, or one the source has no glyph for, draws nothing in its part, as a HUD
+  menu row's icon does.
+
+- 2026-12-25 (the ruling's direction, scour fix 1792): a selectable or activatable HUD list with no rows stays
+  focusable and draws its own focus ring, inset 2px around its bounds, so the keyboard lands on the home row when rows
+  return (15d7514f42). The alternative was to drop focusability while empty, as the DOM `ItemList` does.
+
+- 2026-12-25 (the ruling's direction, scour fix 1792): a HUD list scrolls a dragged cut's bar into view after each
+  drag move that places it, so a pointer held past an edge advances the scroll move by move, and a wheel mid-drag
+  places the drag again from its last canvas point. A still pointer does not scroll: the alternative, timed edge
+  scrolling as ui-input's `edgePush` gives the DOM list, would need a speed nothing states and a frame loop the HUD's
+  non-React code has none of.
+
+## Audit scour fix 1792 (2026-12-25): devtools
+
+- 2026-12-25 (the ruling's direction, scour fix 1792, devtools.toolkit D31): `ResolutionView` given `resolve` reads it
+  again every `REREAD_MS` (500 ms) while the page is visible, beside the read on a prop change, since the answer also
+  turns on the selection, the mode, a gesture in flight, an open keymap and whatever `enabled` reads, none of which
+  tells it. Adding a subscription to `SceneCanvasApi` that fires on each was the alternative.
 
 ## Audit scour fix 1781 (2026-12-25): TokenPanel
 
@@ -6297,8 +6319,7 @@ Calls the lanes made without a ruling:
 ## Audit scour fix 598 (2026-12-09): devtools' handshake
 
 - 2026-12-09 (the fixer's call): devtools' client gives up a handshake after a fixed 5 seconds with no `sup`, kept
-  private rather than an option on a published type, and a late `sup` still moves the client to `connected`
-  (devtools D23, 7febcde7ad).
+  private rather than an option on a published type (devtools D23, 7febcde7ad).
 ## Audit scour fix 587 (2026-12-09): soft-mode discard on a capped history
 
 - 2026-12-09 (the fixer's call): discarding a soft mode with `journalSoftModes` off, after a `historyLimit` history
