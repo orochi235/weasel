@@ -239,7 +239,7 @@ describe('live runner sync', () => {
       wires: [wire('odd', 'out')],
     });
 
-    it('takes out a node whose replace could not be wired in, marks it, and adds a corrected def on the next sync', () => {
+    it('keeps a node whose replace the graph refuses as unattachable, marks it, and replaces it with a corrected def on the next sync', () => {
       vi.spyOn(console, 'warn').mockImplementation(() => {});
       let foreign = false;
       const disposed: unknown[] = [];
@@ -247,9 +247,9 @@ describe('live runner sync', () => {
       expect(graphs[0]!.has('odd')).toBe(true);
       foreign = true;
       runner.setPipeline(oddAt(2));
-      expect(graphs[0]!.has('odd')).toBe(false);
+      expect(graphs[0]!.has('odd')).toBe(true);
       expect(runner.state.run?.stages.odd?.error).toMatch(/another context/);
-      expect(disposed.sort()).toEqual(['1', '2']);
+      expect(disposed).toEqual(['2']);
       foreign = false;
       runner.setPipeline(oddAt(2));
       expect(graphs[0]!.has('odd')).toBe(true);
