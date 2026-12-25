@@ -3,7 +3,7 @@ import { ANCHOR_RADIUS_PX, createPenPreviewLayer } from './penPreviewLayer';
 import { createKitSettingsStore } from '@weasel-js/react';
 import { boundsOfPath } from '@weasel-js/geom';
 import type { PenDraftAnchor, PenScratch } from './usePenTool';
-import { type PolygonPath, anchorsToPath } from '@weasel-js/geom';
+import { type PolygonPath, anchorsToPath, resolveCorners, transformPath } from '@weasel-js/geom';
 
 const DIMS = { width: 400, height: 400, dpr: 1 };
 
@@ -137,6 +137,19 @@ describe('createPenPreviewLayer', () => {
     scratch.current = { anchors: [{ x: 0, y: 0 }, { x: 100, y: 0, corner } as PenDraftAnchor, { x: 100, y: 100 }], closed: false };
     const tree = layer.draw(undefined, { x: 0, y: 0, scale: { x: 2, y: 2 } }, DIMS);
     expect((tree[0] as { path: PolygonPath }).path.corners).toEqual([null, { shape: 'round', radius: 20 }]);
+  });
+
+  it('draws a corner under a view scaling its axes apart as the source corner resolved, then mapped', () => {
+    const { scratch, layer } = setup();
+    const corner = { shape: 'round' as const, radius: 10 };
+    const anchors = [{ x: 0, y: 0 }, { x: 100, y: 0, corner } as PenDraftAnchor, { x: 100, y: 100 }];
+    scratch.current = { anchors, closed: false };
+    const tree = layer.draw(undefined, { x: 0, y: 0, scale: { x: 4, y: 1 } }, DIMS);
+    const drawn = (tree[0] as { path: PolygonPath }).path;
+    const expected = transformPath(resolveCorners(anchorsToPath([anchors], [false])), [4, 0, 0, 1, 0, 0]) as PolygonPath;
+    expect(drawn.corners ?? []).toEqual([]);
+    expect(Array.from(drawn.commands)).toEqual(Array.from(expected.commands));
+    expect(Array.from(drawn.coords)).toEqual(Array.from(expected.coords));
   });
 
   it('draws the latest anchor\'s in-handle when it has no out-handle', () => {

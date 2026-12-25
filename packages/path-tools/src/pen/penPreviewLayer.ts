@@ -75,11 +75,12 @@ type Style = Required<PenPreviewStyle>;
 type Radii = ReturnType<typeof radiiOf>;
 
 /** A pen subpath as a screen-space `PolygonPath`: the path the pen commits,
- *  corners included, mapped through `view`. */
+ *  corners included, mapped through `view`. A view scaling its axes apart
+ *  maps the corners' resolved curves, as the committed path draws. */
 function subpathToPath(sp: PenSubpath, view: View): PolygonPath | null {
   if (sp.anchors.length === 0) return null;
   const { x: sx, y: sy } = view.scale;
-  return transformPath(anchorsToPath([sp.anchors], [sp.closed]), [sx, 0, 0, sy, -view.x * sx, -view.y * sy]) as PolygonPath;
+  return transformPath(anchorsToPath([sp.anchors], [sp.closed]), [sx, 0, 0, sy, -view.x * sx, -view.y * sy], { expandCorners: true }) as PolygonPath;
 }
 
 function segmentPath(ax: number, ay: number, bx: number, by: number): PolygonPath {
