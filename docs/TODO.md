@@ -355,12 +355,27 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   a pref resolves through at least three levels in the store, and a form with skulkr's Gates tab's behavior is built
   from `PrefsForm` with no inheritance code of its own.
 
-- **(P1.5) [recheck] Fix the orientations of ui's `Bar`** (2026-12-24). Asked for by the maintainer; which part is
-  wrong was not said, so confirm it with him first. `orientation` is drawn by `BarLine.tsx` and the
-  `data-orientation` rules in `Bar.module.css` (`packages/ui/src/components/Bar`), and fields turn to fit in
-  `BarField.tsx`. `BarAlong.tsx`, a bar on a curve, fixes its keys and lane as horizontal. The `Vertical` stories of
-  `Bar` and `BarField` show it. Closes when `Bar` is right in both orientations in those stories, light and dark, with
-  a browser test for what was wrong.
+- **(P1.5) [agent] ui's `Bar` lays its cells out misaligned, a vertical one worst** (2026-12-24). Mike: "go to
+  weaselforge and look at any of the bar examples and they're just really badly misaligned". Seen in forge the same day:
+  - `ui/Bar/BarField` Vertical: the bar is 40px wide, and every field starts at its left padding (7px) instead of
+    centering, at widths from 20 to 40px. The number field ends 7px past the bar's right edge, the opacity slider 4px.
+  - Inside the turned controls (`Untitled`, `Left`, `sans-serif`, `400 Regular`, the paint field's `Solid`), text,
+    chevron, and icon sit off the control's center line, each by its own amount.
+  - `ui/Bar` Groups, vertical: the framed `Save` is wider than the 40px bar and spills over both edges.
+
+  The horizontal stories' cells measured centered on the line, so check those by eye. The layout is `Bar.module.css`
+  and `BarField.tsx` (`packages/ui/src/components/Bar`); that BarField story puts its fields straight in a `.bar` with no
+  cells, so part of it may be the story's. Closes when every `ui/Bar` story's items share one center line within 1px
+  and stay inside the bar, both orientations, held by a browser test.
+
+- **(P1.5) [agent] Hide a field's reset button once its value is back at its default** (2026-12-24). Asked for by Mike,
+  who did not say where he saw it stay. By reading, not run: a `PrefsForm` row and a labkit row drop theirs when
+  `sourceLeafIsAtReset` says so, but that holds a leaf that starts auto and is pinned at its default to be changed
+  (`isAtReset`, `packages/prefs/src/store.ts`; `readingIsAtReset`, `autoReset.ts`). `CurveField` draws its Reset whenever
+  it has `defaults`, and a `resettable` group's heading keeps its own, disabled. A pinned auto leaf still needs a way
+  back to auto: its label's toggle, where it has one. Closes when editing any field back to its default, by hand or by
+  undo, takes its reset away, in `PrefsForm`, labkit's `ControlPanel`, `PropertyPanel` and `CurveField`, with focus
+  landing on the field's control if the button held it, and a test for each.
 
 - **(P2) [maintainer] Design the UI and schema for a job queue** (2026-12-10). Long-running work (exports,
   renders, imports, batch ops) has no shared way to queue, report progress, cancel or retry. The logic
