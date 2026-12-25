@@ -5,6 +5,7 @@ import type { GradStop } from './paint';
 import { hexBlend, isRestless, samplesUpTo } from './plainStops';
 import { colorRampKey, colorSampler, placedStops, type ColorRamp } from './ramp';
 import { BREAK_SIDE, spanSteps, type RampSample } from './rampSamples';
+import { recentlyRead } from './recent';
 import { clamp01, lerp } from './scalar';
 import { apart, followSamples, LEVEL } from './strays';
 
@@ -16,9 +17,18 @@ interface Paired {
   readonly colors: readonly [Rgba, Rgba];
 }
 
-/** Two ramps' stops by the content of both, so that a tween of many steps finds them once. Dropped whole when full. */
-let known = new Map<string, readonly Paired[] | null>();
-const MOST_KNOWN = 32;
+/** How many numbers {@link packed} writes a stop as: its two places, and its two colors' channels. */
+const FIELDS = 10;
+
+/** The room there is for pairs already sampled, in stops: 80 bytes each, so about 10 MB. A pair of two-stop ramps takes
+ *  some 30, and a key the stops that would fill as many bytes. */
+const MOST_STOPS = 2 ** 17;
+
+/** Each pair of ramps already sampled, by the content of both, so that a tween of many steps samples them once. */
+const pairOf = recentlyRead<Float64Array | null>(MOST_STOPS, (key, stops) => ((stops?.length ?? 0) + key.length / 8) / FIELDS);
+
+const packed = (stops: readonly Paired[]): Float64Array =>
+  Float64Array.from(stops.flatMap(({ places, colors: [a, b] }) => [...places, ...a, ...b]));
 
 /** The most places a pair is given stops at, but for its own stops and breaks, which it always has. A canvas bakes a ramp
  *  into 256 texels, read at even places from 0 to 1, so this is four steps from each to the next. */
@@ -27,13 +37,14 @@ const MOST_PLACES = 1020;
 /** `t` of the way between two ramps of as many stops that blend differently, as stops to blend in sRGB. There are as many
  *  at any `t`, each moving evenly. `null` where a color cannot be read. */
 export function lerpRamps(a: ColorRamp, b: ColorRamp, t: number): GradStop[] | null {
-  const key = `${colorRampKey(a)}\n${colorRampKey(b)}`;
-  let stops = known.get(key);
-  if (stops === undefined) {
-    if (known.size >= MOST_KNOWN) known = new Map();
-    known.set(key, stops = pairedStops(a, b));
-  }
-  return stops && stops.map(({ places, colors }) => ({ offset: lerp(places[0], places[1], t), color: rgbaToHex(mixColor(colors[0], colors[1], t)) }));
+  const stops = pairOf(`${colorRampKey(a)}\n${colorRampKey(b)}`, () => {
+    const paired = pairedStops(a, b);
+    return paired && packed(paired);
+  });
+  return stops && Array.from({ length: stops.length / FIELDS }, (_, i) => {
+    const [placeA, placeB, r0, g0, b0, a0, r1, g1, b1, a1] = stops.subarray(i * FIELDS, (i + 1) * FIELDS);
+    return { offset: lerp(placeA!, placeB!, t), color: rgbaToHex(mixColor([r0!, g0!, b0!, a0!], [r1!, g1!, b1!, a1!], t)) };
+  });
 }
 
 function pairedStops(a: ColorRamp, b: ColorRamp): Paired[] | null {
