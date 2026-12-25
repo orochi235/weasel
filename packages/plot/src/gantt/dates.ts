@@ -190,6 +190,45 @@ export function exactGanttDate(t: number, format: string): string | null {
   return back !== null && back <= held && held < nextGanttDate(back, format) ? text : null;
 }
 
+/** The calendar units a search for a writable date steps through, finest first. */
+const UNITS: readonly (number | 'month' | 'year')[] = [1, 1000, 60_000, 3_600_000, DAY, 'month', 'year'];
+
+/** The first boundary of `unit` after `t`. */
+function nextBoundary(t: number, unit: number | 'month' | 'year'): number {
+  if (typeof unit === 'number') return (Math.floor(t / unit) + 1) * unit;
+  const d = new Date(t);
+  return unit === 'month' ? utc(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) : utc(d.getUTCFullYear() + 1, 0, 1);
+}
+
+/** The text of the first date at or after `start` that `format` writes and reads back no earlier than `start`; `null`
+ *  where none does within the years the format reads. The finest field the format writes is stepped through the rest
+ *  of its run (the seconds of the minute `start` is in), then each coarser one from where the last left off, so a
+ *  field that cannot reach `start` is never walked across a year. */
+export function firstGanttDateFrom(start: number, format: string): string | null {
+  const parts = partsOf(format);
+  const years = yearsOf(parts);
+  const last = years === null ? Infinity : utc(years[1] + 1, 0, 1) - 1;
+  const reaches = (t: number): string | null => {
+    const text = exactGanttDate(t, format);
+    const back = text === null ? null : parseGanttDate(text, format);
+    return back !== null && back >= start ? text : null;
+  };
+  const step = stepOf(format);
+  if (step === null || !Number.isFinite(start)) return reaches(start);
+  let t = start;
+  for (let level = UNITS.indexOf(step); level < UNITS.length; level++) {
+    const parent = UNITS[level + 1];
+    const end = parent === undefined ? Infinity : nextBoundary(t, parent);
+    for (let c = t; c < end && c <= last; c = nextBoundary(c, UNITS[level]!)) {
+      const text = reaches(c);
+      if (text !== null) return text;
+    }
+    if (!(end <= last)) return null;
+    t = end;
+  }
+  return null;
+}
+
 /** `t` written in Day.js `format`, held to the years the format reads back. */
 export function formatGanttDate(t: number, format: string): string {
   const parts = partsOf(format);
