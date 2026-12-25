@@ -184,7 +184,11 @@ describe('waypointFollower with derived and regrouped ends', () => {
   const finished = (scene: ReturnType<typeof load>, ids: string[]) => {
     const frame = shifted(scene, ids);
     const ops = [...frame].map(([id, to]) => coreOps.setPose({ id, from: scene.get(id as never)!.pose, to }));
-    scene.applyBatch(waypointFollower(scene).finish(ops, 'Move') as never, 'Move', scene);
+    const adapter = {
+      setPose: (id: string, pose: RectPose) => scene.setPose(id as never, pose),
+      setData: (id: string, data: unknown) => scene.update(id as never, { data }),
+    };
+    scene.applyBatch(waypointFollower(scene).finish(ops, 'Move') as never, 'Move', adapter);
   };
 
   it('carries the waypoints of an edge between two clusters whose members all move together', () => {
