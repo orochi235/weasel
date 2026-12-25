@@ -58,7 +58,8 @@ export interface TextShaper {
    * for that language: Serbian Cyrillic italics, Urdu digits. Absent, the
    * face's default forms are drawn. A tag is refused unless it is subtags of 1 to 8 ASCII letters or digits joined by
    * hyphens (`'en_US'`, `'sd,en'`, and `'sr-'` are refused), since HarfBuzz would read only the part before the odd
-   * character; no registry of subtags is consulted, so a private-use tag (`'x-doc'`) is taken.
+   * character; no registry of subtags is consulted, so a private-use tag (`'x-doc'`) is taken. HarfBuzz keeps each
+   * distinct tag it is given for the life of the process, a few dozen bytes apiece, which no cache eviction frees.
    *
    * `context` is the text around `text`, for a stretch cut out of a longer one: a letter at either end takes the
    * form that joins it to its neighbor there. It adds no glyph, and `cluster` and a feature's range still count from
