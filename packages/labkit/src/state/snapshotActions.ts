@@ -2,6 +2,7 @@ import type { InstrumentList } from '../instrument/types';
 import { resetTrial as resetTrialOp } from '../trial/trialOps';
 import { restartingOwnUndo } from './ownUndo';
 import { loadedFrom, snapshotOf } from './snapshots';
+import { staleTrialsOf } from './staleTrials';
 import { announceTrialRestart } from './trialRestarts';
 import type { InstrumentHooks, LabStoreState, SavedSnapshot } from './types';
 
@@ -29,6 +30,7 @@ export function snapshotActions(
   // its listeners as they were. The announcement comes after the write, since its listeners read the new state.
   const restart = (trialId: string, trials: LabStoreState['trials']): void =>
     restartingOwnUndo(api, trialId, () => {
+      staleTrialsOf(api).delete(trialId);
       set(() => ({ trials }));
       announceTrialRestart(api, trialId);
     });
@@ -36,6 +38,12 @@ export function snapshotActions(
     saveSnapshot: (trialId, name) => {
       const trial = get().trials.find((w) => w.id === trialId);
       if (!trial) return;
+      if (staleTrialsOf(api).has(trialId)) {
+        console.warn(
+          `[labkit] saveSnapshot: trial "${trialId}" holds state its instrument's current definition cannot read; refusing to snapshot it`,
+        );
+        return;
+      }
       const snapshot = snapshotOf(trial, name, hooks(), get().savedSnapshots);
       set((s) => ({ savedSnapshots: [...s.savedSnapshots, snapshot] }));
     },

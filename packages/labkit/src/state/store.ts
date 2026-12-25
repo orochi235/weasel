@@ -9,8 +9,10 @@ import {
   rehydratedTrial,
   withoutUnreadable,
 } from './hydrate';
+import { ownAt } from '../config/path';
 import { changedInstruments, initialHooks, mergedHooks } from './instrumentHooks';
 import { type SnapshotActions, snapshotActions } from './snapshotActions';
+import { staleTrialsOf } from './staleTrials';
 import { type TrialRecordActions, trialRecordActions } from './trialRecordActions';
 import type {
   CreateLabStoreOptions,
@@ -97,11 +99,21 @@ export function createLabStore(options: CreateLabStoreOptions = {}): LabStore {
         return;
       }
       const s = get();
-      const trials = s.trials.map((w) =>
-        changed.has(w.instrumentName)
-          ? withDeclaredTool(rehydratedTrial(w, hooks.serializers, next), before, instruments)
-          : w,
-      );
+      const stale = staleTrialsOf(api);
+      const trials = s.trials.map((w) => {
+        if (!changed.has(w.instrumentName)) return w;
+        // A trial a definition before could not convert still holds the state of the one before that.
+        const codec = stale.has(w.id)
+          ? stale.get(w.id)
+          : ownAt(hooks.serializers, w.instrumentName);
+        let failed = false;
+        const moved = rehydratedTrial(w, { [w.instrumentName]: codec }, next, () => {
+          failed = true;
+        });
+        if (failed) stale.set(w.id, codec);
+        else stale.delete(w.id);
+        return withDeclaredTool(moved, before, instruments);
+      });
       const savedSnapshots = s.savedSnapshots.map((sn) =>
         changed.has(sn.instrumentName) ? rehydrated('snapshot', sn, next) : sn,
       );
@@ -116,6 +128,12 @@ export function createLabStore(options: CreateLabStoreOptions = {}): LabStore {
     instrumentHooks: () => hooks,
   });
   const store = createStore<LabStoreState & LabStoreActions>()(dockingDepartedTrials(init));
+  // A trial that closes takes its stale mark with it; its record is still deleted.
+  store.subscribe((s, prev) => {
+    const stale = staleTrialsOf(store);
+    if (stale.size === 0 || s.trials === prev.trials) return;
+    for (const id of stale.keys()) if (!s.trials.some((t) => t.id === id)) stale.delete(id);
+  });
 
   return store;
 }
