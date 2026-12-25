@@ -248,4 +248,24 @@ describe('replace', () => {
     expect(next.start).toHaveBeenCalledTimes(1);
     expect(graph.isPlaying()).toBe(true);
   });
+
+  it('at a zero fade, closes the edges into a dropped port and starts the new source past an old hook that throws', () => {
+    const { ctx, graph, dest } = harness({ running: false });
+    const up = testNode(ctx, [], true);
+    const old = testNode(ctx, ['in'], true);
+    old.stop.mockImplementation(() => { throw new Error('stop hook'); });
+    old.dispose.mockImplementation(() => { throw new Error('dispose hook'); });
+    graph.add('up', up.def);
+    graph.add('n', old.def);
+    graph.connect('up', { node: 'n', port: 'in' });
+    graph.connect('n', { output: true });
+    graph.start();
+    const next = testNode(ctx, [], true);
+    expect(() => graph.replace('n', next.def)).toThrow('stop hook');
+    expect(old.dispose).toHaveBeenCalledTimes(1);
+    expect(next.start).toHaveBeenCalledTimes(1);
+    expect(allPaths(up.output, dest)).toHaveLength(0);
+    expect(allPaths(next.output, dest)).toHaveLength(1);
+    expect(() => graph.connect('up', { node: 'n', port: 'in' })).toThrow(/no input port/);
+  });
 });

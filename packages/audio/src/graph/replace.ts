@@ -4,8 +4,8 @@ import type { GraphNodeDef } from './types';
 import { buildFaders, releaseOutgoing, runEach, startWrapper, type NodeWrapper, type Outgoing } from './wrapper';
 
 export interface ReplaceHooks {
-  /** Close every edge into `w.ins.get(port)`; called before the port is dropped. */
-  closePort(port: string): void;
+  /** Close every edge into any of `ports`, which `w` has just dropped. */
+  closePorts(ports: readonly string[]): void;
   /** Called when the old def has faded out and been disposed, to wake `settled`. */
   onSettle(): void;
 }
@@ -38,9 +38,8 @@ export function replaceDef(
   };
   w.outgoing.add(old);
 
-  for (const port of [...w.ins.keys()]) {
-    if (ins.has(port)) continue;
-    hooks.closePort(port);
+  const dropped = [...w.ins.keys()].filter((port) => !ins.has(port));
+  for (const port of dropped) {
     w.ins.delete(port);
     w.inFaders.delete(port);
   }
@@ -54,8 +53,11 @@ export function replaceDef(
   w.running = false;
   w.failed = false;
 
+  // Every close and the start are tried whatever a hook run along the way throws, then the first error is rethrown:
+  // at a zero fade a close runs its cleanup at once, and it must not leave `next` silent.
   let open = old.faders.length;
   runEach([
+    () => hooks.closePorts(dropped),
     () => runEach(old.faders, (f) => {
       f.close(ms, () => {
         open -= 1;

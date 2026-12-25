@@ -125,8 +125,11 @@ export function createEdits(deps: EditsDeps) {
       if (!w) return;
       nodes.delete(id);
       leaving.add(w);
-      for (const e of edges.filter((x) => touches(x, w))) close(e);
-      sweep();
+      // At a zero fade each close sweeps at once, and a sweep can throw: every edge still closes, and the sweep runs.
+      runEach([
+        () => runEach(edges.filter((x) => touches(x, w)), close),
+        sweep,
+      ], (step) => step());
     },
     /** Crossfade `id` into `def`; edges into a port `def` lacks close with it. */
     replace(id: string, def: GraphNodeDef, playing: boolean): void {
@@ -135,8 +138,11 @@ export function createEdits(deps: EditsDeps) {
       checkAttach(ctx, id, def);
       try {
         replaceDef(ctx, timers, w, def, fade(), playing, {
-          closePort: (port) => {
-            for (const e of edges.filter((x) => x.to === w && x.port === port)) close(e);
+          closePorts: (ports) => {
+            // A deferred edge goes first and at once, so no sweep a close runs wires it into a port that is gone.
+            const doomed = edges.filter((x) => x.to === w && ports.includes(x.port));
+            for (const e of doomed) if (e.state === 'deferred') drop(edges, e);
+            runEach(doomed.filter((e) => e.state !== 'deferred'), close);
           },
           onSettle: deps.onSettle,
         });
