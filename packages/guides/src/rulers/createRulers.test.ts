@@ -161,6 +161,17 @@ describe('createRulers', () => {
     expect(guides.list).toEqual([]);
   });
 
+  it('places nothing when released in the corner box, off either ruler', () => {
+    const { guides, action } = fixture();
+    const deps = { view: { get: () => VIEW } } as unknown as ActionDeps;
+    drag(action('guide'), deps, 'top', screenToWorld(30, 10)).end(screenToWorld(10, 10));
+    drag(action('guide'), deps, 'left', screenToWorld(10, 30)).end(screenToWorld(10, 10));
+    expect(guides.list).toEqual([]);
+    // The other ruler's strip is a place to release: only its own ruler cancels.
+    drag(action('guide'), deps, 'top', screenToWorld(100, 10)).end(screenToWorld(10, 100));
+    expect(guides.list).toEqual([{ id: 'g1', axis: 'y', offset: 80 }]);
+  });
+
   it('claims a press near a placed guide, off the rulers', () => {
     const { guides, layers } = fixture();
     guides.addGuide({ id: 'h', axis: 'y', offset: 100 });

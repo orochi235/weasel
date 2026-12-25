@@ -95,8 +95,8 @@ function guideEdit(store: GuideStore, moving: Guide | null, to: Guide | null): O
  * dropping it on either ruler removes it. Either way the guide goes through a
  * `point` session of the `snap` dep, so it lands on whatever the canvas snaps
  * to, shows in the rulers' `draft` while the drag runs, and changes on release
- * as one undo step. A new guide released back over its own ruler places
- * nothing.
+ * as one undo step. A new guide released back over its own ruler, the corner
+ * box included, places nothing; over the other ruler it is placed.
  */
 export function createRulersGuideAction(ctx: RulersActionCtx): Action {
   return {
@@ -113,8 +113,9 @@ export function createRulersGuideAction(ctx: RulersActionCtx): Action {
         const moving = hit.part === 'guide' ? hit.guide : null;
         const axis = hit.part === 'guide' ? hit.guide.axis : guideAxisOf(hit.part);
         const id = moving ? moving.id : ctx.newGuideId();
-        // A new guide comes off its own ruler; a placed one goes back onto either.
-        const onRuler = (part: RulerPart | null): boolean => (moving ? part !== null : part === hit.part);
+        // A new guide comes off its own ruler, the corner where the strips meet
+        // being part of it; a placed one goes back onto either.
+        const onRuler = (part: RulerPart | null): boolean => (moving ? part !== null : part === hit.part || part === 'corner');
         const deps = start.deps;
         const press = start.drag?.start ?? start.world;
         const snap = deps.snap?.begin({ gesture: 'point', press, ...(moving ? { ids: [moving.id] } : {}) }) ?? null;
