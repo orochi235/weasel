@@ -5,10 +5,14 @@ import { closesCycle, defInUse, duplicateNode, noNode, noParam, noPort } from '.
 import { reaches } from './edges';
 import type { GraphNodeDef, GraphPatch, GraphTarget } from './types';
 
-/** What a caller can see of a live node: its port names and its params. */
+/** What a caller can see of a live node: its port names and its params, and the defs it holds. */
 export interface ViewNode {
   readonly ports: ReadonlySet<string>;
   readonly params: object;
+  /** The def it plays. */
+  readonly def: GraphNodeDef;
+  /** Defs a replace is still fading out of it. */
+  readonly outgoing: readonly GraphNodeDef[];
 }
 
 /** A connection the caller can see, open or deferred, by id. `to` null is the output. */
@@ -25,11 +29,17 @@ export interface GraphView {
   /** Whether some graph holds `def`: live, leaving or fading out from a replace, in this graph or another. */
   held(def: GraphNodeDef): boolean;
   readonly edges: readonly ViewEdge[];
+  /** Edits made now land at once: the fade is 0, so an edge closes and a replaced def leaves synchronously. */
+  readonly instant: boolean;
+  /** The live nodes an edge already closing on a timer still touches, which keeps one removed from leaving at once. */
+  readonly closing: ReadonlySet<string>;
 }
 
-export const viewNode = (def: GraphNodeDef): ViewNode => ({
+export const viewNode = (def: GraphNodeDef, outgoing: readonly GraphNodeDef[] = []): ViewNode => ({
   ports: new Set(Object.keys(def.inputs)),
   params: def.params,
+  def,
+  outgoing,
 });
 
 const toId = (to: GraphTarget): string | null => ('output' in to ? null : to.node);
@@ -42,11 +52,28 @@ const toPort = (to: GraphTarget): string => ('output' in to ? '' : to.port);
 export function validatePatches(view: GraphView, patches: readonly GraphPatch[]): void {
   const nodes = new Map(view.nodes);
   let edges = [...view.edges];
+  const closing = new Set(view.closing);
+  // Defs this batch takes, and held defs it releases synchronously, as the methods called one by one would.
   const taken = new Set<GraphNodeDef>();
+  const freed = new Set<GraphNodeDef>();
   const take = (id: string, def: GraphNodeDef): void => {
-    if (view.held(def) || taken.has(def)) throw defInUse(id);
+    if (taken.has(def) || (view.held(def) && !freed.has(def))) throw defInUse(id);
     checkAttach(view.context, id, def);
     taken.add(def);
+  };
+  const free = (def: GraphNodeDef): void => {
+    taken.delete(def);
+    freed.add(def);
+  };
+  /** Edges `drop` takes out close: at once when instant, else on a timer that keeps each end touched. */
+  const close = (drop: (e: ViewEdge) => boolean): void => {
+    const gone = edges.filter(drop);
+    edges = edges.filter((e) => !drop(e));
+    if (view.instant) return;
+    for (const e of gone) {
+      closing.add(e.from);
+      if (e.to !== null) closing.add(e.to);
+    }
   };
   const live = (id: string): ViewNode => {
     const n = nodes.get(id);
@@ -63,15 +90,25 @@ export function validatePatches(view: GraphView, patches: readonly GraphPatch[])
         take(p.id, p.def);
         nodes.set(p.id, viewNode(p.def));
         break;
-      case 'remove':
-        if (nodes.delete(p.id)) edges = edges.filter((e) => e.from !== p.id && e.to !== p.id);
+      case 'remove': {
+        const n = nodes.get(p.id);
+        if (!n) break;
+        nodes.delete(p.id);
+        const touched = (e: ViewEdge): boolean => e.from === p.id || e.to === p.id;
+        // A removed node leaves at once when no edge closing on a timer touches it, and none of its own will.
+        const leavesNow = !closing.has(p.id) && (view.instant || !edges.some(touched));
+        close(touched);
+        closing.delete(p.id);
+        if (leavesNow) for (const def of [n.def, ...n.outgoing]) free(def);
         break;
+      }
       case 'replace': {
-        live(p.id);
+        const was = live(p.id);
         take(p.id, p.def);
-        const n = viewNode(p.def);
+        if (view.instant) free(was.def);
+        const n = viewNode(p.def, view.instant ? was.outgoing : [...was.outgoing, was.def]);
         nodes.set(p.id, n);
-        edges = edges.filter((e) => e.to !== p.id || n.ports.has(e.port));
+        close((e) => e.to === p.id && !n.ports.has(e.port));
         break;
       }
       case 'connect': {
@@ -84,7 +121,7 @@ export function validatePatches(view: GraphView, patches: readonly GraphPatch[])
         break;
       }
       case 'disconnect':
-        edges = edges.filter((e) => !same(e, p.from, p.to));
+        close((e) => same(e, p.from, p.to));
         break;
       case 'set':
         if (!hasOwnKey(live(p.id).params, p.param)) throw noParam(p.id, p.param);

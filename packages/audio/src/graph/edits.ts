@@ -6,7 +6,7 @@ import { replaceDef } from './replace';
 import type { GraphNodeDef, GraphTarget } from './types';
 import { checkAttach, checkFree, held } from './claims';
 import { closesCycle, duplicateNode, noNode, noParam, noPort } from './errors';
-import type { GraphView } from './validate';
+import { viewNode, type GraphView } from './validate';
 import { createWrapper, releaseWrapper, runEach, type NodeWrapper } from './wrapper';
 
 export interface EditsDeps {
@@ -30,12 +30,21 @@ function target(live: (id: string) => NodeWrapper, to: GraphTarget): [NodeWrappe
   return [w, to.port];
 }
 
-function viewOf(ctx: BaseAudioContext, nodes: ReadonlyMap<string, NodeWrapper>, edges: readonly Edge[]): GraphView {
+function viewOf(
+  ctx: BaseAudioContext, nodes: ReadonlyMap<string, NodeWrapper>, edges: readonly Edge[], instant: boolean,
+): GraphView {
+  const closing = new Set<string>();
+  for (const e of edges) {
+    if (e.state !== 'closing') continue;
+    for (const w of [e.from, e.to]) if (w && nodes.get(w.id) === w) closing.add(w.id);
+  }
   return {
     context: ctx,
     held,
-    nodes: new Map([...nodes].map(([id, w]) => [id, { ports: new Set(w.ins.keys()), params: w.run.def.params }])),
+    nodes: new Map([...nodes].map(([id, w]) => [id, viewNode(w.run.def, [...w.outgoing].map((o) => o.run.def))])),
     edges: edges.filter(logical).map((e) => ({ from: e.from.id, to: e.to?.id ?? null, port: e.port })),
+    instant,
+    closing,
   };
 }
 
@@ -108,7 +117,7 @@ export function createEdits(deps: EditsDeps) {
     /** Live and leaving: every wrapper whose def has not been released. */
     allNodes: () => [...nodes.values(), ...leaving],
     /** The live nodes and the edges a caller can see, by id, for `validatePatches`. */
-    view: (): GraphView => viewOf(ctx, nodes, edges),
+    view: (): GraphView => viewOf(ctx, nodes, edges, fade() === 0),
     /** An edge is fading in or out or waiting to be wired, or a replaced def is fading out. */
     busy: () =>
       edges.some((e) => e.state !== 'open' || e.fader!.opening()) ||

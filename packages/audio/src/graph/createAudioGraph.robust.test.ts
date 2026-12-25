@@ -4,6 +4,7 @@ import { harness, testNode } from '../testing/graphHarness';
 import { allPaths } from '../testing/graphWalk';
 import { createAudioGraph } from './createAudioGraph';
 import { createOscillatorNode } from './sources';
+import type { GraphPatch } from './types';
 
 describe('createAudioGraph options', () => {
   it('refuses a fadeMs that is not finite or is negative', () => {
@@ -306,5 +307,101 @@ describe('createAudioGraph defs that cannot attach', () => {
     expect(n.inputs.y.connectedFrom).toHaveLength(0);
     for (const g of made) expect(g.connectedTo).toHaveLength(0);
     expect(() => graph.add('n', n.def)).not.toThrow();
+  });
+});
+
+describe('createAudioGraph check frees a def an edit releases at once', () => {
+  type Setup = (h: ReturnType<typeof harness>) => { patches: GraphPatch[] };
+  /** Whether `check` refuses the batch exactly when calling the methods one by one throws, on a fresh graph each. */
+  const agrees = (running: boolean, setup: Setup): boolean => {
+    const checked = harness({ running });
+    const { patches } = setup(checked);
+    let refused = false;
+    try {
+      checked.graph.check(patches);
+    } catch {
+      refused = true;
+    }
+    const called = harness({ running });
+    const { patches: same } = setup(called);
+    let threw = false;
+    try {
+      for (const p of same) {
+        switch (p.kind) {
+          case 'add': called.graph.add(p.id, p.def); break;
+          case 'remove': called.graph.remove(p.id); break;
+          case 'replace': called.graph.replace(p.id, p.def); break;
+          case 'connect': called.graph.connect(p.from, p.to); break;
+          case 'disconnect': called.graph.disconnect(p.from, p.to); break;
+          case 'set': called.graph.set(p.id, p.param, p.value, p.rampMs); break;
+        }
+      }
+    } catch {
+      threw = true;
+    }
+    expect(refused).toBe(threw);
+    return !refused;
+  };
+
+  const removeThenAdd = (edge: boolean): Setup => (h) => {
+    const a = testNode(h.ctx);
+    h.graph.add('a', a.def);
+    if (edge) h.graph.connect('a', { output: true });
+    h.settle();
+    return { patches: [{ kind: 'remove', id: 'a' }, { kind: 'add', id: 'b', def: a.def }] };
+  };
+
+  it('a remove then an add of the same def passes when the removal releases at once', () => {
+    expect(agrees(true, removeThenAdd(false))).toBe(true);
+    expect(agrees(false, removeThenAdd(false))).toBe(true);
+    expect(agrees(false, removeThenAdd(true))).toBe(true);
+    expect(agrees(true, removeThenAdd(true))).toBe(false);
+  });
+
+  it('a replace frees the def it replaces only at a zero fade', () => {
+    const replaceThenAdd: Setup = (h) => {
+      const a = testNode(h.ctx);
+      h.graph.add('n', a.def);
+      return { patches: [{ kind: 'replace', id: 'n', def: testNode(h.ctx).def }, { kind: 'add', id: 'm', def: a.def }] };
+    };
+    expect(agrees(false, replaceThenAdd)).toBe(true);
+    expect(agrees(true, replaceThenAdd)).toBe(false);
+  });
+
+  it('an edge closing on a timer keeps a removed node\'s def held, and an edge added in the batch does too while fading', () => {
+    const closingThenSuspended: Setup = (h) => {
+      const a = testNode(h.ctx);
+      h.graph.add('a', a.def);
+      h.graph.add('b', testNode(h.ctx).def);
+      h.graph.connect('b', { node: 'a', port: 'in' });
+      h.settle();
+      h.graph.disconnect('b', { node: 'a', port: 'in' });
+      h.ctx.state = 'suspended';
+      return { patches: [{ kind: 'remove', id: 'a' }, { kind: 'add', id: 'c', def: a.def }] };
+    };
+    expect(agrees(true, closingThenSuspended)).toBe(false);
+    const connectedInBatch: Setup = (h) => {
+      const a = testNode(h.ctx);
+      h.graph.add('a', a.def);
+      return { patches: [
+        { kind: 'connect', from: 'a', to: { output: true } },
+        { kind: 'remove', id: 'a' },
+        { kind: 'add', id: 'c', def: a.def },
+      ] };
+    };
+    expect(agrees(true, connectedInBatch)).toBe(false);
+    expect(agrees(false, connectedInBatch)).toBe(true);
+  });
+
+  it('a def taken in the batch and released in it can be taken again', () => {
+    const takeTwice: Setup = (h) => {
+      const a = testNode(h.ctx);
+      return { patches: [
+        { kind: 'add', id: 'x', def: a.def },
+        { kind: 'remove', id: 'x' },
+        { kind: 'add', id: 'y', def: a.def },
+      ] };
+    };
+    expect(agrees(true, takeTwice)).toBe(true);
   });
 });
