@@ -3,7 +3,10 @@ import type { Issue } from '@weasel-js/theme/engine';
 export function describeIssue(issue: Issue): string {
   switch (issue.kind) {
     case 'missing-axis-value':
-      return `${issue.path} has no value for ${issue.axis}=${issue.value}`;
+      // The engine names no value where the selection has none for the axis: one the theme does not declare.
+      return issue.value === ''
+        ? `${issue.path} varies by ${issue.axis}, an axis the theme does not declare`
+        : `${issue.path} has no value for ${issue.axis}=${issue.value}`;
     case 'untyped-pin':
     case 'untyped':
       return `${issue.token} needs a type`;
