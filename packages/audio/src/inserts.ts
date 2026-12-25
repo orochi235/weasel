@@ -3,6 +3,7 @@ import { nextStep } from './insertPlan';
 import { checkSpan } from './param';
 import { createInsertPump } from './insertPump';
 import { createInsertRoute } from './insertRoute';
+import { runEach } from './graph/wrapper';
 import { buildSlot, claimEndpoints, endpointsFree, retireSlot, writeBypass, type Slot } from './insertSlot';
 
 /**
@@ -135,8 +136,8 @@ export function createInsertChain(
         order.splice(at, 1);
         s.removed = true;
         // `nextStep` only finds a removed slot in the graph; one that is out of it has no later step to dispose it.
-        if (!route.holds(s)) retireSlot(s);
-        pump();
+        // Its dispose hook is the caller's code: one that throws must not skip the pump.
+        runEach([() => { if (!route.holds(s)) retireSlot(s); }, pump], (f) => f());
       },
       index: () => order.indexOf(s),
     };
@@ -162,8 +163,9 @@ export function createInsertChain(
       return s.handle;
     },
     slots: () => order.map((s) => s.handle),
+    // Every slot is removed even past an effect whose dispose throws; then the first error is rethrown.
     clear() {
-      for (const s of [...order]) s.handle.remove();
+      runEach([...order], (s) => s.handle.remove());
     },
     settled,
   };
@@ -177,8 +179,11 @@ export function createInsertChain(
       const held = route.drop();
       const gone = new Set([...held.live, ...order, ...(held.leaving ? [held.leaving] : [])]);
       order.length = 0;
-      for (const s of gone) retireSlot(s);
-      release();
+      try {
+        runEach(gone, retireSlot);
+      } finally {
+        release();
+      }
     },
   };
 }

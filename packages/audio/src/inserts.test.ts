@@ -399,6 +399,68 @@ describe('insert chain transitions', () => {
   });
 });
 
+describe('insert chain teardown past a throwing dispose hook', () => {
+  const throwing = () => vi.fn(() => { throw new Error('dispose'); });
+
+  it('clear removes every effect with no fade, then rethrows', () => {
+    const h = harness({ running: false });
+    const first = throwing();
+    const second = vi.fn();
+    h.chain.add({ ...h.fx('A'), dispose: first });
+    h.chain.add({ ...h.fx('B'), dispose: second });
+    expect(() => h.chain.clear()).toThrow('dispose');
+    expect(h.chain.slots()).toEqual([]);
+    expect(second).toHaveBeenCalledTimes(1);
+    expect(h.order()).toEqual([]);
+  });
+
+  it('clear removes every effect under a running fade', async () => {
+    const h = harness();
+    const second = vi.fn();
+    h.chain.add({ ...h.fx('A'), dispose: throwing() });
+    h.chain.add({ ...h.fx('B'), dispose: second });
+    h.settle();
+    h.chain.clear();
+    expect(h.chain.slots()).toEqual([]);
+    expect(() => h.step()).toThrow('dispose');
+    h.settle();
+    expect(second).toHaveBeenCalledTimes(1);
+    expect(h.order()).toEqual([]);
+    await expect(h.chain.settled()).resolves.toBeUndefined();
+  });
+
+  it('removing an unrouted effect whose dispose throws still runs the pump', () => {
+    const h = harness();
+    h.chain.add(h.fx('A'));
+    const b = h.chain.add({ ...h.fx('B'), dispose: throwing() });
+    expect(() => b.remove()).toThrow('dispose');
+    h.settle();
+    expect(h.order()).toEqual(['A']);
+  });
+
+  it('dispose retires every slot and resolves a pending settled()', async () => {
+    const h = harness();
+    const second = vi.fn();
+    h.chain.add({ ...h.fx('A'), dispose: throwing() });
+    h.chain.add({ ...h.fx('B'), dispose: second });
+    const settled = h.chain.settled();
+    expect(() => h.graph.dispose()).toThrow('dispose');
+    expect(second).toHaveBeenCalledTimes(1);
+    expect(allPaths(h.input, h.fader)).toHaveLength(1);
+    await expect(settled).resolves.toBeUndefined();
+  });
+
+  it('a bus graph disposes every bus\'s chain past one that throws', () => {
+    const ctx = createFakeAudioContext();
+    const graph = createBusGraph(ctx as never, ['a', 'b']);
+    const second = vi.fn();
+    graph.bus('a').inserts.add({ input: ctx.createGain() as never, output: ctx.createGain() as never, dispose: throwing() });
+    graph.bus('b').inserts.add({ input: ctx.createGain() as never, output: ctx.createGain() as never, dispose: second });
+    expect(() => graph.dispose()).toThrow('dispose');
+    expect(second).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('insert chain edits that cannot land', () => {
   it('leaves the chain as it was when an effect cannot be wired', () => {
     const h = harness();
