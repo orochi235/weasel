@@ -47,6 +47,50 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "8ae91537ceade8d22f17bf42201d4db12559feae",
    "findings": 1
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.278147,
+   "minutes": 1.03905,
+   "at": "2026-12-24T08:24:25.803Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.25934219999999997,
+   "minutes": 0.8945333333333333,
+   "at": "2026-12-24T08:25:21.371Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.235429,
+   "minutes": 0.7911999999999999,
+   "at": "2026-12-24T08:26:12.116Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2337209,
+   "minutes": 0.7301,
+   "at": "2026-12-24T08:27:01.636Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -93,7 +137,144 @@
      3
     ]
    }
+  },
+  {
+   "id": "D3",
+   "claim": "Narrow viewports force link titles outside their cards",
+   "where": "apps/site/FrontPage/FrontPage.module.css:63 (.links)",
+   "severity": "low",
+   "scenario": "At a 240 CSS-pixel viewport, which a desktop visitor can reach by zooming, the page keeps two columns. With 32px of pitch padding and a 12px gap, each card has at most 98px, of which 34px is padding and borders. The unbroken WeaselChart title exceeds the remaining width and spills into the card padding or beyond its border instead of staying inside its card.",
+   "fix": [
+    "apps/site/FrontPage/FrontPage.module.css"
+   ],
+   "size": "line",
+   "cause": "fixed minimum column count with unbreakable titles",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Get started's install step leaves its first scene with unresolved imports",
+   "where": "apps/site/FrontPage/GetStarted.tsx:13 (GetStarted)",
+   "severity": "medium",
+   "scenario": "In a fresh React project, follow the Get started article's Install command and paste its Editor example. The page renders both sections of the core README, but the command installs only core and React while Editor imports editing, editing/presets and guides. Core does not install editing or guides, so the example fails module resolution before rendering.",
+   "fix": [
+    "packages/core/README.md"
+   ],
+   "size": "line",
+   "cause": "sample dependencies omitted from install instructions",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Get started's sections appear as peers of the article title in heading navigation",
+   "where": "apps/site/FrontPage/GetStarted.tsx:11 (GetStarted)",
+   "severity": "low",
+   "scenario": "Open Get started and navigate by headings with a screen reader. Get started, Install and How it fits together are all level-two headings because the imported README sections retain their original Markdown levels. The two sections belong under Get started and should be announced one level below it.",
+   "fix": [
+    "scripts/vite-get-started.ts"
+   ],
+   "size": "function",
+   "cause": "embedded README headings retain standalone levels",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The wordmark loses five letters when printing suppresses background images",
+   "where": "apps/site/FrontPage/Wordmark.module.css:25 (.tail)",
+   "severity": "low",
+   "scenario": "Print or save the page as a PDF with a print configuration that suppresses CSS background images. The first letter uses a foreground color, while the other five use transparent text with a clipped gradient as their only paint. The heading can print as just w instead of weasel.",
+   "fix": [
+    "apps/site/FrontPage/Wordmark.module.css"
+   ],
+   "size": "line",
+   "cause": "transparent lettering depends on background paint",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The version pill covers the end of the wordmark at narrow zoomed widths",
+   "where": "apps/site/FrontPage/FrontPage.module.css:33 (.version)",
+   "severity": "low",
+   "scenario": "Zoom a phone-width viewport until the layout viewport is about 160 CSS pixels wide. The title shrinks to 32px while the opaque pill still starts 20px above the bottom of the title and overlaps its right edge. The pill covers the lower strokes of the final letters instead of sitting clear of the wordmark.",
+   "size": "line",
+   "cause": "fixed negative offset against a shrinking title",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
   }
  ],
- "lines": 240
+ "lines": 240,
+ "reviewAt": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "fixMoves": [
+  {
+   "run": 668,
+   "after": 3,
+   "from": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "to": "b97818590d803be1bd408f25002fb493c3b3e2b0",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "b97818590d803be1bd408f25002fb493c3b3e2b0",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "kept": 0.996
+  }
+ ]
 }

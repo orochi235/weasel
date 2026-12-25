@@ -1413,6 +1413,73 @@
      11
     ]
    }
+  },
+  {
+   "id": "D56",
+   "claim": "The package entry example overstates what the combined preset enables",
+   "where": "packages/path-tools/src/index.ts:4 (package documentation)",
+   "severity": "low",
+   "scenario": "Mount the documented `features={[presets.draw, pathTools.pathTools]}` expecting all path-editing families. Handle snapping and Drape are absent because the combined preset deliberately excludes them. The example should identify those separate opt-ins.",
+   "fix": [
+    "packages/path-tools/src/index.ts"
+   ],
+   "size": "line",
+   "cause": "aggregate preset documentation omits intentional exclusions",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "path-tools.knead",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D9",
+    "sightings": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "The package reference points readers to a draw preset that core does not export.",
+   "where": "packages/path-tools/src/index.ts:3 (package documentation)",
+   "severity": "low",
+   "scenario": "Follow the reference’s instruction to put `presets.draw` beside the path-tools preset using core’s preset namespace. Core does not export `draw`. The working README example imports that namespace from `@weasel-js/editing/presets`.",
+   "fix": [
+    "packages/path-tools/src/index.ts"
+   ],
+   "size": "line",
+   "cause": "stale package attribution in the usage example",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "path-tools.knead",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D20",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "The package overview points Drape users to a subpath that does not export the Drape factory",
+   "where": "packages/path-tools/src/index.ts:4 (package documentation)",
+   "severity": "low",
+   "scenario": "Follow the overview's direction that presets are on @weasel-js/path-tools/presets and import the named createDrapePreset to opt into Drape. That import fails because the presets subpath exports no Drape factory. The factory is exported by the package root.",
+   "size": "line",
+   "cause": "omitted import location for the Drape factory",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "path-tools.knead",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D29",
+    "sightings": [
+     9
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -1436,7 +1503,7 @@
  },
  "lines": 1617,
  "firstArea": "path-tools.part2_1",
- "reviewAt": "5889fd112ad39b10ea378977755ec092c093600f",
+ "reviewAt": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
  "fixMoves": [
   {
    "run": 415,
@@ -1460,6 +1527,26 @@
    "to": "5889fd112ad39b10ea378977755ec092c093600f",
    "kept": 0.986,
    "gained": 5
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D24",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "5889fd112ad39b10ea378977755ec092c093600f",
+   "to": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "changed": true
+  },
+  {
+   "id": "D27",
+   "run": null,
+   "verdict": "filed",
+   "after": 11,
+   "from": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "to": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "changed": false
   }
  ]
 }
