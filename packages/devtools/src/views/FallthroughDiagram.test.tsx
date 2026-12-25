@@ -150,6 +150,11 @@ describe('FallthroughDiagram', () => {
     expect(within(band('Claim')).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Action', 'Owner', 'Route', 'Why']);
   });
 
+  it('puts every stage in the tab order, so the keyboard can scroll one that overflows', () => {
+    renderWithIcons(<FallthroughDiagram record={fixtures.escapeInPathEdit} />);
+    for (const name of ['Matched', 'Claim', 'Eligibility', 'Ranked']) expect(band(name)).toHaveAttribute('tabindex', '0');
+  });
+
   it('draws one line when nothing matched', () => {
     const { container } = renderWithIcons(<FallthroughDiagram record={fixtures.nothingMatched} />);
     expect(screen.getByText('Nothing matched this input.')).toBeTruthy();

@@ -30,6 +30,9 @@
   overflow-x: auto;
 }
 .stage[data-filter] { background: var(--wzl-surface-sunken); }
+/* A stage takes focus, so the keyboard can scroll the columns it overflows with where a browser does not make a scroll
+   container focusable on its own. */
+.stage:focus-visible { outline: 2px solid var(--wzl-focus-ring); outline-offset: 1px; }
 
 .stageTitle {
   display: flex;

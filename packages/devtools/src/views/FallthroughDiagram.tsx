@@ -114,7 +114,7 @@ function Stage({ title, note, filter, children }: {
 }) {
   const id = useId();
   return (
-    <section className={s.stage} aria-labelledby={id} data-filter={filter}>
+    <section className={s.stage} aria-labelledby={id} data-filter={filter} tabIndex={0}>
       <h3 className={s.stageTitle}>
         <span id={id}>{title}</span>
         {note && <span className={s.note}>{note}</span>}
