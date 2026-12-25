@@ -157,6 +157,8 @@ export type {
   PathEditMark,
   PathEditMarksCtx,
   PathEditOther,
+  PathEditOtherRemoval,
+  PathEditOtherUpdate,
   PathEditPart,
   PathEditCommit,
   PathEditStore,

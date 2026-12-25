@@ -144,15 +144,26 @@ export interface PathEditDrag {
   end?(): void;
 }
 
-/** Another node an edit changes along with the edited one. */
-export interface PathEditOther {
+/** Another node an edit changes along with the edited one: updated, or removed, never both. Where two extensions
+ *  answer for one node, their updates merge, and a removal from either wins. */
+export type PathEditOther = PathEditOtherUpdate | PathEditOtherRemoval;
+
+/** A {@link PathEditOther} that updates its node. */
+export interface PathEditOtherUpdate {
   id: string;
   /** Its new path, in world space, stored where the node keeps its own. */
   path?: PolygonPath;
   /** Data fields to set on it. */
   data?: Record<string, unknown>;
-  /** Delete it: what it kept true no longer has anything to hold. */
-  remove?: boolean;
+  remove?: false;
+}
+
+/** A {@link PathEditOther} that deletes its node: what it kept true no longer has anything to hold. */
+export interface PathEditOtherRemoval {
+  id: string;
+  remove: true;
+  path?: never;
+  data?: never;
 }
 
 /** What an edit commits once an extension has finished it. */

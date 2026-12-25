@@ -43,15 +43,16 @@ export function finishCtx(sc: AnyScene, id: string, extensions: readonly PathEdi
   };
 }
 
-/** `o` laid over what `others` already holds for its node. */
-function addOther(others: Map<string, PathEditOther>, o: PathEditOther): void {
+/** `o` laid over what `others` already holds for its node: updates merged, and a removal from either winning. */
+export function addOther(others: Map<string, PathEditOther>, o: PathEditOther): void {
   const had = others.get(o.id);
-  others.set(o.id, {
-    id: o.id,
-    path: o.path ?? had?.path,
-    data: o.data || had?.data ? { ...had?.data, ...o.data } : undefined,
-    remove: o.remove || had?.remove,
-  });
+  if (o.remove || had?.remove) {
+    others.set(o.id, { id: o.id, remove: true });
+    return;
+  }
+  const path = o.path ?? had?.path;
+  const data = o.data || had?.data ? { ...had?.data, ...o.data } : undefined;
+  others.set(o.id, { id: o.id, ...(path ? { path } : {}), ...(data ? { data } : {}) });
 }
 
 /** `worldPath` finished by each of `extensions` in turn, the data they set
