@@ -3,7 +3,7 @@ import { renderHook } from '@testing-library/react';
 import { boundsOfPath, type Path } from '@weasel-js/geom';
 import type { PathDrawCommand } from '@weasel-js/renderer';
 import { matchModifiers, reportRouteConflicts, type Action, type ActionDeps, type InvocationCtx, type OngoingHandle } from '@weasel-js/routing';
-import type { NodeId, RenderLayer } from '@weasel-js/core';
+import { NodeOutlineError, type NodeId, type NodeOutline, type RenderLayer } from '@weasel-js/core';
 import { rootsTreeForTests as rootsTree } from '@weasel-js/core/test-seams';
 import { useShapeBuilderTool } from './useShapeBuilderTool';
 import { type BooleansAdapter } from '@weasel-js/editing';
@@ -140,6 +140,49 @@ describe('useShapeBuilderTool', () => {
     expect(s.made().map(([, src]) => src)).not.toContain('pg');
     const one = setup(['a'], {}, ['a', 'pg']);
     expect(one.actionOf('shapeBuilder').enabled!(withPage(one))).not.toBe(true);
+  });
+
+  describe('with b known only by its outline', () => {
+    /** `s`'s deps over an adapter giving `b` no world path, only an outline whose path `outline` answers. */
+    const outlined = (s: ReturnType<typeof setup>, outline: () => Path): ActionDeps => {
+      const first = s.deps.booleansAdapter!;
+      const booleansAdapter: BooleansAdapter = {
+        ...first,
+        getWorldPath: (id) => (id === 'b' ? undefined : first.getWorldPath(id)),
+        getOutline: (id) => (id === 'b' ? { path: outline, parts: () => [], load: async () => {} } as unknown as NodeOutline : undefined),
+      };
+      return { ...s.deps, booleansAdapter } as ActionDeps;
+    };
+    const hover = (s: ReturnType<typeof setup>, deps: ActionDeps, x: number) => {
+      const inv = s.actionOf('shapeBuilder.showFace').invoker;
+      if (inv?.timing !== 'immediate') throw new Error('showFace is not immediate');
+      inv.run(deps, { world: { x, y: 5 }, mods: noMods });
+    };
+
+    it('cuts faces afresh when the outline moves with its parent between two hovers', () => {
+      const s = setup();
+      let b = rect(5, 0, 10, 10);
+      const deps = outlined(s, () => b);
+      hover(s, deps, 7);
+      expect(s.painted().map(([, x, w]) => [x, w])).toEqual([[5, 5]]);
+      b = rect(20, 0, 10, 10);
+      hover(s, deps, 7);
+      expect(s.painted().map(([, x, w]) => [x, w])).toEqual([[0, 10]]);
+    });
+
+    it('tries again once the font an outline waits on has landed', () => {
+      const s = setup();
+      let loaded = false;
+      const deps = outlined(s, () => {
+        if (!loaded) throw new NodeOutlineError('font loading', { summary: 'text', pending: true });
+        return rect(5, 0, 10, 10);
+      });
+      hover(s, deps, 7);
+      expect(s.painted()).toEqual([]);
+      loaded = true;
+      hover(s, deps, 7);
+      expect(s.painted().map(([, x, w]) => [x, w])).toEqual([[5, 5]]);
+    });
   });
 
   it('commits with the Alt state held at release', () => {
