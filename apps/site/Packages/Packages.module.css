@@ -164,6 +164,8 @@
   padding: 0;
   list-style: none;
   font-size: var(--wzl-font-size-sm);
+  /* A specifier is one long word; `anywhere` also lets its item shrink below it, which `break-word` does not. */
+  overflow-wrap: anywhere;
 }
 
 .inlineList code {
