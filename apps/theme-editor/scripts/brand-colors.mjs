@@ -83,19 +83,30 @@ export function decodeEntities(text) {
 /**
  * Brickset's current-colours page to its solid chromatic rows, sorted by name.
  * Every sort here names its locale, so the machine's own does not reorder the file.
+ *
+ * Each card is read only up to its own `</article>`, and whether it is wanted
+ * is decided by its material link alone, before anything else in it is read: a
+ * transparent card with an odd title cannot stop the run. A solid card must
+ * then give up its name and colour, or the run throws rather than write a
+ * table one colour short.
  */
 export function parseLego(html) {
   const rows = [];
-  for (const block of html.split("<article class='set'>").slice(1)) {
-    const title = /title="([^"]+)"/.exec(block)?.[1];
-    const name = title && decodeEntities(title);
-    const rgb = /background-color:rgb\((\d+),\s*(\d+),\s*(\d+)\)/.exec(block);
+  for (const rest of html.split("<article class='set'>").slice(1)) {
+    const end = rest.indexOf('</article>');
+    if (end < 0) throw new Error(`gen-brand-colors: a LEGO colour card has no </article>; the page's markup changed`);
+    const card = rest.slice(0, end);
     // Solid only: a transparent, chrome, pearl or glitter piece is a surface,
     // and one flat hex says nothing useful about it.
-    const solid = /\/colours\/type-Solid'/.test(block);
-    if (!name || !rgb || !solid) continue;
-    if (rgb.slice(1).some((c) => Number(c) > 255)) throw new Error(`gen-brand-colors: LEGO ${name}'s colour ${rgb[0].slice(17)} has a channel past 255`);
-    const hex = `#${hex2(rgb[1])}${hex2(rgb[2])}${hex2(rgb[3])}`;
+    if (!/\/colours\/type-Solid'/.test(card)) continue;
+    const title = /title="([^"]+)"/.exec(card)?.[1];
+    if (!title) throw new Error(`gen-brand-colors: a solid LEGO colour card has no title`);
+    const name = decodeEntities(title);
+    const rgb = /background-color\s*:\s*(rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\))/.exec(card);
+    if (!rgb) throw new Error(`gen-brand-colors: LEGO ${name} has no readable rgb() background colour`);
+    const channels = rgb.slice(2, 5);
+    if (channels.some((c) => Number(c) > 255)) throw new Error(`gen-brand-colors: LEGO ${name}'s colour ${rgb[1]} has a channel past 255`);
+    const hex = `#${channels.map(hex2).join('')}`;
     if (isNeutral(hex)) continue;
     if (rows.some((r) => r.name === name)) continue;
     rows.push({ name, hex });
@@ -120,17 +131,22 @@ export function copicCodeOrder(a, b) {
   return fa.localeCompare(fb, 'en') || copicTier(da) - copicTier(db) || a.localeCompare(b, 'en');
 }
 
-/** meodai/copic-colors' `colors.json` to the marker rows, in code order. */
+/**
+ * meodai/copic-colors' `colors.json` to the marker rows, in code order. A row
+ * with a number is a marker, and must give its name and a sampled colour or
+ * the run throws; a row with none is not one and is passed over.
+ */
 export function parseCopic(all) {
   const seen = new Set();
   return all
-    .filter((c) => c.extractedColor && c.number != null && c.number !== '')
+    .filter((c) => c.number != null && c.number !== '')
     .map((c) => {
       const code = String(c.number);
       if (seen.has(code)) throw new Error(`gen-brand-colors: Copic ${code} appears twice`);
       seen.add(code);
       // A row the generated file's types reject is an upstream change to look at, not one to write.
       if (typeof c.name !== 'string' || !c.name) throw new Error(`gen-brand-colors: Copic ${code} has no name`);
+      if (c.extractedColor == null || c.extractedColor === '') throw new Error(`gen-brand-colors: Copic ${code} has no sampled colour`);
       const hex = String(c.extractedColor).toLowerCase();
       if (!/^#[0-9a-f]{6}$/.test(hex)) throw new Error(`gen-brand-colors: Copic ${code}'s colour ${JSON.stringify(c.extractedColor)} is not a #rrggbb hex`);
       return { name: c.name, code, hex };

@@ -56,6 +56,45 @@ describe('decodeEntities', () => {
   });
 });
 
+describe('parseLego eligibility', () => {
+  it('skips an excluded card before decoding its title', () => {
+    const html = legoBlock('Pearl Gold&reg;', '170,127,46', 'Pearl') + legoBlock('Coral', '255,128,102');
+    expect(parseLego(html)).toEqual([{ name: 'Coral', hex: '#ff8066' }]);
+  });
+
+  it('does not take a Solid link from after the card', () => {
+    const html =
+      legoBlock('Trans Red', '200,0,0', 'Transparent') +
+      `<aside><a href='/colours/type-Solid'></a></aside>` +
+      legoBlock('Coral', '255,128,102');
+    expect(parseLego(html)).toEqual([{ name: 'Coral', hex: '#ff8066' }]);
+  });
+
+  it('throws on a card with no closing tag', () => {
+    expect(() => parseLego(`<article class='set'><a title="Coral"></a>`)).toThrow(/no <\/article>/);
+  });
+
+  it('reads a solid colour written with CSS whitespace', () => {
+    const html = `<article class='set'><a title="Coral"></a><div style="background-color: rgb( 255, 128, 102 )"></div><a href='/colours/type-Solid'></a></article>`;
+    expect(parseLego(html)).toEqual([{ name: 'Coral', hex: '#ff8066' }]);
+  });
+
+  it('throws on a solid card whose colour it cannot read', () => {
+    const html = `<article class='set'><a title="Coral"></a><div style="background-color:#ff8066"></div><a href='/colours/type-Solid'></a></article>`;
+    expect(() => parseLego(html)).toThrow(/LEGO Coral has no readable rgb\(\) background colour/);
+  });
+
+  it('throws on a solid card with no title', () => {
+    const html = `<article class='set'><div style="background-color:rgb(255,128,102)"></div><a href='/colours/type-Solid'></a></article>`;
+    expect(() => parseLego(html)).toThrow(/solid LEGO colour card has no title/);
+  });
+
+  it('prints the rgb() text of a spaced colour with a channel past 255', () => {
+    const html = `<article class='set'><a title="Coral"></a><div style="background-color: rgb(256, 128, 102)"></div><a href='/colours/type-Solid'></a></article>`;
+    expect(() => parseLego(html)).toThrow(/Coral's colour rgb\(256, 128, 102\) has a channel/);
+  });
+});
+
 describe('parseLego channels', () => {
   it('throws on an RGB channel past 255 rather than writing a 7-digit hex', () => {
     expect(() => parseLego(legoBlock('Coral', '256,128,102'))).toThrow(/Coral.*rgb\(256,128,102\)/);
@@ -101,6 +140,16 @@ describe('parseCopic', () => {
 
   it('throws on a code that two markers share', () => {
     expect(() => parseCopic([marker, { ...marker, name: 'Other' }])).toThrow(/Copic B00 appears twice/);
+  });
+
+  it('throws on a numbered marker with no sampled colour rather than dropping it', () => {
+    for (const extractedColor of [undefined, null, '']) {
+      expect(() => parseCopic([{ ...marker, extractedColor }])).toThrow(/Copic B00 has no sampled colour/);
+    }
+  });
+
+  it('passes over a row with no number', () => {
+    expect(parseCopic([{ name: 'Blender', extractedColor: '' }, marker])).toEqual([{ name: 'Frost Blue', code: 'B00', hex: '#c4fafe' }]);
   });
 
   it('throws on a sampled colour that is not a 6-digit hex', () => {
