@@ -182,7 +182,7 @@ const endless = (ease: unknown): boolean => {
  */
 export function plainSamples(
   ramp: ColorRamp, blend: StopBlend, span: readonly [from: number, to: number] = [0, 1], steps: number = spanSteps(span[1] - span[0]),
-): RampSample<Rgba>[] {
+): RampSample<readonly [number, number, number, number]>[] {
   const [read, breaks] = [colorSampler(ramp), rampBreaks(ramp.stops)];
   if (ramp.stops.some((stop) => typeof stop !== 'string' && endless(stop.ease))) return rampSamples(read, steps, breaks, span);
   return followSamples(read, blend, breaks, span, steps);
