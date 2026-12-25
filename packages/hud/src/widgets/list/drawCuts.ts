@@ -1,10 +1,11 @@
 import type { DrawCommand } from '@weasel-js/core/renderer';
 import { textCommandFromRuns } from '@weasel-js/core';
-import { ellipsePath, pathFromD, roundRectPath, type Rect } from '@weasel-js/geom';
+import { ellipsePath, roundRectPath, type Rect } from '@weasel-js/geom';
 import { solidFill } from '@weasel-js/paint';
 import { resolveCurrentColor, type ResolvedTheme } from '@weasel-js/theme';
 import type { CutBarBox, GroupHeadBox, RowListLayout } from '@weasel-js/ui-logic';
 import { hudFace, startX } from '../../measureEnv';
+import { spinnerCommands } from '../../spinner';
 import { ellipsize } from '../../menu/textWidth';
 
 /** Which cut bars the pointer and keyboard are on, by slot. */
@@ -31,17 +32,6 @@ function gripDots(r: Rect, turned: boolean, fill: string): DrawCommand[] {
     const d = 1.1 * k;
     return { kind: 'path', path: ellipsePath({ x: x - d, y: y - d, width: d * 2, height: d * 2 }), fill: solidFill(fill) };
   });
-}
-
-/** `Spinner`'s ring and arc in `r`, held still: the HUD runs no frame loop for it. */
-function spinner(r: Rect, color: string): DrawCommand[] {
-  const k = r.width / 16;
-  const cx = r.x + r.width / 2, cy = r.y + r.height / 2, rad = 6 * k;
-  const stroke = (opacity: number) => ({ paint: { kind: 'solid' as const, color, opacity }, width: 2 * k });
-  return [
-    { kind: 'path', path: ellipsePath({ x: cx - rad, y: cy - rad, width: rad * 2, height: rad * 2 }), stroke: stroke(0.25) },
-    { kind: 'path', path: pathFromD(`M ${cx} ${cy - rad} A ${rad} ${rad} 0 0 1 ${cx + rad} ${cy}`), stroke: stroke(1) },
-  ];
 }
 
 /** A list's cut bars and group heads, as `CutBar.module.css` paints them, at `origin`, in `fontFamily`. */
@@ -73,7 +63,7 @@ export function drawCutParts(
         r.x, r.y, [{ text: b.labelText, fill: solidFill(own ?? muted) }], labelFace.font, undefined, r.height, 'center',
       ));
     }
-    if (b.spinner) out.push(...spinner(at(b.spinner), color));
+    if (b.spinner) out.push(...spinnerCommands(at(b.spinner), color));
     // `.cut:focus-visible`: the same inset ring a row draws.
     if (marks.ring && marks.focused === b.slot) {
       const r = at(b.rect), inset = RING_WIDTH / 2;
