@@ -9,8 +9,6 @@ import type { PortAnchor, PortSpec } from '../types';
 import type { BranchNode, BranchOptions, BranchSymbol } from './symbolParts';
 
 const DIAGONAL: Affine = [0, 1, 1, 0, 0, 0];
-/** Outlines their own mirror image across the diagonal, which keep their name. */
-const SYMMETRIC = new Set(['rect', 'diamond', 'ellipse']);
 
 const anchor = (at: PortAnchor): PortAnchor => ({ u: at.v, v: at.u });
 const vec = (p: { x: number; y: number }) => ({ x: p.y, y: p.x });
@@ -18,10 +16,11 @@ const vec = (p: { x: number; y: number }) => ({ x: p.y, y: p.x });
 /** Path data in the unit square, mirrored across its diagonal. */
 export const transposeD = (d: string): string => pathToD(transformPath(pathFromD(d), DIAGONAL));
 
-/** A named outline turns by name, so its content box and its sizing for content turn with it. */
+/** A named outline turns by name, so its content box and its sizing for content turn with it. Every name
+ *  turns, a built-in that is its own mirror image included: a registration may shadow any name, and
+ *  the turned name resolves through it when painted. */
 function outline(o: Outline): Outline {
-  if (typeof o !== 'string') return transformPath(o, DIAGONAL);
-  return SYMMETRIC.has(o) ? o : turnedOutline(o);
+  return typeof o === 'string' ? turnedOutline(o) : transformPath(o, DIAGONAL);
 }
 
 function port(p: PortSpec): PortSpec {

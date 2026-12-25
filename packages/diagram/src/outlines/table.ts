@@ -53,6 +53,9 @@ export function registerOutline(name: string, def: OutlineDef): () => void {
 }
 
 const turnedOf = createPart((def: OutlineDef) => transposeOutline(def));
+/** Built-in definitions that are their own mirror image across the diagonal, so turning one changes nothing.
+ *  Decided by the definition a name resolves to, never by the name: a registration may shadow any of them. */
+const SELF_MIRRORED: ReadonlySet<OutlineDef> = new Set([FLOWCHART_OUTLINES.rect, FLOWCHART_OUTLINES.diamond, FLOWCHART_OUTLINES.ellipse]);
 
 /** The name of `name`'s outline mirrored across its diagonal, as a branch symbol turned to run down a
  *  column wears it. It resolves through `name` each time, so a registration shadowing `name` turns too. */
@@ -67,6 +70,7 @@ export function resolveOutline(name: string): OutlineDef {
   for (; base.startsWith(TURNED); turns++) base = base.slice(TURNED.length);
   let def = table.get(base);
   if (def) {
+    if (SELF_MIRRORED.has(def)) return def;
     for (; turns > 0; turns--) def = turnedOf(def);
     return def;
   }

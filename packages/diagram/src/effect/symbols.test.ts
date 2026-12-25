@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { boxForContent, contentBox } from '../outline';
+import { polygonFromPoints } from '@weasel-js/core/math';
+import { boxForContent, contentBox, outlinePath, registerOutline } from '../outline';
 import { outlinePolyline } from '../onOutline';
 import { turnedOutline } from '../outlines/table';
 import { BRANCH_SYMBOLS, branchNode, symbolNameFor, thrownToSecond } from './symbols';
@@ -79,12 +80,45 @@ describe('branch symbols', () => {
     expect(sw.marks!.find((m) => 'text' in m)).toMatchObject({ at: { u: 0, v: 0.5 }, self: { u: 1, v: 0.5 } });
   });
 
-  it('turns a symbol\'s box and outline with it, keeping a diamond\'s name', () => {
+  it('turns a symbol\'s box and outline with it, a diamond painting the same path', () => {
     const bar = branchNode(bands, P, 'bar', { direction: 'down' });
     const along = branchNode(bands, P, 'bar');
     expect([bar.width, bar.height]).toEqual([along.height, along.width]);
-    expect(branchNode(yesNo, P, 'diamond', { direction: 'down' }).outline).toBe('diamond');
+    const bounds = { x: 10, y: 20, width: 40, height: 100 };
+    const diamond = branchNode(yesNo, P, 'diamond', { direction: 'down' }).outline!;
+    expect(outlinePath(diamond, bounds)).toEqual(outlinePath('diamond', bounds));
+    expect(outlinePath(branchNode(yesNo, P, 'switch', { direction: 'down' }).outline!, bounds)).toEqual(outlinePath('rect', bounds));
     expect(branchNode(yesNo, P, 'demux', { direction: 'down' }).outline).toBe(turnedOutline('trapezoid'));
+  });
+
+  it('turns an override of a built-in\'s name with the symbol, registered before or after the node is built', () => {
+    // A wedge: full height at the left, a point at the right, with its content in the left half.
+    const wedge = {
+      path: ({ x, y, width: w, height: h }: { x: number; y: number; width: number; height: number }) =>
+        polygonFromPoints([{ x, y }, { x: x + w, y: y + h / 2 }, { x, y: y + h }]),
+      content: ({ x, y, width: w, height: h }: { x: number; y: number; width: number; height: number }) =>
+        ({ x, y, width: w / 2, height: h }),
+    };
+    const bounds = { x: 0, y: 0, width: 40, height: 100 };
+    const before = registerOutline('rect', wedge);
+    let node: ReturnType<typeof branchNode>;
+    try {
+      node = branchNode(yesNo, P, 'switch', { direction: 'down' });
+      // Turned: the point now sits at the bottom, and the content box is the top half.
+      expect(contentBox(node.outline!, bounds)).toEqual({ x: 0, y: 0, width: 40, height: 50 });
+      const flat = outlinePolyline(node.outline!, bounds);
+      expect(flat.slice(0, 6)).toEqual([0, 0, 20, 100, 40, 0]);
+    } finally {
+      before();
+    }
+    node = branchNode(yesNo, P, 'switch', { direction: 'down' });
+    const after = registerOutline('rect', wedge);
+    try {
+      expect(contentBox(node.outline!, bounds)).toEqual({ x: 0, y: 0, width: 40, height: 50 });
+    } finally {
+      after();
+    }
+    expect(contentBox(node.outline!, bounds)).toEqual(bounds);
   });
 
   it('turns a hexagon\'s content box and its sizing for content with its silhouette', () => {
