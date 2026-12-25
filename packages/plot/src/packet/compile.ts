@@ -4,7 +4,7 @@ import { CHART_PAD as PAD, chartTitle } from '../chartTitle';
 import { spanMark } from '../marks/boxes';
 import { textMark } from '../marks/text';
 import type { PlotMark } from '../marks/types';
-import type { PlotMeasure } from '../measure';
+import { scaledText, type PlotMeasure } from '../measure';
 import { bandScale, type BandScale } from '@weasel-js/scale';
 import { seriesColor, type PlotTheme } from '../theme';
 import { packetFieldBits } from './bits';
@@ -90,12 +90,21 @@ export function packetLayout(data: PacketData, size: { width: number; height: nu
   };
 }
 
+/** `label` set to fit a piece's box `room` wide and `height` tall: at the row's scale, or smaller where that is too
+ *  big, and written whole; `null` where it would come out under 1 px. */
+function fittedLabel(label: string, room: number, height: number, rowScale: number, theme: PlotTheme, measure: PlotMeasure) {
+  const full = measure(label, theme.font);
+  const scale = Math.min(rowScale, full.width > 0 ? room / full.width : rowScale, full.height > 0 ? height / full.height : rowScale);
+  return theme.font.fontSize * scale >= 1 ? scaledText(theme.font, measure, scale) : null;
+}
+
 function fieldMarks(field: PacketField, i: number, layout: PacketLayout, theme: PlotTheme, measure: PlotMeasure): PlotMark[] {
   const { bits, bitsPerRow, boxHeight, rowScale } = layout;
   const marks: PlotMark[] = [];
   if (rowScale === 0) return marks;
-  const face = rowScale === 1 ? theme.font : { ...theme.font, fontSize: theme.font.fontSize * rowScale };
-  const font = { font: face, color: theme.text, measure };
+  // Scaled from the full size, as the row pitch is, so a bit number fits the room the pitch left for it.
+  const numbers = scaledText(theme.font, measure, rowScale);
+  const font = { font: numbers.font, color: theme.text, measure: numbers.measure };
   let widest: { x0: number; x1: number; y: number } | null = null;
   for (const { row, lo, hi } of packetPieces(field, bitsPerRow)) {
     const x0 = bits.start(String(lo % bitsPerRow));
@@ -107,7 +116,7 @@ function fieldMarks(field: PacketField, i: number, layout: PacketLayout, theme: 
     if (widest === null || x1 - x0 > widest.x1 - widest.x0) widest = { x0, x1, y };
     const numberAt = { y: y - INSET * rowScale, baseline: 'bottom' } as const;
     const first = String(lo), last = String(hi);
-    const firstWidth = measure(first, face).width, lastWidth = measure(last, face).width;
+    const firstWidth = numbers.measure(first, numbers.font).width, lastWidth = numbers.measure(last, numbers.font).width;
     const room = x1 - x0;
     if (hi !== lo && firstWidth + lastWidth + 3 * INSET <= room) {
       marks.push(textMark({ ...font, ...numberAt, key: `bit:${i}:${row}:start`, text: first, x: x0 + INSET, anchor: 'start' }));
@@ -116,9 +125,10 @@ function fieldMarks(field: PacketField, i: number, layout: PacketLayout, theme: 
       marks.push(textMark({ ...font, ...numberAt, key: `bit:${i}:${row}:start`, text: first, x: (x0 + x1) / 2 }));
     }
   }
-  if (widest !== null) {
+  const label = widest && fittedLabel(field.label, widest.x1 - widest.x0 - 2 * INSET, boxHeight, rowScale, theme, measure);
+  if (widest !== null && label) {
     marks.push(textMark({
-      ...font, key: `field:label:${i}`, text: field.label, x: (widest.x0 + widest.x1) / 2, y: widest.y + boxHeight / 2,
+      ...label, color: theme.text, key: `field:label:${i}`, text: field.label, x: (widest.x0 + widest.x1) / 2, y: widest.y + boxHeight / 2,
       datum: { edit: 'label', field: i },
     }));
   }
@@ -126,7 +136,8 @@ function fieldMarks(field: PacketField, i: number, layout: PacketLayout, theme: 
 }
 
 /** Lays out a packet in a box of `size`: its title, then its fields along rows of bits, each a box per row it covers
- *  with its label in the widest, and the bit numbers at each piece's ends above it. */
+ *  with its label in the widest, set smaller where it would not fit there, and the bit numbers at each piece's ends
+ *  above it. */
 export function compilePacket(
   data: PacketData, size: { width: number; height: number }, theme: PlotTheme, measure: PlotMeasure,
 ): { marks: PlotMark[]; layout: PacketLayout } {

@@ -73,6 +73,39 @@ describe('compilePacket', () => {
   });
 });
 
+describe('packet text fitting', () => {
+  // Rounds up, as textMeasure does, so a size measured afresh can come out taller than the full size scaled.
+  const rounding = (text: string, font: { fontSize: number }) => ({ width: Math.ceil(text.length * font.fontSize * 0.6), height: Math.ceil(font.fontSize * 1.2) });
+
+  it('keeps a shrunk row\'s bit numbers inside the rows, measured as the pitch is', () => {
+    const data: PacketData = { kind: 'packet', fields: [{ start: 0, end: 15, label: 'a' }] };
+    // One row wants 15 + 2 + 32 px; 12 px of padding above and below leave it half that.
+    const { marks, layout } = compilePacket(data, { width: 800, height: 48.5 }, PLOT_THEME, rounding);
+    expect(layout.rowScale).toBeCloseTo(0.5);
+    const number = marks.find((m) => m.key === 'bit:0:0:start')!;
+    expect(number.pose.y).toBeGreaterThanOrEqual(12 - 1e-9);
+  });
+
+  it('sets a label too wide for its piece smaller, whole, inside the piece, and drops one with no room', () => {
+    const data: PacketData = { kind: 'packet', fields: [{ start: 0, end: 0, label: 'Protocol version' }, { start: 1, end: 31, label: 'Rest' }] };
+    const { marks } = compilePacket(data, { width: 320, height: 400 }, PLOT_THEME, rounding);
+    const box = marks.find((m) => m.key === 'field:0:0')!;
+    const label = marks.find((m) => m.key === 'field:label:0');
+    if (label) {
+      expect(label.data.text).toBe('Protocol version');
+      expect(label.pose.x).toBeGreaterThanOrEqual(box.pose.x);
+      expect(label.pose.x + label.pose.width).toBeLessThanOrEqual(box.pose.x + box.pose.width);
+    }
+    const wide = compilePacket({ kind: 'packet', fields: [{ start: 0, end: 3, label: 'Protocol version' }] }, { width: 800, height: 400 }, PLOT_THEME, rounding).marks;
+    const fitted = wide.find((m) => m.key === 'field:label:0')!;
+    const piece = wide.find((m) => m.key === 'field:0:0')!;
+    expect(fitted.data.style?.fontSize).toBeLessThan(12);
+    expect(fitted.pose.x + fitted.pose.width).toBeLessThanOrEqual(piece.pose.x + piece.pose.width);
+    const tiny = compilePacket({ kind: 'packet', fields: [{ start: 0, end: 0, label: 'A very long label indeed' }] }, { width: 100, height: 400 }, PLOT_THEME, rounding).marks;
+    expect(tiny.find((m) => m.key === 'field:label:0')).toBeUndefined();
+  });
+});
+
 describe('packet size limits', () => {
   it('holds a spec\'s bits per row to 128 and its fields to bit 4095, so huge ones draw rather than hang', () => {
     const wide = byKey({ ...UDP, bitsPerRow: 1e9 });
