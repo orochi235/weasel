@@ -252,7 +252,7 @@ describe('captureHost', () => {
     Object.defineProperty(scroller, 'clientHeight', { configurable: true, value: 300 });
     document.body.append(host);
     cleanups.push(() => host.remove());
-    const markup = captureHost(host).markup;
+    const markup = captureHost(host).markup.replaceAll('&gt;', '>');
     expect(markup).toContain('[data-fg-capture] > .fg-story{width:400px;height:300px;');
     expect(markup).toContain('[data-fg-capture] > .fg-story > .fg-story__scroll{overflow:visible;width:385px;height:300px;translate:0px -450px}');
   });

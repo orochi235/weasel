@@ -166,8 +166,7 @@ ${shadowRules.join('\n')}}`;
   ].join('\n');
   const backdrop = doc.createElement('div');
   backdrop.setAttribute('data-fg-backdrop', '');
-  outer.prepend(isolation, style);
-  inner.append(backdrop, copy);
+  inner.append(isolation, style, backdrop, copy);
   // XML, not HTML: an `<svg>` base is parsed again as XML, where `<br>` and friends have to be closed.
   const markup = new XMLSerializer().serializeToString(outer);
   return {
