@@ -69,8 +69,8 @@ describe('createPenPreviewLayer', () => {
     scratch.cursor = { x: 1, y: 1 };
     scratch.closeHintActive = true;
     const tree = layer.draw(undefined, { x: 0, y: 0, scale: { x: 1, y: 1 } }, DIMS);
-    // current subpath + rubber-band + 3 anchor dots + close-hint = 6 paths.
-    expect(tree.length).toBeGreaterThanOrEqual(6);
+    // The subpath outlined closed + 3 anchor dots + close-hint = 5 paths; no rubber band.
+    expect(tree.length).toBe(5);
   });
 
   it('emits a mirrored in-handle line + dot for the latest anchor while dragging an outHandle', () => {
