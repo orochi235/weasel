@@ -98,26 +98,37 @@ function modelMove(e: KeyboardEvent, ctx: LayerCtx): { dx: number; dy: number } 
 
 const keyPoint = (k: { t: number; value: number }) => ({ x: k.t, y: k.value });
 
-/** Where focus goes once a nudge re-sorts a key: from `keyEl` to the mark at `index`, when the plot draws the key there,
- *  at `at`. */
+/** Where focus goes once a nudge re-sorts a key: from `keyEl` to the mark at `index`, where the plot draws the key at
+ *  `at` as proposed; `drawn` is how the layer's keys were drawn at the nudge. */
 interface FocusTarget {
   keyEl: Element;
   index: number;
   at: { x: number; y: number };
+  drawn: string;
+}
+
+/** Where the key marks beside `keyEl` are drawn, in order, as one string to compare. */
+function marksDrawn(keyEl: Element): string {
+  const marks = keyEl.parentNode?.querySelectorAll('[data-keyframe-index]') ?? [];
+  return [...marks].map((el) => `${el.getAttribute('x')},${el.getAttribute('y')}`).join(' ');
 }
 
 /**
- * Settles `target` against the marks as drawn now, reporting whether it is done with: focus moves to the mark at its
- * index once that mark is drawn where the nudge put the key, and only while the old mark still has focus. Marks are
- * keyed by index, so a controlled consumer that declines the edit draws nothing there and focus stays.
+ * Settles `target` against the marks as drawn now, reporting whether it is done with, and only while the old mark
+ * still has focus. Focus moves to the mark at its index once the owner has taken the edit: the keys are drawn otherwise
+ * than at the nudge and that mark is the selected one, though the owner rounded or clamped where it landed; or, for an
+ * owner that keeps its own selection, the mark sits where the nudge put the key. Marks are keyed by index, so an owner
+ * that declines the edit draws the keys as they were and focus stays.
  */
-function settleFocus({ keyEl, index, at }: FocusTarget): boolean {
+function settleFocus({ keyEl, index, at, drawn }: FocusTarget): boolean {
   if (keyEl.ownerDocument.activeElement !== keyEl) return true;
   const el = keyEl.parentNode?.querySelector<SVGElement>(`[data-keyframe-index="${index}"]`);
   if (!el) return false;
+  const taken = el.getAttribute('aria-current') === 'true' && marksDrawn(keyEl) !== drawn;
   const cx = Number(el.getAttribute('x')) + Number(el.getAttribute('width')) / 2;
   const cy = Number(el.getAttribute('y')) + Number(el.getAttribute('height')) / 2;
-  if (Math.abs(cx - at.x) >= 1e-6 || Math.abs(cy - at.y) >= 1e-6) return false;
+  const placed = Math.abs(cx - at.x) < 1e-6 && Math.abs(cy - at.y) < 1e-6;
+  if (!taken && !placed) return false;
   el.focus();
   return true;
 }
@@ -270,7 +281,7 @@ export function buildKeyframeLayer(
     // Set before the commit, which may draw the move at once.
     pendingFocus = moved.selectedKey === index
       ? null
-      : { keyEl, index: moved.selectedKey, at: ctx.toPlot(keyPoint(moved.keys[moved.selectedKey])) };
+      : { keyEl, index: moved.selectedKey, at: ctx.toPlot(keyPoint(moved.keys[moved.selectedKey])), drawn: marksDrawn(keyEl) };
     extra.commit({ ...state, ...moved, drag: null });
   }
 
