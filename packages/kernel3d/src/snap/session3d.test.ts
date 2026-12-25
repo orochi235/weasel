@@ -381,6 +381,17 @@ describe('createSnap3dDep: a 3D move', () => {
     expect(store.held()).toBe(false);
   });
 
+  it('stores the coordinate a Shift move along one ground axis leaves alone exactly', () => {
+    const { world, ids } = worldOf([pose3({ x: 0, y: 0.5, z: 0 })]);
+    const move = moveOf(world, ids[0]!);
+    const out = createSnap3dDep(world, { sources: [] })
+      .begin({ gesture: 'move', ids: [ids[0]!], press: move.press, constrain: 'axis' })
+      .at(move.pointerFor({ x: 0.1, y: 0, z: 5 }), { suspend: false, constrain: true });
+    const { to } = landing3dOf(out.landing)!;
+    expect(to.x).toBe(0);
+    expect(to.z).toBeGreaterThan(4);
+  });
+
   it('looks for targets around where a Shift move is held to, not the raw pointer', () => {
     const { world, ids } = worldOf([pose3({ x: 0, y: 0.5, z: 0 })]);
     const target: Vec3 = { x: 1.25, y: 0.5, z: 0 };
