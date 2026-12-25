@@ -10,7 +10,7 @@ import type { SurfaceSizeProps, ZoomClampOptions } from '@weasel-js/core';
 import { SceneViewCanvas } from '@weasel-js/core';
 import { computeIndicatorCommand } from './minimapMath';
 import { useFitView } from './useFitView';
-import { detachedMarkerCommands, type DetachedMinimapMarker } from './markers';
+import { detachedMarkerCommands, detachedMarkerOutlines, sameMarkerOutlines, type DetachedMinimapMarker } from './markers';
 import type { IndicatorStyle, MinimapFit } from './minimapMath';
 import type { SceneViewDrawOne, SceneViewLayers } from '@weasel-js/core';
 import type { DrawCommand } from '@weasel-js/core';
@@ -91,6 +91,7 @@ export interface MinimapCanvasProps<TData, TLayer extends string, TPose> extends
 
 const NO_ELEMENT: RefObject<HTMLElement | null> = { current: null };
 const NO_MARKERS: readonly DetachedMinimapMarker[] = [];
+const NO_OUTLINES: ReturnType<typeof detachedMarkerOutlines> = [];
 const BEFORE_PAINT = { beforePaint: true };
 
 function MinimapCanvasInner<TData, TLayer extends string, TPose>(
@@ -165,12 +166,12 @@ function MinimapCanvasInner<TData, TLayer extends string, TPose>(
   // source with no `subscribe` is then right whenever anything else renders.
   const [, markersMoved] = useReducer((n: number) => n + 1, 0);
   const markerCommands = detachedMarkerCommands(markers, fitView, { width, height, dpr }, markerColor);
+  const drawnOutlines = markers.length > 0 ? detachedMarkerOutlines(markers, fitView, { width, height }) : NO_OUTLINES;
   // Subscribed before paint, and caught up with any notice that went out between this render and the subscription
   // (an earlier sibling's layout effect moving an aim), which nothing would otherwise deliver.
   useLayoutEffect(() => {
     const off = markers.map((m) => m.source.subscribe?.(markersMoved));
-    const now = detachedMarkerCommands(markers, fitView, { width, height, dpr }, markerColor);
-    if (JSON.stringify(now) !== JSON.stringify(markerCommands)) markersMoved();
+    if (!sameMarkerOutlines(detachedMarkerOutlines(markers, fitView, { width, height }), drawnOutlines)) markersMoved();
     return () => { for (const u of off) u?.(); };
     // Only a new subscription can miss a notice; the render that installed it is what it catches up against.
     // eslint-disable-next-line react-hooks/exhaustive-deps
