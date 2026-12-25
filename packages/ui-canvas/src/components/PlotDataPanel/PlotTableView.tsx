@@ -2,9 +2,10 @@ import type { PlotData, PlotScope, PlotTable, PlotValue } from '@weasel-js/plot'
 import type { ReactElement } from 'react';
 import { Button, CLOSE_BUTTON_PROPS } from '@weasel-js/ui/components/Button';
 import { DataGrid, type DataGridColumn } from '@weasel-js/ui/components/DataGrid';
-import { PropertyControl } from '@weasel-js/ui/components/Properties';
+import { BareRow, PropertyControl } from '@weasel-js/ui/components/Properties';
 import s from './PlotDataPanel.module.css';
 import { valueControl } from './valueControl';
+import { inTable, type PlotEditAt, type PlotEditError } from './editAt';
 import { insertedAt, movedTo, removedAt, useRowIds } from './rowIds';
 
 /** Props for {@link PlotTableView}. */
@@ -12,15 +13,23 @@ export interface PlotTableViewProps {
   data: PlotData;
   table: PlotTable;
   scope: PlotScope;
-  /** Proposes `next` as the chart's data, an edit named `label`. */
-  edit: (next: (data: PlotData) => PlotData, label: string) => void;
+  /** The keys of the tables this one sits under, outermost first. Default `[]`, for a top-level table. */
+  path?: readonly string[];
+  /** Proposes `next` as the chart's data, an edit named `label`, made at `at`. */
+  edit: (next: (data: PlotData) => PlotData, label: string, at: PlotEditAt) => void;
+  /** An edit's error, shown where it was made: on its cell, or under this table for an insert, removal or move on
+   *  its rows. Passed on to the tables nested in this one; an error made elsewhere shows nothing here. */
+  error?: PlotEditError | null;
 }
 
 interface Row { id: string; index: number }
 
 /** One table of a plot schema as a grid of controls: a row per item, which can be added, removed, dragged into
  *  another order, and opened onto the tables it holds. */
-export function PlotTableView({ data, table, scope, edit }: PlotTableViewProps): ReactElement {
+export function PlotTableView({ data, table, scope, path = [], edit, error = null }: PlotTableViewProps): ReactElement {
+  const tables = [...path, table.key];
+  const here = error !== null && inTable(error.at, tables, scope) ? error : null;
+  const rowsAt = (action: 'insert' | 'remove' | 'move'): PlotEditAt => ({ kind: 'rows', tables, scope, action });
   const count = table.count(data, scope);
   const { ids, track } = useRowIds(data, count);
   const rows: Row[] = ids.map((id, index) => ({ id, index }));
@@ -36,9 +45,17 @@ export function PlotTableView({ data, table, scope, edit }: PlotTableViewProps):
       const set = (value: PlotValue) => {
         const change = (d: PlotData) => column.set(d, scope, index, value);
         // A set that takes the row into another table is this table's removal of it, so the rows after keep their ids.
-        edit(column.takesRowOut ? track(change, removedAt(index)) : change, `Edit ${column.label.toLowerCase()}`);
+        edit(column.takesRowOut ? track(change, removedAt(index)) : change, `Edit ${column.label.toLowerCase()}`, {
+          kind: 'cell', tables, scope, row: index, column: column.key,
+        });
       };
-      return <PropertyControl {...valueControl(spec, `${column.label} of ${rowName(index)}`, set)} className={s.cell} />;
+      const at = here?.at;
+      const wrong = at?.kind === 'cell' && at.row === index && at.column === column.key ? here?.message : undefined;
+      return (
+        <BareRow error={wrong}>
+          <PropertyControl {...valueControl(spec, `${column.label} of ${rowName(index)}`, set)} className={s.cell} />
+        </BareRow>
+      );
     },
   }));
   const { insert, remove } = table;
@@ -50,13 +67,13 @@ export function PlotTableView({ data, table, scope, edit }: PlotTableViewProps):
           {insert && (
             <Button
               size="sm" variant="ghost" aria-label={`Insert ${table.item} after ${rowName(index)}`}
-              onClick={() => edit(track((d) => insert(d, scope, index + 1), insertedAt(index + 1)), `Add ${table.item}`)}
+              onClick={() => edit(track((d) => insert(d, scope, index + 1), insertedAt(index + 1)), `Add ${table.item}`, rowsAt('insert'))}
             >
               +
             </Button>
           )}
           {remove && (
-            <Button {...CLOSE_BUTTON_PROPS} aria-label={`Remove ${rowName(index)}`} onClick={() => edit(track((d) => remove(d, scope, index), removedAt(index)), `Remove ${table.item}`)} />
+            <Button {...CLOSE_BUTTON_PROPS} aria-label={`Remove ${rowName(index)}`} onClick={() => edit(track((d) => remove(d, scope, index), removedAt(index)), `Remove ${table.item}`, rowsAt('remove'))} />
           )}
         </span>
       ),
@@ -75,18 +92,19 @@ export function PlotTableView({ data, table, scope, edit }: PlotTableViewProps):
         onReorder={move && ((moved, target) => {
           const from = rows.findIndex((r) => r.id === moved[0]);
           const to = target > from ? target - 1 : target;
-          if (from >= 0 && to !== from) edit(track((d) => move(d, scope, from, to), movedTo(from, to)), `Reorder ${table.label.toLowerCase()}`);
+          if (from >= 0 && to !== from) edit(track((d) => move(d, scope, from, to), movedTo(from, to)), `Reorder ${table.label.toLowerCase()}`, rowsAt('move'));
         })}
         renderDetail={children && (({ index }) => (
           <div className={s.nested}>
             {children.map((child) => (
-              <PlotTableView key={child.key} data={data} table={child} scope={[...scope, index]} edit={edit} />
+              <PlotTableView key={child.key} data={data} table={child} scope={[...scope, index]} path={tables} edit={edit} error={error} />
             ))}
           </div>
         ))}
       />
+      {here?.at.kind === 'rows' && <BareRow error={here.message}>{null}</BareRow>}
       {insert && (
-        <Button size="sm" variant="ghost" className={s.add} onClick={() => edit(track((d) => insert(d, scope, table.count(d, scope)), insertedAt(count)), `Add ${table.item}`)}>
+        <Button size="sm" variant="ghost" className={s.add} onClick={() => edit(track((d) => insert(d, scope, table.count(d, scope)), insertedAt(count)), `Add ${table.item}`, rowsAt('insert'))}>
           {`Add ${table.item}`}
         </Button>
       )}
