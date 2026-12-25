@@ -139,7 +139,7 @@ describe('FallthroughDiagram', () => {
 
   it('names the owner of each ranked row, so the winning contribution of a shared action shows', () => {
     const { container } = renderWithIcons(<FallthroughDiagram record={fixtures.bareDragSelect} />);
-    const owners = rankedRows(container).map((r) => [r.querySelectorAll('td')[1]?.textContent, r.getAttribute('data-walk')]);
+    const owners = rankedRows(container).map((r) => [r.querySelectorAll('td')[2]?.textContent, r.getAttribute('data-walk')]);
     expect(owners).toEqual([['select', 'fired'], ['selection.areaSelect', 'duplicate'], ['viewport.dragPanBinding', 'not-asked']]);
   });
 
