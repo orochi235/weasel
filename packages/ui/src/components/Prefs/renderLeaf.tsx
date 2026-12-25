@@ -151,8 +151,10 @@ export function renderLeaf(ctx: LeafContext, parts: LeafParts, name = ctx.pref.n
         return next !== null && typeof next === 'object' ? prefTaggedAs(union, next as Record<string, unknown>, key) : next;
       });
     const shown = mixed ? each[0] : read(value);
+    // The tag is a field of the union's value with a status of its own: a union enabled by its tag leaves it live.
+    const tagOff = ctx.disabledAt ? ctx.disabledAt(`${ctx.path}.${union.tag}`) : ctx.disabled;
     return (
-      <UnionPicker pref={union} value={shown} mixed={split} disabled={ctx.disabled} readOnly={isReadout(union)} onChange={setValue}>
+      <UnionPicker pref={union} value={shown} mixed={split} disabled={tagOff} readOnly={isReadout(union)} onChange={setValue}>
         {(variant, key) => {
           const draft = ctx.drafts && tagged(key, ctx.drafts.update);
           return parts.object({
