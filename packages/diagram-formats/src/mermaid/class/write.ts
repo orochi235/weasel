@@ -187,7 +187,7 @@ export function writeClassDiagram(doc: DiagramDocument, opts?: WriteOptions): Ex
   const w = new ClassWriter(out);
   const { page } = out;
   w.lines.push(...titleLines(page.name), 'classDiagram');
-  if (page.direction !== undefined && page.direction !== 'down') w.lines.push(`  direction ${HEADER[page.direction]}`);
+  if (page.direction !== undefined) w.lines.push(`  direction ${HEADER[page.direction]}`);
   for (const n of out.nodes) w.node(n, '  ');
   for (const c of out.clusters) w.cluster(c, '  ');
   const noteEdges = new Set([...w.notes.values()].filter((e) => e !== null));

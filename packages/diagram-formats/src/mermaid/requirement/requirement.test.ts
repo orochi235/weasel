@@ -124,3 +124,12 @@ describe('writing a requirement box with no name row', () => {
     expect(text).not.toContain('"id: 1"');
   });
 });
+
+describe('an explicit top-to-bottom requirement direction', () => {
+  it('round-trips, and an unset one stays unset', () => {
+    const first = page('requirementDiagram\n  direction TB\n  element e {\n  }');
+    expect(first.direction).toBe('down');
+    expect(page(writeRequirementDiagram({ pages: [first] }).text).direction).toBe('down');
+    expect(page(writeRequirementDiagram({ pages: [page('requirementDiagram\n  element e {\n  }')] }).text).direction).toBeUndefined();
+  });
+});

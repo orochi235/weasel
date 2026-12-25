@@ -201,7 +201,7 @@ export function writeStateDiagram(doc: DiagramDocument, opts?: WriteOptions): Ex
   const w = new StateWriter(out);
   const { page } = out;
   w.lines.push(...titleLines(page.name), 'stateDiagram-v2');
-  if (page.direction !== undefined && page.direction !== 'down') w.lines.push(`  direction ${HEADER[page.direction]}`);
+  if (page.direction !== undefined) w.lines.push(`  direction ${HEADER[page.direction]}`);
   for (const n of out.nodes) w.node(n, '  ');
   for (const c of out.clusters) w.cluster(c, '  ');
   for (const e of out.edges) if (w.edgeScope(e) === null) w.lines.push(w.transition(e, '  '));

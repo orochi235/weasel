@@ -163,3 +163,12 @@ describe('writing a box whose name is its header row', () => {
     expect(text).toContain('int id');
   });
 });
+
+describe('an explicit top-to-bottom ER direction', () => {
+  it('round-trips, and an unset one stays unset', () => {
+    const first = page('erDiagram\n  direction TB\n  A ||--o{ B : has');
+    expect(first.direction).toBe('down');
+    expect(page(writeErDiagram({ pages: [first] }).text).direction).toBe('down');
+    expect(page(writeErDiagram({ pages: [page('erDiagram\n  A ||--o{ B : has')] }).text).direction).toBeUndefined();
+  });
+});

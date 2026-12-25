@@ -353,3 +353,12 @@ describe('a collapsed class note', () => {
     expect(warnings).toEqual(['Mermaid has no collapsed shapes; collapsed shapes were written open.']);
   });
 });
+
+describe('an explicit top-to-bottom direction', () => {
+  it('round-trips, and an unset one stays unset', () => {
+    const first = page('classDiagram\n  direction TB\n  class A');
+    expect(first.direction).toBe('down');
+    expect(page(writeClassDiagram({ pages: [first] }).text).direction).toBe('down');
+    expect(page(writeClassDiagram({ pages: [page('classDiagram\n  class A')] }).text).direction).toBeUndefined();
+  });
+});

@@ -81,7 +81,7 @@ export function writeRequirementDiagram(doc: DiagramDocument, opts?: WriteOption
   const { page, warnings } = out;
   if (out.clusters.length > 0) warnings.add('Mermaid requirement diagrams have no containers; they were dropped.');
   const lines = [...titleLines(page.name), 'requirementDiagram'];
-  if (page.direction !== undefined && page.direction !== 'down') lines.push(`  direction ${HEADER[page.direction]}`);
+  if (page.direction !== undefined) lines.push(`  direction ${HEADER[page.direction]}`);
   const names = blockNames(page.data.nodes, warnings);
   const name = (id: string) => nameOf(names.get(id) ?? id);
   for (const n of page.data.nodes) {

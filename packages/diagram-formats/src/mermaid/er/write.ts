@@ -51,7 +51,7 @@ export function writeErDiagram(doc: DiagramDocument, opts?: WriteOptions): Expor
   if (out.clusters.length > 0) out.warnings.add('Mermaid ER diagrams have no containers; they were dropped.');
   const ids = mermaidIds(page.data.nodes.map((n) => n.id), { id: /^(?!.*--)[\w-]+$/, reserved: ACC_WORDS });
   const lines = [...titleLines(page.name), 'erDiagram'];
-  if (page.direction !== undefined && page.direction !== 'down') lines.push(`  direction ${HEADER[page.direction]}`);
+  if (page.direction !== undefined) lines.push(`  direction ${HEADER[page.direction]}`);
   for (const n of page.data.nodes) {
     const { name, attributes } = entityParts(out, n);
     const id = ids.get(n.id)!;
