@@ -49,7 +49,7 @@
   min-width: 0;
   margin: 0;
   font-size: var(--wzl-well-title-size, var(--wzl-font-size-sm));
-  font-weight: var(--wzl-font-weight-bold);
+  font-weight: var(--_s-panel-title-weight, var(--wzl-font-weight-bold));
   color: var(--wzl-fg);
 }
 

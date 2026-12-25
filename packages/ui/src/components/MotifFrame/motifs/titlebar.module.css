@@ -73,7 +73,7 @@
 /* The patch keeps a striped strip from running through the letters. */
 .label {
   font-family: var(--_s-title-font);
-  font-weight: var(--wzl-titlebar-weight, var(--wzl-font-weight-bold));
+  font-weight: var(--_s-panel-title-weight, var(--wzl-titlebar-weight, var(--wzl-font-weight-bold)));
   font-size: var(--_s-title-size);
   line-height: var(--wzl-leading-snug);
   min-width: 0;
