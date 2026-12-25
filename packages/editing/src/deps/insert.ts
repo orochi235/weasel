@@ -236,10 +236,14 @@ export function useInsertDepSource(
         const built = make(bounds, extras, ends);
         if (built === null) return null;
         const label = `Insert ${extras.kind}`;
-        const apply = () => ad.applyOps([...built.ops, ...createCommitSelectionOps(select, built.id, label)], label);
+        const outcome: { applied: void | boolean } = { applied: undefined };
+        const apply = () => { outcome.applied = ad.applyOps([...built.ops, ...createCommitSelectionOps(select, built.id, label)], label); };
         // An adapter whose `applyOps` keeps its own history records nothing in the batch.
         if (built.batch) sc.batch(label, apply, built.batch(String(built.id)));
         else apply();
+        // Inserted only where the scene took it: an adapter that says it applied the batch to the scene is checked
+        // against the scene, and one that records elsewhere and answers nothing is taken at its word.
+        if (outcome.applied === false || (outcome.applied === true && sc.get(built.id) === undefined)) return null;
         built.inserted?.(String(built.id), registry);
         return built.id;
       },

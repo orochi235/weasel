@@ -141,7 +141,9 @@ export function useStencilInsert(stencils: readonly DiagramStencil[], opts: Sten
         const deps = { scene, applyOps: registry.get('applyOps'), operands: registry.get('operands') };
         const label = `Insert ${stencil.label}`;
         commitOps(deps as unknown as ActionDeps, [...built.ops, ...createCommitSelectionOps(select, built.id, label)], label);
-        return built.id;
+        // Inserted only where the scene now holds it: a refused batch, as on a layer the scene lacks, inserted nothing,
+        // and commitOps answers true whenever an applyOps dep took the ops, whatever became of them.
+        return scene?.get(built.id) === undefined ? null : built.id;
       },
     };
   });

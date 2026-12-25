@@ -172,6 +172,18 @@ describe('useStencilInsert', () => {
     expect(scene.get(id!)).toBeUndefined();
   });
 
+  it('answers null when the scene did not take the body, as on a layer the scene lacks', () => {
+    const { scene, dep } = insertDep({ layer: 'absent' });
+    let id: unknown;
+    try {
+      id = dep.commit({ x: 0, y: 0, width: 0, height: 0 }, { kind: stencilKind('terminal') } as never);
+    } catch {
+      id = 'threw';
+    }
+    expect(id).toBeNull();
+    expect([...scene.nodes.keys()]).toEqual([]);
+  });
+
   it('warns in development of a stencil kind it was handed no stencil for', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     try {
