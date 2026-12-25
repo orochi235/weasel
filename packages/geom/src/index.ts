@@ -82,7 +82,7 @@ export {
 } from './paths/cornerShape';
 export { boundsOfPaths } from './paths/boundsOfPaths';
 export { translatePath, fitPathToRect } from './paths/transform';
-export { transformPath, type TransformPathOptions } from './paths/transformPath';
+export { drawsBeforeMove, transformPath, type TransformPathOptions } from './paths/transformPath';
 export { composePath, decomposePath } from './paths/compose';
 export { splitSubpaths, splitSubpathsTracked } from './paths/splitSubpaths';
 export { hasOpenSubpath, splitByClosure } from './paths/splitByClosure';

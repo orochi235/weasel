@@ -185,10 +185,27 @@ it('keeps subpixel spacing after moving a far rectangle across the origin', () =
   expect(world[0] - world[2]).toBeCloseTo(1.25);
 });
 
-it('preserves an implicit start when a weighted endpoint moves far away', () => {
+it('preserves an implicit start when a weighted endpoint moves far away, with the points the skin indexes', () => {
   const line = polygonFromPoints([{ x: 10, y: 0 }]);
   const out = skinPath({ ...line, commands: new Uint8Array([PATH_L]) }, { shoulder: [1] },
     motions({ shoulder: { x: 20_000 } }));
-  expect(Array.from(out.commands)).toEqual([PATH_M, PATH_L]);
-  expect(Array.from(worldCoords(out))).toEqual([0, 0, 20_010, 0]);
+  expect(Array.from(out.commands)).toEqual([PATH_L]);
+  // No origin, so the start is still at (0, 0).
+  expect(out.origin).toBeUndefined();
+  expect(Array.from(worldCoords(out))).toEqual([20_010, 0]);
+});
+
+it('keeps the bind origin of a path that draws before its first M, however far its points move', () => {
+  const path: PolygonPath = {
+    kind: 'polygon', commands: new Uint8Array([PATH_L, PATH_L]), coords: new Float32Array([10, 0, 20, 0]),
+    fillRule: 'nonzero', origin: { x: 100, y: 0 },
+  };
+  const near = skinPath(path, { shoulder: [1, 1] }, motions({ shoulder: { x: 5 } }));
+  const far = skinPath(path, { shoulder: [1, 1] }, motions({ shoulder: { x: 50_000 } }));
+  for (const out of [near, far]) {
+    expect(out.origin).toEqual({ x: 100, y: 0 });
+    expect(Array.from(out.commands)).toEqual([PATH_L, PATH_L]);
+    expect(out.coords).toHaveLength(4);
+  }
+  expect(Array.from(worldCoords(far))).toEqual([50_110, 0, 50_120, 0]);
 });

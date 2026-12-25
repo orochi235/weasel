@@ -1,5 +1,6 @@
 import {
-  coordsFrom, mat3, ORIGIN_THRESHOLD, originFor, PATH_L, PATH_M, PATH_Z, worldCoords, type GlMat3, type Path, type PolygonPath,
+  coordsFrom, drawsBeforeMove, mat3, ORIGIN_THRESHOLD, originFor, PATH_L, PATH_M, PATH_Z, worldCoords,
+  type GlMat3, type Path, type PolygonPath,
 } from '@weasel-js/geom';
 import { resolveSkeleton } from './resolveSkeleton';
 import type { Skeleton } from './types';
@@ -104,23 +105,15 @@ export function skinPath(path: Path, skin: Skin, motions: ReadonlyMap<string, Gl
   return rebaseSkin(rest, moved);
 }
 
+/** `path` with its points at `moved`, measured from the bind origin while they fit near it. A path that draws
+ *  before its first `M` starts at its origin, a point no weight moves, so it keeps the bind origin, or none, however
+ *  far its points go: another origin would move that start, and adding an `M` to hold it would shift the points the
+ *  skin indexes. */
 function rebaseSkin({ origin: bindOrigin, ...path }: PolygonPath, moved: Float64Array): PolygonPath {
   const x = bindOrigin?.x ?? 0;
   const y = bindOrigin?.y ?? 0;
   const fitsBind = bindOrigin && moved.every((value, index) =>
     Math.abs(value - (index % 2 === 0 ? x : y)) < ORIGIN_THRESHOLD);
-  const origin = fitsBind ? bindOrigin : originFor(moved);
-  const rebased = { ...path, coords: coordsFrom(origin, moved), ...(origin ? { origin } : {}) };
-  if (x === (origin?.x ?? 0) && y === (origin?.y ?? 0)) return rebased;
-  const first = path.commands.findIndex((command) => command !== PATH_Z);
-  if (first < 0 || path.commands[first] === PATH_M) return rebased;
-
-  const commands = new Uint8Array(path.commands.length - first + 1);
-  commands[0] = PATH_M;
-  commands.set(path.commands.subarray(first), 1);
-  const coords = new Float32Array(moved.length + 2);
-  coords.set(coordsFrom(origin, [x, y]));
-  coords.set(rebased.coords, 2);
-  const corners = path.corners && [null, ...path.corners];
-  return { ...rebased, commands, coords, ...(corners ? { corners } : {}) };
+  const origin = fitsBind || drawsBeforeMove(path.commands) ? bindOrigin : originFor(moved);
+  return { ...path, coords: coordsFrom(origin, moved), ...(origin ? { origin } : {}) };
 }

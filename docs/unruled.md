@@ -20,6 +20,11 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   bind pose, and one `world` lacks, rather than throwing, to agree with `bindRig`, which inverts only the joints its
   members follow. `skinPath` still throws for a skin that weighs such a joint, its message now naming the bind pose.
 
+- 2026-12-25 (the ruling's direction, scour fix 1821): animator's `skinPath` no longer adds an `M` to a path that draws
+  before its first `M`; such a path keeps its bind origin, or none, however far its points move, so a baked path still
+  has the points its unchanged skin indexes. The cost is float32 rounding for such a path once it moves more than
+  `ORIGIN_THRESHOLD` from its origin, about 1/512 unit there and growing with distance.
+
 ## Audit scour fix 1799 (2026-12-25): p-touch
 
 - 2026-12-25 (the ruling's direction, scour fix 1799): p-touch's `printableBand`, and so `labelRenderPlan`, `labelGrid`

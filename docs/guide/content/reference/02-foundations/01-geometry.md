@@ -195,6 +195,7 @@ nearest a point, with its `s` and `distance`).
 | `transformPath(path, m, opts?)` | The path through an `Affine`. A rect stays a rect under an axis-aligned map (a mirror is normalized to positive extent) and becomes a four-corner polygon under rotation or shear. |
 | `fitPathToRect(path, target)` | The path scaled and moved so its bounds land on `target`. An axis with no extent translates. |
 | `reversePath(path)` | Every contour traversed backwards: the same region with the opposite winding. |
+| `drawsBeforeMove(commands)` | Whether a drawing command comes before the first `M`: a path that starts at its origin, (0, 0) without one. |
 
 Each returns a new path. `transformPath` takes `autoOrigin` (default `true`: a result past `ORIGIN_THRESHOLD`
 gets an origin) and `expandCorners` (default `false`: each corner radius scales by the map's mean scale and
