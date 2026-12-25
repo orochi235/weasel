@@ -1,6 +1,17 @@
 import { getOwn } from '@weasel-js/registry';
 import { enumerateAxisChoices, isByAxis, type AxisChoice, type ResolvedTheme, type ThemeDefinition } from '@weasel-js/theme';
-import { alwaysDeclaredSteps, anchorSetsHueAndPeak, solidHex, toLch, type DeriveResult, type LightnessRampDef, type RampDef } from '@weasel-js/theme/engine';
+import {
+  DEFAULT_CONSTRAINTS,
+  alwaysDeclaredSteps,
+  anchorSetsHueAndPeak,
+  solidHex,
+  toLch,
+  type CategoricalRampDef,
+  type Constraints,
+  type DeriveResult,
+  type LightnessRampDef,
+  type RampDef,
+} from '@weasel-js/theme/engine';
 import { maxOf, minOf } from '@weasel-js/geom';
 import { leafAt } from './model';
 
@@ -143,4 +154,20 @@ export function anchorSetsHueAndPeakEverywhere(entry: LightnessRampDef, merged: 
     const anchor = settledAt(entry.anchor, selection, merged.seeds);
     return typeof anchor === 'object' && anchor !== null && anchorSetsHueAndPeak(anchor as Record<string, unknown>);
   });
+}
+
+/**
+ * The constraints derive hands the generator for this categorical ramp at `selection`: the steps it has there, the anchors
+ * cut to that many as categoricalRamp cuts them, and the surface as solidHex reads it. `gates` are the plain ones.
+ */
+export function gateConstraintsAt(entry: CategoricalRampDef, merged: ThemeDefinition, selection: AxisChoice, gates: Readonly<Record<string, unknown>>): Constraints {
+  const count = stepsWhere(entry, merged, selection).length;
+  const surface = typeof gates.surface === 'string' ? (solidHex(gates.surface) ?? gates.surface) : undefined;
+  return {
+    ...DEFAULT_CONSTRAINTS,
+    ...gates,
+    ...(surface !== undefined ? { surface } : {}),
+    count,
+    anchors: (entry.anchors ?? []).slice(0, count),
+  } as Constraints;
 }

@@ -1,10 +1,10 @@
 import type { ThemeDefinition } from '@weasel-js/theme';
-import { derive, type LightnessRampDef } from '@weasel-js/theme/engine';
+import { derive, type CategoricalRampDef, type LightnessRampDef } from '@weasel-js/theme/engine';
 import { describe, expect, it } from 'vitest';
 import { deriveDraft } from './draft';
 import { lookupOf, weasel } from './fixtures';
 import { countTokens, setPin } from './model';
-import { anchorSetsHueAndPeakEverywhere, rampView, readParam, writeParam } from './ramps';
+import { anchorSetsHueAndPeakEverywhere, gateConstraintsAt, rampView, readParam, writeParam } from './ramps';
 
 describe('rampView', () => {
   const d = deriveDraft(weasel, lookupOf(), {});
@@ -142,5 +142,29 @@ describe('anchorSetsHueAndPeakEverywhere', () => {
     expect(anchorSetsHueAndPeakEverywhere(ramp({ by: 'mode', dark: { '500': '#2e1f7a' }, light: { '500': '#ffffff' } }), chain)).toBe(false);
     expect(anchorSetsHueAndPeakEverywhere(ramp({ '500': '{seeds.brand}' }), chain)).toBe(false);
     expect(anchorSetsHueAndPeakEverywhere(ramp({ '500': { by: 'mode', dark: '#2e1f7a', light: '#7a1f2e' } }), chain)).toBe(true);
+  });
+});
+
+describe('gateConstraintsAt', () => {
+  const chain = { name: 'x', axes: { mode: { default: 'dark', values: { dark: {}, light: {} } } } } as unknown as ThemeDefinition;
+  const anchor = (name: string) => ({ name, hue: 30, lightness: 0.5, chroma: 0.1 });
+  const sw = {
+    kind: 'categorical',
+    steps: { by: 'mode', dark: ['a', 'b', 'c'], light: ['d', 'e', 'f'] },
+    anchors: [anchor('a'), anchor('b'), anchor('c'), anchor('d')],
+  } as unknown as CategoricalRampDef;
+
+  it('counts the steps the ramp has at the selection, not every selection\'s', () => {
+    expect(gateConstraintsAt(sw, chain, { mode: 'dark' }, {}).count).toBe(3);
+    expect(gateConstraintsAt(sw, chain, { mode: 'light' }, {}).count).toBe(3);
+  });
+
+  it('cuts the anchors to that count, as derive does', () => {
+    expect(gateConstraintsAt(sw, chain, { mode: 'dark' }, {}).anchors.map((a) => a.name)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('reads the surface as solidHex does, keeping what it cannot read', () => {
+    expect(gateConstraintsAt(sw, chain, { mode: 'dark' }, { surface: '#FFF' }).surface).toBe('#ffffff');
+    expect(gateConstraintsAt(sw, chain, { mode: 'dark' }, { surface: '#ffffff80' }).surface).toBe('#ffffff80');
   });
 });

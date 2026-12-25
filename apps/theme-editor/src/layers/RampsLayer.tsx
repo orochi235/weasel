@@ -1,11 +1,10 @@
 import { getOwn } from '@weasel-js/registry';
-import { isByAxis, type PinValue, type ThemeDefinition, type Varying } from '@weasel-js/theme';
+import { isByAxis, type AxisChoice, type PinValue, type ThemeDefinition, type Varying } from '@weasel-js/theme';
 import {
   DEFAULT_CONSTRAINTS,
-  declaredSteps,
   generate,
+  solidHex,
   type CategoricalRampDef,
-  type Constraints,
   type LightnessRampDef,
   type Lookup,
   type RampDef,
@@ -22,7 +21,7 @@ import { infeasibility } from '../palette/unmetGates';
 import { draftChain, type DerivedDraft, type ModeView } from '../theme/draft';
 import { issuesAt } from '../theme/issues';
 import { adoptGenerated, removePin, setPin, setRamp } from '../theme/model';
-import { anchorSetsHueAndPeakEverywhere, rampView, readParam, writeParam, type StepView } from '../theme/ramps';
+import { anchorSetsHueAndPeakEverywhere, gateConstraintsAt, rampView, readParam, writeParam, type StepView } from '../theme/ramps';
 
 export interface RampsLayerProps {
   readonly draft: ThemeDefinition;
@@ -113,7 +112,6 @@ function LightnessParams({ name, entry, draft, merged, lookup, onChange, readOnl
 }
 
 const GATE_DEFAULTS: Readonly<Record<string, unknown>> = { ...DEFAULT_CONSTRAINTS };
-const HEX6 = /^#[0-9a-f]{6}$/i;
 
 function GatesEditor({
   name,
@@ -125,22 +123,31 @@ function GatesEditor({
   onPreview,
   onCancelPreview,
   readOnly,
-  infeasible,
+  selection,
+  infeasibleAt,
+  viewCount,
 }: EditorProps<CategoricalRampDef> &
-  Pick<RampsLayerProps, 'onPreview' | 'onCancelPreview'> & { readonly merged: ThemeDefinition; readonly infeasible: boolean }) {
+  Pick<RampsLayerProps, 'onPreview' | 'onCancelPreview'> & {
+    readonly merged: ThemeDefinition;
+    /** The selection the controls show: the primary one. */
+    readonly selection: AxisChoice;
+    /** The views whose derive reported this ramp infeasible. */
+    readonly infeasibleAt: readonly ModeView[];
+    /** How many views there are, so a failure in only some names its mode. */
+    readonly viewCount: number;
+  }) {
   // A gate written as a variation by axis or a reference is shown as written, never overwritten by a slider.
-  const { c, held } = useMemo(() => {
+  const { gates, held } = useMemo(() => {
     const entries = isByAxis(entry.gates) ? [] : Object.entries(entry.gates ?? {});
     const plain = (key: string, v: unknown) => !isByAxis(v) && typeof v === typeof getOwn(GATE_DEFAULTS, key) && !/^\{.*\}$/.test(String(v));
-    const gates = Object.fromEntries(entries.filter(([k, v]) => plain(k, v)));
-    return {
-      c: { ...DEFAULT_CONSTRAINTS, ...gates, count: declaredSteps(entry, merged).length, anchors: entry.anchors ?? [] } as Constraints,
-      held: Object.fromEntries(entries.filter(([k, v]) => !plain(k, v))),
-    };
-  }, [entry, merged]);
+    return { gates: Object.fromEntries(entries.filter(([k, v]) => plain(k, v))), held: Object.fromEntries(entries.filter(([k, v]) => !plain(k, v))) };
+  }, [entry]);
+  const c = useMemo(() => gateConstraintsAt(entry, merged, selection, gates), [entry, merged, selection, gates]);
+  const failing = infeasibleAt[0];
+  const explained = useMemo(() => (failing ? gateConstraintsAt(entry, merged, failing.selection, gates) : null), [entry, merged, failing, gates]);
   // Only to explain which gates are unmet; derive has already run the generator. With a gate held, `c` is not what it ran.
-  const explain = infeasible && !readOnly && Object.keys(held).length === 0;
-  const palette = useMemo(() => (explain ? generate(c) : null), [c, explain]);
+  const explain = explained !== null && !readOnly && Object.keys(held).length === 0;
+  const palette = useMemo(() => (explain ? generate(explained) : null), [explained, explain]);
   if (isByAxis(entry.gates)) {
     return <p className={styles.paramNote}>{name}&apos;s gates vary by {entry.gates.by}; edit them in the definition file.</p>;
   }
@@ -159,10 +166,12 @@ function GatesEditor({
   const edit = (update: (e: CategoricalRampDef) => CategoricalRampDef, key: string) =>
     onChange(setRamp(draft, lookup, name, (e) => update(e as CategoricalRampDef) as RampDef), key);
   const setGate: SetConstraint = (key, value) => edit((e) => ({ ...e, gates: { ...(e.gates as object | undefined), [key]: value } as CategoricalRampDef['gates'] }),`ramps.${name}.gates.${String(key)}`);
-  const report = infeasible ? infeasibility(c, palette && !palette.feasible ? palette : null) : null;
+  const report = explained ? infeasibility(explained, palette && !palette.feasible ? palette : null) : null;
+  // Where only some modes fail, say which.
+  const where = failing?.mode !== undefined && infeasibleAt.length < viewCount ? `In ${infeasibleAt.map((v) => v.mode).join(', ')}:` : '';
   // The palette lab picks its surface itself, so the panel has no surface control: the ramp's goes here.
   const surface =
-    Object.hasOwn(held, 'surface') || !HEX6.test(c.surface) ? (
+    Object.hasOwn(held, 'surface') || solidHex(c.surface) === undefined ? (
       <PropertyRow label="Surface">
         <code>{JSON.stringify(getOwn(held, 'surface') ?? c.surface)}</code>
       </PropertyRow>
@@ -174,7 +183,7 @@ function GatesEditor({
       <PropertyPanel title={`${name} gates`}>
         <ConstraintsPanel c={c} onSet={setGate} fixedCount held={held} setRows={surface} />
         <AnchorList
-          anchors={c.anchors}
+          anchors={entry.anchors ?? []}
           onChange={(anchors, key) => edit((e) => ({ ...e, anchors }), `ramps.${name}.anchors.${key}`)}
           onPreview={onPreview && ((anchors) => onPreview(setRamp(draft, lookup, name, (e) => ({ ...(e as CategoricalRampDef), anchors }) as RampDef)))}
           onCancel={onCancelPreview}
@@ -182,7 +191,7 @@ function GatesEditor({
       </PropertyPanel>
       {report && (
         <p role="status" className={styles.status}>
-          <strong>{report.heading}</strong> {report.details.join('; ')}
+          {where !== '' && <>{where} </>}<strong>{report.heading}</strong> {report.details.join('; ')}
         </p>
       )}
     </div>
@@ -232,7 +241,7 @@ export function RampsLayer({ draft, derived, lookup, highlight, focused, onFocus
         // Generated drops only the draft's own pins, at every selection, so a ramp pinned only by a parent has nothing to
         // compare or adopt, and one pinned only in another mode does. Adopting answers it: it changes the draft or it doesn't.
         const adoptable = adoptGenerated(draft, lookup, name) !== draft;
-        const infeasible = allIssues.some((i) => i.kind === 'infeasible-ramp' && i.ramp === name);
+        const infeasibleAt = derived.views.filter((v) => v.result.issues.some((i) => i.kind === 'infeasible-ramp' && i.ramp === name));
         return (
           <section key={name} className={focused === name ? `${styles.ramp} ${styles.rampFocused}` : styles.ramp} aria-label={`${name} ramp`}>
             <header className={styles.rampHeader}>
@@ -335,7 +344,7 @@ export function RampsLayer({ draft, derived, lookup, highlight, focused, onFocus
             </div>
             {entry.kind === 'lightness' && <LightnessParams name={name} entry={entry} draft={draft} merged={chain} lookup={lookup} onChange={onChange} readOnly={!own} />}
             {entry.kind === 'categorical' && editingGates === name && (
-              <GatesEditor name={name} entry={entry} draft={draft} merged={chain} lookup={lookup} onChange={onChange} onPreview={onPreview} onCancelPreview={onCancelPreview} readOnly={!own} infeasible={infeasible} />
+              <GatesEditor name={name} entry={entry} draft={draft} merged={chain} lookup={lookup} onChange={onChange} onPreview={onPreview} onCancelPreview={onCancelPreview} readOnly={!own} selection={derived.primary.selection} infeasibleAt={infeasibleAt} viewCount={derived.views.length} />
             )}
           </section>
         );
