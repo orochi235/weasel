@@ -133,6 +133,28 @@ describe('the package pages', () => {
     }
   });
 
+  it('shows a rebuilt reference when the page reopens', async () => {
+    const [geom] = readProject(PROJECT);
+    const said = (text: string) => {
+      const json = structuredClone(geom!);
+      json.modules[0]!.doc = [{ kind: 'html', html: `<p>${text}</p>` }];
+      return json;
+    };
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json(said('Before the rebuild.'))));
+    go('#pkg/geom/reference');
+    renderWithIcons(<WeaselDemos />);
+    await waitFor(() => expect(main().getByText('Before the rebuild.')).toBeTruthy(), { timeout: 5000 });
+    cleanup();
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json(said('After the rebuild.'))));
+    renderWithIcons(<WeaselDemos />);
+    await waitFor(() => expect(main().getByText('After the rebuild.')).toBeTruthy(), { timeout: 5000 });
+    cleanup();
+    // A refetch that finds nothing says so rather than showing the reference it replaced.
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('not built', { status: 404 })));
+    renderWithIcons(<WeaselDemos />);
+    await waitFor(() => expect(main().getByRole('status').textContent).toMatch(/has not been built/), { timeout: 5000 });
+  });
+
   it('fetches a reference again once the page reopens after it was not built', async () => {
     const fetch = vi.fn(async () => new Response('not built', { status: 404 }));
     vi.stubGlobal('fetch', fetch);

@@ -8,7 +8,12 @@ import s from './Reference.module.css';
 /** What the build left where a package's reference should be when it did not write one. */
 type Unbuilt = 'unbuilt';
 
+/** The loads in flight. A settled one is forgotten, so each opening fetches again and the HTTP cache decides
+ *  what is fresh: `build:api` replaces a reference in place. */
 const pending = new Map<string, Promise<PackageReference | Unbuilt>>();
+/** Each package's last reference to load, drawn while the next fetch of it runs, so following a link inside
+ *  the reference does not flash its loading state. A fetch that fails or finds it unbuilt drops it. */
+const lastLoaded = new Map<string, PackageReference>();
 
 /** `json` as `name`'s reference; throws for any other shape, or another package's reference. */
 function requireReference(json: unknown, name: string): PackageReference {
@@ -32,17 +37,26 @@ function loadReference(name: string): Promise<PackageReference | Unbuilt> {
       return requireReference(await response.json(), name);
     };
     load = fetch(`${import.meta.env.BASE_URL}reference/${name}.json`).then(fetched);
-    // Only a reference is remembered: reopening the page after a failure, or after `build:api`, tries again.
-    const forget = () => pending.delete(name);
-    load.then((value) => value === 'unbuilt' && forget(), forget);
     pending.set(name, load);
+    load.then(
+      (value) => {
+        pending.delete(name);
+        if (value === 'unbuilt') lastLoaded.delete(name);
+        else lastLoaded.set(name, value);
+      },
+      () => {
+        pending.delete(name);
+        lastLoaded.delete(name);
+      },
+    );
   }
   return load;
 }
 
 /** A package's API reference: a module's exports, or one export, by what follows `reference/` in the address. */
 export function Reference({ pkg, rest }: { pkg: PackageEntry; rest: string }) {
-  const reference = useLoaded(loadReference, pkg.name);
+  const loading = useLoaded(loadReference, pkg.name);
+  const reference = loading ?? lastLoaded.get(pkg.name) ?? null;
   return (
     <Loading value={reference} what="The reference">
       {(loaded) =>
