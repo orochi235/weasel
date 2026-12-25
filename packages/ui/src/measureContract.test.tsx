@@ -60,6 +60,26 @@ describe('domButton', () => {
     }
   });
 
+  it('gives an empty iterable label no label part, as an empty array has none', () => {
+    function* none(): Generator<string> { /* yields nothing */ }
+    for (const children of [new Set<string>(), none(), <>{new Set<string>()}</>]) {
+      expect(buttonFaceOf({ leadingIcon: '+', children }).label).toBeUndefined();
+    }
+  });
+
+  it('draws the label it measured from a generator, top-level and nested', () => {
+    function* save() { yield 'Sa'; yield 've'; }
+    for (const children of [save(), <b>{save()}</b>]) {
+      const state: DomButtonState = { children };
+      expect(domButton.measure(state, UNBOUNDED, env).width).toBe(48);
+      render(domButton.draw(state, {}));
+      expect(screen.getByRole('button', { name: 'Save' })).toBeTruthy();
+      render(domButton.draw(state, {}));
+      expect(screen.getAllByRole('button', { name: 'Save' })).toHaveLength(2);
+      cleanup();
+    }
+  });
+
   it('measures through the shared measure and draws the button', () => {
     expect(domButton.measure({ children: 'Save' }, UNBOUNDED, env)).toMatchObject({ width: 48, height: 28 });
     render(domButton.draw({ children: 'Save' }, {}));

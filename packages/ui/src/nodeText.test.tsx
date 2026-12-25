@@ -25,3 +25,15 @@ it('preserves nested single-use children for repeated reads', () => {
   expect(nodeText(children)).toBe('Save');
   expect(nodeText(children)).toBe('Save');
 });
+
+it('reads a generator once, wherever it is read first, and a re-iterable collection afresh', () => {
+  function* label() { yield 'Sa'; yield 've'; }
+  const gen = label();
+  expect(nodeText(reusableNode(gen))).toBe('Save');
+  expect(reusableNode(gen)).toBe(reusableNode(gen));
+  expect(nodeText(reusableNode(<i>{gen}</i>))).toBe('Save');
+  const set = new Set(['a']);
+  expect(reusableNode(set)).not.toBe(reusableNode(set));
+  set.add('b');
+  expect(nodeText(reusableNode(set))).toBe('ab');
+});

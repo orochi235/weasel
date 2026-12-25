@@ -179,12 +179,14 @@ export const ValueButton = Button as ForwardRefExoticComponent<ButtonProps & Val
 
 /** What a {@link Button} with `props` shows, as the shared measure reads it: its children are the label, or the
  *  icon when `iconOnly`, and a label that is not text is measured by `labelText`, by default its text content.
- *  Children that render nothing (`null`, a boolean, `''`) are no label. */
+ *  Children that render nothing (`null`, a boolean, `''`, an empty iterable) are no label. A generator among them
+ *  reads the same wherever it is read first, here, in `domButton` or in `Button`. */
 export function buttonFaceOf(
   props: ButtonProps,
   labelText: (label: ReactNode) => string = nodeText,
 ): ButtonFace<ReactNode> {
-  const { children, size = 'md', iconOnly, loading, leadingIcon, trailingIcon } = props;
+  const { size = 'md', iconOnly, loading, leadingIcon, trailingIcon } = props;
+  const children = reusableNode(props.children);
   return iconOnly
     ? { size, iconOnly: true, icon: children, loading }
     : { size, label: shows(children) ? labelText(children) : undefined, leadingIcon, trailingIcon, loading };

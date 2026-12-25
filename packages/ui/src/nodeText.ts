@@ -1,4 +1,5 @@
 import { cloneElement, Fragment, isValidElement, type ReactNode } from 'react';
+import { createPart } from '@weasel-js/registry';
 
 /** The text a React node renders: its strings, numbers and bigints, through elements' children and any iterable, in
  *  order. A label measured for layout is read this way. */
@@ -26,8 +27,16 @@ export function opaqueElementIn(node: ReactNode): string | undefined {
   return named.displayName || named.name || 'component';
 }
 
-/** `node` with any single-use iterable in it (a generator) read into an array, so it can
- *  be read more than once: for its text, and again to render it. */
+/** What a single-use iterable read as, kept for the iterable so every later read (a measure, a draw, a repeated
+ *  render of the same state) gets the same array rather than a spent iterator. */
+const readOnce = createPart((iterable: Iterable<ReactNode>): ReactNode[] => Array.from(iterable, reusableNode));
+
+/** An iterable whose iterator is itself, as a generator's is: reading it spends it. */
+const isSingleUse = (iterable: Iterable<ReactNode>): boolean => iterable[Symbol.iterator]() === iterable;
+
+/** `node` with any single-use iterable in it (a generator) read into an array, so it can be read more than once: for
+ *  its text, and again to render it. A single-use iterable reads as the same array every time it is given, wherever
+ *  it is read first; a collection that can be iterated again, such as a `Set`, is read afresh each time. */
 export function reusableNode(node: ReactNode): ReactNode {
   if (isValidElement<{ children?: ReactNode }>(node) && (typeof node.type === 'string' || node.type === Fragment)) {
     const children = reusableNode(node.props.children);
@@ -37,7 +46,8 @@ export function reusableNode(node: ReactNode): ReactNode {
     const children = node.map(reusableNode);
     return children.some((child, index) => child !== node.at(index)) ? children : node;
   }
-  return isIterable(node) ? Array.from(node, reusableNode) : node;
+  if (!isIterable(node)) return node;
+  return isSingleUse(node) ? readOnce(node) : Array.from(node, reusableNode);
 }
 
 const isIterable = (node: unknown): node is Iterable<ReactNode> =>
