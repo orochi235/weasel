@@ -11,10 +11,9 @@ import { SEQ_ARROWS, insertMessage, seqArrowNamed, insertNote, wrapSteps, type S
 import { columnNear, sequenceAt, sequenceHitOf, slotNear, type SequenceHit } from './authorPlace';
 import { hasId, placeOf, sameList, stepListOf } from './edit';
 import { noteAt } from './authorActions';
-import { sequenceCommitOf, type SequenceEditOptions } from './commit';
+import { sequenceCommitOf, sequenceFaceOf, type SequenceEditOptions } from './commit';
 import { freshSeqId } from './author';
 import { sequenceLayout } from './layout';
-import { themeFont } from '../theme/resolve';
 import { SEQ } from './metrics';
 import type { SeqFragment, SequenceData, StepPlace } from './types';
 import type { DrawMessageParams, WrapFragmentParams } from '../actionParamSchema';
@@ -32,7 +31,9 @@ interface Proposal { data: SequenceData; label: string; overlay: OngoingOverlay[
 
 /** Builds a drag's proposal from its press, the pointer now, and its params: its binding's, its tool's options over them. */
 type Slot = NonNullable<ReturnType<typeof slotNear>>;
-type Plan<P> = (press: SequenceHit, now: SequenceHit, slot: Slot, source: string | undefined, params: Readonly<Partial<P>>) => Proposal | null;
+type Plan<P> = (
+  press: SequenceHit, now: SequenceHit, slot: Slot, source: string | undefined, params: Readonly<Partial<P>>, scene: AnyScene,
+) => Proposal | null;
 
 function slotAnchor(hit: SequenceHit, place: StepPlace): (data: SequenceData) => StepPlace | null {
   const step = stepListOf(hit.data.steps, place.parent)?.[place.index];
@@ -78,7 +79,7 @@ function authorDrag<P>(id: string, label: string, opts: SequenceEditOptions, pla
           if (place === null) return null;
           const currentSlot = now.root.geometry.slots.find((s) => sameList(s.place.parent, place.parent) && s.place.index === place.index);
           if (currentSlot === undefined) return null;
-          const next = plan(startHit, now, currentSlot, source, given);
+          const next = plan(startHit, now, currentSlot, source, given, live);
           return next?.data === now.data ? null : next;
         };
         const none: Partial<P> = {};
@@ -145,7 +146,7 @@ const outline = (hit: SequenceHit, x0: number, y0: number, x1: number, y1: numbe
  * Released on the lifeline it started on, it lands as a click there would.
  */
 export function createDrawNoteAction(opts: SequenceEditOptions = {}): Action {
-  return authorDrag(DRAW_NOTE_ACTION_ID, 'Draw note', opts, (press, now, slot, source) => {
+  return authorDrag(DRAW_NOTE_ACTION_ID, 'Draw note', opts, (press, now, slot, source, _params, scene) => {
     const index = press.root.geometry.columns.findIndex((column) => column.id === source);
     const column = press.root.geometry.columns[index];
     const from = column === undefined ? undefined : { ...column, index };
@@ -156,7 +157,8 @@ export function createDrawNoteAction(opts: SequenceEditOptions = {}): Action {
       : insertNote(press.data, { over: from.index < to.index ? [from.id, to.id] : [to.id, from.id], at: slot.place });
     if (data === press.data) return null;
     const id = freshSeqId(press.data, 'n');
-    const layout = sequenceLayout(data, { ...(opts.theme ? { font: themeFont(opts.theme) } : {}), ...(opts.measure ? { measure: opts.measure } : {}) });
+    const { font } = sequenceFaceOf(scene, press.root.id, opts.theme);
+    const layout = sequenceLayout(data, { font, ...(opts.measure ? { measure: opts.measure } : {}) });
     const box = layout.notes.find((note) => note.id === id)?.box;
     if (box === undefined) return null;
     return { data, label: 'Add note', overlay: [{ kind: 'polyline', points: outline(press, box.x, box.y, box.x + box.width, box.y + box.height), role: 'insert' }] };
