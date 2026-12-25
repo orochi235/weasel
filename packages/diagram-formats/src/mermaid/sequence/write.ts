@@ -96,7 +96,9 @@ class SequenceWriter {
       const members = new Set(box.members.filter((m) => boxOf.get(m) === box && kept(m)));
       if (members.size === 0) return;
       if (box.colors !== undefined) this.report.boxColors(box.colors);
-      const label = box.label === undefined ? undefined : mermaidSeqText(box.label);
+      // Trimmed as the reader trims it, so the color test sees the word the reader will meet first.
+      const text = box.label === undefined ? '' : trimmedLine(box.label);
+      const label = text === '' ? undefined : mermaidSeqText(text);
       const fill = this.fill(box.colors?.fill);
       const color = fill !== undefined && clearSpelling(fill) === TRANSPARENT ? CLEAR
         : fill ?? (label !== undefined && leadingColor(label) !== undefined ? TRANSPARENT : undefined);

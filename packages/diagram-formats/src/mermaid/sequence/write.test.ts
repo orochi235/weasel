@@ -68,6 +68,15 @@ describe('writeMermaidSequence', () => {
     expect(pageOf(writeMermaidSequence(page(data)).text).data.boxes).toEqual([{ id: 'b1', label: 'red team', members: ['a'] }]);
   });
 
+  it('protects a box label whose color word follows spaces or a tab, which the reader trims first', () => {
+    for (const label of ['  Red Team', '\tRed Team']) {
+      const data: SequenceData = { participants: [{ id: 'a' }], steps: [], boxes: [{ id: 'b1', label, members: ['a'] }] };
+      const { text } = writeMermaidSequence(page(data));
+      expect(text).toContain('  box transparent Red Team\n');
+      expect(pageOf(text).data.boxes).toEqual([{ id: 'b1', label: 'Red Team', members: ['a'] }]);
+    }
+  });
+
   it('declares a box\'s members together, those only its steps name too, with a warning where that moves one', () => {
     const data: SequenceData = {
       participants: [{ id: 'A' }, { id: 'B' }, { id: 'C' }],
