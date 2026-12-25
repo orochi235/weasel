@@ -110,7 +110,8 @@ describe('<ThemeWorkbench>', () => {
   describe('a draft that stops deriving mid-edit', () => {
     const breakIt = () => {
       fireEvent.click(screen.getByRole('button', { name: /^Pins/ }));
-      fireEvent.change(screen.getByRole('textbox', { name: 'danger-base value' }), { target: { value: '{nope}' } });
+      // A pin drawn as a row of its own: the status colors share one swatch family.
+      fireEvent.change(screen.getByRole('textbox', { name: 'focus-ring value' }), { target: { value: '{nope}' } });
       expect(screen.getByText(/This draft does not derive/)).toBeInTheDocument();
     };
 
