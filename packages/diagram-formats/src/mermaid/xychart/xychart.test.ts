@@ -46,6 +46,14 @@ describe('reading a Mermaid xychart', () => {
     expect(document.pages[0]!.name).toBe('A');
   });
 
+  it('names the chart by its front matter title where its title statement is blank, as it names the page', () => {
+    const page = plotOf('---\ntitle: Sales\n---\nxychart-beta\n  title ""\n  bar [1]');
+    expect(page.name).toBe('Sales');
+    expect((page.data as XyChartData).title).toBe('Sales');
+    expect(writeMermaidXychart(page).text).toContain('  title "Sales"\n');
+    expect((plotOf('---\ntitle: Sales\n---\nxychart-beta\n  bar [1]').data as XyChartData).title).toBe('Sales');
+  });
+
   it('reads accessible titles and descriptions as every line-oriented Mermaid kind does', () => {
     for (const acc of ['accTitle : Sales', 'accTitle:Sales']) expect(plotOf(`xychart-beta\n  ${acc}\n  bar [1]`).name).toBe('Sales');
     const titled = readMermaidXychart('xychart-beta\n  title "Chart"\n  accTitle: Sales\n  bar [1]');
