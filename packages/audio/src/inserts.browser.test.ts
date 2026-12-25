@@ -76,4 +76,13 @@ describe('insert chain in a real graph', () => {
     });
     expect(got).toBeCloseTo(1, 3);
   });
+
+  it('takes an impulse recorded at 44.1 kHz on a 48 kHz context, at the same level', async () => {
+    const got = await render((ctx, g) => {
+      const impulse = new AudioBuffer({ numberOfChannels: 1, length: 4410, sampleRate: 44100 });
+      impulse.getChannelData(0)[100] = 1;
+      g.bus('sfx').inserts.add(createReverbEffect(ctx, { impulse, mix: 1, normalize: false }));
+    });
+    expect(got).toBeCloseTo(1, 2);
+  });
 });

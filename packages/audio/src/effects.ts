@@ -1,6 +1,7 @@
 import type { InsertEffect } from './inserts';
 import { initParam, writeParam } from './param';
 import { checkFilterType } from './patchCheck';
+import { resampleBuffer } from './resample';
 
 // Built-in insert effects. Each exposes its Web Audio nodes for anything its
 // options do not cover; times are ms, as everywhere else in the package.
@@ -83,7 +84,8 @@ function wetDry(
 
 /** Options for `createReverbEffect`. */
 export interface ReverbEffectOptions {
-  /** The room: an impulse response, loaded or synthesized like any buffer. */
+  /** The room: an impulse response, loaded or synthesized like any buffer, at any sample rate. One at another rate
+   *  than the context's is resampled to it, keeping its length and its level. */
   impulse: AudioBuffer;
   /** Default 0.3. */
   mix?: number;
@@ -101,7 +103,8 @@ export function createReverbEffect(ctx: BaseAudioContext, opts: ReverbEffectOpti
   const convolver = ctx.createConvolver();
   // Before the buffer: the node reads `normalize` when the buffer is set.
   convolver.normalize = opts.normalize ?? true;
-  convolver.buffer = opts.impulse;
+  // A convolver refuses a buffer at another rate than its context's, though a buffer source plays one.
+  convolver.buffer = resampleBuffer(ctx, opts.impulse);
   const m = wetDry(ctx, convolver, convolver, opts.mix ?? 0.3);
   return { input: m.input, output: m.output, convolver, mix: m.mix, setMix: m.setMix };
 }

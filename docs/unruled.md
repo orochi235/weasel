@@ -15,6 +15,10 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   out every moved slot that does not fit and keeps every slot nobody moved, even where taking out one unmoved slot
   would need fewer fades. Keeping the longest run in order, whichever slots it held, was the alternative.
 
+- 2026-12-25 (the ruling's direction, scour fix 1787): a reverb's impulse at another sample rate than the context's is
+  resampled to it (windowed sinc, cutoff at the lower Nyquist, scaled by source rate / context rate so `normalize:
+  false` keeps its loudness) rather than refused with the package's own error.
+
 ## Audit scour fix 1781 (2026-12-25): TokenPanel
 
 - 2026-12-25 (the ruling's direction, scour fix 1781): refitting a `TokenPanel` scale to factors when neither its base

@@ -154,7 +154,22 @@ export function createFakeAudioContext(): FakeAudioContext {
       filters.push(f);
       return f;
     },
-    createConvolver: () => own(node('convolver', { buffer: null as unknown, normalize: true })),
+    createConvolver() {
+      const c = own(node('convolver', { normalize: true } as { buffer: unknown; normalize: boolean }));
+      // A real convolver refuses a buffer at another sample rate than its context's.
+      let buffer: unknown = null;
+      Object.defineProperty(c, 'buffer', {
+        enumerable: true,
+        get: () => buffer,
+        set(b: { sampleRate?: number } | null) {
+          if (b && b.sampleRate !== ctx.sampleRate) {
+            throw new Error(`NotSupportedError: a ${b.sampleRate} Hz buffer on a ${ctx.sampleRate} Hz convolver`);
+          }
+          buffer = b;
+        },
+      });
+      return c;
+    },
     createDelay: (maxDelayTime = 1) => own(node('delay', { delayTime: param(0), maxDelayTime })),
     createDynamicsCompressor: () => own(node('compressor', {
       threshold: param(-24), knee: param(30), ratio: param(12),

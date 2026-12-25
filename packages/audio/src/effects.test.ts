@@ -88,6 +88,19 @@ describe('createReverbEffect', () => {
   });
 });
 
+describe('createReverbEffect at another sample rate', () => {
+  it('resamples an impulse recorded at another rate to the context rate, keeping its length', () => {
+    const ctx = setup();
+    const impulse = ctx.createBuffer(2, 4410, 44100);
+    impulse.getChannelData(0)[100] = 1;
+    const fx = createReverbEffect(ctx as never, { impulse: impulse as never, normalize: false });
+    const buffer = (fx.convolver as never as FakeConvolver).buffer as { sampleRate: number; length: number; numberOfChannels: number };
+    expect(buffer.sampleRate).toBe(48000);
+    expect(buffer.length).toBe(4800);
+    expect(buffer.numberOfChannels).toBe(2);
+  });
+});
+
 describe('createDelayEffect', () => {
   it('feeds the delay back into itself through a feedback gain', () => {
     const ctx = setup();
