@@ -4,7 +4,7 @@ import { renderHook } from '@testing-library/react';
 import { commitOps, createPageRun, createScene, DepRegistryProvider, IDENTITY_POSE_COMPOSITION, scenePoseFrame, type NodeId, type PoseComposition, useDepRegistry, useDepSource, type ActionDeps, type InsertDep, type RectPose } from '@weasel-js/core';
 import { relayoutBodies, type RelayoutScene } from './bodyRelayout';
 import { withDiagramRegistry } from './edge';
-import { FLOWCHART_STENCILS, stencilInsertOps, stencilKind } from './stencil';
+import { FLOWCHART_STENCILS, stencilInsertOps, stencilKind, type DiagramStencil } from './stencil';
 import { DEFAULT_NODE_STYLE } from './fromData';
 import { CONTAINER_STENCILS, lanesOf } from './containers/containerStencils';
 import { useStencilInsert, useStencilTool, type StencilInsertOptions } from './stencilTool';
@@ -219,6 +219,60 @@ describe('useStencilInsert', () => {
     }, { wrapper });
     const id = result.current.get('insert')!.commit({ x: 0, y: 0, width: 0, height: 0 }, { kind: stencilKind('heavy') } as never)!;
     expect((scene.get(id)!.data as { stroke: { width: number; paint: { color: string } } }).stroke).toMatchObject({ width: 4, paint: { color: '#222' } });
+  });
+
+  describe('inside a container turned a quarter', () => {
+    const ROWS: DiagramStencil = {
+      id: 'record', label: 'Record', outline: 'rect', size: { width: 120, height: 90 },
+      rows: [{ kind: 'label', text: 'Name' }, { kind: 'divider' }, { kind: 'label', text: 'field' }],
+    };
+    function turned() {
+      const scene = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }], registry: withDiagramRegistry() });
+      const wrapper = ({ children }: { children: ReactNode }) => createElement(DepRegistryProvider, null, children);
+      const { result } = renderHook(() => {
+        useDepSource('scene', () => scene as never);
+        useStencilInsert([ROWS], { containers: CONTAINER_STENCILS });
+        return useDepRegistry();
+      }, { wrapper });
+      const dep = result.current.get('insert')!;
+      const box = dep.commit({ x: 0, y: 0, width: 800, height: 800 }, { kind: stencilKind('container') } as never)!;
+      scene.setPose(box, { ...scene.get(box)!.pose, rotation: Math.PI / 2 });
+      const world = (id: string) => scenePoseFrame(scene as never).world(id as NodeId) as RectPose;
+      return { scene, dep, box, world };
+    }
+    const upright = (r: number | undefined) => {
+      const turn = ((r ?? 0) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+      return Math.min(turn, 2 * Math.PI - turn);
+    };
+    const inside = (outer: RectPose, inner: RectPose) => {
+      const cx = inner.x + inner.width / 2;
+      const cy = inner.y + inner.height / 2;
+      return cx >= outer.x - 1e-6 && cx <= outer.x + outer.width + 1e-6 && cy >= outer.y - 1e-6 && cy <= outer.y + outer.height + 1e-6;
+    };
+
+    for (const [how, bounds] of [['clicked', { x: 400, y: 400, width: 0, height: 0 }], ['drawn', { x: 340, y: 360, width: 160, height: 100 }]] as const) {
+      it(`keeps a ${how} body upright in world with every row inside it`, () => {
+        const { scene, dep, box, world } = turned();
+        const id = dep.commit(bounds, { kind: stencilKind('record') } as never)!;
+        expect(scene.get(id)!.parent).toBe(box);
+        const body = world(id);
+        expect(upright(body.rotation)).toBeCloseTo(0, 9);
+        const rows = scene.childrenOf(id);
+        expect(rows.length).toBeGreaterThan(1);
+        for (const row of rows) expect(inside(body, world(row))).toBe(true);
+      });
+
+      it(`keeps a ${how} pool upright in world with its title and lanes inside it`, () => {
+        const { scene, dep, world } = turned();
+        const size = how === 'clicked' ? bounds : { x: 200, y: 250, width: 400, height: 300 };
+        const pool = dep.commit(size, { kind: stencilKind('pool-rows') } as never)!;
+        const p = world(pool);
+        expect(upright(p.rotation)).toBeCloseTo(0, 9);
+        const parts = scene.childrenOf(pool);
+        expect(parts.length).toBeGreaterThan(1);
+        for (const part of parts) expect(inside(p, world(part))).toBe(true);
+      });
+    }
   });
 
   it('draws container stencils, and puts a shape drawn in a lane in that lane', () => {
