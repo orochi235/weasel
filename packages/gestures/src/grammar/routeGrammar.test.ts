@@ -209,6 +209,36 @@ describe('parseRoute v3', () => {
     expect(parseRoute('[*:*] wheel(up) => kind:a').arg).toBe('up');
   });
 
+  it('reads a backslash before a delimiter as the value\'s own character', () => {
+    // A carry type holding `) +`, which the raw slot would close at.
+    expect(parseRoute(String.raw`[*:*] carry(Shapes (2D\) + 3D)`).arg).toBe('Shapes (2D) + 3D');
+    expect(formatRoute({ phases: [{ channel: '*', phase: '*' }], gesture: 'carry', arg: 'Shapes (2D) + 3D', target: '*', modifiers: {} }))
+      .toBe(String.raw`[*:*] carry(Shapes (2D\) + 3D)`);
+    // A target holding a sigil.
+    expect(parseRoute(String.raw`[*:*] click => affordance:layer:search\+replace +shift`)).toMatchObject({
+      target: 'affordance:layer:search+replace', modifiers: { shift: 'required' },
+    });
+    expect(formatRoute({ phases: [{ channel: '*', phase: '*' }], gesture: 'click', arg: undefined, target: 'affordance:layer:search+replace', modifiers: {} }))
+      .toBe(String.raw`[*:*] click => affordance:layer:search\+replace`);
+    expect(parseRoute(String.raw`[*:*] click => a\ b\\`).target).toBe('a b\\');
+  });
+
+  it('reads a quoted MIME parameter as opaque to the closing paren and the "|" split', () => {
+    const r = parseRoute('[*:*] paste(text/plain; name="draft (1)+notes.txt")');
+    expect(r.arg).toBe('text/plain; name="draft (1)+notes.txt"');
+    expect(formatRoute(r)).toBe('[*:*] paste(text/plain; name="draft (1)+notes.txt")');
+    expect(parseRoute('[*:*] paste(text/plain; name="draft|notes.txt")').arg).toBe('text/plain; name="draft|notes.txt"');
+  });
+
+  it('reads every route that needed no escape as it always did', () => {
+    expect(parseRoute(String.raw`[*:*] keyDown(\)`).arg).toBe('\\');
+    expect(parseRoute(String.raw`[*:*] keyDown(\) +shift`)).toMatchObject({ arg: '\\', modifiers: { shift: 'required' } });
+    expect(parseRoute(String.raw`[*:*] keyDown(\?shift)`).arg).toBe('\\?shift');
+    expect(parseRoute('[*:*] keyDown(?)').arg).toBe('?');
+    expect(parseRoute('[*:*] carry(Palette (Shapes) Item)').arg).toBe('Palette (Shapes) Item');
+    expect(formatRoute(parseRoute(String.raw`[*:*] keyDown(\)`))).toBe(String.raw`[*:*] keyDown(\)`);
+  });
+
   it('rejects a key route routeToSpec would refuse, so no description reads it as a shortcut', () => {
     expect(() => parseRoute('[*:*] keyDown(z?shift) +shift')).toThrow(/both name shift/);
     expect(() => parseRoute('[*:*] keyUp(z?shift) ?shift')).toThrow(/both name shift/);

@@ -1,8 +1,10 @@
 import { getGestureDescriptor, type GestureName } from './gestures';
 import { foldKeyRoute } from './keyRouteGrammar';
+import { decodeMimeList } from './routeEscape';
 import type { ParsedRoute, PhaseAtom, ParsedModifiers, ModifierKey } from './routeGrammar';
 import { parseTargetSpec } from '../ui/matchTarget';
-import type { TargetSpec } from '../ui/spec';
+import type { ModSpec, TargetSpec } from '../ui/spec';
+import { modRequirements, type KeyRequirements } from '../ui/match';
 
 const MOD_NAMES: Record<ModifierKey, string> = {
   mod: 'Mod', shift: 'Shift', alt: 'Alt', ctrl: 'Ctrl', meta: 'Meta',
@@ -24,7 +26,7 @@ export const ROUTE_FIELD_DEFINITIONS = {
   gesture: 'The class of input event that triggers this route: a click, a drag, a keystroke, a wheel turn, content dropped or pasted, and so on.',
   arg: 'Sub-class of the gesture: the button of a drag, the direction of a wheel or pinch, the key of a keystroke, the finger count of a multitouch, the MIME globs of a drop, carry or paste, whether a hover moves or leaves. Other gestures have no arg slot.',
   target: 'Which hit-test result the gesture must land on. `*` matches any target; `empty` matches the empty canvas; `selected-body` and `unselected-body` match the body of a selected or unselected node; `kind:<kind>` matches a node of that kind, and `kind:<kind>:selected` only a selected one; `affordance:<kind>` matches an affordance such as a resize handle.',
-  modifiers: 'Modifier keys the user must hold (`+key`) or may optionally hold (`?key`) for this route to match. `mod` is the platform key, Meta on macOS and Ctrl elsewhere, and lists that key: where it and the key\'s own entry differ, the stricter holds, so `+mod ?ctrl` requires Ctrl off macOS. Unlisted modifiers must not be held.',
+  modifiers: 'Modifier keys the user must hold (`+key`) or may optionally hold (`?key`) for this route to match. `mod` is the platform key, Meta on macOS and Ctrl elsewhere, and lists that key: where it and the key\'s own entry differ, the stricter holds, so `+mod ?ctrl` requires Ctrl off macOS. Unlisted modifiers must not be held, except the modifier a key route\'s own key is: pressing Shift sets Shift, so `keyHeld(Shift)` and `keyDown(Shift)` match with it held.',
 } as const;
 
 /** The slots of a parsed route that `ROUTE_FIELD_DEFINITIONS` explains. */
@@ -50,15 +52,40 @@ function joinAnd(parts: readonly string[]): string {
   return `${parts.slice(0, -1).join(', ')}, and ${parts[parts.length - 1]}`;
 }
 
-function partitionModifiers(mods: ParsedModifiers): { required: string[]; optional: string[] } {
+/** The physical key a modifier name stands for on a platform: `mod` is Meta on Apple platforms and Ctrl elsewhere. */
+function physicalKey(name: ModifierKey, apple: boolean): keyof KeyRequirements {
+  if (name === 'mod') return apple ? 'meta' : 'ctrl';
+  return name;
+}
+
+/** The required modifiers by name, and the optional ones grouped by where they really are optional. A name and `mod`
+ *  can name one physical key, the stronger requirement winning (`modRequirements`), so `+mod ?ctrl` leaves Ctrl
+ *  optional on macOS only. */
+function partitionModifiers(mods: ParsedModifiers): { required: string[]; optional: string } {
+  const spec: ModSpec = {};
+  for (const name of MOD_ORDER) if (mods[name]) spec[name] = mods[name] === 'required' ? true : 'optional';
+  const onMac = modRequirements(spec, true);
+  const offMac = modRequirements(spec, false);
   const required: string[] = [];
-  const optional: string[] = [];
+  const everywhere: string[] = [];
+  const macOnly: string[] = [];
+  const offMacOnly: string[] = [];
   for (const name of MOD_ORDER) {
     const req = mods[name];
     if (req === 'required') required.push(MOD_NAMES[name]);
-    else if (req === 'optional') optional.push(MOD_NAMES[name]);
+    if (req !== 'optional') continue;
+    const mac = onMac[physicalKey(name, true)] === 'optional';
+    const other = offMac[physicalKey(name, false)] === 'optional';
+    if (mac && other) everywhere.push(MOD_NAMES[name]);
+    else if (mac) macOnly.push(MOD_NAMES[name]);
+    else if (other) offMacOnly.push(MOD_NAMES[name]);
   }
-  return { required, optional };
+  const groups = [
+    everywhere.length > 0 ? `${joinAnd(everywhere)} optional` : '',
+    macOnly.length > 0 ? `${joinAnd(macOnly)} optional on macOS` : '',
+    offMacOnly.length > 0 ? `${joinAnd(offMacOnly)} optional off macOS` : '',
+  ].filter((g) => g !== '');
+  return { required, optional: groups.join('; ') };
 }
 
 function withArticle(noun: string): string {
@@ -88,13 +115,32 @@ function leftClause(target: string | undefined): string {
   return `off ${targetNoun(target)}`;
 }
 
-/** What a hover route asks of the buttons. A pointer leaving the surface matches whatever is held, so the rule binds
- *  only a leave onto another target, and a leave with no target, which only the surface's own exit matches, has none. */
-function heldClause(held: ParsedRoute['held'], leave: boolean, target: string | undefined): string {
-  if (held === undefined) return '';
-  if (held === 'optional') return leave && (target === undefined || target === '*') ? '' : ' whether or not a button is held';
-  if (!leave) return ' with a button held';
-  return target === undefined || target === '*' ? '' : ', with a button held unless it leaves the surface';
+/**
+ * What a hover route asks of the buttons, as matchSpec's hover arm reads it. A move is never off a view, so its rule
+ * always binds: absent `held` no button may be held, `?held` either, `+held` one must be. A leave off a concrete target
+ * matches whatever is held once the pointer leaves the view (an `off` event, which skips the rule; one crossing into
+ * another view of the surface is one too), so the rule binds only a leave within the view. A leave with no target,
+ * which only the surface's own exit matches, has no button clause.
+ */
+function moveHeldClause(held: ParsedRoute['held']): string {
+  if (held === 'optional') return ' whether or not a button is held';
+  return held === 'required' ? ' with a button held' : ' with no button held';
+}
+
+function leaveHeldClause(held: ParsedRoute['held'], target: string | undefined): string {
+  if (target === undefined || target === '*') return '';
+  if (held === 'optional') return ' whether or not a button is held';
+  return held === 'required' ? ', with a button held unless it leaves the view' : ', with no button held unless it leaves the view';
+}
+
+/** A hover route's verb phrase over each motion: moving on its target, moving off it, or `*`, both. */
+function hoverClause(parsed: ParsedRoute, target: string): string {
+  const off = `moves the pointer ${leftClause(parsed.target)}${leaveHeldClause(parsed.held, parsed.target)}`;
+  if (parsed.arg === 'leave') return off;
+  const on = `moves the pointer${target}${moveHeldClause(parsed.held)}`;
+  if (parsed.arg !== '*') return on;
+  if (parsed.target === undefined || parsed.target === '*') return `${on}, or ${leftClause(parsed.target)}`;
+  return `moves the pointer onto or off ${targetNoun(parsed.target)}${leaveHeldClause(parsed.held, parsed.target)}`;
 }
 
 function phaseAtomParts({ channel, phase }: PhaseAtom): RouteDescriptionPart[] {
@@ -126,6 +172,16 @@ function targetClause(target: string | undefined, hasTarget: boolean): string {
   if (!hasTarget || target === undefined) return '';
   if (target === '*') return ' anywhere';
   return ` on ${targetNoun(target)}`;
+}
+
+/** A MIME list arg as prose: its globs unescaped, one or another. */
+function mimeNoun(arg: string | undefined): string | undefined {
+  return arg === undefined ? undefined : joinOr(decodeMimeList(arg));
+}
+
+function joinOr(parts: readonly string[]): string {
+  if (parts.length <= 2) return parts.join(' or ');
+  return `${parts.slice(0, -1).join(', ')}, or ${parts[parts.length - 1]}`;
 }
 
 function carryOnto(target: string | undefined): string {
@@ -173,18 +229,17 @@ function actionClause(parsed: ParsedRoute, arg: string | undefined, required: re
       return userDoes(required, `touches with ${arg ?? 'multiple'} fingers`);
     case 'multiTouchTap':
       return userDoes(required, `taps with ${arg ?? 'multiple'} fingers`);
+    // A right-click leads, so modifier compounds read; the gesture's other sources follow.
     case 'contextMenu':
-      return userDoes(required, `right-clicks${target}`);
+      return `${userDoes(required, `right-clicks${target}`)}, presses the ContextMenu key, or long-presses where nothing else takes it`;
     case 'longPress':
       return userDoes(required, `long-presses${target}`);
     case 'click':
       return userDoes(required, `clicks${target}`);
     case 'pointerDown':
       return userDoes(required, `presses${target}`);
-    case 'hover': {
-      const where = arg === 'leave' ? ` ${leftClause(parsed.target)}` : target;
-      return userDoes(required, `moves the pointer${where}${heldClause(parsed.held, arg === 'leave', parsed.target)}`);
-    }
+    case 'hover':
+      return userDoes(required, hoverClause(parsed, target));
     case 'doubleClick':
       return userDoes(required, `double-clicks${target}`);
     case 'drag': {
@@ -194,11 +249,11 @@ function actionClause(parsed: ParsedRoute, arg: string | undefined, required: re
       return userDoes(required, `drags${target}${button}`);
     }
     case 'drop':
-      return userDoes(required, `drops ${arg ?? 'any'} content onto the canvas`);
+      return userDoes(required, `drops ${mimeNoun(arg) ?? 'any'} content onto the canvas`);
     case 'carry':
-      return userDoes(required, `carries ${arg ?? 'anything'} ${carryOnto(parsed.target)}`);
+      return userDoes(required, `carries ${mimeNoun(arg) ?? 'anything'} ${carryOnto(parsed.target)}`);
     case 'paste':
-      return userDoes(required, `pastes ${arg ?? 'any'} content`);
+      return userDoes(required, `pastes ${mimeNoun(arg) ?? 'any'} content`);
   }
 }
 
@@ -223,9 +278,7 @@ export function describeRouteParts(
   const { arg, modifiers } = foldKeyRoute(parsed);
   const { required, optional } = partitionModifiers(modifiers);
   const action = actionClause(parsed, arg, required);
-  const optClause = optional.length > 0
-    ? ` (${joinAnd(optional)} optional)`
-    : '';
+  const optClause = optional ? ` (${optional})` : '';
 
   const parts: RouteDescriptionPart[] = [];
   const head = `fires when ${action}`;

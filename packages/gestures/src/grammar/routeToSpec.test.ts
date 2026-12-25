@@ -113,6 +113,11 @@ describe('routeToSpec', () => {
     expect(spec('[*:*] paste')).toEqual({ kind: 'paste' });
   });
 
+  it('splits a MIME list only at a "|" that is neither escaped nor inside a quoted parameter', () => {
+    expect(spec('[*:*] paste(text/plain; name="draft|notes.txt")')).toEqual({ kind: 'paste', types: ['text/plain; name="draft|notes.txt"'] });
+    expect(spec(String.raw`[*:*] drop(a\|b|image/*)`)).toEqual({ kind: 'drop', types: ['a|b', 'image/*'] });
+  });
+
   it('rejects a key route that names a modifier the mod slot names too', () => {
     expect(() => spec('[*:*] keyDown(z?shift) +shift')).toThrow(/shift/);
     expect(() => spec('[*:*] keyDown(z?shift) ?shift')).toThrow(/shift/);
@@ -120,6 +125,14 @@ describe('routeToSpec', () => {
 
   it('rejects an empty MIME glob in a list', () => {
     expect(() => spec('[*:*] drop(image/*|)')).toThrow(/MIME/);
+  });
+
+  it('refuses a hand-built route that fills a slot its gesture lacks', () => {
+    const base = { phases: [{ channel: '*', phase: '*' }] as const, modifiers: {} };
+    expect(() => routeToSpec({ ...base, gesture: 'click', arg: undefined, target: '*', held: 'required' })).toThrow(/held/);
+    expect(() => routeToSpec({ ...base, gesture: 'click', arg: 'up', target: '*' })).toThrow(/has no arg/);
+    expect(() => routeToSpec({ ...base, gesture: 'keyDown', arg: 'a', target: 'kind:rect' })).toThrow(/has no target/);
+    expect(routeToSpec({ ...base, gesture: 'hover', arg: 'move', target: '*', held: 'required' })).toEqual({ kind: 'hover', held: true });
   });
 
   it('rejects routes no GestureSpec can express', () => {

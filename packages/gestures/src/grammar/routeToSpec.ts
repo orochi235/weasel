@@ -3,6 +3,8 @@ import { parseTargetSpec } from '../ui/match';
 import { formatRoute, type ParsedRoute } from './routeGrammar';
 import { keyArgRoute, keyRouteToSpec } from './keyRouteGrammar';
 import { specKindForRouteGesture } from './specKinds';
+import { getGestureDescriptor } from './gestures';
+import { decodeMimeList } from './routeEscape';
 
 /**
  * Build the `GestureSpec` a parsed route describes, so a route string can
@@ -12,16 +14,25 @@ import { specKindForRouteGesture } from './specKinds';
  * `[*:*]` phase slot. `[*]` is `[&:*]`, which an ambient binding never
  * matches, so it stays a phase atom. A `keyDown` / `keyHeld` arg is read as a
  * key route, so `keyDown(z?shift)` yields `mods.shift: 'optional'`; a drop, carry, or
- * paste arg is a `|`-separated MIME list. A `drag` arg is the button, and its
+ * paste arg is a `|`-separated MIME list, split by `decodeMimeList` (an escaped
+ * `\|`, or one inside a quoted MIME parameter, is the glob's own). A `drag` arg is the button, and its
  * `*` takes either button rather than being dropped.
  *
  * Throws on a route no spec can express: `keyUp`, a key, finger-count or
- * hover-motion wildcard, or a target that is not a `TargetSpec` form.
+ * hover-motion wildcard, a target that is not a `TargetSpec` form, or a slot
+ * the gesture lacks — `held` on anything but `hover`, an `arg` where the
+ * descriptor has none, a `target` where it has no target — which a spec could
+ * only drop, matching more than the route says. An undefined slot is absent.
  */
 export function routeToSpec(parsed: ParsedRoute): GestureSpec {
   const fail = (why: string): never => {
     throw new Error(`routeToSpec: ${why}: ${formatRoute(parsed)}`);
   };
+  // A slot the gesture lacks would be dropped, widening the match, so it is refused instead.
+  const desc = getGestureDescriptor(parsed.gesture);
+  if (parsed.held !== undefined && parsed.gesture !== 'hover') fail(`${parsed.gesture} takes no held button`);
+  if (parsed.arg !== undefined && !desc.arg) fail(`${parsed.gesture} has no arg`);
+  if (parsed.target !== undefined && !desc.hasTarget) fail(`${parsed.gesture} has no target`);
   const arg = parsed.arg === '*' ? undefined : parsed.arg;
 
   const mods: ModSpec = {};
@@ -96,7 +107,7 @@ export function routeToSpec(parsed: ParsedRoute): GestureSpec {
 
 function mimeTypes(arg: string | undefined, fail: (why: string) => never): { types?: string[] } {
   if (arg === undefined) return {};
-  const types = arg.split('|');
+  const types = decodeMimeList(arg);
   if (types.includes('')) fail('a MIME list has an empty glob');
   return { types };
 }

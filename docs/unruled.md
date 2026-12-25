@@ -9,6 +9,19 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1799 (2026-12-25): p-touch
+
+- 2026-12-25 (the ruling's direction, scour fix 1799): p-touch's `printableBand`, and so `labelRenderPlan`, `labelGrid`
+  and `renderLabel`, throw a `RangeError` naming both widths when the media's `tapeWidthMm` is neither the tape's
+  `widthMm` nor its whole-millimeter ceiling (a status reply's `4` for 3.5mm), rather than print the scene around a
+  narrower label or crop a wider one. Clipping the band was not open, since the image must be `printableDots` tall.
+- 2026-12-25 (the ruling's direction, scour fix 1799): with a `rasterize` hook, the `.lbx` writer draws a group whose
+  composite reads the backdrop (`destination-out`, a blend) in one image with every mapped object since the last
+  `lbxObjectsCommand`, giving up their editability so the label looks as the scene does, as packages/pdf does for its
+  composites. It demotes them whether or not the group's ink meets them. A carried object has no paint, so it and what
+  precedes it stay objects and the group is still reported in `skipped`; without a hook nothing is demoted and the
+  group is reported. a0c5b5ac9c only reported the gap.
+
 ## Audit scour fix 1787 (2026-12-25): audio engine
 
 - 2026-12-25 (the ruling's direction, scour fix 1787): when several insert moves are in flight at once, the plan takes
@@ -1378,8 +1391,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   `verticalAlign` is `center`, since the half-leading moves that line within a top- or bottom-aligned box.
 - 2026-11-20 (my call, audit round 53): under `autoLength`, the `.lbx` writer rasterizes a shape or text box
   reaching past either end of the label, so it is cropped there as rasterized paint is, rather than let P-touch
-  grow the label for it. An `lbxObjectsCommand` reaching past either end cannot be rasterized, so it is skipped
-  with a reason instead (audit round 76; it was written whole before, letting the label grow). A carried object under a transform that scales an
+  grow the label for it. An object an `lbxObjectsCommand` carries reaching past either end cannot be rasterized, so it
+  is skipped with a reason instead (audit round 76; it was written whole before, letting the label grow). Each carried
+  object is judged on its own, there and against a clip, so the command's other objects still go in (scour fix 1799). A carried object under a transform that scales an
   axis to zero is dropped with no report, as paint there draws nothing.
 - 2026-11-22 (my call, audit round 69): the `.lbx` writer rasterizes a text box any of whose runs names a `lang`,
   even one whose forms match the face's defaults, since a `text:text` names no language and the writer cannot tell

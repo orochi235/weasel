@@ -1,13 +1,18 @@
-import { sameList } from '@weasel-js/registry';
+import { isKeyGesture, isMimeGesture } from './gestures';
 import { foldKeyRoute } from './keyRouteGrammar';
+import { decodeMimeList } from './routeEscape';
 import { VALID_MOD_NAMES } from './modifierNames';
 import { formatRoute, parseRoute, type ParsedModifiers, type ParsedRoute, type PhaseAtom } from './routeGrammar';
 
 /** Visual-collapse pass: given a list of route strings, fold pairs that
  *  differ ONLY in `shift` presence (one has `+shift`, the other doesn't,
- *  everything else identical) into a single route with `?shift`. A key
- *  route's optional modifiers count as the route's own, so
- *  `keyDown(a?alt)` and `keyDown(a) ?alt +shift` are such a pair.
+ *  everything else matching the same input) into a single route with
+ *  `?shift`. Two routes match the same input when the matcher accepts the
+ *  same events for both, however they are spelled: a key route's optional
+ *  modifiers count as the route's own (`keyDown(a?alt)` and
+ *  `keyDown(a) ?alt +shift` are a pair), a key by its event name in any case
+ *  (`Esc` and `escape`), phases as a set, and a MIME list as a set of globs in
+ *  any case.
  *
  *  Preserves input order — the first member of each fold-pair holds the
  *  position; the second is dropped. Does NOT fold other modifier
@@ -51,9 +56,9 @@ interface Folded {
 function isShiftTwin(a: Folded, b: Folded): boolean {
   if (a.p.gesture !== b.p.gesture) return false;
   if (a.p.held !== b.p.held) return false;
-  if (a.folded.arg !== b.folded.arg) return false;
+  if (canonicalArg(a) !== canonicalArg(b)) return false;
   if (a.p.target !== b.p.target) return false;
-  if (!samePhases(a.p.phases, b.p.phases)) return false;
+  if (phaseSet(a.p.phases) !== phaseSet(b.p.phases)) return false;
   // Exactly one must have shift required; the other must lack shift.
   const aShift = a.folded.modifiers.shift;
   const bShift = b.folded.modifiers.shift;
@@ -63,8 +68,19 @@ function isShiftTwin(a: Folded, b: Folded): boolean {
   return VALID_MOD_NAMES.every((name) => name === 'shift' || a.folded.modifiers[name] === b.folded.modifiers[name]);
 }
 
-function samePhases(a: readonly PhaseAtom[], b: readonly PhaseAtom[]): boolean {
-  return sameList(a, b, (x, y) => x.channel === y.channel && x.phase === y.phase);
+/** The arg as the matcher reads it: a key in any case, as `matchKey` compares it; a MIME list as its distinct globs in
+ *  any case, since `matchIngestTypes` accepts any member. */
+function canonicalArg(r: Folded): string | undefined {
+  const arg = r.folded.arg;
+  if (arg === undefined) return undefined;
+  if (isKeyGesture(r.p.gesture)) return arg.toLowerCase();
+  if (isMimeGesture(r.p.gesture)) return [...new Set(decodeMimeList(arg).map((g) => g.toLowerCase()))].sort().join('\u0000');
+  return arg;
+}
+
+/** The phase atoms as a set, since `matchPhase` accepts any atom. */
+function phaseSet(phases: readonly PhaseAtom[]): string {
+  return [...new Set(phases.map((x) => `${x.channel}\u0000${x.phase}`))].sort().join('\u0001');
 }
 
 function withoutShift(m: ParsedModifiers): ParsedModifiers {

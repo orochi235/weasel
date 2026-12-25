@@ -25,7 +25,7 @@ const strokes: Samples<CommandStroke> = {
   paint: { changes: [{ color: '#ff0000' }, { color: '#000000', opacity: 0.5 }], same: [{ kind: 'solid', color: '#000000' }] },
   width: { changes: [5, { px: 3 }] }, cap: { changes: ['round', 'square'], same: ['butt'] }, join: { changes: ['round', 'bevel'], same: ['miter'] },
   miterLimit: { changes: [1], same: [4] }, dash: { changes: [[4, 2], [3]], same: [[], [0, 0], [4, -1]] }, dashOffset: { changes: [1] },
-  trim: { changes: [{ start: 0.2, end: 0.8 }], same: [{ start: 0, end: 1 }] }, markerStart: HEAD, markerMid: HEAD, markerEnd: HEAD,
+  trim: { changes: [{ start: 0.2, end: 0.8 }, { start: 0.2 }, { end: { length: 5 } }], same: [{ start: 0, end: 1 }, { start: 0 }, { end: 1 }, {}, { start: -1, end: 2, pace: 'anchor' }] }, markerStart: HEAD, markerMid: HEAD, markerEnd: HEAD,
   align: { changes: ['inner', 'outer'], same: ['center'] }, vertexColors: { changes: [[1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1]], same: [[]] },
   vertexWidths: { changes: [[1, 4, 1]], same: [[]] }, varyingWidthJoinThreshold: { changes: [3] },
   nib: { changes: [{ angle: 0, ratio: 0.5 }], same: [{ angle: 1, ratio: 1 }, { angle: 1, ratio: NaN }] },

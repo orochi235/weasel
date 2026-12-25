@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { parseRoute } from './routeGrammar';
-import { describeRoute } from './describeRoute';
+import { describeRoute, ROUTE_FIELD_DEFINITIONS } from './describeRoute';
+import { routeToSpec } from './routeToSpec';
+import { matchSpec } from '../ui/match';
 
 describe('describeRoute — keyHeld', () => {
   it('phrases keyHeld as "holds {key}"', () => {
@@ -32,6 +34,8 @@ describe('describeRoute wildcard args', () => {
   it('says "any" rather than printing the wildcard sentinel', () => {
     expect(describeRoute(parseRoute('[*:*] drop'))).toContain('drops any content');
     expect(describeRoute(parseRoute('[*:*] paste'))).toContain('pastes any content');
+    expect(describeRoute(parseRoute('[*:*] drop(image/*|text/plain)'))).toContain('drops image/* or text/plain content');
+    expect(describeRoute(parseRoute(String.raw`[*:*] carry(Shapes (2D\) + 3D|a\|b)`))).toContain('carries Shapes (2D) + 3D or a|b onto');
     expect(describeRoute(parseRoute('[initial] multiTouchTap'))).toContain('taps with multiple fingers');
     expect(describeRoute(parseRoute('[initial] keyDown'))).toContain('presses any key');
   });
@@ -80,9 +84,11 @@ describe('describeRoute — modifiers', () => {
     expect(action('[initial] doubleClick +mod +alt')).toBe('the user holds Mod and Alt and double-clicks anywhere');
     expect(action('[initial] pointerDown +shift +alt')).toBe('the user holds Shift and Alt and presses anywhere');
     expect(action('[initial] contextMenu +ctrl +meta')).toBe(
-      'the user holds Ctrl and Meta and right-clicks anywhere',
+      'the user holds Ctrl and Meta and right-clicks anywhere, presses the ContextMenu key, or long-presses where nothing else takes it',
     );
-    expect(action('[initial] contextMenu => empty')).toBe('the user right-clicks on empty canvas');
+    expect(action('[initial] contextMenu => empty')).toBe(
+      'the user right-clicks on empty canvas, presses the ContextMenu key, or long-presses where nothing else takes it',
+    );
     expect(action('[initial] longPress')).toBe('the user long-presses anywhere');
     expect(action('[initial] longPress +shift +alt')).toBe('the user holds Shift and Alt and long-presses anywhere');
     expect(action('[initial] wheel(up) +mod +shift')).toBe('the user holds Mod and Shift and scrolls up anywhere');
@@ -129,17 +135,31 @@ describe('describeRoute — hover', () => {
     expect(describeRoute(parseRoute('[initial] hover +held'))).toContain('moves the pointer anywhere with a button held, while');
   });
 
-  it('holds a leave to its button rule only where the pointer stays on the surface, as the matcher does', () => {
-    expect(describeRoute(parseRoute('[*:*] hover(leave) +held'))).toBe('Fires when the user moves the pointer off the surface.');
-    expect(describeRoute(parseRoute('[*:*] hover(leave) => kind:rect +held'))).toBe(
-      'Fires when the user moves the pointer off a rect, with a button held unless it leaves the surface.',
-    );
-    expect(describeRoute(parseRoute('[*:*] hover(leave) => kind:rect ?held'))).toBe(
-      'Fires when the user moves the pointer off a rect whether or not a button is held.',
-    );
+  it('reads every cell of motion, held, and target as the matcher does', () => {
+    const d = (r: string): string => describeRoute(parseRoute(`[*:*] ${r}`));
+    // Move: the button rule always binds.
+    expect(d('hover')).toBe('Fires when the user moves the pointer anywhere with no button held.');
+    expect(d('hover ?held')).toBe('Fires when the user moves the pointer anywhere whether or not a button is held.');
+    expect(d('hover +held')).toBe('Fires when the user moves the pointer anywhere with a button held.');
+    expect(d('hover => selected-body')).toBe('Fires when the user moves the pointer on a selected node with no button held.');
+    expect(d('hover => kind:rect ?held')).toBe('Fires when the user moves the pointer on a rect whether or not a button is held.');
+    expect(d('hover => kind:rect +held')).toBe('Fires when the user moves the pointer on a rect with a button held.');
+    // Leave off a target: the rule binds only within the view, since an `off` event, a crossing included, skips it.
+    expect(d('hover(leave) => kind:rect')).toBe('Fires when the user moves the pointer off a rect, with no button held unless it leaves the view.');
+    expect(d('hover(leave) => kind:rect ?held')).toBe('Fires when the user moves the pointer off a rect whether or not a button is held.');
+    expect(d('hover(leave) => kind:rect +held')).toBe('Fires when the user moves the pointer off a rect, with a button held unless it leaves the view.');
+    // Leave with no target: only the surface's own exit, so no button clause.
+    expect(d('hover(leave)')).toBe('Fires when the user moves the pointer off the surface.');
+    expect(d('hover(leave) ?held')).toBe('Fires when the user moves the pointer off the surface.');
+    expect(d('hover(leave) +held')).toBe('Fires when the user moves the pointer off the surface.');
+    // The wildcard names both motions, unlike the bare hover, whose omitted arg is a move.
+    expect(d('hover(*)')).toBe('Fires when the user moves the pointer anywhere with no button held, or off the surface.');
+    expect(d('hover(*) +held')).toBe('Fires when the user moves the pointer anywhere with a button held, or off the surface.');
+    expect(d('hover(*) => kind:rect')).toBe('Fires when the user moves the pointer onto or off a rect, with no button held unless it leaves the view.');
+    expect(d('hover(*) => kind:rect ?held')).toBe('Fires when the user moves the pointer onto or off a rect whether or not a button is held.');
+    expect(d('hover(*)')).not.toBe(d('hover'));
   });
 });
-
 
 describe('describeRoute — target forms', () => {
   it('reads each target form as a noun phrase, not as grammar source', () => {
@@ -168,5 +188,25 @@ describe('describeRoute — phases', () => {
     expect(describeRoute(parseRoute('[initial,rect:*] click'))).toBe('Fires when the user clicks anywhere.');
     expect(describeRoute(parseRoute('[*:*] keyDown(z?shift)'))).toBe('Fires when the user presses z (Shift optional).');
     expect(describeRoute(parseRoute('[*] click'))).toBe('Fires when the user clicks anywhere, while the tool is in any phase.');
+  });
+});
+
+describe('ROUTE_FIELD_DEFINITIONS.modifiers', () => {
+  it('names the exception the matcher makes for a key route\'s own modifier', () => {
+    expect(ROUTE_FIELD_DEFINITIONS.modifiers).toContain('keyHeld(Shift)');
+    const shift = { kind: 'keyHeld' as const, key: 'Shift', phase: 'down' as const, altKey: false, ctrlKey: false, metaKey: false, shiftKey: true };
+    expect(matchSpec(shift, routeToSpec(parseRoute('[*:*] keyHeld(Shift)')), false)).toBe(true);
+  });
+});
+
+describe('describeRoute — a modifier mod also names', () => {
+  it('says where an optional modifier is optional when mod requires its key on one platform', () => {
+    const d = (r: string): string => describeRoute(parseRoute(`[*:*] click ${r}`));
+    expect(d('+mod ?ctrl')).toBe('Fires when the user Mod-clicks anywhere (Ctrl optional on macOS).');
+    expect(d('+mod ?meta')).toBe('Fires when the user Mod-clicks anywhere (Meta optional off macOS).');
+    expect(d('?mod +ctrl')).toBe('Fires when the user Ctrl-clicks anywhere (Mod optional on macOS).');
+    expect(d('?mod +meta')).toBe('Fires when the user Meta-clicks anywhere (Mod optional off macOS).');
+    expect(d('+mod ?shift')).toBe('Fires when the user Mod-clicks anywhere (Shift optional).');
+    expect(d('+mod ?shift ?ctrl')).toBe('Fires when the user Mod-clicks anywhere (Shift optional; Ctrl optional on macOS).');
   });
 });

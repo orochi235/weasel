@@ -202,6 +202,12 @@ describe('routesForSpec', () => {
       .toEqual(['[*:*] drop(image/png)']);
   });
 
+  it('routes a MIME list whose types hold a delimiter so routeToSpec reads the same list back', () => {
+    const spec = { kind: 'carry', types: ['Shapes (2D) + 3D', 'a|b'] } as GestureSpec;
+    const [route] = routesForSpec(spec);
+    expect(routeToSpec(parseRoute(route!))).toMatchObject({ kind: 'carry', types: ['Shapes (2D) + 3D', 'a|b'] });
+  });
+
   it('routes a five-finger gesture as a route parseRoute reads back', () => {
     const [route] = routesForSpec({ kind: 'multiTouch', fingers: 5 } as GestureSpec);
     expect(route).toBe('[*:*] multiTouch(5)');
@@ -220,9 +226,11 @@ describe('routesForSpec', () => {
     expect(routesForSpec({ kind: 'key', key: 'Asterisk' } as GestureSpec)).toEqual(['[*:*] keyDown(Asterisk)']);
   });
 
-  it('leaves out a route that would read back as another binding', () => {
-    expect(routesForSpec({ kind: 'click', target: 'kind:rating+shift' })).toEqual([]);
-    expect(routesForSpec({ kind: 'click', target: 'kind:vendor@2' })).toEqual([]);
+  it('escapes a target that would otherwise read back as another binding', () => {
+    expect(routesForSpec({ kind: 'click', target: 'kind:rating+shift' })).toEqual(['[*:*] click => kind:rating\\+shift']);
+    expect(routesForSpec({ kind: 'click', target: 'kind:vendor@2' })).toEqual(['[*:*] click => kind:vendor\\@2']);
+    expect(routeToSpec(parseRoute(routesForSpec({ kind: 'click', target: 'kind:rating+shift' })[0]!)))
+      .toMatchObject({ kind: 'click', target: 'kind:rating+shift' });
     expect(routesForSpec({ kind: 'click', target: 'kind:rating' })).toEqual(['[*:*] click => kind:rating']);
   });
 

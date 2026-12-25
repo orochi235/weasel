@@ -224,8 +224,14 @@ modAtom    = ('+' | '?') ('mod' | 'shift' | 'alt' | 'ctrl' | 'meta' | 'held')
 - **Reserved characters.** `!`, `@`, `#`, `$`, `%`, `^`, and `&` are reserved as sigils (`RESERVED_SIGILS`) and
   rejected; `+` and `?` are the active ones (`ACTIVE_SIGILS`). No tool id, channel, target, or arg may start with any
   of `RESERVED_ID_PREFIXES` (those and `*`), and no tool may be named `initial` or `engaged` (`RESERVED_ID_NAMES`).
-- **The arg slot closes at the first `)` followed by a target, a modifier, or the end**, so `carry(A (B) C)` is the
-  type `A (B) C`. Whitespace inside it is kept.
+- **The arg slot closes at the first unescaped `)` followed by a target, a modifier, or the end**, so
+  `carry(A (B) C)` is the type `A (B) C`. Whitespace inside it is kept.
+- **A backslash escapes a delimiter inside a value.** In an arg, `\)` and `\\`; in a `drop`, `carry`, or `paste`
+  arg also `\|` and `\"`, and a balanced double-quoted run (a MIME parameter, `name="draft (1)|notes.txt"`) is opaque
+  to both the closing paren and the `|` split. In a target, whitespace, a sigil, or `\\`:
+  `click => affordance:layer:search\+replace`. Before any other character a backslash is itself, so `keyDown(\)` is
+  still the backslash key. `formatRoute` writes the escape only where the raw text would not read back, and
+  `encodeMimeList` / `decodeMimeList` write and split a MIME list arg.
 
 ### `GESTURE_DESCRIPTORS`
 
@@ -259,7 +265,7 @@ route's own mod slot, and naming one modifier in both places throws.
 | `parseKeyRoute(s)` | `ParsedKeyRoute` (`key`, `optionalMods`). Throws on an empty key, `*`, an unknown or a repeated modifier. |
 | `formatKeyRoute(r)` | The canonical string back. |
 | `keyRouteToSpec(r)` | A `KeySpec`, each optional modifier as `'optional'`. |
-| `foldKeyRoute(parsed)` | A route's arg and modifiers with a key route's optional modifiers folded into the route's own; `undefined` arg for the wildcard. |
+| `foldKeyRoute(parsed)` | A route's arg and modifiers with a key route's optional modifiers folded into the route's own, the key by the one name a route writes for it (`Esc` is `Escape`); `undefined` arg for the wildcard. |
 | `keyRouteName(key)` | The name a route writes for a `KeyboardEvent.key`: `Space` for `' '`, `Asterisk` for `'*'`, else the key. |
 
 ### Parsing, writing, and converting
@@ -269,12 +275,12 @@ route's own mod slot, and naming one modifier in both places throws.
 | `parseRoute` | `(input: string) => ParsedRoute` | Fills the shorthand defaults. Throws, naming the input, on anything the grammar does not accept: a missing phase slot, an unknown gesture, an arg not in the descriptor's values, a target on a targetless gesture, a duplicate or unknown modifier, a reserved sigil, `held` on anything but `hover`. |
 | `formatRoute` | `(r: ParsedRoute) => string` | The canonical string: shorthand phases, defaulted slots left out, modifiers in the order `mod`, `shift`, `alt`, `ctrl`, `meta`, then `held`. `parseRoute(formatRoute(r))` yields `r`. |
 | `formatPhaseAtom` | `(a: PhaseAtom) => string` | `engaged` for the `'&'` channel, `rect:engaged` otherwise. |
-| `routeToSpec` | `(parsed: ParsedRoute) => GestureSpec` | Wildcards become omitted fields (a `*` target, direction, or MIME list, and a `[*:*]` phase). A `drag` arg is the button, and its `*` is kept as `button: '*'`. Throws on `keyUp`, a key, finger-count, or hover-motion wildcard, a target that is not a `TargetSpec` form, and an empty MIME glob. |
-| `inputRouteOf` | `(e: InputEvent, apple?) => ParsedRoute \| null` | The route an event matches: the gesture and arg from its kind, its held modifiers, `[*:*]` for the phase, and `*` for the target of a targeted gesture. A press with `stage: 'press'` is `pointerDown`, one without it a `drag` of its button. `null` for an event no route matches (a move, an up, a hover, a drop, a carry, a paste, a pinch, a held key). `apple` defaults to `isApplePlatform()`. |
+| `routeToSpec` | `(parsed: ParsedRoute) => GestureSpec` | Wildcards become omitted fields (a `*` target, direction, or MIME list, and a `[*:*]` phase). A `drag` arg is the button, and its `*` is kept as `button: '*'`. Throws on `keyUp`, a key, finger-count, or hover-motion wildcard, a target that is not a `TargetSpec` form, an empty MIME glob, and a slot the gesture lacks (`held` off `hover`, an arg or a target the descriptor has none of), which a spec could only drop. |
+| `inputRouteOf` | `(e: InputEvent, apple?) => ParsedRoute \| null` | The route an event matches: the gesture and arg from its kind, its held modifiers, `[*:*]` for the phase, and `*` for the target of a targeted gesture. A press with `stage: 'press'` is `pointerDown`, one without it a `drag` of its button; a hover with a button held is `+held`; a drop or paste names its items' MIME types, or `*` when one is not known. `null` exactly when no untargeted route matches the event (a pointer move, up, or cancel, a multi-touch end, a held key's release, a carry's move or leave, a hover that leaves for another view or has nowhere it left); otherwise `matchSpec(e, routeToSpec(route))` holds. `apple` defaults to `isApplePlatform()`. |
 | `heldModifiersOf` | `(e: EventModifiers, apple?) => ParsedModifiers` | Each modifier an event holds, as `'required'`: the platform's command key as `mod`, the other of Cmd and Ctrl under its own name. |
 | `describeRoute` | `(parsed, opts?) => string` | An English sentence: `[initial] click => empty +shift` is "Fires when the user Shift-clicks on empty canvas, while the tool is idle." The phase clause is left out when an atom leaves the route unrestricted. |
 | `describeRouteParts` | `(parsed, opts?) => readonly RouteDescriptionPart[]` | The same as strings and `{ kind: 'term', label, definition }` parts, for a renderer that attaches tooltips to `idle` and `mid-gesture` (`ROUTE_TERMS`). |
-| `collapseShiftPairs` | `(routes: readonly string[]) => string[]` | Folds two routes that differ only in `+shift` into one with `?shift`, the first keeping its place. Other modifiers are never folded. |
+| `collapseShiftPairs` | `(routes: readonly string[]) => string[]` | Folds two routes that match the same input but for `+shift` into one with `?shift`, the first keeping its place and spelling. Spellings the matcher reads alike count as the same: `Esc` and `escape`, phases in another order, a MIME list reordered or recased. Other modifiers are never folded. |
 | `canonicalModifiers` | `(mods: ParsedModifiers) => string` | A stable key for a modifier map: names sorted, `name=req` pairs joined by `&`. |
 
 `ParsedRoute` is `{ phases, gesture, arg, target, modifiers, held? }`. `arg` is `undefined` for a gesture with no
