@@ -84,6 +84,8 @@ describe('pathMotion', () => {
       getRotation: (p) => p.box.rotation ?? 0,
       withRotation: (p, rotation) => ({ box: { ...p.box, rotation } }),
       translate: (p, dx, dy) => ({ box: { ...p.box, x: p.box.x + dx, y: p.box.y + dy } }),
+      remapBounds: (p, src, dst) => ({ box: { ...p.box, ...dst } }),
+      fromBounds: (b, t) => ({ box: { ...t.box, ...b } }),
     };
     const anchor = { x: 0.1, y: 0.8 };
     for (const orient of [false, true]) {
@@ -106,6 +108,8 @@ describe('pathMotion', () => {
       getBounds: (p) => ({ x: p.box.x, y: p.box.y, width: p.box.width, height: p.box.height }),
       withRotation: (p, rotation) => ({ box: { ...p.box, rotation } }),
       translate: (p, dx, dy) => ({ box: { ...p.box, x: p.box.x + dx, y: p.box.y + dy } }),
+      remapBounds: (p, src, dst) => ({ box: { ...p.box, ...dst } }),
+      fromBounds: (b, t) => ({ box: { ...t.box, ...b } }),
     };
     const anchor = { x: 0, y: 0 };
     const want = pathMotion<Box>(ELL, { anchor, orient: true }).lerp(BOX, BOX, 0.75);
