@@ -1,6 +1,6 @@
 import type { CurveRepresentation, Discriminator } from './types';
 import { polygonPathFrom } from '../paths/pathOrigin';
-import { defaultInHandle, defaultOutHandle, segmentAt } from './anchorHandles';
+import { defaultInHandle, defaultOutHandle, segmentAt, segmentsThroughAnchors } from './anchorHandles';
 import { PATH_C, PATH_M } from '../commands';
 import { cubicPointAt } from '../paths/cubicMath';
 import { cubicCurvatureAt } from '../paths/curvature';
@@ -16,6 +16,7 @@ export const bezierCubic: CurveRepresentation = {
     const b = anchors[segIdx + 1];
     return cubicPointAt(a, defaultOutHandle(anchors, segIdx), defaultInHandle(anchors, segIdx), b, localT);
   },
+  segmentCount: segmentsThroughAnchors,
   toPath(anchors) {
     if (anchors.length < 2) {
       return { kind: 'polygon', commands: new Uint8Array(), coords: new Float32Array(), fillRule: 'nonzero' };
