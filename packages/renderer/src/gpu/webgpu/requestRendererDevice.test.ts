@@ -54,4 +54,18 @@ describe('requestRendererDevice', () => {
     expect(await requestRendererDevice()).not.toBeNull();
     expect(requestAdapter).toHaveBeenCalledTimes(2);
   });
+
+  it('does not remember that WebGPU was missing: a call after navigator.gpu appears gets a device', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.stubGlobal('navigator', {});
+    const { requestRendererDevice } = await import('./requestRendererDevice');
+    expect(await requestRendererDevice()).toBeNull();
+    expect(warn).not.toHaveBeenCalled();
+    const device = { lost: new Promise(() => {}) };
+    vi.stubGlobal('navigator', {
+      gpu: { requestAdapter: async () => ({ limits: { maxTextureDimension2D: 8192 }, requestDevice: async () => device }) },
+    });
+    expect(await requestRendererDevice()).toBe(device);
+    warn.mockRestore();
+  });
 });

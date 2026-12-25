@@ -5,6 +5,7 @@
  * uses submits the encoder first, ending and resuming its pass around it.
  */
 import type { GpuPassDesc, GpuRect } from '../types';
+import { clampScissor, scissorIsEmpty } from '../scissor';
 import { BufferUsage } from './flags';
 import type { ResourceHost, Tracked } from './wgpuResources';
 import { CanvasTarget, topDown, type PassAttachments } from './wgpuTargets';
@@ -77,6 +78,9 @@ export class Frame implements ResourceHost {
   pass: OpenPass | null = null;
   private encoder: GPUCommandEncoder | null = null;
   private retired: { destroy(): void }[] = [];
+  /** Nonzero while an `outsidePass` callback runs or a pass is being closed: the encoder is mid-use, so nothing
+   *  retired then may flush it. */
+  private encoding = 0;
 
   constructor(readonly device: GPUDevice, readonly ring: UniformRing, private readonly utility: UtilityDraws) {}
 
@@ -89,9 +93,29 @@ export class Frame implements ResourceHost {
     if (resource.usedIn === this.serial) this.flush();
   }
 
+  /** Destroy `object` once no unsubmitted command can use it. One last used in an earlier serial, or retired with
+   *  nothing encoded, goes at once. One the open encoder may hold waits for it to submit: while a pass is open,
+   *  until `end()` flushes; while an `outsidePass` callback encodes, until it returns; otherwise the encoder is
+   *  flushed now, since nothing else promises a later submit. */
   retire(object: { destroy(): void }, usedIn = this.serial): void {
-    if (usedIn === this.serial) this.retired.push(object);
-    else object.destroy();
+    if (usedIn !== this.serial) {
+      object.destroy();
+      return;
+    }
+    this.retired.push(object);
+    this.settleRetired();
+  }
+
+  /** Destroy what was retired, flushing first if the encoder may hold it, unless a pass or an encoding is open. */
+  private settleRetired(): void {
+    if (this.retired.length === 0 || this.pass || this.encoding > 0) return;
+    if (this.encoder) {
+      this.flush();
+      return;
+    }
+    const retired = this.retired;
+    this.retired = [];
+    for (const object of retired) object.destroy();
   }
 
   /** Submit everything encoded so far, the open pass resuming after. */
@@ -115,11 +139,14 @@ export class Frame implements ResourceHost {
   outsidePass(encode: (encoder: GPUCommandEncoder) => void): void {
     const open = this.pass;
     if (open) this.close(open);
+    this.encoding++;
     try {
       encode(this.commands());
     } finally {
+      this.encoding--;
       if (open) this.resume(open);
     }
+    this.settleRetired();
   }
 
   begin(desc: GpuPassDesc, target: PassAttachments): void {
@@ -132,8 +159,8 @@ export class Frame implements ResourceHost {
     };
     const full = covers(desc.scissor, target.width, target.height);
     const clear = desc.clear;
-    // A color clear clears the ids beside it.
-    if (clear?.color) target.dropMips?.(true, true);
+    // A color clear clears the ids beside it; under a scissor covering no pixel it clears nothing.
+    if (clear?.color && !scissorIsEmpty(desc.scissor, target.width, target.height)) target.dropMips?.(true, true);
     this.open(pass, full && clear?.color === true, full && clear?.stencil === true);
     this.pass = pass;
     if (!full && (clear?.color || (clear?.stencil && target.stencil))) {
@@ -152,7 +179,12 @@ export class Frame implements ResourceHost {
 
   private close(pass: OpenPass): void {
     pass.encoder.end();
-    pass.target.finish?.(this.commands());
+    this.encoding++;
+    try {
+      pass.target.finish?.(this.commands());
+    } finally {
+      this.encoding--;
+    }
   }
 
   private resume(pass: OpenPass): void {
@@ -210,12 +242,7 @@ export class Frame implements ResourceHost {
 
   applyScissor(pass: OpenPass): void {
     const { width: W, height: H } = pass.target;
-    const s = pass.scissor ?? { x: 0, y: 0, width: W, height: H };
-    const x0 = Math.min(W, Math.max(0, s.x));
-    const y0 = Math.min(H, Math.max(0, s.y));
-    const x1 = Math.max(x0, Math.min(W, s.x + s.width));
-    const y1 = Math.max(y0, Math.min(H, s.y + s.height));
-    const r = topDown({ x: x0, y: y0, width: x1 - x0, height: y1 - y0 }, H);
+    const r = topDown(clampScissor(pass.scissor, W, H), H);
     pass.encoder.setScissorRect(r.x, r.y, r.width, r.height);
   }
 

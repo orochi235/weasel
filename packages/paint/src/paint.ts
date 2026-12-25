@@ -187,6 +187,11 @@ export interface Stroke {
    * value in 0..1. Arc-length interpolated across the tessellated ribbon
    * between consecutive anchors. When set, `paint` is still required —
    * its `opacity` (and color, as a placeholder) flow through the shader.
+   * An anchor whose entry is missing (past the array's end) or not finite
+   * takes the plain stroke paint, as `vertexWidths` falls back to `width`.
+   * On text the renderer chooses the outlines: each glyph's anchors index
+   * the array from 0, so the array is sized for one glyph's contour set, and
+   * a glyph with more anchors takes the plain paint past its end.
    */
   vertexColors?: number[];
   /**

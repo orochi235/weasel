@@ -12,6 +12,7 @@ import {
 } from './patterns/test-utils/fakeOffscreenCanvas';
 import { registerPaintDrawKind } from './paintKinds';
 import { meshDrawKind, seedMeshPatch } from './meshPaint/meshPaint';
+import { patchPoints } from './meshPaint/surface';
 import { stencilledEvenOdd } from './testing/stencilledEvenOdd';
 import { glUniformLocation } from './gpu/webgl/GlProgram';
 
@@ -143,7 +144,7 @@ describe('paint space far from the origin (world x = 262,144 at 64x)', () => {
       const seed = seedMeshPatch('#ff0000ff');
       const paint = {
         ...seed, units: 'world',
-        patches: seed.patches.map((p) => ({ ...p, points: p.points.map((q) => ({ x: WORLD_X + q.x * 4, y: q.y * 4 })) })),
+        patches: seed.patches.map((p) => ({ ...p, points: patchPoints(p.points.map((q) => ({ x: WORLD_X + q.x * 4, y: q.y * 4 }))) })),
       };
       const ts: number[] = [];
       let width = 0;

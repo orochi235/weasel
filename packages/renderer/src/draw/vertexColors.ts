@@ -15,7 +15,9 @@ type Anchors = Pick<Mesh, 'anchorA' | 'anchorB' | 'anchorT'>;
 /**
  * Per-anchor rgba spread to the mesh's vertices, four floats each, by where
  * each vertex sits between two anchors. A mesh with no anchors takes the array
- * as per-vertex already.
+ * as per-vertex already. An anchor past the array's end, or with an entry that
+ * is not finite, reads as white, which the paint the colors multiply leaves as
+ * the plain paint: no input yields a NaN color.
  */
 export function expandAnchorColors(perAnchor: ArrayLike<number>, mesh: Anchors, out?: Float32Array): Float32Array {
   const aA = mesh.anchorA;
@@ -32,12 +34,21 @@ export function expandAnchorColors(perAnchor: ArrayLike<number>, mesh: Anchors, 
   for (let i = 0; i < n; i++) {
     const a4 = anchorSlot(aA[i]) * 4;
     const b4 = anchorSlot(aB[i]) * 4;
+    const aOk = anchorColorKnown(perAnchor, a4);
+    const bOk = anchorColorKnown(perAnchor, b4);
     const t = aT[i];
     for (let c = 0; c < 4; c++) {
-      colors[i * 4 + c] = lerp(perAnchor[a4 + c], perAnchor[b4 + c], t);
+      colors[i * 4 + c] = lerp(aOk ? perAnchor[a4 + c] : 1, bOk ? perAnchor[b4 + c] : 1, t);
     }
   }
   return colors;
+}
+
+/** Whether the four entries from `at` are all there and finite. */
+function anchorColorKnown(perAnchor: ArrayLike<number>, at: number): boolean {
+  if (at + 4 > perAnchor.length) return false;
+  for (let c = 0; c < 4; c++) if (!Number.isFinite(perAnchor[at + c])) return false;
+  return true;
 }
 
 /** A mesh's geometry with per-vertex colors beside its positions, for one draw. */

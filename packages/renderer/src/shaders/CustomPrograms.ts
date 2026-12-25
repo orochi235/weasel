@@ -75,6 +75,13 @@ export class CustomPrograms {
     this.install(id, src, compileCustomProgram(this.gpu, id, src));
   }
 
+  /** Resolve once the program `register` last compiled for `id` (a replacement still in trial, or the one drawing)
+   *  has compiled, rejecting with its `ShaderCompileError`. */
+  settled(id: string): Promise<void> {
+    const program = this.pending.get(id)?.program ?? this.registry.get(id);
+    return program ? program.settled() : Promise.resolve();
+  }
+
   /** Whether a replacement built from `src` is already compiling for `id`. */
   private isPending(id: string, src: ProgramSource): boolean {
     const waiting = this.pending.get(id);

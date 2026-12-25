@@ -34,9 +34,24 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 
 ## Renderer (2026-12-22)
 
+- 2026-12-24 (the ruling's direction, scour fix 1735, renderer.paints D66): `MeshPatch.points` is a readonly tuple of
+  exactly twelve or exactly sixteen points (`MeshPatchPoints`), so a patch the evaluators would throw on does not
+  typecheck. `isValidPatch` is a type guard over any value, which document and SVG readers narrow through, and
+  `isTensorPatch` tests for exactly sixteen. Code that builds or maps points goes through `patchPoints`, which
+  throws a `RangeError` on any other count, rather than casting; every `isValidPatch` filter stays, since a loaded
+  document holds anything. `@weasel-js/svg` now depends on `@weasel-js/renderer` to read through the guard.
+  Keeping `readonly MeshPoint[]` and leaving the evaluators to throw was the alternative.
+
 - 2026-12-24 (the fixer's call, scour fix 1410): `PaintDrawKind` and `PaintKindEntry` are type aliases that refuse
   half of the `toLocalUnits`/`toBoundsUnits` or `stopsOf`/`fromStops` pair, so an interface can no longer extend
   them. Leaving both slots optional and relying on the throw at registration was the alternative.
+
+- 2026-12-24 (the ruling's direction, scour fix 1735, renderer.paints D65): a paint kind lists the programs it
+  binds that were registered on their own, through `registerProgram`, in `registeredPrograms`, and the renderer
+  declines a binding naming a program in neither that nor `programs`, warning once in development. Whether the paint
+  reads its fragment position raw is judged from those declarations before `bind` runs, through the renderer's drawn
+  source, and a listed id with no source reads raw. Judging the program a binding returns, after `bind`, was the
+  alternative; retention asks before any bind.
 
 - 2026-12-22 (the fixer's call): a cropped render target requires every device-pixel fragment position read to
   directly subtract the matching origin. When the renderer cannot recognize the subtraction, it treats the read
@@ -6819,6 +6834,7 @@ Calls the lanes made without a ruling:
 
 - 2026-12-22 (the fixer's call): WebGL custom shader arrays report the linked active length, which can be shorter than the declaration when the shader leaves its tail unused. WebGPU reports the declared length.
 - 2026-12-22 (the fixer's call): Whole-array uploads drop extra elements with a development warning. A declared-length upload can include elements WebGL optimized away. Partial elements still throw in development, and short values zero-fill the remainder.
+- 2026-12-24 (scour fix 1735, D23): An array of WGSL records is written member by member through GL's active-uniform paths (`lights[1].pos`, `a[i].b[j]`, `s.b`), which WebGPU now resolves by walking the reflected struct, rather than as a flat run of mixed members under the bare name. One `uniforms` map then means the same on both backends, and each value keeps its member's type (f32 beside i32 or u32); a flat mixed run has no WebGL equivalent. The bare name of a plain array or a one-member wrapper struct still fills it whole.
 
 ## Marker draw commands (2026-12-22)
 

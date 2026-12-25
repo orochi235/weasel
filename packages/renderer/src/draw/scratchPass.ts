@@ -56,7 +56,7 @@ export function drawScratchPaint(
   if (!(px1 > px0 && py1 > py0)) return;
   const maxSide = ctx.imageCache.maxTextureSide;
   const pass = ctx.renderTarget?.pass ?? ctx.canvasPass;
-  const raw = paintReadsRawPosition(fill, ctx.gpu.language);
+  const raw = paintReadsRawPosition(fill, ctx.gpu.language, ctx.drawnProgramSource);
   const tiled = px1 - px0 > maxSide || py1 - py0 > maxSide;
   try {
     for (let y = py0; y < py1; y += maxSide) {

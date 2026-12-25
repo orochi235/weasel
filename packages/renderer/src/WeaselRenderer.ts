@@ -133,8 +133,9 @@ export class WeaselRenderer {
    * Optional: a program compiles on the first frame that draws with it. Call
    * this after the module-level `registerProgram()` to pay for the compile
    * before that frame. Missing registrations or source for the active backend throw
-   * immediately. GLSL compilation failures throw `ShaderCompileError`; WGSL
-   * compilation failures are logged asynchronously.
+   * immediately. On WebGL a compilation failure throws `ShaderCompileError`. On
+   * WebGPU this call only starts the compile, and a failure is logged when the
+   * GPU reports it; use {@link registerProgramAsync} to catch it on either backend.
    *
    * A source replaced in the module-level registry (`replace: true`) recompiles on the next frame.
    */
@@ -142,6 +143,17 @@ export class WeaselRenderer {
     // A disposed renderer must not compile programs into the cleared registry.
     if (this.disposed) return;
     this.programs.register(handle.id);
+  }
+
+  /**
+   * {@link registerProgram}, resolving once the program has compiled: rejects with the `ShaderCompileError` of a
+   * failed compile on either backend, and with the error `registerProgram` throws for a missing registration or
+   * source. A disposed renderer resolves at once and compiles nothing.
+   */
+  async registerProgramAsync(handle: ShaderProgramHandle): Promise<void> {
+    if (this.disposed) return;
+    this.programs.register(handle.id);
+    await this.programs.settled(handle.id);
   }
 
   private deviceRect(): Rect {

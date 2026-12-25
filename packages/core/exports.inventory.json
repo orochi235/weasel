@@ -3479,6 +3479,7 @@
   },
   "./mesh": {
     "BakedMesh": "type",
+    "CoonsPatchPoints": "type",
     "MESH_BAKE_MAX": "const",
     "MESH_BAKE_MIN": "const",
     "MESH_BAKE_SIZE": "const",
@@ -3488,9 +3489,11 @@
     "MeshHandle": "type",
     "MeshHandleKind": "type",
     "MeshPatch": "type",
+    "MeshPatchPoints": "type",
     "MeshPoint": "type",
     "MeshPointRef": "type",
     "MeshRect": "type",
+    "TensorPatchPoints": "type",
     "bakeMesh": "function",
     "cornerWeights": "function",
     "evalPatch": "function",
@@ -3507,6 +3510,7 @@
     "moveMeshHandle": "function",
     "patchBounds": "function",
     "patchCorner": "function",
+    "patchPoints": "function",
     "seedMeshPatch": "function"
   },
   "./ops": {

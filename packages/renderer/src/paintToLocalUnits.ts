@@ -21,6 +21,7 @@ import { getPaintDrawKind } from './paintKinds';
  * radius proportionate instead.
  */
 export function paintToLocalUnits(fill: Paint, box: Rect): PosedPaint {
+  if ('units' in fill && fill.units === 'local') return fill as PosedPaint;
   if (!isBuiltinKind(fill)) {
     return (getPaintDrawKind(fill.kind)?.toLocalUnits?.(fill, box) ?? fill) as PosedPaint;
   }
@@ -57,10 +58,10 @@ export function paintToLocalUnits(fill: Paint, box: Rect): PosedPaint {
  * fill is returned untouched rather than divided by zero.
  */
 export function paintToBoundsUnits(fill: Paint, box: Rect): Paint {
+  if ('units' in fill && fill.units === 'bounds') return fill;
   if (!isBuiltinKind(fill)) {
     return getPaintDrawKind(fill.kind)?.toBoundsUnits?.(fill, box) ?? fill;
   }
-  if ('units' in fill && fill.units === 'bounds') return fill;
   if (isPatternPaint(fill)) {
     const o = fill.origin ?? { x: 0, y: 0 };
     return { ...fill, origin: { x: o.x - box.x, y: o.y - box.y }, units: 'bounds' as const };

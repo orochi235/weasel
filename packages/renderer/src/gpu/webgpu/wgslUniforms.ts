@@ -1,18 +1,24 @@
 import type { GpuUniformArray } from '../types';
-import type { WgslMember, WgslReflection, WgslScalar, WgslStruct, WgslType } from './wgslReflect';
+import type { WgslReflection, WgslScalar, WgslStruct, WgslType } from './wgslReflect';
 
 /** A value set by uniform name, in the shapes GLSL's `uniform*` calls take: a
  *  number, or a flat run of numbers, matrices column-major and unpadded. */
 export type UniformValue = number | ArrayLike<number>;
 
-/** One `var<uniform>` struct's bytes, written by member name. */
+/** One `var<uniform>` struct's bytes, written by member name or by a path into one, as GL names an active
+ *  uniform: `u_alpha`, a slot of an array (`u_alpha[3]`), a member of a struct (`s.b`), or of an array's record
+ *  (`lights[1].pos`, `a[0].b[2]`). A final index writes from that slot to the array's end, as a GL element
+ *  location does. */
 export interface UniformBlock {
   readonly bytes: ArrayBuffer;
   readonly size: number;
-  /** Write a member, or one slot of an array member (`u_alpha[3]`). Returns
-   *  false for a name the struct does not declare, which GL would ignore too. */
+  /** Write what `name` names. Returns false for a name the struct does not declare, an index past its array's
+   *  end included, which GL would ignore too. */
   set(name: string, value: UniformValue): boolean;
   has(name: string): boolean;
+  /** What `name` names as the flat array `GpuProgram.array` reports, where it is an array and not one slot of
+   *  one; else undefined. */
+  array(name: string): GpuUniformArray | undefined;
 }
 
 interface Slot {
@@ -76,17 +82,36 @@ function write(view: DataView, offset: number, t: WgslType, src: ArrayLike<numbe
   }
 }
 
-/** Every name a member answers to: itself, and each slot of an array, which
- *  writes from that slot to the array's end as a GL element location does. */
-function slotsOf(member: WgslMember): Array<[string, Slot]> {
-  const out: Array<[string, Slot]> = [[member.name, { offset: member.offset, type: member.type }]];
-  const t = member.type;
-  if (t.kind === 'array') {
-    for (let i = 0; i < t.count; i++) {
-      out.push([`${member.name}[${i}]`, { offset: member.offset + i * t.stride, type: { ...t, count: t.count - i } }]);
+const STEP = /\[(0|[1-9]\d*)\]|\.([A-Za-z_]\w*)/y;
+const ROOT = /^[A-Za-z_]\w*/;
+
+/** Where `name` lands in `struct`, walking member offsets and array strides; undefined for a path the struct does
+ *  not declare. */
+function walk(struct: WgslStruct, name: string, structs: Map<string, WgslStruct>): Slot | undefined {
+  const root = ROOT.exec(name)?.[0];
+  const top = root === undefined ? undefined : struct.members.find((m) => m.name === root);
+  if (!top) return undefined;
+  let offset = top.offset;
+  let type = top.type;
+  let at = root!.length;
+  while (at < name.length) {
+    STEP.lastIndex = at;
+    const step = STEP.exec(name);
+    if (!step) return undefined;
+    at = STEP.lastIndex;
+    if (step[1] !== undefined) {
+      const i = Number(step[1]);
+      if (type.kind !== 'array' || i >= type.count) return undefined;
+      offset += i * type.stride;
+      type = at === name.length ? { ...type, count: type.count - i } : type.element;
+    } else {
+      const member = type.kind === 'struct' ? structs.get(type.name)?.members.find((m) => m.name === step[2]) : undefined;
+      if (!member) return undefined;
+      offset += member.offset;
+      type = member.type;
     }
   }
-  return out;
+  return { offset, type };
 }
 
 /** A block for the struct `structName` names in `reflection`. */
@@ -96,15 +121,26 @@ export function createUniformBlock(reflection: WgslReflection, structName: strin
   const size = Math.max(16, struct.size);
   const bytes = new ArrayBuffer(size);
   const view = new DataView(bytes);
+  // Paths resolve on demand, so a large array's leaves are never listed; each one used is kept.
   const slots = new Map<string, Slot>();
-  for (const m of struct.members) for (const [name, slot] of slotsOf(m)) slots.set(name, slot);
+  const slotOf = (name: string): Slot | undefined => {
+    let slot = slots.get(name);
+    if (slot) return slot;
+    slot = walk(struct, name, reflection.structs);
+    if (slot) slots.set(name, slot);
+    return slot;
+  };
   const one = [0];
   return {
     bytes,
     size,
-    has: (name) => slots.has(name),
+    has: (name) => slotOf(name) !== undefined,
+    array(name) {
+      const t = name.endsWith(']') ? undefined : slotOf(name)?.type;
+      return t?.kind === 'array' ? uniformElements(t, reflection.structs) : undefined;
+    },
     set(name, value) {
-      const slot = slots.get(name);
+      const slot = slotOf(name);
       if (!slot) return false;
       let src: ArrayLike<number>;
       if (typeof value === 'number') {

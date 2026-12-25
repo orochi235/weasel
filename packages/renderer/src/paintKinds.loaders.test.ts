@@ -218,3 +218,27 @@ it('reloads after a competing registration disappears while another kind loads',
   expect(load).toHaveBeenCalledTimes(2);
   expect(getPaintDrawKind(kind.id)).toBe(kind);
 });
+
+it('warms a kind registered directly while its loader still hangs', async () => {
+  registerPaintDrawKindLoader('direct', never);
+  const warming = warmPaintKinds(['direct']);
+  await Promise.resolve();
+  const kind = { id: 'direct' };
+  registerPaintDrawKind(kind);
+  await warming;
+  expect(getPaintDrawKind('direct')).toBe(kind);
+}, 500);
+
+it('rejects at the first failure while a sibling hangs, and checks nothing for it afterward', async () => {
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  onTestFinished(() => error.mockRestore());
+  const has = vi.fn(() => false);
+  registerPaintDrawKindLoader('stuck', never, { has });
+  registerPaintDrawKindLoader('broken', () => Promise.reject(new Error('offline')));
+  await expect(warmPaintKinds(['stuck', 'broken'])).rejects.toThrow('offline');
+  has.mockClear();
+  registerPaintDrawKindLoader('unrelated', never);
+  registerPaintDrawKind({ id: 'unrelated-kind' });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(has).not.toHaveBeenCalled();
+});

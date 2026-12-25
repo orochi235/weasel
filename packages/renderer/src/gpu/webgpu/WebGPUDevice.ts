@@ -11,7 +11,8 @@ import type {
 } from '../types';
 import { BufferUsage, ShaderStage } from './flags';
 import { Frame, UniformRing } from './wgpuFrame';
-import { DEFAULT_ATTRIBUTE, needsDefaultAttribute, ensurePipeline, triedAs } from './wgpuPipelines';
+import { DEFAULT_ATTRIBUTE, drawWrites, needsDefaultAttribute, ensurePipeline, triedAs } from './wgpuPipelines';
+import { scissorIsEmpty } from '../scissor';
 import { NDC_GROUP, WgpuProgram, type WgpuProgramHost } from './wgpuProgram';
 import * as res from './wgpuResources';
 import { mergeSampling } from '../samplingMerge';
@@ -207,7 +208,10 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
     if (unsettled) frame.flush();
     const pass = frame.pass;
     const { target, encoder } = pass;
-    target.dropMips?.(state.colorWrite, state.ids);
+    if (!scissorIsEmpty(pass.scissor, target.width, target.height)) {
+      const writes = drawWrites(program, state);
+      target.dropMips?.(writes.color, writes.ids);
+    }
     if (pass.pipeline !== pipeline) {
       encoder.setPipeline(pipeline);
       pass.pipeline = pipeline;
