@@ -24,11 +24,12 @@ const CSS = `[data-fg-a11y-highlight] {
 export function resolveTarget(doc: Document, target: readonly string[], root: Document | Element = doc): Element | null {
   let scope: Document | ShadowRoot | null | undefined = doc;
   let found: Element | null = null;
+  const within = 'matches' in root ? root : null;
   for (const [i, selector] of target.entries()) {
     if (!scope) return null;
     try {
       // `querySelector` on an element never returns the element itself, though the audit may have named it.
-      found = i === 0 && root !== doc ? (root.matches(selector) ? root : root.querySelector(selector)) : scope.querySelector(selector);
+      found = i === 0 && within ? (within.matches(selector) ? within : within.querySelector(selector)) : scope.querySelector(selector);
     } catch {
       return null;
     }
