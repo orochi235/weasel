@@ -184,7 +184,7 @@ describe('a render worker’s level of detail', () => {
     const at = () => rungsNow(scene, { view: view(1), dpr: 1, options: LOD, drew });
     expect([at().rungOf('g'), at().skips('g')]).toEqual(['title', false]);
     // Not named: full, whatever the size alone would say.
-    expect(at().rungOf('n')).toBeUndefined();
+    expect([at().rungOf('n'), at().skips('n')]).toEqual(['full', false]);
     drew.apply({ enter: [['g', 'box', true]] });
     expect(at().collapsedAbove([{ id: 'g' }])).toBe('g');
     expect(rungsNow(scene, { view: view(1), dpr: 1, options: LOD, drew, layerIsPainted: () => false }).collapsedAbove([{ id: 'g' }])).toBeNull();

@@ -227,8 +227,9 @@ describe('hostSceneRender', () => {
   it('ignores what a port with no removeEventListener delivers after the stop, and says nothing', async () => {
     const bitmapClosed = vi.fn();
     vi.stubGlobal('createImageBitmap', () => Promise.resolve({ close: bitmapClosed } as unknown as ImageBitmap));
-    const { send, out, canvas, stop } = host();
+    const { send, frame, out, canvas, stop } = host();
     Object.assign(canvas, { width: 20, height: 20 });
+    frame();
     send({ type: 'snapshot', id: 5 });
     stop();
     const before = out.length;

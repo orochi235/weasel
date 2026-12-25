@@ -35,8 +35,8 @@ export function createSceneMirror(options: SceneMirrorOptions = {}): SceneMirror
   let specs = new Map<string, AnySpec>();
   let specList: AnySpec[] = [];
 
-  const specsOf = (wire: readonly WireNode[]): AnySpec[] =>
-    specsFromSerialized({ version: 3, systemLayers: layers, nodes: wire }, scene!.registry, options);
+  const specsOf = (wire: readonly WireNode[], quiet = false): AnySpec[] =>
+    specsFromSerialized({ version: 3, systemLayers: layers, nodes: wire }, scene!.registry, quiet ? { ...options, onSkip: undefined } : options);
 
   // How a later reset reads a save, as the first load did; `loadState` reads under the scene's own composition.
   const reading = { classifyV1: options.classifyV1, unknownKeys: options.unknownKeys, onSkip: options.onSkip };
@@ -48,7 +48,8 @@ export function createSceneMirror(options: SceneMirrorOptions = {}): SceneMirror
     layers = json.systemLayers;
     nodes = new Map(json.nodes.map((n) => [n.id, n]));
     order = json.nodes.map((n) => n.id);
-    specList = specsOf(json.nodes);
+    // The load just reported each key it skipped.
+    specList = specsOf(json.nodes, true);
     specs = new Map(specList.map((s) => [s.id!, s]));
   };
 

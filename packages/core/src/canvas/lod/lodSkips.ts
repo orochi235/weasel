@@ -22,6 +22,8 @@ type Drawn = { rung: RungId; skip: boolean };
 export function createLodSkipsDiff(): { next(state: LodState, whole?: boolean): LodSkipsDelta | undefined } {
   let sent = new Map<string, Drawn>();
   let generation: number | undefined;
+  /** Whether a delta ever named a node: until one has, the page holds nothing to replace. */
+  let named = false;
   return {
     /** `whole` sends every node, marked as replacing what the page holds, for a page that may have lost a delta. */
     next(state, whole = false) {
@@ -38,6 +40,8 @@ export function createLodSkipsDiff(): { next(state: LodState, whole?: boolean): 
       const leave: string[] = [];
       if (!whole) for (const id of sent.keys()) if (!held.has(id)) leave.push(id);
       sent = held;
+      if (enter.length > 0) named = true;
+      if (whole && enter.length === 0 && !named) return undefined;
       if (whole) return { replace: true, ...(enter.length > 0 ? { enter } : {}) };
       if (enter.length === 0 && leave.length === 0) return undefined;
       return { ...(enter.length > 0 ? { enter } : {}), ...(leave.length > 0 ? { leave } : {}) };

@@ -20,12 +20,15 @@ import type { LodDrawn, LodPick } from './lodState';
 import { createLodWalk, type LodOptions } from './lodWalk';
 import type { LodSkips } from './lodSkips';
 
+/** A node drawn in full, for one the worker did not name. */
+const FULL: LodPick = { rung: 'full', skip: false };
+
 /**
  * What `view` draws each node of `scene` as, at `dpr` device pixels per CSS pixel. `drew` is what the view's painter
  * said of its last frame, which settles every node's rung, one it did not name being drawn in full; with none yet,
  * each node takes the rung its size reaches. A node the scene's gates now keep from drawing itself has no rung,
- * whatever the painter last drew. `layerIsPainted` is the view's gate over the scene's own layer flags. It reads the scene as it stands, so build
- * one per pick. What a container paints over its children is taken to be the kit's own label: a worker module's
+ * whatever the painter last drew. `layerIsPainted` is the view's gate over the scene's own layer flags. It reads the
+ * scene as it stands, so build one per pick. What a container paints over its children is taken to be the kit's own label: a worker module's
  * `drawOne` is out of the page's reach.
  */
 export function rungsNow<TData, TLayer extends string, TPose>(
@@ -59,7 +62,7 @@ export function rungsNow<TData, TLayer extends string, TPose>(
       if (d === null) pick = null;
       else if (drew) {
         const rung = drew.rungOf(id);
-        pick = rung === undefined ? null : { rung, skip: drew.skips(id) };
+        pick = rung === undefined ? FULL : { rung, skip: drew.skips(id) };
       } else pick = walk.pick(d.node, d.pose, d.view);
       picks.set(id, pick);
     }
