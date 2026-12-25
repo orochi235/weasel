@@ -31,10 +31,10 @@ export interface MinimapCanvasProps<TData, TLayer extends string, TPose> extends
   /** Main canvas's CSS-pixel dims. Used to compute the visible-window rect
    *  and the recenter offset. */
   mainViewDims: { width: number; height: number };
-  /** Setter called on click (single recenter) and during drag (continuous
-   *  recenter). Receives a `View` with the same `scale` as `mainView` and
-   *  `(x, y)` shifted so the pointer's world point lands at the main
-   *  canvas's center. */
+  /** Setter for the main view, called with the whole next `View`: on a press (recenter) and during a drag (continuous
+   *  recenter), keeping `mainView`'s `scale` with `(x, y)` shifted so the pointer's world point lands at the main
+   *  canvas's center; and on a wheel or pinch under `zoom`, with a new `scale` and the `(x, y)` that keeps the point
+   *  under the cursor or between the fingers in place. Apply all three fields. */
   onMainViewChange: (next: View) => void;
   /** Consumer's draw callback. Applied through the derived fit view; same
    *  signature as `<SceneCanvas>`'s scene-slot `drawOne` so the consumer
