@@ -66,10 +66,10 @@ describe('gantt dates', () => {
 
   it('snaps to the unit the axis ticks in, never finer than the finest field the format writes', () => {
     const DAY = 86_400_000;
-    expect(ganttSnapFor('YYYY-MM-DD HH:mm', 7 * DAY)).toBe(DAY);
-    expect(ganttSnapFor('YYYY-MM-DD HH:mm', 5 * 60_000)).toBe(60_000);
-    expect(ganttSnapFor('YYYY-MM-DD', 3_600_000)).toBe(DAY);
-    expect(ganttSnapFor('YYYY-MM', DAY)).toBe(ganttSnapFor('YYYY-MM-DD', 3 * 30 * DAY));
+    expect(ganttSnapFor('YYYY-MM-DD HH:mm', 'day')).toBe(DAY);
+    expect(ganttSnapFor('YYYY-MM-DD HH:mm', 'minute')).toBe(60_000);
+    expect(ganttSnapFor('YYYY-MM-DD', 'hour')).toBe(DAY);
+    expect(ganttSnapFor('YYYY-MM', 'day')).toBe(ganttSnapFor('YYYY-MM-DD', 'month'));
     const month = ganttSnapFor('YYYY-MM');
     expect(snapGantt(Date.UTC(2026, 0, 20), month)).toBe(Date.UTC(2026, 1, 1));
     expect(snapGantt(Date.UTC(2026, 0, 10), month)).toBe(Date.UTC(2026, 0, 1));

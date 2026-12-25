@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PLOT_THEME } from '../theme';
+import { fitGanttAxis } from './axis';
 import { compileGantt } from './compile';
+import { ganttSnapFor } from './dates';
 import type { GanttData, GanttTask } from './types';
 
 const measure = (text: string) => ({ width: text.length * 7, height: 14 });
@@ -83,6 +85,27 @@ describe('the gantt layout', () => {
         labels.forEach((l, i) => { if (i > 0) expect(l.pose.x).toBeGreaterThan(labels[i - 1]!.pose.x + labels[i - 1]!.pose.width); });
       }
     }
+  });
+});
+
+describe('the time axis\'s unit', () => {
+  const bounds = { from: 12, to: 162, min: 12, max: 162 };
+  const wide = () => ({ width: 100, height: 14 });
+
+  it('snaps to the unit of a single visible tick, not to the date format\'s finest field', () => {
+    const fitted = fitGanttAxis([at('2025-10-01'), at('2026-03-31')], undefined, bounds, PLOT_THEME, wide);
+    expect(fitted.axis.ticks()).toHaveLength(1);
+    expect(fitted.tickUnit).toBe('year');
+    expect(ganttSnapFor('YYYY-MM-DD', fitted.tickUnit)).toBe(ganttSnapFor('YYYY'));
+  });
+
+  it('writes one tick at the start of a span finer than a millisecond', () => {
+    const fitted = fitGanttAxis([0.1, 0.3], undefined, bounds, PLOT_THEME, measure);
+    expect(fitted.axis.ticks()).toEqual([0.1]);
+    expect(fitted.tickUnit).toBe('millisecond');
+    const { marks } = compileGantt(chart([{ name: 't', start: { kind: 'date', date: '0.0001' }, end: { kind: 'date', date: '0.0003' } }], { dateFormat: 'X' }), { width: 400, height: 200 }, PLOT_THEME, measure);
+    expect(marks.filter((m) => m.key.startsWith('axis:time:label:'))).toHaveLength(1);
+    expect(fitGanttAxis([1e16, 1e16 + 0.5], undefined, bounds, PLOT_THEME, measure).axis.ticks()).toEqual([]);
   });
 });
 

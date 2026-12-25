@@ -56,7 +56,7 @@ export function compileGantt(
   const headings = names.some((n) => n !== '') ? maxOf(names, (n) => measure(n, boldFont(theme.font)).width) + 2 * GAP : 0;
   const sectionWidth = Math.min(headings, Math.max(0, (size.width - 2 * PAD) / 2));
   const bounds = { from: PAD + sectionWidth, to: size.width - PAD, min: PAD, max: size.width - PAD };
-  const { left, right, axis: axisScale, tickGap } = fitGanttAxis(domain, data.axisFormat, bounds, theme, measure);
+  const { left, right, axis: axisScale, tickUnit } = fitGanttAxis(domain, data.axisFormat, bounds, theme, measure);
   const axis = { theme, measure, side: 'bottom' as const };
   const room = axisRoom({ ...axis, scale: axisScale, at: 0 });
   const rows = data.sections.reduce((n, s) => n + s.tasks.length, 0);
@@ -66,7 +66,7 @@ export function compileGantt(
   const time = ganttTimeScale(domain, [left, right], data.axisFormat);
   const layout: GanttLayout = {
     plot: { x: left, y: top, width: right - left, height: bottom - top },
-    time, schedule, snap: ganttSnapFor(dateFormatOf(data), tickGap),
+    time, schedule, snap: ganttSnapFor(dateFormatOf(data), tickUnit),
   };
   let row = 0;
   data.sections.forEach((section, s) => {

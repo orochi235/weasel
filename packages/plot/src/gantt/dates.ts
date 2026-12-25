@@ -1,4 +1,5 @@
 /** Dates as a gantt writes them: Day.js formats read and written, strftime for the axis. Every instant is UTC. */
+import type { TimeUnit } from '@weasel-js/scale';
 import { plainDecimal, shiftedDecimal } from './decimal';
 
 const TOKENS = ['YYYY', 'MMMM', 'MMM', 'SSS', 'YY', 'MM', 'DD', 'HH', 'mm', 'ss', 'M', 'D', 'H', 'm', 's', 'X', 'x'] as const;
@@ -75,21 +76,18 @@ function stepOf(format: string): number | 'month' | 'year' | null {
 const MONTH = 30 * DAY;
 const YEAR = 12 * MONTH;
 
-/** The calendar unit ticks `gap` apart step in, as a snap: the unit the axis counts in, so weekly ticks give a day; 0
- *  for no gap. */
-function unitOfGap(gap: number): number {
-  if (!(gap > 0 && gap < Infinity)) return 0;
-  return gap < 1000 ? 1 : gap < 60_000 ? 1000 : gap < 3_600_000 ? 60_000 : gap < DAY ? 3_600_000
-    : gap < 28 * DAY ? DAY : gap < 365 * DAY ? MONTH : YEAR;
-}
+/** The snap a time axis stepping in each calendar unit gives: weekly ticks step in days, quarterly in months. */
+const UNIT_SNAP: Readonly<Record<TimeUnit, number>> = {
+  millisecond: 1, second: 1000, minute: 60_000, hour: 3_600_000, day: DAY, month: MONTH, year: YEAR,
+};
 
-/** What a drag snaps to, in milliseconds: the unit of the time axis's ticks, `tickGap` apart, never finer than the
+/** What a drag snaps to, in milliseconds: the unit `tickUnit` the time axis's ticks step in, never finer than the
  *  finest field `format` writes. A snap of {@link MONTH} or more stands for whole months (a year is 12), which
  *  {@link snapGantt} rounds to on the calendar. A day where neither says. */
-export function ganttSnapFor(format: string, tickGap = 0): number {
+export function ganttSnapFor(format: string, tickUnit?: TimeUnit): number {
   const step = stepOf(format);
   const field = step === 'month' ? MONTH : step === 'year' ? YEAR : step ?? 0;
-  return Math.max(field, unitOfGap(tickGap)) || DAY;
+  return Math.max(field, tickUnit === undefined ? 0 : UNIT_SNAP[tickUnit]) || DAY;
 }
 
 /** The first instant of month `month`, counted from January of year 0. */
