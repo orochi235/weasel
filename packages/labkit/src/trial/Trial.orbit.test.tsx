@@ -113,6 +113,33 @@ describe('an orbit trial', () => {
   });
 });
 
+describe("an orbit trial whose instrument's maximum distance drops below its stored view", () => {
+  it('reads the zoom it draws, in the lab zoom, the trial chrome and the render context', async () => {
+    const zoomed = (limits: { maxDistance: number }, home: number) =>
+      defineInstrument<Record<string, never>, Record<string, never>>({
+        name: 'Zoomed',
+        initialState: () => ({}),
+        render: ({ trial }) => <output data-testid="zoom">{trial.zoom}</output>,
+        orbit: { initialView: { distance: home }, limits: { minDistance: 1, ...limits } },
+      });
+    const lab = (instrument: Instrument) => (
+      <Lab instruments={[instrument]}>
+        <Capture />
+      </Lab>
+    );
+    const out = await renderSettled(lab(zoomed({ maxDistance: 80 }, 20)), { wrapper: withIcons });
+    await act(async () => out.rerender(lab(zoomed({ maxDistance: 10 }, 5))));
+    expect(as3DView(seen.store?.getState().trials[0]?.view)?.distance).toBe(20);
+    expect(document.querySelector('.lk-lab-zoom__readout')?.textContent).toBe('50%');
+    expect(screen.getByTestId('zoom')).toHaveTextContent('0.5');
+    const trialZoom = screen
+      .getAllByRole('slider', { name: 'Zoom' })
+      .map((el) => el.getAttribute('aria-valuetext'));
+    expect(trialZoom.length).toBeGreaterThan(0);
+    expect(new Set(trialZoom)).toEqual(new Set(['50%']));
+  });
+});
+
 describe('cameraOf', () => {
   it('refuses an orbit beside a 2D camera', () => {
     const both = { ...Solid, canvas: { layers: [] } } as unknown as Instrument;

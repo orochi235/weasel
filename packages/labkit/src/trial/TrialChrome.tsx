@@ -1,5 +1,5 @@
 import { DevtoolsLabel } from '@weasel-js/core';
-import { type ReactNode, useContext } from 'react';
+import { type ReactNode, useContext, useMemo } from 'react';
 import { AnnotationsContext } from '../annotations/AnnotationsContext';
 import { drawsDom } from '../chrome/builtins';
 import { canUndock, isDocked } from '../chrome/regions/docked';
@@ -30,7 +30,7 @@ import type { TrialGuidesChrome } from '../rulers/types';
 import { LabStoreContext } from '../state/context';
 import type { TrialRecord } from '../state/types';
 import { FloatSidebarContext } from './FloatSidebar';
-import { cameraOf } from './homeView';
+import { cameraOf, drawnView } from './homeView';
 import { useSectionBodies } from './sectionBodies';
 import { TrialBody } from './TrialBody';
 import type { TrialActions } from './TrialScope';
@@ -192,10 +192,12 @@ export function TrialChrome({
   const { setConfig, draftConfig = setConfig } = writes ?? ownWrites;
 
   const title = record.title ?? instrument.title ?? instrument.name;
+  const drawn = useMemo(() => drawnView(instrument, record.view), [instrument, record.view]);
   const ctx = useTrialChromeContext({
     trialId,
     record,
     cameraKind: cameraOf(instrument)?.kind ?? null,
+    drawn,
     lab,
     store,
     title,

@@ -19,7 +19,7 @@ import type { TrialRulersPart } from '../rulers/rulersPart';
 import type { LabStore } from '../state/store';
 import type { TrialRecord } from '../state/types';
 import { as2DView, as3DView, DEFAULT_VIEW, withZoom } from '../state/view';
-import { cameraOf, type InstrumentCamera } from './homeView';
+import { cameraOf, drawnView, type InstrumentCamera } from './homeView';
 import type { TrialOrbit } from './useTrialOrbit';
 import { useViewPlacement, type ViewPlacement } from './useViewPlacement';
 
@@ -148,7 +148,7 @@ export function useTrialCamera({
   const view2d = camera && camera.kind !== 'orbit' ? as2DView(view) : null;
   const orbitCap = camera?.kind === 'orbit' ? camera.capability : null;
   // A trial whose view is not yet placed shows a stand-in until it is measured.
-  const view3d = orbitCap ? as3DView(view, orbitCap.limits) : null;
+  const view3d = orbitCap ? as3DView(drawnView(instrument, view)) : null;
   const orbitHome = (): Camera3d | null =>
     orbitCap ? as3DView(placement.home(), orbitCap.limits) : null;
   const orbitZoom = orbitCap
