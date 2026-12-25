@@ -51,7 +51,7 @@ export {
   oklchDegToHex, hexToOklchDeg,
   srgbToLinear, linearToSrgb, linearSrgbToOklab, oklabToLinearSrgb,
   srgbToHsl, hslToSrgb, interpolateSrgb,
-  type ColorSpace, type OklchDeg, type ColorInterpolationSpace, type HueInterpolation,
+  type ColorSpace, type OklchDeg, type HueInterpolation,
 } from '@weasel-js/paint';
 export {
   bindRig, dataRestPath, placeSkeleton, remapSkin, rigFromNode, rigidRigApply, rigMembersOf, unplaceSkeleton, useRig, useRigNode,

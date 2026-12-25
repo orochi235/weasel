@@ -1155,6 +1155,36 @@ the entry chunk's hash against the build you mean before believing a grep over i
 | `animator-on-blits.bench.ts` | a frame of N tweens and of N springs, as the animator runs them and as blits would (a voice per animation, and one voice for every node), at 1k and 10k nodes; starting them, at 100, 300 and 1k |
 | `derived-path.bench.ts` | a frame of `resolveDerivedPath` over diagram size, as it runs now (memo hit) and with the resolve-and-value-compare pass a pull-invalidation scheme would need |
 | `trim-tween.bench.ts` | a frame of a trim tween on a 1,000-anchor stroke through the renderer on a recording GL context, clipped from its cached ribbon with its heads moved, and rebuilt trimmed with its heads built fresh; and on a 40-anchor stroke the batch takes, which rebuilds |
+| `gradientRamp.bench.ts` | baking a gradient's 256 texels over stop count, in sRGB and OKLCH, and with easings; 512 draws of ramps already baked, over how many ramps and stops, and with easings |
+| `meshBake.bench.ts` | baking a one-patch mesh gradient over bake size, in sRGB and OKLCH |
+
+### Gradient ramps
+
+`gradientRamp.bench.ts` and `meshBake.bench.ts` on studio (Apple M1 Max) on 2026-12-24, before the renderer read a gradient
+as a `ColorRamp` (`e98cf4b6ee`) and after (`818b5cba30`). Medians of 11 rounds before, 5 for the mesh, and of 5 after. A side's
+rounds spread 8% at most, but for the cached draws after, which spread 15%. The runs, `paint-staging.spec.ts`'s among them, are
+in `tests/perf/recorded/color-ramp-atlas-2026-12-24/`; that spec's figures did not move beyond their noise.
+
+| case | before (ms) | after (ms) |
+|---|---:|---:|
+| bake, 2 stops, sRGB | 0.0103 | 0.0102 |
+| bake, 32 stops, sRGB | 0.0201 | 0.0146 |
+| bake, 2 stops, OKLCH | 0.0670 | 0.0466 |
+| bake, 8 stops, OKLCH | 0.0906 | 0.0688 |
+| bake, 32 stops, OKLCH | 0.1119 | 0.0924 |
+| 512 cached draws of one ramp, 2 stops | 0.190 | 0.102 |
+| 512 cached draws of 64 ramps, 2 stops | 0.221 | 0.173 |
+| 512 cached draws of 64 ramps, 8 stops | 0.749 | 0.579 |
+| 512 cached draws of 64 ramps, 32 stops | 2.54 | 2.10 |
+| mesh bake, 256 texels a side, sRGB | 3.05 | 2.81 |
+| mesh bake, 256 texels a side, OKLCH | 5.88 | 3.13 |
+
+A gradient had no easings before, so an eased ramp is compared with the same ramp uneased, both after:
+
+| case, 8 stops, OKLCH | uneased (ms) | eased (ms) |
+|---|---:|---:|
+| bake | 0.0688 | 0.0752 |
+| 512 cached draws of 64 ramps | 0.579 | 0.809 |
 
 ### The committed baseline
 

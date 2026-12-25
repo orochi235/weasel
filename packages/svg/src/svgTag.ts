@@ -39,6 +39,11 @@ export function tagOf(el: Element): string {
   return `${prefix === WEASEL_NS_PREFIX ? '' : prefix}:${el.localName.toLowerCase()}`;
 }
 
+/** Attribute `name` of `el` in weasel's namespace, under whatever prefix, or as `wzl:` in a document that binds none. */
+export function weaselAttr(el: Element, name: string): string | null {
+  return el.getAttributeNS(WEASEL_NS, name) ?? el.getAttribute(`${WEASEL_NS_PREFIX}:${name}`);
+}
+
 /** Every element below `root` whose {@link tagOf} is `tag`, in document order. */
 export function taggedIn(root: Element | Document, tag: string): Element[] {
   return Array.from(root.getElementsByTagName('*')).filter((el) => tagOf(el) === tag);

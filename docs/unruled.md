@@ -2454,8 +2454,6 @@ Calls the round made:
   to another. Left as is.
 - guides' `quadtree` gives a child bigger than its container the whole container, where an arrival
   with no free cell of its size is refused. Left as is.
-- Gradients and animations blend through the 8-bit `lerpColorArray`; `color-mix` through the
-  full-precision `interpolateSrgb`, with its own gray-hue rule. Left as is, as the comment there asks.
 - `contrastLineColor` reads only hex (a test pins `papayawhip` to black); `contrastRatio` beside it
   reads any CSS color. Left as is.
 - Rotate and resize fire `onRunStart` at press; move fires it on the first movement. Left as is.

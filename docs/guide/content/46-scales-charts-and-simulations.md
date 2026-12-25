@@ -39,8 +39,9 @@ either way, and a chart's value axis runs up the screen, so its range starts at 
 | `bandScale` | Strings | Categories, each a band `bandwidth` across, with padding between. |
 
 `ordinalScale` maps keys to values in turn, as a series takes its color, and `polarScale` places a value along
-each of several spokes from a center, as a radar chart's axes are. Neither is a `Scale`, so `axisMarks` draws no axis
-from one. A linear scale ticks on a round step, 1, 2, or 5 times a power of ten: `tickStep()` cuts 0 to 10 into
+each of several spokes from a center, as a radar chart's axes are. `rampScale` reads a ramp, such as a gradient's
+colors, at a value's place in its domain, as a heat map's cells are colored. None of the three is a `Scale`, so
+`axisMarks` draws no axis from one. A linear scale ticks on a round step, 1, 2, or 5 times a power of ten: `tickStep()` cuts 0 to 10 into
 steps of 2, so Stoat's value axis is marked at 0, 2, 4, 6, 8, and 10. `niceDomain(domain)` widens a domain to whole steps, which is how a chart fits an axis to its data.
 [Scales](reference/10-other-spaces/02-scales-and-charts.md#scales) lists every option and the rules that bite.
 

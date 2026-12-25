@@ -221,6 +221,7 @@ defaults to `{ ramp: 'swatch' }`.
 | `colorCssAt(list, i, ctx?)` | As `colorAt`, but a ramp or a theme name answers `var(--wzl-…)`. |
 | `colorCount(list, ctx?)` | Colors before the list wraps; `undefined` for a function. |
 | `rampSteps(theme, ramp)` | A ramp's step names from the nearest theme declaring it. Throws for a ramp the chain lacks. |
+| `themeColorRamp(name, ctx?)` | The ramp as a `ColorRamp` from `@weasel-js/paint`: its steps' colors, evenly spaced and blended in OKLCH, for `colorSampler` or `colorRampCss`. Throws for a ramp the chain lacks. |
 | `themeTints(theme)` | The nearest tint list in the chain. |
 
 ## ThemeProvider and its hooks { .react }

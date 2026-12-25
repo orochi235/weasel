@@ -1,11 +1,11 @@
 import { describe, it, expect, expectTypeOf, afterEach, vi } from 'vitest';
-import type { GradientPaint, Paint } from '@weasel-js/paint';
+import { sampleColorRamp, type ColorRamp, type GradientPaint, type Paint } from '@weasel-js/paint';
 import { getPaintDrawKind, registerPaintDrawKind, registerPaintDrawKindLoader, warmPaintKinds } from '@weasel-js/renderer';
 import {
   getPaintKind, listPaintKinds, paintKindOf, paintKindRegistry, registerPaintKind, registerPaintKindLoader, seedTile,
   withPaintKind,
 } from './paintKinds';
-import type { PaintEditorSlots, PaintKindEntry, PaintStopConversions } from './paintKindEntry';
+import { asPaint, type PaintEditorSlots, type PaintKindEntry, type PaintStopConversions } from './paintKindEntry';
 import { _resetPaintKindsForTests } from './test-seams';
 
 afterEach(() => _resetPaintKindsForTests());
@@ -84,7 +84,7 @@ describe('PaintKindEntry', () => {
     type Bare = Pick<PaintKindEntry, 'id' | 'label' | 'seed' | 'colorOf'>;
     type Unit = (fill: Paint, box: { x: number; y: number; width: number; height: number }) => Paint;
     type Stops = (paint: Paint) => GradientPaint['stops'];
-    type Build = (stops: GradientPaint['stops']) => Paint;
+    type Build = (ramp: ColorRamp) => Paint;
     expectTypeOf<Bare>().toExtend<PaintKindEntry>();
     expectTypeOf<Bare & { toLocalUnits: Unit; toBoundsUnits: Unit }>().toExtend<PaintKindEntry>();
     expectTypeOf<Bare & { toLocalUnits: Unit }>().not.toExtend<PaintKindEntry>();
@@ -103,6 +103,28 @@ describe('withPaintKind', () => {
     const linear = getPaintKind('linear-gradient')!.seed('#ff0000ff');
     withPaintKind(linear, 'radial-gradient');
     expect(fromStops).toHaveBeenCalled();
+  });
+
+  it('hands the kind it builds the whole ramp, its hue direction and easings included', () => {
+    const stops = [{ offset: 0, color: '#f00' }, { offset: 1, color: '#00f', ease: 'ease-in' as const }];
+    const fromStops = vi.fn((ramp: ColorRamp) => asPaint({ kind: 'test-wash', stops: ramp.stops }));
+    registerPaintKind(washEntry({ stopsOf: () => stops, fromStops }));
+    const linear = { ...getPaintKind('linear-gradient')!.fromStops!({ stops, interpolate: 'hsl', hue: 'longer' }), opacity: 0.5 } as Paint;
+    expect(withPaintKind(linear, 'test-wash')).toMatchObject({ interpolate: 'hsl', hue: 'longer', opacity: 0.5 });
+    expect(fromStops).toHaveBeenCalledWith({ stops, interpolate: 'hsl', hue: 'longer' });
+  });
+});
+
+describe('a built-in gradient kind', () => {
+  it.each(['linear-gradient', 'radial-gradient', 'conic-gradient'])('%s builds a paint that reads as the ramp it was given', (kind) => {
+    const ramp: ColorRamp = { stops: ['#f00', { offset: 0.2, color: '#ff0', ease: { steps: 2 } }, '#0f0', '#00f'], interpolate: 'oklch', hue: 'longer' };
+    const paint = getPaintKind(kind)!.fromStops!(ramp) as GradientPaint;
+    expect(paint.stops.every((stop) => Number.isFinite(stop.offset))).toBe(true);
+    for (const t of [0, 0.05, 0.15, 0.4, 0.7, 1]) expect(sampleColorRamp(paint, t)).toBe(sampleColorRamp(ramp, t));
+  });
+
+  it('leaves out what the ramp does', () => {
+    expect(Object.keys(getPaintKind('linear-gradient')!.fromStops!({ stops: ['#f00'] }))).not.toContain('hue');
   });
 });
 

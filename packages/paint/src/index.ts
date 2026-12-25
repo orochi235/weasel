@@ -69,6 +69,9 @@ export {
   strokeDashStyleOf,
 } from './paint';
 export {
+  COLOR_SPACES,
+  isColorSpace,
+  isPolar,
   srgbU8ToOklab,
   srgbFloatToOklab,
   oklabToSrgbU8,
@@ -84,7 +87,6 @@ export {
   linearSrgbToOklab,
   oklabToLinearSrgb,
   interpolateSrgb,
-  type ColorInterpolationSpace,
   type ColorSpace,
   type OklchDeg,
 } from './colorSpaces';
@@ -106,19 +108,20 @@ export {
 export type { HexForm } from './color';
 export { parsesAsColor } from './cssColor';
 export { chromaAt, type ChromaCurve, type ChromaCurvePoint } from './chromaCurve';
-export { colorRamp, colorRampCss, rampColor, type ColorRamp, type ColorRampOptions } from './ramp';
+export { colorRamp, colorRampKey, colorSampler, placedStops, rampBlend, rampColor, sampleColorRamp, type ColorRamp, type ColorRampOptions } from './ramp';
+export { isEase, plainEase } from './ease';
+export { colorRampCss } from './rampCss';
+export { rampBreaks, rampSamples, type RampSample } from './rampSamples';
+export { hexBlend, plainSamples } from './plainStops';
+export type { StopBlend } from './strays';
 export { solidColorOf, strokeColorOf, type PaintSlot } from './paintValue';
-export { paintChipColor, paintPreviewCss, rampSamples, sampledCssStops, type RampSample } from './paintPreview';
+export { paintChipColor, paintPreviewCss, sampledCssStops } from './paintPreview';
 export {
   isGradientPaint,
-  resolveGradientStops,
-  sampleResolvedStops,
   lerpPremultiplied,
-  sampleGradientStops,
   withGradientKind,
   gradientGeometry,
   gradientForBounds,
-  type ResolvedGradientStop,
 } from './gradient';
 export {
   resolvePaletteColor,

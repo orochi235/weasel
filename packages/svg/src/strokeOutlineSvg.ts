@@ -24,7 +24,7 @@ import {
   dashPattern, isSolidPaint, paintToLocalUnits, strokeToPath, vertexHalfWidths, type Paint, type Stroke, type VertexWidth,
 } from '@weasel-js/core';
 import { boundsOfPath, pathToD, type Path } from '@weasel-js/geom';
-import { WEASEL_NS, WEASEL_NS_PREFIX } from './gradients';
+import { WEASEL_NS_PREFIX, weaselAttr } from './svgTag';
 import { setsOwn } from './cascade';
 import { corePaint } from './readPaint';
 import { headParts, withoutHeadsApart, type HeadPart } from '@weasel-js/stroke';
@@ -48,10 +48,6 @@ const MARKER_ATTR = /^(marker-(?:start|mid|end))=/;
 const UNSET = '-';
 /** Between a pair's left and right edge distances. */
 const SIDES = '/';
-
-function attrOf(el: Element, name: string): string | null {
-  return el.getAttributeNS(WEASEL_NS, name) ?? el.getAttribute(`${WEASEL_NS_PREFIX}:${name}`);
-}
 
 /** Whether `stroke` is written as an outline. */
 export function writesOutline(stroke: SvgStroke | undefined): boolean {
@@ -91,7 +87,7 @@ export function nonFiniteDashAttr(dash: readonly number[]): string {
  *  sets a dash, as the native one inherits. */
 export function withNonFiniteDash(el: Element, stroke: SvgStroke): SvgStroke {
   for (let at: Element | null = el; at; at = instanceParentOf(at)) {
-    const text = attrOf(at, DASH)?.trim();
+    const text = weaselAttr(at, DASH)?.trim();
     if (text) return { ...stroke, dash: text.split(/[\s,]+/).map(Number) };
     if (setsOwn(at, 'stroke-dasharray')) break;
   }
@@ -236,7 +232,7 @@ const CARRIED: ReadonlySet<string> = new Set<keyof SvgGroupNode>(['kind', 'child
 /** The path or text a parsed {@link strokeGroupXml} group holds, carrying the group's opacity; the group itself where
  *  it holds more, such as a clip an editor put on it; anything else as it is. */
 export function unwrapStrokeGroup(el: Element, node: SvgNode | SvgNode[] | null): SvgNode | SvgNode[] | null {
-  if (attrOf(el, ROLE) !== GROUP || !node || Array.isArray(node) || node.kind !== 'group') return node;
+  if (weaselAttr(el, ROLE) !== GROUP || !node || Array.isArray(node) || node.kind !== 'group') return node;
   const [only] = node.children;
   if (node.children.length !== 1 || (only.kind !== 'path' && only.kind !== 'text')) return node;
   if (Object.entries(node).some(([field, value]) => value !== undefined && !CARRIED.has(field))) return node;
@@ -254,7 +250,7 @@ export function unwrapStrokeGroup(el: Element, node: SvgNode | SvgNode[] | null)
 /** Whether `el` is an outline written for an outlined stroke, or a carrier of a cut shaft's mid markers
  *  (`stroke-marks`), which the path before it already carries. */
 export function isStrokeOutline(el: Element): boolean {
-  const role = attrOf(el, ROLE);
+  const role = weaselAttr(el, ROLE);
   return role === OUTLINE || role === MARKS;
 }
 
@@ -279,21 +275,21 @@ export function strokeMarksXml(path: Path, strokeAttrs: readonly string[], trans
 /** `stroke` as read off `el`, with the width, per-vertex widths, join threshold, nib,
  *  alignment, trim, and markers an outlined stroke or a cut shaft keeps in the private namespace restored. */
 export function withOutlinedStroke(el: Element, stroke: SvgStroke | undefined): SvgStroke | undefined {
-  const width = parseFloat(attrOf(el, WIDTH) ?? '');
+  const width = parseFloat(weaselAttr(el, WIDTH) ?? '');
   if (!stroke) return stroke;
   const out: SvgStroke = { ...withNonFiniteDash(el, stroke) };
   // A text stroke keeps these with no outline beside it.
-  const [angle, ratio] = (attrOf(el, NIB) ?? '').trim().split(/\s+/).map(Number);
+  const [angle, ratio] = (weaselAttr(el, NIB) ?? '').trim().split(/\s+/).map(Number);
   if (Number.isFinite(angle) && Number.isFinite(ratio)) out.nib = { angle: angle!, ratio: ratio! };
-  const list = attrOf(el, VERTEX_WIDTHS);
+  const list = weaselAttr(el, VERTEX_WIDTHS);
   if (list) out.vertexWidths = list.trim().split(/\s+/).map(widthOfToken);
-  const threshold = parseFloat(attrOf(el, JOIN_THRESHOLD) ?? '');
+  const threshold = parseFloat(weaselAttr(el, JOIN_THRESHOLD) ?? '');
   if (!Number.isNaN(threshold)) out.varyingWidthJoinThreshold = threshold;
-  const trim = trimOfText(attrOf(el, TRIM) ?? '');
+  const trim = trimOfText(weaselAttr(el, TRIM) ?? '');
   if (trim) out.trim = trim;
   if (!Number.isFinite(width)) return withPrivateMarkers(el, out);
   out.width = typeof stroke.width === 'number' ? width : { px: width };
-  const align = attrOf(el, ALIGN);
+  const align = weaselAttr(el, ALIGN);
   if (align === 'inner' || align === 'outer') out.align = align;
   return withPrivateMarkers(el, out);
 }
@@ -302,14 +298,14 @@ const MARKER_ATTRS = [['marker-start', 'markerStart'], ['marker-mid', 'markerMid
 
 /** Whether `el` keeps a marker in the private namespace, as an outlined stroke or a cut shaft does. */
 export function hasPrivateMarkers(el: Element): boolean {
-  return MARKER_ATTRS.some(([attr]) => attrOf(el, attr) !== null);
+  return MARKER_ATTRS.some(([attr]) => weaselAttr(el, attr) !== null);
 }
 
 /** `stroke` with the markers `el` keeps in the private namespace restored. */
 function withPrivateMarkers(el: Element, stroke: SvgStroke): SvgStroke {
   let out = stroke;
   for (const [attr, field] of MARKER_ATTRS) {
-    const id = /^url\(\s*#([^)\s]+)\s*\)$/.exec(attrOf(el, attr)?.trim() ?? '')?.[1];
+    const id = /^url\(\s*#([^)\s]+)\s*\)$/.exec(weaselAttr(el, attr)?.trim() ?? '')?.[1];
     if (id) out = { ...out, [field]: id };
   }
   return out;

@@ -10,6 +10,7 @@
    A bar's rules reach its segments with `>`, so a bar nested in a segment's
    slot draws as it would standing alone. */
 .root {
+  box-sizing: border-box;
   display: inline-flex;
   height: var(--tb-h, var(--wzl-control-h));
   padding: var(--wzl-space-1);

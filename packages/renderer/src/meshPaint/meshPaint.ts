@@ -10,9 +10,9 @@
 import type { GradStop } from '@weasel-js/paint';
 import { DEG_TO_RAD, mat3, trimNumber, maxOf, minOf, type Rect } from '@weasel-js/geom';
 import type { PaintBindContext, PaintBinding, PaintDrawKind, PaintResources, PaintTexture } from '../paintKinds';
-import { parseColor, rgbaToHex, sampleGradientStops } from '@weasel-js/paint';
+import { parseColor, placedStops, rampBlend, rgbaToHex, sampleColorRamp } from '@weasel-js/paint';
 import { oklabToOklch, oklabToSrgbU8, oklchToOklab, srgbFloatToOklab } from '@weasel-js/paint';
-import type { ColorSpace, Paint, PaintUnits } from '@weasel-js/paint';
+import type { ColorRamp, ColorSpace, Paint, PaintUnits } from '@weasel-js/paint';
 import { bakeMesh, meshBounds, type MeshRect } from './bake';
 import { MeshBakeCache, meshBakeSize } from './bakeCache';
 import { isValidPatch, patchPoints, type MeshPatch, type MeshPoint } from './surface';
@@ -136,29 +136,31 @@ function bandPatch(x0: number, x1: number, left: string, right: string): MeshPat
 }
 
 /**
- * A stop list as a mesh: one full-height band per gap between neighboring
+ * A ramp as a mesh: one full-height band per gap between neighboring
  * stops, colored left to right, and a band in the end color from 0 to the
  * first stop and from the last to 1, as a ramp pads. A stop outside 0..1 is
- * replaced by the ramp's color at the edge it lies past. The bands blend
- * exactly the way the ramp does in `space`, the gradient's `interpolate`, so a
- * horizontal gradient survives the switch unchanged. A zero-width gap is a hard
- * break and gets no band, and an empty list is transparent, as its ramp is.
+ * replaced by the ramp's color at the edge it lies past. The bands blend in
+ * the ramp's `interpolate`, so a horizontal gradient survives the switch
+ * unchanged unless it goes the longer way around or eases: a mesh holds neither
+ * a `hue` nor an `ease`, and blends the shorter way, evenly. A zero-width gap is
+ * a hard break and gets no band, and a ramp with no stops is transparent.
  */
-export function meshFromStops(stops: readonly GradStop[], space: ColorSpace = 'rgb'): MeshGradientPaint {
-  if (stops.length === 0) {
+export function meshFromStops(ramp: ColorRamp): MeshGradientPaint {
+  const space = ramp.interpolate ?? 'rgb';
+  const sorted = placedStops(ramp.stops);
+  if (sorted.length === 0) {
     return { kind: MESH_GRADIENT_KIND, patches: [bandPatch(0, 1, '#00000000', '#00000000')], units: 'bounds', interpolate: space };
   }
-  const sorted = [...stops].sort((a, b) => a.offset - b.offset);
   const inside = sorted
     .filter((s) => s.offset >= 0 && s.offset <= 1)
     .map((s) => ({ offset: s.offset, color: s.color }));
   if (!(inside[0]?.offset === 0)) {
-    const color = sorted[0].offset < 0 ? sampleGradientStops(stops, 0, space) : sorted[0].color;
+    const color = sorted[0].offset < 0 ? sampleColorRamp(ramp, 0) : sorted[0].color;
     inside.unshift({ offset: 0, color });
   }
   if (!(inside[inside.length - 1].offset === 1)) {
     const last = sorted[sorted.length - 1];
-    const color = last.offset > 1 ? sampleGradientStops(stops, 1, space) : last.color;
+    const color = last.offset > 1 ? sampleColorRamp(ramp, 1) : last.color;
     inside.push({ offset: 1, color });
   }
   const patches: MeshPatch[] = [];
@@ -348,8 +350,8 @@ export function meshGradientXml(id: string, mesh: MeshGradientPaint): string {
   const units = mesh.units === 'bounds' ? 'objectBoundingBox' : 'userSpaceOnUse';
   // `gradientUnits` has no screen or node space; this keeps the one a reader restores beside it.
   const space = mesh.units === 'bounds' || mesh.units === 'world' ? '' : ` units="${escapeAttr(mesh.units ?? 'screen')}"`;
-  const mix = mesh.interpolate && mesh.interpolate !== 'rgb'
-    ? ` interpolate="${escapeAttr(mesh.interpolate)}"` : '';
+  const blend = rampBlend(mesh).space;
+  const mix = blend === 'rgb' ? '' : ` interpolate="${blend}"`;
   const valid = patchesOf(mesh).filter(isValidPatch);
   const xPlaces = placesFor(valid.flatMap((p) => p.points.map((q) => q.x)));
   const yPlaces = placesFor(valid.flatMap((p) => p.points.map((q) => q.y)));

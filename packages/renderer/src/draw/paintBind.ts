@@ -41,8 +41,8 @@ export const paintBindContext = createPart((ctx: DrawContext): PaintBindContext 
     spaceToDevice: (units) => spaceToDevice(ctx, units),
     get maxTextureSize() { return ctx.imageCache.maxTextureSide; },
     resources: ctx.paintResources ?? unownedPaintResources(gpu),
-    ramp: (stops, space) => {
-      const row = ctx.gradRamps.upload(stops, space);
+    ramp: (ramp) => {
+      const row = ctx.gradRamps.upload(ramp);
       return { texture: ctx.gradRamps.atlas()!, v: ctx.gradRamps.rowV(row) };
     },
     ...paintTextures(gpu),
@@ -171,7 +171,7 @@ export function bindGradient(
   // Measured from the gradient's own start or center.
   const aboutStart = spaceInverseAbout(ctx, fill.units, fill.kind === 'linear-gradient' ? fill.from : fill.center);
   if (!aboutStart) return null;
-  const row = ctx.gradRamps.upload(fill.stops, fill.interpolate ?? 'rgb');
+  const row = ctx.gradRamps.upload(fill);
 
   setProjAndModel(ctx, prog, model);
 

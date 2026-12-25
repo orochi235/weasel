@@ -5,7 +5,9 @@
 
 import { tryParseColor } from './color';
 import { isSolidPaint } from './commandPaint';
+import { isGradientPaint } from './gradient';
 import { DEFAULT_MITER_LIMIT, dashPattern, type Fill, type Paint, type Stroke } from './paint';
+import { colorRampKey } from './ramp';
 import { resolveFill, resolveStroke, type PaintedFill, type PaintedStroke } from './resolvePaint';
 import { createPart } from '@weasel-js/registry';
 
@@ -21,7 +23,10 @@ function canonical(value: unknown): string {
   return `{${fields.join(',')}}`;
 }
 
-const structuralKey = createPart((paint: object): string => canonical(paint));
+/** Whether a gradient holds stops at all, which untyped data can leave out. */
+const holdsStops = ({ stops }: { stops: unknown }): boolean => Array.isArray(stops) && stops.every((stop) => stop != null);
+const structuralKey = createPart((paint: Paint): string =>
+  canonical(isGradientPaint(paint) && holdsStops(paint) ? { ...paint, stops: colorRampKey(paint), interpolate: undefined, hue: undefined } : paint));
 const strokeShapeKey = createPart((stroke: Stroke): string => {
   const { paint: _paint, width, join, cap, miterLimit, align, dash, ...rest } = stroke;
   return canonical({
@@ -37,10 +42,11 @@ const strokeShapeKey = createPart((stroke: Stroke): string => {
 
 /**
  * A key two paints share only if they draw the same. No paint at all is
- * `'none'`. Two solids that draw the same always share one. A gradient or
- * pattern keys by its fields as written, so one that spells out a default
- * (`opacity: 1`, `units`) keys apart from one that omits it: that splits a
- * group, where merging two that differ would draw one with the other's paint.
+ * `'none'`. Two solids that draw the same always share one. A gradient's blend
+ * keys as {@link colorRampKey} keys it, and its other fields, like a pattern's,
+ * as written, so one that spells out a default (`opacity: 1`, `units`) keys
+ * apart from one that omits it: that splits a group, where merging two that
+ * differ would draw one with the other's paint.
  *
  * A gradient or pattern is read once: changed in place after its first use,
  * it keeps the key it had. A solid is read on every call.

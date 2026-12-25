@@ -166,7 +166,7 @@ describe('GradientEditor', () => {
         seed: (color) => asPaint({ kind: 'diamond-gradient', stops: [{ offset: 0, color }] }),
         colorOf: () => undefined,
         stopsOf: (paint) => (paint as unknown as { stops: GradStop[] }).stops,
-        fromStops: (stops) => asPaint({ kind: 'diamond-gradient', stops }),
+        fromStops: ({ stops }) => asPaint({ kind: 'diamond-gradient', stops }),
       });
       try {
         renderWithIcons(<GradientEditor value={LINEAR} onChange={() => {}} />);
@@ -187,7 +187,7 @@ describe('GradientEditor', () => {
           seed: (color) => asPaint({ kind: 'diamond-gradient', stops: [{ offset: 0, color }] }),
           colorOf: () => undefined,
           stopsOf: (paint) => (paint as unknown as { stops: GradStop[] }).stops,
-          fromStops: (stops) => asPaint({ kind: 'diamond-gradient', stops }),
+          fromStops: ({ stops }) => asPaint({ kind: 'diamond-gradient', stops }),
         });
       });
       try {
@@ -242,7 +242,7 @@ describe('GradientEditor', () => {
     it('is off by default', () => {
       renderWithIcons(<GradientEditor value={LINEAR} onChange={() => {}} />);
       expect(radios('Gradient kind')).toContain('Conic');
-      expect(radios('Blend space')).toEqual(['sRGB', 'OKLab', 'OKLCh']);
+      expect(radios('Blend space')).toEqual(['sRGB', 'Linear sRGB', 'HSL', 'OKLab', 'OKLCh']);
     });
 
     it('limits the kinds to the gradients SVG has elements for, and drops the space switch', () => {

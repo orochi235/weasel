@@ -271,6 +271,16 @@ describe('override plies', () => {
 });
 
 describe('foldPlies', () => {
+  it('answers the pose and path it was given, not copies', () => {
+    const path = polygonFromPoints([{ x: 0, y: 0 }, { x: 20, y: 0 }, { x: 20, y: 10 }]);
+    const ply: PoseOverride<Pose, Data> = { pose: at(1), path };
+    const fold = foldPlies<Pose, Data>(new Map([[ID, [ply]]]));
+    const out: PoseOverride<Pose, Data> = {};
+    fold.probe(ID, out);
+    expect(out.pose).toBe(ply.pose);
+    expect(out.path).toBe(path);
+  });
+
   /** The node's plies, counting how often the fold asks for them. */
   function counted(plies: PoseOverride<Pose, Data>[]) {
     const map = new Map<NodeId, PoseOverride<Pose, Data>[]>([[ID, plies]]);

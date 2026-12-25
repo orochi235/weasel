@@ -59,15 +59,19 @@ along its track takes one and calls it with a range of `[0, 1]`.
 | `bandScale(opts)` | `domain: string[]` (a repeated category keeps its first band), `range`, `paddingInner?` (0.2, held to 0 to 1; `NaN` takes the default), `paddingOuter?` (half of `paddingInner`, in steps; not finite takes the default) | `BandScale`: `domain`, `bandwidth`, `step`, `start(key)` (`NaN` for an unknown key), `invert(at)` (the nearest band's key, clamped; `undefined` for an empty domain) | Never |
 | `ordinalScale(opts)` | `domain: string[]`, `range: T[]`, wrapping when shorter | `OrdinalScale<T>`: `map(key)`, `ticks()` (the keys a legend lists), `format(key)` | An empty range |
 | `polarScale(opts)` | `center: Point`, `radius: [inner, outer]`, `domain`, `axes` (spokes, floored, at least 1), `startAngle?` (0) | `PolarScale`: `angle(i)`, `radiusAt(value)`, `point(i, value)`, `valueAt(i, at, open?)`, plus a linear scale's `tickStep`, `ticks`, `format`, and `tickFormat` | Never |
+| `rampScale(opts)` | `domain`, `scale?` (`linearScale`): any `ContinuousScaleFactory`, `sample(t)`: reads the ramp at a place 0 to 1, as paint's `colorSampler(ramp)` does | `RampScale<T>`: `map(value)`, what the ramp holds there; `position(value)`, the place, where a legend puts its tick; and its scale's `domain`, `ticks(count?)`, `format(value)`, and `tickFormat(count?)` | What `scale` throws |
 
 Rules that bite:
 
 - **Degenerate ends.** Where the domain's ends are equal, `position` answers the middle of the range; where the
   range's ends are equal, `invert` answers the domain's first end.
 - **`ordinalScale` grows.** `map(key)` on a key not in the domain appends it to `domain` and gives it the next
-  value. `ordinalScale` and `polarScale` are not `Scale`s, and an axis cannot be drawn from either.
+  value. `ordinalScale`, `polarScale`, and `rampScale` give no `Scale`, and an axis cannot be drawn from any of them.
 - **Angles.** `polarScale` angles, like `arcMark`'s, are radians clockwise from twelve o'clock. `valueAt` clamps to
   the domain; with `open`, a point past the rim reads past the outer end and only the inner end clamps.
+- **`rampScale` holds its ends.** A value past the domain takes the ramp's nearest end, which for 0 or less on a log
+  scale is the smaller value's. `NaN` has no `position` (it answers `NaN`), and `map` gives it the ramp's start. In a domain
+  of one value everything, `NaN` included, sits at the middle.
 - **Log near-linear.** A log domain holding fewer than three 1s, 2s, and 5s (two powers, in another base) ticks
   and reads as a linear one.
 - **Replaced format.** A built-in scale spread with a new `format` (`{ ...scale, format }`) has `tickFormat`
