@@ -297,14 +297,19 @@ export function onePage(size: { readonly width: number; readonly height: number 
 
 /**
  * Empty the scene, locked content and the old page run included, and give it a new page run of `pages`, laid out
- * by its `layout`. Returns the run's id. Call inside the batch that replaces the document (New, Open), so the
- * whole replacement is one undo entry.
+ * by its `layout`. Returns the run's id. One undo entry, joining the caller's batch when there is one (New, Open).
+ * Throws, changing nothing, on a page list or layout `createPageRun` refuses.
  */
 export function replacePages<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
   pages: PagesDoc,
   options: Omit<CreatePageRunOptions<TLayer>, keyof PageLayoutOptions> = {},
 ): NodeId {
-  scene.unlocked(() => { if (scene.roots.length > 0) scene.removeMany([...scene.roots]); });
-  return createPageRun(scene, pages.pages, { ...pages.layout, ...options });
+  requireValidPages(pages.pages, 'replacePages');
+  const layoutFault = pages.layout === undefined ? null : pageLayoutFault(pages.layout);
+  if (layoutFault !== null) throw new Error(`replacePages: the layout ${layoutFault}`);
+  return scene.batch('Replace pages', () => {
+    scene.unlocked(() => { if (scene.roots.length > 0) scene.removeMany([...scene.roots]); });
+    return createPageRun(scene, pages.pages, { ...pages.layout, ...options });
+  });
 }

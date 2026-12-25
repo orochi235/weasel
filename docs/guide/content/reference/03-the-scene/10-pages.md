@@ -184,7 +184,7 @@ untouched.
 | `movePage(scene, id, index, options?)` | "Move page" | Moves the page to `index` in the page order, held to either end. | On an unknown id; on a `NaN` index. |
 | `resizePage(scene, id, size, options?)` | "Resize page" | Gives the page `size.width` and `size.height`. What is on it keeps its place on it; the pages after it shift. | On an unknown id. |
 | `renamePage(scene, id, name, options?)` | "Rename page" | Renames the page; `''` removes its name. | On an unknown id. |
-| `replacePages(scene, pages, options?)` | None | Empties the scene, locked content and the old run included, and makes a new run of `pages.pages` laid out by `pages.layout`. Returns the run's id. The emptying and the new run are separate undo entries unless the call is inside a batch, so call it inside the one that replaces the document (New, Open). | As `createPageRun`. |
+| `replacePages(scene, pages, options?)` | None | Empties the scene, locked content and the old run included, and makes a new run of `pages.pages` laid out by `pages.layout`. Returns the run's id. One undo entry, joining the caller's batch when there is one (New, Open). A page list or layout it refuses throws before anything changes. | As `createPageRun`. |
 
 `nextPageId(pages)` answers an id none of `pages` has: `page-1`, `page-2`, and so on. `onePage(size, id?)` is a
 `PagesDoc` of one page of `size` under `id`, default `'page-1'`: what a new document starts as.

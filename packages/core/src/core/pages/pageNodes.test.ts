@@ -161,6 +161,29 @@ describe('replacePages', () => {
     expect(scene.get(child)).toBeDefined();
   });
 
+  it('refuses a duplicate page id or a bad gap, leaving the scene and its history as they were', () => {
+    for (const bad of [
+      { pages: [{ id: 'x', width: 10, height: 10 }, { id: 'x', width: 10, height: 10 }] },
+      { pages: [{ id: 'x', width: 10, height: 10 }], layout: { gap: Number.NaN } },
+    ]) {
+      const { scene, run, child } = setup();
+      const depth = scene.historyEntries().length;
+      expect(() => replacePages(scene, bad)).toThrow(/replacePages/);
+      expect(scene.get(run)).toBeDefined();
+      expect(scene.get(child)).toBeDefined();
+      expect(scene.historyEntries().length).toBe(depth);
+    }
+  });
+
+  it('undoes a standalone replacement in one step', () => {
+    const { scene, child } = setup();
+    replacePages(scene, onePage({ width: 30, height: 40 }));
+    expect(scene.get(child)).toBeUndefined();
+    scene.undo();
+    expect(pagesOf(scene)!.pages.map((p) => p.id)).toEqual(['a', 'b']);
+    expect(scene.get(child)).toBeDefined();
+  });
+
   it('makes a scene without pages paged', () => {
     const scene = createScene<{ n: string }, 'paper', Pose>({ systemLayers: [{ id: 'paper' }] });
     replacePages(scene, onePage({ width: 10, height: 20 }, 'only'), { pasteboard: true });
