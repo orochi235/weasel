@@ -9129,3 +9129,6 @@ Calls the lanes made without a ruling:
   string or number must give `textValue`, through the `ComboBoxOption` type and `ComboBoxItemProps`, since a combo
   box's text is also its filter key and what its input shows. Text is never scraped out of elements, and the shared
   `ListOption` stays as it was for `Select` and `MenuButton` (ui.components.part2_1 D69).
+- 2026-12-25 (the ruling's direction, scour fix 1827): a `ComboBox` shuts its list with React Aria's toggle when a hold
+  arrives, not its close, which would commit the selection or the typed text; a selection change React Aria reports
+  while held is dropped, and an uncontrolled key put back (ui.components.part2_1 D51).

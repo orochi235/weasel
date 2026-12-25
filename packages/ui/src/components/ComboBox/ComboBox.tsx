@@ -1,4 +1,4 @@
-import { useContext, useMemo, useRef, type KeyboardEvent, type ReactNode, type Ref, type RefObject } from 'react';
+import { useContext, useLayoutEffect, useMemo, useRef, type ContextType, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode, type Ref, type RefObject } from 'react';
 import {
   ComboBox as RACComboBox,
   ComboBoxStateContext,
@@ -26,7 +26,7 @@ import { useRacField } from '../Field/racField';
 import { shows } from '../Field/fieldSemantics';
 import f from '../Field/Field.module.css';
 import listbox from '../Select/listbox.module.css';
-import { heldItemProps, isHeldKey, useHeldAriaRef } from '../heldItem';
+import { heldItemProps, isHeldKey, keyIn, StateProbe, useHeldAriaRef } from '../heldItem';
 import s from './ComboBox.module.css';
 import { useOverlayMark } from '../../overlays/overlayOwner';
 
@@ -164,13 +164,16 @@ export function ComboBox<T extends OptionKey = string>(props: ComboBoxProps<T>) 
   }, [options]);
   const { anchor, provide, ready } = useOverlayPortal(portalContainer);
   const field = useRacField({ id: rest.id, 'aria-label': rest['aria-label'], 'aria-labelledby': rest['aria-labelledby'], 'aria-describedby': hold.rac['aria-describedby'], invalid, required, labeled: shows(label) });
+  // Read-only, or disabled with or without a reason: the list shuts, and every change is dropped.
+  const held = hold.access.state !== 'enabled';
+  const stateRef = useRef<ComboBoxState | null>(null);
   // Set while the user picks an option, so only the selection change that pick makes commits: React Aria also reports
   // a revert and a form reset as selection changes, which nobody picked.
   const pickRef = useRef(false);
   const repickRef = useRef<Key | null>(null);
-  // A press selects on its release or its click, within that event's dispatch.
-  const pressing = () => {
-    pickRef.current = true;
+  // A press selects on its release or its click, within that event's dispatch; it picks only on a row choosing picks.
+  const pressing = (e: PointerEvent | MouseEvent) => {
+    pickRef.current = picksOption(stateRef.current, held, rowKeyAt(stateRef.current, e.target));
     setTimeout(() => {
       pickRef.current = false;
     }, 0);
@@ -191,12 +194,20 @@ export function ComboBox<T extends OptionKey = string>(props: ComboBoxProps<T>) 
         const picked = pickRef.current;
         pickRef.current = false;
         repickRef.current = null;
+        if (held) {
+          // Put an uncontrolled key back. The state's key is still the one before this change, which React Aria then
+          // reports to nobody, since it is the key it shows.
+          const state = stateRef.current;
+          if (selectedKey === undefined && state && state.selectedKey !== k) state.setSelectedKey(state.selectedKey);
+          return;
+        }
         onSelectionChange?.(k as T | null);
         if (k !== null && picked) onCommit?.({ source: 'option', key: k as T });
       }}
       className={fieldRootClass({ orientation, width, fit: s.fit, className })}
     >
       {anchor}
+      <StateProbe context={ComboBoxStateContext} intoRef={stateRef} />
       {shows(label) && <Label className={f.label}>{label}</Label>}
       <ComboBoxFrame
         inputRef={ref}
@@ -204,7 +215,7 @@ export function ComboBox<T extends OptionKey = string>(props: ComboBoxProps<T>) 
         loading={loading}
         pickRef={pickRef}
         repickRef={repickRef}
-        held={hold.access.state !== 'enabled'}
+        held={held}
         holdAttrs={hold.focus}
         onCommitOption={onCommit ? (key) => onCommit({ source: 'option', key: key as T }) : undefined}
         onCommitText={onCommit && rest.allowsCustomValue ? (text) => onCommit({ source: 'text', text }) : undefined}
@@ -265,6 +276,11 @@ function ComboBoxFrame({
   children?: ReactNode;
 }) {
   const state = useContext(ComboBoxStateContext);
+  // A hold arriving with the list open shuts it, by a toggle rather than React Aria's close, which would commit the
+  // selection or the typed text. Nothing reopens it when the hold lifts.
+  useLayoutEffect(() => {
+    if (held && state?.isOpen) state.toggle(null, 'manual');
+  });
 
   // Capture, not bubble: React Aria's own Enter handler runs on the way up and
   // clears the focused key, so by then there is no way to tell an option
@@ -288,9 +304,8 @@ function ComboBoxFrame({
         e.stopPropagation();
         return;
       }
-      const row = open.collection.getItem(focused)?.props;
-      // React Aria runs the row's action, or follows its link, and selects nothing.
-      if (row?.onAction || row?.href) return;
+      // A row that runs an action or follows a link: React Aria does that and selects nothing.
+      if (!picksOption(open, held, focused)) return;
       pickRef.current = true;
       if (open.selectionManager.isSelected(focused)) repickRef.current = focused;
       return;
@@ -323,6 +338,25 @@ function ComboBoxFrame({
       </RACButton>
     </div>
   );
+}
+
+/** React Aria's state for a combo box, as its context hands it out. */
+type ComboBoxState = NonNullable<ContextType<typeof ComboBoxStateContext>>;
+
+/**
+ * Whether choosing the row at `key` picks an option: the control is not held, and the row is not held, an action or a
+ * link. Both the keyboard's commit and a press in the list ask it.
+ */
+function picksOption(state: ComboBoxState | null, held: boolean, key: Key | null): boolean {
+  if (held || state === null || key === null || isHeldKey(state.collection, key)) return false;
+  const row = state.collection.getItem(key)?.props as { onAction?: unknown; href?: unknown } | undefined;
+  return !row?.onAction && !row?.href;
+}
+
+/** The key of the list row `target` is in, or null. */
+function rowKeyAt(state: ComboBoxState | null, target: EventTarget | null): Key | null {
+  const key = target instanceof Element ? target.closest('[data-key]')?.getAttribute('data-key') : null;
+  return key == null || state === null ? null : keyIn(state.collection, key);
 }
 
 /**
