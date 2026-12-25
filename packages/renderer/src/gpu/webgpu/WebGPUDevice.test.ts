@@ -556,6 +556,48 @@ describe('a WGSL program given a texture index outside its sampler', () => {
   });
 });
 
+describe('a WGSL program given a texture by a bracketed sampler element', () => {
+  it('binds that element, refuses one past the sampler, and ignores a numeric array, as the WebGL backend does', () => {
+    const wgsl = [
+      'struct U { u_ripples: array<vec4f, 2> }',
+      '@group(1) @binding(0) var<uniform> u: U;',
+      '@group(1) @binding(1) var u_layers_0: texture_2d<f32>;',
+      '@group(1) @binding(2) var u_layers_0_sampler: sampler;',
+      '@group(1) @binding(3) var u_layers_1: texture_2d<f32>;',
+      '@group(1) @binding(4) var u_layers_1_sampler: sampler;',
+      '@group(1) @binding(5) var u_tex: texture_2d<f32>;',
+      '@group(1) @binding(6) var u_tex_sampler: sampler;',
+      '@vertex fn vs(@location(0) a_position: vec2f) -> @builtin(position) vec4f { return vec4f(a_position, 0.0, 1.0); }',
+      '@fragment fn fs() -> @location(0) vec4f { return textureSample(u_layers_1, u_layers_1_sampler, vec2f(0.0))'
+        + ' + textureSample(u_layers_0, u_layers_0_sampler, vec2f(0.0)) + textureSample(u_tex, u_tex_sampler, vec2f(0.0)) + u.u_ripples[1]; }',
+    ].join('\n');
+    const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
+    const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+    const program = gpu.createProgram({ wgsl }) as unknown as {
+      setTexture: (name: string, t: unknown, i?: number) => void;
+      has: (name: string) => boolean;
+      lookupUniforms: (names: string[]) => void;
+      boundTextures: (g: number, attached: ReadonlySet<unknown>) => unknown[];
+    };
+    const tex = gpu.createTexture('rgba8', { min: 'nearest', mag: 'nearest', wrapS: 'clamp', wrapT: 'clamp' }, { width: 1, height: 1, data: null });
+    program.lookupUniforms(['u_layers', 'u_tex', 'u_ripples']);
+    program.setTexture('u_layers[1]', tex);
+    program.setTexture('u_tex[0]', tex);
+    // The group's textures in binding order: u_layers_0, u_layers_1, u_tex.
+    const bound = program.boundTextures(1, new Set());
+    expect(bound[0]).not.toBe(tex);
+    expect(bound[1]).toBe(tex);
+    expect(bound[2]).toBe(tex);
+    expect(program.has('u_layers[1]')).toBe(true);
+    expect(program.has('u_layers[9]')).toBe(false);
+    expect(() => program.setTexture('u_layers[9]', tex)).toThrow(RangeError);
+    expect(() => program.setTexture('u_layers[1]', tex, 1)).toThrow(RangeError);
+    program.setTexture('u_ripples', tex);
+    program.setTexture('u_ripples', tex, 5);
+  });
+});
+
 describe('a WebGPU resource deleted', () => {
   const sampling = { min: 'nearest', mag: 'nearest', wrapS: 'clamp', wrapT: 'clamp' } as const;
 

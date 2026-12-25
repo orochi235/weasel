@@ -16,7 +16,7 @@ import { HULL_COVERAGE_WGSL } from './wgsl/hullCoverage';
 import type { PipelineSlot } from './wgpuPipelines';
 import type { WgpuTexture } from './wgpuResources';
 import { getOwn } from '@weasel-js/registry';
-import { checkSamplerIndex } from '../samplerIndex';
+import { checkSamplerIndex, samplerSlot } from '../samplerIndex';
 import { ID_MAP_UNIFORM, ID_UNIFORM } from '../../shaders/idOutput';
 import { ShaderCompileError } from '../../shaders/ShaderProgram';
 
@@ -206,13 +206,14 @@ export class WgpuProgram implements GpuProgram {
     return base.slot.block.has(member) ? { slot: base.slot, member } : undefined;
   }
 
-  private textureName(name: string, index: number): string | undefined {
-    const base = declaredTextureName(this.textures, name);
-    if (base !== undefined) return index === 0 ? base : undefined;
-    const array = this.textureArrayName(name);
+  /** The sampler `base` names, a declared texture or a texture array (either through a kit alias), with its
+   *  element count and each element's binding. Nothing else is a sampler, a numeric uniform array included. */
+  private sampler(base: string): { size: number; binding: (slot: number) => string } | undefined {
+    const single = declaredTextureName(this.textures, base);
+    if (single !== undefined) return { size: 1, binding: () => single };
+    const array = this.textureArrayName(base);
     if (array === undefined) return undefined;
-    const slot = `${array}_${index}`;
-    return this.textures.has(slot) ? slot : undefined;
+    return { size: this.textureArrays.get(array)!.size, binding: (slot) => `${array}_${slot}` };
   }
 
   lookupUniforms(names: readonly string[]): void {
@@ -247,7 +248,11 @@ export class WgpuProgram implements GpuProgram {
   }
 
   has(name: string): boolean {
-    return this.lookedUpName(name) && (this.resolve(name) !== undefined || this.textureName(name, 0) !== undefined);
+    if (!this.lookedUpName(name)) return false;
+    if (this.resolve(name) !== undefined) return true;
+    const { base, element } = samplerSlot(name);
+    const sampler = this.sampler(base);
+    return sampler !== undefined && (element ?? 0) < sampler.size;
   }
 
   array(name: string): GpuUniformArray | undefined {
@@ -306,15 +311,19 @@ export class WgpuProgram implements GpuProgram {
     this.write(name, Array.prototype.slice.call(data, from, to) as number[]);
   }
 
+  /** As `GlProgram.setTexture`: a bracketed name picks the element, and `index` must then be 0. A name that is no
+   *  sampler is ignored, and an element past the sampler's end throws. */
   setTexture(name: string, texture: GpuTexture | null, index = 0): void {
     if (!this.lookedUpName(name)) return;
-    const slot = this.textureName(name, index);
-    if (slot !== undefined) {
-      this.textures.set(slot, texture as WgpuTexture | null);
-      return;
-    }
-    const array = this.reflectedArray(name);
-    if (array || this.textureName(name, 0) !== undefined) checkSamplerIndex(name, index, array?.size ?? 1);
+    const { base, element } = samplerSlot(name);
+    const sampler = this.sampler(base);
+    if (!sampler) return;
+    if (element !== undefined) checkSamplerIndex(name, index, 1);
+    const slot = element ?? index;
+    checkSamplerIndex(name, slot, sampler.size);
+    const binding = sampler.binding(slot);
+    // A hole in a numbered run (u_a_0, u_a_2) has no binding to set.
+    if (this.textures.has(binding)) this.textures.set(binding, texture as WgpuTexture | null);
   }
 
   /** Bytes the next draw uploads: every block changed since it was last
