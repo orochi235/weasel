@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import {
   amount,
   bytes,
+  decimalKind,
   compact,
   currency,
   decimal,
@@ -362,6 +363,18 @@ describe('mathml', () => {
     expect(present(1 / 2, fraction()).stacked).toBeUndefined();
     expect(present(1 / 2, fraction({ form: 'diagonal' })).stacked).toBeUndefined();
     expect(present(3, { kind: 'decimal', form: 'stacked' }).stacked).toBeUndefined();
+  });
+
+  it('takes stacked from what a missing kind falls back to, not from its own options', () => {
+    const release = registerDisplayKind({ ...decimalKind, mathml: (value) => `<mn>${value}</mn>` });
+    try {
+      const saved = present(3, { kind: 'not-registered', form: 'stacked' });
+      expect(saved.mathml).toBe('<mn>3</mn>');
+      expect(saved.stacked).toBeUndefined();
+      expect(present(3, { kind: 'decimal', form: 'stacked' }).stacked).toBe(true);
+    } finally {
+      release();
+    }
   });
 });
 

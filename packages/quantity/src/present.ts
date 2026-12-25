@@ -137,7 +137,8 @@ export function present(q: Quantity, fallback?: Display, options?: PresentOption
   const mathml = kind.mathml?.(value, handed, ctx);
   if (mathml !== undefined) {
     out.mathml = mathml;
-    if (display.form === 'stacked') out.stacked = true;
+    // Asked of what the kind was handed: a missing kind's `form` means nothing to the `decimal` standing in for it.
+    if (handed.form === 'stacked') out.stacked = true;
   }
   return toned(out);
 }
