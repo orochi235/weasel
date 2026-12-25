@@ -27,6 +27,11 @@ export interface Measurements {
    *  measurement does: under it, only the picked one's ends take a drag, so a
    *  drag from anywhere else starts a new measurement. */
   readonly measuring: MeasureCell<boolean>;
+  /** The angle step, in radians, Shift holds a measurement end to, drawn or edited: `useMeasureTool` writes its
+   *  `angleStep` here, so an end dragged under any tool turns at the step it was drawn at. Undefined means 15°;
+   *  a binding's own `angleStep` param comes before it. Absent on a hand-built `Measurements`, which edits at
+   *  the binding's step or 15°. */
+  readonly angleStep?: MeasureCell<number | undefined>;
 }
 
 /** The measurements on `layer`, none picked and none in progress. */
@@ -36,6 +41,7 @@ export function createMeasurements(options: { layer: string }): Measurements {
     picked: createValueStore<NodeId | null>(null),
     draft: createValueStore<Measurement | null>(null),
     measuring: createValueStore(false),
+    angleStep: createValueStore<number | undefined>(undefined),
   };
 }
 

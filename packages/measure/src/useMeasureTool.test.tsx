@@ -36,6 +36,20 @@ describe('useMeasureTool — the tool', () => {
     expect(resolveParams(drag?.opts?.params)).toEqual({ angleStep: Math.PI / 2 });
   });
 
+  it('shares its angle step on the measurements, so an end drag under any tool turns at it', () => {
+    const ms = ms0();
+    const { rerender, unmount } = renderHook(({ step }) => useMeasureTool({ measurements: ms, angleStep: step }), {
+      initialProps: { step: Math.PI / 4 as number | undefined },
+    });
+    expect(ms.angleStep?.get()).toBe(Math.PI / 4);
+    rerender({ step: undefined });
+    expect(ms.angleStep?.get()).toBeUndefined();
+    rerender({ step: Math.PI / 2 });
+    expect(ms.angleStep?.get()).toBe(Math.PI / 2);
+    unmount();
+    expect(ms.angleStep?.get()).toBeUndefined();
+  });
+
   it('reports no route conflicts', () => {
     const { result } = renderHook(() => useMeasureTool({ measurements: ms0() }));
     expect(reportRouteConflicts({ registry: [result.current] }, () => {})).toEqual([]);

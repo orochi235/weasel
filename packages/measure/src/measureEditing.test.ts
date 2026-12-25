@@ -75,6 +75,21 @@ describe('editing a measurement', () => {
     expect(angle()).toBeCloseTo(Math.PI / 4, 12);
   });
 
+  it("holds a dragged end to the measurements' shared step, read as the drag runs", () => {
+    const rig = setup();
+    rig.measure({ x: 0, y: 0 }, { x: 50, y: 0 });
+    const [id] = rig.ids();
+    const angle = () => measurementOf(rig.scene.get(id as never))!.angle;
+    rig.ms.angleStep?.set(Math.PI / 4);
+    rig.drag(MEASURE_ACTION_IDS.drag, { x: 50, y: 0 }, { x: 50, y: 40 }, { shift: true, affordance: onHit({ id: id!, part: 'end' }) });
+    expect(angle()).toBeCloseTo(-Math.PI / 4, 12);
+    const g = rig.press(MEASURE_ACTION_IDS.drag, { x: 50, y: -50 }, { affordance: onHit({ id: id!, part: 'end' }) });
+    g.move({ x: 50, y: -20 }, true);
+    rig.ms.angleStep?.set(Math.PI / 2);
+    g.end({ x: 50, y: -20 }, 'commit', true);
+    expect(angle()).toBeCloseTo(-Math.PI / 2, 12);
+  });
+
   it('carries the whole measurement when the drag starts on its line', () => {
     const rig = setup();
     rig.measure({ x: 0, y: 0 }, { x: 50, y: 0 });
