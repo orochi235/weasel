@@ -1,7 +1,9 @@
 import { getOwn } from '@weasel-js/registry';
-import { signed, type DisplayKind, type Part } from '../kind';
+import { signed, textOf, type DisplayKind, type Part } from '../kind';
 import { parseSignedNumber } from '../number';
 import type { Unit } from '../units';
+import { searchedChange } from '../searchedChange';
+import { instantChangeMs, wallStepOf } from './instantChange';
 import { instantMsOf } from './instantParse';
 import { MAX_DATE_MS, viewerZone, wallOf } from './instantZone';
 
@@ -124,6 +126,24 @@ function beyondDates(text: string, d: InstantDisplay, unit: Unit | undefined): n
   return Number.isFinite(ms) && Math.abs(ms) > MAX_DATE_MS ? value : Number.NaN;
 }
 
+function formatterOf(d: InstantDisplay, locale: string): Intl.DateTimeFormat {
+  return new Intl.DateTimeFormat(locale, { ...(d.fields ?? DEFAULT_FIELDS), timeZone: d.timeZone });
+}
+
+/** The text an instant display writes at each epoch millisecond in a Date's reach, its formatter made once. */
+function instantTextAt(d: InstantDisplay, locale: string): (ms: number) => string {
+  if (d.iso !== undefined) return (ms) => (Math.abs(ms) <= MAX_DATE_MS ? textOf(isoParts(ms, d)) : `${ms}`);
+  const f = formatterOf(d, locale);
+  return (ms) => (Math.abs(ms) <= MAX_DATE_MS ? f.format(ms) : `${ms}`);
+}
+
+/** The wall-clock run a scan of `d`'s text steps by, from the fields its formatter writes. */
+function wallStep(ms: number, d: InstantDisplay, locale: string): number {
+  if (d.iso !== undefined) return d.iso === 'date' ? 86_400_000 : d.iso === 'minute' ? 60_000 : 1000;
+  const f = formatterOf(d, locale);
+  return wallStepOf(new Set(f.formatToParts(ms).map((p) => p.type)), f.resolvedOptions().fractionalSecondDigits ?? 0);
+}
+
 /** The built-in `instant` kind, to spread into a `registerDisplayKind` replacement. */
 export const instantKind: DisplayKind<InstantDisplay> = {
   kind: 'instant',
@@ -131,8 +151,21 @@ export const instantKind: DisplayKind<InstantDisplay> = {
     const ms = epochMs(value, d, ctx.unit);
     if (!(Math.abs(ms) <= MAX_DATE_MS)) return [{ type: 'number', value: signed(String(value)) }];
     if (d.iso !== undefined) return isoParts(ms, d);
-    const f = new Intl.DateTimeFormat(ctx.locale, { ...(d.fields ?? DEFAULT_FIELDS), timeZone: d.timeZone });
-    return f.formatToParts(ms).map((p) => ({ type: p.type, value: p.value }));
+    return formatterOf(d, ctx.locale).formatToParts(ms).map((p) => ({ type: p.type, value: p.value }));
+  },
+  // A day period, a 12-hour time or a weekday comes round again, so a search could step over a whole change.
+  nextChange: (value, rate, d, ctx) => {
+    const per = msPer(ctx.unit);
+    const ms = epochMs(value, d, ctx.unit);
+    const textOfValue = (v: number) => textOf(instantKind.format(v, d, ctx));
+    if (!(Math.abs(ms) <= MAX_DATE_MS)) return searchedChange(textOfValue, value, rate);
+    const dir = rate > 0 ? 1 : -1;
+    const textAt = instantTextAt(d, ctx.locale);
+    const scan = instantChangeMs(ms, dir, textAt, d.timeZone ?? viewerZone(), wallStep(ms, d, ctx.locale));
+    const waited = Math.abs(scan.at - ms) / (Math.abs(rate) * per);
+    // Text that held for the whole scan, such as an era's or a fixed zone name, turns at most rarely and holds once
+    // it turns, which a search finds.
+    return scan.changed ? waited : waited + searchedChange(textOfValue, value + (scan.at - ms) / per, rate);
   },
   parse: (text, d, ctx) => {
     const reading = { fields: d.fields ?? DEFAULT_FIELDS, iso: d.iso !== undefined, timeZone: d.timeZone ?? viewerZone(), origin: d.origin ?? 0 };
