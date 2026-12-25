@@ -77,6 +77,24 @@ describe('closing a record cache', () => {
     expect(cache.pending('a')).toBe(false);
   });
 
+  it('sends its closing batch at once when the page leaves while an earlier batch is on its way', async () => {
+    const backing = new Map<string, unknown>();
+    const { storage, started, release } = slowWrites(backing);
+    const cache = createRecordCache({ storage, prefix: 'p:' });
+    cache.set('a', 1);
+    void cache.flush();
+    cache.set('a', 2);
+    const closing = cache.close();
+    expect(started).toEqual(['p:a']);
+    window.dispatchEvent(new Event('pagehide'));
+    expect(started).toEqual(['p:a', 'p:a']);
+    await release();
+    expect(await closing).toBe(true);
+    expect(backing.get('p:a')).toBe(2);
+    window.dispatchEvent(new Event('pagehide'));
+    expect(started).toEqual(['p:a', 'p:a']);
+  });
+
   it('says a write storage rejects while it closes did not land', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const set = vi.fn(async () => { throw new Error('full'); });

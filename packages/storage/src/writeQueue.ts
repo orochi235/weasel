@@ -41,7 +41,8 @@ export interface WriteQueue {
   schedule(): void;
   /** Send what is queued now, after any batch on its way. Resolves as `RecordCache.flush` does. */
   flush(): Promise<boolean>;
-  /** Send what is queued in this tick, beside any batch on its way, for a page about to go away. */
+  /** Send what is queued in this tick, and a closing batch still waiting, beside any batch on its way, for a page about
+   *  to go away. */
   leave(): void;
   /** Stop sending rejected writes again on a timer. */
   stopRetrying(): void;
@@ -87,6 +88,8 @@ export function createWriteQueue(options: WriteQueueOptions): WriteQueue {
   const batches = createBatches(tellDrained);
   const timer = createSendTimer(debounceMs, maxWaitMs, () => sendNext());
   let followUp: Attempt | null = null;
+  /** Sends the closing batch now if it has not left, for a page leaving while it waits on a batch on its way. */
+  let sendClosingNow: (() => void) | null = null;
 
   /** Send what is queued once nothing is on its way: a rejected write is back in the queue by then, so a newer write
    *  to its record stands. Every call made while a batch is out shares the one follow-up. */
@@ -171,6 +174,8 @@ export function createWriteQueue(options: WriteQueueOptions): WriteQueue {
     },
     leave: () => {
       timer.stop();
+      // A closing batch waits on the batch on its way; leaving, it goes beside it, as a queued write would.
+      sendClosingNow?.();
       sendNow();
     },
     stopRetrying,
@@ -180,7 +185,13 @@ export function createWriteQueue(options: WriteQueueOptions): WriteQueue {
       const wanted = state.owned();
       const batch = writable() ? take() : [];
       const attempt: Attempt = { ended: false };
-      batches.whenIdle(() => void sendClosing(batch, attempt));
+      const start = (): void => {
+        if (sendClosingNow !== start) return;
+        sendClosingNow = null;
+        void sendClosing(batch, attempt);
+      };
+      sendClosingNow = start;
+      batches.whenIdle(start);
       return answered(answers.after(wanted, attempt));
     },
     discard: () => {
