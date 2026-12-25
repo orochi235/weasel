@@ -146,6 +146,25 @@ describe('Copy settings as JSON', () => {
     });
   });
 
+  it('reads the latest press’s outcome when an earlier write fails after it', async () => {
+    const pending: { resolve: () => void; reject: (e: Error) => void }[] = [];
+    const writeText = vi.fn(
+      () => new Promise<void>((resolve, reject) => pending.push({ resolve, reject })),
+    );
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    await pressCopy({
+      ...base,
+      configSchema: resolveConfigSchema(f.schema({ bins: f.number(20) }), []),
+      config: { bins: 40 },
+    } as unknown as TrialChromeContext);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: /Copy settings/ })));
+    expect(pending).toHaveLength(2);
+    await act(async () => pending[1]?.resolve());
+    await act(async () => pending[0]?.reject(new Error('refused')));
+    expect(screen.getByRole('button', { name: /Copy settings as JSON/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Copy failed' })).toBeNull();
+  });
+
   it('says the copy failed on a page with no clipboard', async () => {
     vi.stubGlobal('navigator', {});
     await pressCopy({

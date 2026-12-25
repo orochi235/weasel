@@ -1,6 +1,6 @@
 import { prefAliasTarget, prefCanAuto, prefHoldsValue, prefValueOrDefault } from '@weasel-js/prefs';
 import { copyText } from '@weasel-js/react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { resolveAutoConfig } from '../config/autoConfig';
 import { withAutoReports } from '../config/autoReports';
 import { configLeafAt, configLeaves } from '../config/leaves';
@@ -79,15 +79,22 @@ export function settingsJson(ctx: TrialChromeContext): string {
 }
 
 /** Copy settings as JSON. A page with no clipboard access (plain HTTP on a LAN host), or a refused write, leaves
- *  the button reading "Copy failed" until a copy takes. */
+ *  the button reading "Copy failed" until a copy takes. The button reads the latest press's outcome, whichever
+ *  write settles last. */
 function CopySettings({ ctx }: { ctx: TrialChromeContext }) {
   const [failed, setFailed] = useState(false);
+  const presses = useRef(0);
   const item: ToolbarItem = {
     icon: icon('core:copy'),
     label: failed ? 'Copy failed' : 'Copy settings as JSON',
     showLabel: failed,
     danger: failed,
-    onActivate: () => void copyText(settingsJson(ctx)).then((took) => setFailed(!took)),
+    onActivate: () => {
+      const press = ++presses.current;
+      void copyText(settingsJson(ctx)).then((took) => {
+        if (press === presses.current) setFailed(!took);
+      });
+    },
   };
   return <TitleBarButton item={item} ctx={ctx} />;
 }
