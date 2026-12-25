@@ -13,7 +13,7 @@ import { buildSceneTree, viewOfPlane, type HierarchicalAdapter, type SubtreeCull
 import type { ProposedWalk } from './proposedWalk';
 import { proposedBoxes } from './proposedBoxes';
 import type { Rect } from '@weasel-js/geom';
-import { chromeStateFrom, debugSinkFrom, lodStateOf } from './drawEnvelope';
+import { debugSinkFrom, slotViewFacts, viewKeyAt } from './drawEnvelope';
 import { prefersReducedMotion } from '@weasel-js/react';
 import type { DebugSink } from '../debug/types';
 import type { NodePaintCtx } from './NodeShape';
@@ -170,11 +170,12 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
   const prunedIn = (dims: LayerDims) => paintBoundsIn(dims) && cfg.subtreeCull
     ? cfg.subtreeCull({ x: 0, y: 0, width: dims.width, height: dims.height }, dims.bake ? { coarser: true } : undefined)
     : undefined;
+  // A tile bake is no frame of this view's: it picks rungs afresh, records none, and hands no view key.
+  const factsFor = (data: unknown, dims: LayerDims) => slotViewFacts(cfg.lodState, data, !dims.bake);
   const lodFor = (data: unknown, dims: LayerDims) => {
-    // A tile bake is no frame of this view's: it picks rungs afresh and records none.
-    const state = dims.bake ? undefined : lodStateOf(cfg.lodState, data);
+    const { lodState: state, selected } = factsFor(data, dims);
     return createLodWalk<TNode & LadderNode, TPose>({
-      shapes: cfg.shapes, dpr: dims.dpr, options: cfg.lod, selected: dims.bake ? undefined : chromeStateFrom(data)?.selection,
+      shapes: cfg.shapes, dpr: dims.dpr, options: cfg.lod, selected,
       ...(state ? { state, key: slot?.id ?? 'scene', clock: { now: performance.now(), reducedMotion: prefersReducedMotion } } : {}),
     });
   };
@@ -182,7 +183,7 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
   const paintOne = (
     obj: TNode, pose: TPose, v: View, dims: LayerDims, rung: string | undefined, debugSink: DebugSink | null, data: unknown,
   ): DrawCommand[] => {
-    const viewKey = rung === undefined || dims.bake ? undefined : lodStateOf(cfg.lodState, data);
+    const viewKey = viewKeyAt(factsFor(data, dims), rung);
     const cmds = walk.paint(obj, pose, v, { dpr: dims.dpr, rung, viewKey });
     if (debugSink) recordDebug(debugSink, obj.id, pose, boundsOfFn ? boundsOfFn(obj.id) : null);
     return cmds;

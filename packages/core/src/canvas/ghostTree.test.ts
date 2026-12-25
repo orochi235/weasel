@@ -1,7 +1,11 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DrawCommand, GroupDrawCommand } from '@weasel-js/renderer';
 import { createScene } from 'core/scene/scene';
-import type { Node, RectPose } from 'core/scene/types';
+import { asNodeId, type Node, type RectPose } from 'core/scene/types';
+import { buildSceneLayer } from './buildSceneLayer';
+import { defaultDrawOne } from './defaultDrawOne';
+import { registerNodeShape, type NodeShapeEntry } from './NodeShape';
+import { sceneToAdapter } from './sceneAdapter';
 import { ghostCommands, sceneGhostCtx, type GhostNode } from './ghostTree';
 import { createLodState } from './lod/lodState';
 import { wireSceneSlotToScene } from './sceneSlotWiring';
@@ -57,5 +61,71 @@ describe('ghostCommands', () => {
     draw(100);
     expect(lodState.rungOf(g)).toBe('box');
     expect(lodState.size()).toBe(1);
+  });
+});
+
+describe('a ghost of a group whose kind declares a ladder', () => {
+  const keys: (object | undefined)[] = [];
+  /** Draws a chart as a summary below 50 px, keeping whichever of its marks is selected. */
+  const CHART: NodeShapeEntry = {
+    id: 'test:ghost-chart',
+    matches: (n) => (n.data as { chart?: boolean } | null)?.chart === true,
+    paint: () => [],
+    ladder: {
+      rungs: [
+        {
+          id: 'summary', fromPx: 0, children: 'skip',
+          keeps: (_node, children, { selected }) => children.filter((id) => selected.includes(id)),
+          paint: (_node, _pose, ctx) => { keys.push(ctx?.viewKey); return [{ kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 1, height: 1 } }]; },
+        },
+        { id: 'full', fromPx: 50 },
+      ],
+    },
+  };
+  let dispose = () => {};
+  afterEach(() => { dispose(); keys.length = 0; });
+
+  function chart() {
+    dispose = registerNodeShape(CHART);
+    const scene = createScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const pose = { x: 0, y: 0, width: 20, height: 20 };
+    scene.add({ id: asNodeId('chart'), kind: 'group', layer: 'main', pose, data: { chart: true } });
+    for (const id of ['a', 'b']) scene.add({ id: asNodeId(id), kind: 'mark', layer: 'main', parent: asNodeId('chart'), pose, data: {} });
+    const state = createLodState();
+    const seen: string[] = [];
+    const paint = (node: never, p: never, v: never, ctx: never) => { seen.push((node as { id: string }).id); return defaultDrawOne(node, p, v, ctx); };
+    const wired = wireSceneSlotToScene({ drawOne: paint as never, cache: true }, scene, undefined, undefined, state);
+    const envelope = (selection: string[]) => ({ viewId: null, getChromeState: () => ({ selection }) });
+    const layer = buildSceneLayer(wired as never, sceneToAdapter(scene) as never, undefined, () => null, { id: 'scene:main', forLayer: 'main' });
+    type ChartNode = NonNullable<ReturnType<typeof scene.get>>;
+    const leaf = (id: string): GhostNode<ChartNode, RectPose> => ({ node: scene.get(asNodeId(id))!, pose, children: [] });
+    return {
+      state,
+      drawn: (selection: string[]) => { seen.length = 0; layer.draw(envelope(selection), VIEW, { width: 100, height: 100, dpr: 1 }); return [...seen]; },
+      ghosted: (selection: string[]) => {
+        seen.length = 0;
+        const root: GhostNode<ChartNode, RectPose> = { ...leaf('chart'), children: [leaf('a'), leaf('b')] };
+        ghostCommands([root], wired, sceneGhostCtx(scene, wired, { data: envelope(selection), view: VIEW, dpr: 1 }, () => []));
+        return [...seen];
+      },
+    };
+  }
+
+  it('draws what the view has selected in it, as the view does', () => {
+    const { drawn, ghosted } = chart();
+    expect(ghosted([])).toEqual(['chart']);
+    expect(ghosted(['b'])).toEqual(drawn(['b']));
+    expect(ghosted(['b'])).toEqual(['chart', 'b']);
+  });
+
+  it('hands its rung the key the view’s own walk hands, and records nothing', () => {
+    const { drawn, ghosted, state } = chart();
+    drawn([]);
+    const before = state.size();
+    ghosted([]);
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).toBeDefined();
+    expect(keys[1]).toBe(keys[0]);
+    expect(state.size()).toBe(before);
   });
 });
