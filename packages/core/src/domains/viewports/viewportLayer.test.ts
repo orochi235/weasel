@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { createViewportLayer, type ViewportLayer } from './viewportLayer';
 import { createViewResolver } from './viewResolver';
 import type { RenderLayer } from 'core/layers/render';
@@ -213,5 +213,64 @@ describe('viewport draw', () => {
     const back = route([viewportOf([MARKER])], { x: sx, y: sy }).point;
     expect(back.x).toBeCloseTo(world.x);
     expect(back.y).toBeCloseTo(world.y);
+  });
+});
+
+describe('a thunked source stack', () => {
+  /** A source layer counting its listeners. */
+  function counted(id: string) {
+    const listeners = new Set<() => void>();
+    const layer: RenderLayer<unknown> = {
+      id, label: id, space: 'world', draw: () => [],
+      subscribe: (l) => { listeners.add(l); return () => { listeners.delete(l); }; },
+    };
+    return { layer, listeners, notify: () => { for (const l of [...listeners]) l(); } };
+  }
+
+  it('moves its subscription onto the layers each draw finds', () => {
+    const a = counted('a');
+    const b = counted('b');
+    const c = counted('c');
+    let stack: RenderLayer<unknown>[] = [a.layer];
+    const vp = createViewportLayer<unknown>({
+      id: 'vp', label: 'vp', source: () => stack,
+      view: { x: 0, y: 0, scale: { x: 1, y: 1 } },
+      bounds: () => ({ x: 0, y: 0, width: 100, height: 100 }),
+    });
+    const redraw = vi.fn();
+    const off = vp.subscribe!(redraw);
+
+    // Gains a layer.
+    stack = [a.layer, b.layer];
+    vp.draw({}, OUTER, DIMS);
+    b.notify();
+    expect(redraw).toHaveBeenCalledTimes(1);
+    // Loses one.
+    stack = [b.layer];
+    vp.draw({}, OUTER, DIMS);
+    expect(a.listeners.size).toBe(0);
+    a.notify();
+    expect(redraw).toHaveBeenCalledTimes(1);
+    // Replaces one.
+    stack = [c.layer];
+    vp.draw({}, OUTER, DIMS);
+    expect(b.listeners.size).toBe(0);
+    c.notify();
+    expect(redraw).toHaveBeenCalledTimes(2);
+
+    off();
+    expect(c.listeners.size).toBe(0);
+  });
+
+  it('subscribes nothing from a draw or content read with nobody listening', () => {
+    const a = counted('a');
+    const vp = createViewportLayer<unknown>({
+      id: 'vp', label: 'vp', source: () => [a.layer],
+      view: { x: 0, y: 0, scale: { x: 1, y: 1 } },
+      bounds: () => ({ x: 0, y: 0, width: 100, height: 100 }),
+    });
+    vp.draw({}, OUTER, DIMS);
+    vp.content({}, OUTER, DIMS);
+    expect(a.listeners.size).toBe(0);
   });
 });

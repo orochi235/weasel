@@ -11,7 +11,7 @@ import { sameList } from '@weasel-js/registry';
 
 export type { Dims, DrawDims, LayerDims, LayerTiles, LayerEffects, LayerGroup, LayerRetainPolicy, RenderLayer };
 export { DEFAULT_LAYER_RETAIN };
-export { subscribeToSources, type RedrawSource } from './redrawSource';
+export { subscribeToSources, liveSources, type LiveSources, type MaybeRedrawSource, type RedrawSource } from './redrawSource';
 export { isLayerVisible, isLayerPainted, paintedLayers } from './layerVisibility';
 import { paintedLayers } from './layerVisibility';
 

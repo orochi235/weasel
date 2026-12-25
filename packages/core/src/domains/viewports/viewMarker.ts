@@ -1,7 +1,7 @@
 import { CHROME_COLORS, chromeColorFrom } from 'core/selection/chromeColors';
 import { polygonContainsPoint, pointSegmentDistance2, polygonFromPoints } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
-import type { RenderLayer } from 'core/layers/render';
+import { liveSources, type RenderLayer } from 'core/layers/render';
 import { aimSpace2d, type AimOutline, type AimSpace, type ViewAim } from './aim';
 
 /** An aim handed in by value (another surface's view, a 3D pane), with the writer that moves it. */
@@ -58,47 +58,26 @@ export function markerSourceAim(source: ViewMarkerProps['source'], host: ViewMar
 const objectSource = (source: ViewMarkerProps['source']): AimSource | undefined =>
   (source !== null && typeof source === 'object' ? source : undefined);
 
-/** One listener's subscription to a marker's source, following the source it was last taken on. */
-interface SourceSubscription {
-  listener: () => void;
-  source: AimSource | undefined;
-  off: () => void;
-}
-
 /** A screen-space layer, id `view-marker:<id>`, drawing `props`'s source aim in the frame it is handed. Its
  *  subscription follows the source: each draw, or {@link ViewMarkerLayer.resubscribe}, that finds `props` naming
- *  another source object drops the old one's subscription and takes the new one's, so the layer is the one owner
- *  of what it listens to. */
+ *  another source object moves every listener from the old one onto it. */
 export function createViewMarkerLayer(props: () => ViewMarkerProps, host: ViewMarkerHost): ViewMarkerLayer {
   const { id } = props();
-  const subs = new Set<SourceSubscription>();
-  const follow = (sub: SourceSubscription): void => {
-    const source = objectSource(props().source);
-    if (source === sub.source) return;
-    const off = sub.off;
-    sub.source = source;
-    sub.off = NO_OFF;
-    off();
-    sub.off = source?.subscribe ? source.subscribe(sub.listener) : NO_OFF;
+  const listed = (source: ViewMarkerProps['source']): readonly AimSource[] => {
+    const object = objectSource(source);
+    return object ? [object] : NO_SOURCES;
   };
-  const resubscribe = (): void => { for (const sub of subs) follow(sub); };
+  const sources = liveSources(() => listed(props().source));
+  const resubscribe = (): void => { sources.reconcile(listed(props().source)); };
   return {
     id: `view-marker:${id}`,
     label: `View marker ${id}`,
     space: 'screen',
-    subscribe: (listener) => {
-      const sub: SourceSubscription = { listener, source: undefined, off: NO_OFF };
-      follow(sub);
-      subs.add(sub);
-      return () => {
-        if (!subs.delete(sub)) return;
-        sub.off();
-      };
-    },
+    subscribe: sources.subscribe,
     resubscribe,
     draw: (data, view, dims): DrawCommand[] => {
-      resubscribe();
       const { source, target, style } = props();
+      sources.reconcile(listed(source));
       if (source === target) return [];
       const aim = markerSourceAim(source, host);
       const outline = aim?.outlineIn(aimSpace2d(target, view, dims));
@@ -117,7 +96,7 @@ export function createViewMarkerLayer(props: () => ViewMarkerProps, host: ViewMa
   };
 }
 
-const NO_OFF = (): void => {};
+const NO_SOURCES: readonly AimSource[] = [];
 
 /** A marker's layer, with the call that moves its subscription onto the source its props name now. */
 export interface ViewMarkerLayer extends RenderLayer<unknown> {

@@ -51,6 +51,38 @@ describe('createViewMarkerLayer', () => {
     expect(listeners.size).toBe(0);
   });
 
+  it('follows its source at draw when switched between two stores, and back', () => {
+    const store = () => {
+      const listeners = new Set<() => void>();
+      return {
+        listeners,
+        aim: () => rectAim(null, { x: 0, y: 0, width: 400, height: 300 }),
+        subscribe: (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; },
+        notify: () => { for (const l of [...listeners]) l(); },
+      };
+    };
+    const a = store();
+    const b = store();
+    let source: ViewMarkerProps['source'] = a;
+    const layer = createViewMarkerLayer(() => ({ id: 'm', source, target: 'pip' }), host);
+    const redraw = vi.fn();
+    const off = layer.subscribe!(redraw);
+    source = b;
+    layer.draw({}, view, dims);
+    expect(a.listeners.size).toBe(0);
+    b.notify();
+    expect(redraw).toHaveBeenCalledOnce();
+    source = 'pip';
+    layer.draw({}, view, dims);
+    expect(b.listeners.size).toBe(0);
+    source = a;
+    layer.draw({}, view, dims);
+    a.notify();
+    expect(redraw).toHaveBeenCalledTimes(2);
+    off();
+    expect(a.listeners.size + b.listeners.size).toBe(0);
+  });
+
   it('draws nothing for a source with no view, or a source that is its own target', () => {
     expect(createViewMarkerLayer(() => ({ id: 'm', source: 'gone', target: 'pip' }), host).draw({}, view, dims)).toEqual([]);
     expect(createViewMarkerLayer(() => ({ id: 'm', source: 'pip', target: 'pip' }), host).draw({}, view, dims)).toEqual([]);

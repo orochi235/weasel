@@ -1,5 +1,5 @@
 import type { DrawCommand, GroupDrawCommand } from '@weasel-js/renderer';
-import { subscribeToSources, type Dims, type RenderLayer } from 'core/layers/render';
+import { liveSources, type Dims, type RenderLayer } from 'core/layers/render';
 import { layerStackCommands, type LayerStack } from 'core/layers/layerStack';
 import { normalizeView, type View } from 'core/viewport/view';
 import { mat3, type GlMat3 } from '@weasel-js/geom';
@@ -33,7 +33,8 @@ export interface CreateViewportLayerOptions<TData, TSource = TData> {
    *  exactly as the outer Canvas would call it.
    *
    *  Pass a thunk for a stack that is assembled elsewhere — it is read fresh
-   *  on every `draw`, the same way a thunked `view` is. */
+   *  on every `draw`, the same way a thunked `view` is, and the layer's
+   *  subscription moves onto the layers each draw finds. */
   source: readonly RenderLayer<TSource>[] | (() => readonly RenderLayer<TSource>[]);
   /**
    * The `data` the source layers receive, derived from what the outer canvas
@@ -105,6 +106,7 @@ export function createViewportLayer<TData, TSource = TData>(
     return clipAt ? { rect, clip: clipAt(outer, dims) } : { rect };
   };
   const sourceAt = typeof source === 'function' ? source : () => source;
+  const sources = liveSources(sourceAt);
   const contentAt = (data: TData, outer: View, dims: Dims, b: ViewRect): LayerStack<TSource> => ({
     layers: sourceAt(),
     layerVisibility: typeof layerVisibility === 'function' ? layerVisibility() : layerVisibility,
@@ -120,7 +122,7 @@ export function createViewportLayer<TData, TSource = TData>(
     id,
     label,
     space: 'screen',
-    subscribe: subscribeToSources(sourceAt),
+    subscribe: sources.subscribe,
     resolvable(outer, dims) {
       return { id, ...frame(outer, dims), view: viewAt(outer, dims) };
     },
@@ -134,7 +136,9 @@ export function createViewportLayer<TData, TSource = TData>(
       const b = bounds(outerView, dims);
       // Inner content drawn through `view`, then translated so the inner
       // view's screen origin lines up with the viewport top-left.
-      const children = layerStackCommands(contentAt(data, outerView, dims, b), dims.dpr);
+      const content = contentAt(data, outerView, dims, b);
+      sources.reconcile(content.layers);
+      const children = layerStackCommands(content, dims.dpr);
       const transform: GlMat3 = mat3.translated(mat3.identity(), b.x, b.y);
       const group: GroupDrawCommand = {
         kind: 'group',
