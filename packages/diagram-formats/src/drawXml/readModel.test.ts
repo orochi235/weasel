@@ -227,3 +227,17 @@ describe('reading a collapsed container', () => {
     expect(warnings).not.toContain('Hidden shapes, connectors, and layers were left out.');
   });
 });
+
+describe('reading a pool', () => {
+  it('warns that a shape in a pool outside its lanes leaves the pool', async () => {
+    const lane = (id: string, x: number) =>
+      `<mxCell id="${id}" value="${id}" style="swimlane;" vertex="1" parent="p"><mxGeometry x="${x}" y="40" width="150" height="160" as="geometry"/></mxCell>`;
+    const pool = `<mxCell id="p" value="P" style="swimlane;" vertex="1" parent="1"><mxGeometry width="400" height="200" as="geometry"/></mxCell>`;
+    const { data, warnings } = await page(pool + lane('l1', 0) + lane('l2', 150) + box('loose', 320, 60, '', 'p') + box('kept', 10, 40, '', 'l1'));
+    expect(data.containers!.map((c) => c.role)).toEqual(['pool']);
+    expect(data.nodes.find((n) => n.id === 'loose')!.at).toEqual({ x: 320, y: 60 });
+    expect(warnings).toEqual(['Shapes in a pool outside its lanes were placed on the page, outside the pool.']);
+    const tidy = await page(pool + lane('l1', 0) + lane('l2', 150) + box('kept', 10, 40, '', 'l1'));
+    expect(tidy.warnings).toEqual([]);
+  });
+});

@@ -73,6 +73,8 @@ function readRegion(r: Reader, cell: RawCell): DataContainer {
     const members = membersOf(r, cell);
     return { ...common, role: 'container', ...(members.length > 0 ? { members } : {}) };
   }
+  // A pool holds only its lanes; what sits in it outside every lane keeps its place on the page, but not the pool.
+  if (membersOf(r, cell).length > 0) r.warn('Shapes in a pool outside its lanes were placed on the page, outside the pool.');
   const axis = cell.style.values.get('horizontal') === '0' ? 'y' : 'x';
   const start = (b: Rect) => (axis === 'y' ? b.y : b.x);
   const lanes = page.childrenOf(cell.id).filter((c) => page.kindOf(c) === 'lane')
