@@ -18,14 +18,14 @@ function draw(args: object = {}) {
 describe('the CustomControl story’s vector control', () => {
   it('names each coordinate, in a row that is a group', () => {
     draw();
-    const x = screen.getByRole('textbox', { name: 'Offset X' });
-    expect(screen.getByRole('textbox', { name: 'Offset Y' })).toBeTruthy();
+    const x = screen.getByRole('spinbutton', { name: 'Offset X' });
+    expect(screen.getByRole('spinbutton', { name: 'Offset Y' })).toBeTruthy();
     expect(x.closest('[role="group"]')).not.toBeNull();
   });
 
   it('writes nothing for a cleared field, and the number once one is typed', () => {
     draw();
-    const x = screen.getByRole('textbox', { name: 'Offset X' }) as HTMLInputElement;
+    const x = screen.getByRole('spinbutton', { name: 'Offset X' }) as HTMLInputElement;
     fireEvent.focus(x);
     fireEvent.change(x, { target: { value: '' } });
     expect(x.value).toBe('');
@@ -37,13 +37,16 @@ describe('the CustomControl story’s vector control', () => {
     expect(x.value).toBe('5');
   });
 
-  it.each([{ disabled: true }, { readOnly: true }])('stops edits while the panel is held: %o', (hold) => {
-    draw(hold);
-    const x = screen.getByRole('textbox', { name: 'Offset X' }) as HTMLInputElement;
-    expect(x.disabled || x.readOnly).toBe(true);
-    fireEvent.focus(x);
-    fireEvent.change(x, { target: { value: '7' } });
-    fireEvent.blur(x);
-    expect(x.value).toBe('0');
-  });
+  it.each([{ disabled: true }, { readOnly: true }])(
+    'stops edits while the panel is held: %o',
+    (hold) => {
+      draw(hold);
+      const x = screen.getByRole('spinbutton', { name: 'Offset X' }) as HTMLInputElement;
+      expect(x.disabled || x.readOnly).toBe(true);
+      fireEvent.focus(x);
+      fireEvent.change(x, { target: { value: '7' } });
+      fireEvent.blur(x);
+      expect(x.value).toBe('0');
+    },
+  );
 });

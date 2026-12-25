@@ -103,7 +103,10 @@ describe('every region lays its groups out together, end groups last', () => {
 
   it('overlay, so a later one paints over an earlier one', async () => {
     const bare: Instrument = { name: 'Bare', initialState: () => ({}), render: () => <div /> };
-    const overlay = (id: string, over: Partial<LabContribution> = {}): LabContribution => ({
+    const overlay = (
+      id: string,
+      over: { group?: string; end?: boolean } = {},
+    ): LabContribution => ({
       id,
       region: 'overlay',
       render: () => <i data-overlay={id} />,

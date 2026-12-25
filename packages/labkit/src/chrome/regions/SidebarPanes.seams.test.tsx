@@ -1,6 +1,6 @@
 import { act, screen } from '@testing-library/react';
-import { setOwn } from '@weasel-js/registry';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
+import { setOwn } from '@weasel-js/registry';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { RegionContribution, SidebarSection, TrialChromeContext } from '../types';
@@ -21,7 +21,12 @@ interface Case {
 const CASES: Case[] = [
   { name: 'implicit filler', panes: 'ooo', heights: { p0: 150, p1: 150 }, controlled: true },
   { name: 'explicit filler first', panes: 'foo', heights: { p1: 150, p2: 120 }, controlled: true },
-  { name: 'explicit filler mid-stack', panes: 'ofo', heights: { p0: 150, p2: 150 }, controlled: false },
+  {
+    name: 'explicit filler mid-stack',
+    panes: 'ofo',
+    heights: { p0: 150, p2: 150 },
+    controlled: false,
+  },
   { name: 'filler above a folded section', panes: 'ofF', heights: { p0: 150 }, controlled: true },
   { name: 'folded between', panes: 'oFfo', heights: { p0: 150, p3: 150 }, controlled: false },
   { name: 'a custom pane first', panes: 'rof', heights: { p0: 120, p1: 150 }, controlled: true },
@@ -34,7 +39,11 @@ function contributionsOf(panes: string): RegionContribution<TrialChromeContext>[
   return [...panes].map((kind, i): RegionContribution<TrialChromeContext> => {
     const id = idOf(i);
     if (kind === 'r') return { id, region: 'sidebar', render: () => <p>{id} body</p> };
-    const item: SidebarSection = { title: id, body: `${id} body`, ...(kind === 'f' ? { fill: true } : {}) };
+    const item: SidebarSection = {
+      title: id,
+      body: `${id} body`,
+      ...(kind === 'f' ? { fill: true } : {}),
+    };
     return { id, region: 'sidebar', item };
   });
 }
@@ -104,7 +113,7 @@ describe('a SidebarPanes seam', () => {
           const seams = screen.getAllByRole('separator');
           const seam = seams[i] as HTMLElement;
           const before = snapshot(container);
-          const fillerAt = [...c.panes].findIndex((k) => k === 'f');
+          const fillerAt = [...c.panes].indexOf('f');
           await act(async () => {
             seam.focus();
             seam.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
@@ -174,7 +183,10 @@ describe('a SidebarPanes seam', () => {
 
   it('resizes without a heights prop or a callback', async () => {
     const contributions = contributionsOf('oo');
-    const ctx = { collapsedSections: {}, setSectionCollapsed: () => {} } as unknown as TrialChromeContext;
+    const ctx = {
+      collapsedSections: {},
+      setSectionCollapsed: () => {},
+    } as unknown as TrialChromeContext;
     const { container } = await renderSettled(
       <SidebarPanes contributions={contributions} ctx={ctx} viewport={VIEWPORT} />,
     );
@@ -202,7 +214,10 @@ describe('a SidebarPanes seam', () => {
   });
 
   it('starts an unsized section at its content height, floored, beside a declared filler', async () => {
-    const ctx = { collapsedSections: {}, setSectionCollapsed: () => {} } as unknown as TrialChromeContext;
+    const ctx = {
+      collapsedSections: {},
+      setSectionCollapsed: () => {},
+    } as unknown as TrialChromeContext;
     const { container } = await renderSettled(
       <SidebarPanes contributions={contributionsOf('foo')} ctx={ctx} viewport={VIEWPORT} />,
     );
@@ -213,7 +228,10 @@ describe('a SidebarPanes seam', () => {
   });
 
   it('keeps equal shares with no declared filler', async () => {
-    const ctx = { collapsedSections: {}, setSectionCollapsed: () => {} } as unknown as TrialChromeContext;
+    const ctx = {
+      collapsedSections: {},
+      setSectionCollapsed: () => {},
+    } as unknown as TrialChromeContext;
     const { container } = await renderSettled(
       <SidebarPanes contributions={contributionsOf('ooo')} ctx={ctx} viewport={VIEWPORT} />,
     );

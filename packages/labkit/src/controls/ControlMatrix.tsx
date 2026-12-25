@@ -1,12 +1,12 @@
 import type { PrefGroup, PrefSection } from '@weasel-js/prefs';
 import type { AppearanceProps } from '@weasel-js/ui/appearance';
+import { slotShows } from '@weasel-js/ui/components/Field';
 import {
   type CollapseProps,
   type Fold,
   PropertyPanel,
   useCollapse,
 } from '@weasel-js/ui/components/Properties';
-import { slotShows } from '@weasel-js/ui/components/Field';
 import { useOverlayPortal } from '@weasel-js/ui/portal-host';
 import { type ReactElement, type ReactNode, useRef, useState } from 'react';
 import type { ResolvedConfig } from '../config/types';
@@ -139,7 +139,9 @@ export function ControlMatrix({
   // props can reorder, rename or drop its row or column, turn inheritance on or off, or fold the matrix. Cleared
   // then, so unfolding does not open it again.
   const live =
-    openAt && !fold.folded && openCellAt(openAt, { columns, specs, inherit, visible, cellAt });
+    openAt && !fold.folded
+      ? openCellAt(openAt, { columns, specs, inherit, visible, cellAt })
+      : null;
   if (openAt && !live) setOpenAt(null);
   const scope: MatrixRowScope = {
     columns,

@@ -11,9 +11,9 @@ import {
   PropertyList,
   type PropertyListPack,
   PropertyPanel,
-  PropertySpan,
   type PropertyRowLayout,
   type PropertySpacing,
+  PropertySpan,
 } from '@weasel-js/ui/components/Properties';
 import { type ReactNode, useMemo } from 'react';
 import { resolveAutoConfig } from '../config/autoConfig';

@@ -51,9 +51,14 @@ test('a lab with sidebar sections loads without a ResizeObserver loop error', as
   await frames(10);
 });
 
-const ctx = { collapsedSections: {}, setSectionCollapsed: () => {} } as unknown as TrialChromeContext;
+const ctx = {
+  collapsedSections: {},
+  setSectionCollapsed: () => {},
+} as unknown as TrialChromeContext;
 const VIEWPORT = { w: 300, h: 400 };
-const paragraphs = Array.from({ length: 40 }, (_, i) => <p key={i}>Paragraph {i}</p>);
+const paragraphs = Array.from({ length: 40 }, (_, i) => `Paragraph ${i + 1}`).map((text) => (
+  <p key={text}>{text}</p>
+));
 
 function stack(contributions: RegionContribution<TrialChromeContext>[], frame?: CSSProperties) {
   return renderWithIcons(
@@ -71,7 +76,9 @@ const filling = (body: ReactNode): RegionContribution<TrialChromeContext>[] => [
 test('a filling section of ordinary content scrolls its body to the end', async () => {
   const { container } = stack(filling(paragraphs));
   const filled = () =>
-    container.querySelector<HTMLElement>('.lk-sidebar-section[data-fill] > .lk-sidebar-section__body');
+    container.querySelector<HTMLElement>(
+      '.lk-sidebar-section[data-fill] > .lk-sidebar-section__body',
+    );
   await expect.poll(filled).toBeTruthy();
   const body = filled() as HTMLElement;
   await expect.poll(() => body.scrollHeight > body.clientHeight).toBe(true);
@@ -112,7 +119,10 @@ test('a folded pane under a scaled ancestor is as tall as its bar in layout pixe
   const bars = () => [...container.querySelectorAll<HTMLElement>('.lk-sidebar-section__bar')];
   await expect.poll(() => bars().length).toBe(2);
   const bar = bars()[1] as HTMLElement;
-  const pane = () => Number.parseFloat((bar.closest('.windease-panel')?.parentElement as HTMLElement).style.height);
+  const pane = () =>
+    Number.parseFloat(
+      ((bar.closest('.windease-panel') as HTMLElement).parentElement as HTMLElement).style.height,
+    );
   await expect.poll(pane).toBe(bar.offsetHeight);
   expect(bar.getBoundingClientRect().height).toBeCloseTo(bar.offsetHeight / 2, 0);
 });
@@ -126,13 +136,17 @@ test('beside a declared filler, a section no seam has sized starts at its conten
   const sections = () => [...container.querySelectorAll<HTMLElement>('.lk-sidebar-section')];
   await expect.poll(() => sections().length).toBe(3);
   const paneOf = (el: HTMLElement) =>
-    Number.parseFloat((el.closest('.windease-panel')?.parentElement as HTMLElement).style.height);
+    Number.parseFloat(
+      ((el.closest('.windease-panel') as HTMLElement).parentElement as HTMLElement).style.height,
+    );
   const [, tall, short] = sections() as [HTMLElement, HTMLElement, HTMLElement];
   const body = tall.querySelector('.lk-sidebar-section__body') as HTMLElement;
   const bar = tall.querySelector('.lk-sidebar-section__bar') as HTMLElement;
   // The tall one's whole content shows without scrolling (once windease's settle has eased it there), and the short
   // one floors at 96.
-  await expect.poll(() => Math.abs(paneOf(tall) - (bar.offsetHeight + body.scrollHeight)) <= 1).toBe(true);
+  await expect
+    .poll(() => Math.abs(paneOf(tall) - (bar.offsetHeight + body.scrollHeight)) <= 1)
+    .toBe(true);
   await expect.poll(() => body.scrollHeight - body.clientHeight).toBeLessThanOrEqual(1);
   expect(paneOf(short)).toBe(96);
 });

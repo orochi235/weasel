@@ -9,13 +9,7 @@ import {
   useState,
 } from 'react';
 import { asNodeId, stripStrategy } from 'windease';
-import {
-  Panel,
-  Provider,
-  StrategyRegistryProvider,
-  useLayoutForSelf,
-  Zone,
-} from 'windease/react';
+import { Panel, Provider, StrategyRegistryProvider, useLayoutForSelf, Zone } from 'windease/react';
 import type {
   RegionContribution,
   SidebarSection,
@@ -228,7 +222,10 @@ export function SidebarPanes<TCtx extends SidebarSlotContext = TrialChromeContex
   const [rendered] = useState(() => new Map<string, number>());
   // One seam movement reaches every pane it changed, one call each and before any render: each call merges into what
   // the movement has written so far, and a render of new heights starts the next movement afresh.
-  const movement = useRef<{ base: Readonly<Record<string, number>>; heights: Record<string, number> } | null>(null);
+  const movement = useRef<{
+    base: Readonly<Record<string, number>>;
+    heights: Record<string, number>;
+  } | null>(null);
 
   const drawn = drawnGroups(groupsOf(inRegion(contributions, region)), ctx)
     .flatMap((g) => g.entries)

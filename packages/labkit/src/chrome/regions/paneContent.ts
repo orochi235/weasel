@@ -7,7 +7,9 @@ import { useEffect, useState } from 'react';
  */
 export function contentHeight(root: HTMLElement, scroller: HTMLElement): number {
   const boxes = scroller === root ? [root] : [root, scroller];
-  const held = boxes.map((el) => [el.style.height, el.style.flex, el.style.alignSelf, el.style.overflow] as const);
+  const held = boxes.map(
+    (el) => [el.style.height, el.style.flex, el.style.alignSelf, el.style.overflow] as const,
+  );
   // Neither stretched nor flexed by whatever lays the pane out, so its height is its content's.
   for (const el of boxes) {
     el.style.height = 'auto';

@@ -23,7 +23,11 @@ describe('a palette tool’s shortcut', () => {
   const contributions: RegionContribution<ToolSlotContext>[] = [
     { id: 'pen', region: 'palette', item: { icon: Glyph, label: 'Pen', shortcut: { key: 'p' } } },
     { id: 'hand', region: 'palette', item: { icon: Glyph, label: 'Hand', shortcut: { key: 'h' } } },
-    { id: 'lasso', region: 'palette', item: { icon: Glyph, label: 'Lasso', shortcut: { key: 'l' } } },
+    {
+      id: 'lasso',
+      region: 'palette',
+      item: { icon: Glyph, label: 'Lasso', shortcut: { key: 'l' } },
+    },
     {
       id: 'zoom',
       region: 'palette',
@@ -50,7 +54,11 @@ describe('a palette tool’s shortcut', () => {
     render(
       <PaletteRegion
         contributions={[
-          { id: 'toString', region: 'palette', item: { icon: Glyph, label: 'T', shortcut: { key: 't' } } },
+          {
+            id: 'toString',
+            region: 'palette',
+            item: { icon: Glyph, label: 'T', shortcut: { key: 't' } },
+          },
         ]}
         ctx={ctx}
       />,

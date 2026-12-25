@@ -151,8 +151,16 @@ export const CustomControl: Story = {
           const name = (pref as { name: string }).name;
           return (
             <PropertyRow label={name} group disabled={disabled}>
-              <UnitField aria-label={`${name} X`} value={v.x} onChange={(x) => setValue({ ...v, x })} />
-              <UnitField aria-label={`${name} Y`} value={v.y} onChange={(y) => setValue({ ...v, y })} />
+              <UnitField
+                aria-label={`${name} X`}
+                value={v.x}
+                onChange={(x) => setValue({ ...v, x })}
+              />
+              <UnitField
+                aria-label={`${name} Y`}
+                value={v.y}
+                onChange={(y) => setValue({ ...v, y })}
+              />
             </PropertyRow>
           );
         },

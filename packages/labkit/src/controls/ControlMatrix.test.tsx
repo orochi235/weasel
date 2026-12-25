@@ -276,9 +276,18 @@ describe('<ControlMatrix>', () => {
   });
 
   it('closes an open cell when its owner folds the matrix, and does not reopen it on unfolding', () => {
-    const props = { schema, config, setConfig: vi.fn(), rows, columns, onCollapsedChange: () => {} };
+    const props = {
+      schema,
+      config,
+      setConfig: vi.fn(),
+      rows,
+      columns,
+      onCollapsedChange: () => {},
+    };
     for (const title of ['Looks', undefined]) {
-      const { rerender, unmount } = render(<ControlMatrix {...props} title={title} collapsed={false} />);
+      const { rerender, unmount } = render(
+        <ControlMatrix {...props} title={title} collapsed={false} />,
+      );
       fireEvent.click(cell('Window Glow'));
       expect(screen.getByRole('dialog', { name: 'Window Glow' })).toBeTruthy();
       rerender(<ControlMatrix {...props} title={title} collapsed />);
@@ -290,10 +299,16 @@ describe('<ControlMatrix>', () => {
   });
 
   it('closes an open cell when its own twisty folds the matrix', () => {
-    render(<ControlMatrix {...{ schema, config, setConfig: vi.fn(), rows, columns }} title="Looks" collapsible />);
+    render(
+      <ControlMatrix
+        {...{ schema, config, setConfig: vi.fn(), rows, columns }}
+        title="Looks"
+        collapsible
+      />,
+    );
     fireEvent.click(cell('Window Glow'));
     expect(screen.getByRole('dialog', { name: 'Window Glow' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /Looks/, expanded: true }));
+    fireEvent.click(screen.getByRole('button', { name: /Looks/, expanded: true, hidden: true }));
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
