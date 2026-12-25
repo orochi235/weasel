@@ -13,12 +13,14 @@ export const editsColor = (e: MenuColorEntry): boolean => e.set !== undefined &&
 
 /** A color row's swatch and hex, or a dash for none. While `picking`, the kit's color field sits in a popover
  *  beside the row, and each color it commits is written through the controller; the menu stays open. */
-export function MenuColorValue({ entry: e, controller: c, row, rowId, picking, onPicked }: {
+export function MenuColorValue({ entry: e, controller: c, row, rowId, picking, dir, onPicked }: {
   entry: MenuColorEntry; controller: MenuController;
   /** The row the popover sits beside, and its id. */
   row: RefObject<HTMLElement | null>;
   rowId: string;
   picking: boolean;
+  /** The menu's reading direction: the picker opens on the side its submenus do, whatever the locale. */
+  dir: 'ltr' | 'rtl';
   onPicked(): void;
 }) {
   const overlayMark = useOverlayMark();
@@ -40,7 +42,7 @@ export function MenuColorValue({ entry: e, controller: c, row, rowId, picking, o
           // moving, a submenu opening); focus leaving for that panel must not close it first, or a press on its row
           // would close it and reopen it. Focus leaving for the page still closes it.
           shouldCloseOnInteractOutside={(el) => !row.current?.closest('[role="menu"]')?.contains(el)}
-          placement="end top"
+          placement={dir === 'rtl' ? 'left top' : 'right top'}
           {...overlayMark}
           {...{ [MENU_PART_OF]: rowId }}
         >

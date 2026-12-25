@@ -34,6 +34,8 @@ export function MenuPanel(props: {
   const ref = useRef<HTMLDivElement>(null);
   // The key of the color row whose picker is open.
   const [picking, setPicking] = useState<string | null>(null);
+  // The side its picker opens on: the menu's direction, as a submenu's is, not React Aria's locale.
+  const [pickerDir, setPickerDir] = useState<'ltr' | 'rtl'>('ltr');
   // What Enter, Space, a click or a release does to a value row: focus its field or open its picker. False for any other row.
   const activate = (i: number): boolean => {
     const at = entries[i];
@@ -42,7 +44,10 @@ export function MenuPanel(props: {
       return true;
     }
     if (at?.kind !== 'color') return false;
-    if (editsColor(at)) setPicking((was) => (was === at.key ? null : at.key));
+    if (editsColor(at)) {
+      setPickerDir(props.dir ?? (ref.current ? inlineDirection(ref.current) : 'ltr'));
+      setPicking((was) => (was === at.key ? null : at.key));
+    }
     return true;
   };
 
@@ -122,6 +127,7 @@ export function MenuPanel(props: {
           onHover={(e) => c.hover(level, i, { x: e.clientX, y: e.clientY })}
           onPress={() => { c.press(level, i); activate(i); }}
           picking={picking === entry.key}
+          pickerDir={pickerDir}
           onPicked={() => setPicking(null)}
           onLeave={props.close}
           releasePointer={props.releasePointer}

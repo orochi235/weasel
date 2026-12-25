@@ -56,3 +56,12 @@ it('closes its picker when its row is pressed again with a real pointer', async 
   await expect.poll(() => screen.queryByRole('dialog', { name: 'Fill color' })).toBeNull();
   expect(row.getAttribute('aria-expanded')).toBe('false');
 });
+
+it('opens its picker on the side a submenu opens in a right-to-left menu, whatever the locale', async () => {
+  const entries: MenuEntry[] = [{ kind: 'color', key: 'fill', label: 'Fill', value: '#336699', set: () => {} }];
+  render(<OpenPanels open={{ seq: 1, entries, client: { x: 500, y: 60 }, source: 'keyboard', dir: 'rtl' }} close={() => {}} />);
+  const row = screen.getByRole('menuitem', { name: /^Fill/ });
+  await userEvent.click(row);
+  const picker = await screen.findByRole('dialog', { name: 'Fill color' });
+  expect(picker.getBoundingClientRect().right).toBeLessThanOrEqual(row.getBoundingClientRect().left + 1);
+});

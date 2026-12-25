@@ -49,6 +49,8 @@ export function MenuRow(props: {
   releasePointer: { readonly current: number | null };
   /** A color row's picker is open. */
   picking: boolean;
+  /** The menu's reading direction, which sets the side the picker opens on. */
+  pickerDir: 'ltr' | 'rtl';
   onPicked(): void;
 }) {
   const { entry: e, id, highlighted, expanded } = props;
@@ -105,7 +107,7 @@ export function MenuRow(props: {
       {e.kind === 'item' && shortcut}
       {e.kind === 'number' && <MenuNumberValue entry={e} rowId={id} controller={props.controller} />}
       {e.kind === 'color' && (
-        <MenuColorValue entry={e} controller={props.controller} row={row} rowId={id} picking={props.picking} onPicked={props.onPicked} />
+        <MenuColorValue entry={e} controller={props.controller} row={row} rowId={id} picking={props.picking} dir={props.pickerDir} onPicked={props.onPicked} />
       )}
       {e.kind === 'text' && <MenuTextValue entry={e} rowId={id} controller={props.controller} />}
       {e.kind === 'submenu' && (shortcut
