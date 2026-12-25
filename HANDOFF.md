@@ -54,6 +54,10 @@ d286b03835; two `major` changesets; merges clean onto the fourth; its lanes layo
 changeset; merges clean onto the fourth; its D15 departs from the ruling, which Mike is to look at: `docs/unruled.md` on the branch), 1750 (green, `scour1750-group-b1` at 677bea1d64; one `major` changeset, in prefs-kernel; merges clean onto the fourth), and whatever else is green by then. Message the guided-drive session for its list: it is holding further tips until asked. The guided-drive session ("Weasel skulkr guided fix rounds") sent these. It commits nothing more to a
 branch once it is in a batch, and it is filing 1705's sibling bugs in the other chapters itself.
 
+`ramps` (the shared color ramp; blits 3.1.0, so it changes `package-lock.json` and its batch gets a full run) joins that batch if its tip arrives in time, else the
+one after. Its session, "Weasel shared color ramp (Tasks 5-6)", was told at ~01:50 to merge `main` in once the fourth batch has landed, resolve the conflicts on its own
+branch, send the tip, and run no batch itself. Message it when the fourth lands.
+
 **Traps met.** `npm run test:batch` stops one half when the other fails, so the halves run apart, each started in a session of its own so `/clear` cannot take it. A
 fleet job other than vitest can resolve `@weasel-js/*` to the node's own `~/src/weasel`, giving hundreds of false type errors or a missing export: count
 `/src/weasel/packages` in `node_modules/@msb235/alpo/dist/tsconfig.json` first; a vitest start under `CI=1` earlier in the same job clears that one. A
