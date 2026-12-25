@@ -2,6 +2,7 @@ import type { Quantity } from './quantity';
 import { DEG_TO_RAD } from '@weasel-js/geom';
 import { unitTexts } from './catalog';
 import { decimalPlaces, fixedTo } from './places';
+import { MINUS_SIGN, signed } from './number';
 
 /**
  * Units — a tiny customizable unit system.
@@ -147,7 +148,8 @@ export interface FormatUnitOptions {
 /**
  * Format a base-unit number as a string in the named display unit.
  *  e.g. formatUnit(36, 'ft', IMPERIAL_INCHES) => '3ft'
- *  Trailing zeros are trimmed unless `pad` is set.
+ *  Trailing zeros are trimmed unless `pad` is set, and a negative value is
+ *  written with {@link MINUS_SIGN}, as the `unit` kind writes one.
  */
 export function formatUnit(
   baseValue: number,
@@ -160,9 +162,10 @@ export function formatUnit(
   if (!Number.isInteger(places) || places < 0 || places > 100) {
     throw new RangeError(`formatUnit: places must be a whole number from 0 to 100, not ${places}`);
   }
-  // An infinity stands alone, as the `unit` kind writes one: no unit rides along.
+  // An infinity stands alone, as the `unit` kind writes one: no unit rides along,
+  // and a negative one takes the package's MINUS_SIGN as every number here does.
   const value = convertUnitValue(baseValue, BASE_SCALE, scale);
-  if (!Number.isFinite(value)) return Number.isNaN(value) ? 'NaN' : value > 0 ? '∞' : '-∞';
+  if (!Number.isFinite(value)) return Number.isNaN(value) ? 'NaN' : value > 0 ? '∞' : `${MINUS_SIGN}∞`;
   const suffix = opts?.suffix ?? true;
   let s = Math.abs(value) >= 1e21 ? String(value) : new Intl.NumberFormat('en-US', {
     useGrouping: false,
@@ -170,6 +173,7 @@ export function formatUnit(
     minimumFractionDigits: opts?.pad ? places : 0,
   }).format(value);
   if (s.startsWith('-') && Number(s) === 0) s = s.slice(1);
+  s = signed(s);
   return suffix ? `${s}${displayUnit}` : s;
 }
 

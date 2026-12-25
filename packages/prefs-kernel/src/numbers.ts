@@ -53,11 +53,15 @@ export function roundLinear(stored: number, scale: number, offset: number, place
   return Number.isFinite(shown) ? Number(decimalText(shown, places, false)) : shown;
 }
 
+/** U+2212, the sign `@weasel-js/quantity` writes a negative with (its `MINUS_SIGN`). */
+const MINUS_SIGN = '\u2212';
+
 /** `stored`, a value of a linear unit worth `scale` with its zero at `offset`, as display text: to `places` decimals,
- *  padded to them under `pad`. An infinity is its sign and `∞`. */
+ *  padded to them under `pad`. An infinity is its sign and `∞`, and a negative's sign is U+2212. */
 export function formatLinear(stored: number, scale: number, offset: number, places: number, pad: boolean): string {
   const shown = shownLinear(stored, scale, offset);
-  if (!Number.isFinite(shown)) return Number.isNaN(shown) ? 'NaN' : shown > 0 ? '∞' : '-∞';
+  if (!Number.isFinite(shown)) return Number.isNaN(shown) ? 'NaN' : shown > 0 ? '∞' : `${MINUS_SIGN}∞`;
   const text = decimalText(shown, places, pad);
-  return text.startsWith('-') && Number(text) === 0 ? text.slice(1) : text;
+  if (!text.startsWith('-')) return text;
+  return Number(text) === 0 ? text.slice(1) : `${MINUS_SIGN}${text.slice(1)}`;
 }
