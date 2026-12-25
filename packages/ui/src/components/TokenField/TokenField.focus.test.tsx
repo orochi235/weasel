@@ -29,9 +29,12 @@ describe('TokenField chips that open no editor', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it('keeps a disabled field\'s chips out of the tab order', () => {
-    renderWithIcons(<TokenField aria-label="Tag" disabled value={['a']} onChange={() => {}} />);
-    expect(screen.getByText('a').closest('[tabindex="0"]')).toBeNull();
+  it('keeps a disabled field\'s chips out of the tab order, with a tooltip or a problem too', () => {
+    for (const extra of [{}, { tooltip: () => 'A tip' }, { problem: () => 'Too short' }]) {
+      const { unmount } = renderWithIcons(<TokenField aria-label="Tag" disabled value={['a']} onChange={() => {}} {...extra} />);
+      expect(screen.getByText('a').closest('[tabindex="0"]')).toBeNull();
+      unmount();
+    }
   });
 });
 

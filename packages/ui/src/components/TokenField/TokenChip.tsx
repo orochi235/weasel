@@ -32,7 +32,11 @@ export function TokenChip({ text, problem, tooltip, id, index, count, drag, chip
   const name = text === '' ? 'Empty' : text;
   const side = dropSide(drag.targetIndex, index, count);
   // A chip that is no button still names its value; one holding its remove button is a group, since an image hides it.
-  const still = onEdit === undefined && reachable ? { tabIndex: 0, role: onRemove ? 'group' : 'img', ...labelProps } : labelProps;
+  // Unreachable, it stays out of the tab order even where a tooltip would make it a focusable trigger; the tooltip
+  // still shows on hover.
+  const still = onEdit === undefined && reachable
+    ? { tabIndex: 0, role: onRemove ? 'group' : 'img', ...labelProps }
+    : reachable ? labelProps : { ...labelProps, tabIndex: -1 };
   return (
     <span
       ref={slotRef}
