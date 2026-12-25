@@ -176,6 +176,12 @@ async function isAnnounced(stored: unknown, announced: unknown[]): Promise<boole
   return false;
 }
 
+/** A value another adapter announced, and when this one heard it. */
+interface Announced {
+  value: unknown;
+  at: number;
+}
+
 /** A `subscribe` hearing other tabs' announcements on `channel`, each read back with `readStored`. */
 function createSubscribe(
   channel: AdapterChannel,
@@ -186,20 +192,31 @@ function createSubscribe(
     if (!held) return () => {};
     const ch = held.channel;
     let live = true;
-    // Every value announced for each key still to be read back: announcements can arrive out of commit order.
-    const pending = new Map<string, unknown[]>();
-    const remember = (key: string, values: unknown[]): void => {
-      pending.set(key, [...(pending.get(key) ?? []), ...values]);
+    // Every value announced for each key still to be read back in the last `WRITTEN_MS`: announcements can arrive out
+    // of commit order. A key that has had an older one dropped is marked, and its read-back taken as another writer's.
+    const pending = new Map<string, Announced[]>();
+    const dropped = new Set<string>();
+    const remember = (key: string, values: Announced[]): void => {
+      const since = Date.now() - WRITTEN_MS;
+      const all = [...(pending.get(key) ?? []), ...values];
+      const kept = all.filter(({ at }) => at >= since);
+      if (kept.length < all.length) dropped.add(key);
+      pending.set(key, kept);
     };
     let reading = false;
     const waits = createBackoff(100, 5000);
     let cancel: (() => void) | undefined;
 
-    const foreign = async (changes: StorageChange[], announced: Map<string, unknown[]>): Promise<StorageChange[]> => {
+    const foreign = async (
+      changes: StorageChange[],
+      announced: Map<string, Announced[]>,
+      unsure: Set<string>,
+    ): Promise<StorageChange[]> => {
       const kept: StorageChange[] = [];
       for (const change of changes) {
         const [key, stored] = change;
-        if (!channel.recentlyWrote(key) || (await isAnnounced(stored, announced.get(key) ?? []))) kept.push(change);
+        const values = (announced.get(key) ?? []).map(({ value }) => value);
+        if (!channel.recentlyWrote(key) || unsure.has(key) || (await isAnnounced(stored, values))) kept.push(change);
       }
       return kept;
     };
@@ -208,13 +225,16 @@ function createSubscribe(
       if (!live || reading || pending.size === 0) return;
       reading = true;
       const announced = new Map(pending);
+      const unsure = new Set(dropped);
       pending.clear();
+      dropped.clear();
       let changes: StorageChange[];
       try {
-        changes = await foreign(await readStored([...announced.keys()], () => live), announced);
+        changes = await foreign(await readStored([...announced.keys()], () => live), announced, unsure);
       } catch {
         reading = false;
         if (!live) return;
+        for (const key of unsure) dropped.add(key);
         for (const [key, values] of announced) remember(key, values);
         cancel = after(waits.next(), () => {
           cancel = undefined;
@@ -233,8 +253,9 @@ function createSubscribe(
     }
 
     const handler = (e: MessageEvent<StorageChange[]>): void => {
+      const at = Date.now();
       for (const [key, value] of e.data) {
-        if (key.startsWith(prefix)) remember(key, [value]);
+        if (key.startsWith(prefix)) remember(key, [{ value, at }]);
       }
       if (pending.size === 0) return;
       cancel?.();
@@ -246,6 +267,7 @@ function createSubscribe(
       if (!live) return;
       live = false;
       pending.clear();
+      dropped.clear();
       cancel?.();
       ch.removeEventListener('message', handler);
       held.release();

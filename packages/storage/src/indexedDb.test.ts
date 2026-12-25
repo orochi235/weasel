@@ -311,6 +311,58 @@ describe('createIndexedDbAdapter — a subscriber whose adapter also writes', ()
     stop();
   });
 
+  describe('while its read keeps failing past 30 s of announcements', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    });
+
+    /** Fail every read of the database until the answer is called, and move the clock on 31 s once one has failed. */
+    const failReads = async (also: () => Promise<void>): Promise<() => void> => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      const get = vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementation(() => {
+        throw new DOMException('busy', 'UnknownError');
+      });
+      await also();
+      await vi.waitFor(() => expect(get).toHaveBeenCalled());
+      vi.setSystemTime(Date.now() + 31_000);
+      return () => get.mockRestore();
+    };
+
+    it('tells of what the database holds for a key it wrote once an announcement for it was dropped', async () => {
+      const database = fresh();
+      const { adapter, heard, stop } = listening(database);
+      const writer = createIndexedDbAdapter({ database });
+      const peer = announcing(database);
+      await adapter.set('k', 'ours');
+      const restore = await failReads(async () => {
+        await writer.set('k', 'theirs');
+        await adapter.set('k', 'ours');
+      });
+      // A newer announcement drops the one heard 31 s before; the value it named cannot be compared any more.
+      peer.say('k', 'never stored');
+      await new Promise((r) => setTimeout(r, 20));
+      restore();
+      await vi.waitFor(() => expect(heard).toContainEqual(['k', 'ours']), { timeout: 6000 });
+      peer.stop();
+      stop();
+    });
+
+    it('tells of another writer\'s value for a key it did not write', async () => {
+      const database = fresh();
+      const { heard, stop } = listening(database);
+      const writer = createIndexedDbAdapter({ database });
+      const peer = announcing(database);
+      const restore = await failReads(() => writer.set('j', 'theirs'));
+      peer.say('j', 'never stored');
+      await new Promise((r) => setTimeout(r, 20));
+      restore();
+      await vi.waitFor(() => expect(heard).toContainEqual(['j', 'theirs']), { timeout: 6000 });
+      peer.stop();
+      stop();
+    });
+  });
+
   it('is told of another writer\'s value that cannot be compared', async () => {
     const database = fresh();
     const { adapter, heard, stop } = listening(database);
