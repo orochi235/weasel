@@ -1,5 +1,5 @@
 ---
-'@weasel-js/ui': patch
+'@weasel-js/ui': major
 ---
 
 A `TokenPanel` text field keeps the text being typed when the consumer normalizes each value it writes, so a trailing space or a font stack's comma can be typed.
