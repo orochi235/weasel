@@ -151,15 +151,18 @@ describe('a form nested in a row', () => {
 describe('a press', () => {
   it('leaves no listener on the document once the form unmounts, however many presses lost their release', () => {
     const live = new Set<unknown>();
-    const watched = ['pointerup', 'pointercancel', 'pointerdown', 'keydown'];
+    // A report's expiry listens for the next press or keystroke; the ones a library sets up at mount are not the form's.
+    let pressing = false;
+    const watched = (type: string): boolean => type === 'pointerup' || type === 'pointercancel' || (pressing && (type === 'pointerdown' || type === 'keydown'));
     const add = vi.spyOn(document, 'addEventListener').mockImplementation(function (this: Document, type, fn) {
-      if (watched.includes(type)) live.add(fn);
+      if (watched(type)) live.add(fn);
     });
     const remove = vi.spyOn(document, 'removeEventListener').mockImplementation(function (this: Document, type, fn) {
-      if (watched.includes(type)) live.delete(fn);
+      if (watched(type)) live.delete(fn);
     });
     try {
       const { unmount } = render(<PrefsForm schema={FLAT} onChange={() => {}} onSelect={vi.fn()} />);
+      pressing = true;
       fireEvent.pointerDown(screen.getByText('A'));
       fireEvent.pointerDown(screen.getByText('B'));
       // The last press's release, and the expiry of the report it made.
