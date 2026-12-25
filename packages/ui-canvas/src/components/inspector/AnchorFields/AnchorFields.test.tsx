@@ -49,7 +49,7 @@ describe('AnchorFields', () => {
   it('offers the handle toggle for a host that supplies only points', () => {
     setup({ x: 0, y: 0, inX: -5, inY: 0 });
     expect(screen.getByRole('radio', { name: 'X / Y' })).toBeInTheDocument();
-    expect(screen.getByRole('spinbutton', { name: 'In X' })).toHaveValue('-5');
+    expect(screen.getByRole('spinbutton', { name: 'In X' })).toHaveValue('−5');
   });
 
   it('offers the handle toggle with one handle as points and the other polar', () => {
