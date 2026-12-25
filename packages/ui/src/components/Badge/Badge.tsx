@@ -54,7 +54,9 @@ export interface BadgeOwnProps extends AppearanceProps {
    *  on a shape that composes itself from a base, they layer over the shape's own effects. A shape that composes
    *  nothing (pill, plain, and the shapes that draw their own outline) has no base for them to apply to. */
   effects?: BadgeEffectSpec[];
-  /** Inside a `Powerline`: the cap on this badge's end edge, which the next segment's start edge adopts. */
+  /** Inside a `Powerline`: the cap on this badge's end edge, which the next segment's start edge adopts. A badge
+   *  reports the edge it draws: on `base="powerline"` that is `baseParams.rightEdge`, else this cap, which it then
+   *  draws; on any other registered `base` it is flat, since that outline has no cap. */
   endCap?: EdgeCap;
   onClick?: () => void;
   onRemove?: () => void;
