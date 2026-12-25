@@ -213,13 +213,14 @@ describe('<RampsLayer>', () => {
   });
 
   it('pins each density its own color', async () => {
-    const tint = { kind: 'lightness', steps: ['a', 'b'], lightness: [0.3, 0.6], hue: { by: 'density', compact: 30, comfortable: 200, roomy: 200 }, chroma: { peak: 0.08 } };
+    // Three steps: a two-step ramp's ends carry no chroma, so their hue would not show.
+    const tint = { kind: 'lightness', steps: ['a', 'b', 'c'], lightness: [0.3, 0.6], hue: { by: 'density', compact: 30, comfortable: 200, roomy: 200 }, chroma: { peak: 0.08 } };
     const draft = { ...weasel, ramps: { ...weasel.ramps!, tint } } as unknown as ThemeDefinition;
     const lookup = lookupOf(draft);
     const onChange = vi.fn();
     renderWithIcons(<RampsLayer draft={draft} derived={deriveDraft(draft, lookup, { density: 'compact' })} lookup={lookup} highlight={[]} focused={null} onFocus={vi.fn()} onChange={onChange} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Pin tint-a' }));
-    const pin = nextDef(onChange).pins?.['tint-a'] as Record<string, Record<string, unknown>>;
+    await userEvent.click(screen.getByRole('button', { name: 'Pin tint-b' }));
+    const pin = nextDef(onChange).pins?.['tint-b'] as Record<string, Record<string, unknown>>;
     expect(pin.by).toBe('density');
     expect(pin.compact).not.toEqual(pin.comfortable);
     expect(pin.comfortable).toEqual(pin.roomy);

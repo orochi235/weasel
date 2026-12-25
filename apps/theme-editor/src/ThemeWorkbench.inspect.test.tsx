@@ -44,8 +44,8 @@ describe('<ThemeWorkbench> Inspect', () => {
     );
     read.tokens = ['light-only', 'both', 'nowhere'];
     await userEvent.click(screen.getByRole('button', { name: 'Inspect' }));
-    const light = document.querySelector<HTMLElement>('[data-wzl-mode="light"]')!;
-    await userEvent.click(within(light).getByRole('button', { name: 'Primary' }));
+    const light = document.querySelector<HTMLElement>('[data-wzl-theme="draft-x"][data-wzl-mode="light"]')!;
+    await userEvent.click(within(light).getAllByRole('button', { name: 'Primary' })[0]!);
     const list = within(screen.getByRole('list', { name: 'Tokens read' }));
     expect(list.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['light-only', 'both']);
     // The Pins page lists tokens at the default mode, where `light-only` has no row: it is named, not linked.

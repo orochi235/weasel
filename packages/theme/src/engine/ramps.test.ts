@@ -81,14 +81,16 @@ describe('anchorSetsHueAndPeak', () => {
   const unanchored = (anchor: Record<string, string>, hue: number) => lightnessRamp({ ...GRAY, peak: 0.08, hue, anchor })['400'];
 
   it('says no for no anchor and for neutral anchors alone, which leave hue and peak in use', () => {
-    for (const anchor of [{}, { '50': '#ffffff' }, { '50': '#fff', '900': '#000000' }]) {
+    const anchors: Record<string, string>[] = [{}, { '50': '#ffffff' }, { '50': '#fff', '900': '#000000' }];
+    for (const anchor of anchors) {
       expect(anchorSetsHueAndPeak(anchor)).toBe(false);
       expect(unanchored(anchor, 30)).not.toBe(unanchored(anchor, 200));
     }
   });
 
   it('says yes once one anchor has chroma, beside a neutral or not, and lightnessRamp then ignores hue', () => {
-    for (const anchor of [{ '500': '#2E1F7A' }, { '50': '#ffffff', '500': '#2e1f7a' }]) {
+    const anchors: Record<string, string>[] = [{ '500': '#2E1F7A' }, { '50': '#ffffff', '500': '#2e1f7a' }];
+    for (const anchor of anchors) {
       expect(anchorSetsHueAndPeak(anchor)).toBe(true);
       expect(unanchored(anchor, 30)).toBe(unanchored(anchor, 200));
     }

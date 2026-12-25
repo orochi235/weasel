@@ -1,5 +1,5 @@
 import './labTestSetup';
-import { act, cleanup, screen } from '@testing-library/react';
+import { act, cleanup, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ThemeEditor } from './ThemeEditor';
@@ -69,7 +69,7 @@ describe('<ThemeEditor> a save that lands after the theme was switched', () => {
     const { land } = await savingEditor();
     await pick('weasel', 'harbor');
     await land();
-    await vi.waitFor(() => expect(loadDraft('weasel')).toBeNull());
+    await waitFor(() => expect(loadDraft('weasel')).toBeNull());
     await pick('harbor', 'weasel');
     expect(await screen.findByRole('button', { name: 'Save' })).toBeDisabled();
   });
@@ -81,7 +81,7 @@ describe('<ThemeEditor> a save that lands after the theme was switched', () => {
     expect(await screen.findByRole('button', { name: 'Save, with unsaved changes' })).toBeInTheDocument();
     await land();
     expect(await screen.findByRole('button', { name: 'Save' })).toBeDisabled();
-    await vi.waitFor(() => expect(loadDraft('weasel')).toBeNull());
+    await waitFor(() => expect(loadDraft('weasel')).toBeNull());
   });
 
   it('keeps edits made beyond the save, rebased on the new file', async () => {
@@ -90,7 +90,7 @@ describe('<ThemeEditor> a save that lands after the theme was switched', () => {
     // The draft moved on while the save was out, as a second tab's edit does.
     await persistDraft({ definition: { ...edited, description: 'further' }, baseHash: 'h1' });
     await land();
-    await vi.waitFor(() => expect(loadDraft('weasel')).toEqual({ definition: { ...edited, description: 'further' }, baseHash: 'h2' }));
+    await waitFor(() => expect(loadDraft('weasel')).toEqual({ definition: { ...edited, description: 'further' }, baseHash: 'h2' }));
   });
 
   it('says so when the browser refuses to remove the draft, and does not reopen it', async () => {

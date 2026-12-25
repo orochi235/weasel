@@ -2,6 +2,7 @@ import { getOwn } from '@weasel-js/registry';
 import type { AxisChoice, PinObject, ThemeDefinition, Varying } from '@weasel-js/theme';
 import type { DeriveResult } from '@weasel-js/theme/engine';
 import { type OnTokenChange, type TokenCategory, type TokenChange, TokenPanel, tokenCategory } from '@weasel-js/ui/components/TokenPanel';
+import { useLatest } from '@weasel-js/react';
 import { useEffect, useRef, useState } from 'react';
 import styles from './ThemeEditor.module.css';
 import { layerEntries } from './theme/entries';
@@ -66,8 +67,7 @@ export function TokenLayer({ layer, draft, result, merged, selection, highlight,
   // Sections the user folded. A jump opens the one holding its token, since a folded section renders no rows to scroll to;
   // each jump is a new `highlight`, so the same link reopens a section closed since, and an edit opens nothing.
   const [collapsed, setCollapsed] = useState<Partial<Record<TokenCategory, boolean>>>({});
-  const latest = useRef(entries);
-  latest.current = entries;
+  const latest = useLatest(entries);
   const pending = useRef<string | null>(null);
   useEffect(() => {
     const first = highlight[0];
