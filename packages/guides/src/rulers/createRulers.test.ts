@@ -289,6 +289,43 @@ describe('createRulers', () => {
     expect(guides.list).toEqual([{ id: 'v', axis: 'x', offset: 120 }]);
   });
 
+  it('keeps a moved guide out of the settled guides while it is over a ruler, until the drag ends', () => {
+    const { guides, rulers, layers, action } = fixture();
+    guides.addGuide({ id: 'v', axis: 'x', offset: 100 });
+    const repaint = vi.fn();
+    layers.find((l) => l.id === 'rulers-draft')!.subscribe!(repaint);
+    const deps = { view: { get: () => VIEW } } as unknown as ActionDeps;
+    const grab = () => {
+      const from = { x: 100, y: 50 };
+      const at = (p: { x: number; y: number }): InvocationCtx => ({
+        world: p, modifiers: MODS, deps,
+        drag: { start: from, current: p, delta: { x: 0, y: 0 }, affordance: { payload: { part: 'guide', guide: guides.list[0] } } as never },
+      });
+      const handle = (action('guide').invoker as OngoingInvoker).start(at(from));
+      return { move: (p: { x: number; y: number }) => handle.onMove?.(at(p)), end: (p: { x: number; y: number }, reason: 'commit' | 'cancel') => handle.onEnd?.(at(p), reason) };
+    };
+    const g = grab();
+    g.move({ x: 140, y: 50 });
+    expect(rulers.settled(guides.list)).toEqual([]);
+    // Over the top ruler: no draft, and the guide stays out of the settled ones.
+    g.move(screenToWorld(160, 5));
+    expect(rulers.get().draft).toBeNull();
+    expect(rulers.settled(guides.list)).toEqual([]);
+    // Canceled there, it is back where it was, and the canvas hears so.
+    repaint.mockClear();
+    g.end(screenToWorld(160, 5), 'cancel');
+    expect(rulers.get().moving).toBeNull();
+    expect(repaint).toHaveBeenCalled();
+    expect(rulers.settled(guides.list)).toEqual([{ id: 'v', axis: 'x', offset: 100 }]);
+    // Committed there, it is removed.
+    const h = grab();
+    h.move(screenToWorld(160, 5));
+    expect(rulers.settled(guides.list)).toEqual([]);
+    h.end(screenToWorld(160, 5), 'commit');
+    expect(guides.list).toEqual([]);
+    expect(rulers.get().moving).toBeNull();
+  });
+
   it('lands the guide where the snap dep puts it', () => {
     const { guides, action } = fixture();
     const end = vi.fn();

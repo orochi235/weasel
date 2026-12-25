@@ -19,6 +19,9 @@ export interface RulersState {
   frame: RulerFrame;
   /** The guide a drag off a ruler would place now, or `null`. */
   draft: Guide | null;
+  /** The id of the placed guide a drag is moving, held while it runs, over a
+   *  ruler too, where `draft` is `null`; `null` or absent otherwise. */
+  moving?: string | null;
 }
 
 /** How {@link rulersLayout} spaces the ticks: what `rulerTicks` takes. */

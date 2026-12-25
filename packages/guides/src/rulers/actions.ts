@@ -139,6 +139,7 @@ export function createRulersGuideAction(ctx: RulersActionCtx): Action {
           guide = landed === null ? null : { ...moving, id, axis, offset: landed[axis] };
           ctx.set({ draft: guide, pointer: p });
         };
+        ctx.set({ moving: moving?.id ?? null });
         follow(start);
         return {
           kind: 'guide',
@@ -147,10 +148,10 @@ export function createRulersGuideAction(ctx: RulersActionCtx): Action {
           onEnd: (end, reason) => {
             try {
               if (reason === 'commit') follow(end);
-              ctx.set({ draft: null });
               const op = reason === 'commit' ? guideEdit(ctx.guides, moving, guide) : null;
               if (op) commit(deps, op);
             } finally {
+              ctx.set({ draft: null, moving: null });
               snap?.end();
             }
           },
