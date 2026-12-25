@@ -122,9 +122,32 @@ function leafWalk({ keepEmpty, keepHidden, inItem, aliasOver, aliasHolds, answer
     const own = prefStatusUnder(above, node, holds);
     const isAlias = node.kind === 'alias' && aliasOver !== undefined;
     const status = isAlias ? prefAliasStatus(own, node as PrefAlias, aliasOver, aliasHolds ?? holds) : own;
-    if (!status.shown && !keepHidden) return null;
+    if (!status.shown && !keepHidden) return dropped(node, path);
     if (isAlias) activeThrough(node as PrefAlias, path, aliasHolds ?? holds);
     return inside(node, path, status, holds, above, entry, false, switchOf);
+  };
+
+  /** Nothing, for `node` at `path` dropped unwalked, with its path and every path declared inside it seen: a variant
+   *  that hides a field still has it, and so has a say in whether the field is marked. */
+  const dropped = (node: PrefLeaf, path: string): null => {
+    seen.add(path);
+    if (node.kind === 'object') droppedMembers(prefChildrenOf(node as PrefObject), path, path);
+    if (node.kind === 'list' || node.kind === 'map') {
+      const { item } = node as Partial<PrefList | PrefMap>;
+      if (item !== undefined) dropped(item, under(path, PREF_ENTRY));
+    }
+    if (node.kind === 'union') for (const variant of Object.values(prefVariantsOf(node as PrefUnion))) droppedMembers(prefChildrenOf(variant), path, path);
+    return null;
+  };
+
+  const droppedMembers = (held: PrefSection['members'], prefix: string, within: string): void => {
+    for (const [key, child] of Object.entries(held)) {
+      if (isPrefLeaf(child)) dropped(child, under(prefix, key));
+      else {
+        seen.add(prefSectionPath(within, key));
+        droppedMembers(child.members, prefix, prefSectionPath(within, key));
+      }
+    }
   };
 
   /** Marks an alias of an action active while the action's `activeIf` holds, asked of the action's side. */
@@ -214,7 +237,10 @@ function leafWalk({ keepEmpty, keepHidden, inItem, aliasOver, aliasHolds, answer
     const owner = prefSectionOwner(outer, node, prefLeafPathsIn(node.members, prefix), holds);
     const { status } = owner;
     seen.add(path);
-    if (!status.shown && !keepHidden) return null;
+    if (!status.shown && !keepHidden) {
+      droppedMembers(node.members, prefix, path);
+      return null;
+    }
     if (!status.shown) hidden.add(path);
     if (!status.enabled) disabled.add(path);
     const kept = members(node.members, prefix, owner, holds, path);

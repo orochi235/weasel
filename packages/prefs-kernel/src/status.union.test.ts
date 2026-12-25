@@ -148,3 +148,37 @@ describe('a field several held variants have, asked of the walk and of one path'
     }
   });
 });
+
+describe('a field one held variant hides and another disables', () => {
+  const lockedWidth = num('Width', { enableIf: locked });
+  const item: PrefUnion = {
+    ...fill,
+    variants: {
+      linear: variant({ width: num('Width', { showIf: { path: 'plain', is: false } }) }),
+      radial: variant({ width: lockedWidth }),
+    },
+  };
+  const plain = { kind: 'boolean', name: 'Plain', description: '', default: false } as PrefLeaf;
+  const listed: PrefGroup = { name: '', children: { lock, plain, rows: { kind: 'list', name: 'Rows', description: '', default: [], item } as PrefLeaf } };
+  const holds = prefJudge(listed, prefReader(listed, { lock: true, plain: true }));
+
+  it('is unmarked inside an unread entry, the hidden variant having it too, with or without keepHidden', () => {
+    expect(applyPrefConditions(listed, holds).disabled.has('rows.*.width')).toBe(false);
+    expect(applyPrefConditions(listed, holds, { keepHidden: true }).disabled.has('rows.*.width')).toBe(false);
+    expect(prefStatusAt(listed, 'rows.*.width', holds).enabled).toBe(true);
+  });
+
+  it('counts the fields of a hidden object as had', () => {
+    const boxed: PrefUnion = {
+      ...fill,
+      variants: {
+        linear: variant({ box: { kind: 'object', name: 'Box', description: '', default: {}, showIf: { path: 'plain', is: false }, children: { width: num('Width') } } as PrefLeaf }),
+        radial: variant({ box: { kind: 'object', name: 'Box', description: '', default: {}, children: { width: lockedWidth } } as PrefLeaf }),
+      },
+    };
+    const schema: PrefGroup = { ...listed, children: { ...listed.children, rows: { kind: 'list', name: 'Rows', description: '', default: [], item: boxed } as PrefLeaf } };
+    const judge = prefJudge(schema, prefReader(schema, { lock: true, plain: true }));
+    expect(applyPrefConditions(schema, judge).disabled.has('rows.*.box.width')).toBe(false);
+    expect(prefStatusAt(schema, 'rows.*.box.width', judge).enabled).toBe(true);
+  });
+});
