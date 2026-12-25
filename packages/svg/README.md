@@ -255,8 +255,9 @@ as well as from their attributes.
 
 `<style>` rules cascade with the presentation attributes and `style=""`. A parse
 is one static render, so `@media` and `<style media>` are answered once, against
-a fixed environment: a `screen` whose viewport is the root's `width`/`height`
-(else its `viewBox`, else 300 × 150), `prefers-color-scheme: light`, and no
+a fixed environment: a `screen` whose viewport is the root's `width`/`height`,
+its `style` attribute's over its attributes' (else its `viewBox`, else 300 × 150),
+the same viewport its percentages read, `prefers-color-scheme: light`, and no
 hover or pointer. Pass `parseSvg(svg, { media: { prefersColorScheme: 'dark',
 width: 1200 } })` to render for different media; `evaluateMediaQuery` answers a
 query against the same environment.
