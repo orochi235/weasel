@@ -4,7 +4,7 @@ import type { DataNode, LayoutDirection, Row } from '@weasel-js/diagram';
 import type { DiagramDocument, ExportResult, WriteOptions } from '../../document';
 import { trimmedLine } from '../../graphRead';
 import { edgeStyleIn, graphOut } from '../../graphWrite';
-import { sameList, type Warnings } from '@weasel-js/registry';
+import { freshId, sameList, type Warnings } from '@weasel-js/registry';
 import { titleLines } from '../common/lines';
 import { MERMAID_DASH, markerKey, styleProps } from '../common/styles';
 import { fieldName, oneLine } from '../common/text';
@@ -77,15 +77,22 @@ function blockName(node: DataNode, warnings: Warnings): string {
   return name.replace(/"/g, "'");
 }
 
-/** Each box's name, a name two boxes share made distinct by a number. */
+/** Each box's name. The first box with a name keeps it, and so does every box whose name no other box has; a later one
+ *  sharing a name is numbered, with a warning, after `_` where the name is one word, so a style can still name it, else
+ *  after a space, never to a name another box has. */
 function blockNames(nodes: readonly DataNode[], warnings: Warnings): Map<string, string> {
-  const taken = new Set<string>();
-  return new Map(nodes.map((n) => {
-    const base = blockName(n, warnings);
-    let name = base;
-    for (let k = 2; taken.has(name); k++) name = `${base} ${k}`;
+  const bases = nodes.map((n) => [n.id, blockName(n, warnings)] as const);
+  const taken = new Set(bases.map(([, base]) => base));
+  const seen = new Set<string>();
+  return new Map(bases.map(([id, base]) => {
+    if (!seen.has(base)) {
+      seen.add(base);
+      return [id, base];
+    }
+    const name = freshId(base, taken, { from: 2, sep: /^[\w-]+$/.test(base) ? '_' : ' ' });
     taken.add(name);
-    return [n.id, name];
+    warnings.add('Mermaid names a requirement block by its name; blocks sharing one were numbered.');
+    return [id, name];
   }));
 }
 

@@ -97,6 +97,18 @@ describe('writing a Mermaid requirement diagram', () => {
     expect(warnings).toContain('Mermaid requirement names hold no double quotes; they were written as single ones.');
   });
 
+  it('numbers only later duplicates, never taking a name another block has, and warns', () => {
+    const { text, warnings } = writeRequirementDiagram(graph([{ id: 'a', lines: ['Login'] }, { id: 'b', lines: ['Login'] }, { id: 'c', lines: ['Login 2'] }]));
+    expect(page(text).data.nodes.map((n) => n.id)).toEqual(['Login', 'Login_2', 'Login 2']);
+    expect(warnings).toEqual(['Mermaid names a requirement block by its name; blocks sharing one were numbered.']);
+  });
+
+  it('keeps the fill of a one-word block numbered apart from its namesake', () => {
+    const { text } = writeRequirementDiagram(graph([{ id: 'a', lines: ['Safety'] }, { id: 'b', lines: ['Safety'], colors: { fill: '#ff0000' } }]));
+    expect(text).toContain('style Safety_2 fill:#ff0000');
+    expect(page(text).data.nodes.find((n) => n.id === 'Safety_2')?.colors).toMatchObject({ fill: '#ff0000' });
+  });
+
   it('names a block by a sole <<word>> label that is no block kind, and by its id under a sole known kind', () => {
     const { text, warnings } = writeRequirementDiagram(graph([
       { id: 'approval', lines: ['<<Approved>>'] },
