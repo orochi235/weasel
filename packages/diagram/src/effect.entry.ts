@@ -105,6 +105,7 @@ export type { BranchChoice, BranchNode, BranchOptions, BranchSymbol } from './ef
 export type {
   EffectDoc,
   EffectCluster,
+  EffectInputPort,
   EffectParam,
   EffectParamControl,
   EffectPlaces,

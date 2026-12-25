@@ -1,6 +1,6 @@
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { previewBoxFor, shownPorts, uniqueStages, type PreviewSize } from '../draw';
-import type { EffectPipeline, EffectPort, EffectRun, EffectStage, EffectStageRun } from '../types';
+import type { EffectInputPort, EffectPipeline, EffectRun, EffectStage, EffectStageRun } from '../types';
 import { runOrder } from './order';
 import { paramValues } from './params';
 import { createPreviewLedger } from './previews';
@@ -149,7 +149,7 @@ async function shown(
     for (const port of shownPorts(stage)) {
       const value = getOwn((stage.outputs?.length ?? 0) > 0 ? outputs : inputs, port.id);
       if (value === undefined) continue;
-      const items = (stage.outputs?.length ?? 0) === 0 && port.many === true ? value as readonly unknown[] : [value];
+      const items = 'many' in port && port.many === true ? value as readonly unknown[] : [value];
       const kind = kindOf(port.type);
       const texts = items.map((item) => kind?.show !== undefined ? kind.show(item) : plainText(item))
         .filter((text) => text !== undefined);
@@ -218,7 +218,7 @@ function disposeOutputs(
  *  that has one, and of a `many` input, the first wire's value. */
 function passThrough(stage: EffectStage, inputs: Readonly<Record<string, unknown>>): Record<string, unknown> {
   const out = new Map<string, unknown>();
-  const inputValue = (input: EffectPort): unknown => {
+  const inputValue = (input: EffectInputPort): unknown => {
     const value = getOwn(inputs, input.id);
     return input.many === true ? (value as readonly unknown[] | undefined)?.[0] : value;
   };

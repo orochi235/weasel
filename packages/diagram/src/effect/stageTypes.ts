@@ -1,5 +1,5 @@
 import { decimalPlaces, withUnit } from '@weasel-js/quantity';
-import type { EffectParam, EffectParamControl, EffectPort, EffectStage } from './types';
+import type { EffectInputPort, EffectParam, EffectParamControl, EffectPort, EffectStage } from './types';
 
 /** A palette entry: a stage's ports, params, and, for a decision that splits on a number, its split,
  *  ready to be copied into a pipeline. */
@@ -7,7 +7,7 @@ export interface EffectStageType {
   type: string;
   title: string;
   kind?: string;
-  inputs?: readonly EffectPort[];
+  inputs?: readonly EffectInputPort[];
   outputs?: readonly EffectPort[];
   params?: readonly EffectParam[];
   /** As `EffectStage.split`. */
