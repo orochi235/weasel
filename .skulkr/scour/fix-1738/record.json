@@ -1,0 +1,287 @@
+{
+ "run": 1738,
+ "areas": [
+  {
+   "area": "theme",
+   "ledgerCommit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+   "size": 14,
+   "batches": [
+    {
+     "n": 1,
+     "on": "9cfec4cb6b72cbbf0932b73306094888620861b6",
+     "defects": [
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/theme/src/react.tsx"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/theme/src/react.tsx",
+        "packages/theme/src/applyTheme.ts",
+        "packages/theme/src/themeSheet.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/theme/src/react.tsx"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/theme/src/applyTheme.ts",
+        "packages/theme/src/themeSheet.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/theme/src/themeSheet.ts",
+        "packages/theme/src/applyTheme.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/theme/src/themeSheet.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/theme/src/themeSheet.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/theme/src/applyTheme.ts",
+        "packages/theme/src/themeSheet.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/theme/src/testing/themeGate.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/theme/src/testing/themeGate.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/theme/src/testing/themeGate.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/theme/src/testing/themeGate.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/theme/src/useColorMode.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/theme/src/useColorMode.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] (scour): fixed cf3e20fabc (guided)",
+       "sha": "cf3e20fabc"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] (scour): fixed fac795402f (guided)",
+       "sha": "fac795402f"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed fac795402f (guided)",
+       "sha": "fac795402f"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] (scour): fixed efac4f4d57 (guided)",
+       "sha": "efac4f4d57"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] (scour): fixed efac4f4d57 (guided)",
+       "sha": "efac4f4d57"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] (scour): fixed da417f145f (guided)",
+       "sha": "da417f145f"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] (scour): fixed da417f145f (guided)",
+       "sha": "da417f145f"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] (scour): fixed 8bf6e74988 (guided)",
+       "sha": "8bf6e74988"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] (scour): fixed f958a28bc9 (guided)",
+       "sha": "f958a28bc9"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] (scour): fixed f958a28bc9 (guided)",
+       "sha": "f958a28bc9"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] (scour): fixed f958a28bc9 (guided)",
+       "sha": "f958a28bc9"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] (scour): fixed f958a28bc9 (guided)",
+       "sha": "f958a28bc9"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] (scour): fixed bea598c130 (guided)",
+       "sha": "bea598c130"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] (scour): fixed bea598c130 (guided)",
+       "sha": "bea598c130"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour1738-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 73.76653333333333,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "theme.model",
+   "ledgerCommit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+   "size": 3,
+   "batches": [
+    {
+     "n": 1,
+     "on": "9cfec4cb6b72cbbf0932b73306094888620861b6",
+     "defects": [
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/theme/src/theme.ts",
+        "packages/theme/src/chainTokens.ts",
+        "packages/theme/src/dtcg/resolve.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/theme/src/theme.ts",
+        "packages/theme/src/chainTokens.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/theme/src/resolveTheme.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed 910e6e6793 (guided)",
+       "sha": "910e6e6793"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed 910e6e6793 (guided)",
+       "sha": "910e6e6793"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] (scour): fixed 25510b0cc4 (guided)",
+       "sha": "25510b0cc4"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour1738-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 73.76718333333334,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "9cfec4cb6b72cbbf0932b73306094888620861b6",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T04:29:32.715Z",
+ "landing": "main merged 10b192f042 by hand",
+ "landedAt": "2026-12-25T04:55:25.000Z"
+}

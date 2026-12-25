@@ -2,6 +2,7 @@
  "area": "renderer.retain",
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
+  "packages/renderer/src/retain/RetainedSources.ts",
   "packages/renderer/src/retain/RetainedSurfaces.ts",
   "packages/renderer/src/retain/TileTextures.ts",
   "packages/renderer/src/retain/bakeTile.ts",
@@ -9,7 +10,8 @@
   "packages/renderer/src/retain/movesWithView.ts",
   "packages/renderer/src/retain/retainScratches.ts",
   "packages/renderer/src/retain/retainStamp.ts",
-  "packages/renderer/src/retain/retainedKey.ts"
+  "packages/renderer/src/retain/retainedKey.ts",
+  "packages/renderer/src/retain/tileCull.ts"
  ],
  "occasions": [
   {
@@ -166,6 +168,28 @@
    "at": "2026-12-22T16:57:58.724Z",
    "matcher": "claude-opus-5-6",
    "findings": 3
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.5896245,
+   "minutes": 3.3663166666666666,
+   "at": "2026-12-24T15:14:13.038Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.4524818,
+   "minutes": 2.197633333333333,
+   "at": "2026-12-24T15:16:43.004Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -1180,6 +1204,124 @@
      14
     ]
    }
+  },
+  {
+   "id": "D42",
+   "claim": "Tile culling uses horizontal device scale for vertical bounds",
+   "where": "packages/renderer/src/retain/tileCull.ts:28 (boxTree)",
+   "severity": "medium",
+   "scenario": "A 50.4 by 1600 CSS pixel renderer at DPR 1 has a 50 by 1600 backing rect. Retain a group with filled rectangles near y=0 and y=1500 so its surface spans the y=1024 tile seam. An additional rectangle at y=1025 through y=1027 draws entirely into the second tile under the frame projection. The tile tree scales both coordinates by 50/50.4, putting that rectangle's bottom at about device y=1020 even with cull slack. Only the first tile dispatches it, and its scissor discards the whole rectangle.",
+   "fix": [
+    "packages/renderer/src/draw/retained.ts",
+    "packages/renderer/src/retain/contentBounds.ts"
+   ],
+   "size": "design",
+   "cause": "scalar device conversion for independently rounded viewport axes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.text",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D6",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A fresh retained draw can reuse a culled group with stale opacity",
+   "where": "packages/renderer/src/retain/tileCull.ts:76 (culledCopy)",
+   "severity": "medium",
+   "scenario": "Draw a retained group containing an ordinary group with one rectangle in each of two tiles. Change the inner group's alpha from 1 to 0.25 and supply the retained parent with a fresh children array containing that group. The fresh array invalidates the retained surface, but each tile keeping the same rectangle reuses its old shallow copy and draws at full opacity. The new surface should reflect the new alpha.",
+   "size": "function",
+   "cause": "culled copies are keyed only by group identity and surviving child identities",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.text",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D11",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "cullToTile builds new group objects and children arrays for every tile on every redraw, so caches keyed on array identity always miss",
+   "where": "packages/renderer/src/retain/tileCull.ts:55 (cullToTile)",
+   "severity": "low",
+   "scenario": "a retained group bigger than `RETAIN_TILE` holds nested groups that are partly culled per tile. Each redraw (draw/retained.ts:167) spreads `{ ...cmd, children }` again. `movesWithView`'s WeakMap memo, `latestTextRefillIn`'s `textsOf`/`latestPart` parts, and any `RetainedKey.children` comparison for a nested group all key on those arrays, so they recompute (walk and collect again) on every tile of every redraw, and never hit.",
+   "fix": [
+    "packages/renderer/src/retain/tileCull.ts"
+   ],
+   "size": "function",
+   "cause": "culled copies are not memoized per tree and tile",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.text",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "renderer.part2",
+     "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+     "id": "D6",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Retained image pixels survive a switch to mipmapped sampling, so the stale non-mipmapped result keeps being drawn",
+   "where": "packages/renderer/src/retain/RetainedSources.ts:25 (RetainedSources.stale)",
+   "severity": "medium",
+   "scenario": "Draw a detailed bitmap whole in a retained group at 1.5 source texels per device pixel with the default auto minification. Then add a separate, more strongly minified draw of the same bitmap. That draw builds the bitmap's mipmaps. A fresh whole-image draw at 1.5 texels per pixel now uses those mipmaps, but the retained group continues to composite its original bilinear pixels. Moving the group fractionally or forcing a redraw can visibly switch the filtering.",
+   "fix": [
+    "packages/renderer/src/draw/image.ts",
+    "packages/renderer/src/cache/GLImageCache.ts",
+    "packages/renderer/src/draw/retained.ts"
+   ],
+   "size": "design",
+   "cause": "mipmap availability changes sampling without invalidating retained pixels",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A successful pan can be mistaken for a failed margin allocation",
+   "where": "packages/renderer/src/retain/RetainedSurfaces.ts:207 (RetainedSurfaces.lookup)",
+   "severity": "low",
+   "scenario": "On a 1600 × 900 buffer with a budget of exactly one buffer-sized RGBA texture, retain a wide solid-filled group spanning the buffer height whose right edge lies outside the buffer. Pan right by one whole pixel while the old surface still covers the visible content. The successful reuse sets panned even though no margin allocation was tried. Reverse direction and pan left past the original buffer in whole pixels. The first newly exposed column takes the straight-through path because the grown surface exceeds budget. The first uncovered pan should try reserve, which can redraw the view at buffer size when the margin is too large.",
+   "size": "function",
+   "cause": "panned conflates successful reuse with a refused margin",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -1363,7 +1505,7 @@
  },
  "lines": 982,
  "firstArea": "renderer.part2_3",
- "reviewAt": "740b788ba0650ae45718abe1e4f2fb0a16851c93",
+ "reviewAt": "c8b3a17fdb1226c0b771c862e63b63127f30e873",
  "fixMoves": [
   {
    "run": 323,
@@ -1377,6 +1519,13 @@
    "after": 11,
    "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "to": "cf2225b588b3e200c8d02fb057c8dda24a66cdd1",
+   "changed": true
+  },
+  {
+   "run": 1410,
+   "after": 14,
+   "from": "740b788ba0650ae45718abe1e4f2fb0a16851c93",
+   "to": "89b3cd2462f8d82bb0f22af913b228ab4231da56",
    "changed": true
   }
  ],
@@ -1439,6 +1588,12 @@
    "after": 11,
    "from": "cf2225b588b3e200c8d02fb057c8dda24a66cdd1",
    "to": "740b788ba0650ae45718abe1e4f2fb0a16851c93",
+   "kept": 1
+  },
+  {
+   "after": 14,
+   "from": "89b3cd2462f8d82bb0f22af913b228ab4231da56",
+   "to": "c8b3a17fdb1226c0b771c862e63b63127f30e873",
    "kept": 1
   }
  ]

@@ -4,8 +4,8 @@ Repeated blind reviews of the area `svg.smil` (47 files, 5052 lines) at the froz
 `5b3525567b`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.33, or 40 occasions have run.
-Stopped: D233 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.21. `skulkr scour report svg.smil` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.21. `skulkr scour report svg.smil` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -35,7 +35,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         6 |       39 |       69.0 |   30.0 |    33.6% |       – |
 | all sources | Chao2     |        12 |      117 |       12.0 |   74.2 |    25.0% |       – |
 
 ## Defects
@@ -325,3 +324,22 @@ Each source's column counts the occasions that found the defect.
 | D279 | Splitting a path strips the explicit no-fill from its first stroke piece, so an inherited fill can paint it                              | packages/svg/src/openSubpathFill.ts:192 (pathAsSvgDraws)            |     – |     0 | medium   |
 | D280 | Splitting a path can lose the original bounding box used to position a gradient it inherits.                                             | packages/svg/src/openSubpathFill.ts:190 (pathAsSvgDraws)            |     – |     0 | medium   |
 | D281 | Projecting a trim onto each part measures the entire path again every time.                                                              | packages/svg/src/openSubpathFill.ts:131 (trimOnPart)                |     – |     0 | medium   |
+| D282 | Geometry commits overwrite the translation a transform target already committed, losing it                                               | packages/svg/src/smilGeometry.ts:123 (createGeometryTargets)        |     – |     0 | medium   |
+| D283 | Geometry target with a shorter points baseline drops vertices added by the animation                                                     | packages/svg/src/smilGeometry.ts:112 (createGeometryTargets)        |     – |     0 | medium   |
+| D284 | Geometry commits shift the pivot of a static SVG rotation                                                                                | packages/svg/src/smilGeometry.ts:123 (createGeometryTargets)        |     – |     0 | medium   |
+| D285 | A zero-size draft loses the scale of its import placement                                                                                | packages/svg/src/smilGeometry.ts:59 (frameOf)                       |     – |     0 | medium   |
+| D286 | On-screen geometry sample omits the concurrent transform animation                                                                       | packages/svg/src/smilGeometry.ts:92 (reshow)                        |     – |     0 | medium   |
+| D287 | A looping morph whose commands differ from the base path keeps its sampled strings and never releases them                               | packages/svg/src/smilGeometry.ts:49 (pathDataAxes)                  |     – |     0 | medium   |
+| D288 | Discrete points animations whose values have different vertex counts fail during sampling                                                | packages/svg/src/smilGeometry.ts:127 (createGeometryTargets)        |     – |     0 | medium   |
+| D289 | Path interpolation corrupts compact coordinates.                                                                                         | packages/svg/src/smilGeometry.ts:54 (lerpPathData)                  |     – |     0 | medium   |
+| D290 | Path interpolation steps between equivalent command lists with different spacing.                                                        | packages/svg/src/smilGeometry.ts:53 (lerpPathData)                  |     – |     0 | medium   |
+| D291 | Sampling an empty path leaves the preceding geometry visible.                                                                            | packages/svg/src/smilGeometry.ts:85 (createGeometryTargets)         |     – |     0 | medium   |
+| D292 | Geometry interpolation discards an animated path's even-odd fill rule.                                                                   | packages/svg/src/smilGeometry.ts:75 (createGeometryTargets)         |     – |     0 | medium   |
+| D293 | The committed points target misreads compact SVG point lists.                                                                            | packages/svg/src/smilGeometry.ts:102 (createGeometryTargets)        |     – |     0 | low      |
+| D294 | SMIL samples can draw shapes with a negative radius.                                                                                     | packages/svg/src/smilGeometry.ts:75 (createGeometryTargets)         |     – |     0 | medium   |
+| D295 | Animated zero-width rectangles can remain visible as stroked lines.                                                                      | packages/svg/src/smilGeometry.ts:85 (createGeometryTargets)         |     – |     0 | medium   |
+| D296 | An opacity fade can overwrite edits to a text node's runs.                                                                               | packages/svg/src/smilFades.ts:47 (faded)                            |     – |     0 | medium   |
+| D297 | Animating a group's fill opacity incorrectly fades descendant images.                                                                    | packages/svg/src/smilFades.ts:53 (faded)                            |     – |     0 | medium   |
+| D298 | A zero starting fill opacity discards the color's separate alpha.                                                                        | packages/svg/src/smilFades.ts:87 (createFadeTargets)                |     – |     0 | medium   |
+| D299 | Opacity animation removes the opacity of an image inside a paint server                                                                  | packages/svg/src/smilFades.ts:56 (faded)                            |     – |     0 | medium   |
+| D300 | Animating text fill opacity also fades spans that set their own fill opacity                                                             | packages/svg/src/smilFades.ts:46 (fadedRuns)                        |     – |     0 | medium   |

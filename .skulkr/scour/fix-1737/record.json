@@ -1,0 +1,50 @@
+{
+ "run": 1737,
+ "areas": [
+  {
+   "area": "geom.part2_2",
+   "ledgerCommit": "7fb9c6e320441c07dff34a0c2daf81de933b8937",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "9cfec4cb6b72cbbf0932b73306094888620861b6",
+     "defects": [
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/booleans/ringFill.ts",
+        "packages/geom/src/booleans/adapter.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed 82c09e62fd (guided)",
+       "sha": "82c09e62fd"
+      }
+     ],
+     "commits": 1,
+     "branch": "scour1737-geom.part2_2-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 78.00835,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "9cfec4cb6b72cbbf0932b73306094888620861b6",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T04:25:16.944Z",
+ "landing": "main merged 82c09e62fd by hand",
+ "landedAt": "2026-12-25T04:27:07.000Z"
+}

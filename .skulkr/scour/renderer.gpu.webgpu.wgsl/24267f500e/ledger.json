@@ -19,6 +19,7 @@
   "packages/renderer/src/gpu/webgpu/wgsl/trimmedRibbon.ts",
   "packages/renderer/src/gpu/webgpu/wgslEntries.ts",
   "packages/renderer/src/gpu/webgpu/wgslLexical.ts",
+  "packages/renderer/src/gpu/webgpu/wgslNames.ts",
   "packages/renderer/src/gpu/webgpu/wgslReflect.ts",
   "packages/renderer/src/gpu/webgpu/wgslUniforms.ts"
  ],
@@ -89,6 +90,72 @@
    "at": "2026-12-20T05:06:10.117Z",
    "matcher": "claude-opus-5-5",
    "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.32650959999999996,
+   "minutes": 1.2893666666666665,
+   "at": "2026-12-22T16:42:24.929Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4026622,
+   "minutes": 1.9561,
+   "at": "2026-12-22T20:51:59.269Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3753014,
+   "minutes": 1.6701666666666668,
+   "at": "2026-12-24T14:56:28.626Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3087505,
+   "minutes": 1.3363333333333334,
+   "at": "2026-12-24T14:58:04.833Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4532667,
+   "minutes": 2.50705,
+   "at": "2026-12-24T15:00:50.141Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3104976,
+   "minutes": 1.6052666666666666,
+   "at": "2026-12-24T15:02:36.207Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -215,7 +282,9 @@
     3,
     4,
     5,
-    6
+    6,
+    7,
+    8
    ],
    "sources": {
     "codex": [
@@ -223,7 +292,9 @@
      3,
      4,
      5,
-     6
+     6,
+     7,
+     8
     ]
    }
   },
@@ -245,7 +316,13 @@
     3,
     4,
     5,
-    6
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
    ],
    "sources": {
     "codex": [
@@ -253,7 +330,13 @@
      3,
      4,
      5,
-     6
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12
     ]
    }
   },
@@ -275,7 +358,13 @@
     3,
     4,
     5,
-    6
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
    ],
    "sources": {
     "codex": [
@@ -283,7 +372,13 @@
      3,
      4,
      5,
-     6
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12
     ]
    }
   },
@@ -295,7 +390,8 @@
    "scenario": "Register a full WGSL module with `alias VertexInput = Vertex;`, where Vertex has the position and UV locations, and use VertexInput in the vertex entry signature. Reflection looks for a struct named VertexInput and reports no inputs. The pipeline cannot provide the locations the shader actually reads.",
    "fix": [
     "packages/renderer/src/gpu/webgpu/wgslLexical.ts",
-    "packages/renderer/src/gpu/webgpu/wgslReflect.ts"
+    "packages/renderer/src/gpu/webgpu/wgslReflect.ts",
+    "packages/renderer/src/gpu/webgpu/wgslEntries.ts"
    ],
    "size": "design",
    "cause": "entry reflection resolves literal struct names only",
@@ -305,14 +401,26 @@
     2,
     3,
     4,
-    5
+    5,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
    ],
    "sources": {
     "codex": [
      2,
      3,
      4,
-     5
+     5,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12
     ]
    }
   },
@@ -324,7 +432,8 @@
    "scenario": "A full registered WGSL module returns `ColorOutput`, an alias for the struct that writes color at location 0. Reflection reports an empty output set instead of location 0, so pipeline setup treats the fragment as having no color output.",
    "fix": [
     "packages/renderer/src/gpu/webgpu/wgslLexical.ts",
-    "packages/renderer/src/gpu/webgpu/wgslReflect.ts"
+    "packages/renderer/src/gpu/webgpu/wgslReflect.ts",
+    "packages/renderer/src/gpu/webgpu/wgslEntries.ts"
    ],
    "size": "design",
    "cause": "result reflection resolves literal struct names only",
@@ -333,13 +442,25 @@
    "sightings": [
     2,
     4,
-    5
+    5,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
    ],
    "sources": {
     "codex": [
      2,
      4,
-     5
+     5,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12
     ]
    }
   },
@@ -380,12 +501,14 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    3
+    3,
+    9
    ],
    "sources": {
     "codex": [
      2,
-     3
+     3,
+     9
     ]
    }
   },
@@ -397,20 +520,27 @@
    "scenario": "In a registered WGSL shader, name the texture `色` and its sampler `色_sampler`, following the documented sampler naming rule, and give it a texture value under the key 色. WGSL allows those identifiers, but the reflection regex skips both declarations, so the pipeline lacks the bindings its fragment samples.",
    "fix": [
     "packages/renderer/src/gpu/webgpu/wgslLexical.ts",
-    "packages/renderer/src/gpu/webgpu/wgslEntries.ts"
+    "packages/renderer/src/gpu/webgpu/wgslEntries.ts",
+    "packages/renderer/src/gpu/webgpu/wgslReflect.ts"
    ],
-   "size": "function",
+   "size": "design",
    "cause": "ASCII-only identifier matching",
    "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
     2,
-    3
+    3,
+    7,
+    9,
+    11
    ],
    "sources": {
     "codex": [
      2,
-     3
+     3,
+     7,
+     9,
+     11
     ]
    }
   },
@@ -425,13 +555,26 @@
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3
+    3,
+    7,
+    9,
+    10,
+    11,
+    12
    ],
    "sources": {
     "codex": [
-     3
+     3,
+     7,
+     9,
+     10,
+     11,
+     12
     ]
-   }
+   },
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgslLexical.ts"
+   ]
   },
   {
    "id": "D15",
@@ -441,18 +584,25 @@
    "scenario": "A registered WGSL module assigns consecutive resource bindings using `const BASE = 0;` and `@binding(BASE + 1)` → the shader's constant expression is valid, but the kit throws during reflection before drawing. The same failure occurs with a named constant initialized to an expression.",
    "fix": [
     "packages/renderer/src/gpu/webgpu/wgslEntries.ts",
-    "packages/renderer/src/gpu/webgpu/wgslReflect.ts"
+    "packages/renderer/src/gpu/webgpu/wgslReflect.ts",
+    "packages/renderer/src/gpu/webgpu/wgslLexical.ts"
    ],
    "size": "design",
    "cause": "attribute evaluation only handles literals and literal-valued constants",
    "confidence": "sure",
    "firstOccasion": 4,
    "sightings": [
-    4
+    4,
+    7,
+    8,
+    12
    ],
    "sources": {
     "codex": [
-     4
+     4,
+     7,
+     8,
+     12
     ]
    }
   },
@@ -515,6 +665,121 @@
      6
     ]
    }
+  },
+  {
+   "id": "D19",
+   "claim": "A compositing operator can assign an ID to an empty source pixel",
+   "where": "packages/renderer/src/gpu/webgpu/wgsl/idComposite.ts:54 (fs)",
+   "severity": "medium",
+   "scenario": "A source-in group with its own pick ID has a transparent pixel inside its compositing quad. An enclosing isolated group has a positive alpha bias. At that pixel the operator adds zero alpha, but owedAlpha applies the enclosing bias to zero, so the ID compositor claims the pixel for the inner group. The enclosing color composite skips empty source pixels, so that group contributed no visible paint there. The same test can retain a destination ID after an operator reduces the destination contribution to zero.",
+   "fix": [
+    "packages/renderer/src/draw/idComposite.ts"
+   ],
+   "size": "function",
+   "cause": "alpha bias applied to zero blend contributions",
+   "confidence": "likely",
+   "recurs": "D5",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Unicode shader entry-point names are rejected",
+   "where": "packages/renderer/src/gpu/webgpu/wgslEntries.ts:41 (entry)",
+   "severity": "low",
+   "scenario": "A complete registered shader names its vertex entry point `vértice`. The name is a valid WGSL identifier, but the ASCII-only matching fails before the opening parenthesis and the renderer throws that the shader has no vertex entry point. Non-ASCII attribute names also disappear from reflection through the same identifier assumption.",
+   "size": "design",
+   "cause": "ASCII-only identifier patterns",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     12
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgslLexical.ts",
+    "packages/renderer/src/gpu/webgpu/wgslReflect.ts"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "A type alias for a fragment entry's input struct hides its position builtin, so retained rendering does not see that the shader reads position",
+   "where": "packages/renderer/src/gpu/webgpu/wgslEntries.ts:58 (fragmentHasPositionInput)",
+   "severity": "medium",
+   "scenario": "Register a whole shader that colors pixels using fragment position, declared on Varyings, and give its fragment entry a parameter of type `alias FragmentInput = Varyings` via a module-scope alias declaration. The raw-position check returns false, allowing position-dependent output to be treated as reusable by the retained renderer.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgslEntries.ts",
+    "packages/renderer/src/gpu/webgpu/wgslLexical.ts"
+   ],
+   "size": "function",
+   "cause": "position detection does not resolve interface aliases",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A one-element sampler array disappears from WGSL name lookup",
+   "where": "packages/renderer/src/gpu/webgpu/wgslNames.ts:23 (wgslTextureArrays)",
+   "severity": "low",
+   "scenario": "Port a registered shader with a GLSL `layers[1]` sampler array to WGSL using the renderer's suffixed sampler convention (`layers_0` and `layers_0_sampler`). Calling `setTexture('layers', texture, 0)` cannot find the texture because discovery drops index zero and there is no second element to register the base name.",
+   "size": "line",
+   "cause": "Array discovery only registers the base upon seeing an index above zero.",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Arrays of uniform records cannot be set through command uniforms",
+   "where": "packages/renderer/src/gpu/webgpu/wgslUniforms.ts:134 (uniformElements)",
+   "severity": "medium",
+   "scenario": "A registered shader's Params struct contains `lights: array<Light, 2>`, with `struct Light { pos: vec2f, radius: f32, intensity: f32 }`. A command supplies eight numbers under `lights`. The writer already knows how to pack the two 16-byte records, but reflection reports the element type as the string Light, which the command uniform setter rejects. The shader keeps zero light values.",
+   "fix": [
+    "packages/renderer/src/draw/customShader.ts",
+    "packages/renderer/src/gpu/types.ts"
+   ],
+   "size": "design",
+   "cause": "the array setter requires a GLSL element type even for WGSL records",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -537,13 +802,20 @@
   "lines": 3304
  },
  "firstArea": "renderer.gpu.webgpu_3",
- "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "reviewAt": "dc9b47f41c42ed78735b0acf9c824c69a783095b",
  "fixMoves": [
   {
    "run": 714,
    "after": 0,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "432cf0d9dc8c2c45aacdae253dfd5b6b77833d0d",
+   "changed": true
+  },
+  {
+   "run": 775,
+   "after": 6,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "52408d5c484eb7ee61864de33e080568a4c0127e",
    "changed": true
   }
  ],
@@ -553,6 +825,24 @@
    "from": "432cf0d9dc8c2c45aacdae253dfd5b6b77833d0d",
    "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "kept": 0.981
+  },
+  {
+   "after": 6,
+   "from": "52408d5c484eb7ee61864de33e080568a4c0127e",
+   "to": "2241175b7d5b06b1efd9897d28107b5535625910",
+   "kept": 0.979
+  },
+  {
+   "after": 7,
+   "from": "2241175b7d5b06b1efd9897d28107b5535625910",
+   "to": "9e0dd699ec3644ad1805daf5f9bd0d92da4f7d2a",
+   "kept": 1
+  },
+  {
+   "after": 8,
+   "from": "9e0dd699ec3644ad1805daf5f9bd0d92da4f7d2a",
+   "to": "dc9b47f41c42ed78735b0acf9c824c69a783095b",
+   "kept": 0.911
   }
  ],
  "lines": 1145,
@@ -582,6 +872,42 @@
    "after": 6,
    "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "changed": false
+  },
+  {
+   "id": "D9",
+   "run": null,
+   "verdict": "filed",
+   "after": 7,
+   "from": "2241175b7d5b06b1efd9897d28107b5535625910",
+   "to": "2241175b7d5b06b1efd9897d28107b5535625910",
+   "changed": false
+  },
+  {
+   "id": "D10",
+   "run": null,
+   "verdict": "filed",
+   "after": 8,
+   "from": "9e0dd699ec3644ad1805daf5f9bd0d92da4f7d2a",
+   "to": "9e0dd699ec3644ad1805daf5f9bd0d92da4f7d2a",
+   "changed": false
+  },
+  {
+   "id": "D14",
+   "run": null,
+   "verdict": "filed",
+   "after": 12,
+   "from": "dc9b47f41c42ed78735b0acf9c824c69a783095b",
+   "to": "dc9b47f41c42ed78735b0acf9c824c69a783095b",
+   "changed": false
+  },
+  {
+   "id": "D13",
+   "run": null,
+   "verdict": "filed",
+   "after": 12,
+   "from": "dc9b47f41c42ed78735b0acf9c824c69a783095b",
+   "to": "dc9b47f41c42ed78735b0acf9c824c69a783095b",
    "changed": false
   }
  ]

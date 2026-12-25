@@ -1,0 +1,78 @@
+{
+ "run": 1730,
+ "areas": [
+  {
+   "area": "svg.smil",
+   "ledgerCommit": "5b3525567b6e4139329653e2fd28697547e90a88",
+   "size": 3,
+   "batches": [
+    {
+     "n": 1,
+     "on": "54604eab5547159125fe1e5928492756ac25e4d2",
+     "defects": [
+      {
+       "id": "D300",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/readRuns.ts",
+        "packages/svg/src/draftFades.ts",
+        "packages/svg/src/smilFades.ts"
+       ]
+      },
+      {
+       "id": "D299",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/smilShapes.ts",
+        "packages/svg/src/draftFades.ts"
+       ]
+      },
+      {
+       "id": "D227",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/paintServers.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D300",
+       "verdict": "fixed",
+       "line": "[D300] (scour): fixed 221476cc04 (guided)",
+       "sha": "221476cc04"
+      },
+      {
+       "id": "D299",
+       "verdict": "fixed",
+       "line": "[D299] (scour): fixed 221476cc04 (guided)",
+       "sha": "221476cc04"
+      },
+      {
+       "id": "D227",
+       "verdict": "fixed",
+       "line": "[D227] (scour): fixed cfa2caac17 (guided)",
+       "sha": "cfa2caac17"
+      }
+     ],
+     "commits": 3,
+     "branch": "scour1730-svg.smil-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 153.03495,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "54604eab5547159125fe1e5928492756ac25e4d2",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T03:10:07.333Z",
+ "landing": "main merged 367b740f3f by hand",
+ "landedAt": "2026-12-25T03:37:41.000Z"
+}

@@ -1,0 +1,373 @@
+{
+ "run": 1735,
+ "areas": [
+  {
+   "area": "renderer.draw.text",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "9cfec4cb6b72cbbf0932b73306094888620861b6",
+     "defects": [
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/glyphOutlineMesh.ts",
+        "packages/text/src/layout/paintRuns.ts",
+        "packages/text/src/runs/resolveRuns.ts",
+        "packages/renderer/src/draw/vertexColors.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed 1a0bce6c36 (guided)",
+       "sha": "1a0bce6c36"
+      }
+     ],
+     "commits": 19,
+     "branch": "scour1735-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 94.47375,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "renderer.gpu.webgpu.device",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 10,
+   "batches": [
+    {
+     "n": 1,
+     "on": "9cfec4cb6b72cbbf0932b73306094888620861b6",
+     "defects": [
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/wgpuPipelines.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/wgpuFrame.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/wgpuPipelines.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/wgpuProgram.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": true,
+       "files": [
+        "packages/renderer/src/gpu/webgl/GlProgram.ts",
+        "packages/renderer/src/gpu/samplerIndex.ts",
+        "packages/renderer/src/gpu/webgpu/wgpuProgram.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/wgpuProgram.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts",
+        "packages/renderer/src/gpu/webgpu/wgpuTargets.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/requestRendererDevice.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/CustomPrograms.ts",
+        "packages/renderer/src/WeaselRenderer.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] (scour): fixed f1ac1fcb06 (guided)",
+       "sha": "f1ac1fcb06"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] (scour): fixed f1ac1fcb06 (guided)",
+       "sha": "f1ac1fcb06"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed 7b11a0d8e1 (guided)",
+       "sha": "7b11a0d8e1"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed 0df3f612e4 (guided)",
+       "sha": "0df3f612e4"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] (scour): fixed 4b867d99bc (guided)",
+       "sha": "4b867d99bc"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] (scour): fixed 4b867d99bc (guided)",
+       "sha": "4b867d99bc"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] (scour): fixed a9118b4b96 (guided)",
+       "sha": "a9118b4b96"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] (scour): fixed a9118b4b96 (guided)",
+       "sha": "a9118b4b96"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] (scour): fixed 2d3241d77c (guided)",
+       "sha": "2d3241d77c"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed aa713d3f01 (guided)",
+       "sha": "aa713d3f01"
+      }
+     ],
+     "commits": 19,
+     "branch": "scour1735-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 94.47416666666666,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "renderer.gpu.webgpu.wgsl",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "9cfec4cb6b72cbbf0932b73306094888620861b6",
+     "defects": [
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/customShader.ts",
+        "packages/renderer/src/gpu/types.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed c41ece3077 (guided)",
+       "sha": "c41ece3077"
+      }
+     ],
+     "commits": 19,
+     "branch": "scour1735-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 94.47718333333333,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "renderer.paints",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 8,
+   "batches": [
+    {
+     "n": 1,
+     "on": "9cfec4cb6b72cbbf0932b73306094888620861b6",
+     "defects": [
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/meshPaint/surface.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/meshPaint/surface.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/paintedBounds.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": true,
+       "files": [
+        "packages/renderer/src/draw/scratchPass.ts",
+        "packages/renderer/src/paintKindTypes.ts",
+        "packages/renderer/src/paintedBounds.ts",
+        "packages/renderer/src/draw/paintBind.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": true,
+       "files": [
+        "packages/renderer/src/paintKinds.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/paintKinds.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/paintScratch.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/paintToLocalUnits.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] (scour): fixed 75d8313720 (guided)",
+       "sha": "75d8313720"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] (scour): fixed 75d8313720 (guided)",
+       "sha": "75d8313720"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] (scour): fixed 19cbb556fa (guided)",
+       "sha": "19cbb556fa"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] (scour): fixed 8eaa372066 (guided)",
+       "sha": "8eaa372066"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] (scour): fixed cc59d54458 (guided)",
+       "sha": "cc59d54458"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] (scour): fixed cc59d54458 (guided)",
+       "sha": "cc59d54458"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] (scour): fixed 3c9e13397d (guided)",
+       "sha": "3c9e13397d"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] (scour): fixed d0896ad17b (guided)",
+       "sha": "d0896ad17b"
+      }
+     ],
+     "commits": 19,
+     "branch": "scour1735-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 94.47755,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "9cfec4cb6b72cbbf0932b73306094888620861b6",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T04:08:45.595Z",
+ "landing": "main merged 8eaa372066 by hand",
+ "landedAt": "2026-12-25T04:36:09.000Z"
+}

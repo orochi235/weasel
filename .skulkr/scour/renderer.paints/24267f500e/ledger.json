@@ -2,6 +2,10 @@
  "area": "renderer.paints",
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
+  "packages/renderer/src/meshPaint/meshShader.ts",
+  "packages/renderer/src/meshPaint/patchRaster.ts",
+  "packages/renderer/src/meshPaint/surface.ts",
+  "packages/renderer/src/paintKindTypes.ts",
   "packages/renderer/src/paintKinds.ts",
   "packages/renderer/src/paintResources.ts",
   "packages/renderer/src/paintScratch.ts",
@@ -122,6 +126,83 @@
    "costUsd": 0.4624422,
    "minutes": 1.8430666666666669,
    "at": "2026-12-22T16:40:24.073Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.42397640000000003,
+   "minutes": 1.6056666666666666,
+   "at": "2026-12-24T14:55:08.850Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.38942720000000003,
+   "minutes": 1.5759833333333333,
+   "at": "2026-12-24T14:56:51.340Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.40086469999999996,
+   "minutes": 1.7370166666666669,
+   "at": "2026-12-24T14:58:46.716Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.41111319999999996,
+   "minutes": 1.8682333333333334,
+   "at": "2026-12-24T15:00:51.750Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.35326219999999997,
+   "minutes": 1.4032333333333333,
+   "at": "2026-12-24T15:02:25.450Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.5819906,
+   "minutes": 3.0165666666666664,
+   "at": "2026-12-24T15:05:33.902Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.3889247,
+   "minutes": 1.6013166666666667,
+   "at": "2026-12-24T15:07:31.275Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
   }
@@ -479,6 +560,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "renderer.meshPaint",
+    "id": "D38"
    }
   },
   {
@@ -515,6 +600,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "renderer.meshPaint",
+    "id": "D39"
    }
   },
   {
@@ -551,6 +640,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "renderer.meshPaint",
+    "id": "D40"
    }
   },
   {
@@ -586,6 +679,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "renderer.meshPaint",
+    "id": "D41"
    }
   },
   {
@@ -623,6 +720,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "renderer.meshPaint",
+    "id": "D42"
    }
   },
   {
@@ -658,6 +759,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "renderer.meshPaint",
+    "id": "D43"
    }
   },
   {
@@ -694,6 +799,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "renderer.meshPaint",
+    "id": "D44"
    }
   },
   {
@@ -726,6 +835,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "renderer.meshPaint",
+    "id": "D45"
    }
   },
   {
@@ -753,7 +866,11 @@
    },
    "fix": [
     "packages/renderer/src/paintKinds.loaders.test.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "renderer.meshPaint",
+    "id": "D46"
+   }
   },
   {
    "id": "D22",
@@ -779,7 +896,11 @@
    },
    "fix": [
     "packages/renderer/src/paintKinds.loaders.test.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "renderer.meshPaint",
+    "id": "D47"
+   }
   },
   {
    "id": "D23",
@@ -855,6 +976,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "renderer.meshPaint",
+    "id": "D48"
    }
   },
   {
@@ -874,6 +999,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "renderer.meshPaint",
+    "id": "D49"
    }
   },
   {
@@ -925,6 +1054,10 @@
      8,
      9
     ]
+   },
+   "movedTo": {
+    "area": "renderer.meshPaint",
+    "id": "D50"
    }
   },
   {
@@ -947,6 +1080,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "renderer.meshPaint",
+    "id": "D51"
    }
   },
   {
@@ -973,6 +1110,10 @@
      7,
      8
     ]
+   },
+   "movedTo": {
+    "area": "renderer.meshPaint",
+    "id": "D52"
    }
   },
   {
@@ -1076,6 +1217,10 @@
     "codex": [
      6
     ]
+   },
+   "movedTo": {
+    "area": "renderer.meshPaint",
+    "id": "D53"
    }
   },
   {
@@ -1086,7 +1231,8 @@
    "scenario": "Register kind A with shader P, override A with different source for P, then register that exact override source through registerProgram. Sharing the current source succeeds. Disposing the override uncovers A before holdPrograms tries to restore P. The independent source holder makes that restore throw, leaving A live with the override shader and the disposer marked done.",
    "fix": [
     "packages/renderer/src/paintKinds.ts",
-    "packages/renderer/src/shaders/registerProgram.ts"
+    "packages/renderer/src/shaders/registerProgram.ts",
+    "packages/registry/src/extensionRegistry.ts"
    ],
    "size": "design",
    "cause": "kind stack changes before shader restoration is validated",
@@ -1096,15 +1242,31 @@
     6,
     8,
     9,
-    10
+    10,
+    11,
+    12,
+    13,
+    15,
+    16,
+    17
    ],
    "sources": {
     "codex": [
      6,
      8,
      9,
-     10
+     10,
+     11,
+     12,
+     13,
+     15,
+     16,
+     17
     ]
+   },
+   "movedTo": {
+    "area": "renderer.meshPaint",
+    "id": "D54"
    }
   },
   {
@@ -1127,6 +1289,10 @@
     "codex": [
      8
     ]
+   },
+   "movedTo": {
+    "area": "renderer.meshPaint",
+    "id": "D55"
    }
   },
   {
@@ -1194,6 +1360,10 @@
     "codex": [
      9
     ]
+   },
+   "movedTo": {
+    "area": "renderer.meshPaint",
+    "id": "D56"
    }
   },
   {
@@ -1257,6 +1427,10 @@
     "codex": [
      10
     ]
+   },
+   "movedTo": {
+    "area": "renderer.meshPaint",
+    "id": "D57"
    }
   },
   {
@@ -1275,6 +1449,1049 @@
    "sources": {
     "codex": [
      10
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "_resetPaintDrawKindsForTests leaves the programs of registered kinds in the program registry",
+   "where": "packages/renderer/src/paintKinds.ts:371 (_resetPaintDrawKindsForTests)",
+   "severity": "low",
+   "scenario": "a test registers kind `x` declaring program `p`, then calls the reset. `PROGRAMS_HELD` is cleared but `p` stays in `programSourceRegistry`. A later test registering kind `x` with different source for `p` throws `ExtensionConflictError`, because `heldByKind` no longer knows a kind holds `p`. Whether it throws depends on test order, unless every caller also resets the program registry.",
+   "size": "line",
+   "cause": "the reset drops the bookkeeping without running the releases",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.meshPaint",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D38",
+    "sightings": [],
+    "from": {
+     "area": "renderer.paints",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D13",
+     "sightings": [],
+     "from": {
+      "area": "renderer.meshPaint",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D20",
+      "sightings": [],
+      "from": {
+       "area": "renderer.paints",
+       "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+       "id": "D2",
+       "sightings": [],
+       "from": {
+        "area": "renderer.part2",
+        "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+        "id": "D8",
+        "sightings": [
+         2
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A displaced loader's failed load rejects warmPaintKinds even though the live loader would load the kind",
+   "where": "packages/renderer/src/paintKinds.ts:303 (startLoad)",
+   "severity": "low",
+   "scenario": "`registerPaintDrawKindLoader('x', L1)`; `warmPaintKinds(['x'])` starts L1's load. Before it settles, `registerPaintDrawKindLoader('x', L2)` overrides it. If L1 then resolves, the success handler sees it was displaced and chains `startLoad` onto L2, so the warm resolves once L2 lands. If L1 rejects instead, the rejection handler (`failed`) only logs and rethrows: the warm rejects, `console.error` reports a failure for a loader nothing uses any more, and L1's `started` keeps the rejection. So if L2 is later disposed and L1 uncovered, L1 is never tried again. The doc promises that a load the old loader finishes afterward is ignored, but this path decides displacement only on success.",
+   "fix": [
+    "packages/renderer/src/paintKinds.ts"
+   ],
+   "size": "function",
+   "cause": "displacement check only in the fulfilled branch",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.meshPaint",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D39",
+    "sightings": [],
+    "from": {
+     "area": "renderer.paints",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D14",
+     "sightings": [],
+     "from": {
+      "area": "renderer.meshPaint",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D21",
+      "sightings": [],
+      "from": {
+       "area": "renderer.paints",
+       "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+       "id": "D3",
+       "sightings": [],
+       "from": {
+        "area": "renderer.part2",
+        "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+        "id": "D9",
+        "sightings": [
+         3,
+         16
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A paint-kind loader that throws synchronously escapes getPaintDrawKind on every lookup",
+   "where": "packages/renderer/src/paintKinds.ts:316 (startLoad)",
+   "severity": "low",
+   "scenario": "`registerPaintDrawKindLoader('k', () => { throw new Error('x') })` (or any non-async loader that throws before returning a promise). `getPaintDrawKind('k')` calls `void startLoad(id).catch(() => {})`; `loader.load()` throws before `.then`, so the throw propagates out of `startLoad` and out of `getPaintDrawKind` into the painter/renderer, and `loader.started` is never set, so every later lookup (every frame) throws again. Should be caught as a failed load (`Promise.resolve().then(() => loader.load())`), logged once and cached like an async rejection.",
+   "fix": [
+    "packages/renderer/src/paintKinds.ts"
+   ],
+   "size": "line",
+   "cause": "sync loader throw not wrapped in the promise",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.meshPaint",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D40",
+    "sightings": [],
+    "from": {
+     "area": "renderer.paints",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D15",
+     "sightings": [],
+     "from": {
+      "area": "renderer.meshPaint",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D22",
+      "sightings": [],
+      "from": {
+       "area": "renderer.paints",
+       "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+       "id": "D5",
+       "sightings": [],
+       "from": {
+        "area": "renderer.part2",
+        "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+        "id": "D12",
+        "sightings": [
+         5,
+         9
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A second paint-kind loader declared after the first loader's kind has loaded is never called, contrary to its doc",
+   "where": "packages/renderer/src/paintKinds.ts:248 (registerPaintDrawKindLoader doc), :220 (getPaintDrawKind)",
+   "severity": "low",
+   "scenario": "`registerPaintDrawKindLoader('k', loadA)`. A lookup loads A and registers its draw half. Then `registerPaintDrawKindLoader('k', loadB)`. The doc says \"Declaring a second loader for an id overrides the first, whether or not the first has started or failed: the next lookup calls the new one\". But `getPaintDrawKind` finds A's entry in `KINDS` and never calls `startLoad`, and `warmPaintKinds(['k'])` skips it because `loader.has('k')` is true, so B never runs and A's draw half keeps drawing. Either the doc should say a landed first loader keeps its kind until disposed, or declaring B should drop the kind A registered.",
+   "fix": [
+    "packages/renderer/src/paintKinds.ts"
+   ],
+   "size": "line",
+   "cause": "doc and lookup disagree on an override after a landed load",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.meshPaint",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D41",
+    "sightings": [],
+    "from": {
+     "area": "renderer.paints",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D16",
+     "sightings": [],
+     "from": {
+      "area": "renderer.meshPaint",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D23",
+      "sightings": [],
+      "from": {
+       "area": "renderer.paints",
+       "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+       "id": "D6",
+       "sightings": [],
+       "from": {
+        "area": "renderer.part2",
+        "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+        "id": "D14",
+        "sightings": [
+         6
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "warmPaintKinds resolves without the kind registered when its loader is disposed while the load is in flight",
+   "where": "packages/renderer/src/paintKinds.ts:300 (startLoad)",
+   "severity": "low",
+   "scenario": "`warmPaintKinds(['k'])` starts loader L. Before L resolves, its disposer runs with no other loader for `'k'`. In the `then`, `LOADERS.get(id) !== loader`, `live` is undefined, and the callback returns `undefined`, so the warm promise fulfills. `warmPaintKinds` documents that it \"resolves once every kind is registered\" and rejects for a kind that is \"neither registered nor loadable\". Here `'k'` is neither, and the caller is told it is ready.",
+   "fix": [
+    "packages/renderer/src/paintKinds.ts"
+   ],
+   "size": "function",
+   "cause": "displaced-loader branch treats \"no live loader\" as success",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.meshPaint",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D42",
+    "sightings": [],
+    "from": {
+     "area": "renderer.paints",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D17",
+     "sightings": [],
+     "from": {
+      "area": "renderer.meshPaint",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D24",
+      "sightings": [],
+      "from": {
+       "area": "renderer.paints",
+       "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+       "id": "D7",
+       "sightings": [],
+       "from": {
+        "area": "renderer.part2",
+        "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+        "id": "D17",
+        "sightings": [
+         7,
+         8,
+         15
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "getPaintDrawKind never starts a loader whose `has` answers for its own registry when the kind's draw half is registered elsewhere",
+   "where": "packages/renderer/src/paintKinds.ts:250 (getPaintDrawKind)",
+   "severity": "low",
+   "scenario": "`@weasel-js/paint-kinds` declares a loader for `'x'` with `has: (k) => KINDS.has(k)` over its own registry, and the draw half for `'x'` is registered directly with `registerPaintDrawKind`. `PaintDrawKindLoaderOptions.has` says \"a draw half registered elsewhere still loads it\", and `warmPaintKinds` does consult `loader.has`. But `getPaintDrawKind` starts a load only when `KINDS.get(id)` misses, so the first-use lookup never loads the full kind. Its paint-kinds half (its value conversion, etc.) stays absent until someone calls `warmPaintKinds`. The two paths answer \"does this kind need loading\" two different ways.",
+   "fix": [
+    "packages/renderer/src/paintKinds.ts"
+   ],
+   "size": "line",
+   "cause": "lookup tests KINDS, not loader.has",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.meshPaint",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D43",
+    "sightings": [],
+    "from": {
+     "area": "renderer.paints",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D18",
+     "sightings": [],
+     "from": {
+      "area": "renderer.meshPaint",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D25",
+      "sightings": [],
+      "from": {
+       "area": "renderer.paints",
+       "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+       "id": "D9",
+       "sightings": [],
+       "from": {
+        "area": "renderer.part2",
+        "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+        "id": "D20",
+        "sightings": [
+         11
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A paint-kind loader whose load fails while another loader displaces it is never retried after it becomes the live loader again",
+   "where": "packages/renderer/src/paintKinds.ts:296 (startLoad)",
+   "severity": "low",
+   "scenario": "`registerPaintDrawKindLoader('k', loadA)`. A lookup starts A's load. Then `registerPaintDrawKindLoader('k', loadB)` displaces A, and A's import rejects. When it succeeds while displaced, the `.then` branch clears `loader.started` so that A \"loads again should it be uncovered\". The rejection goes straight to `failed`, though: it logs `paint kind \"k\" failed to load` for a loader nobody is using, and `A.started` stays a rejected promise. Dispose B, and A is live again. Every `getPaintDrawKind('k')` and `warmPaintKinds(['k'])` gets that rejected promise back, so the kind never draws, although A was never asked to load while it was live. A `warmPaintKinds` started before the displacement also rejects, even though B (the live loader) loads fine. The success path and the failure path answer the displaced case two different ways.",
+   "size": "function",
+   "cause": "displaced check only on the fulfilled branch",
+   "confidence": "sure",
+   "fix": [
+    "packages/renderer/src/paintKinds.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.meshPaint",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D44",
+    "sightings": [],
+    "from": {
+     "area": "renderer.paints",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D19",
+     "sightings": [],
+     "from": {
+      "area": "renderer.meshPaint",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D26",
+      "sightings": [],
+      "from": {
+       "area": "renderer.paints",
+       "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+       "id": "D11",
+       "sightings": [],
+       "from": {
+        "area": "renderer.part2",
+        "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+        "id": "D22",
+        "sightings": [
+         13,
+         15
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "getPaintDrawKind starts a loader's load even when that loader's own `has` reports the kind is not needed",
+   "where": "packages/renderer/src/paintKinds.ts:228 (getPaintDrawKind)",
+   "severity": "low",
+   "scenario": "A package registers a loader with a custom `register`/`has` pair, which fills its own registry. `has('k')` returns true, but no draw half is in `KINDS`. Every lookup sees `!entry && LOADERS.has(id)` and calls `startLoad`, which runs `loader.load()`, importing the chunk. Only after that does it notice `loader.has(id)` and register nothing. `warmPaintKinds` asks the same question through `loader.has(id)` and skips the load. So whether the kind \"has landed\" gets two different answers on the two paths, and the loader runs although its docs say \"Whether the kind has landed, so needs no load\".",
+   "size": "line",
+   "cause": "lookup tests KINDS instead of loader.has",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.meshPaint",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D45",
+    "sightings": [],
+    "from": {
+     "area": "renderer.paints",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D20",
+     "sightings": [],
+     "from": {
+      "area": "renderer.meshPaint",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D27",
+      "sightings": [],
+      "from": {
+       "area": "renderer.paints",
+       "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+       "id": "D12",
+       "sightings": [],
+       "from": {
+        "area": "renderer.part2",
+        "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+        "id": "D23",
+        "sightings": [
+         16
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Overriding a paint-kind loader that has already failed leaves its rejection cached, so it is not retried once it is restored as the live loader",
+   "where": "packages/renderer/src/paintKinds.ts:178 (registerPaintDrawKindLoader)",
+   "severity": "medium",
+   "scenario": "A lazy import fails transiently, then an application installs a replacement loader for the same id and later disposes it. The original loader has no disposer, so installing the replacement never clears its settled promise. The next lookup or warm-up reuses the original rejection instead of loading again as documented.",
+   "size": "function",
+   "cause": "loader reset depends on successful registration",
+   "confidence": "sure",
+   "recurs": "D19",
+   "fix": [
+    "packages/renderer/src/paintKinds.loaders.test.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.meshPaint",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D46",
+    "sightings": [],
+    "from": {
+     "area": "renderer.paints",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D21",
+     "sightings": [
+      2,
+      3,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Warming an unknown paint kind can leave an earlier kind's load rejection unhandled",
+   "where": "packages/renderer/src/paintKinds.ts:262 (warmPaintKinds)",
+   "severity": "medium",
+   "scenario": "Warm a list from a document with a known lazy paint first and an unknown kind second. Catching the returned unknown-kind error does not catch a later import failure for the first kind, because the loop returns before attaching Promise.all to the promise it started.",
+   "size": "function",
+   "cause": "early return abandons started promises",
+   "confidence": "sure",
+   "fix": [
+    "packages/renderer/src/paintKinds.loaders.test.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.meshPaint",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D47",
+    "sightings": [],
+    "from": {
+     "area": "renderer.paints",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D22",
+     "sightings": [
+      2,
+      3,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A paint kind override discards an independent registration of its original shader",
+   "where": "packages/renderer/src/paintKinds.ts:50 (holdPrograms)",
+   "severity": "medium",
+   "scenario": "An application registers program P independently and registers a paint kind that shares P's identical source. A temporary override of that kind supplies a different source for P. The replacement invalidates both original program holds. Disposing the override briefly removes P and restores it with only the original kind's hold. Disposing the original kind then removes P even though the application's independent registration is still live.",
+   "fix": [
+    "packages/registry/src/extensionRegistry.ts"
+   ],
+   "size": "design",
+   "cause": "destructive program replacement discards shared ownership",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.meshPaint",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D48",
+    "sightings": [],
+    "from": {
+     "area": "renderer.paints",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D25",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Disposing a loader while it is registering its loaded kind leaves that kind installed",
+   "where": "packages/renderer/src/paintKinds.ts:226 (land)",
+   "severity": "medium",
+   "scenario": "An application subscribes to paintDrawKindRegistry and disposes its lazy loader once the kind appears, for example when a pending plugin activation is no longer wanted. The registry notifies synchronously inside loader.register. The disposer sees no loader.drop yet, and land stores the disposer after the loader is gone. The kind stays installed, along with its program holds.",
+   "size": "function",
+   "cause": "registration disposer published after synchronous notification",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.meshPaint",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D49",
+    "sightings": [],
+    "from": {
+     "area": "renderer.paints",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D26",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Disposing one registration of a paint kind drops shader ownership for a second registration of the same entry",
+   "where": "packages/renderer/src/paintKinds.ts:91 (registerPaintDrawKind)",
+   "severity": "medium",
+   "scenario": "Register draw entry A twice with the same object, then override it with entry B of the same kind using a different shader ID. Dispose one A registration while B is live. A's shader hold is released even though the other A registration is still stacked. Another kind can now claim A's shader ID with incompatible source. Disposing B then exposes A and throws while restoring its shader, leaving A live with the other kind's program.",
+   "fix": [
+    "packages/renderer/src/paintKinds.ts"
+   ],
+   "size": "design",
+   "cause": "shader holds are keyed by entry identity while registrations have separate lifetimes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.meshPaint",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D50",
+    "sightings": [],
+    "from": {
+     "area": "renderer.paints",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D28",
+     "sightings": [
+      5,
+      7,
+      8,
+      9
+     ]
+    }
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Warming a replaced paint-kind loader still waits on the displaced loader's request",
+   "where": "packages/renderer/src/paintKinds.ts:205 (startLoad)",
+   "severity": "medium",
+   "scenario": "Start warming a paint kind whose lazy import is slow or pending indefinitely. Replace its loader with an already available module and call getPaintDrawKind to start that one. The replacement registers and draws, but the original warmPaintKinds promise remains pending until the displaced import settles because handOn runs only in that import's settlement callbacks. A caller gating its first frame on warming can hang after the kind is ready.",
+   "fix": [
+    "packages/renderer/src/paintKinds.ts"
+   ],
+   "size": "design",
+   "cause": "warm-up waiters follow an individual import promise",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.meshPaint",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D51",
+    "sightings": [],
+    "from": {
+     "area": "renderer.paints",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D29",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Paint kind registration types admit a conversion pair that registration rejects at runtime",
+   "where": "packages/renderer/src/paintKinds.ts:77 (registerPaintDrawKind)",
+   "severity": "low",
+   "scenario": "An extension author adds toLocalUnits to a valid draw kind and calls registerPaintDrawKind with the resulting object. The declaration accepts it because each conversion is optional independently, but registration throws for the missing toBoundsUnits. The declared input should require both conversions or neither.",
+   "fix": [
+    "packages/renderer/src/paintKindTypes.ts"
+   ],
+   "size": "design",
+   "cause": "dependent callbacks declared independently optional",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.meshPaint",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D52",
+    "sightings": [],
+    "from": {
+     "area": "renderer.paints",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D30",
+     "sightings": [
+      5,
+      7,
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "A displaced paint kind blocks sharing the live override's shader",
+   "where": "packages/renderer/src/paintKinds.ts:39 (holdPrograms)",
+   "severity": "medium",
+   "scenario": "Register kind A with shader P, then override A with shader P using different source. Register kind B with the same P source as the live override. The scan still compares B with the displaced A's source and throws, even though replacing P invalidated the displaced source's hold and B agrees with the live shader.",
+   "fix": [
+    "packages/renderer/src/paintKinds.ts"
+   ],
+   "size": "design",
+   "cause": "conflict checks treat displaced program releases as live holds",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.meshPaint",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D53",
+    "sightings": [],
+    "from": {
+     "area": "renderer.paints",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D34",
+     "sightings": [
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Disposing a paint override can restore the kind with the wrong shader",
+   "where": "packages/renderer/src/paintKinds.ts:93 (registerPaintDrawKind)",
+   "severity": "medium",
+   "scenario": "Register kind A with shader P, override A with different source for P, then register that exact override source through registerProgram. Sharing the current source succeeds. Disposing the override uncovers A before holdPrograms tries to restore P. The independent source holder makes that restore throw, leaving A live with the override shader and the disposer marked done.",
+   "fix": [
+    "packages/renderer/src/paintKinds.ts",
+    "packages/renderer/src/shaders/registerProgram.ts",
+    "packages/registry/src/extensionRegistry.ts"
+   ],
+   "size": "design",
+   "cause": "kind stack changes before shader restoration is validated",
+   "confidence": "sure",
+   "sightings": [
+    11,
+    12,
+    13,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     15,
+     16
+    ]
+   },
+   "carried": {
+    "area": "renderer.meshPaint",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D54",
+    "sightings": [],
+    "from": {
+     "area": "renderer.paints",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D35",
+     "sightings": [
+      6,
+      8,
+      9,
+      10
+     ]
+    }
+   },
+   "firstOccasion": 11
+  },
+  {
+   "id": "D61",
+   "claim": "A warm-up drops a valid fallback result when an overlapping registration disappears",
+   "where": "packages/renderer/src/paintKinds.ts:222 (land)",
+   "severity": "low",
+   "scenario": "Start warming a lazy paint kind, temporarily register a direct draw kind under the same ID while its import is pending, then dispose the temporary kind as warm-up completes. The load result is discarded when the temporary registration is observed, and the warm-up resolves even if the temporary registration is disposed before the awaiting caller resumes. Its first draw starts another asynchronous load and is blank.",
+   "fix": [
+    "packages/renderer/src/paintKinds.ts"
+   ],
+   "size": "design",
+   "cause": "successful warm-up can rely on a transient competing registration",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.meshPaint",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D55",
+    "sightings": [],
+    "from": {
+     "area": "renderer.paints",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D36",
+     "sightings": [
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Warming multiple paint kinds can throw synchronously when one kind's loader changes the registry during the warm-up",
+   "where": "packages/renderer/src/paintKinds.ts:194 (startLoad)",
+   "severity": "low",
+   "scenario": "Warm two registered lazy kinds together. The first loader synchronously disposes the second loader in its setup before returning its import promise, as can happen when initialization replaces a plugin. warmPaintKinds has already collected the second id, so its map reads an absent loader and dereferences started. The call should reject its returned promise for the lost kind or use a replacement that has registered in the meantime.",
+   "fix": [
+    "packages/renderer/src/paintKinds.ts"
+   ],
+   "size": "function",
+   "cause": "pending ids are validated before earlier loader callbacks run",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.meshPaint",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D56",
+    "sightings": [],
+    "from": {
+     "area": "renderer.paints",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D39",
+     "sightings": [
+      9
+     ]
+    }
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "A warm-up can resolve without the live loader's kind when a synchronous registration callback replaces its loader while the load is landing",
+   "where": "packages/renderer/src/paintKinds.ts:223 (land)",
+   "severity": "medium",
+   "scenario": "A host subscribes to paintDrawKindRegistry to switch implementations when a kind first becomes available. During warmPaintKinds, the subscriber installs a replacement loader as soon as the first loader registers its kind. land sees the displacement and drops the first kind but returns successfully without handing off to the replacement. The warm-up resolves with the kind absent and its replacement still cold.",
+   "size": "function",
+   "cause": "loader displacement during registration drops the kind without continuing warm-up",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.meshPaint",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D57",
+    "sightings": [],
+    "from": {
+     "area": "renderer.paints",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D42",
+     "sightings": [
+      10
+     ]
+    }
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Warming a paint can stay pending after the paint kind becomes available",
+   "where": "packages/renderer/src/paintKinds.ts:265 (waitForKind)",
+   "severity": "medium",
+   "scenario": "Warm a kind whose loader awaits a deferred plugin import, then install its draw half directly with registerPaintDrawKind. The kind is ready and can draw, but warmPaintKinds stays pending until the import settles because the waiter only observes loader changes. If the import never settles the waiter and subscription remain.",
+   "fix": [
+    "packages/renderer/src/paintKinds.ts"
+   ],
+   "size": "function",
+   "cause": "waiter subscribes to the loader registry alone",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "A paint using an independently registered shader bypasses fragment-origin detection",
+   "where": "packages/renderer/src/paintedBounds.ts:159 (paintReadsRawPosition)",
+   "severity": "medium",
+   "scenario": "Register a GLSL program that bands by gl_FragCoord.x and return its id from a custom paint's bind without repeating the program in the kind's optional programs field. The kind can draw with that registered program, but raw-position detection returns false. In atlas text the scratch pass then puts the glyph rectangle at x=0, so the bands sample different device coordinates than the same paint on a path.",
+   "fix": [
+    "packages/renderer/src/draw/scratchPass.ts",
+    "packages/renderer/src/paintKindTypes.ts",
+    "packages/renderer/src/paintedBounds.ts",
+    "packages/renderer/src/draw/paintBind.ts"
+   ],
+   "size": "design",
+   "cause": "source scan only sees inline program declarations",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "The mesh patch type accepts point lists that its public evaluator cannot read",
+   "where": "packages/renderer/src/meshPaint/surface.ts:31 (MeshPatch)",
+   "severity": "low",
+   "scenario": "A caller assembling a patch from a dynamic array can omit the two closing edge controls and pass the resulting ten-point MeshPatch to evalPatch or patchBounds. Both calls typecheck, but their Coons evaluation reads the missing controls and throws. The declared patch shape should enforce the documented twelve- or sixteen-point contract, or the evaluators should check it before use.",
+   "fix": [
+    "packages/renderer/src/meshPaint/surface.ts"
+   ],
+   "size": "design",
+   "cause": "unbounded point array in a fixed-layout type",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    17
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "A narrow mesh patch disappears even when it spans several output pixels",
+   "where": "packages/renderer/src/meshPaint/patchRaster.ts:141 (fillTriangle)",
+   "severity": "medium",
+   "scenario": "Bake a mesh with an underlying 2047-unit-wide rectangle and a contrasting straight patch from x=100.25 to x=100.75 across it. The 2048-texel bake samples at integer paint-space x coordinates, so the narrow patch never claims a texel. At 8× zoom its four-device-pixel stripe is entirely absent, since the bake is capped at 2048 texels.",
+   "fix": [
+    "packages/renderer/src/meshPaint/bake.ts",
+    "packages/renderer/src/meshPaint/patchRaster.ts"
+   ],
+   "size": "design",
+   "cause": "center-only sampling of a resolution-capped mesh",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "Translucent mesh patches lose the color on the other side of a shared edge",
+   "where": "packages/renderer/src/meshPaint/patchRaster.ts:51 (SplitTexels.paint)",
+   "severity": "medium",
+   "scenario": "Bake two adjacent rectangular patches with distinct half-transparent colors and a shared edge through a texel center. Each patch paints opposite sides, but the bake emits only the side covered by the last patch. Reversing the patch order changes that seam texel even though the patch interiors do not overlap. The texel should resolve the contributions from both sides of the edge.",
+   "fix": [
+    "packages/renderer/src/meshPaint/bake.ts",
+    "packages/renderer/src/meshPaint/patchRaster.ts"
+   ],
+   "size": "design",
+   "cause": "single-side resolve of split texels",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "Tile pattern handles give callers no way to release the generated bitmap",
+   "where": "packages/renderer/src/patterns/index.ts:30 (createTilePattern)",
+   "severity": "low",
+   "scenario": "Rebuild a custom tile while editing its color and unregister the old handle after each edit. Unregistering drops the registry reference and schedules the renderer's GPU copy for release, but its contract leaves closing the ImageBitmap to the caller. The tile API returns only the handle and never gives the caller ownership of the internally allocated bitmap, leaving native bitmap resources to garbage collection.",
+   "fix": [
+    "packages/renderer/src/textures/registerTexture.ts"
+   ],
+   "size": "design",
+   "cause": "generated bitmap has no explicit teardown owner",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "An abutting mesh patch bleeds its color into its neighbor when their seam falls exactly on texel centers",
+   "where": "packages/renderer/src/meshPaint/patchRaster.ts:48 (SplitTexels.paint)",
+   "severity": "low",
+   "scenario": "Bake two flat patches side by side, opaque red on the left and opaque blue on the right, with their shared edge at one quarter of the width on a 257-side bake. The seam lies on a texel center. On the last patch's write the entire seam texel becomes blue, despite the two sides being stored separately. Bilinear sampling then blends blue into the red side across one whole texel interval. Reversing patch order puts the bleed on the blue side even though the interiors are disjoint.",
+   "fix": [
+    "packages/renderer/src/meshPaint/meshShader.ts",
+    "packages/renderer/src/meshPaint/bake.ts"
+   ],
+   "size": "design",
+   "cause": "one side represents a split texel for all sample positions",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "Tensor patch documentation leaves the interior axes reversed for callers using u and v",
+   "where": "packages/renderer/src/meshPaint/surface.ts:23 (MeshPatch)",
+   "severity": "low",
+   "scenario": "An author builds a tensor patch using the documented corner walk and reads the interior pairs as (u,v), the ordering that tensorNet documents for its control net. Putting a pull at (1,2) in points[13] applies it at (2,1) in the evaluated surface. The PDF order used by surface.test.ts is correct for PDF's [v][u] indexing, so the public point-list description needs to name the axes explicitly.",
+   "fix": [
+    "packages/renderer/src/meshPaint/surface.ts"
+   ],
+   "size": "line",
+   "cause": "undocumented PDF axis order",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "Warming multiple paints can leave a registry subscription behind after one of them fails",
+   "where": "packages/renderer/src/paintKinds.ts:305 (warmPaintKinds)",
+   "severity": "low",
+   "scenario": "Warm two lazy paints together. One loader rejects immediately and the other is stuck awaiting a response. The public warm promise rejects, but the other waitForKind retains its LOADERS subscription until that load settles or its loader is replaced. Repeated warm calls after the failure each install another subscriber on the same pending loader.",
+   "fix": [
+    "packages/renderer/src/paintKinds.ts"
+   ],
+   "size": "design",
+   "cause": "sibling waits outlive Promise.all rejection",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "A GLSL macro can conceal an uncorrected fragment-position read, so the shader is not detected as reading raw positions",
+   "where": "packages/renderer/src/paintedBounds.ts:101 (readsRawPosition)",
+   "severity": "low",
+   "scenario": "A fragment defines `#define X gl_FragCoord.x - u_fragOrigin.x` and uses `2.0 * X` for its stripe phase. The scanner approves the subtraction in the macro definition. GLSL expands the use to twice the local coordinate minus the origin once, so the stripe phase changes when the draw moves into an offset effects buffer that the scanner approved.",
+   "size": "function",
+   "cause": "position operands are checked before macro expansion",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "Registered bound paints can be normalized twice",
+   "where": "packages/renderer/src/paintToLocalUnits.ts:59 (paintToBoundsUnits)",
+   "severity": "medium",
+   "scenario": "Pass an already bounds-relative registered paint to paintToBoundsUnits. The existing test-wash converter in packages/core/src/core/paint/paintKinds.test.ts maps a bounds origin of (0.5, 0.5) against a box at (10, 20) sized 200 by 40 into negative fractions. The function's documented already-bounds passthrough runs only for built-ins.",
+   "size": "line",
+   "cause": "bounds guard runs after custom dispatch",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "Orthogonal text regions inflate the scratch texture to the product of both maxima",
+   "where": "packages/renderer/src/paintScratch.ts:36 (PaintScratch.acquire)",
+   "severity": "medium",
+   "scenario": "On a 4096-square output, render one long horizontal run with a registered paint spanning 4096 by 64 pixels, then a tall narrow text block spanning 64 by 4096. The second acquisition keeps the first width and adds the second height, retaining a 64 MiB RGBA color target for the renderer's lifetime even though either region alone needs only 1 MiB. The same pattern on an 8192-square output retains 256 MiB and can fail GPU allocation.",
+   "size": "function",
+   "cause": "independent historical dimension maxima",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
     ]
    }
   }
@@ -1459,7 +2676,7 @@
   "lines": 3785
  },
  "firstArea": "renderer.part2_1",
- "reviewAt": "7d3756de06709090503ae6f14cd9872bab1c93ea",
+ "reviewAt": "dc9b47f41c42ed78735b0acf9c824c69a783095b",
  "drifts": [
   {
    "after": 0,
@@ -1482,6 +2699,40 @@
    "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "to": "cf2225b588b3e200c8d02fb057c8dda24a66cdd1",
    "changed": true
+  },
+  {
+   "run": 1062,
+   "after": 10,
+   "from": "7d3756de06709090503ae6f14cd9872bab1c93ea",
+   "to": "d9446ca325b31dafca5db91295ec503e4b12c3aa",
+   "changed": true
+  },
+  {
+   "run": 1410,
+   "after": 10,
+   "from": "d9446ca325b31dafca5db91295ec503e4b12c3aa",
+   "to": "dc9b47f41c42ed78735b0acf9c824c69a783095b",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D32",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "d9446ca325b31dafca5db91295ec503e4b12c3aa",
+   "to": "d9446ca325b31dafca5db91295ec503e4b12c3aa",
+   "changed": false
+  },
+  {
+   "id": "D35",
+   "run": null,
+   "verdict": "moved",
+   "after": 17,
+   "from": "dc9b47f41c42ed78735b0acf9c824c69a783095b",
+   "to": "dc9b47f41c42ed78735b0acf9c824c69a783095b",
+   "changed": false
   }
  ]
 }

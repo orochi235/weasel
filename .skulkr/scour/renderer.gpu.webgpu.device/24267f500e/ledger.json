@@ -135,6 +135,83 @@
    "at": "2026-12-22T16:50:10.342Z",
    "matcher": "claude-opus-5-6",
    "findings": 3
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.587399,
+   "minutes": 3.21575,
+   "at": "2026-12-24T14:57:13.748Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.41297439999999996,
+   "minutes": 2.2027166666666664,
+   "at": "2026-12-24T14:59:34.391Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.39953380000000005,
+   "minutes": 2.0711500000000003,
+   "at": "2026-12-24T15:01:44.927Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.33376909999999993,
+   "minutes": 1.5733666666666668,
+   "at": "2026-12-24T15:03:26.549Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.35122960000000003,
+   "minutes": 1.58545,
+   "at": "2026-12-24T15:05:08.413Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.37562,
+   "minutes": 1.7653333333333332,
+   "at": "2026-12-24T15:07:18.381Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.3844464,
+   "minutes": 1.9819833333333334,
+   "at": "2026-12-24T15:10:02.736Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -307,7 +384,13 @@
     7,
     8,
     9,
-    10
+    10,
+    12,
+    13,
+    14,
+    16,
+    17,
+    18
    ],
    "sources": {
     "codex": [
@@ -319,7 +402,13 @@
      7,
      8,
      9,
-     10
+     10,
+     12,
+     13,
+     14,
+     16,
+     17,
+     18
     ]
    }
   },
@@ -638,18 +727,23 @@
    "where": "packages/renderer/src/gpu/webgpu/wgpuProgram.ts:174 (collectTextureArrays)",
    "severity": "low",
    "scenario": "A registered shader retains u_tex_0 and u_tex_2 after removing the middle sample. Reflection advertises a three-element sampler array. A caller supplying three textures can write indices 0 and 2, while index 1 is silently ignored because the slot is missing and the bounds check still accepts 1. Either the array representation should reject the hole or the lookup should expose the actual supported indices.",
-   "size": "function",
+   "size": "design",
    "cause": "maximum suffix treated as a dense binding count",
    "confidence": "sure",
    "firstOccasion": 8,
    "sightings": [
-    8
+    8,
+    15
    ],
    "sources": {
     "codex": [
-     8
+     8,
+     15
     ]
-   }
+   },
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgslNames.ts"
+   ]
   },
   {
    "id": "D22",
@@ -752,11 +846,17 @@
    "confidence": "sure",
    "firstOccasion": 10,
    "sightings": [
-    10
+    10,
+    12,
+    14,
+    15
    ],
    "sources": {
     "codex": [
-     10
+     10,
+     12,
+     14,
+     15
     ]
    }
   },
@@ -781,6 +881,236 @@
      11
     ]
    }
+  },
+  {
+   "id": "D28",
+   "claim": "A full WGSL module can silently read viewport data through its own uniform",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuProgram.ts:117 (WgpuProgram.constructor)",
+   "severity": "low",
+   "scenario": "A registered full WGSL module uses a vec4f uniform at group 2 binding 0 in its vertex stage, a layout compatible with the kit binding. The constructor skips its members and marks the program as using the viewport uniform. A draw's supplied value is ignored and the shader gets the viewport fold, normally [1, 1, 0, 0]. An unsupported group-2 declaration should be rejected instead of being accepted as a different uniform.",
+   "size": "function",
+   "cause": "every group-2 declaration is treated as the internal viewport binding",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Finishing a tile bake keeps its freed scratch buffers until another GPU operation",
+   "where": "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts:258 (WebGPUDevice.resolve)",
+   "severity": "medium",
+   "scenario": "A caller uses renderer.tiles.begin(), draws a tile and calls finish() before putting the canvas to sleep. The last draw pass submitted, but finish() encodes its resolve outside a pass and then frees the bake's scratch target. The resolve never submits on that path, so retirement holds the scratch color, stencil and resolve textures until another submitting operation or renderer disposal. Releasing the scratch at finish should allow it to be freed even if the renderer stays idle.",
+   "size": "function",
+   "cause": "the standalone resolve has no submission boundary",
+   "confidence": "sure",
+   "recurs": "D10",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Resizing an idle canvas retains its previous backing textures",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuFrame.ts:92 (Frame.retire)",
+   "severity": "medium",
+   "scenario": "Render a frame, then resize the renderer to zero while hiding it. WebGPUDevice.canvasResized drops the private color, resolve and stencil textures through CanvasTarget.dispose. The previous pass has already submitted, but retirement defaults these textures to the current serial and queues them for destruction on a future flush. If the hidden renderer stays mounted without drawing, the full-size allocations stay resident.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts",
+    "packages/renderer/src/gpu/webgpu/wgpuTargets.ts"
+   ],
+   "size": "function",
+   "cause": "canvas retirement assumes an unsubmitted use",
+   "confidence": "sure",
+   "recurs": "D10",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A draw whose shader has no output for an attachment still discards that attachment's mipmaps",
+   "where": "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts:210 (draw)",
+   "severity": "medium",
+   "scenario": "Draw a complete WGSL shader that writes only location 0 into a target with mipmapped ids, with ids enabled in the draw state. ensurePipeline masks out writes to location 1 because the shader has no output there. The draw still drops the id texture's valid mip levels, so later minified sampling of the unchanged texture falls back to level 0.",
+   "size": "function",
+   "cause": "mip invalidation ignores reflected output locations",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    16,
+    18
+   ],
+   "sources": {
+    "codex": [
+     13,
+     16,
+     18
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgpuPipelines.ts"
+   ]
+  },
+  {
+   "id": "D32",
+   "claim": "A failed pipeline allocation can leave a replacement shader approved with an invalid pipeline",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuPipelines.ts:113 (ensurePipeline)",
+   "severity": "medium",
+   "scenario": "While trying a replacement for a live shader, the GPU fails to allocate one of the replacement pipelines and reports an out-of-memory or internal error. The validation-only scope misses that error, its null result removes the pipeline from unsettled, and triedAs can approve the replacement. Later draws use the invalid cached pipeline without isolation and can invalidate submissions containing unrelated draws.",
+   "size": "function",
+   "cause": "pipeline trial captures only validation errors",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "WGSL sampler arrays silently ignore textures set through bracketed element names",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuProgram.ts:209 (textureName)",
+   "severity": "medium",
+   "scenario": "Look up a sampler array named u_layers and call setTexture('u_layers[1]', texture). The lookup gate accepts the name and WebGL binds element 1. WGSL searches for a literal declaration or array named u_layers[1], misses u_layers_1, and leaves that slot unchanged. Out-of-range bracketed elements also bypass the range check.",
+   "size": "function",
+   "cause": "sampler lookup skips bracketed element parsing",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17,
+     18
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/gpu/webgl/GlProgram.ts",
+    "packages/renderer/src/gpu/samplerIndex.ts",
+    "packages/renderer/src/gpu/webgpu/wgpuProgram.ts"
+   ]
+  },
+  {
+   "id": "D34",
+   "claim": "A request made without navigator.gpu caches unavailability permanently",
+   "where": "packages/renderer/src/gpu/webgpu/requestRendererDevice.ts:28 (open)",
+   "severity": "low",
+   "scenario": "Call the exported helper during server-side initialization, then expose WebGPU in the same runtime through a native WebGPU integration. The first promise resolves to null and stays in shared. Even after navigator.gpu becomes available, the helper never asks for an adapter.",
+   "size": "function",
+   "cause": "cached early return bypasses invalidation",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    18
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     18
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/requestRendererDevice.ts"
+   ]
+  },
+  {
+   "id": "D35",
+   "claim": "Disposing a direct device wrapper can release a canvas another renderer is using",
+   "where": "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts:290 (dispose)",
+   "severity": "low",
+   "scenario": "The class constructor accepts a configured context directly, as the renderer's GPU tests do. Construct a wrapper that way, then open a renderer on the same context via openWebGPU. The claim succeeds because the direct wrapper never claimed it. Disposing the direct wrapper unconfigures the live renderer's context and deletes its claim, allowing a third renderer to take it.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/openWebGPU.ts",
+    "packages/renderer/src/gpu/webgpu/canvasClaims.ts"
+   ],
+   "size": "design",
+   "cause": "canvas release is independent of claim ownership",
+   "confidence": "sure",
+   "recurs": "D24",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A scissored clear that covers no pixels still marks the attachment's valid mipmaps stale and drops them",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuFrame.ts:136 (begin)",
+   "severity": "low",
+   "scenario": "Begin a color-clearing pass on a mipmapped target with a zero-width scissor. The utility draw covers no pixels once the scissor is applied, but begin invalidates the color and ID mip chains anyway, so later minified draws sample level zero despite the clear leaving every pixel intact.",
+   "size": "function",
+   "cause": "clear invalidation ignores empty scissor",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A numeric uniform array causes setTexture to run sampler index validation for a sampler the shader never declared",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuProgram.ts:316 (setTexture)",
+   "severity": "low",
+   "scenario": "A registered effect looks up a numeric array such as `u_ripples`. If a caller sets a texture under that name with index 0 on one variant and with a higher index on another, the WebGPU setter quietly ignores the former and throws for the latter when the index exceeds the numeric array length. There is no sampler of that name in either case, so the texture setter should ignore both writes as the GL setter does.",
+   "size": "line",
+   "cause": "sampler bounds read from numeric uniform reflection",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -803,7 +1133,7 @@
   "lines": 3304
  },
  "firstArea": "renderer.gpu.webgpu_1",
- "reviewAt": "2241175b7d5b06b1efd9897d28107b5535625910",
+ "reviewAt": "dc9b47f41c42ed78735b0acf9c824c69a783095b",
  "fixMoves": [
   {
    "run": 713,
@@ -817,6 +1147,13 @@
    "after": 6,
    "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "to": "52408d5c484eb7ee61864de33e080568a4c0127e",
+   "changed": true
+  },
+  {
+   "run": 1004,
+   "after": 11,
+   "from": "2241175b7d5b06b1efd9897d28107b5535625910",
+   "to": "881516960580715d6b72bfe9a382e557a2218ce3",
    "changed": true
   }
  ],
@@ -833,6 +1170,12 @@
    "from": "41fe058caacafa330b6283510702e6af7ca39870",
    "to": "2241175b7d5b06b1efd9897d28107b5535625910",
    "kept": 0.985
+  },
+  {
+   "after": 11,
+   "from": "881516960580715d6b72bfe9a382e557a2218ce3",
+   "to": "dc9b47f41c42ed78735b0acf9c824c69a783095b",
+   "kept": 0.926
   }
  ],
  "lines": 1040,
@@ -853,6 +1196,15 @@
    "after": 6,
    "from": "41fe058caacafa330b6283510702e6af7ca39870",
    "to": "41fe058caacafa330b6283510702e6af7ca39870",
+   "changed": false
+  },
+  {
+   "id": "D20",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "881516960580715d6b72bfe9a382e557a2218ce3",
+   "to": "881516960580715d6b72bfe9a382e557a2218ce3",
    "changed": false
   }
  ]
