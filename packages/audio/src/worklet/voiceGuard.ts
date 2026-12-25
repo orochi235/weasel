@@ -1,5 +1,5 @@
 import type { VoiceKernel } from '../voiceKernel';
-import type { StealPolicy } from '../voicePool';
+import { stealRank, type StealPolicy } from '../voicePool';
 
 /** What the guard reads and writes of a voice in the mixer. Times are absolute frames but for `at`. */
 export interface GuardedVoice {
@@ -59,10 +59,7 @@ export function createVoiceGuard(limit: number, steal: StealPolicy): VoiceGuard 
   const sounds = (v: GuardedVoice, at: number, frame: number): boolean =>
     v.begin >= 0 && v.stop > at && Math.max(v.begin, frame) + v.kernel.remaining() > at;
 
-  const score = (v: GuardedVoice): number => {
-    if (steal === 'oldest') return v.at;
-    return v.releasing ? 0 : v.to;
-  };
+  const score = (v: GuardedVoice): number => stealRank(steal, v.at, v.to, v.releasing);
 
   /** Cut begun voices at `at` until one more fits. False when node voices alone fill the bus. */
   const makeRoom = (voices: readonly GuardedVoice[], at: number, frame: number): boolean => {

@@ -1,8 +1,9 @@
 import type { LiveVoice } from './liveVoice';
+import { stealRank } from './voicePool';
 
 /** The gain the 'quietest' policy ranks a voice by: one on its way out goes first. */
 export const stealGain = (voice: LiveVoice): number =>
-  voice.fading || voice.releasing ? 0 : voice.baseGain * voice.spatialGain;
+  stealRank('quietest', voice.when, voice.baseGain * voice.spatialGain, voice.fading || voice.releasing);
 
 /** Tell the bus's voice processor when a node voice holds its slot, if it has one to tell. */
 export function rehold(voice: LiveVoice): void {

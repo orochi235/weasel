@@ -43,6 +43,14 @@ export interface VoicePool {
   active(): number;
 }
 
+/** What `steal` ranks a voice by, the lowest stolen first: when it started, or the magnitude of its level, a
+ *  negative gain being a polarity inversion as loud as its positive; one on its way out (`leaving`) ranks 0. The
+ *  pool and the voice processor's guard both rank by this. */
+export function stealRank(steal: StealPolicy, startedAt: number, level: number, leaving: boolean): number {
+  if (steal === 'oldest') return startedAt;
+  return leaving ? 0 : Math.abs(level);
+}
+
 /** Throws a `RangeError` on a steal policy other than `'oldest'` or `'quietest'`. */
 export function checkSteal(steal: StealPolicy | undefined): void {
   if (steal !== undefined && steal !== 'oldest' && steal !== 'quietest') {
@@ -81,7 +89,7 @@ export function createVoicePool(opts: VoicePoolOptions): VoicePool {
     let worstScore = Infinity;
     for (const [slot, rec] of live) {
       if (eligible && !eligible(rec.token)) continue;
-      const score = steal === 'quietest' ? rec.gain : rec.startedAt;
+      const score = stealRank(steal, rec.startedAt, rec.gain, false);
       if (worst < 0 || score < worstScore) { worstScore = score; worst = slot; }
     }
     return worst;

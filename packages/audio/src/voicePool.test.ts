@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createVoicePool } from './voicePool';
+import { createVoicePool, stealRank } from './voicePool';
 
 describe('createVoicePool', () => {
   it('rejects a limit below one', () => {
@@ -61,6 +61,12 @@ describe('createVoicePool', () => {
     const c = pool.acquire({ startedAt: 30, gain: 1 });
     expect(c.stolen).toBe(b.token);
     expect(c.slot).toBe(b.slot);
+  });
+
+  it('ranks a negative gain by its magnitude under the quietest policy', () => {
+    expect(stealRank('quietest', 0, -1, false)).toBe(1);
+    expect(stealRank('quietest', 0, -1, true)).toBe(0);
+    expect(stealRank('oldest', 7, -1, true)).toBe(7);
   });
 
   it('rotates through tied voices rather than stealing one slot repeatedly', () => {
