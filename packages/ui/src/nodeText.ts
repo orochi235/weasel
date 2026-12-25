@@ -86,7 +86,7 @@ export function opaqueElementIn(node: ReactNode): string | undefined {
 const readOnce = createPart((iterable: Iterable<ReactNode>): ReactNode[] => Array.from(iterable, reusableNode));
 
 /** An iterable whose iterator is itself, as a generator's is: reading it spends it. */
-const isSingleUse = (iterable: Iterable<ReactNode>): boolean => iterable[Symbol.iterator]() === iterable;
+const isSingleUse = (iterable: Iterable<ReactNode>): boolean => (iterable[Symbol.iterator]() as unknown) === iterable;
 
 /** `node` with any single-use iterable in it (a generator) read into an array, so it can be read more than once: for
  *  its text, and again to render it. A single-use iterable reads as the same array every time it is given, wherever

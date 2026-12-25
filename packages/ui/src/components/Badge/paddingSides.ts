@@ -135,7 +135,8 @@ export function liftPadding(
   axis('paddingInline', paddingInline as Length | undefined, inline);
   // One side each, a longhand over its shorthand, the physical ones last. A longhand is one value, so a `var()` in it
   // goes through the side's custom property as it is.
-  const longhand = (prop: string, value: Length | undefined, side: string) => {
+  type Longhand = keyof typeof SIDES | 'paddingBlockStart' | 'paddingBlockEnd' | 'paddingInlineStart' | 'paddingInlineEnd';
+  const longhand = (prop: Longhand, value: Length | undefined, side: string) => {
     if (value === undefined) return;
     const wide = cssWide(value);
     if (wide === 'native') {
