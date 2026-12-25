@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasStroke, inkReach, pathCommand, pathPaintOf } from './nodePaint';
+import { hasStroke, inkReach, pathCommand, pathPaintOf, strokeOutset, strokeOutsetPerAxis } from './nodePaint';
 
 const paint = { color: '#000' };
 
@@ -58,5 +58,18 @@ describe('hasStroke of an infinite width', () => {
     expect(hasStroke({ paint, width: Infinity })).toBe(false);
     expect(hasStroke({ paint, width: { px: Infinity } })).toBe(false);
     expect(hasStroke({ paint, width: 2 })).toBe(true);
+  });
+});
+
+describe('strokeOutset under a mirrored view', () => {
+  it('resolves a screen-pixel reach at the magnitude of a negative scale', () => {
+    for (const stroke of [{ paint, width: { px: 8 } }, { paint, width: 1, markerEnd: { key: 'arrow', size: { px: 6 } } }]) {
+      for (const scale of [4, 0.25]) {
+        expect(strokeOutset(stroke, -scale)).toBeCloseTo(strokeOutset(stroke, scale), 9);
+        expect(strokeOutsetPerAxis(stroke, { scale: -scale })).toEqual(strokeOutsetPerAxis(stroke, { scale }));
+      }
+    }
+    // A 8 px hairline at scale -4 reaches 1 world unit, not 4.
+    expect(strokeOutset({ paint, width: { px: 8 } }, -4)).toBeCloseTo(1, 9);
   });
 });

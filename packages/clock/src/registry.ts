@@ -15,8 +15,8 @@ export interface ClockRegistry {
   get(id: string): ClockHandle | null;
   /** The clock shared among the runs, when the host declares one. */
   readonly shared: ClockHandle | null;
-  /** The elements showing `handle`, one per registration. Empty when any
-   *  registration named none, since that one may be seen anywhere. */
+  /** The elements showing `handle`, one per registration under an id that shows it, a registration of it that a
+   *  later one of it shadows included. Empty when any of those named none, since that one may be seen anywhere. */
   targets(handle: ClockHandle): readonly ClockTarget[];
   /** Every clock once, however many ids hold it. */
   all(): Iterable<ClockHandle>;
@@ -40,10 +40,15 @@ export function createClockRegistry(shared: ClockHandle | null = null): ClockReg
     get: (id) => entries.get(id)?.handle ?? null,
     targets(handle) {
       const found: ClockTarget[] = [];
-      for (const { value } of entries.entries()) {
+      for (const { value, shadowed } of entries.entries()) {
         if (value.handle !== handle) continue;
-        if (!value.target) return [];
-        found.push(value.target);
+        // Every registration of the clock an id shows, the ones a later registration of it shadows too: each is a
+        // view showing it.
+        for (const { value: under } of [...shadowed, { value }]) {
+          if (under.handle !== handle) continue;
+          if (!under.target) return [];
+          found.push(under.target);
+        }
       }
       return found;
     },

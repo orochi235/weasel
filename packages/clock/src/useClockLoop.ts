@@ -22,15 +22,35 @@ const entriesOf = (registry: ClockRegistry): Entry[] =>
 const isElement = (target: object | null): target is Element =>
   target !== null && (target as { nodeType?: unknown }).nodeType === 1;
 
+/** Whether `el` cannot be seen: outside its window's viewport, or in a document that is hidden. */
+const unseen = (el: Element, seen: ReadonlyMap<Element, boolean>): boolean =>
+  seen.get(el) === false || el.ownerDocument.hidden;
+
 /** Whether `entry`'s clock is out of sight: not the shared clock, every
- *  registration of it names an element, and none intersects the viewport. A
- *  target not yet resolved or not an element counts as seen. */
+ *  registration of it names an element, and none can be seen, in view in a
+ *  document that is not hidden. A target not yet resolved or not an element
+ *  counts as seen. */
 function outOfSight(entry: Entry, seen: ReadonlyMap<Element, boolean>): boolean {
   if (entry.shared || entry.targets.length === 0) return false;
   return entry.targets.every((target) => {
     const el = target();
-    return isElement(el) && seen.get(el) === false;
+    return isElement(el) && unseen(el, seen);
   });
+}
+
+/** The element the loop takes its frames and its gate from: none while this window's document is visible, else a
+ *  target in view in another window's document that is not hidden, so clocks shown only in a popout run on its
+ *  frames while the opener is hidden. */
+function frameTarget(entries: readonly Entry[], seen: ReadonlyMap<Element, boolean>): Element | null {
+  const own = typeof document === 'undefined' ? null : document;
+  if (own === null || !own.hidden) return null;
+  for (const { targets } of entries) {
+    for (const target of targets) {
+      const el = target();
+      if (isElement(el) && el.ownerDocument !== own && !unseen(el, seen)) return el;
+    }
+  }
+  return null;
 }
 
 /** How often a sleeping loop looks for a new element under a target whose clock it skipped while playing. */
@@ -56,9 +76,19 @@ interface Observers {
   disconnect(): void;
 }
 
-function createObservers(report: (entries: IntersectionObserverEntry[], io: IntersectionObserver) => void): Observers {
+function createObservers(
+  report: (entries: IntersectionObserverEntry[], io: IntersectionObserver) => void,
+  shown: () => void,
+): Observers {
   const byDoc = new Map<Document, IntersectionObserver>();
   const watching = new Map<Element, IntersectionObserver>();
+  // The loop's own gate hears only the document it runs on, so each target's document is heard here too: a window
+  // shown again wakes the loop, which then judges its clocks by it.
+  const forget = (doc: Document, io: IntersectionObserver): void => {
+    io.disconnect();
+    doc.removeEventListener('visibilitychange', shown);
+    byDoc.delete(doc);
+  };
   return {
     watching,
     of(el) {
@@ -69,19 +99,15 @@ function createObservers(report: (entries: IntersectionObserverEntry[], io: Inte
       if (Observer === undefined) return null;
       const made: IntersectionObserver = new Observer((entries) => report(entries, made));
       byDoc.set(doc, made);
+      doc.addEventListener('visibilitychange', shown);
       return made;
     },
     prune() {
       const used = new Set(watching.values());
-      for (const [doc, io] of byDoc) {
-        if (used.has(io)) continue;
-        io.disconnect();
-        byDoc.delete(doc);
-      }
+      for (const [doc, io] of byDoc) if (!used.has(io)) forget(doc, io);
     },
     disconnect() {
-      for (const io of byDoc.values()) io.disconnect();
-      byDoc.clear();
+      for (const [doc, io] of byDoc) forget(doc, io);
       watching.clear();
     },
   };
@@ -127,10 +153,17 @@ function syncObserved(
 /**
  * The one frame loop for every clock in a registry: syncs each clock that is not
  * inert, and sleeps once every clock is, until one wakes. A clock registered with
- * a target is skipped, and rebased, while every target of it is out of the
- * viewport. A clock counts no time from before it joins the loop, as when a
- * registration that shadowed its id is released. Shaped like a blits `ticker`,
- * so one could take its place.
+ * a target is skipped, and rebased, while no target of it can be seen: each is
+ * out of its window's viewport or in a hidden document. A clock counts no time
+ * from before it joins the loop, as when a registration that shadowed its id is
+ * released. Shaped like a blits `ticker`, so one could take its place.
+ *
+ * The loop runs while any document showing one of its clocks is visible. It runs
+ * on this window's frames, and while this window's document is hidden, on the
+ * frames of a popout showing a clock in view; every clock is rebased as the
+ * frames move from one window to another, whose timestamps count from another
+ * origin. A clock that is shared, or registered with no target, counts as seen
+ * wherever it is, so it runs only while this window's document is visible.
  *
  * `options` supplies the frame clock, for tests.
  */
@@ -143,10 +176,23 @@ export function useClockLoop(
   const observers = useRef<Observers | null>(null);
   const entries = useRef<readonly Entry[]>([]);
   const watch = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** The document whose window the last frame came from; undefined before the first. */
+  const source = useRef<Document | null | undefined>(undefined);
 
   const loop = useVisibleRaf(
     (timestamp, loop) => {
       syncObserved(entries.current, observers.current, seen.current, named.current);
+      // Each window's timestamps count from its own time origin. Where the frames move to another window, this frame
+      // may still be the old window's, so every clock is rebased and none synced to it: the next frame, on the new
+      // window's clock, only records the time.
+      const from = options?.requestFrame ? null : (frameTarget(entries.current, seen.current)?.ownerDocument ?? null);
+      const moved = source.current !== undefined && from !== source.current;
+      source.current = from;
+      if (moved) {
+        for (const { handle } of entries.current) handle.clock.rebase();
+        loop.request();
+        return;
+      }
       let live = false;
       let skipped = false;
       let failed: { error: unknown } | null = null;
@@ -176,6 +222,8 @@ export function useClockLoop(
       else if (skipped && watch.current === null) {
         const check = (): void => {
           watch.current = null;
+          // Judged by the same refreshed reading a frame is: a target adopted into another window is watched there.
+          syncObserved(entries.current, observers.current, seen.current, named.current);
           if (surfaced(entries.current, seen.current)) loop.request();
           else if (entries.current.some((e) => !e.handle.clock.inert && outOfSight(e, seen.current)))
             watch.current = setTimeout(check, TARGET_WATCH_MS);
@@ -186,6 +234,7 @@ export function useClockLoop(
     },
     {
       ...options,
+      target: () => frameTarget(entries.current, seen.current),
       onResume: () => {
         for (const { handle } of entries.current) handle.clock.rebase();
       },
@@ -203,9 +252,14 @@ export function useClockLoop(
         seenNow.set(entry.target, entry.isIntersecting);
       }
       if (returned) loop.request();
-    });
+    }, () => loop.request());
     observers.current = tracked;
+    // This window's own document too, which may hold no target: shown again, it takes the frames back.
+    const own = typeof document === 'undefined' ? null : document;
+    const shown = (): void => loop.request();
+    own?.addEventListener('visibilitychange', shown);
     return () => {
+      own?.removeEventListener('visibilitychange', shown);
       if (watch.current !== null) clearTimeout(watch.current);
       watch.current = null;
       tracked.disconnect();

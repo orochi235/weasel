@@ -9,7 +9,8 @@ export interface Reading {
   readonly rate: number;
   /**
    * A value it shows until its own line passes it, set by {@link nextReading} when an update
-   * lands behind what was already shown, so a count never runs backward.
+   * lands behind what was already shown, so a count never runs backward. A reading that stands
+   * still (`rate` 0) has none: its readers ignore one it arrives with.
    */
   readonly hold?: number;
 }
@@ -23,16 +24,20 @@ export interface ReadingOptions {
 
 const MAX_HOLD = 2000;
 
+/** Whether `r` holds a value: it has a `hold` and moves toward it. One that stands still snaps, as `nextReading`
+ *  makes it, so a hold it arrives with is none. */
+const holding = (r: Reading): r is Reading & { readonly hold: number } => r.hold !== undefined && r.rate !== 0;
+
 /** The value `r` shows at host time `now`: its line, or its hold while the line is still behind it. */
 export function readingAt(r: Reading, now: number): number {
   const line = r.value + r.rate * (now - r.at);
-  if (r.hold === undefined) return line;
+  if (!holding(r)) return line;
   return r.rate > 0 ? Math.max(r.hold, line) : Math.min(r.hold, line);
 }
 
 /** The host time `r`'s hold lets go, its line reaching the held value; `r.at` when nothing is held. */
 export function holdEndOf(r: Reading): number {
-  return r.hold === undefined ? r.at : r.at + (r.hold - r.value) / r.rate;
+  return holding(r) ? r.at + (r.hold - r.value) / r.rate : r.at;
 }
 
 /**

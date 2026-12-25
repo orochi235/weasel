@@ -9,6 +9,13 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1832 (2026-12-25): draw-style XML
+
+- 2026-12-25 (the ruling's direction, scour fix 1832): draw-style XML warns, once a document, that a header row's band
+  was left out and its header written as text, for every unfolded shape with a header row. A folded shape (its header
+  alone) and dividers stay quiet. Drawing the band, as a swimlane cell or an HTML label with a rule, was the
+  alternative (diagram-formats.drawXml_1 D7).
+
 ## Audit scour fix 1817 (2026-12-25): storage
 
 - 2026-12-25 (the ruling's direction, scour fix 1817): `downloadBlob` replaces each dot or whitespace character at the
@@ -9270,3 +9277,13 @@ Calls the lanes made without a ruling:
   through `boxAround`), not ELK's box, and `ports` names that port, so `routes` is the line drawn. `GraphCluster` gains
   optional `ports` and `outline`, and a port an edge names at a cluster end rides on `GraphEdge.origin`. Narrowing the
   `routes` promise to node ends was the alternative.
+## Audit scour fix 1832 (2026-12-25): the text edit overlay
+
+- 2026-12-25 (the ruling's direction, scour fix 1832): the edit overlay hangs the spaces and tabs each line ends in
+  before a hard break or at the end of the text, as the canvas does, by putting each such run in a presentation-only
+  `<span data-hang>` piece (`packages/text-dom/src/overlayHang.ts`) whose negative margin, measured in the overlay's
+  own pixels every time it is placed, takes the run's width back out of the line, on the side the browser lays the
+  spaces out on. `writeRuns` and `normalizeSmallCaps` keep the pieces, so `domToRuns` and the caret offsets read them
+  as plain text. A zero-width inline-block needed no measuring but set a tab from its own start, 2.2 px short of the
+  line's stop. Accepting the shift, and transparent overlay text over the canvas's own, were the alternatives;
+  `pre-wrap` and a single box width had been tried and reverted twice (text-dom.overlay D14).

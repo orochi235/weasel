@@ -37,6 +37,13 @@ describe('markerReach measures a head at the size it is drawn', () => {
     });
   });
 
+  it('measures a mirrored view (negative scale) at its magnitude', () => {
+    withMarker(CONSTANT, () => {
+      const stroke: Stroke = { paint: INK, width: { px: 2 }, markerEnd: { key: CONSTANT.id, size: { px: 4 } } };
+      for (const scale of [2, 0.5]) expect(markerReach(stroke, -scale)).toEqual(markerReach(stroke, scale));
+    });
+  });
+
   it('hands a head the stroke width resolved at the scale', () => {
     const seen: unknown[] = [];
     const reader: MarkerEntry = {

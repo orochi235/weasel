@@ -35,6 +35,21 @@ describe('createClock', () => {
     expect(heard).toHaveBeenCalledTimes(3);
   });
 
+  it('takes a reversed rate of 0 as no change, and never reads -0', () => {
+    const { clock } = started({ duration: 1000 });
+    const heard = vi.fn();
+    const woke = vi.fn();
+    clock.subscribe(heard);
+    clock.onWake(woke);
+    clock.rate = -clock.rate;
+    expect(heard).not.toHaveBeenCalled();
+    expect(woke).not.toHaveBeenCalled();
+    expect(Object.is(clock.rate, 0)).toBe(true);
+    clock.rate = 1;
+    clock.rate = -0;
+    expect(Object.is(clock.rate, 0)).toBe(true);
+  });
+
   it('opens at the declared rate', () => {
     const { clock } = createClock({ rate: 2 });
     expect(clock.rate).toBe(2);
@@ -397,6 +412,24 @@ describe('createClock', () => {
       expect(frame).not.toHaveBeenCalled();
     });
 
+    it('counts the first frame of a run restarted from onFrame as it ends, as from subscribe', () => {
+      for (const via of ['frame', 'subscribe'] as const) {
+        const h = started({ duration: 100, rate: 1 });
+        let restarted = false;
+        const again = (): void => {
+          if (!h.clock.ended || restarted) return;
+          restarted = true;
+          h.restart();
+        };
+        if (via === 'frame') h.onFrame(again);
+        else h.clock.subscribe(again);
+        h.clock.sync(120);
+        expect(restarted).toBe(true);
+        h.clock.sync(136);
+        expect(h.clock.elapsed).toBe(16);
+      }
+    });
+
     it('onFrame fires once after a seek, though paused', () => {
       const frame = vi.fn();
       const c = started({});
@@ -687,6 +720,46 @@ describe('clockPosition and a loop set since the declaration', () => {
   });
 });
 
+describe('clockPosition of a run made endless, through JSON', () => {
+  const throughJson = (at: ReturnType<typeof clockPosition>) => JSON.parse(JSON.stringify(at));
+
+  it('reopens endless after a duration write', () => {
+    const spec = { duration: 1000 };
+    const { clock } = createClock(spec);
+    clock.duration = Number.POSITIVE_INFINITY;
+    clock.seek(5000);
+    const at = throughJson(clockPosition(clock, spec.duration));
+    expect(at.duration).toBeNull();
+    const back = createClock(spec, at);
+    expect([back.clock.duration, back.clock.elapsed]).toEqual([Number.POSITIVE_INFINITY, 5000]);
+  });
+
+  it('reopens endless after an override', () => {
+    const spec = { duration: 1000 };
+    const h = createClock(spec);
+    h.override({ duration: Number.POSITIVE_INFINITY });
+    h.clock.seek(5000);
+    const back = createClock(spec, throughJson(clockPosition(h.clock, spec.duration)));
+    expect([back.clock.duration, back.clock.elapsed]).toEqual([Number.POSITIVE_INFINITY, 5000]);
+  });
+
+  it('reopens an endless loop', () => {
+    const spec = { duration: 1000 };
+    const { clock } = createClock(spec);
+    clock.loop = Number.POSITIVE_INFINITY;
+    clock.seek(5500);
+    const at = throughJson(clockPosition(clock, spec.duration));
+    expect(at.loop).toBe(true);
+    const back = createClock(spec, at);
+    expect([back.clock.elapsed, back.clock.pass, back.clock.ended]).toEqual([5500, 5, false]);
+  });
+
+  it('still takes a numeric Infinity from a store that keeps one', () => {
+    const back = createClock({ duration: 1000 }, { elapsed: 5000, rate: 0, duration: Number.POSITIVE_INFINITY });
+    expect(back.clock.elapsed).toBe(5000);
+  });
+});
+
 describe('clockPosition partway through a ramp', () => {
   it('reopens the ramp, which carries the rate on to its target', () => {
     const { clock } = started({ duration: 10_000 });
@@ -701,6 +774,20 @@ describe('clockPosition partway through a ramp', () => {
     again.sync(2000);
     expect(again.rate).toBe(1);
     expect(again.ramping).toBe(false);
+  });
+});
+
+describe('a numeric start past every run', () => {
+  it('refuses a declaration that leaves it no end, and keeps the last one', () => {
+    const h = createClock({ duration: 1000, start: Number.POSITIVE_INFINITY });
+    expect(h.clock.elapsed).toBe(1000);
+    expect(() => h.declare({})).toThrow(RangeError);
+    expect(h.clock.duration).toBe(1000);
+    h.reset();
+    expect(h.clock.elapsed).toBe(1000);
+    h.declare({ duration: 500 });
+    h.reset();
+    expect(h.clock.elapsed).toBe(500);
   });
 });
 
@@ -724,5 +811,32 @@ describe('the end of a fractional loop', () => {
     clock.sync(5000);
     expect(clock.ended).toBe(true);
     expect([clock.pass, clock.phase]).toEqual([2, 0.5]);
+  });
+});
+
+describe('restart and the opening rate', () => {
+  it('plays a run that opens at its end backward again from its end', () => {
+    const h = started({ duration: 1000, start: 'end', rate: -1 });
+    h.clock.sync(1200);
+    expect(h.clock.ended).toBe(false);
+    expect(h.clock.elapsed).toBe(0);
+    h.restart();
+    expect([h.clock.elapsed, h.clock.rate]).toEqual([1000, -1]);
+    // The sync after a stop only records the time.
+    h.clock.sync(1300);
+    h.clock.sync(1400);
+    expect(h.clock.elapsed).toBe(900);
+  });
+
+  it('plays a run that opens at 0 backward again from its end', () => {
+    const h = started({ duration: 1000, rate: -1 });
+    h.restart();
+    expect([h.clock.elapsed, h.clock.rate]).toEqual([1000, -1]);
+  });
+
+  it('still plays a forward run that opens at its end from 0', () => {
+    const h = started({ duration: 1000, start: 'end', rate: 1 });
+    h.restart();
+    expect([h.clock.elapsed, h.clock.rate]).toEqual([0, 1]);
   });
 });

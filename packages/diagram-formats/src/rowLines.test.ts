@@ -33,13 +33,20 @@ describe('a shape with a header row, written to a text format', () => {
   it.each([
     ['DOT', () => writeDot(headed)],
     ['Mermaid', () => writeFlowchart(headed)],
-    ['draw-style XML', () => DIAGRAM_DRAW_XML.write!(headed)],
   ])('keeps the header text and its aside without a warning in %s', (_name, write) => {
     const { text, warnings } = write();
     expect(text).toContain('Order');
     expect(text).toContain('«entity»');
     expect(text).toContain('id: int');
     expect(warnings).toEqual([]);
+  });
+
+  it('keeps the header text and its aside in draw-style XML, and warns of the header band it cannot draw', () => {
+    const { text, warnings } = DIAGRAM_DRAW_XML.write!(headed);
+    expect(text).toContain('Order');
+    expect(text).toContain('«entity»');
+    expect(text).toContain('id: int');
+    expect(warnings).toEqual(['Header bands on shapes were left out; their headers were written as text.']);
   });
 });
 

@@ -73,7 +73,9 @@ export interface Clock {
   readonly phase: number;
   /** ms per pass; `Infinity` for a run that never ends. A write keeps `pass`
    *  and `phase`, so the playhead holds its place in the content. One that ends the run before the earliest time a
-   *  `mix`'s history keeps makes the mix again (see `ClockHandle.mix`). */
+   *  `mix`'s history keeps makes the mix again (see `ClockHandle.mix`). A written duration stands in for the declared
+   *  one until a declaration changes the duration: an override that names none, lifting an override, and a
+   *  declaration that keeps its duration all leave it. */
   duration: number;
   /** The time `elapsed` 0 is shown as; display only. */
   readonly origin: number;
@@ -123,8 +125,10 @@ export interface Clock {
 export interface ClockPosition {
   elapsed: number;
   rate: number;
-  /** Absent when the clock still ran at its declared duration. */
-  duration?: number;
+  /** Absent when the clock still ran at its declared duration; null when it was made endless since, which JSON keeps
+   *  where it would write `Infinity` as null anyway. A reopen still takes a numeric `Infinity` from a store that keeps
+   *  one, such as a structured clone. */
+  duration?: number | null;
   /** The duration `elapsed` was counted in, ms per pass, whether or not it was declared; null for a run that never
    *  ends. Absent from a record made before it was kept. */
   measured?: number | null;
@@ -135,7 +139,8 @@ export interface ClockPosition {
   shownOrigin?: number;
   /** Absent when the clock still showed its declared origin. */
   origin?: number;
-  /** Absent when the clock still made its declared passes; else the loop set since, which a reopened run keeps. */
+  /** Absent when the clock still made its declared passes; else the loop set since, which a reopened run keeps. An
+   *  endless loop is recorded `true`. */
   loop?: boolean | number;
   /** It stood at the end of a pass another follows, as `seek(…, 'end')` leaves it. */
   passEnd?: true;
@@ -169,7 +174,9 @@ export interface ClockHandle {
    *  allowed on a clock that is not seekable. A `mix` whose history (`ClockSpec.keep`) no longer reaches there is made
    *  again, so what was cued on it since it opened is gone. */
   reset(): void;
-  /** Plays a run that is over again: a `reset`, but from 0 for a seekable clock that opens at the end of its run. */
+  /** Plays a run that is over again: a `reset`, but from the other end of the run for a seekable clock whose opening
+   *  rate has nothing left to play where it opens: from 0 for one that opens at its end playing forward or paused,
+   *  and from the end for one that opens at 0 playing backward. */
   restart(): void;
   /** Plays the clock forward to `elapsed` ms from the start, clamped to the run, in frames nothing shows, and leaves
    *  it paused there, exactly. How a clock that is not seekable reaches a time: where `seek` moves there at once, this
@@ -177,19 +184,20 @@ export interface ClockHandle {
    *  syncs to are its own, so the next real sync counts from nothing. Throws a `RangeError` on a time that is NaN or,
    *  for a run that never ends, `Infinity`. */
   runTo(elapsed: number, options?: RunToOptions): void;
-  /** Takes up `spec`'s `duration`, `origin` and `speed`, its `rate` as the one `reset` opens at, and its `loop` when
-   *  that differs from the last declaration's. A run that now ends before the earliest time a `mix`'s history keeps
+  /** Takes up `spec`'s `duration` and `loop` when each differs from the last declaration's (one kept leaves a
+   *  duration written or a loop set since), its `origin` and `speed`, and its `rate` as the one `reset` opens at. A run that now ends before the earliest time a `mix`'s history keeps
    *  makes the mix again (see `mix`). Keeps the pass and the time
    *  shown within it (`origin` plus ms into the pass), clamped to the new pass
    *  and run; a run that was or becomes endless keeps its time, clamped, as
    *  assigning `duration` does (on a seekable clock, `elapsed` moves by any
    *  change of `origin`). Play state and rate are left alone. Notifies
    *  like a seek. Unlike assigning `duration`, this does not keep `phase`. Throws a `RangeError`
-   *  on a run that never ends for a clock that opens at its `'end'`. */
+   *  on a run that never ends for a clock that opens at its `'end'`, or at a `start` no run that never ends reaches. */
   declare(spec: ClockSpec): void;
   /** Replaces the declared `duration` and `origin` with `span`'s, where it
    *  gives them, until called with `null`; a later `declare` changes what lies
-   *  under it, not the override. Keeps the pass and shown time like `declare`. */
+   *  under it, not the override. A duration written to the clock since the declaration lies under it too. Keeps the
+   *  pass and shown time like `declare`. */
   override(span: { duration?: number; origin?: number } | null): void;
   /** Called after each sync that moved the clock or followed a change. */
   onFrame(fn: (elapsed: number, pass: number) => void): () => void;

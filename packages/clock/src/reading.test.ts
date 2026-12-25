@@ -11,6 +11,17 @@ describe('readingAt', () => {
   });
 });
 
+describe('a hold on a reading that stands still', () => {
+  it('is no hold: the reading shows its value, and lets go at once', () => {
+    for (const hold of [12, 8, 10]) {
+      const r: Reading = { value: 10, at: 5, rate: 0, hold };
+      expect(readingAt(r, 0)).toBe(10);
+      expect(readingAt(r, 1e6)).toBe(10);
+      expect(holdEndOf(r)).toBe(5);
+    }
+  });
+});
+
 describe('nextReading', () => {
   it('takes the first reading as it is', () => {
     expect(nextReading(undefined, counting(5, 0))).toEqual(counting(5, 0));
