@@ -143,11 +143,16 @@ were open); then "also can we merge subscribe-blits to main as soon as practical
 `main` and conflicted in 111 files, so the moves were replayed on `main` (924d32369b) with the same scripts instead of merging. The steps
 went from 1,177 files to 763, and `check:guide-step-copies` passes. `guide-shared` stays as the reference for its hand-written fixes; never merge it.
 `main` had already fixed the link outlines (step 40 included), the lowest-free-number boxes, and steps 6 to 15's lock checks. Left:
-- Add box's and Recolor's lock checks (`canAddBox`, `canRecolor`) in steps 16 to 20 and 23 on (ec9607f05d has the shape).
-- The Start color slider in steps 19, 22, 23, 26, 27, and 28: a gradient reads as blue, and a locked Start is not refused (c4f1e9d0d5).
-- Step 6's tree panel writes one undo entry per row on an Alt-click (dd5ac064cd).
-- Then items 2, 4, and 5 below, on the new branch. Items 1 and 3 are done by the rebuild.
-The moves alone are green on the fleet at 321793cf27: root typecheck, eslint, the 395 guide includes, the copy check, 511 jsdom tests, and 351 browser tests.
+- Items 2, 4, and 5 below, on the new branch. Items 1 and 3 are done by the rebuild.
+
+Done since, at 0e019d0896: Add box's and Recolor's lock checks from step 16 on; `BoxColorSlider` in steps 19, 22, 23, and 26 to 28; step 6's
+Alt-click as one undo entry, which Chapter 6 now shows. `steps/editLocks.test.ts` and `steps/BoxColorSlider.test.tsx` run every step's edits and
+slider, in place of per-step copies. `check:guide-step-copies` now compares what an import reaches, not its spelling, which turned up more
+copies: 744 files now. Green on the fleet: root typecheck, eslint, 396 guide includes, the copy check, 656 jsdom tests, and 351 browser tests
+(the two test suites at 50d59f0992; only two tests' types changed after, and those were rerun).
+Other sessions sync into the same `weasel-wt1` tree on a node: two typechecks failed with hundreds of errors in other packages that way. Print
+`git rev-parse HEAD` before and after a job, and rerun one whose tree moved. The dedupe script to use is
+`/private/tmp/claude-501/s/957010529273/scratchpad/dedupe2.mjs <absolute repo path> --write`; given `.` it deletes copies without repointing imports.
 `/private/tmp/claude-501/s/957010529273/scratchpad/job.sh <name> <node> <kind> <expect> <command>` runs one job on the branch.
 
 **Next on `guide-shared`, in order:**
