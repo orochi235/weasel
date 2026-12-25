@@ -6,9 +6,9 @@
 import { defaultNodeShapes, nodeShapesOf, type DrawCommand, type KeepReads, type NodeShapeEntry, type RectPose } from '@weasel-js/core';
 import { mat3 } from '@weasel-js/geom';
 import { createPart } from '@weasel-js/registry';
-import { textMeasure, type PlotMeasure } from './measure';
+import type { PlotMeasure } from './measure';
 import type { PlotData } from './plotData';
-import { plotMarkOf, plotRootOf, plotSizeOf, type PlotRootTrait } from './plotScene';
+import { plotMarkOf, plotMeasureOf, plotRootOf, plotSizeOf, type PlotRootTrait } from './plotScene';
 import { xyLength } from './xychart/compile';
 import { XY_SUMMARY_REACH, xySummary } from './xychart/summary';
 
@@ -21,7 +21,8 @@ const KEPT_SIZES = 2;
 
 /** Options for {@link plotShape} and {@link registerPlotShape}. */
 export interface PlotShapeOptions {
-  /** What the plot's marks were laid out with, so the summary stands between the same axes. Default {@link textMeasure}. */
+  /** What the plot's marks were laid out with, so the summary stands between the same axes. Default the one each root
+   *  was compiled with ({@link plotMeasureOf}). */
   measure?: PlotMeasure;
 }
 
@@ -72,7 +73,6 @@ function keptChildren(node: { id: string }, children: readonly string[], { get, 
 
 /** The painter of a plot's root: nothing of its own in full, and a summary of its marks from a distance. */
 export function plotShape(opts: PlotShapeOptions = {}): NodeShapeEntry<unknown, RectPose> {
-  const measure = opts.measure ?? textMeasure;
   const summaries = createSummaryCache();
   /** Stands for every render that is no view's frame. */
   const noView = {};
@@ -91,7 +91,7 @@ export function plotShape(opts: PlotShapeOptions = {}): NodeShapeEntry<unknown, 
             const bin = 2 ** Math.ceil(Math.log2(BIN_PX / (ctx?.pixelScale || 1)));
             if (!(bin > 0 && Number.isFinite(bin))) return [];
             const size = plotSizeOf({ pose });
-            const commands = summaries(ctx?.viewKey ?? noView, trait, bin, size, () => xySummary(data, size, trait.theme, measure, bin));
+            const commands = summaries(ctx?.viewKey ?? noView, trait, bin, size, () => xySummary(data, size, trait.theme, plotMeasureOf(trait, opts.measure), bin));
             return [{ kind: 'group', transform: mat3.translated(mat3.identity(), pose.x, pose.y), children: commands }];
           },
           // The summary is clipped to the plot's area, but its mean line's stroke reaches past it.
@@ -114,10 +114,14 @@ export function plotShape(opts: PlotShapeOptions = {}): NodeShapeEntry<unknown, 
  * Register {@link plotShape}, so a plot whose values stand closer than {@link PLOT_AGGREGATE_BELOW_PX} device pixels draws
  * as a summary of them. Returns the disposer. `PlotView` registers it; a host drawing `plotSpecs` on a canvas of its own
  * calls it once, and without it every mark is drawn at any zoom. Calls with one `measure` share a painter, so each may
- * come and go on its own; two measures for every scene at once throw.
+ * come and go on its own; two measures for every scene at once throw. Calls naming none share the painter that lays
+ * each root out with the measure it was compiled with.
  */
-export function registerPlotShape({ scene, measure = textMeasure }: RegisterPlotShapeOptions = {}): () => void {
-  return (scene ? nodeShapesOf(scene) : defaultNodeShapes).register(shapeFor(measure), { priority: 'high' });
+export function registerPlotShape({ scene, measure }: RegisterPlotShapeOptions = {}): () => void {
+  return (scene ? nodeShapesOf(scene) : defaultNodeShapes).register(measure === undefined ? ownMeasureShape() : shapeFor(measure), { priority: 'high' });
 }
 
 const shapeFor = createPart((measure: PlotMeasure) => plotShape({ measure }));
+let ownMeasure: NodeShapeEntry<unknown, RectPose> | undefined;
+/** The painter that lays each root out with the measure it was compiled with, shared by every call that names none. */
+const ownMeasureShape = () => (ownMeasure ??= plotShape());

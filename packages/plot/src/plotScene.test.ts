@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { plotHandles } from './editing/handleLayer';
 import { compilePlot } from './plotData';
 import {
-  plotMarkKeyOf, plotMarkOf, plotRootContaining, plotRootOf, plotRootsIn, plotSizeOf, plotSpecs, redrawSpecs, replacePlotData,
+  plotMarkKeyOf, plotMarkOf, plotMeasureOf, plotRootContaining, plotRootOf, plotRootsIn, plotSizeOf, plotSpecs, redrawSpecs, replacePlotData,
   type PlotSceneData, type PlotSpec,
 } from './plotScene';
 import { redrawnMarks } from './editing/redrawn';
@@ -192,5 +192,28 @@ describe('a plot in a scene', () => {
     // A further edit finds the title by its key, and keeps its id.
     replacePlotData(scene, 'p', { ...DATA, title: 'Revenue' }, { measure });
     expect(scene.get(title)!.data).toMatchObject({ text: 'Revenue' });
+  });
+
+  it('lays out again with the measure the root was built with when a redraw names none, through a resize and undo', () => {
+    const wide = (text: string) => ({ width: text.length * 11, height: 20 });
+    const titled: XyChartData = { ...DATA, title: 'Sales' };
+    const scene = createScene<PlotSceneData, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    for (const spec of plotSpecs(titled, { id: 'p', box: BOX, measure: wide })) scene.add(spec as PlotSpec);
+    const titleWith = (m: typeof wide, data: XyChartData, size = BOX) => compilePlot(data, size, PLOT_THEME, m).find((k) => k.key === 'title')!.pose;
+    const edited = setXyValue(titled, 0, 1, 9);
+    replacePlotData(scene, 'p', edited);
+    expect(scene.get('p/title' as NodeId)!.pose).toEqual(titleWith(wide, edited));
+    expect(scene.get('p/title' as NodeId)!.pose).not.toEqual(titleWith(measure, edited));
+    // A resize, redrawn with no measure named.
+    const bigger = { ...BOX, width: 600 };
+    scene.update('p' as NodeId, { pose: bigger });
+    replacePlotData(scene, 'p', edited);
+    expect(scene.get('p/title' as NodeId)!.pose).toEqual(titleWith(wide, edited, bigger));
+    // Undo brings back the older trait, and its measure with it.
+    scene.history.undo();
+    expect(plotMeasureOf(plotRootOf(scene.get('p' as NodeId)))).toBe(wide);
+    // A measure named outranks the root's own, and is kept from then on.
+    replacePlotData(scene, 'p', titled, { measure });
+    expect(plotMeasureOf(plotRootOf(scene.get('p' as NodeId)))).toBe(measure);
   });
 });

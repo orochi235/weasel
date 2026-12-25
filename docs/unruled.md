@@ -2314,6 +2314,12 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   stays directly above the nearest mark before it whose key survives, or below every mark when none does; new marks
   keep compile order, and the other children keep their order among themselves. A new mark whose id (`<root>/<key>`)
   a node the redraw keeps already holds takes the first free `<id>~N`; its trait keeps the key (plot.pie D5, D19).
+- 2026-12-25 (the ruling's direction, scour fix 1790): a plot root's trait remembers the measure it was compiled with,
+  beside it (a `createPart` slot keyed by the trait object) rather than in its data, which is saved and copied.
+  `plotMeasureOf` resolves a layout's measure as the one named, then the trait's, then `textMeasure`, for every reader:
+  `replacePlotData`, the resize follower, the drag, `foldPlotText`, and the summary painter. Undo restores the older
+  trait object and its measure with it; a pasted or reloaded root has a new trait and needs the measure named again
+  (plot.pie D15).
 - 2026-11-10 (property tests, my call): audio's `biquadCoefficients` clamps a shelf or peaking gain to ±1541 dB, the
   most a `BiquadFilterNode` takes, on both sides (the node clamps only the top); a lowpass or highpass Q far enough
   below 0 dB that 10^(Q/20) underflows is read as 10^-300, so its pole sits at -1 rather than at `NaN`.

@@ -11,6 +11,7 @@ import { textMeasure, type PlotMeasure } from './measure';
 import { compilePlot, type PlotData } from './plotData';
 import { PLOT_THEME, type PlotTheme } from './theme';
 import type { Rect } from '@weasel-js/geom';
+import { createPart } from '@weasel-js/registry';
 
 /** What a plot's root node keeps: the spec, and the theme its marks were drawn in. */
 export interface PlotRootTrait {
@@ -25,6 +26,24 @@ export interface PlotRootData {
 
 /** The data of any node a plot puts in a scene. */
 export type PlotSceneData = PlotRootData | PlotMarkData;
+
+/** The measure each root trait was compiled with, beside it rather than in it, since the trait is saved and copied and a
+ *  function is neither. Undo restores an older trait object, and its measure with it. */
+const compiledWith = createPart((_trait: PlotRootTrait): { measure?: PlotMeasure } => ({}));
+
+/** The measure to lay out plot root trait `trait` with: `explicit` where given, else the one {@link plotSpecs} or
+ *  {@link replacePlotData} compiled the trait with, else {@link textMeasure}. A pasted or reloaded root's trait is a new
+ *  object and has none of its own. Every reader of a root's layout (a redraw, a resize, a drag, a text edit, the summary)
+ *  resolves its measure here. */
+export function plotMeasureOf(trait: PlotRootTrait | null, explicit?: PlotMeasure): PlotMeasure {
+  return explicit ?? (trait === null ? undefined : compiledWith(trait).measure) ?? textMeasure;
+}
+
+/** `trait`, recorded as compiled with `measure` when one is given. */
+function withMeasure(trait: PlotRootTrait, measure: PlotMeasure | undefined): PlotRootTrait {
+  if (measure !== undefined && measure !== textMeasure) compiledWith(trait).measure = measure;
+  return trait;
+}
 
 /** A scene node spec, as {@link plotSpecs} returns them. */
 export type PlotSpec<TLayer extends string = 'main'> = AddNodeSpec<PlotSceneData, TLayer, RectPose>;
@@ -41,7 +60,8 @@ export interface PlotSpecsOptions<TLayer extends string = 'main'> {
   layer?: TLayer;
   /** Default {@link PLOT_THEME}. */
   theme?: PlotTheme;
-  /** Default {@link textMeasure}. */
+  /** Default {@link textMeasure}. The root's trait keeps it, so a later redraw, resize, drag or text edit given no
+   *  measure lays out with it again ({@link plotMeasureOf}). */
   measure?: PlotMeasure;
 }
 
@@ -104,7 +124,7 @@ export function plotSpecs<TLayer extends string = 'main'>(data: PlotData, opts: 
   const { x, y, width, height } = opts.box;
   const marks = compilePlot(data, { width, height }, theme, opts.measure ?? textMeasure);
   const root: PlotSpec<TLayer> = {
-    kind: 'group', id: id as NodeId, layer, pose: { x, y, width, height }, data: { plot: { data, theme } },
+    kind: 'group', id: id as NodeId, layer, pose: { x, y, width, height }, data: { plot: withMeasure({ data, theme }, opts.measure) },
     ...(opts.parent !== undefined ? { parent: opts.parent as NodeId } : {}),
   };
   return [root, ...markSpecs(id, layer, marks)];
@@ -116,7 +136,8 @@ export interface ReplacePlotOptions {
   label?: string;
   /** Draw in this theme from now on. Default the one the root keeps. */
   theme?: PlotTheme;
-  /** Default {@link textMeasure}. */
+  /** Lay out with this measure from now on. Default the one the root's trait was compiled with ({@link plotMeasureOf}),
+   *  which a pasted or reloaded root does not have: pass it again there. */
   measure?: PlotMeasure;
 }
 
@@ -220,9 +241,10 @@ export function replacePlotData<TData, TLayer extends string>(
   const { node, trait } = rootTrait(s, rootId);
   const theme = opts.theme ?? trait.theme;
   const label = opts.label ?? 'Edit chart';
-  const marks = compilePlot(data, plotSizeOf(node), theme, opts.measure ?? textMeasure);
+  const measure = plotMeasureOf(trait, opts.measure);
+  const marks = compilePlot(data, plotSizeOf(node), theme, measure);
   s.batch(label, () => {
-    s.update(node.id, { data: { ...(node.data as object), plot: { data, theme } } });
+    s.update(node.id, { data: { ...(node.data as object), plot: withMeasure({ data, theme }, measure) } });
     // Applied in place rather than through `applyBatch`, so a redraw inside `untracked` takes them too; the batch
     // records their writes either way.
     const adapter = defaultCommitAdapter(s);
