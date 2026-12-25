@@ -72,6 +72,7 @@ export function spinKey(key: string, from: number, bounds: SpinBounds): number |
   const track = endlessTrack(min ?? -Infinity, max ?? Infinity, step, endless);
   const at = finiteSpin(key, track.toTrack(from), {
     step,
+    endless,
     ...(min === undefined && !endlessAt(endless, -1) ? {} : { min: track.min }),
     ...(max === undefined && !endlessAt(endless, 1) ? {} : { max: track.max }),
   });
@@ -104,6 +105,11 @@ export function arrowMove(key: string, shift: boolean): { dx: number; dy: number
   }
 }
 
+/** A bound Home or End can go to: a finite one, or an infinity an endless end stands for. An infinite bound
+ *  otherwise is an open end, as an absent one is. */
+const boundOf = (bound: number | undefined, endless: Endless | undefined): number | null =>
+  bound !== undefined && (Number.isFinite(bound) || endlessAllows(endless, bound)) ? bound : null;
+
 function finiteSpin(key: string, from: number, bounds: SpinBounds): number | null {
   const by = (n: number) => {
     // A value already past a bound comes back to it first, as a native spin button's does.
@@ -123,9 +129,9 @@ function finiteSpin(key: string, from: number, bounds: SpinBounds): number | nul
     case 'PageDown':
       return by(-COARSE_STEPS);
     case 'Home':
-      return bounds.min ?? null;
+      return boundOf(bounds.min, bounds.endless);
     case 'End':
-      return bounds.max ?? null;
+      return boundOf(bounds.max, bounds.endless);
     default:
       return null;
   }
