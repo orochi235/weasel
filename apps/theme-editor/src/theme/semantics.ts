@@ -41,6 +41,8 @@ export interface RuleTargets {
   readonly surfaces: readonly string[];
   /** Those with a token at every such selection, which a reference can name. */
   readonly refs: readonly string[];
+  /** Those of `offsetFrom` that end on a ramp of one step at some such selection, where only an offset of 0 lands. */
+  readonly lone?: readonly string[];
 }
 
 export const NO_TARGETS: RuleTargets = { offsetFrom: [], surfaces: [], refs: [] };
@@ -115,8 +117,14 @@ export function ruleTargets(name: string, chain: ThemeDefinition, views: readonl
   const others = Object.keys(chain.semantics ?? {}).filter((n) => n !== name && !reaches(chain, n, name));
   const everywhere = (test: (v: ModeView, n: string) => boolean) => (views.length === 0 ? [] : others.filter((n) => views.every((v) => test(v, n))));
   const resolved = (v: ModeView, n: string) => derivedColor(v, n);
+  const offsetFrom = everywhere((v, n) => stepOf(n, v.result) !== undefined);
+  // The ramp a step token belongs to there, by the steps each ramp has at that selection.
+  const rampLength = (v: ModeView, token: string) =>
+    Object.entries(rampStepsWhere(chain, v.selection)).find(([ramp, steps]) => steps.some((step) => `${ramp}-${step}` === token))?.[1].length;
+  const lone = offsetFrom.filter((n) => views.some((v) => (rampLength(v, stepOf(n, v.result)!) ?? 0) <= 1));
   return {
-    offsetFrom: everywhere((v, n) => stepOf(n, v.result) !== undefined),
+    offsetFrom,
+    lone,
     surfaces: everywhere((v, n) => {
       const hex = resolved(v, n);
       return hex !== undefined && solidHex(hex) !== undefined;
@@ -163,7 +171,8 @@ export function defaultRule(kind: RuleKind, current: SemanticRule, ramps: Ramps,
     case 'step':
       return { ...onRamp, ramp: first![0], step: first![1][0]! };
     case 'offset':
-      return { ...onRamp, from: targets.offsetFrom[0]!, offset: 1, dir: 'away' };
+      // One step away is on the ramp whichever end the origin is at, unless the ramp has only that step.
+      return { ...onRamp, from: targets.offsetFrom[0]!, offset: targets.lone?.includes(targets.offsetFrom[0]!) ? 0 : 1, dir: 'away' };
     case 'contrast':
       return { ...onRamp, ramp: first![0], contrast: { min: 4.5, against: [targets.surfaces[0]!] } };
     case 'ref':

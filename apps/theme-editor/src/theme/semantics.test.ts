@@ -153,6 +153,21 @@ describe('ruleTargets', () => {
     expect(defaultRule('offset', { value: '#000000' }, {}, t)).toMatchObject({ from: 'onRamp' });
   });
 
+  it('starts an offset from a semantic on a one-step ramp at 0, which derive can land', () => {
+    const def: ThemeDefinition = {
+      name: 'lone',
+      ramps: { brand: { kind: 'lightness', steps: ['base'], hue: 0, lightness: [0.5, 0.5] } },
+      semantics: { onLone: { ramp: 'brand', step: 'base' }, edited: { value: '#000000', type: 'color' } },
+    } as unknown as ThemeDefinition;
+    const t = targetsIn(def, 'edited');
+    expect(t.lone).toEqual(['onLone']);
+    const rule = defaultRule('offset', { value: '#000000' }, {}, t);
+    expect(rule).toMatchObject({ from: 'onLone', offset: 0 });
+    const d = deriveDraft(setSemantic(def, 'edited', rule), lookupOf(def), {});
+    expect(d.primary.result.issues.filter((i) => 'path' in i && i.path.startsWith('semantics.edited'))).toEqual([]);
+    expect(d.primary.result.tokens.edited).toBeDefined();
+  });
+
   it('disables Offset when every other semantic is a literal', () => {
     const def: ThemeDefinition = { name: 'flat', semantics: { a: { value: '#111111', type: 'color' }, b: { value: '#eeeeee', type: 'color' } } };
     const t = targetsIn(def, 'b');
