@@ -293,7 +293,8 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
     },
     runTo: (elapsed, { step: every = step ?? Number.NaN, speed = run.speed, line = 'start' } = {}) =>
       runForward(run, hub, clock, elapsed, { step: every, speed, line }),
-    // `applyRun` checks before it writes, so a declaration or override it refuses is not kept either.
+    // `applyRun` checks before it writes, so a declaration or override it refuses is not kept either; what it takes
+    // is stored before anyone hears of it, and nothing is written after.
     declare(next) {
       const taken = declaredOf(next);
       // Checked under an override too, which would otherwise hand a bad duration to the call that lifts it.
@@ -305,15 +306,17 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
       const rate = next.rate ?? 0;
       checkRate(rate, seekable);
       // A declaration that keeps its loop leaves one set since, as a transport's toggle.
-      applyRun(run, hub, { ...taken, loop: taken.loop !== declared.loop ? taken.loop : run.loop }, override);
-      declared = taken;
-      declaredEnd = end;
-      openRate = rate;
+      applyRun(run, hub, { ...taken, loop: taken.loop !== declared.loop ? taken.loop : run.loop }, override, () => {
+        declared = taken;
+        declaredEnd = end;
+        openRate = rate;
+      });
     },
     override(next) {
       const taken = next ? { ...next } : null;
-      applyRun(run, hub, { ...declared, loop: run.loop }, taken);
-      override = taken;
+      applyRun(run, hub, { ...declared, loop: run.loop }, taken, () => {
+        override = taken;
+      });
     },
     onFrame: hub.frames.subscribe,
   };

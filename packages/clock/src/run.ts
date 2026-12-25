@@ -111,8 +111,9 @@ export function declaredOf(spec: ClockSpec): Declared {
 }
 
 /** Takes up `declared` with `override` laid over it, keeping the pass and the
- *  shown time within it, clamped. */
-export function applyRun(run: Run, hub: Hub, declared: Declared, override: SpanOverride): void {
+ *  shown time within it, clamped. Checks before it writes, then `commit` stores what the caller keeps of the change,
+ *  before anyone hears of it: a wake or a subscriber that declares, overrides or resets again sees it whole. */
+export function applyRun(run: Run, hub: Hub, declared: Declared, override: SpanOverride, commit: () => void): void {
   const duration = override?.duration ?? declared.duration;
   const origin = override?.origin ?? declared.origin;
   checkDuration(duration);
@@ -134,6 +135,7 @@ export function applyRun(run: Run, hub: Hub, declared: Declared, override: SpanO
     run.elapsed = clamp(run, run.seekable ? within : run.elapsed);
     run.edge = false;
   }
+  commit();
   change(run, hub);
   hub.subs.emit();
 }
