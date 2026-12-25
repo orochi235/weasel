@@ -18,32 +18,31 @@ function useOwnedRegistry(
   icons: IconRegistryProviderProps['icons'],
   variants: IconRegistryProviderProps['variants'],
 ): { registry: IconRegistry; held: IconRegistryProviderProps['icons'] } {
-  // The first tables register here so the first render can draw them; the effect below takes over their release.
-  const [{ registry, seed }] = useState(() => {
+  // The first tables register here so the first render can draw them; the effect below takes them over once,
+  // and the registry keeps no hold on them after that.
+  const [{ registry, takeSeed }] = useState(() => {
     const created = createIconRegistry();
     if (variants) created.provideVariants(variants);
-    return { registry: created, seed: icons && { icons, release: created.add(icons) } };
+    let seed = icons && { icons, release: created.add(icons) };
+    return { registry: created, takeSeed: () => { const taken = seed; seed = undefined; return taken; } };
   });
   // Which tables the registry holds, read on its own notices: an add or a release always sends one.
   const holding = useRef(icons);
   const readHeld = () => holding.current;
   const held = useSyncExternalStore(registry.subscribe, readHeld, readHeld);
-  const seedTaken = useRef(false);
-  const provided = useRef(variants);
   useEffect(() => {
+    const seed = takeSeed();
     let release: (() => void) | undefined;
-    if (!seedTaken.current) {
-      seedTaken.current = true;
-      if (seed && seed.icons === icons) release = seed.release;
-      else seed?.release();
-    }
+    if (seed?.icons === icons) release = seed?.release;
+    else seed?.release();
     holding.current = icons;
     release ??= icons ? registry.add(icons) : undefined;
     return () => {
       holding.current = undefined;
       release?.();
     };
-  }, [registry, seed, icons]);
+  }, [registry, takeSeed, icons]);
+  const provided = useRef(variants);
   useEffect(() => {
     if (provided.current === variants) return;
     provided.current = variants;
