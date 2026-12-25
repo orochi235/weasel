@@ -4,7 +4,8 @@
  * its change notices. The views, the extension and tests all drive this.
  */
 import {
-  DEVTOOLS_PROTOCOL, isPageMessage, type DevtoolsArea, type DevtoolsHistorySlice, type DevtoolsNodeDetail, type DevtoolsNodeSummary,
+  DEVTOOLS_HANDSHAKE_TIMEOUT_MS, DEVTOOLS_PROTOCOL, isPageMessage, type DevtoolsArea, type DevtoolsHistorySlice,
+  type DevtoolsNodeDetail, type DevtoolsNodeSummary,
   type DevtoolsRegistry, type DevtoolsRequest, type DevtoolsRootInfo, type DevtoolsRootState, type DevtoolsTraceSlice,
   type PageMessage, type PanelTransport, type SerializedValue,
 } from './protocol';
@@ -87,8 +88,6 @@ function takeAll(pending: Map<number, Pending>, match = (_rootId: string): boole
 
 const messageOf = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
-/** How long an opened connection waits for the page's `sup` before ending with {@link NO_HOOK}. */
-const HANDSHAKE_TIMEOUT_MS = 5000;
 const NO_HOOK = 'no devtools hook on the page answered';
 
 /** Reject what is pending about a root that went: the page never answers one, and the relay drops one in flight to a
@@ -229,7 +228,7 @@ export function createDevtoolsClient(transport: PanelTransport): DevtoolsClient 
       off = transport.onMessage(receive);
       const before = state;
       // A page with no hook never answers the yo; requests made meanwhile wait on the handshake, so it must end.
-      stopHandshake = after(HANDSHAKE_TIMEOUT_MS, () => end(NO_HOOK));
+      stopHandshake = after(DEVTOOLS_HANDSHAKE_TIMEOUT_MS, () => end(NO_HOOK));
       try {
         transport.send({ type: 'yo', protocol: DEVTOOLS_PROTOCOL, session });
       } catch (err) {
