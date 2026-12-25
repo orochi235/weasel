@@ -48,6 +48,7 @@ describe('paintPreviewCss', () => {
       .toBe('url("data:image/png;base64,AAAA") center / cover no-repeat');
   });
 
+
   it('reads a left-to-right gradient as CSS 90deg', () => {
     const css = paintPreviewCss({
       kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 },
@@ -249,5 +250,10 @@ describe('paintChipColor', () => {
 
   it('has no color for an image', () => {
     expect(paintChipColor({ kind: 'image', src: 'a.png' } as Paint)).toBeUndefined();
+  });
+
+  it('has no color, rather than throwing, for a gradient with a stop it cannot read', () => {
+    const paint: Paint = { kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 }, stops: [STOPS[0]!, { offset: 1, color: 'var(--accent)' }] };
+    expect(paintChipColor(paint)).toBeUndefined();
   });
 });

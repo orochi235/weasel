@@ -74,12 +74,16 @@ const MOST_CSS = 2 ** 21;
 /** A gradient's stops by all they are made from, its ramp and its opacity, so a panel drawn again samples none. */
 const stopsOf = recentlyRead<string | undefined>(MOST_CSS, (key, stops) => key.length + (stops?.length ?? 0));
 
+/** Whether every stop of `paint` has a color `parseColor` can read, so its ramp can be blended here: a `var()`
+ *  or other unreadable stop leaves a preview nothing to blend, where sampling would throw. */
+const blendableStops = (paint: GradientPaint): boolean => paint.stops.every((stop) => tryParseColor(stop.color) !== null);
+
 /** CSS color stops across the whole ramp, blended as the gradient blends, or `undefined` when a stop's color
  *  is one `parseColor` cannot read and so cannot be blended here. */
 function sampledStops(paint: GradientPaint): string | undefined {
   const alpha = paintAlpha(paint);
   return stopsOf(`${alpha} ${colorRampKey(paint)}`, () => {
-    if (paint.stops.some((stop) => tryParseColor(stop.color) === null)) return undefined;
+    if (!blendableStops(paint)) return undefined;
     const samples = hexSamples(plainSamples(paint, hexBlend('rgb')));
     return cssStops(samples.map(({ t, before, after }) => ({ t, before: faded(before, alpha), after: faded(after, alpha) })), percent);
   });
@@ -139,10 +143,11 @@ export function paintPreviewCss(paint: Paint | null | undefined): string | undef
 /** One representative color for a `Paint`, for a chip too small to draw the real paint: a gradient shows its
  *  midpoint in its own blend space, which reads closer to the whole ramp than either end does, and a tile
  *  pattern shows the color it draws with. Each is faded by the paint's `opacity`, as the renderer fades it.
- *  A paint with no single color to report (an image, a texture, a registered kind) answers `undefined`. */
+ *  A paint with no single color to report (an image, a texture, a registered kind, a gradient with a stop color
+ *  `parseColor` cannot read, such as a `var()`) answers `undefined`. */
 export function paintChipColor(paint: Paint): string | undefined {
   const color = isGradientPaint(paint)
-    ? sampleColorRamp(paint, 0.5)
+    ? (blendableStops(paint) ? sampleColorRamp(paint, 0.5) : undefined)
     : paint.kind === undefined || paint.kind === 'solid' || isTilePaint(paint)
       ? paint.color
       : undefined;
