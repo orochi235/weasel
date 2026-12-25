@@ -35,6 +35,25 @@ describe('rampView of a step pinned to shorthand hex', () => {
   });
 });
 
+describe('rampView of a step pinned to a color with no lightness to measure', () => {
+  it('answers null for its lightness and both gaps beside it, not NaN', () => {
+    for (const value of ['rgba(0, 0, 0, 0.5)', 'oklch(0.6 0 0)']) {
+      const def = setPin(weasel, 'gray-500', { value, type: 'color' });
+      const d = deriveDraft(def, lookupOf(), {});
+      const view = rampView('gray', d.merged.ramps!.gray, d.primary.result, d.primary.resolved, d.merged, d.primary.selection);
+      const at = view.steps.findIndex((s) => s.step === '500');
+      const L = view.steps[at]!.L;
+      // A translucent color is unmeasured however it is spelled; another solidHex reads measures as any other.
+      if (value.startsWith('rgba')) expect(L).toBeNull();
+      if (L === null) {
+        expect(view.dL[at - 1]).toBeNull();
+        expect(view.dL[at]).toBeNull();
+      }
+      expect([...view.steps.map((s) => s.L), ...view.dL].some((n) => Number.isNaN(n))).toBe(false);
+    }
+  });
+});
+
 describe('rampView spread', () => {
   it('reads a collapsed gap beside real ones as unbounded, not hidden', () => {
     const d0 = deriveDraft(weasel, lookupOf(), {});
@@ -59,7 +78,7 @@ describe('rampView at the selection shown', () => {
     const dark = d.views.find((v) => v.mode === 'dark')!;
     const view = rampView('gray', d.merged.ramps!.gray, dark.result, dark.resolved, d.merged, dark.selection);
     expect(view.steps.map((s) => s.step)).toEqual(['c', 'a', 'b']);
-    expect(view.dL[0]).toBeCloseTo(Math.abs(view.steps[1]!.L - view.steps[0]!.L), 6);
+    expect(view.dL[0]).toBeCloseTo(Math.abs(view.steps[1]!.L! - view.steps[0]!.L!), 6);
   });
 
   it("leaves out a step a child's semantic of the same name replaced", () => {

@@ -20,7 +20,8 @@ export interface StepView {
   readonly token: string;
   /** The final color, pins applied. */
   readonly hex: string;
-  readonly L: number;
+  /** OKLCH lightness; null where the color has none to measure (translucent, or not a color `solidHex` reads). */
+  readonly L: number | null;
   readonly pinned: boolean;
   /** What the generator made, when a pin replaced it. */
   readonly generated: string | undefined;
@@ -30,24 +31,28 @@ export interface RampView {
   readonly name: string;
   readonly kind: RampDef['kind'];
   readonly steps: readonly StepView[];
-  /** |ΔL| between neighbors, one fewer than the steps. */
-  readonly dL: readonly number[];
-  readonly generatedDL: readonly number[];
+  /** |ΔL| between neighbors, one fewer than the steps; null where either neighbor's lightness is unmeasured. */
+  readonly dL: readonly (number | null)[];
+  readonly generatedDL: readonly (number | null)[];
   /** Largest step in L over the smallest, Infinity when one gap collapses; null under two measurable gaps or when all collapse. */
   readonly spread: number | null;
   readonly generatedSpread: number | null;
   readonly anyPinned: boolean;
 }
 
-const lightnessOf = (hex: string) => {
+const lightnessOf = (hex: string): number | null => {
   const solid = solidHex(hex);
-  return solid === undefined ? Number.NaN : toLch(solid).L;
+  return solid === undefined ? null : toLch(solid).L;
 };
-const deltas = (Ls: readonly number[]) => Ls.slice(1).map((L, i) => Math.abs(L - Ls[i]));
+const deltas = (Ls: readonly (number | null)[]) =>
+  Ls.slice(1).map((L, i) => {
+    const before = Ls[i];
+    return L === null || before === null || before === undefined ? null : Math.abs(L - before);
+  });
 
 /** Largest gap over smallest. A collapsed gap (0) beside a real one is Infinity; all collapsed says nothing, so null. */
-function spreadOf(ds: readonly number[]): number | null {
-  const usable = ds.filter((d) => Number.isFinite(d));
+function spreadOf(ds: readonly (number | null)[]): number | null {
+  const usable = ds.filter((d): d is number => d !== null);
   if (usable.length < 2) return null;
   const max = maxOf(usable);
   const min = minOf(usable);
