@@ -30,6 +30,11 @@ export interface Supervisor {
   /** Counts `handle` among what this composite waits on, until `doneWith` or its own end. */
   waitOn(handle: AnimationHandle): void;
   doneWith(handle: AnimationHandle): void;
+  /** A loop's pass in flight, `null` between passes: what {@link loopsBack} follows. */
+  passes(handle: AnimationHandle | null): void;
+  /** Whether `handle` is this loop, or a live loop whose passes in flight lead back to it: a loop
+   *  waiting on that would never advance, and passing a pause round the ring never ends. */
+  loopsBack(handle: AnimationHandle): boolean;
   /** How far into its clock it was registered, in virtual ms: a composite started late, as an
    *  outer one's item that came due between frames. Its children due by then start that late. */
   readonly ahead: number;
@@ -90,7 +95,8 @@ export interface SupervisorHost {
 }
 
 /** Which live staggers wait on which. Loops are left out: one moves on by `next`, not by its
- *  pass leaving, so a ring through a loop may still end. */
+ *  pass leaving, so a ring of staggers through a loop may still end, and a stagger's own pause
+ *  guard stops a pause going round it. A ring of loops alone is refused: see {@link createPasses}. */
 function createWaits() {
   const waits = new Map<number, Set<number>>();
   return {
@@ -113,14 +119,36 @@ function createWaits() {
   };
 }
 
+/** Each live loop's pass in flight. A loop whose pass is itself, or loops whose passes lead back
+ *  to each other, can never advance, and a pause passed round them recurses with no guard. */
+function createPasses() {
+  const passes = new Map<number, number | null>();
+  return {
+    open(id: number): void { passes.set(id, null); },
+    close(id: number): void { passes.delete(id); },
+    set(id: number, pass: number | null): void { if (passes.has(id)) passes.set(id, pass); },
+    /** Whether `from` is `to`, or a live loop whose passes in flight reach it. */
+    reaches(from: number, to: number): boolean {
+      const seen = new Set<number>();
+      for (let at: number | null | undefined = from; at != null && !seen.has(at); at = passes.get(at)) {
+        if (at === to) return true;
+        seen.add(at);
+      }
+      return false;
+    },
+  };
+}
+
 /** Makes the animator's supervisor factory: each is a registered animation whose tick never
  *  finishes, so loop and stagger sit in the id table and answer `cancel`, `cancelKey` and
  *  `isActive`. */
 export function supervisors(host: SupervisorHost): SupervisorFactory {
   const waits = createWaits();
+  const loops = createPasses();
   return ({ kind, cancelKey, label }) => {
     const id = host.nextId();
     if (kind === 'stagger') waits.open(id);
+    if (kind === 'loop' || kind === 'tweenLoop') loops.open(id);
     const atEnd = host.atEnd();
     const ahead = host.ahead();
     let onCancelCb: ((opts: CancelOptions) => void) | undefined;
@@ -141,6 +169,7 @@ export function supervisors(host: SupervisorHost): SupervisorFactory {
       },
       onCancel: (commit = true) => {
         waits.close(id);
+        loops.close(id);
         if (onCancelCb) onCancelCb({ commit });
         else canceledEarly = { commit };
       },
@@ -164,6 +193,8 @@ export function supervisors(host: SupervisorHost): SupervisorFactory {
       closesRing: (handle) => waits.reaches(handle.id, id),
       waitOn: (handle) => waits.add(id, handle.id),
       doneWith: (handle) => waits.drop(id, handle.id),
+      passes: (handle) => loops.set(id, handle?.id ?? null),
+      loopsBack: (handle) => loops.reaches(handle.id, id),
       starting: host.starting,
       cancelStartsOnError: host.cancelStartsOnError,
       setOnCancel: (cb) => {
@@ -185,6 +216,7 @@ export function supervisors(host: SupervisorHost): SupervisorFactory {
       sleep: (ms) => host.sleep(id, ms),
       finish: () => {
         waits.close(id);
+        loops.close(id);
         host.finish(id);
       },
       cancelKey,

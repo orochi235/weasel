@@ -46,3 +46,16 @@ describe('staggerVertexColors', () => {
     expect(animator.isActive()).toBe(false);
   });
 });
+
+describe('staggerVertexColors before an anchor starts', () => {
+  it('shows its from color under a step-start easing', () => {
+    const { animator, advance } = setup();
+    const two = from.slice(0, 8);
+    const end = to.slice(0, 8);
+    act(() => { staggerVertexColors(animator, { id: 'n', channel: 'fill', from: two, to: end, anchorMs: 100, perAnchorDelay: 100, easing: { steps: 4, jump: 'start' } }); });
+    advance(50);
+    const shown = animator.colorOverrides.get('n', 'fill') as readonly number[];
+    expect(shown[0]).toBeGreaterThan(0);
+    expect(shown.slice(4, 8)).toEqual([0, 0, 0, 1]);
+  });
+});

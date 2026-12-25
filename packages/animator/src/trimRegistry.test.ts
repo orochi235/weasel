@@ -218,3 +218,37 @@ describe('TrimOverrideRegistry', () => {
     expect(registry.has('a')).toBe(false);
   });
 });
+
+describe('TrimOverrideRegistry and subscribers that write back', () => {
+  it('lets a subscriber release the target a bare commit just moved', () => {
+    const r = createTrimOverrideRegistry();
+    r.subscribe(() => {
+      if (r.resolve('a')?.end === 1) r.release('a', 'end');
+    });
+    const target = r.target('a', 'end');
+    target.commit(0.5);
+    expect(() => target.commit(1)).not.toThrow();
+    expect(r.resolve('a')).toBeUndefined();
+  });
+
+  it.each([
+    ['clear', (r: ReturnType<typeof createTrimOverrideRegistry>) => r.clear('a')],
+    ['clearAll', (r: ReturnType<typeof createTrimOverrideRegistry>) => r.clearAll()],
+  ])('%s keeps what a subscriber paints in reply, and drops everything painted before', (_, clear) => {
+    const r = createTrimOverrideRegistry();
+    r.target('a', 'start').commit(0.2);
+    r.target('a', 'end').commit(0.8);
+    r.set('a', { end: 0.7 });
+    let told = 0;
+    r.subscribe(() => {
+      if (told++ > 0) return;
+      r.set('b', { end: 0.4 });
+      r.set('a', { start: 0.3 });
+      r.target('c', 'end').commit(0.6);
+    });
+    clear(r);
+    expect(r.resolve('b')).toEqual({ end: 0.4 });
+    expect(r.resolve('a')).toEqual({ start: 0.3 });
+    expect(r.resolve('c')).toEqual({ end: 0.6 });
+  });
+});

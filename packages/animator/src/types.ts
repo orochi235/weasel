@@ -19,12 +19,14 @@ export type {
 export type * from './staggerTypes';
 export type * from './animatorEvents';
 
-/** Blends two `T` values at eased progress `t`. Called once per frame; see
+/** Blends two `T` values at eased progress `t`: the easing's answer, which an overshooting easing
+ *  (`easeOutBack`, a spring-like curve) takes outside 0..1. Called once per frame; see
  *  {@link InterpolatorFactory} when the blend has setup worth hoisting. */
 export type Interpolate<T> = (from: T, to: T, t: number) => T;
 
-/** Built ONCE at tween start with (from, to); the returned function is called with `t ∈ [0, 1]`
- *  each frame. Use for interpolators with expensive setup (color-space conversion, path-string
+/** Built ONCE at tween start with (from, to); the returned function is called each frame with the
+ *  eased progress `t`, 0 at `from` and 1 at `to`, which an overshooting easing takes outside 0..1,
+ *  so clamp it before indexing anything sampled only over that range. Use for interpolators with expensive setup (color-space conversion, path-string
  *  parsing) — d3-interpolate's shape exactly. */
 export type InterpolatorFactory<T> = (from: T, to: T) => (t: number) => T;
 

@@ -8494,3 +8494,23 @@ Calls the lanes made without a ruling:
   Escape or a lost pointer drops the drafts, so each node gets back its own value, where the bar's own revert could
   only write the mixed flag off everywhere. This settles the round-thirty open entry on Escape over a mixed segment
   (ui.components.PanelCells.cells D12, D14).
+
+## Audit scour fix 1756 (2026-12-25): animator colors and targets
+
+- 2026-12-25 (the ruling's direction, scour fix 1756): a custom `ColorInterpolate` given to `tweenVertexColors`,
+  `staggerVertexColors` or `cycleVertexColors` is called with its progress clamped to 0..1, as its type promises,
+  so an overshooting easing holds at either end for it. The built-in lerp still takes the overshoot. Passing the
+  easing's raw answer to custom interpolators too was the alternative; it breaks the documented contract.
+- 2026-12-25 (the ruling's direction, scour fix 1756): a custom `ColorInterpolate` always receives complete color
+  arrays. `staggerVertexColors` calls it with the whole `from` and `to` once per distinct anchor progress in a frame
+  and takes each anchor's four numbers from the answer; `cycleVertexColors` calls it once with the two rotated
+  arrays. Four-number slices per anchor, as before, was the alternative; it hid each anchor's index from the
+  interpolator and broke the type's documented shape.
+- 2026-12-25 (the ruling's direction, scour fix 1756): `animator.loop` refuses a pass whose factory returns the loop's
+  own handle, or a live loop whose passes in flight lead back to it, with an `Error` that cancels the loop as any
+  failed pass does. Rings through a stagger are still allowed. Letting such a loop wait, as before, was the
+  alternative; it never advanced, and pausing or rescaling the ring recursed until the stack overflowed.
+- 2026-12-25 (the ruling's direction, scour fix 1756): `ElementTargetOptions<T>` is a union of `ElementTargetHeld<T>`
+  (`value`) and `ElementTargetKept<T>` (`get` and `set`) over `ElementTargetBase<T>`, and `createElementTarget`
+  throws for `value` given beside `get` and `set`, which it used to ignore. Leaving the independent optional fields
+  with only the runtime refusals was the alternative.

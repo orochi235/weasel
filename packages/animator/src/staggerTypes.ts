@@ -70,6 +70,8 @@ export interface StaggerOnTarget<T, TItem> extends StaggerOptions {
   /** Told an item's animation's own value each frame, as `TargetTweenOptions.onTick` is. */
   onTick?: (value: T, item: TItem, index: number) => void;
   onDone?: (item: TItem, index: number) => void;
+  /** Not taken, as on `OnTarget`: a target animation has no cancel callback. */
+  onCancel?: never;
 }
 
 /** Options for the stagger builder's `.tween` moving targets: `animator.tween`'s target form
