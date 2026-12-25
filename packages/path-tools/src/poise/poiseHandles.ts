@@ -97,28 +97,33 @@ export const poiseHandlesAction: Action & { requires: string[] } = inPlane({
       // A path something else changed mid-drag is no longer the one poised: nothing previews and nothing commits.
       const holds = pressedPathHolds(dep, id);
 
+      /** What the pointer and the locks at `at` make of the segment: the whole drag, so a move and a release agree. */
+      const step = (at: InvocationCtx): void => {
+        if (!holds()) {
+          current = null;
+          return;
+        }
+        // Read live, like a handle drag's, so a lock can change mid-drag.
+        const held = dep.handleLocks ?? NO_LOCKS;
+        if (locksInForce(held, at).length) {
+          current = null;
+          return;
+        }
+        // Projected as the view shows it, read each time, so the grip stays nearest the pointer on screen.
+        const scale = at.deps.view?.get().scale;
+        const factor = poiseFactorToward(origin, sub, segIdx, {
+          x: line.grip.x + (at.world.x - press.x),
+          y: line.grip.y + (at.world.y - press.y),
+        }, scale);
+        current = editAnchorSetTracked(originPath, (set) => scaleSegmentHandles(set, sub, segIdx, factor, symmetries));
+      };
+
       return {
         kind: 'poise',
-        onMove(moveCtx: InvocationCtx): void {
-          if (!holds()) {
-            current = null;
-            return;
-          }
-          // Read live, like a handle drag's, so a lock can change mid-drag.
-          const held = dep.handleLocks ?? NO_LOCKS;
-          if (locksInForce(held, moveCtx).length) {
-            current = null;
-            return;
-          }
-          // Projected as the view shows it, read each time, so the grip stays nearest the pointer on screen.
-          const scale = moveCtx.deps.view?.get().scale;
-          const factor = poiseFactorToward(origin, sub, segIdx, {
-            x: line.grip.x + (moveCtx.world.x - press.x),
-            y: line.grip.y + (moveCtx.world.y - press.y),
-          }, scale);
-          current = editAnchorSetTracked(originPath, (set) => scaleSegmentHandles(set, sub, segIdx, factor, symmetries));
-        },
-        onEnd(_endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
+        onMove: step,
+        onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
+          // A release lands past the last move, or after a lock changed with no move; a stub end has no drag to read.
+          if (reason === 'commit' && endCtx.drag) step(endCtx);
           const done = current;
           current = null;
           if (reason === 'cancel' || !done || !holds()) return;
