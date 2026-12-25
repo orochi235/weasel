@@ -43,7 +43,9 @@ import type {} from '../../interactions/actions/actionParamSchema';
 
 /** What a dep source writes its batch through. An adapter satisfies it. */
 export interface OpsApplier {
-  applyOps(ops: Op[], label?: string): void;
+  /** Apply `ops`. May answer false where the scene refused them, as the scene adapter does; an adapter that records
+   *  them elsewhere answers nothing, and the caller cannot tell from the scene whether they landed. */
+  applyOps(ops: Op[], label?: string): void | boolean;
 }
 
 /** The part of a `PathEditState` the dep reads and writes. */

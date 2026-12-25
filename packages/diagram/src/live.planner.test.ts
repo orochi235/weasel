@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import type { RectPose, Vec2 } from '@weasel-js/core';
+import { createScene, type RectPose, type Vec2 } from '@weasel-js/core';
 import type { Graph } from './graph';
 import { layered } from './layered';
 import type { LayoutPlan, LayoutPlanner } from './layout';
@@ -189,4 +189,67 @@ describe('useLiveLayout with a LayoutPlanner', () => {
     await act(async () => { rejects[0]!(new Error('late')); });
     expect(onError).not.toHaveBeenCalled();
   });
+
+  it('reports a planner that throws as it is asked to onError, from start, restart, and a reheat', () => {
+    const failure = new Error('unsupported graph');
+    for (const from of ['start', 'restart', 'reheat'] as const) {
+      const onError = vi.fn();
+      let calls = 0;
+      // The reheat case answers its first request, so a run is going when the graph changes.
+      const plan = (graph: Graph) => {
+        calls++;
+        if (from === 'reheat' && calls === 1) return layered.plan!(graph);
+        throw failure;
+      };
+      const s = live({ plan }, onError);
+      expect(() => act(() => { s.handle()[from === 'restart' ? 'restart' : 'start'](); })).not.toThrow();
+      if (from === 'reheat') {
+        act(() => { s.clock.frames(1); });
+        expect(() => act(() => { s.scene.add({ kind: 'mark', layer: 'main', pose: box(400, 400), data: { diagram: {} } }); }))
+          .not.toThrow();
+      }
+      expect(onError).toHaveBeenCalledWith(failure);
+      expect(s.handle().isRunning()).toBe(false);
+      act(() => { s.clock.frames(6); });
+      expect(s.handle().isRunning()).toBe(false);
+    }
+  });
+
+  it('drops an answer once the scene is replaced, however alike the new one is', async () => {
+    const twin = () => {
+      const sc = createScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+      sc.add({ id: 'a' as never, kind: 'mark', layer: 'main', pose: box(0, 0), data: { diagram: {} } });
+      sc.add({ id: 'b' as never, kind: 'mark', layer: 'main', pose: box(200, 30), data: { diagram: {} } });
+      sc.add({ id: 'ab' as never, kind: 'mark', layer: 'main', pose: box(0, 0, 0, 0), data: { diagram: { from: {}, to: {} } }, dependsOn: ['a', 'b'] as never });
+      return sc;
+    };
+    const d = deferred();
+    const clock = makeClock();
+    const [first, second] = [twin(), twin()];
+    const { result, rerender } = renderHook(({ sc }) => useLiveLayout<RectPose>({
+      scene: sc,
+      source: sceneParticipants<RectPose>(sc as never),
+      algorithm: d.planner,
+      frames: 2,
+      requestFrame: clock.requestFrame,
+      cancelFrame: clock.cancelFrame,
+    }), { initialProps: { sc: first } });
+    act(() => { result.current.start(); });
+    rerender({ sc: second });
+    await d.answer(0);
+    act(() => { clock.frames(4); });
+    expect(second.get('b' as never)!.pose).toEqual(box(200, 30));
+    expect(second.overrides.ids()).toEqual([]);
+  });
+
+  it('drops an answer once a participant is pinned in place while it was planned', async () => {
+    const d = deferred();
+    const s = live(d.planner);
+    act(() => { s.handle().start(); });
+    act(() => { s.scene.update(s.b, { data: { diagram: { pinned: true } } }); });
+    await d.answer();
+    act(() => { s.clock.frames(6); });
+    expect(s.scene.get(s.b)!.pose).toEqual(box(200, 30));
+  });
 });
+

@@ -4,7 +4,7 @@
  * members.
  */
 import {
-  RIGID_POSE_COMPOSITION, composesFrames, localizeInScene, localizeWorldPoses, reachesLocked, scenePoseFrame, type NodeId, type Op, type RectPose,
+  RIGID_POSE_COMPOSITION, composesFrames, localizeInScene, reachesLocked, scenePoseFrame, type NodeId, type Op, type RectPose,
   type AnyScene, type CanDropIntoDep,
 } from '@weasel-js/core';
 import { diagramEdgeOf } from '../edgeTrait';
@@ -17,8 +17,9 @@ import { DIAGRAM_THEME_KEY } from '../theme/types';
 import { laneMiddle, MIN_LANE_SIZE, poolHeader, regionAxisOf, stackedLanes } from './laneStack';
 import { firstLaneTitles, firstLanes, poolHolding, regionSpecs, type ContainerBuildOptions } from './regionSpecs';
 import { bodyBox, diagramContainerOf, regionHeaderOf, titleIdOf, type DiagramContainer } from './trait';
-import { EPS, type Rect } from '@weasel-js/geom';
+import { EPS } from '@weasel-js/geom';
 import * as ops from '@weasel-js/core/ops';
+import { buildTurned, clickedPose } from '../uprightBuild';
 
 export type { ContainerBuildOptions };
 
@@ -45,14 +46,13 @@ export { CONTAINER_STENCILS } from '../stencils/containers';
 const NEW_LANE_SIZE = 120;
 
 /** A zero-size box — a click rather than a drag — becomes the stencil's own size centered on it. */
-function placedBounds(stencil: ContainerStencil, b: Rect): RectPose {
+function placedBounds(stencil: ContainerStencil, b: RectPose): RectPose {
   if (b.width > 0 && b.height > 0) return { ...b };
-  const { width, height } = stencil.size;
-  return { x: b.x + b.width / 2 - width / 2, y: b.y + b.height / 2 - height / 2, width, height };
+  return clickedPose(b, stencil.size);
 }
 
 /** The box a drawn `stencil` takes: `bounds`, or its own size where that is a click, a pool's grown to hold its lanes. */
-export function containerBounds(stencil: ContainerStencil, bounds: Rect): RectPose {
+export function containerBounds(stencil: ContainerStencil, bounds: RectPose): RectPose {
   const at = placedBounds(stencil, bounds);
   return stencil.role === 'pool' ? poolHolding(at, stencil.axis ?? 'y', firstLaneTitles(stencil.lanes).length) : at;
 }
@@ -66,7 +66,7 @@ export const regionStyleOf = (
  *  pool's first lanes. Applied as one batch, they are one undo entry. */
 export function containerBuild<TLayer extends string>(
   stencil: ContainerStencil,
-  bounds: Rect,
+  bounds: RectPose,
   opts: ContainerBuildOptions<TLayer>,
 ): { id: string; ops: Op[] } {
   const id = opts.newId();
@@ -75,15 +75,16 @@ export function containerBuild<TLayer extends string>(
   const at = containerBounds(stencil, bounds);
   const title = stencil.title ?? (stencil.role === 'pool' ? 'Pool' : stencil.label);
   const style = regionStyleOf(stencil, opts);
-  const specs = [
-    ...regionSpecs(stencil.role, axis, at, title, {
+  const build = (pose: RectPose) => [
+    ...regionSpecs(stencil.role, axis, pose, title, {
       id, layer: opts.layer, parent: opts.parent ?? null, ...(style ? { style } : {}),
     }),
-    ...(stencil.role === 'pool' ? firstLanes(id, axis, at, opts, lanes) : []),
+    ...(stencil.role === 'pool' ? firstLanes(id, axis, pose, opts, lanes) : []),
   ];
   const label = `Insert ${stencil.label}`;
-  // Built in one frame; each lane and title is stored in its container's.
-  const stored = localizeWorldPoses(specs, opts.composition ?? RIGID_POSE_COMPOSITION);
+  // Built in one frame, upright where the scene composes frames; each lane and title is stored in its container's,
+  // which turns them.
+  const stored = buildTurned(at, id, opts.composition ?? RIGID_POSE_COMPOSITION, build);
   return { id, ops: stored.map((node) => ops.insert({ node, label })) };
 }
 

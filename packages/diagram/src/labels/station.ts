@@ -77,8 +77,14 @@ export function labelCenter(whole: Path, label: DiagramLabel, size: { width: num
   const end = label.placed !== undefined || label.inset === undefined ? 0 : label.at === 'start' ? 1 : label.at === 'end' ? -1 : 0;
   if (end === 0) return beside;
   const { x: tx, y: ty } = station.tangent;
-  const reach = end * (label.inset! + (Math.abs(tx) * size.width + Math.abs(ty) * size.height) / 2);
+  const reach = end * (label.inset! + extentAlong(station.tangent, size) / 2);
   return { x: beside.x + tx * reach, y: beside.y + ty * reach };
+}
+
+/** How far a label `size` big reaches along the unit heading `tangent`: its width along a level route, its height
+ *  along an upright one. */
+export function extentAlong(tangent: Vec2, size: { width: number; height: number }): number {
+  return Math.abs(tangent.x) * size.width + Math.abs(tangent.y) * size.height;
 }
 
 /** Half the depth of a label `size` big along the normal to `tangent`. */

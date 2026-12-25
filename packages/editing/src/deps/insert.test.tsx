@@ -48,6 +48,26 @@ describe('useInsertDepSource', () => {
     expect(ops).toHaveLength(1);
   });
 
+  it('answers null where the adapter says the scene refused the batch, or applied it and the scene lacks the node', () => {
+    for (const answer of [false, true]) {
+      const applyOps = vi.fn(() => answer);
+      let reg!: DepRegistry;
+      function Wire() {
+        useInsertDepSource(makeScene(), { applyOps });
+        return null;
+      }
+      render(
+        <DepRegistryProvider>
+          <Wire />
+          <Capture onR={(r) => { reg = r; }} />
+        </DepRegistryProvider>,
+      );
+      const dep = (reg.get as any)('insert');
+      expect(dep.commit({ x: 0, y: 0, width: 10, height: 10 }, { kind: 'rect' })).toBeNull();
+      expect(applyOps).toHaveBeenCalledTimes(1);
+    }
+  });
+
   it("commits a factory's node in the batch it asks for, then hands its id to `inserted`", () => {
     const applyOps = vi.fn();
     const scene = makeScene();

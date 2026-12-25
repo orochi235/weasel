@@ -10,6 +10,7 @@
  */
 import { JOG } from './routeJog';
 import type { Vec2 } from '@weasel-js/core/math';
+import { lerp } from '@weasel-js/geom';
 import { avoid, orthogonal, type Router } from './edge';
 import { simplifyStops } from './polyline';
 
@@ -36,37 +37,79 @@ export function segmentAxis(a: Vec2, b: Vec2): 'x' | 'y' | null {
   return null;
 }
 
-/** Index in `drawn` of each stop, found in order; null when one is not on it. */
-function stopIndices(drawn: readonly Vec2[], stops: readonly Vec2[]): number[] | null {
+/** How far along segment `a`–`b` the point `p` lies, strictly inside it; null when it is off it or at an end. */
+function insideSegment(p: Vec2, a: Vec2, b: Vec2): number | null {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len2 = dx * dx + dy * dy;
+  if (len2 === 0) return null;
+  const t = ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2;
+  if (t <= 0 || t >= 1) return null;
+  return same(p, { x: a.x + dx * t, y: a.y + dy * t }) ? t : null;
+}
+
+/** The first place on `drawn` after `after` where `p` lies: vertex `i` is place `i`, a point `t` of the way along
+ *  segment `i` is `i + t`. Null when `p` is nowhere after it. */
+function placeAfter(drawn: readonly Vec2[], p: Vec2, after: number): number | null {
+  for (let i = Math.max(0, Math.floor(after)); i < drawn.length; i++) {
+    if (i > after && same(drawn[i]!, p)) return i;
+    if (i + 1 === drawn.length) break;
+    const t = insideSegment(p, drawn[i]!, drawn[i + 1]!);
+    if (t !== null && i + t > after) return i + t;
+  }
+  return null;
+}
+
+/**
+ * The place on `drawn` of each stop, in route order: a bend's index, or a
+ * fraction past one for a stop inside a segment (see {@link placeAfter}).
+ * Each stop is found after the one before, so a route that comes back to a
+ * stop places a later visit later; a stop coincident with the one before it
+ * and drawn as one point shares its place. Null when one is not on `drawn`.
+ */
+export function stopPlaces(drawn: readonly Vec2[], stops: readonly Vec2[]): number[] | null {
   const out: number[] = [];
-  let from = 0;
-  for (const stop of stops) {
-    let i = from;
-    while (i < drawn.length && !same(drawn[i]!, stop)) i++;
-    if (i === drawn.length) return null;
-    out.push(i);
-    from = i;
+  let prev = -1;
+  for (const [k, stop] of stops.entries()) {
+    let at = placeAfter(drawn, stop, prev);
+    if (at === null && k > 0 && same(stop, stops[k - 1]!)) at = prev;
+    if (at === null) return null;
+    out.push(at);
+    prev = at;
   }
   return out;
 }
 
-/** The point halfway along `drawn` between indices `a` and `b`, by length. */
+/** The point at place `at` on `drawn`. */
+function pointAt(drawn: readonly Vec2[], at: number): Vec2 {
+  const i = Math.floor(at);
+  const t = at - i;
+  if (t === 0 || i + 1 >= drawn.length) return drawn[Math.min(i, drawn.length - 1)]!;
+  const [p, q] = [drawn[i]!, drawn[i + 1]!];
+  return { x: lerp(p.x, q.x, t), y: lerp(p.y, q.y, t) };
+}
+
+/** The point halfway along `drawn` between places `a` and `b`, by length. */
 function middleOf(drawn: readonly Vec2[], a: number, b: number): Vec2 {
+  const run = [pointAt(drawn, a)];
+  for (let i = Math.floor(a) + 1; i < b; i++) run.push(drawn[i]!);
+  run.push(pointAt(drawn, b));
   let total = 0;
-  for (let i = a; i < b; i++) total += Math.hypot(drawn[i + 1]!.x - drawn[i]!.x, drawn[i + 1]!.y - drawn[i]!.y);
+  for (let i = 0; i + 1 < run.length; i++) total += Math.hypot(run[i + 1]!.x - run[i]!.x, run[i + 1]!.y - run[i]!.y);
   let left = total / 2;
-  for (let i = a; i < b; i++) {
-    const p = drawn[i]!;
-    const q = drawn[i + 1]!;
+  for (let i = 0; i + 1 < run.length; i++) {
+    const p = run[i]!;
+    const q = run[i + 1]!;
     const len = Math.hypot(q.x - p.x, q.y - p.y);
     if (len >= left && len > 0) return { x: p.x + ((q.x - p.x) * left) / len, y: p.y + ((q.y - p.y) * left) / len };
     left -= len;
   }
-  return drawn[a]!;
+  return run[0]!;
 }
 
 /** The handles an edge shows: a bar per segment under `orthogonal` and
- *  `avoid`, else a dot per waypoint and a hollow dot per leg. */
+ *  `avoid`, else a dot per waypoint and a hollow dot per leg, but none on a
+ *  leg of no length, which has nowhere to insert into. */
 export function routeHandles(drawn: readonly Vec2[], stops: readonly Vec2[], router: Router): RouteHandle[] {
   if (router === orthogonal || router === avoid) {
     const out: RouteHandle[] = [];
@@ -80,10 +123,11 @@ export function routeHandles(drawn: readonly Vec2[], stops: readonly Vec2[], rou
   }
   const out: RouteHandle[] = [];
   for (let k = 1; k + 1 < stops.length; k++) out.push({ kind: 'vertex', index: k - 1, at: stops[k]! });
-  const at = stopIndices(drawn, stops);
+  const at = stopPlaces(drawn, stops);
   for (let leg = 0; leg + 1 < stops.length; leg++) {
     const a = stops[leg]!;
     const b = stops[leg + 1]!;
+    if (same(a, b)) continue;
     out.push({
       kind: 'insert', leg,
       at: at === null ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } : middleOf(drawn, at[leg]!, at[leg + 1]!),
@@ -124,6 +168,15 @@ function toward(a: Vec2, b: Vec2, distance: number): Vec2 {
   return len === 0 ? a : { x: a.x + ((b.x - a.x) * distance) / len, y: a.y + ((b.y - a.y) * distance) / len };
 }
 
+/** Where segment `a`–`b`'s run starts and ends once each end meeting a port keeps a stub there: `JOG` long, or half
+ *  the segment where that is shorter. With a port at both ends each stub takes at most a third, so a run is left
+ *  between them. */
+function stubTips(a: Vec2, b: Vec2, startPort: boolean, endPort: boolean): { start: Vec2; end: Vec2 } {
+  const length = Math.hypot(b.x - a.x, b.y - a.y);
+  const jog = Math.min(JOG, length / (startPort && endPort ? 3 : 2));
+  return { start: startPort ? toward(a, b, jog) : a, end: endPort ? toward(b, a, jog) : b };
+}
+
 /**
  * The waypoints of `drawn`, an orthogonal route, with segment `index` slid
  * `offset` across its axis: every interior bend of the new route, since the
@@ -135,15 +188,14 @@ export function dragSegment(drawn: readonly Vec2[], index: number, offset: numbe
   const b = drawn[index + 1]!;
   const axis = segmentAxis(a, b);
   if (axis === null) return interior(drawn);
-  const jog = Math.min(JOG, Math.hypot(b.x - a.x, b.y - a.y) / 2);
-  const start = index === 0 ? toward(a, b, jog) : null;
-  const end = index === drawn.length - 2 ? toward(b, a, jog) : null;
+  const [startPort, endPort] = [index === 0, index === drawn.length - 2];
+  const { start, end } = stubTips(a, b, startPort, endPort);
   const route = [
     ...drawn.slice(0, index),
-    ...(start === null ? [] : [a, start]),
-    shifted(start ?? a, axis, offset),
-    shifted(end ?? b, axis, offset),
-    ...(end === null ? [] : [end, b]),
+    ...(startPort ? [a, start] : []),
+    shifted(start, axis, offset),
+    shifted(end, axis, offset),
+    ...(endPort ? [end, b] : []),
     ...drawn.slice(index + 2),
   ];
   return interior(simplifyStops(route));
@@ -152,9 +204,12 @@ export function dragSegment(drawn: readonly Vec2[], index: number, offset: numbe
 /**
  * The waypoints of an `avoid` route with segment `index` of `drawn` slid
  * `offset` across its axis and pinned there: its two ends join the author's
- * waypoints, in route order, and the router keeps the rest. A waypoint at one
- * of its ends moves with it, and a segment meeting a port jogs off it so the
- * port end stays square.
+ * waypoints, in route order, and the router keeps the rest. A waypoint on the
+ * segment, at one of its ends or along it, moves with it, and a segment
+ * meeting a port jogs off it so the port end stays square. Waypoints are
+ * told apart by where the route passes them, so a route that comes back to a
+ * waypoint keeps its other visit where it is. Where they cannot be placed on
+ * `drawn`, they stay as they are.
  */
 export function pinSegment(drawn: readonly Vec2[], stops: readonly Vec2[], index: number, offset: number): Vec2[] {
   const a = drawn[index]!;
@@ -162,34 +217,42 @@ export function pinSegment(drawn: readonly Vec2[], stops: readonly Vec2[], index
   const axis = segmentAxis(a, b);
   const waypoints = interior(stops);
   if (axis === null) return waypoints;
-  const jog = Math.min(JOG, Math.hypot(b.x - a.x, b.y - a.y) / 2);
-  const start = index === 0 ? toward(a, b, jog) : a;
-  const end = index === drawn.length - 2 ? toward(b, a, jog) : b;
-  const at = waypoints.map((w) => drawn.findIndex((p) => same(p, w)));
-  const before = waypoints.filter((w, k) => at[k]! >= 0 && at[k]! <= index && !same(w, a));
-  const after = waypoints.filter((w, k) => (at[k]! < 0 || at[k]! > index) && !same(w, b));
+  const places = stopPlaces(drawn, stops);
+  if (places === null) return waypoints;
+  const { start, end } = stubTips(a, b, index === 0, index === drawn.length - 2);
+  const at = places.slice(1, -1);
+  const before = waypoints.filter((_, k) => at[k]! < index);
+  const after = waypoints.filter((_, k) => at[k]! > index + 1);
   return [...before, shifted(start, axis, offset), shifted(end, axis, offset), ...after];
 }
 
 /** The waypoints of an `avoid` route without those at either end of segment
- *  `index`, which hands the segment back to the router; null when neither end is one. */
+ *  `index`, which hands the segment back to the router; null when neither end
+ *  is one. A waypoint is told apart by where the route passes it, so another
+ *  visit to the same point stays. */
 export function unpinSegment(drawn: readonly Vec2[], stops: readonly Vec2[], index: number): Vec2[] | null {
-  const ends = [drawn[index]!, drawn[index + 1]!];
   const waypoints = interior(stops);
-  const kept = waypoints.filter((w) => !ends.some((e) => same(e, w)));
+  const places = stopPlaces(drawn, stops);
+  if (places === null) return null;
+  const at = places.slice(1, -1);
+  const kept = waypoints.filter((_, k) => at[k] !== index && at[k] !== index + 1);
   return kept.length === waypoints.length ? null : kept;
 }
 
 /**
  * The waypoints with segment `index` straightened away: its neighbors run in
- * parallel, and the one touching no port slides onto the other's line. Null
- * when it is the first or last segment, or both neighbors touch a port.
+ * parallel, across it, and the one touching no port slides onto the other's
+ * line. Null where there is no jog to straighten: the first or last segment,
+ * a neighbor running along it rather than across, or both neighbors touching
+ * a port.
  */
 export function removeSegment(drawn: readonly Vec2[], index: number): Vec2[] | null {
   const last = drawn.length - 2;
   if (index <= 0 || index >= last) return null;
   const axis = segmentAxis(drawn[index]!, drawn[index + 1]!);
   if (axis === null) return null;
+  const crossing = axis === 'x' ? 'y' : 'x';
+  if (segmentAxis(drawn[index - 1]!, drawn[index]!) !== crossing || segmentAxis(drawn[index + 1]!, drawn[index + 2]!) !== crossing) return null;
   const across = (p: Vec2) => (axis === 'x' ? p.x : p.y);
   const prev = index - 1;
   const next = index + 1;

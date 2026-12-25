@@ -44,6 +44,15 @@ describe('routeHandles', () => {
       { kind: 'segment', index: 2, axis: 'x', at: { x: 250, y: 120 } },
     ]);
   });
+
+  it('offers no insert handle on a leg of no length, as after a waypoint snapped onto the next', () => {
+    const w = { x: 200, y: 100 };
+    const stops = [EAST.point, w, w, WEST.point];
+    const drawn = straight({ from: EAST, to: WEST, waypoints: [w, w] });
+    expect(routeHandles(drawn, stops, straight).map((h) => (h.kind === 'insert' ? `insert ${h.leg}` : h.kind))).toEqual([
+      'vertex', 'vertex', 'insert 0', 'insert 2',
+    ]);
+  });
 });
 
 describe('waypoint edits', () => {
@@ -80,6 +89,23 @@ describe('dragSegment', () => {
     ]);
   });
 
+  it('leaves a run between the stubs of a one-segment route shorter than two jogs', () => {
+    const from = port(100, 20, 1, 0);
+    const to = port(120, 20, -1, 0);
+    const line = [from.point, to.point];
+    const waypoints = dragSegment(line, 0, 30);
+    const third = 20 / 3;
+    expect(waypoints).toHaveLength(4);
+    expect(waypoints[1]!.x).toBeCloseTo(100 + third, 9);
+    expect(waypoints[2]!.x).toBeCloseTo(120 - third, 9);
+    expect(waypoints[1]!.y).toBe(50);
+    expect(waypoints[2]!.y).toBe(50);
+    // Routed back, the route runs out, over and in without doubling back.
+    const route = orthogonal({ from, to, waypoints });
+    expect(route).toEqual([from.point, ...waypoints, to.point]);
+    for (let i = 1; i < route.length; i++) expect(route[i]!.x).toBeGreaterThanOrEqual(route[i - 1]!.x);
+  });
+
   it('keeps a jog no longer than half a short segment', () => {
     const short = [{ x: 100, y: 20 }, { x: 110, y: 20 }, { x: 110, y: 120 }, { x: 300, y: 120 }];
     expect(dragSegment(short, 0, 30)[0]).toEqual({ x: 105, y: 20 });
@@ -100,6 +126,12 @@ describe('removeSegment', () => {
   it('refuses a segment whose neighbors both touch a port and do not line up', () => {
     const z = [{ x: 100, y: 20 }, { x: 200, y: 20 }, { x: 200, y: 120 }, { x: 300, y: 120 }];
     expect(removeSegment(z, 1)).toBeNull();
+  });
+
+  it('declines a run with no jog: its neighbors run along it, not across', () => {
+    const straightRun = [{ x: 100, y: 20 }, { x: 150, y: 20 }, { x: 200, y: 20 }, { x: 250, y: 20 }, { x: 300, y: 20 }];
+    expect(removeSegment(straightRun, 1)).toBeNull();
+    expect(removeSegment(straightRun, 2)).toBeNull();
   });
 
   it('refuses a segment at either end of the route', () => {

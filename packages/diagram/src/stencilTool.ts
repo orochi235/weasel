@@ -49,7 +49,8 @@ export function stencilDropParentAt(
 
 /** Options for {@link useStencilInsert}. */
 export interface StencilInsertOptions extends StencilLook {
-  /** The layer bodies are inserted on. Default: the one a top-level insert goes on (`insertLayerOf`). */
+  /** The layer bodies are inserted on. Default: the one an insert into the container a body lands in goes on, as
+   *  core's inserts land (`insertSite`); at the top level, the one a top-level insert goes on (`insertLayerOf`). */
   layer?: string;
   measure?: MeasureRowText;
   /** The face the body's text rows fall back on. Default 12px sans-serif. */
@@ -102,11 +103,17 @@ export function useStencilInsert(stencils: readonly DiagramStencil[], opts: Sten
       // for its center in a paged scene, or the top of the tree.
       const site = into === null ? insertSite(scene as never, { at: center, ...(canDropInto ? { canDropInto } : {}) }) : null;
       const parent = into ?? site?.parent ?? null;
-      const bounds = (site !== null ? site.local({ ...world }) : scenePoseFrame(scene as never).localUnder(into as NodeId, { ...world })) as Rect | null;
+      // On the layer an insert into that parent goes on, as core's own inserts land, unless one is set.
+      const nested = into === null ? null : insertSite(scene as never, { at: center, into, ...(canDropInto ? { canDropInto } : {}) });
+      const siteLayer = nested !== null && nested.parent === into ? nested.layer : into !== null ? scene.get(into as NodeId)?.layer : site?.layer;
+      const bounds = (site !== null ? site.local({ ...world }) : scenePoseFrame(scene as never).localUnder(into as NodeId, { ...world })) as RectPose | null;
       // A container in a singular frame could not hold the stencil where it was drawn.
       if (bounds === null) return null;
       const composition = scene.composition as PoseComposition<RectPose>;
-      const common = { layer: layer(), newId: () => scene.mintId() as string, parent, composition };
+      const onLayer = optsRef.current.layer ?? (parent === null ? layer() : siteLayer ?? layer());
+      // A layer the scene lacks would refuse the insert: nothing is built for it.
+      if (!scene.layers.some((l) => l.id === onLayer)) return null;
+      const common = { layer: onLayer, newId: () => scene.mintId() as string, parent, composition };
       if ('role' in stencil) {
         const boxStyle = containerStyle ?? style;
         return containerBuild(stencil, bounds, {
@@ -137,7 +144,9 @@ export function useStencilInsert(stencils: readonly DiagramStencil[], opts: Sten
         const deps = { scene, applyOps: registry.get('applyOps'), operands: registry.get('operands') };
         const label = `Insert ${stencil.label}`;
         commitOps(deps as unknown as ActionDeps, [...built.ops, ...createCommitSelectionOps(select, built.id, label)], label);
-        return built.id;
+        // Inserted only where the scene now holds it: a refused batch, as on a layer the scene lacks, inserted nothing,
+        // and commitOps answers true whenever an applyOps dep took the ops, whatever became of them.
+        return scene?.get(built.id) === undefined ? null : built.id;
       },
     };
   });

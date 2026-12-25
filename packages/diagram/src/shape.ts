@@ -68,8 +68,9 @@ export function diagramShape<TPose>(
     const declaredStroke = resolveStroke(d.stroke, ctx?.inherited?.stroke);
     const fill = declaredFill && commandFill(declaredFill, box);
     const stroke = declaredStroke && commandStroke(declaredStroke, box);
-    const header = headerBox(box, diagramContainerOf(node)?.header);
-    const divider = header === null || !stroke ? [] : [{ kind: 'path' as const, path: dividerPath(box, header), stroke }];
+    const declaredHeader = diagramContainerOf(node)?.header;
+    const header = headerBox(box, declaredHeader);
+    const divider = header === null || !stroke ? [] : [{ kind: 'path' as const, path: dividerPath(box, header, declaredHeader!.side), stroke }];
     const detailPath = stroke ? outlineDetail(outline, box) : null;
     const detail = stroke && detailPath ? [{ kind: 'path' as const, path: detailPath, stroke }] : [];
     const solidPath = declaredStroke ? outlineSolid(outline, box) : null;
@@ -127,9 +128,10 @@ function sequenceOutlineOf(node: { data: unknown }): Outline | undefined {
   return (node.data as { diagram?: { outline?: Outline } }).diagram?.outline;
 }
 
-/** The line between a container's header and its body. */
-function dividerPath(box: Rect, header: Rect): Path {
-  return header.width < box.width
+/** The line between a container's header and its body, across the side the header is declared on: a side header
+ *  clamped to the whole width still divides along its right edge. */
+function dividerPath(box: Rect, header: Rect, side: 'top' | 'left'): Path {
+  return side === 'left'
     ? polylineFromPoints([{ x: header.x + header.width, y: box.y }, { x: header.x + header.width, y: box.y + box.height }])
     : polylineFromPoints([{ x: box.x, y: header.y + header.height }, { x: box.x + box.width, y: header.y + header.height }]);
 }

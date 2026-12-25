@@ -157,4 +157,57 @@ describe('label placement in a scene', () => {
     move('c', { x: 1200, y: 1000, width: 40, height: 24 });
     expect(labelOf(scene).placed).toEqual(placed);
   });
+
+  describe('reading what an edit uncovered or covered, whatever its summary names', () => {
+    const cover = { x: 230, y: -10, width: 40, height: 24 };
+
+    it('re-places a label a shape covers when the group holding the shape moves', () => {
+      const { scene, move } = load();
+      scene.add({ id: 'g' as never, kind: 'group', layer: 'main', pose: { x: 1000, y: 1000, width: 40, height: 24 }, data: {} } as never);
+      scene.add({ ...box('s', 0, 0, 40, 24), parent: 'g' as never } as never);
+      move('g', cover);
+      expect(labelOf(scene).placed).toBeDefined();
+    });
+
+    it('sends a label back once the shape covering it leaves the diagram, though the mark stays', () => {
+      const { scene, move } = load();
+      move('c', cover);
+      expect(labelOf(scene).placed).toBeDefined();
+      scene.update('c' as never, { data: {} });
+      expect(labelOf(scene).placed).toBeUndefined();
+    });
+
+    it('sends a label back to its preference once the label that displaced it is deleted', () => {
+      const { scene } = load();
+      scene.add(edgeLabelSpec('ab', 'note', { id: 'ab/label2', layer: 'main', label: { at: 'mid', offset: 9 } }) as never);
+      const second = () => diagramLabelOf(scene.get('ab/label2' as never)!)!;
+      expect(second().placed).toBeDefined();
+      scene.remove('ab/label' as never);
+      expect(second().placed).toBeUndefined();
+    });
+
+    it('sends a label back once a fixed label beside it shrinks to new text', () => {
+      const wide = 'a fixed note long enough to reach its neighbor';
+      const { scene } = load({ at: 'mid', offset: 9, dodge: false });
+      const node = scene.get('ab/label' as never)!;
+      scene.update('ab/label' as never, { data: { ...(node.data as object), text: wide } });
+      scene.add(edgeLabelSpec('ab', 'n', { id: 'ab/label2', layer: 'main', label: { at: 0.6, offset: 9 } }) as never);
+      const second = () => diagramLabelOf(scene.get('ab/label2' as never)!)!;
+      expect(second().placed).toBeDefined();
+      scene.update('ab/label' as never, { data: { ...(scene.get('ab/label' as never)!.data as object), text: 'n' } });
+      expect(second().placed).toBeUndefined();
+    });
+
+    it('re-places the label of a connector inside a moved group against shapes in world', () => {
+      const { scene, move } = load();
+      scene.add({ id: 'g' as never, kind: 'group', layer: 'main', pose: { x: 0, y: 300, width: 500, height: 60 }, data: {} } as never);
+      scene.add({ ...box('a2', 0, 0), parent: 'g' as never } as never);
+      scene.add({ ...box('b2', 400, 0), parent: 'g' as never } as never);
+      scene.add({ ...connector('cd', 'a2', 'b2'), parent: 'g' as never } as never);
+      scene.add({ ...edgeLabelSpec('cd', 'note', { layer: 'main', label: { at: 'mid', offset: 9 } }), parent: 'g' as never } as never);
+      move('c', { ...cover, y: cover.y + 300 });
+      expect(diagramLabelOf(scene.get('cd/label' as never)!)!.placed).toBeDefined();
+    });
+  });
 });
+
