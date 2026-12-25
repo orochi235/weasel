@@ -74,9 +74,10 @@ export function createSceneTileSources<TData, TLayer extends string, TPose>(
   const crossings = createPlaneCrossings(scene);
   const asked = withAsked(withCrossings(reach.source, crossings));
   const animated = createAnimatedPaintChanges();
-  const tree = createReachTree(asked.source, undefined, (box, id, tags) => {
-    // A box with no id is a copying container's whole reach, which reaches as far as any node it holds.
-    if (box !== 'all') reachOfBox.set(box, id === undefined ? reach.widest() : reach.of(id));
+  const tree = createReachTree(asked.source, undefined, (box, id, tags, grow = 1) => {
+    // A box with no id is a copying container's whole reach, which reaches as far as any node it holds. A copy
+    // that magnifies what it paints widens a screen-sized stroke by as much.
+    if (box !== 'all') reachOfBox.set(box, (id === undefined ? reach.widest() : reach.of(id)) * Math.max(1, grow));
     for (const [l, q] of queues) if (tags === undefined || (tags & (1 << bitOf(l))) !== 0) enqueue(q, box);
   });
   const reachPx = (box: TileBox): number => (box instanceof Float64Array ? reachOfBox.get(box) ?? 0 : 0);

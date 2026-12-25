@@ -22,6 +22,9 @@ export class ReachRec {
   /** The copies it painted its children again in when its reach was last computed, or null for none: its reach
    *  holds more than its parts' boxes, and damage reported before a change reads where those copies were. */
   images: readonly BoxImage[] | null = null;
+  /** The largest factor the copies it and its descendants paint grow a margin around what they copy by: how many
+   *  times as far a screen-sized stroke reaches in its reach as in its own box. Never below 1. */
+  growth = 1;
   /** Its place among its siblings, read when its parent is wide. */
   rank = 0;
   /** The last query epoch that met it. */

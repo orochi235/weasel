@@ -115,4 +115,28 @@ describe('a tiled scene layer\'s damage', () => {
     expect(at(src.damage.since())).toContainEqual([10, 10, 30, 30]);
     expect(src.damage.since()).toEqual([]);
   });
+
+  it('grows a screen-sized stroke\'s reach by how far a copy magnifies it, nested copies multiplied', () => {
+    const stroke = (color: string) => ({ ...fill, stroke: { paint: { kind: 'solid' as const, color }, width: { px: 8 } } });
+    for (const [scales, factor] of [[[8], 8], [[4, 2], 8]] as const) {
+      const scene = createScene<ReturnType<typeof stroke>, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+      let parent: string | undefined;
+      for (const k of scales) {
+        parent = scene.add({
+          kind: 'group', layer: 'main', pose: { x: 0, y: 0, width: 1, height: 1 }, data: {},
+          copiesFromPose: () => [[k, 0, 0, k, 0, 0]], ...(parent ? { parent } : {}),
+        } as never);
+      }
+      const a = scene.add({ kind: 'mark', layer: 'main', parent, pose: { x: 10, y: 10, width: 20, height: 20 }, data: stroke('blue') } as never);
+      const { damage } = createSceneTileSources(scene, defaultPaintBounds as never)('main');
+      expect(damage.since()).toEqual([]);
+      scene.update(a, { data: stroke('red') });
+      const boxes = damage.since() as Float64Array[];
+      const width = (b: Float64Array) => b[2]! - b[0]!;
+      const own = boxes.reduce((m, b) => (width(b) < width(m) ? b : m));
+      const magnified = boxes.reduce((m, b) => (width(b) > width(m) ? b : m));
+      expect(damage.reachPx!(own)).toBeGreaterThan(0);
+      expect(damage.reachPx!(magnified)).toBeCloseTo(damage.reachPx!(own) * factor, 6);
+    }
+  });
 });

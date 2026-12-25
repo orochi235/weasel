@@ -40,8 +40,10 @@ export interface ReachTree {
 
 /** Where a change to the tree's boxes landed: each moved box as it was and as it is, or `'all'` when
  *  the tree was built again from the whole scene, or a box that moved is unbounded. A node's box comes with its
- *  id and the source's tags for it when that box was read, so a box as it was carries the tags it had then. */
-export type ReachDamage = (box: Float64Array | 'all', id?: string, tags?: number) => void;
+ *  id and the source's tags for it when that box was read, so a box as it was carries the tags it had then.
+ *  `grow` is how many times as far as in the node's own box a margin around it reaches here, past the copies
+ *  that painted it: 4 for a copy magnifying by 4, so a screen-sized stroke reaches 4 times as many texels. */
+export type ReachDamage = (box: Float64Array | 'all', id?: string, tags?: number, grow?: number) => void;
 
 let totalBuilds = 0;
 
@@ -106,29 +108,29 @@ class Tree implements ReachTree {
       const rec = this.boxes.recs.get(id);
       if (rec === undefined) continue;
       // The reach holds children of any layer, so it is reported with no id to filter it by.
-      if (rec.images) this.reportBox(rec.reach, slab.reachAt(rec), rec.parent, undefined, undefined);
-      this.reportBox(rec.own, slab.ownAt(rec), rec.parent, id, rec.tags);
+      if (rec.images) this.reportBox(rec.reach, slab.reachAt(rec), rec.parent, undefined, undefined, rec.growth);
+      this.reportBox(rec.own, slab.ownAt(rec), rec.parent, id, rec.tags, 1);
     }
     for (const p of parents) {
       if (p === null || ids.has(p)) continue;
       const rec = this.boxes.recs.get(p);
-      if (rec?.images) this.reportBox(rec.reach, slab.reachAt(rec), rec.parent, undefined, undefined);
+      if (rec?.images) this.reportBox(rec.reach, slab.reachAt(rec), rec.parent, undefined, undefined, rec.growth);
     }
   }
 
-  private reportBox(kind: BoxKind, at: number, from: ReachRec | null, id: string | undefined, tags: number | undefined): void {
+  private reportBox(kind: BoxKind, at: number, from: ReachRec | null, id: string | undefined, tags: number | undefined, grow: number): void {
     if (kind === BOX_NONE) return;
     if (kind === BOX_ALL) {
       this.damage!('all');
       return;
     }
     const { slab } = this.boxes;
-    const boxes = copiedBoxes(slab, from, slab.data.slice(at, at + 2 * slab.dim));
+    const boxes = copiedBoxes(slab, from, slab.data.slice(at, at + 2 * slab.dim), grow);
     if (boxes === 'all') {
       this.damage!('all');
       return;
     }
-    for (const b of boxes) this.damage!(b, id, tags);
+    for (const b of boxes) this.damage!(b.box, id, tags, b.grow);
   }
 
   reachOf(id: string | null): Float64Array | 'all' | null {

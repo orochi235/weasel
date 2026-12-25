@@ -16,6 +16,8 @@ export class WideChildren {
   private readonly always = new Set<ReachRec>();
   /** Every tag a child carries. It only grows until the next {@link WideChildren.load}. */
   tags = 0;
+  /** The largest `growth` a child carries. It only grows until the next {@link WideChildren.load}. */
+  growth = 1;
   /** Whether each child's `rank` still says its place among its siblings. */
   ranksStale = true;
   /** The rank the next child joining at the end takes. */
@@ -28,9 +30,11 @@ export class WideChildren {
   load(kids: readonly ReachRec[]): void {
     this.always.clear();
     this.tags = 0;
+    this.growth = 1;
     const entries: [ReachRec, Float64Array][] = [];
     for (const k of kids) {
       this.tags |= k.reachTags;
+      this.growth = Math.max(this.growth, k.growth);
       if (k.reach === BOX_ALL) this.always.add(k);
       else if (k.reach === BOX_SOME) entries.push([k, this.slab.reachOf(k)]);
     }
@@ -41,6 +45,7 @@ export class WideChildren {
   /** Take `rec`'s reach as it is now. */
   put(rec: ReachRec): void {
     this.tags |= rec.reachTags;
+    this.growth = Math.max(this.growth, rec.growth);
     if (rec.reach === BOX_SOME) {
       this.always.delete(rec);
       if (!this.bvh.insert(rec, this.slab.reachOf(rec))) this.always.add(rec);

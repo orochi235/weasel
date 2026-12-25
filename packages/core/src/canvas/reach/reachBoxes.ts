@@ -4,13 +4,14 @@
  * that recomputes touched records deepest first and climbs while a reach
  * moves.
  */
+import { imageGrowth } from './reachCopies';
 import { sameBox, unionInto } from './reachRegion';
 import { ReachRec, ReachSlab } from './reachRec';
 import { BOX_ALL, BOX_NONE, BOX_SOME, type BoxKind, type ReachSource } from './reachTypes';
 import { WideChildren } from './wideChildren';
 
 /** What a node with no children's children reach. */
-const NO_REACH = { kind: BOX_NONE, tags: 0 } as const;
+const NO_REACH = { kind: BOX_NONE, tags: 0, growth: 1 } as const;
 
 export class ReachBoxes {
   slab: ReachSlab;
@@ -123,22 +124,24 @@ export class ReachBoxes {
     rec.childrenStale = false;
   }
 
-  /** The union of `rec`'s children's reaches, written into `image`, and their tags. */
-  private childrenReach(rec: ReachRec, kids: readonly string[]): { kind: BoxKind; tags: number } {
+  /** The union of `rec`'s children's reaches, written into `image`, their tags and their largest growth. */
+  private childrenReach(rec: ReachRec, kids: readonly string[]): { kind: BoxKind; tags: number; growth: number } {
     const { slab, image } = this;
     if (rec.wide !== null) {
       const b = rec.wide.bounds(image, 0);
-      return { kind: b === 'all' ? BOX_ALL : b ? BOX_SOME : BOX_NONE, tags: rec.wide.tags };
+      return { kind: b === 'all' ? BOX_ALL : b ? BOX_SOME : BOX_NONE, tags: rec.wide.tags, growth: rec.wide.growth };
     }
     let kind: BoxKind = BOX_NONE;
     let tags = 0;
+    let growth = 1;
     for (const k of kids) {
       const c = this.recs.get(k);
       if (c === undefined) continue;
       kind = unionInto(image, 0, kind, slab.data, slab.reachAt(c), c.reach, slab.dim);
       tags |= c.reachTags;
+      growth = Math.max(growth, c.growth);
     }
-    return { kind, tags };
+    return { kind, tags, growth };
   }
 
   /** Recompute `rec`'s reach from its own box and its children's reaches. True when it moved. */
@@ -150,12 +153,15 @@ export class ReachBoxes {
     const at = slab.reachAt(rec);
     const was = rec.reach;
     const wasTags = rec.reachTags;
+    const wasGrowth = rec.growth;
     for (let i = 0; i < 2 * dim; i++) scratch[i] = slab.data[at + i]!;
     let reach = unionInto(slab.data, at, BOX_NONE, slab.data, slab.ownAt(rec), rec.own, dim);
-    const { kind, tags } = kids.length === 0 && rec.wide === null ? NO_REACH : this.childrenReach(rec, kids);
+    const { kind, tags, growth } = kids.length === 0 && rec.wide === null ? NO_REACH : this.childrenReach(rec, kids);
     reach = unionInto(slab.data, at, reach, image, 0, kind, dim);
     const images = rec.id !== null && kind !== BOX_NONE ? this.source.imagesOf?.(rec.id) ?? null : null;
     rec.images = images !== null && images.length > 0 ? images : null;
+    const own = rec.images !== null && kind === BOX_SOME ? imageGrowth(rec.images, image.slice(0, 2 * dim), dim) : 1;
+    rec.growth = growth * (own === 'all' ? 1 : Math.max(1, own));
     for (const map of rec.images ?? []) {
       if (kind === BOX_ALL) {
         reach = BOX_ALL;
@@ -170,6 +176,6 @@ export class ReachBoxes {
     }
     rec.reach = reach;
     rec.reachTags = rec.tags | tags;
-    return reach !== was || rec.reachTags !== wasTags || (reach === BOX_SOME && !sameBox(slab.data, at, scratch, 0, dim));
+    return reach !== was || rec.reachTags !== wasTags || rec.growth !== wasGrowth || (reach === BOX_SOME && !sameBox(slab.data, at, scratch, 0, dim));
   }
 }
