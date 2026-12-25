@@ -8293,3 +8293,13 @@ Calls the lanes made without a ruling:
   context to be had yet) its handle rather than `null`, so `resolvePaintPattern` keeps the paint and a command built
   meanwhile draws the tile once a retry rasterizes it; it draws nothing until then. `null` stays for a tile that can
   never rasterize. Keeping the documented `null` and asking callers to rebuild was the alternative (`renderer.text` D29).
+## Audit scour fix 1746 (2026-12-25): followers nested in content that changes page
+
+- 2026-12-25 (the ruling's direction, scour fix 1746): A follower nested under content an edit moves between pages is rehomed by the
+  follower rule, not vetoed with it: `rehomedFollowers` walks under each landed root (the root itself left out) and
+  moves a nested follower whose page by the rule is not the page its root lands on, to the run or that page. The
+  admission check (`childVerdict`) keeps answering for the ids handed to it. A landing that changes neither the
+  nested follower's page nor the page of anything it follows leaves it alone, so a same-page move keeps a wire in its
+  group. The follower lands where the edit carries it (the drag, a swap, a layout drop, a group's shift), written
+  once: the move commit takes it out of its root's cascade, and swap out of its translate and reframe
+  (core.interactions.actions.deps D4).

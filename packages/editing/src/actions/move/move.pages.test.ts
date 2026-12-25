@@ -4,7 +4,9 @@ import type { BindingOptions, InvocationCtx } from '@weasel-js/routing';
 import { asNodeId, type AddNodeSpec, type NodeId, type RectPose } from '@weasel-js/core';
 import { PAGE_AForTests as PAGE_A, PAGE_BForTests as PAGE_B, ON_PAGEForTests as ON_PAGE, pagedSceneForTests as pagedScene } from '@weasel-js/core/test-seams';
 import { moveAction } from './action';
-import { unionOfChildren } from '@weasel-js/core/engine';
+import { scenePoseFrame, unionOfChildren } from '@weasel-js/core/engine';
+import { swapOps } from '../swap/swapOps';
+import { defaultCommitAdapter } from '@weasel-js/core';
 import { resolveDrop } from './commit/reparent';
 import type { LayoutStrategy, SnapTarget } from '@weasel-js/core/engine';
 import { snapToContainer } from './behaviors/snapToContainer';
@@ -246,6 +248,56 @@ describe('a node following others, when what it follows moves between pages', ()
     expect(scene.get(S2)!.parent).toBe(PAGE_B);
     expect(scene.get(F)!.parent).toBe(PAGE_B);
     expect(undoSteps).toBe(1);
+  });
+});
+
+describe('a node following others inside a group dragged to another page', () => {
+  const K = asNodeId('k');
+  const K2 = asNodeId('k2');
+  const S2 = asNodeId('s2');
+  const F = asNodeId('f');
+  const worldX = (scene: ReturnType<typeof pagedScene>['scene'], id: NodeId) => (scenePoseFrame(scene).world(id) as RectPose).x;
+  /** Group g on page a at world x 60 holding k and the follower f; s2 and k2 beside it on page a. */
+  const groupWith = (follows: NodeId[]): Spec[] => [
+    rect(S2, PAGE_A, 10),
+    { ...rect(G, PAGE_A, 60), kind: 'group' },
+    rect(K, G, 0),
+    rect(K2, G, 10),
+    { ...rect(F, G, 5), dependsOn: follows },
+  ];
+
+  it('goes into the run, where the drag carried it, when it follows a node left behind; undo puts it back', () => {
+    const { scene, undoSteps } = drag(60, { ids: [G], from: { x: 65, y: 15 }, add: groupWith([K, S2]) });
+    expect(scene.get(G)!.parent).toBe(PAGE_B);
+    expect(scene.get(F)!.parent).toBe(scene.get(PAGE_A)!.parent);
+    expect(worldX(scene, F)).toBeCloseTo(125);
+    expect(undoSteps).toBe(1);
+    scene.undo();
+    expect(scene.get(F)!.parent).toBe(G);
+    expect(worldX(scene, F)).toBeCloseTo(65);
+  });
+
+  it('stays in the group when everything it follows is inside it', () => {
+    const { scene } = drag(60, { ids: [G], from: { x: 65, y: 15 }, add: groupWith([K, K2]) });
+    expect(scene.get(G)!.parent).toBe(PAGE_B);
+    expect(scene.get(F)!.parent).toBe(G);
+    expect(worldX(scene, F)).toBeCloseTo(125);
+  });
+
+  it('stays in the group when the group moves within its page', () => {
+    const { scene } = drag(5, { ids: [G], from: { x: 65, y: 15 }, add: groupWith([K, S2]) });
+    expect(scene.get(G)!.parent).toBe(PAGE_A);
+    expect(scene.get(F)!.parent).toBe(G);
+  });
+
+  it('goes into the run, where the swap carried it, when its group swaps onto another page', () => {
+    const { scene } = drag(0, { add: [...groupWith([K, S2]), rect(R2, PAGE_B, 40)] });
+    const before = worldX(scene, F);
+    const shift = worldX(scene, R2) - worldX(scene, G);
+    scene.applyBatch(swapOps(scene as never, G, R2)!, 'Swap', defaultCommitAdapter(scene as never));
+    expect(scene.get(G)!.parent).toBe(PAGE_B);
+    expect(scene.get(F)!.parent).toBe(scene.get(PAGE_A)!.parent);
+    expect(worldX(scene, F)).toBeCloseTo(before + shift);
   });
 });
 
