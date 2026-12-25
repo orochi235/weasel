@@ -32,4 +32,18 @@ describe('checkTrueType', () => {
       'composite glyph names glyph 2, past its last glyph 1',
     );
   });
+
+  it('refuses a maxp table that is not a whole version 1.0 profile', () => {
+    const glyphs = [new Uint8Array(0), dot];
+    const maxp = (version: number, length: number) => {
+      const out = new Uint8Array(length);
+      new DataView(out.buffer).setUint32(0, version);
+      new DataView(out.buffer).setUint16(4, glyphs.length);
+      return out;
+    };
+    expect(() => checkTrueType(tinySfnt(glyphs, glyphs.length, { maxp: maxp(0x00010000, 32) }))).not.toThrow();
+    expect(() => checkTrueType(tinySfnt(glyphs, glyphs.length, { maxp: maxp(0x00010000, 6) }))).toThrow('pdf: a TrueType face\'s "maxp" table is too short');
+    expect(() => checkTrueType(tinySfnt(glyphs, glyphs.length, { maxp: maxp(0x00005000, 6) }))).toThrow(/^pdf: /);
+    expect(() => checkTrueType(tinySfnt(glyphs, glyphs.length, { maxp: maxp(0x00005000, 32) }))).toThrow('"maxp" table is version 0x00005000, not 1.0');
+  });
 });

@@ -185,9 +185,12 @@ export function glyphCount(sfnt: ArrayBuffer): number {
 export function checkTrueType(sfnt: ArrayBuffer, whole = false): void {
   const t = readTables(sfnt, whole);
   const bad = (what: string) => new Error(`pdf: a TrueType face's ${what}`);
-  for (const [tag, min] of [['head', 54], ['hhea', 36], ['maxp', 6]] as const) {
+  // A `glyf` face's `maxp` is version 1.0, whose 32 bytes carry the maxima a TrueType rasterizer sizes itself by.
+  for (const [tag, min] of [['head', 54], ['hhea', 36], ['maxp', 32]] as const) {
     if (t.get(tag)!.byteLength < min) throw bad(`"${tag}" table is too short`);
   }
+  const maxpVersion = viewOf(t.get('maxp')!).getUint32(0);
+  if (maxpVersion !== 0x00010000) throw bad(`"maxp" table is version 0x${maxpVersion.toString(16).padStart(8, '0')}, not 1.0`);
   const numGlyphs = viewOf(t.get('maxp')!).getUint16(4);
   if (numGlyphs === 0) throw bad('glyph count is 0');
   const format = viewOf(t.get('head')!).getInt16(50);
