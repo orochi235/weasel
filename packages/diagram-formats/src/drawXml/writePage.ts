@@ -11,7 +11,7 @@ import { laidOutPage, needsLayout } from '../pageLayout';
 import { pageLosses } from '../graphWrite';
 import { rowText } from '../rowLines';
 import { DRAW_COVERAGE } from './coverage';
-import { DIRECTION_ATTR } from './cells';
+import { DIRECTION_ATTR, UNNAMED_ATTR } from './cells';
 import type { Warn } from './readStyle';
 import { writeEdge } from './writeEdge';
 import { GROUP_STYLE, nodeLines, nodeStyle, regionStyle } from './writeStyle';
@@ -151,7 +151,8 @@ export function writePage(page: GraphPage, index: number, theme: DiagramTheme, w
     ['grid', '1'], ['gridSize', '10'], ['page', '1'], ['pageScale', '1'], ['pageWidth', laid.width], ['pageHeight', laid.height],
     [DIRECTION_ATTR, page.direction],
   ]);
-  return `  <diagram${attrs([['id', page.id], ['name', pageName(page, index)]])}>\n    <mxGraphModel${model}>\n      <root>\n`
+  const name = pageName(page, index);
+  return `  <diagram${attrs([['id', page.id], ['name', name], [UNNAMED_ATTR, page.name === undefined ? name : undefined]])}>\n    <mxGraphModel${model}>\n      <root>\n`
     + `        <mxCell${attrs([['id', root]])} />\n        <mxCell${attrs([['id', layer], ['parent', root]])} />\n`
     + `${cells}      </root>\n    </mxGraphModel>\n  </diagram>\n`;
 }

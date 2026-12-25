@@ -195,6 +195,10 @@ export function pointsOf(cell: RawCell): Vec2[] {
 /** The graph model attribute holding the way the page runs. A draw app does not know it, so it ignores it. */
 export const DIRECTION_ATTR = 'weaselDirection';
 
+/** The `<diagram>` attribute holding the name a page with none was written under, so a reader takes that name, and only
+ *  that one, as no name. A draw app does not know it, so it ignores it. */
+export const UNNAMED_ATTR = 'weaselUnnamed';
+
 /** The style key holding whether a swimlane is a pool or a container, which its shape alone cannot say. A draw app does
  *  not know it, so it ignores it. */
 export const ROLE_KEY = 'weaselRole';

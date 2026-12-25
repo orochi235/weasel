@@ -5,7 +5,7 @@
 import type { LayoutDirection } from '@weasel-js/diagram';
 import { freshId, Warnings } from '@weasel-js/registry';
 import type { DocumentPage, ImportResult } from '../document';
-import { DIRECTION_ATTR } from './cells';
+import { DIRECTION_ATTR, UNNAMED_ATTR } from './cells';
 import { readPage, type IdSpace } from './readPage';
 
 const childElements = (el: Element): Element[] => Array.from(el.childNodes).filter((n): n is Element => n.nodeType === 1);
@@ -93,8 +93,10 @@ function pageOf(model: Element, id: string, name: string | undefined, ids: IdSpa
 
 /**
  * Reads draw-style XML into a document: a page per `<diagram>`, or one for a
- * bare graph model. A page named `Page N` in the place N is read as unnamed,
- * since that is the name it is written with. Throws on text that is not
+ * bare graph model. A page is unnamed only where its name is the one its
+ * `weaselUnnamed` mark says it was written under for having none, so a name
+ * an author gave, `Page 1` included, is kept whatever place the page is in,
+ * and a page renamed in a draw app keeps its new name. Throws on text that is not
  * well-formed XML, on another root element, and on a page that holds no graph
  * model.
  */
@@ -121,7 +123,7 @@ export async function readDrawXml(text: string): Promise<ImportResult> {
     if (diagrams.length === 0) throw new Error('The file has no pages');
     for (const [i, diagram] of diagrams.entries()) {
       const given = diagram.getAttribute('name');
-      const name = given === null || given === `Page ${i + 1}` ? undefined : given;
+      const name = given === null || given === diagram.getAttribute(UNNAMED_ATTR) ? undefined : given;
       const model = await modelOf(diagram, `"${given ?? i + 1}"`);
       pages.push(pageOf(model, pageId(diagram.getAttribute('id'), i), name, ids, warnings));
     }
