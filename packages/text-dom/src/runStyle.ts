@@ -6,6 +6,7 @@
 import { isPaint, type Fill, type ScreenLength, type Stroke } from '@weasel-js/paint';
 import type { FontVariantCaps, StyledRun, TextTransform } from '@weasel-js/text';
 import { isHtmlElement } from './ownDocument';
+import { isHangPiece } from './overlayHang';
 
 /** Holds, as JSON, a run fill its span's CSS color cannot say: a gradient, a
  *  pattern, or `null` for no fill. */
@@ -287,7 +288,7 @@ function readPaintAndSpacing(el: HTMLElement, next: StyleState): void {
 }
 
 export function styleStateFromElement(el: Element, parent: StyleState): StyleState {
-  if (isSmallCapsPiece(el)) return parent;
+  if (isSmallCapsPiece(el) || isHangPiece(el)) return parent;
   const next: StyleState = { ...parent };
   readTag(el.tagName, next);
   if (!isHtmlElement(el)) return next;

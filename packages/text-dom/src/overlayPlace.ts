@@ -8,6 +8,7 @@ import type { ScreenLength } from '@weasel-js/paint';
 import { ZOOM_PROPERTY } from './domRuns';
 import { NODE_RISE_PROPERTY, NODE_SIZE_PROPERTY } from './runSizeCss';
 import { baselineDrop } from './overlayBaseline';
+import { fitHangs } from './overlayHang';
 import { overlayAlignEdge } from './overlayDirection';
 import { applyOverlayTransform, overlayTop, overlayTransform } from './overlayFrame';
 import { overlayScroll, type OverlayScroll } from './overlayScroll';
@@ -85,6 +86,8 @@ export function placeOverlay(
   c.height = `${clip?.height ?? 0}px`;
   c.clipPath = clip?.clipPath ?? '';
   const type = typeset(el, style, pose, tracking);
+  // Before anything reads the overlay's width: the hung white space must already be out of it.
+  fitHangs(el);
   const origin = { x: clip?.x ?? 0, y: clip?.y ?? 0 };
   if (pose.clip) placeScrolled(el, boxes.scroll, pose, pose.clip, origin, style, type, boxes.scroller);
   else placeLoose(el, boxes.scroll, pose, origin, style, type, boxes.scroller);
