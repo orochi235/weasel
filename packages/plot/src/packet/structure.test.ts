@@ -69,6 +69,9 @@ describe('packet structure', () => {
 
   it('refuses a field inserted over the one before it', () => {
     expect(() => insertPacketField(P, 1, { start: 2, end: 5, label: 'x' })).toThrow(/insertPacketField/);
+    expect(() => insertPacketField(P, 1, { start: 16, end: 15, label: 'x' })).toThrow(/whole range/);
+    expect(() => insertPacketField(P, 1, { start: NaN, end: 9, label: 'x' })).toThrow(/whole range/);
+    expect(() => insertPacketField(P, 1, { start: 8.5, end: 9, label: 'x' })).toThrow(/whole range/);
     expect(bits(insertPacketField(P, 1, { start: 8, end: 9, label: 'x' }))).toEqual(['a:0-7', 'x:8-9', 'b:10-17', 'c:22-25']);
   });
 });

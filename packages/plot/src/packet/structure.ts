@@ -15,10 +15,13 @@ const shifted = (fields: readonly PacketField[], from: number, by: number): Pack
 /** `data` with `field` inserted before field `at`, the fields after it moved along by its width, or further where
  *  `field` starts in the gap after the one before and would still overlap them, so a gap there is kept and removing
  *  the field again gives back `data`. Absent, `field` is an 8-bit one just after the one before, under a fresh label.
- *  Throws on a field starting inside the one before. */
+ *  Throws on a field that is not a whole range of bits, end at or after start, or starts inside the one before. */
 export function insertPacketField(data: PacketData, at: number, field?: PacketField): PacketData {
   const before = data.fields[at - 1];
   const start = at === 0 || before === undefined ? 0 : packetFieldBits(before).last + 1;
+  if (field !== undefined && !(Number.isInteger(field.start) && Number.isInteger(field.end) && field.end >= field.start)) {
+    throw new Error(`insertPacketField: a field is a whole range of bits, and ${field.start} to ${field.end} is not`);
+  }
   if (field !== undefined && field.start < start) throw new Error(`insertPacketField: a field at ${at} starts at bit ${start} or later, and ${field.start} is earlier`);
   const next = field ?? { start, end: start + 7, label: freshName('Field', data.fields.map((f) => f.label), data.fields.length + 1) };
   const after = data.fields[at];
