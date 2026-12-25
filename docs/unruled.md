@@ -8323,3 +8323,27 @@ Calls the lanes made without a ruling:
   step apart, and a region keeps its span; the start where none is. No emitted value ever lies in a stretch a bound
   forbids, and a request beyond such a stretch may land beyond it, as strict drags already do (ui.components.Slider.geometry
   D25, D42, D35, D39, D40, D37, D28).
+
+## Audit scour fix 1752 (2026-12-25): `UnitField` typing, naming and validity
+
+- 2026-12-25 (the ruling's direction, scour fix 1752): a `UnitField` hidden by a Suspense boundary or an Activity is
+  still mounted, so hiding neither commits nor drops its typed text: the text shows again on reveal, and the open
+  preview is withdrawn meanwhile, the kept text committing through a new edit later. Only a removal settles it as blur
+  would, as the 2026-12-02 call has it. An insertion cleanup, which hiding never runs, marks the removal (as
+  `useLatestOnly` does); a passive cleanup settles a field removed while Suspense-hidden, and on React before 19.2.
+  Committing on hiding was the alternative (ui.components.NumberField_2 D33).
+- 2026-12-25 (the ruling's direction, scour fix 1752): an input method's text is provisional to every reader of a
+  `UnitField`'s draft, not only the idle timer: the wheel and the steppers take no step during a composition, a held
+  stepper stops, and a removal or `settleRef` mid-composition settles the text as it stood at `compositionstart`, or
+  cancels the edit where there was none. A real blur is left alone, the browser ending the composition first. This
+  keeps the 2026-12-02 unmount call and matches the 2026-12-08 HUD call (ui.components.NumberField_2 D26, D32).
+- 2026-12-25 (the ruling's direction, scour fix 1752): Japanese number field steppers read `幅 拡大` and `幅 縮小`,
+  without React Aria's `を`, for names by reference and by text alike: `aria-labelledby` joins references with a
+  space, which would cut the particle off from its noun, and the space cannot be dropped without reading the label's
+  text. Keeping React Aria's exact string was the alternative (ui.components.NumberField_2 D34).
+- 2026-12-25 (the ruling's direction, scour fix 1752): a required `UnitField`'s input has one custom-validity slot and
+  two owners, the caller holding it through `ref` and the missing-value check. While the hook holds the input it
+  shadows `setCustomValidity` on it: the caller's message wins whenever it is non-empty, the missing-value message
+  shows only while the caller has none, and neither one's clear removes the other's. A message set before the hook ran
+  is taken as the caller's; on unmount the method is restored with the caller's message left in place. The 2026-12-23
+  call that a required field with no committed value is invalid stands (ui.components.NumberField_2 D27).
