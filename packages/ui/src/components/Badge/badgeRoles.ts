@@ -41,7 +41,7 @@ function chooseElement(props: RoleInputs): 'span' | 'button' | 'a' {
 
 /**
  * A badge's roles. The name is the badge's `aria-label`, then `labelProps`', then, for a tooltip badge drawn as an
- * image, its label's text. `aria-labelledby` goes to the element that takes focus, the root's over `labelProps`'.
+ * image with no `aria-labelledby` from either source, its label's text. `aria-labelledby` goes to the element that takes focus, the root's over `labelProps`'.
  * `img` is only the default role of that element: a caller's role in `labelProps` wins, and unsplit, one on the root.
  */
 export function badgeRoles(props: RoleInputs, labelProps?: NameAttrs, domProps?: NameAttrs): BadgeRoles {
@@ -49,13 +49,15 @@ export function badgeRoles(props: RoleInputs, labelProps?: NameAttrs, domProps?:
   const element = chooseElement(props);
   const tooltipOnPlainBadge = tooltip != null && element === 'span';
   const split = onRemove != null && (element !== 'span' || tooltip != null);
+  const labelledBy = domProps?.['aria-labelledby'] ?? labelProps?.['aria-labelledby'];
+  // The label's text is a fallback only: a name the caller gave, by either attribute from either source, wins.
   const ariaLabel = props['aria-label'] ?? labelProps?.['aria-label']
-    ?? ((tooltipOnPlainBadge && nodeText(children).trim()) || undefined);
+    ?? ((tooltipOnPlainBadge && labelledBy === undefined && nodeText(children).trim()) || undefined);
   const callerRole = split ? labelProps?.role : labelProps?.role ?? domProps?.role;
   const focus: BadgeFocusAttrs = {
     role: callerRole ?? (tooltipOnPlainBadge ? 'img' : undefined),
     'aria-label': ariaLabel,
-    'aria-labelledby': domProps?.['aria-labelledby'] ?? labelProps?.['aria-labelledby'],
+    'aria-labelledby': labelledBy,
   };
   return { element, tooltipOnPlainBadge, split, focus };
 }

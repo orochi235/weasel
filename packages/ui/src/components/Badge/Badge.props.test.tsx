@@ -192,6 +192,45 @@ describe("Badge's focus element: role, name and style from labelProps", () => {
       render(<Badge tooltip="t" labelProps={{ style: { cursor: 'help' } }} {...extra}>A</Badge>);
       expect(screen.getByRole('img').style.cursor).toBe('help');
     });
+    it(`synthesizes no name from the text beside an aria-labelledby, ${when}`, () => {
+      render(
+        <>
+          <span id="full">New York City</span>
+          <Badge tooltip="t" aria-labelledby="full" {...extra}>NYC</Badge>
+        </>,
+      );
+      const img = screen.getByRole('img', { name: 'New York City' });
+      expect(img.hasAttribute('aria-label')).toBe(false);
+    });
+
+    it(`names a split or unsplit trigger by labelProps' aria-labelledby, ${when}`, () => {
+      render(
+        <>
+          <span id="full2">New York City</span>
+          <Badge tooltip="t" labelProps={{ 'aria-labelledby': 'full2' }} {...extra}>NYC</Badge>
+        </>,
+      );
+      expect(screen.getByRole('img', { name: 'New York City' }).hasAttribute('aria-label')).toBe(false);
+    });
+  }
+
+  for (const [kind, action] of [['button', { onClick: () => {} }], ['link', { href: '#x' }]] as const) {
+    it(`moves aria-labelledby onto a removable ${kind} label, off the outer span`, () => {
+      render(
+        <>
+          <span id={`n-${kind}`}>Approved</span>
+          <Badge aria-labelledby={`n-${kind}`} onRemove={() => {}} {...action}>A</Badge>
+        </>,
+      );
+      const label = screen.getByRole(kind, { name: 'Approved' });
+      expect(label.getAttribute('aria-labelledby')).toBe(`n-${kind}`);
+      expect(document.querySelectorAll('[aria-labelledby]')).toHaveLength(1);
+    });
+
+    it(`names a removable ${kind} label by labelProps' aria-label`, () => {
+      render(<Badge labelProps={{ 'aria-label': 'New York City' }} onRemove={() => {}} {...action}>NYC</Badge>);
+      expect(screen.getByRole(kind, { name: 'New York City' })).toBeDefined();
+    });
   }
 
   it("lets the badge's own aria-labelledby win over labelProps'", () => {
