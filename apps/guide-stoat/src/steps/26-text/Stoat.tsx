@@ -30,7 +30,7 @@ import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, STOAT_SCENE } from './document';
 import { BoxColorSlider } from './BoxColorSlider';
 import { addBox, canAddBox } from './edits';
 import { DispatchLog } from '../14-drags/DispatchLog';
-import { GridField } from '../21-surfaces/GridField';
+import { GridField } from '../20-schemas/GridField';
 import { HistoryPanel } from '../07-history/HistoryPanel';
 import { icon } from '../../icons.gen';
 import { MENU_BAR } from '../23-containers/menus';
@@ -246,7 +246,7 @@ function StoatEditor() {
             </SceneCanvas>
             {/* The rulers' chrome, over the canvas's top and left edges; the canvas's entry takes the drags. */}
             {showRulers && <Rulers rulers={rulers} />}
-            {pages.map((page) => <PageCaption key={page.id} canvas={canvas} page={page} />)}
+            {shownPages.map((page) => <PageCaption key={page.id} canvas={canvas} page={page} />)}
             {/* The last command run with params, which a change here reruns in place: over a corner of the canvas. */}
             <LastOperationPanel className="stoat-last-operation" />
           </div>
