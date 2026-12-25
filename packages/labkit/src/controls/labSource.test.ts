@@ -155,7 +155,7 @@ describe('createLabConfigSource pinning', () => {
       setRowAuto,
     });
     expect(source.valueAt('type.italic').value).toBe(true);
-    source.setAuto('type.italic', false);
+    source.setAuto?.('type.italic', false);
     expect(setRowAuto).toHaveBeenCalledWith('type.italic', false, 'italic');
   });
 
@@ -168,7 +168,7 @@ describe('createLabConfigSource pinning', () => {
       setConfig: () => {},
       auto: new Set(['type.italic']),
       setRowAuto,
-    }).setAuto('type.italic', false);
+    }).setAuto?.('type.italic', false);
     expect(setRowAuto).toHaveBeenCalledWith('type.italic', false, undefined);
   });
 
@@ -181,7 +181,7 @@ describe('createLabConfigSource pinning', () => {
       setConfig: () => {},
       auto: new Set(),
       setRowAuto,
-    }).setAuto('type.italic', true);
+    }).setAuto?.('type.italic', true);
     expect(setRowAuto).toHaveBeenCalledWith('type.italic', true, 'italic');
   });
 });
