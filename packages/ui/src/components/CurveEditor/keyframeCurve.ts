@@ -18,27 +18,20 @@ function easingInto(drag: KeyframeLayerState['drag'], keys: readonly Keyframe<nu
   return resolveKeyEasing(keys[seg].easing);
 }
 
-/** How far, in plot pixels, a sample interval's middle may sit off the chord between its ends before it is split. */
-const FLAT_PX = 0.5;
-
 /**
  * The curve from `p` to `q`, at `u0` and `u1`, as points after `p` up to and including `q`: split while the two are
- * more than a plot pixel apart on both axes and the middle sits off their chord, so a jump between samples draws as a
- * riser under a pixel wide, however the easing makes it. A jump always sits half its height off the chord.
+ * more than a plot pixel apart on both axes, so a jump between samples draws as a riser under a pixel wide, however
+ * the easing makes it. A pixel is the drawing's resolution.
  */
 function refined(
   at: (u: number) => PlotPoint, u0: number, p: PlotPoint, u1: number, q: PlotPoint, out: PlotPoint[],
 ): void {
-  if (Math.abs(q.x - p.x) > 1 && Math.abs(q.y - p.y) > 1) {
-    const um = (u0 + u1) / 2;
+  const um = (u0 + u1) / 2;
+  if (Math.abs(q.x - p.x) > 1 && Math.abs(q.y - p.y) > 1 && um > u0 && um < u1) {
     const m = at(um);
-    // Off the chord by y at m's x, the chord's run being more than a pixel.
-    const chordY = lerp(p.y, q.y, (m.x - p.x) / (q.x - p.x));
-    if (Math.abs(m.y - chordY) > FLAT_PX && um > u0 && um < u1) {
-      refined(at, u0, p, um, m, out);
-      refined(at, um, m, u1, q, out);
-      return;
-    }
+    refined(at, u0, p, um, m, out);
+    refined(at, um, m, u1, q, out);
+    return;
   }
   out.push(q);
 }

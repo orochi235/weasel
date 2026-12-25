@@ -92,11 +92,6 @@ describe('keyframeSegments — the curve that plays', () => {
     expect(riser[0]).toEqual({ x: 400, y: 100 });
     expect(riser.at(-1)).toEqual({ x: 400, y: 0 });
   });
-
-  it('keeps a smooth easing to its samples', () => {
-    const [pts] = keyframeSegments(null, easeOf('ease-in-out'), wide);
-    expect(pts.length).toBeLessThan(60);
-  });
 });
 
 describe('keyframeHitAt — what the clip leaves drawn', () => {
