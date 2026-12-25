@@ -8,7 +8,7 @@
  */
 import type { ChromeColorReader } from 'core/selection/chromeColors';
 import type { DrawCommand } from '@weasel-js/renderer';
-import type { AnchorSet, PointOrigin, PolygonPath, View } from '@weasel-js/geom';
+import { pathToAnchors, type AnchorSet, type PointOrigin, type PolygonPath, type View } from '@weasel-js/geom';
 import type { OngoingOverlay, WorldPoint } from '@weasel-js/routing';
 import type { HandleLocks } from 'interactions/actions/edit-anchors/params';
 import type { SnapDep } from 'interactions/actions/snapDep';
@@ -42,6 +42,22 @@ export interface PathEditTarget {
   /** How far on screen the path's anchors and control handles take a press, in px along each axis, where that is at
    *  hand: painting, a press, and the debug overlay all pass it. A part under them cannot be pressed. */
   anchorHitPx?: number;
+}
+
+/** The open path as an extension reads it: `path`'s anchors worked out, and the view's `scale` and the anchors'
+ *  `anchorHitPx` where the caller has them. The one way painting, a press, and a click on a mark build a
+ *  {@link PathEditTarget}, so each hands an extension the same fields. */
+export function pathEditTarget(
+  id: string,
+  node: PathEditTarget['node'],
+  path: PolygonPath,
+  seen: Pick<PathEditTarget, 'scale' | 'anchorHitPx'> = {},
+): PathEditTarget {
+  return {
+    id, node, path, anchors: pathToAnchors(path) as AnchorSet,
+    ...(seen.scale ? { scale: seen.scale } : {}),
+    ...(seen.anchorHitPx !== undefined ? { anchorHitPx: seen.anchorHitPx } : {}),
+  };
 }
 
 /** What {@link PathEditExtension.marks} draws with. */

@@ -199,6 +199,7 @@ export {
   type PathEditCommit,
   type PathEditStore,
   type PathEditTarget,
+  pathEditTarget,
 } from './pathEditExtension';
 export type { AnchorMarkerShape, PathForm, PathInsertion, PathRepresentation } from './pathRepresentation';
 export {
