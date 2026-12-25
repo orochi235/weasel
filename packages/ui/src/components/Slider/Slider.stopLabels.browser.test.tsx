@@ -183,3 +183,31 @@ test('a straight track turned on its side keeps every label it has room for', as
   await new Promise((r) => requestAnimationFrame(r));
   expect(shownLabels(container)).toEqual(['None', 'Full']);
 });
+
+test('a hidden stop label reserves no room below the track, and reserves its own once the track widens to show it', async () => {
+  const ui = (width: number) => (
+    <div style={{ width }}>
+      <Slider
+        min={0}
+        max={1}
+        stops={[{ value: 0, label: 'None' }, { value: 0.05, label: <>A label<br />of three<br />lines</> }, { value: 1, label: 'Full' }]}
+        thumbs={[{ value: 0 }]}
+        onInput={() => {}}
+      />
+    </div>
+  );
+  const { container, rerender } = render(ui(260));
+  const frame = () => new Promise((r) => requestAnimationFrame(r));
+  await document.fonts.ready;
+  await frame();
+  const labels = () => [...container.querySelectorAll<HTMLElement>('[data-slider-stop-label]')];
+  const reserved = () => Number.parseFloat(container.querySelector<HTMLElement>('[data-slider-track]')!.parentElement!.parentElement!.style.getPropertyValue('--rp-stop-labels-h'));
+  expect(shownLabels(container)).toEqual(['None', 'Full']);
+  expect(reserved()).toBeCloseTo(labels()[0]!.offsetHeight, 1);
+  rerender(ui(3000));
+  await frame();
+  await frame();
+  expect(shownLabels(container)).toHaveLength(3);
+  expect(labels()[1]!.offsetHeight).toBeGreaterThan(labels()[0]!.offsetHeight * 2);
+  expect(reserved()).toBeCloseTo(labels()[1]!.offsetHeight, 1);
+});

@@ -10,16 +10,19 @@ import { useSpan } from './useSpan';
 
 export type { BoundsCtx, SliderProps, SliderRegionCtx, SliderStop, Thumb, ThumbBox, ThumbRenderCtx, ThumbShape, TrackCtx } from './types';
 
+/** A value given as ±Infinity, on the end stop that stands for it. */
+const toTrackOf = (lo: number, hi: number) => (v: number): number => (v === Infinity ? hi : v === -Infinity ? lo : v);
+
 /** A thumb given ±Infinity, sat on the end stop that stands for it. */
-const onTrack = (t: PlainThumb, lo: number, hi: number): PlainThumb =>
-  (t.value === Infinity ? { ...t, value: hi } : t.value === -Infinity ? { ...t, value: lo } : t);
+const onTrack = (t: PlainThumb, toTrack: (v: number) => number): PlainThumb =>
+  (Number.isFinite(t.value) ? t : { ...t, value: toTrack(t.value) });
 
 /**
  * Multi-thumb slider over a shared track. The thumb list is controlled, and every change arrives as a whole new
  * array through the edit protocol (`docs/conventions.md`, "Edit callbacks"). Thumbs are draggable, and
  * arrow/Home/End move the focused thumb.
  *
- * It lies along a curve when given a `shape` or placed inside an `Along`: thumbs, ticks, stop labels and
+ * Placed inside an `Along` it lies along that `Along`'s shape, and only there: thumbs, ticks, stop labels and
  * readouts follow the shape, and values run along it, min at its start, so a counterclockwise arc reads as a
  * counterclockwise dial. `aria-orientation` is left off on a curve.
  *
@@ -46,17 +49,26 @@ export function Slider<T extends Thumb<Quantity> = Thumb>(props: SliderProps<T>)
     () => (endless !== undefined && scale && !span.even ? scale({ domain: [span.min, span.max], range: [0, 1] }) : undefined),
     [endless, scale, span.even, span.min, span.max],
   );
+  // A collapsed range under a `scale` inverts every position to its one value: the gap is then a twentieth of the
+  // end's own size, so the added stop keeps the end's sign and stays in a log scale's domain.
+  const scaledGap = (sign: 1 | -1) => {
+    const end = sign > 0 ? span.max : span.min;
+    const d = Math.abs(unit!.invert(sign > 0 ? 21 / 20 : -1 / 20) - end);
+    return d > 0 ? d : end === 0 ? 1 : Math.abs(end) / 20;
+  };
   const gap = (a: number, b: number, sign: 1 | -1) =>
     span.even ? Math.abs(stopList[a].value - stopList[b].value)
-    : unit ? Math.abs(unit.invert(sign > 0 ? 21 / 20 : -1 / 20) - (sign > 0 ? span.max : span.min))
+    : unit ? scaledGap(sign)
     : props.step;
   const last = stopList.length - 1;
   const lower = endlessTrack(span.min, span.max, gap(0, Math.min(1, last), -1), endless);
   const upper = endlessTrack(span.min, span.max, gap(last, Math.max(0, last - 1), 1), endless);
   const track = { min: lower.min, max: upper.max };
+  // Every value crossing into SliderBody goes through toTrack, and every one coming out through fromTrack.
   const fromTrack = (v: number) => (v > span.max ? upper.fromTrack(v) : lower.fromTrack(v));
+  const toTrack = toTrackOf(track.min, track.max);
   const tagged = props.thumbs.some(t => typeof t.value !== 'number');
-  const thumbs = useMemo(() => props.thumbs.map(t => onTrack(untagThumb(t), track.min, track.max)), [props.thumbs, track.min, track.max]);
+  const thumbs = useMemo(() => props.thumbs.map(t => onTrack(untagThumb(t), toTrackOf(track.min, track.max))), [props.thumbs, track.min, track.max]);
   // The infinity stops join whatever stops there are, so arrow keys and a
   // strict drag can land on them; they are labeled only among labeled stops.
   const stops = useMemo(() => {
@@ -73,23 +85,31 @@ export function Slider<T extends Thumb<Quantity> = Thumb>(props: SliderProps<T>)
   if (endless === undefined && !tagged && !onAddThumb) return <SliderBody {...plain} thumbs={thumbs} />;
   const shown = (t: PlainThumb): T => retagThumb<T>(endless === undefined ? t : { ...t, value: fromTrack(t.value) });
   const outward = (next: PlainThumb[]) => next.map(shown);
+  const renderTrack = props.renderTrack;
   return (
     <SliderBody<PlainThumb>
       {...plain}
-      {...(endless === undefined ? {} : { min: track.min, max: track.max, stops, spacing: span.even ? 'even' as const : 'linear' as const, range: [span.min, span.max] as const })}
+      {...(endless === undefined ? {} : {
+        min: track.min, max: track.max, stops, spacing: span.even ? 'even' as const : 'linear' as const, range: [span.min, span.max] as const,
+        boundsView: { out: fromTrack, in: toTrack },
+        renderTrack: renderTrack && (ctx => renderTrack({ ...ctx, valueToFraction: v => ctx.valueToFraction(toTrack(v)) })),
+      })}
       thumbs={thumbs}
       onInput={onInput && (next => onInput(outward(next)))}
       onChange={onChange && (next => onChange(outward(next)))}
       keyStep={keyStep && ((t, steps, i) => {
         const next = keyStep(shown(t), steps, i);
-        if (Number.isFinite(next) || endless === undefined) return next;
-        if (t.value === track.min && track.min < span.min && steps > 0) return span.min;
-        if (t.value === track.max && track.max > span.max && steps < 0) return span.max;
-        return next;
+        if (endless === undefined) return next;
+        // Arithmetic on the infinity a thumb holds (Infinity - 10) stays infinite: a step inward then leaves the end stop
+        // for the finite end. Any other infinity is a request for its stop.
+        const stuck = Number.isNaN(next) || (!Number.isFinite(next) && next === fromTrack(t.value));
+        if (stuck && t.value === track.min && track.min < span.min && steps > 0) return span.min;
+        if (stuck && t.value === track.max && track.max > span.max && steps < 0) return span.max;
+        return toTrack(next);
       })}
       onAddThumb={onAddThumb && (at => {
         const made = onAddThumb(endless === undefined ? at : fromTrack(at));
-        return made && onTrack(untagThumb(made), track.min, track.max);
+        return made && onTrack(untagThumb(made), toTrack);
       })}
       renderRegion={renderRegion && endless !== undefined ? (r => renderRegion({ ...r, from: fromTrack(r.from), to: fromTrack(r.to) })) : renderRegion}
       renderReadout={(t, i) => (renderReadout ? renderReadout(shown(t), i) : <QuantityText value={shown(t).value} display={display ?? READOUT} locale={locale} mute />)}

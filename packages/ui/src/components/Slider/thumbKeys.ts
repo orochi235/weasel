@@ -1,6 +1,6 @@
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { rangeKey, sliderKey, type ControlEdits } from '@weasel-js/ui-input';
-import { resolveBounds } from './stops';
+import { resolveBounds, type BoundsView } from './stops';
 import { isThumbEvent } from './thumbEvent';
 import { thumbPart } from './thumbParts';
 import type { SliderProps, Thumb } from './types';
@@ -23,6 +23,8 @@ export interface ThumbKeyArgs<T extends Thumb> {
   edits: ControlEdits<readonly T[]>;
   /** Under `'rtl'` the horizontal arrows are mirrored, as the values run from the right end. */
   direction: 'ltr' | 'rtl';
+  /** How a `bounds` function sees the thumbs, where the slider has an endless end. */
+  boundsView?: BoundsView;
 }
 
 /** The keydown handler for thumb `index`: arrows, page keys, Home and End move its value. */
@@ -30,6 +32,8 @@ export function onThumbKeyDown<T extends Thumb>(a: ThumbKeyArgs<T>) {
   const { thumbs, min, max, keyStep } = a;
   return (index: number) => (e: ReactKeyboardEvent) => {
     if (!isThumbEvent(e)) return;
+    // A chord with Alt, Control or Meta is the page's shortcut, at rest or mid-drag; Shift keeps its coarse step.
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
     if (a.edits.active) {
       if (rangeKey(e.key, e.shiftKey, a.direction) !== null) e.preventDefault();
       return;
@@ -47,7 +51,7 @@ export function onThumbKeyDown<T extends Thumb>(a: ThumbKeyArgs<T>) {
       ordered: a.constraint === 'ordered',
       range: a.range,
       dir: a.direction,
-      bounds: () => resolveBounds(thumb, { thumbs, index }, min, max),
+      bounds: () => resolveBounds(thumb, { thumbs, index }, min, max, a.boundsView),
       keyStep: keyStep && (steps => keyStep(thumb, steps, index)),
     });
     if (v === null) return;

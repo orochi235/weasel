@@ -26,6 +26,8 @@ export interface SliderMeasure {
 /** What a slider's pointers and parts ask of the shape it lies along. */
 export interface SliderGeometry {
   readonly curved: boolean;
+  /** The value span's end meets its start, fractions 0 and 1 one point: a whole ring. False for a line or a stretch. */
+  readonly closed: boolean;
   /** The inline direction values run in: from the right end under `'rtl'`. */
   readonly direction: 'ltr' | 'rtl';
   /** The style that puts a part at `g` along the span. */
@@ -45,6 +47,7 @@ export const DROP_OFF = 1.5;
 export function lineGeometry(rail: () => HTMLElement | null, frame: () => SVGGraphicsElement | null, direction: 'ltr' | 'rtl' = 'ltr'): SliderGeometry {
   return {
     curved: false,
+    closed: false,
     direction,
     place: (g) => ({ left: `${(direction === 'rtl' ? 1 - g : g) * 100}%` }),
     measure: (clientX, clientY) => {
@@ -79,15 +82,17 @@ export function pxProperty(style: CSSStyleDeclaration, name: string): number | n
   return /^[\d.]+px$/.test(value) ? Number.parseFloat(value) : null;
 }
 
-/** A band's thickness: the face's stroke width. A px track height is read straight off the custom property, so it is
+/** A band's thickness: the face's stroke width, whatever its size, where the stylesheet applies (it sets `--rp-band` on
+ *  the curved root, which the face inherits). A px track height is read straight off the custom property, so it is
  *  right where no stylesheet applies; there the face's stroke width is the initial 1px or nothing at all. */
 function thicknessOf(band: SVGElement | null): number {
   if (!band) return UNSTYLED_THICKNESS;
   const style = getComputedStyle(band);
   const height = pxProperty(style, '--rp-track-height');
   if (height !== null) return height;
+  if (style.getPropertyValue('--rp-band').trim() === '') return UNSTYLED_THICKNESS;
   const w = Number.parseFloat(style.strokeWidth);
-  return w > 1 ? w : UNSTYLED_THICKNESS;
+  return Number.isFinite(w) ? w : UNSTYLED_THICKNESS;
 }
 
 /** What a curved slider reaches across its run: its band, or its stop ticks where they are longer. */
@@ -101,6 +106,7 @@ function reachOf(band: SVGElement | null, thickness: number): number {
 export function curvedGeometry(run: TrackRun, band: () => SVGGraphicsElement | null, ticked = true): SliderGeometry {
   return {
     curved: true,
+    closed: run.closed,
     direction: run.direction,
     place: (g) => placeOnRun(run, g),
     measure: (clientX, clientY, about) => {

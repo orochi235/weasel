@@ -1,0 +1,54 @@
+import '@weasel-js/theme/tokens.css';
+import { cleanup, render } from '@testing-library/react';
+import { page } from 'vitest/browser';
+import { afterEach, expect, test } from 'vitest';
+import { lineShape, trackRun } from '@weasel-js/geom';
+import type { CSSProperties } from 'react';
+import type { TrackCtx } from '@weasel-js/ui/components/Slider';
+import { paintGradientTrack } from './paintGradientTrack';
+
+afterEach(cleanup);
+
+async function decodePng(base64: string): Promise<ImageData> {
+  const img = new Image();
+  img.src = `data:image/png;base64,${base64}`;
+  await img.decode();
+  const c = document.createElement('canvas');
+  c.width = img.naturalWidth;
+  c.height = img.naturalHeight;
+  const ctx = c.getContext('2d')!;
+  ctx.drawImage(img, 0, 0);
+  return ctx.getImageData(0, 0, c.width, c.height);
+}
+
+/** The pixels along the middle of a band painted with `color` everywhere, from just inside one end to the other. Its
+ *  joins fall between pixels, where an antialiased seam would show. */
+async function alongBand(color: string): Promise<number[][]> {
+  const shape = lineShape({ x: 10.3, y: 20 }, { x: 287.9, y: 20 });
+  const ctx: TrackCtx = { shape: trackRun(shape), trackWidth: shape.length, valueToFraction: (v) => v, fractionToPosition: () => '0', along: true };
+  const { container } = render(
+    <div data-box style={{ position: 'relative', width: 300, height: 40, background: 'white', '--rp-band': '10px' } as CSSProperties}>
+      {paintGradientTrack({ gradient: () => color, samples: 7 })(ctx)}
+    </div>,
+  );
+  const box = container.querySelector<HTMLElement>('[data-box]')!;
+  const img = await decodePng(await page.screenshot({ element: box, save: false }));
+  const dpr = img.width / box.getBoundingClientRect().width;
+  const y = Math.round(20 * dpr);
+  const out: number[][] = [];
+  for (let x = Math.ceil(14 * dpr); x < Math.floor(284 * dpr); x++) {
+    const i = (y * img.width + x) * 4;
+    out.push([img.data[i]!, img.data[i + 1]!, img.data[i + 2]!]);
+  }
+  return out;
+}
+
+const spread = (px: number[][]) => [0, 1, 2].map((k) => Math.max(...px.map((p) => p[k]!)) - Math.min(...px.map((p) => p[k]!)));
+
+test.each(['rgb(0, 0, 255)', 'rgba(0, 0, 255, 0.5)'])('a curved gradient of one color, %s, paints the band evenly across its joins', async (color) => {
+  const px = await alongBand(color);
+  expect(px.length).toBeGreaterThan(200);
+  for (const s of spread(px)) expect(s).toBeLessThanOrEqual(3);
+  // Laid once: half-strength blue over white is about (128, 128, 255), not the (64, 64, 255) a doubled seam makes.
+  if (color.startsWith('rgba')) expect(px[0]![0]!).toBeGreaterThan(110);
+});

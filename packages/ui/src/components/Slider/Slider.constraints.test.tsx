@@ -21,6 +21,29 @@ describe('Slider thumb limits', () => {
     expect(getAllByRole('slider').map(limits)).toEqual([[0, 60], [0, 100]]);
   });
 
+  it.each([
+    ['wholly past max', [110, 120], [100, 100]],
+    ['wholly past min', [-20, -10], [0, 0]],
+    ['past max at its low end only', [105, 100], [100, 100]],
+    ['inverted inside the track', [60, 40], [60, 60]],
+  ] as const)('holds bounds %s to the track, by aria limits, keys and drags', (_, bounds, want) => {
+    const onInput = vi.fn();
+    const { getByRole } = render(<Slider min={0} max={100} step={1} thumbs={[{ value: 50, bounds: [...bounds] }]} onInput={onInput} />);
+    const thumb = getByRole('slider');
+    expect(limits(thumb)).toEqual(want);
+    fireEvent.keyDown(thumb, { key: 'End' });
+    fireEvent.keyDown(thumb, { key: 'Home' });
+    fireEvent.keyDown(thumb, { key: 'ArrowRight' });
+    stubRect(thumb.parentElement!, { left: 0, width: 200 });
+    fireEvent.pointerDown(thumb, { clientX: 100, clientY: 12, pointerId: 1, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 190, clientY: 12, pointerId: 1 });
+    fireEvent.pointerMove(document, { clientX: 10, clientY: 12, pointerId: 1 });
+    fireEvent.pointerUp(document, { clientX: 10, clientY: 12, pointerId: 1 });
+    const sent = onInput.mock.calls.map(([next]) => next[0].value as number);
+    expect(sent.length).toBeGreaterThan(0);
+    for (const v of sent) expect(v).toBe(want[0]);
+  });
+
   it('publishes the limits ordered neighbors set', () => {
     const { getAllByRole } = render(
       <Slider min={0} max={100} step={1} constraint="ordered" thumbs={[{ value: 10 }, { value: 50 }, { value: 90 }]} onInput={() => {}} />,

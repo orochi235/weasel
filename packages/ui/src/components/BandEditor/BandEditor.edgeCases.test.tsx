@@ -62,6 +62,17 @@ describe('a caller previewing an edge drag', () => {
 });
 
 describe('a range end on the keyboard', () => {
+  it.each(['altKey', 'ctrlKey', 'metaKey'])('leaves a chord with %s to the page', mod => {
+    const onRangeChange = vi.fn();
+    const { container } = render(
+      <BandEditor value={BANDS} min={0} max={100} scale="linear" onChange={vi.fn()} onRangeChange={onRangeChange} />,
+    );
+    for (const key of ['PageUp', 'ArrowLeft', 'Home']) {
+      expect(fireEvent.keyDown(container.querySelector('[data-range-edge="max"]')!, { key, [mod]: true })).toBe(true);
+    }
+    expect(onRangeChange).not.toHaveBeenCalled();
+  });
+
   it('steps ten on PageUp and PageDown, as the seams beside it do', () => {
     const onRangeChange = vi.fn();
     const { container } = render(

@@ -28,6 +28,11 @@ test('a curved band reads its track height in any unit', () => {
   expect(thickness('calc(10px + 1rem)')).toBe(26);
 });
 
+test('a curved band 1px thick or thinner, given in rem, reads as that thickness', () => {
+  expect(thickness('0.0625rem')).toBe(1);
+  expect(thickness('0.03125rem')).toBe(0.5);
+});
+
 test('with no track height a curved band is half its tick length', () => {
   expect(thickness()).toBe(7);
   expect(thickness(undefined, '20px')).toBe(10);

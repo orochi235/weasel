@@ -1,14 +1,30 @@
+import { clamp } from '@weasel-js/geom';
 import { decimal } from '@weasel-js/quantity';
 import type { BoundsCtx, Thumb } from './types';
 
 /** How close a drag has to come to a stop, in track pixels, to land on it. */
 export const STOP_SNAP_PX = 8;
 
-/** Where `thumb` may go: its own `bounds` held to the span `min` to `max`, or the span where it has none. */
-export function resolveBounds(thumb: Thumb, ctx: BoundsCtx, min: number, max: number): [number, number] {
+/** The two-way map between a thumb's value as the consumer gave it and its value on the track: an endless end's ±Infinity
+ *  and the end stop that stands for it. */
+export interface BoundsView {
+  /** A track value as the consumer sees it. */
+  out: (v: number) => number;
+  /** A value the consumer gave, onto the track. */
+  in: (v: number) => number;
+}
+
+/** Where `thumb` may go: its own `bounds` held to the span `min` to `max`, or the span where it has none. Each end is
+ *  held to the span, so bounds wholly past an end collapse onto it, and an inverted pair collapses onto its low end:
+ *  never a value off the track, and never a low limit above the high one. With a `view`, a `bounds` function is handed
+ *  the list as the consumer gave it (an endless end's thumb at ±Infinity), and what it returns is mapped back. */
+export function resolveBounds(thumb: Thumb, ctx: BoundsCtx, min: number, max: number, view?: BoundsView): [number, number] {
   if (!thumb.bounds) return [min, max];
-  const tuple = typeof thumb.bounds === 'function' ? thumb.bounds(ctx) : thumb.bounds;
-  return [Math.max(min, tuple[0]), Math.min(max, tuple[1])];
+  const seen = view ? { ...ctx, thumbs: ctx.thumbs.map(t => ({ ...t, value: view.out(t.value) })) } : ctx;
+  const given = typeof thumb.bounds === 'function' ? thumb.bounds(seen) : thumb.bounds;
+  const tuple = view ? given.map(view.in) : given;
+  const lo = clamp(tuple[0]!, min, max);
+  return [lo, Math.max(lo, clamp(tuple[1]!, min, max))];
 }
 
 /** Where the point `f` of the way across the value span from its left end falls in a box as wide as the track.

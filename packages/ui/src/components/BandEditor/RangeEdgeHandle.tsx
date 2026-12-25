@@ -96,6 +96,7 @@ export function RangeEdgeHandle<T>(props: RangeEdgeHandleProps<T>): ReactElement
   };
 
   const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>): void => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
     const key = rangeKey(e.key, e.shiftKey);
     const to = key === 'home' ? reachLo : key === 'end' ? reachHi : key === null ? NaN : (edge === 'min' ? 0 : 1) + key * KEY_STEP;
     if (!Number.isFinite(to)) return;

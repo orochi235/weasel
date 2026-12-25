@@ -126,6 +126,41 @@ describe('Slider grab offset', () => {
     fireEvent.pointerMove(document, { clientX: 112, clientY: 12, pointerId: 1 });
     expect(onInput.mock.calls.at(-1)![0][0].value).toBeCloseTo(51, 5);
   });
+
+  /** A thumb at `value` on a 200px rail over 0..100, pressed at `x` and moved through `moves`: the value after each. */
+  function grabbed(value: number, x: number, moves: number[], dir: 'ltr' | 'rtl' = 'ltr'): number[] {
+    const onInput = vi.fn();
+    const { container, unmount } = render(<div dir={dir}><Slider min={0} max={100} thumbs={[{ value }]} onInput={onInput} /></div>);
+    const thumb = container.querySelector<HTMLElement>('[role="slider"]')!;
+    stubRect(thumb.parentElement!, { left: 0, width: 200 });
+    fireEvent.pointerDown(thumb, { clientX: x, clientY: 12, pointerId: 1, button: 0 });
+    const seen = moves.map((to) => {
+      fireEvent.pointerMove(document, { clientX: to, clientY: 12, pointerId: 1 });
+      return onInput.mock.calls.at(-1)?.[0][0].value as number;
+    });
+    fireEvent.pointerUp(document, { clientX: moves.at(-1), clientY: 12, pointerId: 1 });
+    unmount();
+    return seen;
+  }
+
+  it('keeps the offset of a press on the outside half of an end thumb, so the thumb follows the pointer inward at once', () => {
+    const [a, b] = grabbed(0, -5, [-1, 10]);
+    expect(a).toBeCloseTo(2, 5);
+    expect(b).toBeCloseTo(7.5, 5);
+  });
+
+  it('reaches the track end from an off-center grab once the pointer has gone the offset past it', () => {
+    const [a, b] = grabbed(50, 94, [0, -6]);
+    expect(a).toBeCloseTo(3, 5);
+    expect(b).toBeCloseTo(0, 5);
+  });
+
+  it('keeps the offset of a grab past the end of a right-to-left track', () => {
+    // Values run from the right end: 0 sits at x = 200.
+    const [a, b] = grabbed(0, 205, [201, 190], 'rtl');
+    expect(a).toBeCloseTo(2, 5);
+    expect(b).toBeCloseTo(7.5, 5);
+  });
 });
 
 describe('Slider allowShiftAll', () => {
@@ -220,6 +255,14 @@ describe('Slider allowShiftAll snapping', () => {
 
   it('keeps every thumb on the step grid when the shift runs into an end the grid does not reach', () => {
     expect(preview({ max: 10, step: 3, thumbs: [{ value: 3 }, { value: 9 }] }, 110)).toEqual([3, 9]);
+  });
+
+  it('stops every thumb when one meets its own bounds, as at a track end', () => {
+    // Thumb 0 starts at 25 (x = 50): 30px right asks for +15.
+    expect(preview({ thumbs: [{ value: 25, bounds: [0, 30] }, { value: 75 }] }, 80).map((v: number) => Math.round(v * 1e6) / 1e6)).toEqual([30, 80]);
+    expect(preview({ step: 5, thumbs: [{ value: 25, bounds: [0, 32] }, { value: 75 }] }, 80)).toEqual([30, 80]);
+    const strict = { snap: 'strict' as const, stops: [0, 25, 50, 75, 100] };
+    expect(shiftDrag({ ...strict, thumbs: [{ value: 25, bounds: [0, 30] }, { value: 50 }] }, 100)).toBeUndefined();
   });
 
   it('lands a thumb that started off the step grid back on it', () => {
