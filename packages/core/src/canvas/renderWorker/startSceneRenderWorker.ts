@@ -89,7 +89,8 @@ export interface SceneRenderWorker<TData, TLayer extends string, TPose> {
    *  out. `alpha` replaces the alpha it has for a node, such as one the page hid to paint its ghost. `null` when
    *  there is no answer, as for `readIds`, or the point is off the canvas. */
   sampleColor(point: { x: number; y: number }, alpha?: readonly (readonly [string, number])[]): Promise<Uint8ClampedArray | null>;
-  /** Which nodes the worker's last frame drew at a rung that skips their children, or `null` before its first. */
+  /** The rung the worker's last painted frame drew each node at, and whether it skipped its children, or `null`
+   *  before its first. */
   lodSkips?(): LodSkips | null;
   /** How the worker stands. A failed worker is terminated already, and paints nothing more. */
   readonly status: RenderWorkerStatus;

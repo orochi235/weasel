@@ -131,14 +131,22 @@ function hosted(lod: LodOptions = LOD, reduced = false) {
 }
 
 describe('a render worker’s level of detail', () => {
-  it('posts the nodes whose rung enters or leaves a skipping one, and nothing while they hold', () => {
+  it('posts the nodes whose rung enters or leaves one other than full, the first frame whole, and nothing while they hold', () => {
     const frame = hosted();
-    expect(frame(1).lod).toEqual({ enter: [['g', 'box'], ['n', 'none']] });
+    expect(frame(1).lod).toEqual({ replace: true, enter: [['g', 'box', true], ['n', 'none', true]] });
     expect(frame(1).lod).toBeUndefined();
     // 2.64 × 10 is past 24 but inside the dead band above it: the worker holds the box.
     expect(frame(2.64).lod).toBeUndefined();
     expect(frame(8).lod).toEqual({ leave: ['g', 'n'] });
-    expect(frame(2.16).lod).toEqual({ enter: [['n', 'none']] });
+    expect(frame(2.16).lod).toEqual({ enter: [['n', 'none', true]] });
+  });
+
+  it('publishes no rung from a frame that failed to paint, and the change with the next that paints', () => {
+    const frame = hosted();
+    frame(8);
+    vi.mocked(WeaselRenderer.prototype.render).mockImplementationOnce(() => { throw new Error('bad node'); });
+    expect(frame(1).lod).toBeUndefined();
+    expect(frame(1).lod).toEqual({ enter: [['g', 'box', true], ['n', 'none', true]] });
   });
 
   it('asks the page for frames while a change of rung fades, and for none after', () => {
@@ -154,7 +162,7 @@ describe('a render worker’s level of detail', () => {
     const client = startSceneRenderWorker(w.worker, fakeCanvas(), { scene: sceneOf(), view: view(1), width: 10, height: 10, dpr: 1 });
     expect(client.lodSkips?.()).toBeNull();
     client.sync();
-    w.answer({ type: 'drawn', id: 1, lod: { enter: [['g', 'box']] } });
+    w.answer({ type: 'drawn', id: 1, lod: { enter: [['g', 'box', true]] } });
     expect(client.lodSkips?.()?.rungOf('g')).toBe('box');
     w.answer({ type: 'drawn', id: 2, lod: { leave: ['g'] } });
     expect(client.lodSkips?.()?.rungOf('g')).toBeUndefined();
@@ -165,8 +173,21 @@ describe('a render worker’s level of detail', () => {
     // At 26 px the size alone says full, at 16 px box; the worker holds the other in each dead band.
     const at = (scale: number) => rungsNow(sceneOf(), { view: view(scale), dpr: 1, options: LOD, drew });
     expect([at(1.8).rungOf('g'), at(1.8).skips('g')]).toEqual(['full', false]);
-    drew.apply({ enter: [['g', 'box']] });
+    drew.apply({ enter: [['g', 'box', true]] });
     expect([at(2.6).rungOf('g'), at(2.6).collapsedAbove([{ id: 'g' }])]).toEqual(['box', 'g']);
+  });
+
+  it("takes the worker's rung for a node however it is drawn, but not through a layer now hidden", () => {
+    const drew = createLodSkips();
+    const scene = sceneOf();
+    drew.apply({ enter: [['g', 'title', false]] });
+    const at = () => rungsNow(scene, { view: view(1), dpr: 1, options: LOD, drew });
+    expect([at().rungOf('g'), at().skips('g')]).toEqual(['title', false]);
+    // Not named: full, whatever the size alone would say.
+    expect(at().rungOf('n')).toBeUndefined();
+    drew.apply({ enter: [['g', 'box', true]] });
+    expect(at().collapsedAbove([{ id: 'g' }])).toBe('g');
+    expect(rungsNow(scene, { view: view(1), dpr: 1, options: LOD, drew, layerIsPainted: () => false }).collapsedAbove([{ id: 'g' }])).toBeNull();
   });
 });
 
@@ -185,11 +206,29 @@ describe('the collapsed nodes a worker reports', () => {
     }
   });
 
+  it('come whole after a lost reply, replacing what the page held', () => {
+    const state = createLodState();
+    const diff = createLodSkipsDiff();
+    const page = createLodSkips();
+    const draw = (picks: Record<string, string>) => {
+      const rec = state.begin('scene');
+      for (const [id, rung] of Object.entries(picks)) rec.record(id, { rung, skip: rung !== 'full' });
+      rec.end();
+    };
+    draw({ a: 'box' });
+    page.apply(diff.next(state));
+    draw({ b: 'box' });
+    // This reply is lost: the page never hears that a left and b entered.
+    diff.next(state);
+    page.apply(diff.next(state, true));
+    expect([page.rungOf('a'), page.rungOf('b')]).toEqual([undefined, 'box']);
+  });
+
   it('are known only once every worker of a canvas has drawn', () => {
     const one = createLodSkips();
-    one.apply({ enter: [['a', 'box']] });
+    one.apply({ enter: [['a', 'box', true]] });
     const two = createLodSkips();
-    two.apply({ enter: [['b', 'none']] });
+    two.apply({ enter: [['b', 'none', true]] });
     expect(joinLodSkips([one, null])).toBeNull();
     expect(joinLodSkips([])).toBeNull();
     const both = joinLodSkips([one, two])!;

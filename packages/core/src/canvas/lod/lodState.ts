@@ -46,6 +46,9 @@ export interface LodState {
   generation?(): number;
   /** Every node drawn at a rung that skips its children, `'none'` included, with that rung. */
   skipping(): Iterable<readonly [id: string, rung: RungId]>;
+  /** Every node drawn at a rung other than a plain `full` (one that walks its children), with that rung and whether
+   *  it skips them: what a pick elsewhere needs to agree with this view. */
+  rungs(): Iterable<readonly [id: string, rung: RungId, skip: boolean]>;
   /** Whether some node was between two rungs in its last walk, so the view owes another frame. */
   fading?(): boolean;
   /** Hear, as each walk ends, that some node is still between two rungs, here or in a view within. Returns an
@@ -151,6 +154,9 @@ function lodStateWith(owed: Emitter): LodState {
     subscribe: owed.subscribe,
     *skipping() {
       for (const m of walks.values()) for (const [id, pick] of m) if (pick.skip) yield [id, pick.rung];
+    },
+    *rungs() {
+      for (const m of walks.values()) for (const [id, pick] of m) if (pick.skip || pick.rung !== 'full') yield [id, pick.rung, pick.skip];
     },
     keep(keys) {
       const kept = new Set(keys);

@@ -251,12 +251,15 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
   /** Animator calls that arrived before the scene they play on landed, run once it has. */
   const held: AnimationOp[] = [];
   const skips = createLodSkipsDiff();
+  /** The page may hold rungs this host never sent or sent into a lost reply: a reset follows a lost one, and the
+   *  next frame that paints answers with the whole record. */
+  let skipsWhole = true;
   const sampler = createSceneSampler(options.shaders);
 
-  /** Take in what `msg` carries and paint it. `false` when an input failed to land, so the page
+  /** Take in what `msg` carries and paint it. `landed` is false when an input failed to land, so the page
    *  counts the frame lost and sends everything next. */
-  const frame = (msg: Extract<ToWorker, { type: 'frame' }>): boolean => {
-    if (!painting) return true;
+  const frame = (msg: Extract<ToWorker, { type: 'frame' }>): { landed: boolean; painted: boolean } => {
+    if (!painting) return { landed: true, painted: false };
     const { errors, sceneRefused } = takeInputs(msg, mirror, alphas, painting);
     const landed = errors.length === 0;
     if (landed) refusedRetried = false;
@@ -280,7 +283,7 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
       if (!painted && painting?.last) painting.last.movedPast = true;
       for (const e of [...errors, ...failed]) report(e);
     }
-    return landed;
+    return { landed, painted };
   };
 
   const how = (): FrameHow => ({ drawOne, paintBounds, alphaFor: alphas.size > 0 ? alphaFor : undefined, overrides: animations.animator });
@@ -304,8 +307,11 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
         painting = openPainting(msg, options, post, dirty);
         return;
       case 'frame': {
-        const landed = frame(msg);
-        const lod = painting ? skips.next(painting.lodState) : undefined;
+        if (msg.scene?.reset) skipsWhole = true;
+        const { landed, painted } = frame(msg);
+        // Only what was painted is published: the diff holds back what moved until a frame shows it.
+        const lod = painting && painted ? skips.next(painting.lodState, skipsWhole) : undefined;
+        if (painted) skipsWhole = false;
         post({ type: 'drawn', id: msg.id, ...(landed ? {} : { lost: true }), ...(lod ? { lod } : {}) });
         return;
       }

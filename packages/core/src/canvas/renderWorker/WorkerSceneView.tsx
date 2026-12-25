@@ -37,8 +37,8 @@ export interface WorkerCanvasHandle {
    *  is drawn as the last frame had it. `null` where nothing is drawn, before a frame has painted, once a frame failed
    *  to paint what it took in, or with no answer. */
   colorAt(point: { x: number; y: number }): Promise<string | null>;
-  /** Which nodes the workers' last frames drew at a rung that skips their children, for a pick on the page to agree
-   *  with: `null` until each has drawn one. */
+  /** The rung the workers' last painted frames drew each node at, and whether it skipped its children, for a pick on
+   *  the page to agree with: `null` until each has drawn one. */
   lodSkips?(): LodSkips | null;
   /** How the workers behind the canvas stand: the first failure among them, else starting while
    *  any is, else running. A failed worker paints nothing more until `restart`. */
