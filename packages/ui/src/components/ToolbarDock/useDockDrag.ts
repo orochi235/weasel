@@ -74,6 +74,9 @@ const ARROWS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
  */
 export function useDockDrag({ root, layer, docks, bars, layout: given, source, onLayoutChange, movable }: DockDragArgs): DockDrag {
   const [held, setHeld] = useState<{ next: ToolbarLayout; over: ToolbarLayout | undefined } | null>(null);
+  // The host's first layout after the move supersedes it for good, so a later one equal to the old (a reset to
+  // undefined) does not bring the move back.
+  if (held !== null && held.over !== source) setHeld(null);
   const holding = held !== null && held.over === source;
   // Reconciled afresh, so the held move takes in docks and bars the host has changed since.
   const kept = useMemo(() => (holding ? resolveLayout(docks, bars, held.next) : null), [holding, held, docks, bars]);

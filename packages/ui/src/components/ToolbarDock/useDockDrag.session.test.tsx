@@ -100,6 +100,18 @@ describe('a move the host has not taken up', () => {
     expect(order()).toEqual(['view', 'shape', 'file', 'pin']);
   });
 
+  it('stays superseded once the host has answered, through a reset to the defaults', () => {
+    const dock = (layout: ToolbarLayout | undefined) => <ToolbarDock docks={docks} bars={bars} layout={layout} movable onLayoutChange={() => {}} />;
+    const { rerender } = render(dock(undefined));
+    expect(order()).toEqual(['file', 'view', 'shape']);
+    press(handle('File'), [50, 15], [[60, 15], [260, 15]]);
+    release([260, 15]);
+    expect(order()).toEqual(['view', 'shape', 'file']);
+    rerender(dock(start([['view', 'shape', 'file']])));
+    rerender(dock(undefined));
+    expect(order()).toEqual(['file', 'view', 'shape']);
+  });
+
   it('gives way to the host’s next layout', () => {
     const dock = (layout: ToolbarLayout) => <ToolbarDock docks={docks} bars={bars} layout={layout} movable onLayoutChange={() => {}} />;
     const { rerender } = render(dock(start([['file', 'view', 'shape']])));
