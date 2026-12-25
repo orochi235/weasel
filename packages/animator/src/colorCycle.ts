@@ -77,7 +77,6 @@ export function cycleVertexColors(
     return out;
   };
 
-  animator.colorOverrides.set(id, channel, override);
   // Cycle's "value" is a function of the painter's time, not a tween-style
   // progress. We don't register a per-frame ticking animation, so without
   // an explicit keep-alive entry the animator's RAF loop would idle and
@@ -96,9 +95,13 @@ export function cycleVertexColors(
     end();
     releaseKeepAlive?.();
   };
+  // Watching before the override goes in, so a subscriber that replaces or clears it from the
+  // notification `set` sends ends the cycle too.
   const unsubscribe = animator.colorOverrides.subscribe(() => {
     if (animator.colorOverrides.get(id, channel) !== override) cancel();
   });
+  animator.colorOverrides.set(id, channel, override);
+  if (canceled) return { cancel };
   // `cancelAll` ends the entry from outside, and the cycle with it: left painted, it would freeze.
   // A `start` listener can end it before `keepAlive` returns, so everything `end` needs is set up first.
   releaseKeepAlive = animator.keepAlive(end);

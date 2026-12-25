@@ -65,8 +65,18 @@ describe('cycleVertexColors canceled as it starts', () => {
   });
 });
 
-
 describe('cycleVertexColors and what it captures', () => {
+  it('ends when a subscriber clears the override from the notification that installs it', () => {
+    const animator = setup();
+    const stop = animator.colorOverrides.subscribe(() => {
+      if (animator.colorOverrides.get('n', 'fill') !== undefined) animator.colorOverrides.clear('n', 'fill');
+    });
+    act(() => { cycleVertexColors(animator, { id: 'n', channel: 'fill', msPerCycle: 1000 }); });
+    stop();
+    expect(animator.colorOverrides.get('n', 'fill')).toBeUndefined();
+    expect(animator.isActive()).toBe(false);
+  });
+
   it('keeps the period it was started with when the options object is reused', () => {
     const animator = setup();
     const opts = { id: 'a', channel: 'fill' as const, msPerCycle: 1200 };
