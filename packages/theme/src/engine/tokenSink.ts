@@ -11,8 +11,11 @@ export interface TokenSink {
   readonly failed: Set<string>;
   /** Add a rule's token; reports a name some earlier rule already produced, and keeps that one. */
   put(name: string, token: RawToken, layer: Layer, rule: string, path: string): void;
-  /** `steps`, when they settled, are this selection's; otherwise every step the entry could declare is exempt. */
-  failEntry(name: string, entry: unknown, steps: readonly string[] | undefined): void;
+  /**
+   * `steps`, when they settled, are this selection's; otherwise every step the entry could declare is exempt, an item
+   * naming a seed read as its value in `seeds`.
+   */
+  failEntry(name: string, entry: unknown, steps: readonly string[] | undefined, seeds: Readonly<Record<string, number | string>>): void;
 }
 
 export function createTokenSink(issues: Issue[]): TokenSink {
@@ -34,8 +37,8 @@ export function createTokenSink(issues: Issue[]): TokenSink {
       setOwn(tokens, name, token);
       setOwn(provenance, name, { layer, rule, pinned: false });
     },
-    failEntry(name, entry, steps) {
-      for (const step of steps ?? listedSteps(entry)) failed.add(`${name}-${step}`);
+    failEntry(name, entry, steps, seeds) {
+      for (const step of steps ?? listedSteps(entry, seeds)) failed.add(`${name}-${step}`);
     },
   };
 }

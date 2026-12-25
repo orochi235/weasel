@@ -466,6 +466,22 @@ describe('derive', () => {
     expect(issues).toEqual([{ kind: 'missing-axis-value', path: 'seeds.unit', axis: 'mode', value: 'light' }]);
   });
 
+  it('fails a step list missing one seed under the names its other seeds give, so a reference to one is no dangling ref', () => {
+    const seeds = { first: '100', next: { by: 'mode', dark: '200' } };
+    const steps = ['{seeds.first}', '{seeds.next}'];
+    const missing = { kind: 'missing-axis-value', path: 'seeds.next', axis: 'mode', value: 'light' };
+    const ramp = derive(
+      { name: 'x', axes: T.axes, seeds, ramps: { ramp: { kind: 'lightness', steps, lightness: [0.9, 0.2] } }, semantics: { s: { ref: 'ramp-100' } } },
+      { mode: 'light' },
+    );
+    expect(ramp.issues).toEqual([missing]);
+    const scale = derive(
+      { name: 'x', axes: T.axes, seeds, scales: { space: { steps, base: 4, step: 4 } }, semantics: { s: { ref: 'space-100' } } },
+      { mode: 'light' },
+    );
+    expect(scale.issues).toEqual([missing]);
+  });
+
   it('reports a seed nothing declares', () => {
     const { issues } = derive({ name: 'x', scales: { space: { steps: ['sm'], base: '{seeds.unit}', step: 4 } } });
     expect(issues).toEqual([{ kind: 'invalid', path: 'scales.space.base', message: 'unknown seed "unit"' }]);

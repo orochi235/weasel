@@ -80,7 +80,7 @@ function putRamps(ramps: ThemeDefinition['ramps'], ctx: SettleContext, sink: Tok
     if (e.steps) setOwn(rampSteps, name, e.steps);
     const colors = e.ok ? rampColors(name, e.r, e.steps, ctx) : undefined;
     if (!e.ok || !colors) {
-      sink.failEntry(name, entry, e.steps);
+      sink.failEntry(name, entry, e.steps, ctx.seeds);
       continue;
     }
     for (const step of e.steps) {
@@ -96,7 +96,7 @@ function putScales(scales: ThemeDefinition['scales'], ctx: SettleContext, sink: 
     const e = settleEntry(entry, path, ctx);
     const out = e.ok ? scaleValues(name, e.r, e.steps, ctx.issues) : undefined;
     if (!e.ok || !out) {
-      sink.failEntry(name, entry, e.steps);
+      sink.failEntry(name, entry, e.steps, ctx.seeds);
       continue;
     }
     for (const st of e.steps) {
