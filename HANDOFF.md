@@ -35,7 +35,7 @@ every test file the batch changes, and both typechecks have been seen passing on
    open question. 1717's D4 (`core.interactions.actions.deps`) and 1726's D24 are recorded as questions already.
 4. **Push `main`** (Mike's yes covers this once 1 to 3 are in).
 5. **The next batch:** 1730 (`scour1730-svg.smil-b1`; its three svg browser test files have never run) and 1734
-   (`scour1734-history-b1`), both reported green, plus whatever has gone green since, and `fix/stroke-tiny-dash`. The two
+   (`scour1734-history-b1`), and 1737 (`scour1737-geom.part2_2-b1`), all reported green, plus whatever has gone green since, and `fix/stroke-tiny-dash`. The two
    `scour1705` guide branches conflict with `main` and have not been looked at. The session "Weasel skulkr guided fix rounds"
    sends word as branches go green and starts no landings.
 
