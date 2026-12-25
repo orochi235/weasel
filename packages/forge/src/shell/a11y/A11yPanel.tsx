@@ -94,7 +94,12 @@ function Finding({ group, finding, point }: { group: Group; finding: A11yFinding
               >
                 <code>{node.target.join(' ')}</code>
               </button>
-              {reason ? <p className="fg-a11y__reason">{reason}</p> : null}
+              {reason ? (
+                <p className="fg-a11y__reason">{reason}</p>
+              ) : node.failureSummary ? (
+                // What a violation measured (the contrast recheck's ratio and colors, or axe's own list of fixes).
+                <p className="fg-a11y__reason fg-a11y__summary">{node.failureSummary}</p>
+              ) : null}
             </li>
           );
         })}

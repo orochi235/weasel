@@ -407,6 +407,41 @@ describe('A11yPanel', () => {
     expect(screen.getByRole('alert').textContent).toContain('boom');
   });
 
+  it('shows what a violation measured under its selector, and only the plain reason for a review item', async () => {
+    const frames = createTrialFrames();
+    const summary = 'Fix any of the following:\n  Element has insufficient color contrast of 1.50:1 (foreground #777777, background #888888, expected 4.5:1)';
+    const measured: A11yReport = {
+      ...report,
+      violations: [
+        {
+          ...report.violations[0]!,
+          id: 'color-contrast',
+          nodes: [
+            { target: ['#faint'], html: '<span>x</span>', failureSummary: summary },
+            { target: ['#plain'], html: '<span>y</span>' },
+          ],
+        },
+      ],
+      incomplete: [
+        {
+          ...report.violations[0]!,
+          id: 'color-contrast',
+          nodes: [{ target: ['#glossy'], html: '<span>z</span>', failureSummary: 'Review this', reason: { key: 'pseudoContent' } }],
+        },
+      ],
+    };
+    frames.connect('t1', { send: vi.fn(), audit: vi.fn(async () => ({ ok: true as const, report: measured })) });
+    frames.reportA11y('t1', { ok: true, report: measured });
+    panel(frames);
+    await flush();
+    const item = (target: string) => screen.getByText(target).closest('li')!;
+    const shown = item('#faint').querySelector('.fg-a11y__summary');
+    expect(shown?.textContent).toBe(summary);
+    expect(item('#plain').querySelector('.fg-a11y__reason')).toBeNull();
+    expect(item('#glossy').textContent).not.toContain('Review this');
+    expect(item('#glossy').textContent).toContain('::before or ::after');
+  });
+
   it('says beside each review item why axe could not decide it', async () => {
     const frames = createTrialFrames();
     const reviewed: A11yReport = {
