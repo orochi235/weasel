@@ -23,9 +23,12 @@ export function snapAngle(
 ): { theta: number; marks: readonly SnapMark[] } {
   const { req } = inputs;
   // Screen px per radian, or 1 when the gesture gives its reach in radians.
-  const scale = req.reachRad !== undefined ? 1 : pressRadiusPx(inputs);
-  const reachOf = (s: SnapSource) => req.reachRad
-    ?? Math.min(s.reachPx ?? inputs.reachPx, MAX_REACH_RAD * scale);
+  const radiusPx = req.reachRad !== undefined ? 1 : pressRadiusPx(inputs);
+  // No radius, no reach: only a required angle can win, and required angles rank by nearness in radians.
+  const reachless = !(radiusPx > 0);
+  const scale = reachless ? 1 : radiusPx;
+  const reachOf = (s: SnapSource) => (reachless ? -Infinity : req.reachRad
+    ?? Math.min(s.reachPx ?? inputs.reachPx, MAX_REACH_RAD * scale));
   const candidates = collectAngles(inputs, sources, theta, mods, reachOf, radius);
   if (candidates.length === 0) {
     out.write([], false);
@@ -36,8 +39,7 @@ export function snapAngle(
     input: { at: [0], dirs: [[1]] },
     delta0: [theta],
     candidates,
-    // No radius, no reach: only a required angle can win.
-    toScreen: ([t]) => [scale > 0 ? t * scale : NaN],
+    toScreen: ([t]) => [t * scale],
   });
   const landed = res.delta[0];
   const marks = distinct(res.satisfied.flatMap((c) => {
@@ -62,10 +64,11 @@ function collectAngles(
   }
   const out: SnapCandidate<SnapMarks>[] = [];
   const c = req.constrain;
-  if (mods.constrain && typeof c === 'object') {
-    for (const at of stepAngles(theta, c.step)) {
-      out.push({ probe: PROBE, locus: { at: [at], dirs: [] }, source: 'constrain', order: -1, tier: 'target', reachPx: 0, required: true });
-    }
+  // Shift's step is a constraint, not a rival target: the nearest multiple, the one required candidate.
+  const stepped = mods.constrain && typeof c === 'object';
+  if (stepped) {
+    const at = stepAngles(theta, c.step)[1]!;
+    out.push({ probe: PROBE, locus: { at: [at], dirs: [] }, source: 'constrain', order: -1, tier: 'target', reachPx: 0, required: true });
   }
   if (mods.suspend) return out;
   const q: AngleCollect = {
@@ -93,7 +96,8 @@ function collectAngles(
       const at = a.angle + TURN * Math.round((theta - a.angle) / TURN);
       out.push({
         probe: PROBE, locus: { at: [at], dirs: [] }, source: source.id, order: order++, tier: source.tier ?? 'target', reachPx,
-        ...(a.required ? { required: true } : {}),
+        // Under a step, a source's angle can be met and marked where it is the step, but never moves the result.
+        ...(a.required && !stepped ? { required: true } : {}),
         ...(a.mark ? { mark: a.mark } : {}),
       });
     }
