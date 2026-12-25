@@ -3,31 +3,63 @@ import { Button } from '@weasel-js/ui/components/Button';
 import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { ToolGroup } from '@weasel-js/ui/components/ToolGroup';
 import { ToolOptionsBar } from '@weasel-js/ui/components/ToolOptionsBar';
-import { type CSSProperties, useState } from 'react';
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { Cell } from './Cell';
 import { Dot } from './Dot';
 import { Section } from './Section';
 
+/** The palette's tools, and the key each is printed with and answers to. */
+const TOOLS = [
+  { id: 'select', key: 'S' },
+  { id: 'rect', key: 'R' },
+  { id: 'ellipse', key: 'E' },
+] as const;
+
+/**
+ * Selects a tool by its key while focus is inside `scope`. Not page-wide: a `Specimen` can sit in a host app, or appear
+ * more than once, and a bare R must neither take the host's key nor switch every copy. A key with a modifier, a
+ * repeat, or one already taken passes.
+ */
+function useToolKeys(scope: { readonly current: HTMLElement | null }, select: (id: string) => void) {
+  useEffect(() => {
+    const el = scope.current;
+    if (!el) return;
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.defaultPrevented || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const tool = TOOLS.find((t) => t.key === e.key.toUpperCase());
+      if (!tool) return;
+      e.preventDefault();
+      select(tool.id);
+    };
+    el.addEventListener('keydown', onKey);
+    return () => el.removeEventListener('keydown', onKey);
+  }, [scope, select]);
+}
+
 export function ToolChrome() {
   const [tool, setTool] = useState('select');
+  const palette = useRef<HTMLDivElement>(null);
+  useToolKeys(palette, setTool);
   const [bold, setBold] = useState(false);
   const [italic, setItalic] = useState(false);
   const [paneWidth, setPaneWidth] = useState(160);
   return (
     <Section title="Tool chrome">
       <Cell label="ToolGroup, ActionButton">
-        <ToolGroup aria-label="Tools">
-          {['select', 'rect', 'ellipse'].map((id) => (
-            <ActionButton
-              key={id}
-              icon={<Dot />}
-              label={id}
-              shortcut={id.slice(0, 1).toUpperCase()}
-              active={tool === id}
-              onPress={() => setTool(id)}
-            />
-          ))}
-        </ToolGroup>
+        <div ref={palette}>
+          <ToolGroup aria-label="Tools">
+            {TOOLS.map(({ id, key }) => (
+              <ActionButton
+                key={id}
+                icon={<Dot />}
+                label={id}
+                shortcut={key}
+                active={tool === id}
+                onPress={() => setTool(id)}
+              />
+            ))}
+          </ToolGroup>
+        </div>
       </Cell>
       <Cell label="ToolOptionsBar">
         <ToolOptionsBar label="Text" size="sm">

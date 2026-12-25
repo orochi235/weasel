@@ -9,6 +9,20 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1762 (2026-12-25): labkit's lab shell and specimen
+
+- 2026-12-25 (the ruling's direction, scour fix 1762): the `Specimen` tool palette's printed keys (S, R, E) select
+  their tools only while focus is inside the palette, by a keydown listener on its cell, not through a dispatcher
+  binding: Specimen is an exported preview that can sit in a host app or appear more than once, and its consumers
+  provide no actions registry. A page-wide key was the alternative; it takes the host's key and switches every copy.
+- 2026-12-25 (the fixer's call, scour fix 1762): `lab.zoom`'s `enabled` reads a trigger's kind exactly as core's
+  zoom runs it, so params `{}` (no kind, no wheel or pinch sample) read as zoom in, as they run; only params carrying
+  a sample without a kind, or a kind the lab's zoom does not offer, answer NotApplicable. The ruling read `{}` as
+  NotApplicable too, which would disable a trigger that runs.
+- 2026-12-25 (the fixer's call, scour fix 1762): the lab switcher ranks a page by the length of the match first and
+  by exact spelling over an `/index` alias second, so at `/lab/index` a page listed as `/index` still beats one listed
+  as `/lab/`. Ranking the spelling first was the alternative.
+
 ## Audit scour fix 1725 (2026-12-24): group entry and the select presets
 
 - 2026-12-24 (the ruling's direction, scour fix 1725): `group.enter` takes the hit the select press at the

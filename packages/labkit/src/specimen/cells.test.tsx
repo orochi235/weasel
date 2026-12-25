@@ -188,6 +188,36 @@ describe('focus after a control replaces itself', () => {
   });
 });
 
+describe('the tool palette', () => {
+  const tool = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}`) });
+  const isActive = (el: HTMLElement) =>
+    el.getAttribute('aria-current') === 'true' || el.getAttribute('aria-pressed') === 'true';
+
+  it('selects each tool by the key it prints, with focus in the palette', () => {
+    renderWithIcons(<ToolChrome />);
+    tool('select').focus();
+    for (const [key, name] of [
+      ['r', 'rect'],
+      ['e', 'ellipse'],
+      ['s', 'select'],
+    ] as const) {
+      const taken = !fireEvent.keyDown(document.activeElement as HTMLElement, { key });
+      expect(taken).toBe(true);
+      expect(isActive(tool(name))).toBe(true);
+    }
+  });
+
+  it('leaves a key pressed outside it, or with a modifier, alone', () => {
+    renderWithIcons(<ToolChrome />);
+    fireEvent.keyDown(document.body, { key: 'r' });
+    expect(isActive(tool('select'))).toBe(true);
+    tool('select').focus();
+    fireEvent.keyDown(tool('select'), { key: 'r', metaKey: true });
+    fireEvent.keyDown(tool('select'), { key: 'r', repeat: true });
+    expect(isActive(tool('select'))).toBe(true);
+  });
+});
+
 function Refused() {
   const registry = useActionsRegistry() as ActionsRegistry;
   useCommand('edit.duplicate', 'Duplicate', () => {}, {
