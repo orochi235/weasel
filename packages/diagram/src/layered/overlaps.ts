@@ -1,46 +1,121 @@
 /** Test helper: what a built diagram's routed wires run through and across. */
 import { pointAlongPath, type Path, type Vec2 } from '@weasel-js/core';
-import { edgeRouteOptionsOf } from '../edge';
+import { drawnEdgeRouter, edgeRouteOptionsOf } from '../edge';
+import { diagramEdgeOf } from '../edgeTrait';
 import { LABEL_DERIVE_POSE } from '../label';
 import type { DiagramData, DiagramSpec } from '../dataTypes';
 import type { Rect } from '@weasel-js/geom';
 import { lerp } from '@weasel-js/geom';
 
+/** Where a wire ends: the node and the port on it. */
+interface WireEnd {
+  node: string;
+  port: string;
+}
+
+/** One unbroken stretch of a wire: its points, and each point's position along the whole wire, 0 at its start and 1
+ *  at its end. A wire split across pages has two. */
+interface WireRun {
+  points: Vec2[];
+  at: number[];
+}
+
 interface Wire {
   id: string;
   from: string;
   to: string;
+  /** Every run's points, in order. */
   points: Vec2[];
+  runs: WireRun[];
+  ends: readonly [WireEnd, WireEnd];
 }
 
+/** How finely a path with hops, whose arcs are not straight, is sampled. */
 const SAMPLES = 96;
 
-/** Every edge's routed path, sampled, as `diagramScene` would draw it. */
+/** Every edge's routed path as `diagramScene` would draw it: the route's own corners where the path is a polyline, and
+ *  a fine sampling where hops bow it. */
 export function routedWires(specs: readonly DiagramSpec[]): Wire[] {
   const byId = new Map(specs.map((s) => [s.id as string, s]));
+  const route = drawnEdgeRouter();
   const wires: Wire[] = [];
   for (const spec of specs) {
     // Any edge path `edgeDerivePath` made, as `diagramScene` takes the host's own.
     if (edgeRouteOptionsOf(spec.derivePath) === null) continue;
-    const derive = spec.derivePath as (node: never, deps: never) => Path | null;
     const [from, to] = (spec.dependsOn ?? []) as readonly string[];
     const a = byId.get(from!);
     const b = byId.get(to!);
     if (a === undefined || b === undefined) continue;
-    const path = derive(spec as never, [{ node: a, pose: a.pose }, { node: b, pose: b.pose }] as never);
-    if (path === null) continue;
-    const points: Vec2[] = [];
-    for (let i = 0; i <= SAMPLES; i++) {
-      const at = pointAlongPath(path, i / SAMPLES);
-      if (at !== null) points.push(at.point);
-    }
-    wires.push({ id: spec.id as string, from: from!, to: to!, points });
+    const deps = [{ node: a, pose: a.pose }, { node: b, pose: b.pose }] as never;
+    const routed = route(spec as never, deps);
+    if (routed === null) continue;
+    let lines: (readonly Vec2[])[];
+    const hops = diagramEdgeOf(spec as never)?.hops;
+    if (routed.stubs !== undefined) lines = routed.stubs;
+    else if (hops !== undefined && hops.length > 0) {
+      const path = (spec.derivePath as (node: never, deps: never) => Path | null)(spec as never, deps);
+      if (path === null) continue;
+      const sampled: Vec2[] = [];
+      for (let i = 0; i <= SAMPLES; i++) {
+        const at = pointAlongPath(path, i / SAMPLES);
+        if (at !== null) sampled.push(at.point);
+      }
+      lines = [sampled];
+    } else lines = [routed.points];
+    const runs = positioned(lines);
+    if (runs.length === 0) continue;
+    wires.push({
+      id: spec.id as string, from: from!, to: to!, points: runs.flatMap((r) => r.points), runs,
+      ends: [{ node: routed.from.nodeId, port: routed.from.id }, { node: routed.to.nodeId, port: routed.to.id }],
+    });
   }
   return wires;
 }
 
-const inside = (p: Vec2, r: Rect, inset: number) =>
-  p.x > r.x + inset && p.x < r.x + r.width - inset && p.y > r.y + inset && p.y < r.y + r.height - inset;
+/** Runs with each point's position along all of them, repeated points dropped. */
+function positioned(lines: readonly (readonly Vec2[])[]): WireRun[] {
+  const runs = lines.map((line) => line.filter((p, i) => i === 0 || p.x !== line[i - 1]!.x || p.y !== line[i - 1]!.y));
+  const lengths = runs.map((r) => r.reduce((sum, p, i) => (i === 0 ? 0 : sum + Math.hypot(p.x - r[i - 1]!.x, p.y - r[i - 1]!.y)), 0));
+  const total = lengths.reduce((s, l) => s + l, 0);
+  const out: WireRun[] = [];
+  let walked = 0;
+  for (const points of runs) {
+    if (points.length < 2) continue;
+    const at: number[] = [];
+    points.forEach((p, i) => {
+      if (i > 0) walked += Math.hypot(p.x - points[i - 1]!.x, p.y - points[i - 1]!.y);
+      at.push(total === 0 ? 0 : walked / total);
+    });
+    out.push({ points, at });
+  }
+  return out;
+}
+
+/** Whether segment `pq` runs through the inside of `r` shrunk by `inset` on every side. Touching the shrunk box's
+ *  edge or corner is not running through it. */
+function segmentThrough(p: Vec2, q: Vec2, r: Rect, inset: number): boolean {
+  let enter = 0;
+  let leave = 1;
+  const slabs: [number, number, number, number][] = [
+    [p.x, q.x - p.x, r.x + inset, r.x + r.width - inset],
+    [p.y, q.y - p.y, r.y + inset, r.y + r.height - inset],
+  ];
+  for (const [start, delta, lo, hi] of slabs) {
+    if (hi <= lo) return false;
+    if (delta === 0) {
+      if (!(start > lo && start < hi)) return false;
+      continue;
+    }
+    const t0 = (lo - start) / delta;
+    const t1 = (hi - start) / delta;
+    enter = Math.max(enter, Math.min(t0, t1));
+    leave = Math.min(leave, Math.max(t0, t1));
+  }
+  return enter < leave;
+}
+
+const runsThrough = (wire: Wire, r: Rect, inset: number) =>
+  wire.runs.some((run) => run.points.some((p, i) => i > 0 && segmentThrough(run.points[i - 1]!, p, r, inset)));
 
 /** Ids of the wires that pass through a node's box they do not join, or a
  *  cluster's box when neither end is inside that cluster. */
@@ -61,7 +136,7 @@ export function wiresThroughBoxes(data: DiagramData, specs: readonly DiagramSpec
       const box = boxOf(g);
       if (box) obstacles.push(box);
     }
-    if (wire.points.some((p) => obstacles.some((r) => inside(p, r, 1)))) out.push(wire.id);
+    if (obstacles.some((r) => runsThrough(wire, r, 1))) out.push(wire.id);
   }
   return out;
 }
@@ -85,7 +160,7 @@ export function labelsInTheWay(data: DiagramData, specs: readonly DiagramSpec[])
       const r = byId.get(n.id)?.pose as Rect | undefined;
       return r !== undefined && overlap(box, r, 1);
     });
-    const crossed = wires.some((w) => w.id !== edgeId && w.points.some((p) => inside(p, box, 1)));
+    const crossed = wires.some((w) => w.id !== edgeId && runsThrough(w, box, 1));
     if (onBox || crossed) out.push(spec.id as string);
   }
   return out;
@@ -100,14 +175,85 @@ function membersOf(data: DiagramData, cluster: string): string[] {
   return g.members.flatMap((m) => [m, ...membersOf(data, m)]);
 }
 
-/** Where segments `p1p2` and `p3p4` cross, or `null`. */
-function crossing(p1: Vec2, p2: Vec2, p3: Vec2, p4: Vec2): Vec2 | null {
-  const d = (p2.x - p1.x) * (p4.y - p3.y) - (p2.y - p1.y) * (p4.x - p3.x);
-  if (d === 0) return null;
-  const t = ((p3.x - p1.x) * (p4.y - p3.y) - (p3.y - p1.y) * (p4.x - p3.x)) / d;
-  const u = ((p3.x - p1.x) * (p2.y - p1.y) - (p3.y - p1.y) * (p2.x - p1.x)) / d;
-  if (!(t > 1e-6 && t < 1 - 1e-6 && u > 1e-6 && u < 1 - 1e-6)) return null;
-  return { x: lerp(p1.x, p2.x, t), y: lerp(p1.y, p2.y, t) };
+const EPS = 1e-9;
+
+/** A wire at a point on it: its neighbors either side, a missing one where the wire's run ends there, and the
+ *  point's position along the whole wire. */
+interface Local {
+  point: Vec2;
+  before?: Vec2;
+  after?: Vec2;
+  at: number;
+}
+
+/** The wire around parameter `t` of its run's segment `i`, at a vertex when `t` is 0 or 1. */
+function localAt(run: WireRun, i: number, t: number): Local {
+  const { points, at } = run;
+  const vertex = t <= EPS ? i : t >= 1 - EPS ? i + 1 : -1;
+  if (vertex < 0) {
+    return {
+      point: { x: lerp(points[i]!.x, points[i + 1]!.x, t), y: lerp(points[i]!.y, points[i + 1]!.y, t) },
+      before: points[i]!, after: points[i + 1]!, at: lerp(at[i]!, at[i + 1]!, t),
+    };
+  }
+  return {
+    point: points[vertex]!,
+    ...(vertex > 0 ? { before: points[vertex - 1]! } : {}),
+    ...(vertex < points.length - 1 ? { after: points[vertex + 1]! } : {}),
+    at: at[vertex]!,
+  };
+}
+
+/** Whether the two wires pass from one side of each other to the other at `p`, where both run on through it: their
+ *  directions out of it alternate around it. Two that share a direction there touch or run together, and do not
+ *  cross. */
+function passesThrough(p: Vec2, a: readonly [Vec2, Vec2], b: readonly [Vec2, Vec2]): boolean {
+  const angle = (q: Vec2) => Math.atan2(q.y - p.y, q.x - p.x);
+  const same = (q: Vec2, r: Vec2) => {
+    const ux = q.x - p.x, uy = q.y - p.y, vx = r.x - p.x, vy = r.y - p.y;
+    return Math.abs(ux * vy - uy * vx) <= EPS * Math.hypot(ux, uy) * Math.hypot(vx, vy) && ux * vx + uy * vy > 0;
+  };
+  if (a.some((q) => b.some((r) => same(q, r)))) return false;
+  const turn = (x: number) => ((x % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+  const a0 = angle(a[0]);
+  const span = turn(angle(a[1]) - a0);
+  const within = (q: Vec2) => turn(angle(q) - a0) < span;
+  return within(b[0]) !== within(b[1]);
+}
+
+const sharedEnd = (a: Wire, la: Local, b: Wire, lb: Local) => {
+  const endOf = (w: Wire, l: Local) => (l.at <= EPS ? w.ends[0] : l.at >= 1 - EPS ? w.ends[1] : null);
+  const ea = endOf(a, la), eb = endOf(b, lb);
+  return ea !== null && eb !== null && ea.node === eb.node && ea.port === eb.port;
+};
+
+/** Whether wires `a` and `b` cross anywhere, a crossing at one of their corners included, leaving out only where
+ *  both end at the same port of the same node. */
+function wiresCross(a: Wire, b: Wire): boolean {
+  for (const ra of a.runs) {
+    for (const rb of b.runs) {
+      for (let i = 0; i < ra.points.length - 1; i++) {
+        const p1 = ra.points[i]!, p2 = ra.points[i + 1]!;
+        for (let j = 0; j < rb.points.length - 1; j++) {
+          const p3 = rb.points[j]!, p4 = rb.points[j + 1]!;
+          const rx = p2.x - p1.x, ry = p2.y - p1.y, sx = p4.x - p3.x, sy = p4.y - p3.y;
+          const d = rx * sy - ry * sx;
+          if (Math.abs(d) <= EPS * Math.hypot(rx, ry) * Math.hypot(sx, sy)) continue;
+          const t = ((p3.x - p1.x) * sy - (p3.y - p1.y) * sx) / d;
+          const u = ((p3.x - p1.x) * ry - (p3.y - p1.y) * rx) / d;
+          if (t < -EPS || t > 1 + EPS || u < -EPS || u > 1 + EPS) continue;
+          const la = localAt(ra, i, t);
+          const lb = localAt(rb, j, u);
+          if (la.before === undefined || la.after === undefined || lb.before === undefined || lb.after === undefined) {
+            if (sharedEnd(a, la, b, lb)) continue;
+            return true;
+          }
+          if (passesThrough(la.point, [la.before, la.after], [lb.before, lb.after])) return true;
+        }
+      }
+    }
+  }
+  return false;
 }
 
 /** Pairs of wires that cross, leaving out where two wires meet at a port they
@@ -115,23 +261,9 @@ function crossing(p1: Vec2, p2: Vec2, p3: Vec2, p4: Vec2): Vec2 | null {
  *  the way in. */
 export function crossingPairs(specs: readonly DiagramSpec[]): number {
   const wires = routedWires(specs);
-  const ends = (w: Wire) => [w.points[0]!, w.points[w.points.length - 1]!];
-  const near = (p: Vec2, q: Vec2) => Math.hypot(p.x - q.x, p.y - q.y) < 2;
   let n = 0;
   for (let i = 0; i < wires.length; i++) {
-    for (let j = i + 1; j < wires.length; j++) {
-      const a = wires[i]!;
-      const b = wires[j]!;
-      const shared = ends(a).filter((p) => ends(b).some((q) => near(p, q)));
-      let hit = false;
-      for (let x = 0; x < a.points.length - 1 && !hit; x++) {
-        for (let y = 0; y < b.points.length - 1 && !hit; y++) {
-          const at = crossing(a.points[x]!, a.points[x + 1]!, b.points[y]!, b.points[y + 1]!);
-          if (at !== null && !shared.some((p) => near(p, at))) hit = true;
-        }
-      }
-      if (hit) n++;
-    }
+    for (let j = i + 1; j < wires.length; j++) if (wiresCross(wires[i]!, wires[j]!)) n++;
   }
   return n;
 }
