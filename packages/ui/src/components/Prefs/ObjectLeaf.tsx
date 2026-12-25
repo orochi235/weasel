@@ -7,6 +7,8 @@ import { rowWidthOf, type RowWidth } from './compound';
 import { FORM_FRAMES, headingInline } from './frames';
 import { HiddenBadge, hiddenAttrs } from './hidden';
 import { objectFieldContext } from './objectFieldContext';
+import { objectSectionResets, resetObjectSection } from './objectSectionReset';
+import { ResetControl } from '../Properties/ResetControl';
 import { objectRows, type ObjectLeafParts } from './objectRows';
 import { offAttrs, offTitle } from './offTitle';
 import type { LeafContext } from './PrefsRow';
@@ -78,9 +80,16 @@ export function ObjectLeaf({
       const field = objectFieldContext(ctx, key, { ...leaf, name: section.name }, prefValueOrDefault);
       return ownRenderer(leaf, field.path) ? undefined : <span key={`heading:${key}`} className={s.headingControl}>{renderField(field, held)}</span>;
     },
+    // A resettable section resets its fields in each target's own object, as one edit.
+    reset: (section) => {
+      const due = objectSectionResets(ctx, section, prefValueOrDefault);
+      return <ResetControl key="reset" name={section.name || 'all'} disabled={due.length === 0} onReset={() => resetObjectSection(ctx, due)} />;
+    },
     lead: (key, section) => (section.description ? [<p key={`desc:${key}`} className={s.paneDesc}>{section.description}</p>] : []),
     frame: (key, section, inner, { labeled, path, control }) => {
-      if (section.as === 'fragment') return inner;
+      // With no title to sit beside, a section's reset goes ahead of its rows.
+      const ahead = labeled || control == null ? [] : [<div key={`head:${key}`} className={s.headed}>{control}</div>];
+      if (section.as === 'fragment') return [...ahead, ...inner];
       if (prefDrawsAsBox(section.as)) {
         return [
           <MotifFrame
@@ -95,13 +104,14 @@ export function ObjectLeaf({
             className={`${s.panePanel} ${s.objectPanel}`}
             attrs={offAttrs(off(path))}
           >
+            {ahead}
             {inner}
           </MotifFrame>,
         ];
       }
       const title = labeled ? <h4 key={`group:${key}`} className={s.objectGroup}>{offTitle(section.name, off(path))}</h4> : null;
       // The title dims itself, so the control sits beside it and not in it, where it would dim too.
-      const heading = title && control != null ? [<div key={`head:${key}`} className={s.headed}>{title}{control}</div>] : title ? [title] : [];
+      const heading = title && control != null ? [<div key={`head:${key}`} className={s.headed}>{title}{control}</div>] : title ? [title] : ahead;
       return [...heading, ...parts.lead!(key, section), ...inner];
     },
   };

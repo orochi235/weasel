@@ -8,6 +8,9 @@ import { MotifFrame } from '../MotifFrame';
 import { FORM_FRAMES } from '../Prefs/frames';
 import { objectRows, type ObjectLeafParts } from '../Prefs/objectRows';
 import type { BarNode } from '../PrefsBar/barNodes';
+import { objectSectionResets, resetObjectSection } from '../Prefs/objectSectionReset';
+import { ResetControl } from '../Properties/ResetControl';
+import { nodeLeafValue } from './model';
 import { offAttrs, offTitle } from '../Prefs/offTitle';
 import { pathWithin, selectionAttrs } from '../Prefs/selection';
 import { objectChildren } from '../Prefs/tabRun';
@@ -114,6 +117,11 @@ export function ObjectLeaf({
         </span>
       );
     },
+    // A resettable section resets its fields in each target's own object, as one edit.
+    reset: (section) => {
+      const due = objectSectionResets(ctx, section, nodeLeafValue);
+      return <ResetControl key="reset" name={section.name || 'all'} disabled={due.length === 0} onReset={() => resetObjectSection(ctx, due)} />;
+    },
     // Depth is drawn only where a label marks it.
     frame: (key, section, inner, { labeled, indent, path, control }) => {
       const title = labeled && <h5 className={s.sectionTitle}>{offTitle(section.name, sectionOff(path))}</h5>;
@@ -121,12 +129,12 @@ export function ObjectLeaf({
         prefDrawsAsBox(section.as) ? (
           <MotifFrame key={`group:${key}`} motif={section.motif} fallback={FORM_FRAMES.labeled} title={labeled ? offTitle(section.name, sectionOff(path)) : undefined} inline={labeled ? control : undefined} level={5} className={s.objectPanel}
             attrs={offAttrs(sectionOff(path))}>
-            <div>{inner}</div>
+            <div>{!labeled && control}{inner}</div>
           </MotifFrame>
         ) : (
           <div key={`group:${key}`} className={labeled && indent ? s.objectGroup : undefined}>
             {/* The title dims itself, so the control sits beside it rather than in it, where it would dim too. */}
-            {title && control != null ? <div className={s.sectionHead}>{title}{control}</div> : title}
+            {title ? (control != null ? <div className={s.sectionHead}>{title}{control}</div> : title) : control != null && <div className={s.sectionHead}>{control}</div>}
             {inner}
           </div>
         ),
