@@ -26,6 +26,14 @@ describe('a setting found by its path, not its key alone', () => {
     expect(bits('---\nconfig:\n  packet:\n    bitsPerRow: 16 # wide\n---')).toEqual({ value: 16, warnings: [] });
   });
 
+  it('reads a gitGraph main branch name under the wrong section, in either form, as no setting of it', () => {
+    for (const setting of ['---\nconfig:\n  other:\n    mainBranchName: trunk\n---', '%%{init: {"other": {"mainBranchName": "trunk"}}}%%']) {
+      const read = readMermaidGitGraph(`${setting}\ngitGraph\n  commit\n  checkout main`);
+      expect((read.document.pages[0] as PlotPage).data).not.toHaveProperty('mainBranch');
+      expect(read.warnings).toEqual([setting.startsWith('---') ? DROPPED_FRONT : DROPPED_DIRECTIVE]);
+    }
+  });
+
   it('keeps a later directive over front matter', () => {
     expect(bits('---\nconfig:\n  packet:\n    bitsPerRow: 32\n---\n%%{init: {"packet": {"bitsPerRow": 16}}}%%')).toEqual({ value: 16, warnings: [] });
   });
