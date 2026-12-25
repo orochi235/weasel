@@ -132,6 +132,9 @@ export interface RowTable {
   /** Fills again the rows `owner` moves, as {@link fill} does without calling the table's `show`:
    *  for new holds. */
   refill(owner: TargetOwner): void;
+  /** Counts `by` more animations by `owner` on its rows: while one animator alone moves them, a
+   *  pass need not ask whose each row is. */
+  moving(owner: TargetOwner, by: 1 | -1): void;
 }
 
 /** An animation's move on a table's row, as the table keeps it for its pass. */

@@ -262,6 +262,7 @@ export function createTargetBook(owner: Omit<TargetOwner, 'adjusted'>): TargetBo
       rested.delete(s);
       if (s.row) {
         tables.set(s.row.table, (tables.get(s.row.table) ?? 0) + 1);
+        s.row.table.moving(token, 1);
         s.row.table.mark(s.row.index);
       }
     },
@@ -269,6 +270,7 @@ export function createTargetBook(owner: Omit<TargetOwner, 'adjusted'>): TargetBo
       s.live -= 1;
       if (s.row) {
         tables.set(s.row.table, tables.get(s.row.table)! - 1);
+        s.row.table.moving(token, -1);
         s.row.table.mark(s.row.index);
       }
       if (s.live > 0) return;

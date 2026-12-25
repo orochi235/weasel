@@ -1,7 +1,8 @@
 import { createHoldStore, type HoldStore } from './engine/holdStore';
 import { createStamps, createTableMoves, type PassStamps, type TableMoves } from './tableMoves';
 import type { LaneColumns } from './engine/lanes';
-import { createTarget, readTargetInto, stateOf, type RowTable, type Target, type TargetOwner, type TargetState } from './target';
+import { readTargetInto, type RowTable, type Target, type TargetOwner } from './target';
+import { createMovers, createRowIndex, createRowTargets, settleMarks } from './tableRows';
 
 /** The arrays a table can keep its rows' values on screen in. */
 export type ShownArray = Float64Array | Float32Array;
@@ -67,34 +68,6 @@ export interface TargetTable<S extends ShownArray = Float64Array> {
 function put(into: ShownArray, n: number, row: number, value: ArrayLike<number>): void {
   if (value.length !== n) throw new Error(`target table: a row is ${n} numbers, and this value is ${value.length}`);
   for (let k = 0; k < n; k++) into[row * n + k] = value[k]!;
-}
-
-/** Row `row` of a table of `n`-number rows as a target. `committed` answers the table's
- *  committed values now, and throws once the row is no longer this target's. */
-function rowTarget(
-  n: number, row: number, rows: RowTable, committed: () => Float64Array,
-  commit: (row: number, value: ArrayLike<number>) => void,
-): Target<number[]> {
-  const target = createTarget<number[]>({
-    get: () => {
-      const from = committed();
-      // Array.from over a typed array's view measured several times this loop.
-      const value = new Array<number>(n);
-      for (let k = 0; k < n; k++) value[k] = from[row * n + k]!;
-      return value;
-    },
-    set: (value) => {
-      committed();
-      commit(row, value);
-    },
-  });
-  const state = stateOf(target);
-  state.row = { table: rows, index: row };
-  state.write = (out, at) => {
-    const from = committed();
-    for (let k = 0; k < n; k++) out[at + k] = from[row * n + k]!;
-  };
-  return target;
 }
 
 /** Where a pass writes its rows. A Float32 `shown` gets them through `work`, in double precision,
@@ -171,81 +144,6 @@ function pass(
   touched.length = 0;
 }
 
-/** Which of a table's row indexes are in use, and which a new row takes: a removed one first. */
-function createRowIndex() {
-  /** One past the highest row ever used. */
-  let high = 0;
-  let size = 0;
-  const free: number[] = [];
-  /** Whether each row below `high` is in use: added and not removed since. */
-  const taken: boolean[] = [];
-  /** Rows being removed: still taken, closed to `check`, and left out of `rows`. */
-  const closing = new Set<number>();
-  return {
-    get size() { return size; },
-    take(): number {
-      const row = free.pop() ?? high++;
-      taken[row] = true;
-      size += 1;
-      return row;
-    },
-    give(row: number): void {
-      closing.delete(row);
-      taken[row] = false;
-      free.push(row);
-      size -= 1;
-    },
-    /** Marks `row` as being removed, until `give`. */
-    close(row: number): void { closing.add(row); },
-    closing: (row: number): boolean => closing.has(row),
-    /** Throws for a row not in use, or one being removed; `what` names the call. */
-    check(row: number, what: string): void {
-      if (taken[row] !== true) throw new Error(`target table: ${what} row ${row}, which is not in use`);
-      if (closing.has(row)) throw new Error(`target table: ${what} row ${row}, which is being removed`);
-    },
-    rows: (): number[] => taken.flatMap((t, r) => (t && !closing.has(r) ? [r] : [])),
-  };
-}
-
-/** Each row's target, made the first time it is asked for, and the state behind it. */
-function createRowTargets(n: number, rows: RowTable, committed: () => Float64Array, commit: (row: number, value: ArrayLike<number>) => void) {
-  const targets: (Target<number[]> | undefined)[] = [];
-  const states: (TargetState<number[]> | undefined)[] = [];
-  /** How many times each row has been removed: what tells a row's target from its last one's. */
-  const removals: number[] = [];
-  return {
-    states,
-    held: (row: number): Target<number[]> | undefined => targets[row],
-    target(row: number): Target<number[]> {
-      const held = targets[row];
-      if (held) return held;
-      const made = removals[row] ?? 0;
-      removals[row] = made;
-      const mine = (): void => {
-        if (removals[row] !== made) throw new Error(`target table: row ${row} was removed, and this is its old target`);
-      };
-      const target = rowTarget(n, row, rows, () => { mine(); return committed(); }, commit);
-      targets[row] = target;
-      states[row] = stateOf(target);
-      return target;
-    },
-    /** Forgets `row`'s target: it throws from here, and the row's next one is another. */
-    drop(row: number): void {
-      targets[row] = undefined;
-      removals[row] = (removals[row] ?? 0) + 1;
-      states[row] = undefined;
-    },
-  };
-}
-
-/** Drops each of `marks` on a row `owner` moves or nobody does; another animator's waits for its frame. */
-function settleMarks(marks: Set<number>, states: readonly ({ readonly owner: TargetOwner | null } | undefined)[], owner: TargetOwner): void {
-  for (const row of marks) {
-    const by = states[row]?.owner ?? null;
-    if (by === null || by === owner) marks.delete(row);
-  }
-}
-
 const tables = new WeakMap<TargetTable<ShownArray>, RowTable>();
 
 /** The animator's side of a table `createTargetTable` made. */
@@ -281,9 +179,7 @@ export function createTargetTable<S extends ShownArray>(
   const moves = createTableMoves(n);
   const into = createPassOut(shown, committed.length, n);
   let passes = 0;
-  /** The animator whose rows the pass under way fills. */
-  let filling: TargetOwner | null = null;
-  const owns = (row: number): boolean => rowTargets.states[row]?.owner === filling;
+  const movers = createMovers(() => rowTargets.states);
 
   const flush = (): void => {
     for (const row of marks) {
@@ -302,12 +198,7 @@ export function createTargetTable<S extends ShownArray>(
 
   const fillRows = (owner: TargetOwner): void => {
     into.shown = shown;
-    filling = owner;
-    try {
-      pass(into, committed, n, holds, moves, owner.columns(rows), owner.columns(moves.group), ++passes, owns);
-    } finally {
-      filling = null;
-    }
+    movers.asking(owner, (owns) => pass(into, committed, n, holds, moves, owner.columns(rows), owner.columns(moves.group), ++passes, owns));
     flush();
   };
 
@@ -317,7 +208,8 @@ export function createTargetTable<S extends ShownArray>(
       // What a mark stood for is on screen once it is read, and `owner`'s pass gives it from
       // here; a row another animator moves keeps its mark until that one's frame settles.
       flush();
-      settleMarks(marks, rowTargets.states, owner);
+      if (movers.alone(owner)) marks.clear();
+      else settleMarks(marks, rowTargets.states, owner);
     },
     fill(owner) {
       fillRows(owner);
@@ -328,6 +220,7 @@ export function createTargetTable<S extends ShownArray>(
     refill(owner) {
       fillRows(owner);
     },
+    moving: movers.count,
     rows: index.rows,
     holds: () => (holds ??= createHoldStore(n, committed.length / n, (row, out, at) => {
       for (let k = 0; k < n; k++) out[at + k] = committed[row * n + k]!;
