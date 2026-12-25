@@ -50,6 +50,13 @@ describe('TileStream', () => {
     expect(started.findIndex((id) => ahead.has(id))).toBeGreaterThan(firstOff);
   });
 
+  it('wants only what a fling\'s destination shows, not the ring around it', () => {
+    const { stream, started } = setup(1000, 1000);
+    stream.update(view(0, 0), { box: [5010, 5010, 5020, 5020], pxPerUnit: 1 });
+    const near = new Set(scheme.wanted(view(0, 0), 0).map((w) => scheme.idOf(w.key)));
+    expect(started.filter((id) => !near.has(id))).toEqual(['0/50/50']);
+  });
+
   it('aborts a load the view stops wanting, and frees what it returns', async () => {
     const { stream, pending, released } = setup(2);
     stream.update(view(0, 0));

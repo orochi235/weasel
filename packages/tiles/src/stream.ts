@@ -82,7 +82,8 @@ export class TileStream<K, V, P> {
     const shown = this.wantedAt(view);
     for (const w of shown) if (!w.ring) want(w.key);
     for (const w of shown) if (w.ring) want(w.key);
-    if (ahead !== undefined) for (const w of this.wantedAt(ahead)) want(w.key);
+    // Where a fling lands is wanted for what it shows, not for the ring around it.
+    if (ahead !== undefined) for (const w of this.wantedAt(ahead)) if (!w.ring) want(w.key);
     for (const k of wanted) {
       const h = this.held.get(scheme.idOf(k));
       if (h) h.wantedAt = n;
