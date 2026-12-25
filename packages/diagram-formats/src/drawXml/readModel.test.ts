@@ -241,3 +241,51 @@ describe('reading a pool', () => {
     expect(tidy.warnings).toEqual([]);
   });
 });
+
+describe('reading a swimlane as the region it became', () => {
+  const swim = (id: string, style: string, at: string, parent = '1') =>
+    `<mxCell id="${id}" value="${id}" style="swimlane;${style}" vertex="1" parent="${parent}"><mxGeometry ${at} as="geometry"/></mxCell>`;
+
+  it('warns of a header depth or side the region does not draw, and says nothing of one it does', async () => {
+    const deep = await page(swim('k', 'startSize=75;', 'width="200" height="100"'));
+    expect(deep.warnings).toEqual(['Swimlane headers were drawn as deep as the diagram draws them; the depths their styles give were dropped.']);
+    expect((await page(swim('k', 'startSize=28;', 'width="200" height="100"'))).warnings).toEqual([]);
+    expect((await page(swim('k', 'horizontal=0;', 'width="200" height="100"'))).warnings)
+      .toEqual(['Containers\' headers were drawn on top; the sides their styles give were dropped.']);
+    // A pool whose lanes stack as rows has its lanes' headers on the left.
+    const rows = `${swim('p', 'horizontal=0;startSize=32;', 'width="400" height="200"')}${swim('l', 'horizontal=1;startSize=28;', 'x="32" width="368" height="200"', 'p')}`;
+    expect((await page(rows)).warnings).toEqual(['Lanes\' headers were drawn on the side their pool\'s are; the sides their styles give were dropped.']);
+    expect((await page(rows.replace('horizontal=1;', 'horizontal=0;'))).warnings).toEqual([]);
+  });
+
+  it('warns of a header filled apart from its body, and keeps the body', async () => {
+    const { data, warnings } = await page(swim('k', 'fillColor=#0000ff;swimlaneFillColor=#ffffff;', 'width="200" height="100"'));
+    expect(data.containers![0]!.colors?.fill).toBe('#ffffff');
+    expect(warnings).toEqual(['Swimlane headers filled apart from their bodies were filled as their bodies.']);
+  });
+
+  it('keeps no outline width or fill of a lane\'s own, and warns of one other than the diagram draws', async () => {
+    const pool = (lane: string) => page(`${swim('p', 'startSize=32;', 'width="400" height="200"')}${swim('l', lane, 'y="32" width="400" height="168"', 'p')}`);
+    const odd = await pool('strokeWidth=4;fillColor=#ff0000;swimlaneFillColor=#ff0000;');
+    const lane = (odd.data.containers![0] as { lanes: readonly { colors?: object }[] }).lanes[0]!;
+    expect(lane.colors).toBeUndefined();
+    expect(odd.warnings).toEqual([
+      'Lanes were outlined as wide as the diagram outlines them; the widths their styles give were dropped.', 'Lanes draw no fill; their fills were dropped.',
+    ]);
+    expect((await pool('strokeWidth=1;fillColor=none;swimlaneFillColor=none;')).warnings).toEqual([]);
+  });
+
+  it('reads the regions it writes with no warning', async () => {
+    const doc = { pages: [{ kind: 'graph' as const, id: 'p', width: 900, height: 600, data: {
+      nodes: [{ id: 'a', lines: ['A'], at: { x: 40, y: 400 } }], edges: [],
+      containers: [
+        { id: 'k', role: 'container' as const, label: 'Box', box: { x: 0, y: 0, width: 200, height: 100 }, colors: { fill: '#ffeeaa', strokeWidth: 3 } },
+        { id: 'r', role: 'pool' as const, axis: 'y' as const, label: 'Rows', box: { x: 300, y: 0, width: 400, height: 200 }, lanes: [{ id: 'r1', label: 'One' }, { id: 'r2' }] },
+        { id: 'c', role: 'pool' as const, axis: 'x' as const, label: 'Cols', box: { x: 0, y: 250, width: 400, height: 200 }, lanes: [{ id: 'c1' }, { id: 'c2', colors: { stroke: '#ff0000' } }] },
+      ],
+    } }] };
+    const written = DIAGRAM_DRAW_XML.write!(doc);
+    const { warnings } = await DIAGRAM_DRAW_XML.read!(written.text);
+    expect(warnings).toEqual([]);
+  });
+});

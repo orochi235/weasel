@@ -68,14 +68,15 @@ function readRegion(r: Reader, cell: RawCell): DataContainer {
   const box = page.boxOf(cell);
   const shape = shapeOf(cell.style);
   if (shape !== undefined && shape !== 'swimlane' && !BOX_NAMES.has(shape)) r.warn(`Containers of kind "${shape}" were drawn as plain containers.`);
-  const common = { id, ...optional('label', labelOf(cell)), box, ...optional('colors', regionColorsOf(styleAs(REGION_KEYS, cell, r.warnings), r.warn)) };
-  if (page.kindOf(cell) === 'container') {
+  const axis = cell.style.values.get('horizontal') === '0' ? 'y' : 'x';
+  const role = page.kindOf(cell) === 'container' ? 'container' : 'pool';
+  const common = { id, ...optional('label', labelOf(cell)), box, ...optional('colors', regionColorsOf(styleAs(REGION_KEYS, cell, r.warnings), role, axis, r.warn)) };
+  if (role === 'container') {
     const members = membersOf(r, cell);
     return { ...common, role: 'container', ...(members.length > 0 ? { members } : {}) };
   }
   // A pool holds only its lanes; what sits in it outside every lane keeps its place on the page, but not the pool.
   if (membersOf(r, cell).length > 0) r.warn('Shapes in a pool outside its lanes were placed on the page, outside the pool.');
-  const axis = cell.style.values.get('horizontal') === '0' ? 'y' : 'x';
   const start = (b: Rect) => (axis === 'y' ? b.y : b.x);
   const lanes = page.childrenOf(cell.id).filter((c) => page.kindOf(c) === 'lane')
     .sort((p, q) => start(page.boxOf(p)) - start(page.boxOf(q)))
@@ -84,7 +85,7 @@ function readRegion(r: Reader, cell: RawCell): DataContainer {
       const members = membersOf(r, lane);
       return {
         id: idOf.get(lane)!, ...optional('label', labelOf(lane)), size: axis === 'y' ? b.height : b.width,
-        ...(members.length > 0 ? { members } : {}), ...optional('colors', regionColorsOf(styleAs(REGION_KEYS, lane, r.warnings), r.warn)),
+        ...(members.length > 0 ? { members } : {}), ...optional('colors', regionColorsOf(styleAs(REGION_KEYS, lane, r.warnings), 'lane', axis, r.warn)),
       };
     });
   return { ...common, role: 'pool', axis, lanes };

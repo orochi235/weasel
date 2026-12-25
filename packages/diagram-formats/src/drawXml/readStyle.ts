@@ -1,8 +1,8 @@
 /** What one cell's style and value say in diagram terms: an outline, colors, text, a router, markers, ports. */
 import type { MarkerRef } from '@weasel-js/core';
 import {
-  DEFAULT_PORTS, type DataNode, type DiagramLabel, type DiagramRouter, type EdgeStyle, type NodeStyle, type Outline, type Row,
-  type RowTextStyle,
+  DEFAULT_PORTS, LANE_STROKE_WIDTH, containerShape, type ContainerRole, type DataNode, type DiagramLabel, type DiagramRouter, type EdgeStyle,
+  type NodeStyle, type Outline, type Row, type RowTextStyle,
 } from '@weasel-js/diagram';
 import type { Vec2 } from '@weasel-js/core/math';
 import { hasText, offsetOf, type CellGeometry, type RawCell } from './cells';
@@ -96,13 +96,33 @@ function paintOf(style: ColoredStyle, warn: Warn) {
 export const nodeColorsOf = (style: VertexStyle, warn: Warn): Partial<NodeStyle> | undefined =>
   defined<NodeStyle>({ ...paintOf(style, warn), dash: dashOf(style) });
 
-/** A container's, pool's, or lane's colors: a swimlane's body is its `swimlaneFillColor`, where it names one, and else its
- *  `fillColor`, which a draw app paints in the header. The diagram outlines a region undashed, so a dash warns. */
-export function regionColorsOf(style: RegionStyle, warn: Warn): Partial<NodeStyle> | undefined {
+/** What a swimlane says, held to what the diagram draws for the region it became, `role` in a pool stacking along `axis`:
+ *  its colors, with a warning for each thing it sets that the role draws otherwise. A region's header is as deep as
+ *  `containerShape` makes it, on the side it gives, so a `startSize` or `horizontal` naming another warns (an unset one
+ *  goes without saying). A swimlane's body is its `swimlaneFillColor`, where it names one, and else its `fillColor`, which
+ *  a draw app paints in the header and the diagram over the whole region, so a header filled apart warns. A lane is
+ *  outlined `LANE_STROKE_WIDTH` wide and filled not at all, so neither is kept, and either set otherwise warns. The
+ *  diagram outlines a region undashed, so a dash warns. */
+export function regionColorsOf(style: RegionStyle, role: ContainerRole, axis: 'x' | 'y', warn: Warn): Partial<NodeStyle> | undefined {
+  const { header } = containerShape(role, axis);
+  const depth = styleNumber(style, 'startSize');
+  if (depth !== undefined && depth !== header.size) warn('Swimlane headers were drawn as deep as the diagram draws them; the depths their styles give were dropped.');
+  const horizontal = style.values.get('horizontal');
+  if (horizontal !== undefined && horizontal !== '' && (horizontal === '0' ? 'left' : 'top') !== header.side) {
+    warn(role === 'lane' ? 'Lanes\' headers were drawn on the side their pool\'s are; the sides their styles give were dropped.'
+      : 'Containers\' headers were drawn on top; the sides their styles give were dropped.');
+  }
   const colors = paintOf(style, warn);
   if (styleFlag(style, 'dashed')) warn('Dashed outlines on containers, pools, and lanes were drawn solid.');
   const body = colorOf(style, 'swimlaneFillColor', warn);
-  return defined<NodeStyle>(body === undefined ? colors : { ...colors, fill: body });
+  if (body !== undefined && colors.fill !== undefined && colors.fill !== body) warn('Swimlane headers filled apart from their bodies were filled as their bodies.');
+  const fill = body ?? colors.fill;
+  if (role !== 'lane') return defined<NodeStyle>({ ...colors, fill });
+  if (colors.strokeWidth !== undefined && colors.strokeWidth !== LANE_STROKE_WIDTH) {
+    warn('Lanes were outlined as wide as the diagram outlines them; the widths their styles give were dropped.');
+  }
+  if (fill !== undefined && fill !== 'transparent') warn('Lanes draw no fill; their fills were dropped.');
+  return defined<NodeStyle>({ ...colors, fill: undefined, strokeWidth: undefined });
 }
 
 /** A cell's value as text. */
