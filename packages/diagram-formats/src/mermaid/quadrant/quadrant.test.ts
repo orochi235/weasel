@@ -131,12 +131,19 @@ describe('writing a Mermaid quadrant chart', () => {
       data: { kind: 'quadrant', x: { high: 'H' }, points: [{ name: 'A', x: 1.5, y: -1 }] },
     };
     const { text, warnings } = writeMermaidQuadrant(page);
-    expect(text).toBe('quadrantChart\n  A: [1, 0]\n');
-    expect(warnings).toEqual([
-      'Mermaid holds an axis\'s high end only with its low end; it was dropped.',
-      'Mermaid holds points from 0 to 1 only; others were moved to the nearest edge.',
-    ]);
+    expect(text).toBe('quadrantChart\n  x-axis " " --> H\n  A: [1, 0]\n');
+    expect(warnings).toEqual(['Mermaid holds points from 0 to 1 only; others were moved to the nearest edge.']);
     expect(() => writeMermaidQuadrant({ ...page, data: { kind: 'pie', slices: [] } })).toThrow(/as a quadrant chart only; the page holds a pie/);
+  });
+
+  it('round-trips an axis holding its high end only, on both axes', () => {
+    const data = { kind: 'quadrant' as const, x: { high: 'Expensive' }, y: { low: '', high: 'Loved' }, points: [] };
+    const { text, warnings } = writeMermaidQuadrant({ kind: 'plot', id: 'p', width: 10, height: 10, data });
+    expect(warnings).toEqual([]);
+    const back = (readMermaidQuadrant(text).document.pages[0] as PlotPage).data;
+    expect(back.kind === 'quadrant' && [back.x, back.y]).toEqual([{ high: 'Expensive' }, { high: 'Loved' }]);
+    const bare = (readMermaidQuadrant('quadrantChart\n  x-axis "" --> Expensive').document.pages[0] as PlotPage).data;
+    expect(bare.kind === 'quadrant' && bare.x).toEqual({ high: 'Expensive' });
   });
 
   it('writes a point color holding commas in hex, and drops a size that is not a number, so the chart reads back', () => {

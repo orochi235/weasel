@@ -13,12 +13,13 @@ const STATEMENT = /^(?:(?:title|x-axis|y-axis|quadrant-[1-4]|classDef)(?:\s|$)|%
 const text = (s: string): string =>
   /^[^\s"].*$/.test(s) && !/[:[\]"]|-->|\s$/.test(s) && !STATEMENT.test(s) ? s : mermaidQuoted(s);
 
-function axisLine(name: 'x' | 'y', axis: QuadrantAxis | undefined, warnings: Warnings): string | null {
-  if (axis?.low === undefined) {
-    if (axis?.high !== undefined) warnings.add('Mermaid holds an axis\'s high end only with its low end; it was dropped.');
-    return null;
-  }
-  return `${name}-axis ${text(axis.low)}${axis.high !== undefined ? ` --> ${text(axis.high)}` : ''}`;
+/** An axis's statement, `null` where it has neither end. Mermaid wants text before the arrow, so an absent or empty low
+ *  end beside a high one is written `" "`, which the reader takes as absent. */
+function axisLine(name: 'x' | 'y', axis: QuadrantAxis | undefined): string | null {
+  const low = axis?.low === '' ? undefined : axis?.low;
+  const high = axis?.high === '' ? undefined : axis?.high;
+  if (low === undefined && high === undefined) return null;
+  return `${name}-axis ${low !== undefined ? text(low) : '" "'}${high !== undefined ? ` --> ${text(high)}` : ''}`;
 }
 
 /** A color as one style value: as given where it holds no comma or space, which divide a style, else in hex. `null`,
@@ -61,7 +62,7 @@ export function writeMermaidQuadrant(page: PlotPage): ExportResult {
   const title = data.title === undefined ? '' : oneLine(data.title, 'quadrant chart', (m) => warnings.add(m)).trim();
   if (title) lines.push(`  title ${title}`);
   for (const axis of ['x', 'y'] as const) {
-    const line = axisLine(axis, data[axis], warnings);
+    const line = axisLine(axis, data[axis]);
     if (line !== null) lines.push(`  ${line}`);
   }
   data.quadrants?.forEach((label, i) => {
