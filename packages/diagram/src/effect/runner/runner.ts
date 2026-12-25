@@ -136,15 +136,50 @@ async function stepRun(
   }
 }
 
+type Task = (signal: AbortSignal) => Promise<void>;
+
+/** The runner's tasks, run one after another, each under the signal current when it was queued and
+ *  skipped once that signal has aborted. `latest` queues a task when none is waiting, else one more
+ *  that builds its task when it starts, so a burst of seeks evaluates the last of them once. */
+function runQueue(signalOf: () => AbortSignal) {
+  let tail: Promise<void> = Promise.resolve();
+  let pending = 0;
+  let behind = false;
+  const enqueue = (task: Task): Promise<void> => {
+    const signal = signalOf();
+    pending++;
+    const done = tail.then(() => (signal.aborted ? undefined : task(signal))).catch((err: unknown) => {
+      if (!signal.aborted) throw err;
+    }).finally(() => { pending--; });
+    tail = done.catch(() => {});
+    return done;
+  };
+  return {
+    enqueue,
+    idle: () => tail,
+    idleNow: () => pending === 0,
+    forget: () => { behind = false; },
+    latest(make: () => Task) {
+      if (pending === 0) void enqueue(make());
+      else if (!behind) {
+        behind = true;
+        void enqueue((signal) => {
+          behind = false;
+          return make()(signal);
+        });
+      }
+    },
+  };
+}
+
 /** A runner over `opts.pipeline`, with nothing run yet. */
 export function createEffectRunner(opts: EffectRunnerOptions): EffectRunner {
   let { pipeline, ...options } = opts;
   let state: EffectRunnerState = { run: undefined, playing: false, time: 0 };
   const stepping: Stepping = { pass: null };
   let controller = new AbortController();
-  let tail: Promise<void> = Promise.resolve();
-  let pending = 0;
-  let behind = false;
+  const queue = runQueue(() => controller.signal);
+  const { enqueue } = queue;
   const ledger = createPreviewLedger();
   const published = publishedPreviews(ledger);
   const listeners = createEmitter();
@@ -160,15 +195,6 @@ export function createEffectRunner(opts: EffectRunnerOptions): EffectRunner {
   };
   const passOptions = (time: number): RunPipelineOptions => ({ ...options, time, signal: controller.signal });
   const dropStepping = () => drop(stepping);
-  const enqueue = (task: (signal: AbortSignal) => Promise<void>): Promise<void> => {
-    const signal = controller.signal;
-    pending++;
-    const done = tail.then(() => (signal.aborted ? undefined : task(signal))).catch((err: unknown) => {
-      if (!signal.aborted) throw err;
-    }).finally(() => { pending--; });
-    tail = done.catch(() => {});
-    return done;
-  };
   // Takes the clock as it reads when asked, not when the run before it lets it start.
   const wholeRun = (time: number) => async (signal: AbortSignal) => {
     dropStepping();
@@ -188,7 +214,7 @@ export function createEffectRunner(opts: EffectRunnerOptions): EffectRunner {
     controller.abort();
     controller = new AbortController();
     dropStepping();
-    behind = false;
+    queue.forget();
     set({ run: undefined, playing: false, time: owner === null ? 0 : owner.reset() });
   };
   const place: ClockSeam['place'] = (next) => {
@@ -196,14 +222,7 @@ export function createEffectRunner(opts: EffectRunnerOptions): EffectRunner {
   };
   const seekAt = (seconds: number) => {
     state = { ...state, time: seconds };
-    if (pending === 0) void enqueue(wholeRun(seconds));
-    else if (!behind) {
-      behind = true;
-      void enqueue((signal) => {
-        behind = false;
-        return wholeRun(state.time)(signal);
-      });
-    }
+    queue.latest(() => wholeRun(state.time));
   };
   const seam: ClockSeam = { attach: (next) => { owner = next; }, place, follow: seekAt };
 
@@ -225,7 +244,7 @@ export function createEffectRunner(opts: EffectRunnerOptions): EffectRunner {
     advance(seconds) {
       if (!state.playing) return;
       state = { ...state, time: state.time + seconds };
-      if (pending === 0) void enqueue(wholeRun(state.time));
+      if (queue.idleNow()) void enqueue(wholeRun(state.time));
     },
     seek(seconds) {
       if (owner === null) {
@@ -247,7 +266,7 @@ export function createEffectRunner(opts: EffectRunnerOptions): EffectRunner {
       if (sources === undefined) delete options.sources;
       dropStepping();
     },
-    idle: () => tail,
+    idle: queue.idle,
     setOptions(next) {
       const merged = { ...options, ...next, evaluators: next.evaluators ?? options.evaluators };
       const keys = Object.keys(next) as Array<keyof EffectRunnerSettings>;
