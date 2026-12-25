@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import MagicString from 'magic-string';
 import { createUnplugin, type UnpluginBuildContext, type UnpluginContext, type UnpluginInstance, type UnpluginOptions } from 'unplugin';
 import { libraryAnnotations } from './annotate.ts';
@@ -61,12 +62,25 @@ function watchedError(ctx: object, error: unknown): unknown {
 
 type Ctx = UnpluginBuildContext & UnpluginContext;
 
+/** The key a module's use travels under in rollup's module `meta`, so a cached module brings it back. */
+const META = 'weasel-icons';
+
+/** What one transform read, kept with the module: its refs, and each icons.gen it imports with the namespace it gave. */
+interface CachedUse {
+  readonly file: string;
+  readonly refs: readonly string[];
+  readonly namespaces: readonly (readonly [gen: string, namespace: string | undefined])[];
+}
+
+/** rollup's `shouldTransformCachedModule` for the modules `include` admits. */
+type CachedHook = (include: (id: string) => boolean) => (options: { id: string; meta?: Record<string, unknown> }) => boolean | null;
+
 /**
  * Reads a module another plugin compiles to JS, such as a single-file component, once that is done,
  * as the main plugin reads a source module: one naming no icon still brings its package's table.
  * vite orders it by `enforce`; rollup and rolldown read only a hook's own `order`, and run the rest in list order.
  */
-function compiledPlugin<R>(transform: (this: Ctx, code: string, id: string, ...rest: unknown[]) => R) {
+function compiledPlugin<R>(transform: (this: Ctx, code: string, id: string, ...rest: unknown[]) => R, cached: CachedHook) {
   const include = (id: string) => !id.startsWith('\0') && !SOURCE.test(id.split('?')[0]!);
   // Set over the plugin's own hook after unplugin wraps that in `transformInclude`, so it checks the id itself.
   const last = {
@@ -81,7 +95,7 @@ function compiledPlugin<R>(transform: (this: Ctx, code: string, id: string, ...r
     transformInclude: include,
     transform,
     // unplugin types these hooks with each bundler's own context; the handler reads only what `Ctx` names.
-    rollup: { transform: last } as unknown as UnpluginOptions['rollup'],
+    rollup: { transform: last, shouldTransformCachedModule: cached(include) } as unknown as UnpluginOptions['rollup'],
     rolldown: { transform: last } as unknown as UnpluginOptions['rolldown'],
   };
 }
@@ -148,21 +162,43 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
       this.warn(`${file}: ${out.dynamic} icon() call(s) with a computed name resolve only from a loaded variant`);
     }
     const named = refsIn(out?.code ?? code, file, lang);
-    if (!app) {
-      library.record(id, named);
-    } else {
-      const gens = [...new Set(found.values())];
-      if (dev) devTables.take(this, gens, file);
-      else catalog.record(id, { file, gens, refs: named });
-    }
-    return out ? { code: out.code, map: out.map } : null;
+    const use: CachedUse = { file, refs: named, namespaces: [...found].map(([spec, gen]) => [gen, namespaces.get(spec)] as const) };
+    if (app && dev) devTables.take(this, [...new Set(found.values())], file);
+    else record(id, use);
+    // rollup can hand a module back from its cache without transforming it, so its use goes with it, rewritten or not.
+    if (meta.framework !== 'rollup') return out ? { code: out.code, map: out.map } : null;
+    return { code: out?.code ?? code, map: out?.map ?? null, meta: { [META]: use } };
   }
+
+  /** Take in what one module read. */
+  function record(id: string, use: CachedUse): void {
+    if (!app) library.record(id, [...use.refs]);
+    else catalog.record(id, { file: use.file, gens: [...new Set(use.namespaces.map(([gen]) => gen))], refs: use.refs });
+  }
+
+  /**
+   * Takes back the use a module brought from rollup's cache, or asks for it to be transformed afresh: when it brought
+   * none, or an icons.gen it imports now gives another namespace than the one its cached code was rewritten with.
+   */
+  const cachedHook: CachedHook = (include) => ({ id, meta: moduleMeta }) => {
+    if (!include(id)) return null;
+    const use = moduleMeta?.[META] as CachedUse | undefined;
+    if (!use) return true;
+    try {
+      if (use.namespaces.some(([gen, namespace]) => !existsSync(gen) || namespaceIn(gen).namespace !== namespace)) return true;
+    } catch {
+      return true;
+    }
+    record(id, use);
+    return false;
+  };
+  const sourceInclude = (id: string) => !id.startsWith('\0') && SOURCE.test(id.split('?')[0]!);
 
   return [
     {
       name: 'weasel-icons',
       enforce: 'pre',
-      transformInclude: (id) => !id.startsWith('\0') && SOURCE.test(id.split('?')[0]!),
+      transformInclude: sourceInclude,
       transform,
       resolveId: (id) => (app && resolvedId(id)) || null,
       loadInclude: (id) => variantOf(id) !== undefined,
@@ -208,10 +244,10 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
         generateBundle,
       },
       esbuild: { ...loaders.options, setup: (build) => (app ? undefined : guardEsbuild(build)) },
-      rollup: { options: outputs.options, renderChunk: lastRenderChunk, generateBundle },
+      rollup: { options: outputs.options, renderChunk: lastRenderChunk, generateBundle, shouldTransformCachedModule: cachedHook(sourceInclude) },
       rolldown: { outputOptions: outputs.outputOptions, renderChunk: lastRenderChunk, generateBundle },
     },
     // Under esbuild no plugin compiles a module to JS first, and a pass here would hand every asset a JS loader.
-    ...(meta.framework === 'esbuild' ? [] : [compiledPlugin(transform)]),
+    ...(meta.framework === 'esbuild' ? [] : [compiledPlugin(transform, cachedHook)]),
   ];
 });
