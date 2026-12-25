@@ -4,8 +4,13 @@ import type { IconTable, IconVariantLoader } from './table';
 /** Where a named icon variant stands: no loader for it (`unknown`), a loader not yet run (`idle`), in flight, in, or failed. */
 export type IconVariantState = 'unknown' | 'idle' | 'loading' | 'loaded' | 'failed';
 
-/** Loads each named variant at most once at a time; a failure leaves it retryable, and a new loader for it idle. */
-export function createVariants(addTables: (tables: readonly IconTable[]) => () => void, changed: () => void) {
+/** Loads each named variant at most once at a time; a failure leaves it retryable, and a new loader for it idle.
+ *  `batch` holds the registry's notices, so a replacement is announced once, complete. */
+export function createVariants(
+  addTables: (tables: readonly IconTable[]) => () => void,
+  changed: () => void,
+  batch: <T>(fn: () => T) => T,
+) {
   const loaders = new Map<string, IconVariantLoader>();
   const states = new Map<string, IconVariantState>();
   const pending = new Map<string, Promise<void>>();
@@ -27,24 +32,27 @@ export function createVariants(addTables: (tables: readonly IconTable[]) => () =
 
   return {
     provide(next: Readonly<Record<string, IconVariantLoader>>, options?: { replace?: boolean }): void {
-      let fresh = false;
-      if (options?.replace) {
-        for (const name of [...states.keys()]) {
-          if (Object.hasOwn(next, name)) continue;
-          drop(name);
-          fresh = true;
+      // A dropped variant's release notifies; held to the end, a listener sees the whole new set, never half of it.
+      batch(() => {
+        let fresh = false;
+        if (options?.replace) {
+          for (const name of [...states.keys()]) {
+            if (Object.hasOwn(next, name)) continue;
+            drop(name);
+            fresh = true;
+          }
         }
-      }
-      for (const [name, loader] of Object.entries(next)) {
-        const replaced = loaders.get(name) !== loader;
-        loaders.set(name, loader);
-        // A name never seen, or one whose loader failed and has been replaced, is loadable again.
-        if (!states.has(name) || (replaced && states.get(name) === 'failed')) {
-          states.set(name, 'idle');
-          fresh = true;
+        for (const [name, loader] of Object.entries(next)) {
+          const replaced = loaders.get(name) !== loader;
+          loaders.set(name, loader);
+          // A name never seen, or one whose loader failed and has been replaced, is loadable again.
+          if (!states.has(name) || (replaced && states.get(name) === 'failed')) {
+            states.set(name, 'idle');
+            fresh = true;
+          }
         }
-      }
-      if (fresh) changed();
+        if (fresh) changed();
+      });
     },
     state(name: string): IconVariantState {
       return states.get(name) ?? 'unknown';

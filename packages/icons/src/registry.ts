@@ -131,7 +131,7 @@ export function createIconRegistry(initial?: IconTable | readonly IconTable[]): 
     };
   };
 
-  const variants = createVariants(add, glyphs.bump);
+  const variants = createVariants(add, glyphs.bump, glyphs.batch);
   if (initial) add(initial);
 
   return {
