@@ -252,9 +252,10 @@ component, say), so those are read too.
 ### Rewriting `icon()`
 
 The plugin transforms every `.js`, `.ts`, `.jsx`, `.tsx` module and their `m` and `c` forms. In each,
-a call to `icon` imported by name from a module whose specifier ends `icons.gen` (with or without an
-extension) becomes an annotated, qualified literal: `icon('undo')` becomes `/* @icon */ 'core:undo'`.
-The namespace is read from that module's `scopedIcon(…)` call, however a compiler spelled it, else
+a call to `icon` imported by name from a module whose specifier's last segment is `icons.gen` (with
+or without an extension, and behind an alias mark such as `#` or `~` or not; `menu-icons.gen` is not one) becomes an annotated, qualified literal: `icon('undo')` becomes `/* @icon */ 'core:undo'`.
+The namespace is read from that module's `scopedIcon(…)` call, however a compiler spelled it or under
+whatever name it was imported or destructured from `require`, else
 from the `icons.table.json` beside it. The bundler resolves each specifier, a relative one and a path
 alias alike, so the namespace is that of the module it loads. A relative or absolute specifier the
 bundler leaves unresolved, and any under esbuild, is looked for on disk (a `.js` specifier finds its
@@ -267,7 +268,7 @@ kind of file, may hold JSX, and esbuild's `loader` option decides how a module i
 | `icon('x')`, `` icon(`x`) `` with no substitution | Rewritten, through parentheses or a type assertion on either side of the call (`icon('x' as const)`). A call that is a whole statement becomes `void` and the literal, so it cannot be read as a directive. |
 | `icon(name)` with a computed name | Left as a call; the build warns with a count. The glyph resolves only from a loaded variant. |
 | `icon` used other than as a direct call (`names.map(icon)`) | Not rewritten; the build warns. |
-| A namespace import, a default import, a dynamic `import()`, `require`, or a re-export of `icon` from an `icons.gen` module | Not followed; the build warns. |
+| A namespace import, a default import, a dynamic `import()`, `require` (`import x = require(…)` included), or a re-export of `icon` from an `icons.gen` module | Not followed; the build warns, whether or not the module resolves. |
 | A parameter or local named `icon` shadowing the import | Left alone. |
 | A name in data, such as a JSON prefs schema | Never collected; the glyph needs a loaded variant. |
 
