@@ -764,7 +764,9 @@ describe('reads and spatial tests on exact geometry', () => {
   });
 
   it('keeps a mark a marquee shares an edge with, through the round trip to world units', () => {
-    const store = createMarkStore({ targets: () => [{ id: 't', content: { width: 3, height: 7 } }] });
+    const store = createMarkStore({
+      targets: () => [{ id: 't', content: { width: 3, height: 7 } }],
+    });
     const frac = { x: 0.1, y: 0.3, width: 0.7, height: 0.1 };
     store.add({ target: 't', kind: 'rect', frac });
     expect(store.within('t', frac)).toHaveLength(1);
@@ -775,8 +777,14 @@ describe('reads and spatial tests on exact geometry', () => {
 
 describe('a mark restored onto a target the instrument no longer declares', () => {
   it('moves in the content box its scene recorded, as it reads', () => {
-    const store = createMarkStore({ targets: () => [{ id: 'gone', content: { width: 200, height: 100 } }] });
-    const id = store.add({ target: 'gone', kind: 'rect', frac: { x: 0.1, y: 0.1, width: 0.2, height: 0.2 } });
+    const store = createMarkStore({
+      targets: () => [{ id: 'gone', content: { width: 200, height: 100 } }],
+    });
+    const id = store.add({
+      target: 'gone',
+      kind: 'rect',
+      frac: { x: 0.1, y: 0.1, width: 0.2, height: 0.2 },
+    });
     const revived = loadAnnotations(JSON.parse(JSON.stringify(store.toJSON())), () => []);
     expect(revived.get(id)?.frac).toEqual({ x: 0.1, y: 0.1, width: 0.2, height: 0.2 });
     revived.update(id, { frac: { x: 0.5, y: 0.5, width: 0.2, height: 0.2 } });
@@ -786,7 +794,11 @@ describe('a mark restored onto a target the instrument no longer declares', () =
   it('still refuses a new mark on a target with neither a content box nor a recorded one', () => {
     const revived = loadAnnotations(null, () => []);
     expect(() =>
-      revived.add({ target: 'nowhere', kind: 'rect', frac: { x: 0, y: 0, width: 0.1, height: 0.1 } }),
+      revived.add({
+        target: 'nowhere',
+        kind: 'rect',
+        frac: { x: 0, y: 0, width: 0.1, height: 0.1 },
+      }),
     ).toThrow(/content box/);
   });
 });

@@ -129,7 +129,9 @@ export function AnnotationOverlay({
     editing === null
       ? markDraw
       : (node, pose, v) =>
-          String(node.id) === editing ? withoutGlyphs(markDraw(node, pose, v)) : markDraw(node, pose, v);
+          String(node.id) === editing
+            ? withoutGlyphs(markDraw(node, pose, v))
+            : markDraw(node, pose, v);
 
   // A measured rect has nowhere to live but the element's own style. Set as
   // custom properties, which the stylesheet reads — the sanctioned use.

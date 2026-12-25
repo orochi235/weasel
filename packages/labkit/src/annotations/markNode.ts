@@ -19,7 +19,10 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
  */
 export function isMarkNode(
   node: unknown,
-): node is { layer: 'marks'; data: Record<string, unknown> & { kind: AnnotationKind; target: string } } {
+): node is {
+  layer: 'marks';
+  data: Record<string, unknown> & { kind: AnnotationKind; target: string };
+} {
   return (
     isRecord(node) &&
     node.layer === 'marks' &&

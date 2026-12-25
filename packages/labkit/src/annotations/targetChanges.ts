@@ -164,7 +164,7 @@ function reconcile(
   for (const el of live) {
     if (!t.sizes.has(el)) {
       t.sizes.set(el, '');
-      resize?.observe(el); // eslint-disable-line weasel/effect-cleanup -- reconciled each commit; the loop above unobserves what left
+      resize?.observe(el);
     }
     const roots = t.rootsOf.get(el);
     if (!roots) {
@@ -236,6 +236,6 @@ function observe(t: Tracking, nodes: readonly Node[], mutation: MutationObserver
   for (const n of nodes) {
     if (t.watched.has(n)) continue;
     t.watched.add(n);
-    mutation.observe(n, { childList: true, subtree: true }); // eslint-disable-line weasel/effect-cleanup -- disconnected when the scope changes, and on unmount
+    mutation.observe(n, { childList: true, subtree: true });
   }
 }

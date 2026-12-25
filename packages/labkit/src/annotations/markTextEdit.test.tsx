@@ -1,14 +1,17 @@
-import { asNodeId, type InsertedNode } from '@weasel-js/core';
 import { act, renderHook } from '@testing-library/react';
+import { asNodeId, type InsertedNode } from '@weasel-js/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { useMarkTextEdit, typedMark, withoutGlyphs } from './markTextEdit';
+import { typedMark, useMarkTextEdit, withoutGlyphs } from './markTextEdit';
 import { useMarkTools } from './markTools';
 import { createMarkStore } from './store';
 import type { AnnotationData } from './types';
 
 const TARGET = { id: 't', content: { width: 200, height: 100 } };
 
-function setup(title?: string, view: { x: number; y: number; scale: { x: number; y: number } } | null = null) {
+function setup(
+  title?: string,
+  view: { x: number; y: number; scale: { x: number; y: number } } | null = null,
+) {
   const store = createMarkStore({ targets: () => [TARGET] });
   const id = store.add({
     target: 't',
@@ -77,7 +80,11 @@ describe("a text mark's editor", () => {
 
   it('opens no other kind of mark, and no locked text mark', () => {
     const { store, node, scene, hook } = setup('Check');
-    const rect = store.add({ target: 't', kind: 'rect', frac: { x: 0, y: 0, width: 0.1, height: 0.1 } });
+    const rect = store.add({
+      target: 't',
+      kind: 'rect',
+      frac: { x: 0, y: 0, width: 0.1, height: 0.1 },
+    });
     expect(hook.result.current.isTextNode(rect.slice(rect.lastIndexOf('/') + 1))).toBe(false);
     scene.setLocked(asNodeId(node), true);
     expect(hook.result.current.isTextNode(node)).toBe(false);

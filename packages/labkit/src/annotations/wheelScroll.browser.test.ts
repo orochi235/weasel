@@ -13,7 +13,9 @@ function el(css: string, ...children: Node[]): HTMLDivElement {
 
 /** A 100px square scroller holding a 100×400 (or `wide`, 400×100) page. */
 function scroller(css = '', wide = false): HTMLDivElement {
-  const page = el(wide ? 'width:400px;height:100px;flex:none' : 'width:100px;height:400px;flex:none');
+  const page = el(
+    wide ? 'width:400px;height:100px;flex:none' : 'width:100px;height:400px;flex:none',
+  );
   return el(`width:100px;height:100px;overflow:auto;${css}`, page);
 }
 
@@ -25,7 +27,8 @@ function mount(target: HTMLElement): HTMLDivElement {
   return box;
 }
 
-const wheel = (init: WheelEventInit) => new WheelEvent('wheel', { clientX: 50, clientY: 50, ...init });
+const wheel = (init: WheelEventInit) =>
+  new WheelEvent('wheel', { clientX: 50, clientY: 50, ...init });
 
 it('scrolls a column-reverse scroller up from its start', () => {
   const inner = scroller('display:flex;flex-direction:column-reverse');

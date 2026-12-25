@@ -49,9 +49,9 @@ function composedParent(el: Element): Element | null {
 }
 
 function hitRoot(target: Element): DocumentOrShadowRoot | null {
-  const root = target.getRootNode();
-  return 'elementsFromPoint' in root && typeof root.elementsFromPoint === 'function'
-    ? (root as DocumentOrShadowRoot)
+  const root = target.getRootNode() as Node & Partial<DocumentOrShadowRoot>;
+  return typeof root.elementsFromPoint === 'function'
+    ? (root as unknown as DocumentOrShadowRoot)
     : null;
 }
 

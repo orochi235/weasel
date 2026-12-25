@@ -36,7 +36,9 @@ export function isMarkStale(
 ): boolean {
   const { positionDependsOn = [], positionValues = {} } = target ?? {};
   // `undefined` is compared with nothing, as a snapshot keeps nothing for it: `{ from: undefined }` is `{}`.
-  const supplied = Object.keys(positionValues).filter((k) => getOwn(positionValues, k) !== undefined);
+  const supplied = Object.keys(positionValues).filter(
+    (k) => getOwn(positionValues, k) !== undefined,
+  );
   return (
     isStale(mark.seen, config, positionDependsOn) ||
     changed(mark.positionValues ?? {}, supplied, (k) => getOwn(positionValues, k))

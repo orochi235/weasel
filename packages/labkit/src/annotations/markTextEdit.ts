@@ -5,7 +5,13 @@
  * it as the `textEdit` dep from inside its `<SceneCanvas>` (`MarkTextEditDep`), which the text tool's click and a new
  * empty text mark open through.
  */
-import { type DrawCommand, type InsertedNode, type Scene, useDepSource, useLatest } from '@weasel-js/core';
+import {
+  type DrawCommand,
+  type InsertedNode,
+  type Scene,
+  useDepSource,
+  useLatest,
+} from '@weasel-js/core';
 import type { View } from '@weasel-js/geom';
 import {
   type DefaultTextData,
