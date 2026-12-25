@@ -1,7 +1,7 @@
 # @weasel-js/icons-plugin
 
 `weaselIcons`, the build plugin that ships only the glyphs a build names. It runs at build time, in
-Node, and installs `oxc-parser`, `unplugin` and `magic-string`; the app itself never imports it.
+Node, and installs `oxc-parser`, `unplugin`, `magic-string` and `yaml`; the app itself never imports it.
 Icon names and the registry are in `@weasel-js/icons`.
 
 | Export | What it is |

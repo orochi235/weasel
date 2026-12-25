@@ -107,6 +107,39 @@ describe('the history a clock with a mix keeps', () => {
     expect(m.now).toBe(clock.elapsed);
   });
 
+  it('tells subscribers when playing backward stops it at the earliest time its history keeps', () => {
+    const { clock } = trial(undefined, 500);
+    let t = 0;
+    while (t < 1500) clock.sync((t += 16));
+    clock.rate = -1;
+    const rates: number[] = [];
+    clock.subscribe(() => rates.push(clock.rate));
+    for (let i = 0; i < 100 && clock.rate !== 0; i++) clock.sync((t += 16));
+    expect(clock.rate).toBe(0);
+    expect(clock.elapsed).toBeGreaterThan(0);
+    expect(rates).toEqual([0]);
+  });
+
+  it('pauses at once though a host read its mix as inert', () => {
+    const { clock, m } = trial();
+    clock.sync(16);
+    clock.sync(100);
+    expect(m.inert).toBe(true);
+    clock.rate = 0;
+    clock.sync(116);
+    expect(clock.elapsed).toBe(100);
+  });
+
+  it('changes speed at once though a host read its mix as inert', () => {
+    const { clock, m } = trial();
+    clock.sync(16);
+    clock.sync(100);
+    expect(m.inert).toBe(true);
+    clock.rate = 2;
+    clock.sync(116);
+    expect(clock.elapsed).toBe(132);
+  });
+
   it('lands a seek back exactly where a patch stepped by the frame stood, with a copy a frame', () => {
     const spring = patch<string, Pose, { x: number; v: number }>(2000, (_p, _s, { state }) => ({ x: state.x }), {
       writes: ['x'],

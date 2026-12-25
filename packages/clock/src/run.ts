@@ -22,6 +22,11 @@ export interface Run {
   changed: boolean;
   /** Inert as of the last sync: the next one only records the time. */
   slept: boolean;
+  /** A rate or ramp was written since the last sync, which a sleeping mix's transport puts off to the next one. */
+  rated: boolean;
+  /** The duration last written to `Clock.duration`, or a reopened record's, which an override naming no duration and
+   *  a declaration keeping its duration leave in force; null for none since the declaration. */
+  written: number | null;
   wakeFired: boolean;
   /** `ClockSpec.seekable`: when false, nothing but running moves `elapsed`, so a new span keeps it. */
   seekable: boolean;
@@ -74,6 +79,7 @@ export function change(run: Run, hub: Hub): void {
 
 export function setDuration(run: Run, hub: Hub, next: number): void {
   checkDuration(next);
+  run.written = next;
   if (next === run.duration) return;
   if (run.seekable && Number.isFinite(run.duration) && Number.isFinite(next)) {
     const ended = run.elapsed >= run.span;
@@ -131,6 +137,7 @@ export function applyRun(run: Run, hub: Hub, declared: Declared, override: SpanO
   const { pass, into } = finite ? passOf(run) : { pass: 0, into: run.elapsed };
   // Moved by the change of origin alone, so an unchanged origin leaves the time within the pass exactly as it was.
   const within = into + (run.origin - origin);
+  const was = { elapsed: run.elapsed, duration: run.duration };
   run.duration = duration;
   run.loop = declared.loop;
   run.span = duration * passesOf(run.loop);
@@ -144,7 +151,8 @@ export function applyRun(run: Run, hub: Hub, declared: Declared, override: SpanO
     const to = clamp(run, run.seekable ? within : run.elapsed);
     run.refit();
     run.elapsed = to;
-    run.edge = false;
+    // The same time on the same pass line stands on the same side of it.
+    run.edge = run.edge && run.elapsed === was.elapsed && run.duration === was.duration;
   }
   commit();
   change(run, hub);

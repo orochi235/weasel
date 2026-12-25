@@ -110,4 +110,20 @@ describe.each([
     writeFileSync(join(root, 'pkg/src/icons.table.json'), JSON.stringify({ namespace: 'pkg', owner: 'pkg', icons }));
     await vi.waitFor(() => expect(read('out')).toContain('added'), { timeout: 5000, interval: 50 });
   });
+
+  it('reruns when the table beside an icons.gen is written for the first time', async () => {
+    const root = realpathSync(mkdtempSync(join(tmpdir(), 'weasel-icons-watch-')));
+    undo.push(() => rmSync(root, { recursive: true, force: true }));
+    mkdirSync(join(root, 'out'));
+    mkdirSync(join(root, 'src'));
+    writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'app' }));
+    writeFileSync(join(root, 'src/icons.gen.js'), gen('fresh'));
+    writeFileSync(join(root, 'src/main.js'), `import { icon } from './icons.gen.js';\nexport const a = icon('a');\nexport { default } from 'virtual:weasel-icons';\n`);
+    const next = builds(start(join(root, 'src/main.js'), 'app', '../../out'));
+    await expect(next()).rejects.toThrow(/icon namespace "fresh"/);
+    await settled();
+    const icons = { a: { body: 'first-written', group: 'G', tags: [] } };
+    writeFileSync(join(root, 'src/icons.table.json'), JSON.stringify({ namespace: 'fresh', owner: 'app', icons }));
+    await vi.waitFor(() => expect(readFileSync(join(root, 'out/a.js'), 'utf8')).toContain('first-written'), { timeout: 5000, interval: 50 });
+  });
 });

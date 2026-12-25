@@ -6,7 +6,7 @@ import {
   _resetFontOutlinesForTests,
   _resetFontRegistryForTests,
 } from '@weasel-js/font/test-seams';
-import type { TextDrawCommand } from '@weasel-js/renderer';
+import type { DrawCommand, TextDrawCommand } from '@weasel-js/renderer';
 import {
   layoutRuns,
   type ResolvedRun,
@@ -217,6 +217,62 @@ describe('writeText', () => {
       _resetDynamicFontsForTests();
       _resetFallbackForTests();
     }
+  });
+
+  describe('a color glyph', () => {
+    const keycap = () => textCmd([run('A1\uFE0F\u20E3')]);
+    const pixels = (rect: { width: number; height: number }, scale: number) => {
+      const [width, height] = [Math.ceil(rect.width * scale), Math.ceil(rect.height * scale)];
+      return { width, height, data: new Uint8ClampedArray(width * height * 4).fill(255) };
+    };
+    beforeEach(() => {
+      __setGlyphRasterizerForTests({
+        faceMetrics: () => ({ ascent: 16, descent: 4 }),
+        rasterize: () => ({ width: 10, height: 12, alpha: new Uint8ClampedArray(120).fill(255), left: 0, top: 12, advance: 12 }),
+        rasterizeColor: () => ({ width: 20, height: 20, rgba: new Uint8ClampedArray(1600).fill(255), left: 0, top: 16, advance: 20 }),
+      });
+    });
+    afterEach(() => {
+      _resetDynamicFontsForTests();
+      _resetFallbackForTests();
+    });
+
+    it('is drawn through the raster hook, cut to its slot, and reported as rastered rather than skipped', async () => {
+      const unhooked = await render(keycap());
+      const colorSkips = unhooked.skipped.filter((k) => k.kind === 'glyph');
+      expect(colorSkips.length).toBeGreaterThan(0);
+      const rasterize = vi.fn(async (_cmds: readonly DrawCommand[], rect: { width: number; height: number }, scale: number) => pixels(rect, scale));
+      const { bytes, skipped } = await writePdf([{ width: 300, height: 200, commands: [keycap()] }], { fonts: registryFontSource, compress: false, rasterize });
+      const s = latin1(bytes);
+      expect(rasterize).toHaveBeenCalledTimes(1);
+      const [[cmds]] = rasterize.mock.calls as unknown as [[DrawCommand[]]];
+      expect(cmds).toMatchObject([{ kind: 'group', children: [{ kind: 'group', clip: { kind: 'rect' }, children: [{ kind: 'text' }] }] }]);
+      expect(s).toContain('/Subtype /Image');
+      expect(tjOf(s.slice(s.indexOf('stream\n') + 7)).flat()).toContain(await gidHex(0x41));
+      expect(skipped.filter((k) => k.kind === 'glyph').length).toBeLessThan(colorSkips.length);
+      expect(skipped.some((k) => k.kind === 'font' && k.detail.includes('drawn as an image'))).toBe(true);
+    });
+
+    it('stays out of a later composite\'s backdrop when its raster fails, as the page leaves it out', async () => {
+      const ground: DrawCommand = { kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 300, height: 200 }, fill: { paint: { color: '#0000ff' } } };
+      const cut: DrawCommand = { kind: 'group', composite: 'destination-out', children: [{ kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 50, height: 50 }, fill: { paint: { color: '#ff0000' } } }] };
+      const calls: DrawCommand[][] = [];
+      // The text's own raster fails; the composite's succeeds.
+      const rasterize = async (cmds: readonly DrawCommand[], rect: { width: number; height: number }, scale: number) => {
+        calls.push([...cmds]);
+        if (calls.length === 1) throw new Error('no color');
+        return pixels(rect, scale);
+      };
+      const text = keycap();
+      const { skipped } = await writePdf([{ width: 300, height: 200, commands: [ground, text, cut] }], { fonts: registryFontSource, compress: false, rasterize });
+      expect(skipped.some((k) => k.detail.includes('raster failed'))).toBe(true);
+      expect(calls).toHaveLength(2);
+      const backdrop = calls[1]!;
+      // The backdrop holds the text only under a clip cut around the glyph the page lost.
+      expect(backdrop).toHaveLength(3);
+      expect(backdrop[1]).toMatchObject({ kind: 'group', clip: { kind: 'polygon' }, children: [{ kind: 'text' }] });
+      expect(backdrop).not.toContain(text);
+    });
   });
 
   it('shades a gradient over the whole of a glyph whose outline reaches past its slot', async () => {

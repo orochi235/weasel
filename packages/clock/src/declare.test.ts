@@ -255,3 +255,38 @@ describe('declare and override store what they take before anyone hears', () => 
     expect(h.clock.duration).toBe(100);
   });
 });
+
+describe('a duration written to the clock', () => {
+  it('stays under an override that gives only an origin, and comes back when the override lifts', () => {
+    const h = createClock({ duration: 1000 });
+    h.clock.duration = 3000;
+    h.clock.seek(2500);
+    h.override({ origin: -50 });
+    expect([h.clock.duration, h.clock.elapsed]).toEqual([3000, 2550]);
+    h.override({ duration: 500 });
+    expect(h.clock.duration).toBe(500);
+    h.override(null);
+    expect(h.clock.duration).toBe(3000);
+    const bare = createClock({ duration: 1000 });
+    bare.clock.duration = 3000;
+    bare.override(null);
+    expect(bare.clock.duration).toBe(3000);
+  });
+
+  it('stays through a declaration that keeps its duration, and goes with one that changes it', () => {
+    const h = createClock({ duration: 1000 });
+    h.clock.duration = 3000;
+    h.declare({ duration: 1000, origin: 10 });
+    expect(h.clock.duration).toBe(3000);
+    h.declare({ duration: 2000 });
+    expect(h.clock.duration).toBe(2000);
+    h.override(null);
+    expect(h.clock.duration).toBe(2000);
+  });
+
+  it('stays for a run reopened from a record of it', () => {
+    const h = createClock({ duration: 1000 }, { elapsed: 2500, rate: 0, duration: 3000 });
+    h.override({ origin: 5 });
+    expect([h.clock.duration, h.clock.elapsed]).toEqual([3000, 2495]);
+  });
+});

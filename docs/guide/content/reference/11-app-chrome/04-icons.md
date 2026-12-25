@@ -15,7 +15,7 @@ plugin that rewrites each name to a literal and ships only the glyphs a build na
 | `@weasel-js/icons` | `@weasel-js/registry` only. No React, no DOM. | `IconRef` and the name functions, `IconSpec` and the mark layers, the table types, and `createIconRegistry`. |
 | `@weasel-js/icons/shapes` | Nothing more. | `icons`: the `shape` namespace's table (polygons, round shapes, stars), for an app that registers tables by hand. |
 | `@weasel-js/icons/react` | React, an optional peer (`>=18`). | `IconRegistryProvider`, `IconRegistryScope`, `IconRegistryProviderIfRoot`, `useIconRegistry`, `useIconGlyph`, and `useIconVariant`. |
-| `@weasel-js/icons-plugin` | Node at build time. Installs `oxc-parser`, `unplugin`, and `magic-string`; `vite` (`^8.0.0`) is an optional peer. | `weaselIcons`, `WeaselIconsOptions`, `VariantFilter`, and `collectIconRefs`. |
+| `@weasel-js/icons-plugin` | Node at build time. Installs `oxc-parser`, `unplugin`, `magic-string`, and `yaml`; `vite` (`^8.0.0`) is an optional peer. | `weaselIcons`, `WeaselIconsOptions`, `VariantFilter`, and `collectIconRefs`. |
 | `@weasel-js/icons-plugin/virtual` | Types only. | Declarations for `virtual:weasel-icons` and `virtual:weasel-icons/*`. |
 
 `@weasel-js/icons` is tier `base`: core depends on it, so it depends on no other weasel package but
@@ -236,7 +236,7 @@ Core mounts these for you: `<WeaselProvider icons iconVariants>` wraps its stack
 | `WeaselIconsOptions` | Type | Default | Meaning |
 |---|---|---|---|
 | `mode` | `'library' | 'app'` | required | `library` only rewrites `icon()` calls. `app` also emits `virtual:weasel-icons` and its variants. Any other value throws. |
-| `variants` | `Record<string, VariantFilter>` | `{}` | Extra variants, each loadable as `virtual:weasel-icons/<name>`. A name may not be `'all'` or empty (throws at creation), nor a namespace in the build (fails the build). |
+| `variants` | `Record<string, VariantFilter>` | `{}` | App mode only. Extra variants, each loadable as `virtual:weasel-icons/<name>`. A name may not be `'all'` or empty (throws at creation), nor a namespace in the build (fails the build). The options are a union on `mode`: library mode emits no virtual module, so `variants` there is a type error, and throws at creation for an untyped caller. |
 
 | | `mode: 'library'` | `mode: 'app'` |
 |---|---|---|
@@ -252,9 +252,10 @@ component, say), so those are read too.
 ### Rewriting `icon()`
 
 The plugin transforms every `.js`, `.ts`, `.jsx`, `.tsx` module and their `m` and `c` forms. In each,
-a call to `icon` imported by name from a module whose specifier ends `icons.gen` (with or without an
-extension) becomes an annotated, qualified literal: `icon('undo')` becomes `/* @icon */ 'core:undo'`.
-The namespace is read from that module's `scopedIcon(…)` call, however a compiler spelled it, else
+a call to `icon` imported by name from a module whose specifier's last segment is `icons.gen` (with
+or without an extension, and behind an alias mark such as `#` or `~` or not; `menu-icons.gen` is not one) becomes an annotated, qualified literal: `icon('undo')` becomes `/* @icon */ 'core:undo'`.
+The namespace is read from that module's `scopedIcon(…)` call, however a compiler spelled it or under
+whatever name it was imported or destructured from `require`, else
 from the `icons.table.json` beside it. The bundler resolves each specifier, a relative one and a path
 alias alike, so the namespace is that of the module it loads. A relative or absolute specifier the
 bundler leaves unresolved, and any under esbuild, is looked for on disk (a `.js` specifier finds its
@@ -267,7 +268,7 @@ kind of file, may hold JSX, and esbuild's `loader` option decides how a module i
 | `icon('x')`, `` icon(`x`) `` with no substitution | Rewritten, through parentheses or a type assertion on either side of the call (`icon('x' as const)`). A call that is a whole statement becomes `void` and the literal, so it cannot be read as a directive. |
 | `icon(name)` with a computed name | Left as a call; the build warns with a count. The glyph resolves only from a loaded variant. |
 | `icon` used other than as a direct call (`names.map(icon)`) | Not rewritten; the build warns. |
-| A namespace import, a default import, a dynamic `import()`, `require`, or a re-export of `icon` from an `icons.gen` module | Not followed; the build warns. |
+| A namespace import, a default import, a dynamic `import()`, `require` (`import x = require(…)` included), or a re-export of `icon` from an `icons.gen` module | Not followed; the build warns, whether or not the module resolves. |
 | A parameter or local named `icon` shadowing the import | Left alone. |
 | A name in data, such as a JSON prefs schema | Never collected; the glyph needs a loaded variant. |
 
@@ -293,8 +294,10 @@ never drops one.
 The plugin collects every `@icon` literal in every module the build transforms, `node_modules`
 included. It reads the table beside each `icons.gen` module a transform meets, and the table each
 package declares in its `weaselIcons.table` field (or, with the field and no built table, the source
-tables under its `src`). A declared table gives way to a source table of the same namespace and
-owner. At the end of the build it settles, in module-id order, and fails on:
+tables under its `src`). A package's declared table of a namespace that one of its own source tables
+in play holds is dropped, since it can be a stale build; any other declared table, another copy of the
+same package included, is merged beneath the source tables, filling the glyphs they lack (of two
+declared copies, the one beside the later module id wins). At the end of the build it settles, in module-id order, and fails on:
 
 - a namespace two owners claim;
 - a table whose namespace is `all`, empty, or a custom variant's name;
@@ -303,7 +306,8 @@ owner. At the end of the build it settles, in module-id order, and fails on:
 
 A watch build watches every table file and `package.json` it read, so a regenerated table reruns it, a build that
 failed on a missing glyph included. It also watches for the table a package declares and has not built yet,
-through the nearest directory there is in that package, so until then any change in that directory reruns it. A build that writes its
+and for the table beside an `icons.gen` module that is not generated yet, through the nearest directory there is in
+that package (or the module's own directory, outside any package), so until then any change in that directory reruns it. A build that writes its
 output into that directory would start itself again, so there the directory is not watched. A module is transformed again when the namespace its `icons.gen` module declares changes.
 
 | Import | Holds |
@@ -330,11 +334,13 @@ Each field given narrows; an omitted field admits everything. A table left empty
 Under `vite serve`, `virtual:weasel-icons` holds every table the plugin can reach rather than the
 named ones: vite pre-bundles `node_modules` with esbuild, which never runs the plugin, so the kit's
 refs are invisible there. Reachable means the app's own source tables (beside an `icons.gen` outside
-`node_modules` and `dist`), each package in a `node_modules` at the app's root or above it, and the
-source tables of the nearest workspace root's packages (its `workspaces` field, else its
-`pnpm-workspace.yaml`). A linked package is read from source. The walk stops at that workspace root,
-or at a directory holding `.git`, whichever comes first, since a git worktree nests inside its main
-checkout.
+`node_modules` and `dist`), each package in a `node_modules` at the app's root or above it, every
+package those depend on, resolved as node resolves it however deep it is installed (pnpm hoists none),
+and the source tables of the nearest workspace root's packages (its `workspaces` field, else its
+`pnpm-workspace.yaml`). A package linked from outside every `node_modules` is read from source; pnpm's
+links into its store are installed packages. The walk, and each dependency's resolution, stops at
+that workspace root, or at a directory holding `.git`, whichever comes first, since a git worktree
+nests inside its main checkout. A directory that will not list is skipped with a warning.
 
 A table a transform meets later, or one regenerated while the server runs, invalidates every loaded
 variant and reloads the page. That covers the table a package declares in `weaselIcons.table`, built or

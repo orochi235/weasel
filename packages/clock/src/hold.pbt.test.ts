@@ -111,7 +111,8 @@ describe('createClockRegistry — stateful model', () => {
     expect(new Set(r.reg.all())).toEqual(all);
     expect([...r.reg.all()].length).toBe(all.size);
     r.handles.forEach((h, i) => {
-      const mine = liveOf(m).filter((e) => e.handle === i);
+      // Every registration of the clock under an id that shows it, the ones a later one of it shadows too.
+      const mine = [...m.stacks.values()].filter((s) => s.at(-1)!.handle === i).flatMap((s) => s.filter((e) => e.handle === i));
       const want = mine.some((e) => e.target === null) ? [] : mine.map((e) => r.targets[e.target!]);
       expect(r.reg.targets(h)).toEqual(want);
     });

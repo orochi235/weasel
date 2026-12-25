@@ -38,12 +38,18 @@ function stopAtEnd(run: Run, before: number): boolean {
   return true;
 }
 
-/** Moves the run to `timestamp`; whether the run ended or a ramp settled, which subscribers hear of. */
+/** Moves the run to `timestamp`; whether the run ended, a ramp settled or the transport stopped, which subscribers
+ *  hear of. */
 function advance(run: Run, timestamp: number, before: number): boolean {
   const wasRamping = run.t.ramping !== null;
   const counts = !Number.isNaN(run.last) && !run.slept && timestamp >= run.last;
   // The transport counts host time between syncs; a sync after a sleep only records the time.
   if (run.slept) run.t.rebase();
+  // A rate or ramp written while the mix read as asleep is put off by blits to the next sync, the gap before it
+  // counted at the old rate. The clock counts from the last sync whatever its mix does, so a sync there first, which
+  // counts nothing, makes the write then.
+  else if (counts && run.rated) run.t.sync(run.last);
+  run.rated = false;
   const end = counts ? endPassed(run, timestamp) : Number.NaN;
   if (Number.isNaN(end)) {
     const { rate, ramping } = run.t;
@@ -54,7 +60,10 @@ function advance(run: Run, timestamp: number, before: number): boolean {
       run.t.ramp(rate, 0);
       if (ramping) run.t.ramp(ramping.to, ramping.left);
     }
-    return counts && (stopAtEnd(run, before) || (wasRamping && run.t.ramping === null));
+    // A transport that stopped itself, as one with history does where it keeps nothing further back, changed the
+    // rate as surely as an end of the run does.
+    const stopped = !wasRamping && run.t.rate !== rate;
+    return counts && (stopAtEnd(run, before) || (wasRamping && run.t.ramping === null) || stopped);
   }
   // Stopped where it crosses the end rather than seeking back from past it, which a history kept `keep` ms back
   // may no longer reach.
@@ -85,6 +94,8 @@ export function syncTo(run: Run, hub: Hub, timestamp: number, settle?: () => voi
   }
   if (run.elapsed !== before || wasChanged) {
     hub.frames.emit(run.elapsed, passAt(run));
+    // As after the subscribers: a frame listener that restarts or sets a rate leaves the clock awake.
+    run.slept = isInert(run);
   }
 }
 

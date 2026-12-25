@@ -1,7 +1,7 @@
 import { transport as createTransport, type Transport } from '@msb235/blits';
 import { createHistory } from '@weasel-js/history';
 import { createEmitter } from '@weasel-js/registry';
-import { passesOf } from './place';
+import { passesOf, recordedPlace } from './place';
 import {
   applyRun,
   change,
@@ -28,7 +28,8 @@ export { declaredSpeed } from './run';
 /** Where `clock` stands, for a record to reopen it at; `declared` is the
  *  duration its spec gave, `declaredOrigin` the origin, and `declaredLoop` the loop. `duration`, `origin` and `loop`
  *  are left out where they equal those, which a reopen reads as "the declaration's"; `measured`, `pass` and
- *  `shownOrigin` say where it stood in its own run whatever was declared, which a hold reads. */
+ *  `shownOrigin` say where it stood in its own run whatever was declared, which a hold reads. Every field survives
+ *  JSON: a run made endless since records a `duration` of null and an endless loop `true`. */
 export function clockPosition(
   clock: Clock,
   declared: number | undefined,
@@ -36,19 +37,26 @@ export function clockPosition(
   declaredLoop: boolean | number = false,
 ): ClockPosition {
   const duration = declared ?? Number.POSITIVE_INFINITY;
+  // Endless is written as JSON keeps it: a duration of null, and a loop of `true`, which makes the same passes.
+  const endless = (loop: boolean | number): boolean => passesOf(loop) === Number.POSITIVE_INFINITY;
+  const sameLoop = clock.loop === declaredLoop || (endless(clock.loop) && endless(declaredLoop));
   return {
     elapsed: clock.elapsed,
     rate: clock.rate,
-    ...(clock.duration !== duration ? { duration: clock.duration } : {}),
+    ...(clock.duration !== duration ? { duration: Number.isFinite(clock.duration) ? clock.duration : null } : {}),
     measured: Number.isFinite(clock.duration) ? clock.duration : null,
     pass: clock.pass,
     shownOrigin: clock.origin,
     ...(clock.origin !== declaredOrigin ? { origin: clock.origin } : {}),
-    ...(clock.loop !== declaredLoop ? { loop: clock.loop } : {}),
+    ...(sameLoop ? {} : { loop: endless(clock.loop) ? true : clock.loop }),
     ...(clock.phase === 1 && !clock.ended ? { passEnd: true as const } : {}),
     ...(clock.heading ? { ramp: { to: clock.heading.to, left: clock.heading.left } } : {}),
   };
 }
+
+/** The duration `at`'s elapsed was counted in: its `measured`, null for a run that never ended, else `duration`. */
+const measuredOf = (at: ClockPosition, duration: number): number =>
+  at.measured === undefined ? duration : (at.measured ?? Number.POSITIVE_INFINITY);
 
 /** Seeks the transport to `to`, or as far back as its history reaches. Under history a seek back restores the rate
  *  and ramp it had then, so the clock's are put back. */
@@ -107,8 +115,10 @@ function createClockView(run: Run, hub: Hub, seekable: boolean, speeds: readonly
     },
     set rate(next: number) {
       checkRate(next, seekable);
-      if (Object.is(next, run.rate) && run.t.ramping === null) return;
-      run.rate = next;
+      // A rate is a number, not a signed zero: `-0` is written as 0, and a write equal to the rate changes nothing.
+      const to = next === 0 ? 0 : next;
+      if (to === run.rate && run.t.ramping === null) return;
+      run.rate = to;
       change(run, hub);
       hub.subs.emit();
     },
@@ -141,7 +151,8 @@ function createClockView(run: Run, hub: Hub, seekable: boolean, speeds: readonly
         clock.rate = to;
         return;
       }
-      run.t.ramp(to, over);
+      run.t.ramp(to === 0 ? 0 : to, over);
+      run.rated = true;
       change(run, hub);
       hub.subs.emit();
     },
@@ -198,7 +209,9 @@ function openTransport(spec: ClockSpec, keep: number) {
 /** A clock, opened from its declaration and, for a run reopened, where it
  *  stood. */
 export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
-  const duration = at?.duration ?? spec.duration ?? Number.POSITIVE_INFINITY;
+  // A recorded null is a run made endless since; absent, the declaration's.
+  const duration =
+    at?.duration === null ? Number.POSITIVE_INFINITY : (at?.duration ?? spec.duration ?? Number.POSITIVE_INFINITY);
   checkDuration(duration);
   const seekable = spec.seekable ?? true;
   let openRate = spec.rate ?? 0;
@@ -237,6 +250,7 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
     },
     set rate(next: number) {
       run.t.ramp(next, 0);
+      run.rated = true;
     },
     get elapsed() {
       return run.t.now;
@@ -244,10 +258,13 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
     set elapsed(to: number) {
       seekTransport(run, to);
     },
-    edge: at?.passEnd ?? false,
+    // Which side of a pass line a record stood on, read as a hold reads it, in the duration it was counted in.
+    edge: at ? recordedPlace(at, measuredOf(at, duration), passesOf(loop)).end : false,
     last: Number.NaN,
     changed: false,
     slept: false,
+    rated: false,
+    written: at && at.duration !== undefined ? duration : null,
     wakeFired: false,
     seekable,
     t,
@@ -315,7 +332,11 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
     reset: () => startOver(hub.opening()),
     restart() {
       const at = hub.opening();
-      startOver(seekable && at >= run.span ? 0 : at);
+      // Where the opening rate has nothing left to play, the run starts over from its other end.
+      if (!seekable) startOver(at);
+      else if (openRate >= 0 && at >= run.span) startOver(0);
+      else if (openRate < 0 && at <= 0 && Number.isFinite(run.span)) startOver(run.span);
+      else startOver(at);
     },
     runTo: (elapsed, { step: every = step ?? Number.NaN, speed = run.speed, line = 'start' } = {}) =>
       runForward(run, hub, clock, elapsed, { step: every, speed, line }),
@@ -329,18 +350,27 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
       const end = taken.duration * passesOf(taken.loop);
       if (spec.start === 'end' && !Number.isFinite(end))
         throw new RangeError("a clock that opens at its 'end' is declared a run that ends");
+      // A start past every run, as `Infinity`, opens where the declared run ends, so that run has to end too.
+      if (spec.start !== 'end' && !Number.isFinite(Math.min(Math.max(0, spec.start ?? 0), end)))
+        throw new RangeError(`a clock that opens at ${spec.start} is declared a run that ends`);
       const rate = next.rate ?? 0;
       checkRate(rate, seekable);
-      // A declaration that keeps its loop leaves one set since, as a transport's toggle.
-      applyRun(run, hub, { ...taken, loop: taken.loop !== declared.loop ? taken.loop : run.loop }, override, () => {
+      // A declaration that keeps its loop leaves one set since, as a transport's toggle, and one that keeps its
+      // duration leaves one written since.
+      const kept = taken.duration === declared.duration;
+      const duration = kept ? (run.written ?? taken.duration) : taken.duration;
+      const loop = taken.loop !== declared.loop ? taken.loop : run.loop;
+      applyRun(run, hub, { ...taken, duration, loop }, override, () => {
         declared = taken;
         declaredEnd = end;
         openRate = rate;
+        if (!kept) run.written = null;
       });
     },
     override(next) {
       const taken = next ? { ...next } : null;
-      applyRun(run, hub, { ...declared, loop: run.loop }, taken, () => {
+      // Laid over the duration written since the declaration, where there is one, as over the loop set since.
+      applyRun(run, hub, { ...declared, duration: run.written ?? declared.duration, loop: run.loop }, taken, () => {
         override = taken;
       });
     },

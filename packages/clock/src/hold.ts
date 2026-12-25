@@ -1,4 +1,4 @@
-import { passesOf, passPoint, placeOf } from './place';
+import { passesOf, passPoint, recordedPlace } from './place';
 import type { Clock, ClockHandle, ClockPosition } from './types';
 
 /** The time `clock` shows within its pass: its origin plus how far it stands into
@@ -99,7 +99,9 @@ interface Source {
  *  must. An origin the record does not name is the one `start` shows as the hold begins. */
 function sourceOf(start: Clock, at: HeldPosition): (clock: Clock) => Source {
   const origin = at.shownOrigin ?? at.origin ?? start.origin;
-  const named = at.duration ?? (at.measured === null ? Number.POSITIVE_INFINITY : at.measured);
+  // A null for either is a run that never ends.
+  const measured = at.measured === null ? Number.POSITIVE_INFINITY : at.measured;
+  const named = at.duration === null ? Number.POSITIVE_INFINITY : (at.duration ?? measured);
   let fixed: Source | null = named === undefined ? null : split(at, named, origin, start);
   return (clock) => {
     if (fixed) return fixed;
@@ -109,30 +111,9 @@ function sourceOf(start: Clock, at: HeldPosition): (clock: Clock) => Source {
   };
 }
 
-/** `at` split into its pass and the time into it, counted in `duration`. A record that names its pass is read by it:
- *  on the pass's line it stands at that pass's end, and at its start 0 into it. One that does not keeps the older reading, which takes a
- *  position at the end of `clock`'s run for that run ended. */
+/** `at` split into its pass and the time into it, counted in `duration`, on `clock`'s run (`recordedPlace`). */
 function split(at: HeldPosition, duration: number, origin: number, clock: Clock): Source {
-  if (!Number.isFinite(duration)) return { duration, origin, pass: 0, into: at.elapsed, end: false };
-  if (at.pass !== undefined) {
-    // At the pass's end as the clock read it (`passEnd`, which takes a hair short of the line as on it), or on or
-    // past the line it draws, `(pass + 1) * duration`: a difference from the pass's start can round short there.
-    if (at.passEnd || at.elapsed >= (at.pass + 1) * duration)
-      return { duration, origin, pass: at.pass, into: duration, end: true };
-    return { duration, origin, pass: at.pass, into: Math.max(0, at.elapsed - at.pass * duration), end: false };
-  }
-  const passes = passesOf(clock.loop);
-  // A position at the end of the clock's run is that run ended, the end of its last pass as `placeOf` reads it, not
-  // the start of a pass past it; one beyond came from a run of more passes, and keeps its pass.
-  const ended = at.elapsed === duration * passes;
-  // Split as the clock splits its own elapsed, so a quotient that rounds up a pass does not land a pass off.
-  let pass = ended ? Math.ceil(passes) - 1 : placeOf(at.elapsed, duration, Number.POSITIVE_INFINITY, false).pass;
-  let into = at.elapsed - pass * duration;
-  if (!ended && at.passEnd && into === 0 && pass > 0) {
-    pass -= 1;
-    into = duration;
-  }
-  return { duration, origin, pass, into, end: at.passEnd === true };
+  return { duration, origin, ...recordedPlace(at, duration, passesOf(clock.loop)) };
 }
 
 /** Where `source` stands on `clock`'s span: the same pass, and the same time shown in it, clamped to the pass; and

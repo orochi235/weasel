@@ -94,4 +94,23 @@ describe('ClockRegistry targets', () => {
     registry.register('t2', h);
     expect(registry.targets(h)).toEqual([]);
   });
+
+  it('counts a registration of the clock that a later one of it shadows under the same id', () => {
+    const registry = createClockRegistry();
+    const h = createClock({});
+    const other = createClock({});
+    const a = () => null;
+    const b = () => null;
+    registry.register('t1', h, a);
+    registry.register('t1', h, b);
+    expect(registry.targets(h)).toEqual([a, b]);
+    const bare = createClockRegistry();
+    bare.register('t1', h);
+    bare.register('t1', h, b);
+    expect(bare.targets(h)).toEqual([]);
+    // Under an id another clock shows, it is not on screen there.
+    registry.register('t2', h, a);
+    registry.register('t2', other, b);
+    expect(registry.targets(h)).toEqual([a, b]);
+  });
 });

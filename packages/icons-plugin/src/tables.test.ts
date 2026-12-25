@@ -1,7 +1,7 @@
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import { tablesFrom } from './catalog';
 import { namespaceIn } from './namespace';
 import { declaredTables, genFile, packageDirFinder, reachableTables, readTables, sourceTableFilesUnder, workspacePackageDirs } from './tables';
@@ -68,6 +68,59 @@ it("serves a linked workspace package's source table over a stale built one", ()
   symlinkSync(pkg, join(root, 'app', 'node_modules', 'pkg'));
   const fx = reachableTables(join(root, 'app')).tables.filter(({ table: t }) => t.namespace === 'fx');
   expect(fx.map(({ table: t }) => Object.keys(t.icons))).toEqual([['added']]);
+});
+
+describe('the dependencies of an installed package', () => {
+  const manifest = (dir: string, name: string, extra: object = {}) => {
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'package.json'), JSON.stringify({ name, ...extra }));
+  };
+  /** A package shipping a built table of namespace `ns`. */
+  const withTable = (dir: string, name: string, ns: string, extra: object = {}) => {
+    manifest(dir, name, { weaselIcons: { table: './dist/icons.table.json' }, ...extra });
+    mkdirSync(join(dir, 'dist'));
+    writeFileSync(join(dir, 'dist', 'icons.table.json'), JSON.stringify({ namespace: ns, owner: name, icons: {} }));
+  };
+  const namespaces = (root: string) => reachableTables(root).tables.map(({ table: t }) => t.namespace);
+
+  it('finds a table pnpm keeps beside its dependent in .pnpm, read as installed', () => {
+    const root = temp();
+    mkdirSync(join(root, '.git'));
+    const store = join(root, 'node_modules', '.pnpm');
+    manifest(join(store, 'lib@1', 'node_modules', 'lib'), 'lib', { dependencies: { ui: '1' } });
+    withTable(join(store, 'ui@1', 'node_modules', 'ui'), 'ui', 'ui', { optionalDependencies: { gone: '1' } });
+    // A stale source table an installed package happens to ship stays unread.
+    mkdirSync(join(store, 'ui@1', 'node_modules', 'ui', 'src'));
+    writeFileSync(join(store, 'ui@1', 'node_modules', 'ui', 'src', 'icons.gen.ts'), `export const icon = scopedIcon<never>('ui');\n`);
+    writeFileSync(join(store, 'ui@1', 'node_modules', 'ui', 'src', 'icons.table.json'), JSON.stringify({ namespace: 'ui', owner: 'ui', icons: { stale: { body: '' } } }));
+    symlinkSync(join(store, 'ui@1', 'node_modules', 'ui'), join(store, 'lib@1', 'node_modules', 'ui'));
+    symlinkSync(join(store, 'lib@1', 'node_modules', 'lib'), join(root, 'node_modules', 'lib'));
+    const ui = reachableTables(root).tables.filter(({ table: t }) => t.namespace === 'ui');
+    expect(ui.map(({ table: t }) => Object.keys(t.icons))).toEqual([[]]);
+  });
+
+  it('finds a copy npm nests in its dependent, a peer, and a dependency of a dependency, each once, after the direct entries', () => {
+    const root = temp();
+    mkdirSync(join(root, '.git'));
+    manifest(join(root, 'node_modules', 'lib'), 'lib', { dependencies: { mid: '1' }, peerDependencies: { peer: '1' } });
+    manifest(join(root, 'node_modules', 'lib', 'node_modules', 'mid'), 'mid', { dependencies: { deep: '1', lib: '1' } });
+    withTable(join(root, 'node_modules', 'lib', 'node_modules', 'mid', 'node_modules', 'deep'), 'deep', 'deep');
+    withTable(join(root, 'node_modules', 'peer'), 'peer', 'peer');
+    withTable(join(root, 'node_modules', 'zed'), 'zed', 'zed');
+    const found = namespaces(root);
+    expect(found.at(-1)).toBe('deep');
+    expect([...found].sort()).toEqual(['deep', 'peer', 'zed']);
+  });
+
+  it('does not climb past the repository holding the dependent', () => {
+    const outer = temp();
+    withTable(join(outer, 'node_modules', 'ui'), 'ui', 'ui');
+    const inner = join(outer, 'worktree');
+    mkdirSync(inner);
+    writeFileSync(join(inner, '.git'), 'gitdir: elsewhere\n');
+    manifest(join(inner, 'node_modules', 'lib'), 'lib', { dependencies: { ui: '1' } });
+    expect(namespaces(inner)).not.toContain('ui');
+  });
 });
 
 it("serves a worktree's own workspace tables, not the enclosing checkout's", () => {
@@ -159,8 +212,8 @@ it("builds a package's source table over its stale built one", () => {
   writeFileSync(join(root, 'src', 'icons.gen.ts'), `export const icon = scopedIcon<'a'>('fx');\n`);
   writeFileSync(join(root, 'src', 'icons.table.json'), JSON.stringify({ namespace: 'fx', owner: 'pkg', icons: { a: glyph('new') } }));
   writeFileSync(join(root, 'dist', 'icons.table.json'), JSON.stringify({ namespace: 'fx', owner: 'pkg', icons: { a: glyph('old'), gone: glyph('x') } }));
-  const tables = tablesFrom([join(root, 'src', 'icons.gen.ts')], [root]);
-  expect(tables.map(({ table: t }) => t.icons)).toEqual([{ a: glyph('new') }]);
+  const { source, declared } = tablesFrom([join(root, 'src', 'icons.gen.ts')], [root]);
+  expect([...source, ...declared].map(({ table: t }) => t.icons)).toEqual([{ a: glyph('new') }]);
 });
 
 it('follows an extensionless specifier to any icons.gen source extension', () => {
@@ -189,10 +242,49 @@ it('reads a pnpm packages list at column 0, around comments, or as a flow sequen
     mkdirSync(join(root, d));
     writeFileSync(join(root, d, 'package.json'), '{}');
   }
-  for (const yaml of ['packages:\n- a\n# between\n\n- "b"\ncatalog:\n  x: 1\n', "packages: ['a', b] # both\n"]) {
+  for (const yaml of [
+    'packages:\n- a\n# between\n\n- "b"\ncatalog:\n  x: 1\n',
+    "packages: ['a', b] # both\n",
+    "packages: [\n  'a',\n  b,\n]\n",
+    'packages: ["{a,b}"]\n',
+    '\uFEFFpackages:\n  - "{a,b}"\n',
+  ]) {
     writeFileSync(join(root, 'pnpm-workspace.yaml'), yaml);
     expect(workspacePackageDirs(root)?.sort()).toEqual([join(root, 'a'), join(root, 'b')]);
   }
+});
+
+it('skips a directory under the app root that will not list, and reports it, or throws without a hearer', () => {
+  const root = temp();
+  mkdirSync(join(root, 'src'));
+  writeFileSync(join(root, 'src', 'icons.gen.ts'), `export const icon = scopedIcon<never>('fx');\n`);
+  writeFileSync(join(root, 'src', 'icons.table.json'), JSON.stringify({ namespace: 'fx', owner: 'app', icons: {} }));
+  const locked = join(root, 'volume');
+  mkdirSync(join(locked, 'inner'), { recursive: true });
+  mkdirSync(join(root, 'node_modules', '@locked'), { recursive: true });
+  chmodSync(locked, 0o000);
+  chmodSync(join(root, 'node_modules', '@locked'), 0o000);
+  try {
+    // A superuser lists anything, so there is nothing to skip.
+    if (process.getuid?.() === 0) return;
+    const heard: string[] = [];
+    const reach = reachableTables(root, (file) => heard.push(file));
+    expect(reach.tables.map(({ table: t }) => t.namespace)).toEqual(['fx']);
+    expect(heard.sort()).toEqual([join(root, 'node_modules', '@locked'), locked].sort());
+    expect(() => sourceTableFilesUnder(root)).toThrow(/EACCES|EPERM/);
+  } finally {
+    chmodSync(locked, 0o755);
+    chmodSync(join(root, 'node_modules', '@locked'), 0o755);
+  }
+});
+
+it('hears a pnpm workspace file that will not parse, and still stops there', () => {
+  const root = temp();
+  writeFileSync(join(root, 'pnpm-workspace.yaml'), 'packages: [a\n  - b: {\n');
+  const heard: string[] = [];
+  expect(workspacePackageDirs(root, (file) => heard.push(file))).toEqual([]);
+  expect(heard).toEqual([join(root, 'pnpm-workspace.yaml')]);
+  expect(() => workspacePackageDirs(root)).toThrow();
 });
 
 it('reads the namespace of a compiled icons.gen whatever its compiler named the call', () => {
@@ -208,6 +300,21 @@ it('reads the namespace of a compiled icons.gen whatever its compiler named the 
   writeFileSync(join(root, 'icons.gen.js'), `const icon = a('fx');\n`);
   writeFileSync(join(root, 'icons.table.json'), JSON.stringify({ namespace: 'fx', owner: 'pkg', icons: {} }));
   expect(namespaceIn(join(root, 'icons.gen.js')).namespace).toBe('fx');
+});
+
+it('reads the namespace through scopedIcon imported or required under another name, but not through any other call', () => {
+  const root = temp();
+  const file = join(root, 'icons.gen.ts');
+  for (const code of [
+    `import { scopedIcon as scope } from '@weasel-js/icons';\nexport const icon = scope<never>('my-app');\n`,
+    `import { other, "scopedIcon" as s } from '@weasel-js/icons';\nexport const icon = s('my-app');\n`,
+    `const { scopedIcon: scope } = require('@weasel-js/icons');\nexports.icon = scope('my-app');\n`,
+  ]) {
+    writeFileSync(file, code);
+    expect(namespaceIn(file).namespace, code).toBe('my-app');
+  }
+  writeFileSync(file, `import { scopedIcon } from '@weasel-js/icons';\nconst wrap = (ns: string) => scopedIcon<never>(ns);\nexport const icon = wrap('mine');\n`);
+  expect(namespaceIn(file).namespace).toBeUndefined();
 });
 
 it('reads the namespace of the call behind the exported icon, past a comment, a string and another call', () => {

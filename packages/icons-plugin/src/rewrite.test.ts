@@ -123,6 +123,44 @@ describe('rewriteIconCalls on imports it cannot follow', () => {
     expect(warnings.join('\n')).toMatch(/w\.ts.*@app\/icons\.gen/);
   });
 
+  it('warns on every form that takes icon out of reach, whether or not the namespace was found', () => {
+    const none = () => undefined;
+    const lost = (src: string) => {
+      const warnings: string[] = [];
+      expect(rewriteIconCalls(src, 'w.ts', none, (m) => warnings.push(m))).toBeNull();
+      return warnings.join('\n');
+    };
+    expect(lost(`import * as g from '@pkg/icons.gen';\ng.icon('x');\n`)).toMatch(/w\.ts.*namespace import/);
+    expect(lost(`import g from '@pkg/icons.gen';\ng('x');\n`)).toMatch(/w\.ts.*default import/);
+    expect(lost(`export { icon } from '@pkg/icons.gen';\n`)).toMatch(/w\.ts.*re-export/);
+    expect(lost(`export * from '@pkg/icons.gen';\n`)).toMatch(/w\.ts.*re-export/);
+    expect(lost(`const { icon } = await import('@pkg/icons.gen');\n`)).toMatch(/w\.ts.*dynamic import/);
+    expect(lost(`const { icon } = require('@pkg/icons.gen');\n`)).toMatch(/w\.ts.*require/);
+    expect(lost(`export { ICON_GROUPS } from '@pkg/icons.gen';\n`)).toBe('');
+  });
+
+  it('warns on an import-equals require of an icons.gen, exported or not, but not a type-only one', () => {
+    expect(warned(`import gen = require('./icons.gen');\ngen.icon('close');\n`)).toMatch(/w\.ts.*require/);
+    expect(warned(`export import gen = require('./icons.gen');\n`)).toMatch(/w\.ts.*require/);
+    expect(warned(`import type gen = require('./icons.gen');\nlet g: typeof gen;\n`)).toBe('');
+    expect(warned(`import other = require('./other');\n// icons.gen\n`)).toBe('');
+  });
+
+  it('reads only a specifier whose last segment is icons.gen as an icons.gen module', () => {
+    const src = (spec: string) => `import { icon } from '${spec}';\nicon('x');\n`;
+    for (const spec of ['./menu-icons.gen', './menu-icons.gen.ts', '@app/my-icons.gen', './xicons.gen.js']) {
+      expect(rewriteIconCalls(src(spec), 'w.ts', () => 'core', () => {}), spec).toBeNull();
+    }
+    for (const spec of ['./icons.gen', '../pkg/src/icons.gen.js', '#icons.gen', '~icons.gen', '#gen/icons.gen', 'icons.gen']) {
+      expect(rewriteIconCalls(src(spec), 'w.ts', () => 'core')?.code, spec).toContain(`'core:x'`);
+    }
+  });
+
+  it('says nothing of a namespace member named icon in a qualified name, but warns on icon as its root', () => {
+    expect(warned(`import { icon } from './icons.gen';\nimport Glyph = Shapes.icon;\nlet t: Shapes.icon;\nicon('x');\n`)).toBe('');
+    expect(warned(`import { icon } from './icons.gen';\nimport Glyph = icon.x;\nicon('x');\n`)).toMatch(/used other than as a direct call in 1 place/);
+  });
+
   it('warns on icon used other than as a direct call', () => {
     for (const use of [`['undo'].map(icon);`, `const f = icon;\nf('undo');`, 'icon`undo`;', `const o = { icon };`, `call(icon as never);`]) {
       expect(warned(`import { icon } from './icons.gen';\n${use}\n`)).toMatch(/w\.ts.*used other than as a direct call/);
