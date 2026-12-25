@@ -263,3 +263,14 @@ it('sizes a tall note so the box below its fold holds its measured text', () => 
     expect(contentBox('note', box).height).toBeGreaterThanOrEqual(seqMeasure(undefined).text(text).height + SEQ.notePad * 2);
   }
 });
+
+it('gives the slots either side of a mark their own drop positions, in order', () => {
+  const l = sequenceLayout({
+    participants: [{ id: 'a' }, { id: 'b' }],
+    steps: [msg('m0', 'a', 'b'), { kind: 'activate', participant: 'b' }, msg('m1', 'a', 'b')],
+  });
+  const ys = l.slots.map((s) => s.y);
+  expect(l.slots.map((s) => s.place.index)).toEqual([0, 1, 2, 3]);
+  expect([...ys].sort((p, q) => p - q)).toEqual(ys);
+  expect(new Set(ys).size).toBe(ys.length);
+});

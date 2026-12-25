@@ -47,6 +47,24 @@ function noteHeight(width: number, content: number): number {
   return Math.ceil(hi * 1000) / 1000;
 }
 
+/** How far apart the slots either side of a step that takes no row (a mark) stand, so each can be aimed at. */
+export const SLOT_STEP = 3;
+
+/**
+ * Each run of `slots` (one list's, in order) sharing a y spread about it, `SLOT_STEP` apart and in order, the whole
+ * run kept within half a row gap so it never reaches a neighboring row's slot.
+ */
+function spreadSlots(slots: readonly SeqSlot[]): void {
+  for (let i = 0; i < slots.length;) {
+    let j = i + 1;
+    while (j < slots.length && slots[j]!.y === slots[i]!.y) j++;
+    const k = j - i;
+    const step = Math.min(SLOT_STEP, SEQ.rowGap / 2 / Math.max(k - 1, 1));
+    for (let n = i; n < j; n++) slots[n]!.y += (n - i - (k - 1) / 2) * step;
+    i = j;
+  }
+}
+
 const spanOf = (rects: readonly Rect[]) => {
   const x0 = minOf(rects, (r) => r.x);
   return { x0, x1: maxOf(rects, (r) => r.x + r.width) };
@@ -123,14 +141,21 @@ class RowWalk {
   }
 
   steps(list: readonly SeqStep[], parent: StepPlace['parent']): void {
+    const own: SeqSlot[] = [];
+    const slot = (index: number) => {
+      const s = { y: this.y, place: { parent, index } };
+      own.push(s);
+      this.out.slots.push(s);
+    };
     list.forEach((step, index) => {
-      this.out.slots.push({ y: this.y, place: { parent, index } });
+      slot(index);
       if (step.kind === 'message') this.message(step);
       else if (step.kind === 'note') this.note(step);
       else if (step.kind === 'fragment') this.fragment(step);
       else this.mark(step, { parent, index });
     });
-    this.out.slots.push({ y: this.y, place: { parent, index: list.length } });
+    slot(list.length);
+    spreadSlots(own);
   }
 
   message(s: SeqMessage): void {
