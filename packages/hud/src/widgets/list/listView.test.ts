@@ -3,8 +3,8 @@ import * as fc from 'fast-check';
 import { scrollToShow } from './listView';
 
 describe('scrollToShow', () => {
-  it('moves no further once applied: applying it twice is applying it once, for any rect and view', () => {
-    fc.assert(fc.property(
+  it('moves no further once applied: applying it twice is applying it once, for any rect and view', async () => {
+    await fc.assert(fc.property(
       fc.integer({ min: 0, max: 500 }), fc.integer({ min: 1, max: 200 }), fc.integer({ min: 0, max: 500 }), fc.integer({ min: 1, max: 200 }),
       (y, height, top, viewH) => {
         const r = { x: 0, y, width: 10, height };

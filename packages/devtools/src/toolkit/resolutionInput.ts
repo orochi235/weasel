@@ -75,14 +75,17 @@ export const KIND_PREFIX = 'kind:';
 
 /** Wheel directions the picker offers: a real wheel event always moves one way. */
 export const RESOLUTION_WHEEL_DIRECTIONS = ['up', 'down'] as const;
+/** A wheel direction the picker can synthesize. */
 export type ResolutionWheelDirection = (typeof RESOLUTION_WHEEL_DIRECTIONS)[number];
 
 /** Pinch directions the picker offers: a real pinch always scales one way. */
 export const RESOLUTION_PINCH_DIRECTIONS = ['in', 'out'] as const;
+/** A pinch direction the picker can synthesize. */
 export type ResolutionPinchDirection = (typeof RESOLUTION_PINCH_DIRECTIONS)[number];
 
 /** Hover motions the picker offers. */
 export const RESOLUTION_HOVER_MOTIONS = ['move', 'leave'] as const;
+/** A hover motion the picker can synthesize: a move over a target, or leaving it. */
 export type ResolutionHoverMotion = (typeof RESOLUTION_HOVER_MOTIONS)[number];
 
 /** Buttons the picker offers for a press. */
@@ -91,6 +94,7 @@ export const RESOLUTION_BUTTONS = ['primary', 'middle', 'secondary'] as const sa
 /** The type a drop, paste or carry offers when no binding names one. */
 const PLAIN_TYPE = 'text/plain';
 
+/** The modifiers held for a synthesized input, each absent when not held. */
 export interface ResolutionMods {
   shift?: boolean;
   alt?: boolean;
