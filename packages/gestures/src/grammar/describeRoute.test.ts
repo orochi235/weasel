@@ -82,9 +82,11 @@ describe('describeRoute — modifiers', () => {
     expect(action('[initial] doubleClick +mod +alt')).toBe('the user holds Mod and Alt and double-clicks anywhere');
     expect(action('[initial] pointerDown +shift +alt')).toBe('the user holds Shift and Alt and presses anywhere');
     expect(action('[initial] contextMenu +ctrl +meta')).toBe(
-      'the user holds Ctrl and Meta and right-clicks anywhere',
+      'the user holds Ctrl and Meta and right-clicks anywhere, presses the ContextMenu key, or long-presses where nothing else takes it',
     );
-    expect(action('[initial] contextMenu => empty')).toBe('the user right-clicks on empty canvas');
+    expect(action('[initial] contextMenu => empty')).toBe(
+      'the user right-clicks on empty canvas, presses the ContextMenu key, or long-presses where nothing else takes it',
+    );
     expect(action('[initial] longPress')).toBe('the user long-presses anywhere');
     expect(action('[initial] longPress +shift +alt')).toBe('the user holds Shift and Alt and long-presses anywhere');
     expect(action('[initial] wheel(up) +mod +shift')).toBe('the user holds Mod and Shift and scrolls up anywhere');

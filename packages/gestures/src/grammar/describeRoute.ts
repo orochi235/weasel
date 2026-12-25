@@ -218,8 +218,9 @@ function actionClause(parsed: ParsedRoute, arg: string | undefined, required: re
       return userDoes(required, `touches with ${arg ?? 'multiple'} fingers`);
     case 'multiTouchTap':
       return userDoes(required, `taps with ${arg ?? 'multiple'} fingers`);
+    // A right-click leads, so modifier compounds read; the gesture's other sources follow.
     case 'contextMenu':
-      return userDoes(required, `right-clicks${target}`);
+      return `${userDoes(required, `right-clicks${target}`)}, presses the ContextMenu key, or long-presses where nothing else takes it`;
     case 'longPress':
       return userDoes(required, `long-presses${target}`);
     case 'click':
