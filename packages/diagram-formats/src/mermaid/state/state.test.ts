@@ -172,7 +172,7 @@ describe('writing a Mermaid state diagram', () => {
 
   it('writes a note joined from its state beside that state, never as a transition', () => {
     const out = writeStateDiagram(graph({ nodes: [{ id: 'A' }, { id: 'n1', outline: 'note', lines: ['x'] }], edges: [{ from: 'A', to: 'n1' }] }));
-    expect(out.text).toBe('stateDiagram-v2\n  A\n  note right of A : x\n');
+    expect(out.text).toBe('stateDiagram-v2\n  state " " as A\n  note right of A : x\n');
     expect(out.warnings).toEqual([]);
   });
 
@@ -187,6 +187,20 @@ describe('writing a Mermaid state diagram', () => {
       'Mermaid notes sit beside one state; their other connectors were dropped.',
     ]));
     expect(noteOf(out.text)!.lines).toEqual(['y']);
+  });
+
+  it('writes a state with no text and a composite with no label named blank, so neither reads back named by its id', () => {
+    const out = writeStateDiagram(graph({
+      nodes: [{ id: 'a', lines: [] }, { id: 'b' }, { id: 'c', lines: ['c'] }, { id: 'd' }, { id: 'e' }, { id: 'f' }],
+      containers: [{ id: 'Run', role: 'container', members: ['d'] }, { id: 'Pool', role: 'pool', axis: 'y', lanes: [{ id: 'l1', members: ['e'] }, { id: 'l2', members: ['f'] }] }],
+    }));
+    expect(out.text).toContain('  state " " as a\n  state " " as b\n  c\n');
+    expect(out.text).toContain('  state " " as Run {\n');
+    expect(out.text).toContain('  state " " as Pool {\n');
+    const back = page(out.text);
+    expect(back.data.nodes.map((n) => [n.id, n.lines])).toEqual([['a', []], ['b', []], ['c', ['c']], ['d', []], ['e', []], ['f', []]]);
+    expect(back.data.containers!.map((c) => [c.id, c.label])).toEqual([['Run', undefined], ['Pool', undefined]]);
+    expect(page('stateDiagram-v2\nstate Run {\n  a\n}').data.containers![0]!.label).toBe('Run');
   });
 
   it('tells a fork from a join by the transitions it writes, not a note\'s connector or a transition it drops', () => {

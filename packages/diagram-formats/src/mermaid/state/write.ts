@@ -11,7 +11,7 @@ import { edgeStyleIn, graphOut, nodeLines, type Cluster, type GraphOut } from '.
 import { ACC_WORDS, titleLines } from '../common/lines';
 import { dashed, styleProps } from '../common/styles';
 import { STATE_COVERAGE } from './coverage';
-import { lineOpening, mermaidEscaped, mermaidIds } from '../common/text';
+import { lineOpening, mermaidEscaped, mermaidIds, mermaidText } from '../common/text';
 
 const HEADER: Readonly<Record<LayoutDirection, string>> = { down: 'TB', up: 'BT', right: 'LR', left: 'RL' };
 
@@ -58,12 +58,13 @@ class StateWriter {
       this.lines.push(`${indent}state ${id} <<${outs > ins ? 'fork' : 'join'}>>`);
     } else if (node.outline === 'diamond' && lines.length === 0) {
       this.lines.push(`${indent}state ${id} <<choice>>`);
-    } else if (lines.length === 0 || (lines.length === 1 && lines[0] === id)) {
+    } else if (lines.length === 1 && lines[0] === id) {
       this.lines.push(`${indent}${id}`);
     } else {
+      // A bare id is a state named by its id, so one with no text is named blank, which reads back as none.
       const described = lines.slice(1).filter((l) => trimmedLine(l) !== '');
       if (described.length < lines.length - 1) this.out.warnings.add('Mermaid states describe themselves in lines of text; blank lines past a name were dropped.');
-      this.lines.push(`${indent}state "${mermaidEscaped([lines[0]!])}" as ${id}`, ...described.map((l) => `${indent}${id} : ${mermaidEscaped([l])}`));
+      this.lines.push(`${indent}state ${mermaidText(lines.slice(0, 1))} as ${id}`, ...described.map((l) => `${indent}${id} : ${mermaidEscaped([l])}`));
     }
     if (node.outline === 'bar' && lines.some((l) => l.trim() !== '')) {
       this.out.warnings.add('Mermaid forks and joins hold no text; text on bars was dropped.');
@@ -75,7 +76,8 @@ class StateWriter {
   }
 
   cluster(c: Cluster, indent: string): void {
-    const head = c.label !== undefined && c.label !== this.id(c.id) ? `state "${mermaidEscaped([c.label])}" as ${this.id(c.id)}` : `state ${this.id(c.id)}`;
+    // A composite with no label is named blank, as a state with no text is, since a bare id labels it with the id.
+    const head = c.label !== this.id(c.id) ? `state ${mermaidText(c.label === undefined ? [] : [c.label])} as ${this.id(c.id)}` : `state ${this.id(c.id)}`;
     this.lines.push(`${indent}${head} {`);
     if (this.pools.has(c.id)) {
       const lanes = c.clusters.filter((k) => this.lanes.has(k.id));

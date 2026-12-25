@@ -7,7 +7,7 @@
 import type { DataContainer, DataEdge, DataNode, LayoutDirection } from '@weasel-js/diagram';
 import type { ImportResult } from '../../document';
 import { Warnings } from '@weasel-js/registry';
-import { IdMint, Membership, decodeEntities, graphPage } from '../../graphRead';
+import { IdMint, Membership, decodeEntities, graphPage, trimmedLine } from '../../graphRead';
 import { DIRECTIONS } from '../class/read';
 import { readPageName, type MermaidDirection } from '../common/lines';
 import { StyleSheet } from '../common/styles';
@@ -148,7 +148,9 @@ class StateReader {
     if (d.type === 'start' || d.type === 'end') return { id, outline: d.type, lines: [], width: 20, height: 40, ...own };
     if (d.type === 'fork' || d.type === 'join') return { id, outline: 'bar', lines: [], ...barSize(direction), ...own };
     if (d.type === 'choice') return { id, outline: 'diamond', lines: [], width: 28, height: 28, ...own };
-    return { id, outline: 'roundRect', lines: d.lines, ...own };
+    // A blank name with nothing described is the writer's spelling of a state with no text.
+    const blank = d.lines.length === 1 && d.named && !d.described && trimmedLine(d.lines[0]!) === '';
+    return { id, outline: 'roundRect', lines: blank ? [] : d.lines, ...own };
   }
 }
 
@@ -175,18 +177,19 @@ export function readStateDiagram(text: string): ImportResult {
   const direction = r.direction !== undefined ? DIRECTIONS[r.direction] : undefined;
   const nodes = [...r.states].map(([id, d]) => r.node(id, d, direction));
   const containers: DataContainer[] = [...r.composites].map(([id, c]) => {
-    const label = c.label ?? id;
+    // A composite named blank has no label; one given none is labeled with its id, as Mermaid draws it.
+    const label = c.label === undefined ? id : trimmedLine(c.label) === '' ? undefined : c.label;
     const own = r.styles.colorsOf(id, false);
     const colors = own !== undefined ? { colors: own } : {};
     if (c.lanes.length === 0) {
       const members = r.membership.members(id);
-      return { id, role: 'container', label, ...(members.length > 0 ? { members } : {}), ...colors };
+      return { id, role: 'container', ...(label !== undefined ? { label } : {}), ...(members.length > 0 ? { members } : {}), ...colors };
     }
     const lanes = c.lanes.map((lane) => {
       const members = r.membership.members(lane);
       return { id: lane, ...(members.length > 0 ? { members } : {}) };
     });
-    return { id, role: 'pool', label, axis: 'y', lanes, ...colors };
+    return { id, role: 'pool', ...(label !== undefined ? { label } : {}), axis: 'y', lanes, ...colors };
   });
   const name = readPageName(source, r.warnings);
   const page = graphPage({
