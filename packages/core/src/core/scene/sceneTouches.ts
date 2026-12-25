@@ -2,7 +2,8 @@
  * The scene's touched-ids feed: which nodes its changes reached since a
  * reader's last look, so an index over the scene updates those alone.
  */
-import { sourcesOf, type DependentsIndex } from './dependents';
+import { createChildrenVersions } from './childrenVersions';
+import type { DependentsIndex } from './dependents';
 import { nodeMemoGeneration } from './nodeMemo';
 import { outsideGeneration } from './outsideReads';
 import { TOUCH_CHILDREN, TOUCH_CONTENT, TOUCH_ORDER, type TouchJournal } from './touchJournal';
@@ -56,7 +57,7 @@ interface ShownSource {
 export interface SceneTouchesEnv {
   journal: TouchJournal;
   nodes: ReadonlyMap<NodeId, { parent: NodeId | null; children?: readonly NodeId[]; dependsOn?: unknown }>;
-  dependents: Pick<DependentsIndex, 'dependentsOf' | 'isEmpty'>;
+  dependents: Pick<DependentsIndex, 'dependentsOf' | 'isEmpty' | 'links' | 'version'>;
   childDerived: ReadonlySet<NodeId>;
   /** Call `fn` with each session's previews and scroll. */
   eachShown(fn: (source: ShownSource) => void): void;
@@ -77,6 +78,7 @@ export function createSceneTouches(env: SceneTouchesEnv): SceneTouchesFeed {
   /** Each preview or scroll table's generation and ids when last looked at. */
   const shown = new WeakMap<ShownSource, { at: number; ids: NodeId[] }>();
   let ambient = [nodeMemoGeneration(), outsideGeneration()];
+  const versionOf = createChildrenVersions(env);
 
   function noteOp(kind: string, payload: unknown): void {
     const p = (payload ?? {}) as {
@@ -123,35 +125,6 @@ export function createSceneTouches(env: SceneTouchesEnv): SceneTouchesFeed {
     }
   }
 
-  /** The journal token {@link childrenVersion} last caught up to, the version each parent last moved at, and the
-   *  version every parent moved at when the journal could not say which. */
-  let versionToken = journal.token();
-  let clock = 0;
-  let everyParent = 0;
-  const versions = new Map<NodeId | null, number>();
-
-  function childrenVersion(parent: NodeId | null): number {
-    poll();
-    const now = journal.token();
-    if (now !== versionToken) {
-      const span = journal.since(versionToken);
-      versionToken = now;
-      clock++;
-      if (span === 'unknown') {
-        versions.clear();
-        everyParent = clock;
-      } else {
-        for (const id of rereadBy(span)) {
-          const node = nodes.get(id);
-          // An id the scene no longer holds left its parent's list, which the journal names as a parent.
-          if (node !== undefined) versions.set(node.parent, clock);
-        }
-        for (const p of span.parents) versions.set(p, clock);
-      }
-    }
-    return Math.max(versions.get(parent) ?? 0, everyParent);
-  }
-
   function noteLeaving(kind: string, payload: unknown): void {
     if (kind !== 'kit:add' && kind !== 'kit:move' && kind !== 'kit:remove') return;
     const p = payload as { id?: NodeId; detached?: readonly { id: NodeId }[] };
@@ -182,20 +155,11 @@ export function createSceneTouches(env: SceneTouchesEnv): SceneTouchesFeed {
     });
   }
 
-  /** The ids a change reaches that may themselves read otherwise: not those only carried by a container that moved. */
-  function rereadBy({ content, parents }: { content: ReadonlySet<NodeId>; parents: ReadonlySet<NodeId | null> }): ReadonlySet<NodeId> {
-    if (env.dependents.isEmpty() && env.childDerived.size === 0) return content;
-    const reread = new Set<NodeId>();
-    reached(content, parents, reread);
-    return reread;
-  }
-
-  /** `content` with everything a change to it reaches. `reread`, given, collects the {@link rereadBy} ids among them. */
-  function reached(content: ReadonlySet<NodeId>, parents: ReadonlySet<NodeId | null>, reread?: Set<NodeId>): Set<NodeId> {
+  /** `content` with everything a change to it reaches. */
+  function reached(content: ReadonlySet<NodeId>, parents: ReadonlySet<NodeId | null>): Set<NodeId> {
     const out = new Set<NodeId>();
     const queue: NodeId[] = [];
-    const add = (id: NodeId, carried = false): void => {
-      if (!carried) reread?.add(id);
+    const add = (id: NodeId): void => {
       if (out.has(id)) return;
       out.add(id);
       queue.push(id);
@@ -218,8 +182,7 @@ export function createSceneTouches(env: SceneTouchesEnv): SceneTouchesFeed {
       if (deriving) for (const d of env.dependents.dependentsOf(id)) add(d);
       const node = nodes.get(id);
       if (node === undefined) continue;
-      // A node that derives reads its sources in its container's frame, so one carried reads otherwise.
-      for (const c of node.children ?? []) add(c, reread !== undefined && sourcesOf(nodes.get(c)).length === 0);
+      for (const c of node.children ?? []) add(c);
       if (env.childDerived.size > 0) hugging(node.parent);
     }
     return out;
@@ -228,7 +191,10 @@ export function createSceneTouches(env: SceneTouchesEnv): SceneTouchesFeed {
   return {
     noteOp,
     noteLeaving,
-    childrenVersion,
+    childrenVersion(parent) {
+      poll();
+      return versionOf(parent);
+    },
     changesSince(token) {
       poll();
       const now = journal.token();
