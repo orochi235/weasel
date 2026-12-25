@@ -1,7 +1,9 @@
 import type { Vec2 } from '@weasel-js/core/math';
 import { describe, expect, it } from 'vitest';
 import { COMPASS, DEFAULT_PORTS, type PortSpec } from '@weasel-js/diagram/layout';
-import { elkPlan } from './elkPlan';
+import ELK from 'elkjs/lib/elk.bundled.js';
+import { elkPlan, elkRootOptions } from './elkPlan';
+import { toElk } from './toElk';
 import { graphOf, laidAs, node } from './elkGraph.fixture';
 
 /** p, 80 × 40 at the origin with `ports`, and q at `q`, joined p → q naming `fromPort`, routed by ELK along `route`. */
@@ -70,5 +72,22 @@ describe('elkPlan reading a port\'s side from its normal', () => {
     expect(leaving[0]).toEqual({ x: at.x + 36, y: at.y + 18 });
     expect(leaving[1]!.y).toBe(leaving[0]!.y);
     expect(leaving[1]!.x).toBeGreaterThan(leaving[0]!.x);
+  });
+});
+
+describe('toElk ends that name no port on a node with a fixed one', () => {
+  it('leaves and arrives at the middle of the faces the ranks run through, not at a corner', async () => {
+    const graph = graphOf([node('a'), node('b'), node('c'), node('z')], [
+      { id: 'ab', from: 'a', to: 'b', fromPort: 'e' },
+      { id: 'ac', from: 'a', to: 'c' },
+      { id: 'za', from: 'z', to: 'a' },
+    ]);
+    const { root, index } = toElk(graph, elkRootOptions());
+    const laid = await new ELK().layout(root);
+    const at = new Map(laid.children!.map((n) => [index.nodes.get(n.id)!.id, n]));
+    const route = (id: string) => laid.edges!.find((e) => index.edges.get(e.id)!.id === id)!.sections![0]!;
+    const a = at.get('a')!;
+    expect(route('ac').startPoint).toEqual({ x: a.x! + 40, y: a.y! + 40 });
+    expect(route('za').endPoint).toEqual({ x: a.x! + 40, y: a.y! });
   });
 });

@@ -131,6 +131,20 @@ export function toElk(
     return elkPort;
   };
   const ends = edges.map((e) => ({ source: endOf(e, 'from'), target: endOf(e, 'to') }));
+  // Fixed ports fix every port on a node, and ELK gives an end meeting such a node anywhere a port at its corner. So a
+  // free end there gets a port of its own, outgoing ends on the face the ranks leave by and incoming on the one they
+  // arrive by, at its middle, as ELK would center them on a node with no fixed port.
+  const free = new Map<string, Set<'out' | 'in'>>();
+  const freeEnd = (id: string, end: string, way: 'out' | 'in'): string => {
+    if (end !== elkIdOf.get(id) || !named.has(id)) return end;
+    let ways = free.get(id);
+    if (ways === undefined) free.set(id, (ways = new Set()));
+    ways.add(way);
+    return freePortId(end, way);
+  };
+  edges.forEach((e, i) => {
+    ends[i] = { source: freeEnd(e.from, ends[i]!.source, 'out'), target: freeEnd(e.to, ends[i]!.target, 'in') };
+  });
 
   const leaves = new Map<string | undefined, ElkNode[]>();
   // A node or cluster naming a cluster the graph does not hold sits at the top level, as it would with no cluster named.
@@ -138,7 +152,7 @@ export function toElk(
   const parentOf = clusterParents(clusters, known);
   const direction = directionOf(layoutOptions);
   for (const n of graph.nodes) {
-    pushTo(leaves, known(n.cluster), leafOf(n, elkIdOf.get(n.id)!, named.get(n.id), direction));
+    pushTo(leaves, known(n.cluster), leafOf(n, elkIdOf.get(n.id)!, named.get(n.id), free.get(n.id), direction));
   }
   const transposed = minimumTransposed(layoutOptions);
   // An ordered cluster's members keep their order through ELK's crossing minimization. Laid out on its own, a cluster
@@ -203,14 +217,35 @@ function clusterParents(clusters: readonly GraphCluster[], known: (cluster: stri
   return out;
 }
 
-function leafOf(node: GraphNode, id: string, ports: ReadonlyMap<string, { port: string; site: number }> | undefined, direction: string | undefined): ElkNode {
+function leafOf(
+  node: GraphNode,
+  id: string,
+  ports: ReadonlyMap<string, { port: string; site: number }> | undefined,
+  free: ReadonlySet<'out' | 'in'> | undefined,
+  direction: string | undefined,
+): ElkNode {
   const leaf: ElkNode = { id, width: node.bounds.width, height: node.bounds.height };
   if (ports === undefined) return leaf;
   const elkPorts: ElkPort[] = [...ports].map(([elkId, { port, site }]) => {
     const placed = portSites(node, { x: 0, y: 0 }, port)[site]!;
     return { id: elkId, x: placed.point.x, y: placed.point.y, width: 0, height: 0, ...sideOptions(placed, node.bounds, direction) };
   });
+  for (const way of free ?? []) elkPorts.push(freePort(freePortId(id, way), node.bounds, flowFace(direction, way)));
   return { ...leaf, ports: elkPorts, layoutOptions: { 'elk.portConstraints': 'FIXED_POS' } };
+}
+
+/** The face of a node the ranks leave it by (`out`) or arrive at it by (`in`), running down where nothing says. */
+function flowFace(direction: string | undefined, way: 'out' | 'in'): Face {
+  const downstream: Face = direction === 'UP' ? 'top' : direction === 'RIGHT' ? 'right' : direction === 'LEFT' ? 'left' : 'bottom';
+  const opposite: Record<Face, Face> = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' };
+  return way === 'out' ? downstream : opposite[downstream];
+}
+
+/** A port at the middle of `face` of a box `size`, on that side. */
+function freePort(id: string, size: { width: number; height: number }, face: Face): ElkPort {
+  const x = face === 'left' ? 0 : face === 'right' ? size.width : size.width / 2;
+  const y = face === 'top' ? 0 : face === 'bottom' ? size.height : size.height / 2;
+  return { id, x, y, width: 0, height: 0, layoutOptions: { 'elk.port.side': ELK_SIDES[face] } };
 }
 
 const ELK_SIDES: Record<Face, string> = { top: 'NORTH', right: 'EAST', bottom: 'SOUTH', left: 'WEST' };
@@ -332,6 +367,11 @@ function enumOption(options: Readonly<Record<string, string>>, key: string): str
 export function minimumTransposed(options: Readonly<Record<string, string>>): boolean {
   const direction = directionOf(options);
   return laidOutAtOnce(options) && (direction === 'DOWN' || direction === 'UP');
+}
+
+/** A free end's port: never a declared port's, whose last `@` is followed by a number. */
+function freePortId(nodeElkId: string, way: 'out' | 'in'): string {
+  return `${nodeElkId}:@${way}`;
 }
 
 /** Unique whatever the port is called: the place after the last `@` is a number. */
