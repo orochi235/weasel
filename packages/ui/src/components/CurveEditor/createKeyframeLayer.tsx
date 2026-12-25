@@ -169,7 +169,7 @@ function keyGesture(
   const track = keyTracker(pressed, index);
   const start = keyPoint(pressed.keys[index]);
   return {
-    onMove(state, pointer, e, ctx) {
+    onMove(state, pointer, _, ctx) {
       const i = track(state);
       if (i === null) return dropped(state);
       const model = draggedTo(start, press, pointer);
@@ -180,7 +180,7 @@ function keyGesture(
       let t = start.x;
       if (pointer.x !== press.x) {
         t = clampTo(model.x, xClamp);
-        if (snapX && !e.altKey) {
+        if (snapX && !ctx.modifiers.alt) {
           const perPx = (xMax - xMin) / ctx.plotSize.width;
           t = snappedTime(model.x, snapX, Math.abs(perPx) * (radius ?? kitSnapRadiusPx(ctx.kitSettings)), xClamp);
         }

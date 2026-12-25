@@ -62,7 +62,11 @@ export interface LayerHit {
  *  `onMove` is pure: it takes the layer's *current* state (which may
  *  have been updated by upstream re-renders since the gesture started)
  *  and returns the next state. The editor publishes that next state as a
- *  preview: the layer's `onInput`, or its draft. */
+ *  preview: the layer's `onInput`, or its draft.
+ *
+ *  The modifiers held are `ctx.modifiers`, which a modifier pressed or
+ *  released over a still pointer updates; `e` is only the last pointer
+ *  event, whose own modifier keys may be stale. */
 export interface LayerGesture<S> {
   onMove(state: S, model: ModelPoint, e: PointerEvent, ctx: LayerCtx): S;
   /** Pointerup. Return the final state. The editor uses this as the
