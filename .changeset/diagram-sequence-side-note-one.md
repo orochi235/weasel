@@ -1,5 +1,6 @@
 ---
 "@weasel-js/diagram": major
+"@weasel-js/diagram-formats": major
 ---
 
 A sequence side note's type takes exactly one participant, and `sequenceSpecs` refuses one naming several instead of silently drawing it beside the leftmost.
