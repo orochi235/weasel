@@ -210,3 +210,13 @@ it('ends a destroyed lifeline at the next message to it, not one it sends', () =
   });
   expect(l.lifelines.find((x) => x.id === 'b')!.y1).toBeCloseTo(l.messages.find((q) => q.id === 'm2')!.y);
 });
+
+it('ends a destroyed lifeline no later message reaches at the destruction\'s own row', () => {
+  const l = sequenceLayout({
+    participants: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
+    steps: [msg('m1', 'a', 'c'), { kind: 'destroy', participant: 'b' }, msg('m2', 'a', 'c'), msg('m3', 'a', 'c')],
+  });
+  const y1 = l.lifelines.find((x) => x.id === 'b')!.y1;
+  expect(y1).toBeGreaterThan(l.messages.find((q) => q.id === 'm1')!.y);
+  expect(y1).toBeLessThan(l.messages.find((q) => q.id === 'm2')!.y);
+});

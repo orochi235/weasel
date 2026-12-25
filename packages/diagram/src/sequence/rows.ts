@@ -39,8 +39,8 @@ class RowWalk {
   readonly created: Set<string>;
   readonly lifeline = new Map<string, Lifeline>();
   readonly bars = new Map<string, { y: number; opener: SeqMarkRef }[]>();
-  /** Lifelines a `destroy` ends at the next message to them, each with where it ends if none comes. */
-  readonly destroying = new Map<string, number | null>();
+  /** Lifelines a `destroy` ends at the next message to them, each with where it ends if none comes: the mark's own row. */
+  readonly destroying = new Map<string, number>();
   readonly frames: Rect[][] = [];
   last: { y: number; ends: readonly string[] } | null = null;
   number: number | undefined;
@@ -181,7 +181,7 @@ class RowWalk {
     if (s.kind === 'activate') this.open(s.participant, y, { place: at });
     else if (s.kind === 'deactivate') this.close(s.participant, y, { place: at });
     else if (s.kind === 'destroy') {
-      this.destroying.set(s.participant, this.last?.ends.includes(s.participant) ? this.last.y : null);
+      this.destroying.set(s.participant, y);
       const line = this.lifeline.get(s.participant);
       if (line !== undefined) line.destroyedBy = at;
     } else if (this.out.heads.every((h) => h.id !== s.participant)) {
@@ -256,7 +256,7 @@ export function walkRows(data: SequenceData, m: SeqMeasure, cols: Columns, top: 
   const bottom = walk.y + SEQ.rowGap;
   for (const [id, fallback] of walk.destroying) {
     const line = walk.lifeline.get(id);
-    if (line !== undefined) line.y1 = fallback ?? bottom;
+    if (line !== undefined) line.y1 = fallback;
   }
   // A bar still open where its lifeline was destroyed ends at the cross; the rest run to the foot.
   for (const [id, stack] of walk.bars) {
