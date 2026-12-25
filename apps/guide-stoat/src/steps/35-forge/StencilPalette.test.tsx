@@ -34,3 +34,24 @@ it("keeps one finger's ghost when another finger's carry ends", () => {
   release(1, 200);
   expect(ghosts()).toBe(0);
 });
+
+it.each([
+  ['Escape', () => fireEvent.keyDown(document, { key: 'Escape' })],
+  ['the window losing focus', () => fireEvent.blur(window)],
+])('adds nothing when a carry canceled by %s is let go over its own row', (_how, cancel) => {
+  const { press, move, release, cell, ingest, ghosts } = palette();
+  press('Note', 1);
+  move(1, 200);
+  move(1, 10);
+  cancel();
+  expect(ghosts()).toBe(0);
+  release(1, 10);
+  // The click a browser raises for a press and a release on one element.
+  fireEvent.click(cell('Note'));
+  expect(ingest).not.toHaveBeenCalled();
+  // The next press is a click again.
+  press('Note', 1);
+  release(1, 10);
+  fireEvent.click(cell('Note'));
+  expect(ingest).toHaveBeenCalledTimes(1);
+});
