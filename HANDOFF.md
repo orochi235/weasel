@@ -208,6 +208,13 @@ scarce while many land at once) just needs `--land` again: `<scratchpad>/retry-t
 per drive, run as a Monitor. A stale `.git/index.lock` (no process in `lsof`, minutes old) failed 1722's final
 fast-forward at 22:10; removed, relaunched.
 
+**Update ~15:20 by the clock (baton passed; scratchpad now `/private/tmp/claude-501/s/653270530680/scratchpad/`).** The
+clock hold was a skulkr bug: `scour land --hand` wrote no `finished`, and `openGuidedRunOf` read any unfinished guided run
+as open, so every hand-landed area stayed held. Fixed at skulkr c2986bb4. The last pool is out: clock, pdf.text,
+text-dom.overlay, core.canvas.nodeShapes.painters, quantity.units, ui.components.Tree, diagram.body,
+diagram-formats.drawXml_1, stroke.markers (23 fixable). Past it the fix queue holds only asks for Mike, prefs-editor
+(skipped), and ui.components.transport (parked).
+
 **State at 2026-12-25 ~16:30 (supersedes the ~09:20 block below for live state).** Controller: "Weasel skulkr guided fix
 drives" (ccm), scratchpad `/private/tmp/claude-501/s/072171656102/scratchpad/` (copy forward: `fixer-brief.md`,
 `green-ledger.md` (read its tail), `next-pools.md` (its end), `held-areas.txt`, `repair-*.md`, `ctl/`, `found/`).
