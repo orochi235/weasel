@@ -31,6 +31,62 @@
    "minutes": 0.12245,
    "at": "2026-11-26T05:12:01.807Z",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.1411892,
+   "minutes": 0.12835,
+   "at": "2026-12-23T23:30:20.418Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.42767669999999997,
+   "minutes": 1.9006666666666667,
+   "at": "2026-12-23T23:32:21.585Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2933272,
+   "minutes": 1.2166833333333331,
+   "at": "2026-12-23T23:33:39.653Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2671381,
+   "minutes": 0.9624166666666666,
+   "at": "2026-12-23T23:34:47.044Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3299574,
+   "minutes": 1.4190333333333334,
+   "at": "2026-12-23T23:36:15.397Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
   }
  ],
  "defects": [
@@ -55,7 +111,388 @@
      1
     ]
    }
+  },
+  {
+   "id": "D2",
+   "claim": "The specimen grid's fixed 260px minimum track overflows hosts narrower than it, causing a horizontal scrollbar or clipped controls",
+   "where": "packages/labkit/src/specimen/Specimen.less:31",
+   "severity": "medium",
+   "scenario": "An embedded preview narrower than the 260px track shows a horizontal scrollbar, or clips the right side of the controls when the host clips overflow",
+   "cause": "fixed 260px minimum grid track not capped to the available width",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "size": "design",
+   "confidence": "sure",
+   "fix": [
+    "packages/labkit/src/specimen/EditorsAndPlots.tsx",
+    "packages/labkit/src/specimen/Specimen.less"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "Repeated Toast presses build a backlog of identical sticky notifications",
+   "where": "packages/labkit/src/specimen/OverlaysAndFeedback.tsx:55 (OverlaysAndFeedback)",
+   "severity": "low",
+   "scenario": "Press Toast six times without dismissing anything. The five visible Saved notifications hide an older duplicate that returns on dismissal. Continued presses grow the hidden queue indefinitely while the specimen stays mounted. Replaying the same demonstration should replace its previous notification or let the old one expire.",
+   "size": "line",
+   "cause": "sticky toasts use a fresh queue entry on every press",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/specimen/OverlaysAndFeedback.tsx"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "The Add trial menu discards both choices, so picking either item does nothing",
+   "where": "packages/labkit/src/specimen/ButtonsAndToggles.tsx:106 (ButtonsAndToggles)",
+   "severity": "low",
+   "scenario": "Open Add trial and choose Sine wave or Annotate. The menu closes and the specimen discards the chosen value through an empty handler. The demo should show which action was invoked so the two choices have an observable result.",
+   "size": "function",
+   "cause": "empty menu action callback",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/specimen/ButtonsAndToggles.tsx"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "The Shapes disclosure expands without revealing a section",
+   "where": "packages/labkit/src/specimen/ButtonsAndToggles.tsx:112 (ButtonsAndToggles)",
+   "severity": "low",
+   "scenario": "Activate the Shapes disclosure. The plus or minus and the announced expanded state change, but there is no Shapes content to reveal or hide. Expanding should reveal the content that the button names.",
+   "size": "function",
+   "cause": "open state drives only the disclosure button",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/specimen/ButtonsAndToggles.tsx"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "Both keyboard-focusable curve editors lack accessible names",
+   "where": "packages/labkit/src/specimen/EditorsAndPlots.tsx:66 (EditorsAndPlots)",
+   "severity": "medium",
+   "scenario": "Tab into the curve editor and then the point plotter with a screen reader. Both SVGs are focusable groups without an accessible name. Their separate Cell captions have no labeling relationship to the SVGs. Focus should identify which editor is active.",
+   "size": "line",
+   "cause": "omitted accessible names on both CurveEditor instances",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/specimen/EditorsAndPlots.tsx"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "The BandEditor announces different names from the labels it displays",
+   "where": "packages/labkit/src/specimen/EditorsAndPlots.tsx:100 (EditorsAndPlots)",
+   "severity": "medium",
+   "scenario": "Focus Radial or Name plate in the band editor. The button's accessible name starts with Band 1 or Band 2, so a voice command using the displayed name cannot target it by that name. The accessible name should start with the visible label and still include the range.",
+   "size": "line",
+   "cause": "renderBand supplies the visible text without the corresponding bandLabel",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The tool palette advertises shortcuts that do not select its tools",
+   "where": "packages/labkit/src/specimen/ToolChrome.tsx:23 (ToolChrome)",
+   "severity": "low",
+   "scenario": "In the Everything story, Select starts active. Press R as printed on the Rect button. The active tool remains Select because the shortcut prop only draws the hint and the selection setter runs only on button activation. The printed shortcut should select Rect.",
+   "size": "function",
+   "cause": "display-only shortcut hints without bindings",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/specimen/ToolChrome.tsx"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "Canceling or restarting the specimen job drops keyboard focus",
+   "where": "packages/labkit/src/specimen/LabChrome.tsx:56 (LabChrome)",
+   "severity": "low",
+   "scenario": "Tab to the job's Cancel button and activate it. JobProgress unmounts the focused button and no focus moves to the newly displayed Start job button. Activating Start job also unmounts its focused button without handing focus to Cancel. The replacement control should receive focus when the keyboard user activates either action.",
+   "size": "function",
+   "cause": "conditional replacement of the activated button without focus transfer",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Hiding the sidebar panel removes keyboard focus",
+   "where": "packages/labkit/src/specimen/PanelsAndRows.tsx:36 (PanelsAndRows)",
+   "severity": "low",
+   "scenario": "Tab to Hide panel and activate it. The focused button unmounts, and the newly mounted Show panel button, which is the way to reverse the action, receives no focus. Showing the panel with the keyboard likewise removes the focused Show panel button.",
+   "size": "function",
+   "cause": "conditional controls without focus transfer",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The resize handle moves against the pointer in RTL",
+   "where": "packages/labkit/src/specimen/ToolChrome.tsx:47 (ToolChrome)",
+   "severity": "medium",
+   "scenario": "Render the specimen in an RTL document. The flex row puts the resizable pane to the left of the separator. Drag the separator left from its initial 160 px size. The unconditional invert grows the left pane, moving the separator right while the pointer moves left.",
+   "size": "function",
+   "cause": "fixed drag sign for a direction-sensitive flex row",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The specimen's portal marker loses to an enclosing portal provider",
+   "where": "packages/labkit/src/specimen/Specimen.tsx:20 (Specimen)",
+   "severity": "medium",
+   "scenario": "Render a specimen with locally overridden theme tokens inside an OverlayPortalProvider whose container is outside the specimen. Open the Preferences dialog. The provider's explicit target wins over the marker and the dialog resolves tokens outside the preview, despite the specimen's documented local portal behavior.",
+   "size": "function",
+   "cause": "ancestor portal assignment takes precedence over the DOM marker",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Range and Pair slider thumbs share indistinguishable accessible names",
+   "where": "packages/labkit/src/specimen/SliderCells.tsx:10 (SliderCells)",
+   "severity": "low",
+   "scenario": "Tab through either two-thumb slider with a screen reader. Both thumbs inherit the same name from the field or the slider, so the bounds are distinguished only by their current values and become indistinguishable when they meet. Each thumb should identify the bound it edits.",
+   "size": "function",
+   "cause": "missing per-thumb labels",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The history buttons never undo or redo a specimen change",
+   "where": "packages/labkit/src/specimen/ButtonsAndToggles.tsx:96 (ButtonsAndToggles)",
+   "severity": "low",
+   "scenario": "Change Text style and activate Undo or Redo → both buttons dispatch empty callbacks, so neither restores a previous state or demonstrates a momentary action with an observable result.",
+   "fix": [
+    "packages/labkit/src/specimen/ButtonsAndToggles.tsx"
+   ],
+   "size": "function",
+   "cause": "empty momentary actions",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Bold and Italic in the ToolOptionsBar have no interaction",
+   "where": "packages/labkit/src/specimen/ToolChrome.tsx:32 (ToolChrome)",
+   "severity": "low",
+   "scenario": "Activate Bold or Italic in the Text options → neither changes state nor exposes whether it is pressed, so the options bar example cannot demonstrate changing a tool option.",
+   "fix": [
+    "packages/labkit/src/specimen/ToolChrome.tsx"
+   ],
+   "size": "function",
+   "cause": "unbound formatting controls",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The mixed checkbox stays visually mixed after activation",
+   "where": "packages/labkit/src/specimen/ButtonsAndToggles.tsx:59 (ButtonsAndToggles)",
+   "severity": "low",
+   "scenario": "Click Mixed or press Space with it focused → its underlying checked value toggles, but Checkbox reapplies the constant indeterminate flag after every change. The mark and accessible mixed state never resolve to checked or unchecked.",
+   "fix": [
+    "packages/labkit/src/specimen/ButtonsAndToggles.tsx"
+   ],
+   "size": "function",
+   "cause": "constant indeterminate flag on an interactive example",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The lab toolbar's enabled Undo and Save controls do nothing",
+   "where": "packages/labkit/src/specimen/LabChrome.tsx:46 (LabChrome)",
+   "severity": "low",
+   "scenario": "Activate Undo or Save from the My Trial toolbar → each invokes an empty callback, leaving the specimen with no state or feedback that demonstrates the action. Redo already demonstrates an unavailable action through its disabled state.",
+   "fix": [
+    "packages/labkit/src/specimen/LabChrome.tsx"
+   ],
+   "size": "function",
+   "cause": "enabled controls with empty handlers",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
- "lines": 1060
+ "lines": 1060,
+ "reviewAt": "50ab8d4e898e982280e61b85eb8e560e70292e4e",
+ "fixMoves": [
+  {
+   "run": 700,
+   "after": 1,
+   "from": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+   "to": "92de14332088b03b97437ee38cc2de5f27dda9d8",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "92de14332088b03b97437ee38cc2de5f27dda9d8",
+   "to": "50ab8d4e898e982280e61b85eb8e560e70292e4e",
+   "kept": 1
+  }
+ ]
 }

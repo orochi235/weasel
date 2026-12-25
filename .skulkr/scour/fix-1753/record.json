@@ -1,0 +1,409 @@
+{
+ "run": 1753,
+ "areas": [
+  {
+   "area": "ui.components.part3",
+   "ledgerCommit": "e30a802c50384569827af522dc0e74a87a50acd9",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "aa61c76a1d9733609fae81a0d18a132546f792c2",
+     "defects": [
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] (scour): fixed 85b7d84522 (guided)",
+       "sha": "85b7d84522"
+      }
+     ],
+     "commits": 22,
+     "branch": "scour1753-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 135.56565,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "ui.components.part8_1",
+   "ledgerCommit": "ad06a0cea53600edea944c88134fdb71dbe12cbe",
+   "size": 9,
+   "batches": [
+    {
+     "n": 1,
+     "on": "aa61c76a1d9733609fae81a0d18a132546f792c2",
+     "defects": [
+      {
+       "id": "D16",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/SpanStrip/SpanStrip.module.css"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/SpanStrip/SpanSegments.tsx"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/SpanStrip/spanLayout.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/SpanStrip/SpanSegments.tsx"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/SpanStrip/SpanStrip.tsx",
+        "packages/ui/src/components/SpanStrip/SpanStrip.module.css",
+        "packages/ui/src/components/SpanStrip/SpanSegments.tsx"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/SpanStrip/SpanStrip.module.css"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/SpanStrip/SpanStrip.module.css"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/SpanStrip/SpanStrip.module.css"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/SpanStrip/SpanStrip.stories.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed 9ea7983a5f (guided)",
+       "sha": "9ea7983a5f"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed 9ea7983a5f (guided)",
+       "sha": "9ea7983a5f"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed 9ea7983a5f (guided)",
+       "sha": "9ea7983a5f"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed 9ea7983a5f (guided)",
+       "sha": "9ea7983a5f"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed e3b56707ce (guided)",
+       "sha": "e3b56707ce"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed e3b56707ce (guided)",
+       "sha": "e3b56707ce"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed 19e505f174 (guided)",
+       "sha": "19e505f174"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed 4a242c65d6 (guided)",
+       "sha": "4a242c65d6"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed 6eee3db24c (guided)",
+       "sha": "6eee3db24c"
+      }
+     ],
+     "commits": 22,
+     "branch": "scour1753-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 135.56585,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "ui.components.part9_2",
+   "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "size": 15,
+   "batches": [
+    {
+     "n": 1,
+     "on": "aa61c76a1d9733609fae81a0d18a132546f792c2",
+     "defects": [
+      {
+       "id": "D71",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/ToolPalette/ToolPalette.tsx",
+        "packages/ui/src/components/ToolRail/stackMemory.ts"
+       ]
+      },
+      {
+       "id": "D82",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ToolPalette/ToolPalette.tsx"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ToolRail/stackMemory.ts"
+       ]
+      },
+      {
+       "id": "D85",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ToolPalette/useToolCarry.tsx"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ToolPalette/ToolPalette.tsx",
+        "packages/ui/src/components/ToolPalette/useToolCarry.tsx"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ToolPalette/useToolCarry.tsx"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ToolRail/RailStack.tsx"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ToolRail/RailStack.tsx"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/accentFamily.ts"
+       ]
+      },
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/heldItem.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ToolRail/ToolRail.tsx"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tooltip/buttonTooltip.tsx"
+       ]
+      },
+      {
+       "id": "D87",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tooltip/Tooltip.tsx"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tooltip/escapePassesThrough.ts"
+       ]
+      },
+      {
+       "id": "D86",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ZoomControl/ZoomControl.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] (scour): fixed 0912f75255 (guided)",
+       "sha": "0912f75255"
+      },
+      {
+       "id": "D82",
+       "verdict": "fixed",
+       "line": "[D82] (scour): fixed 0912f75255 (guided)",
+       "sha": "0912f75255"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] (scour): fixed 0912f75255 (guided)",
+       "sha": "0912f75255"
+      },
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "[D85] (scour): fixed e39f1f72bb (guided)",
+       "sha": "e39f1f72bb"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] (scour): fixed 6caa8fd3e6 (guided)",
+       "sha": "6caa8fd3e6"
+      },
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "[D79] (scour): fixed 6caa8fd3e6 (guided)",
+       "sha": "6caa8fd3e6"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] (scour): fixed 244282ed31 (guided)",
+       "sha": "244282ed31"
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "[D77] (scour): fixed 3897a5cd47 (guided)",
+       "sha": "3897a5cd47"
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] (scour): fixed e3bf1053bd (guided)",
+       "sha": "e3bf1053bd"
+      },
+      {
+       "id": "D81",
+       "verdict": "not fixed",
+       "line": "[D81] (scour): not fixed (the guided session committed no fix for it)",
+       "sha": null
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] (scour): fixed 4be479db91 (guided)",
+       "sha": "4be479db91"
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "[D80] (scour): fixed a60bba320e (guided)",
+       "sha": "a60bba320e"
+      },
+      {
+       "id": "D87",
+       "verdict": "fixed",
+       "line": "[D87] (scour): fixed 6dbef4a7b7 (guided)",
+       "sha": "6dbef4a7b7"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "[D84] (scour): fixed 44291105f9 (guided)",
+       "sha": "44291105f9"
+      },
+      {
+       "id": "D86",
+       "verdict": "fixed",
+       "line": "[D86] (scour): fixed 2dfed86862 (guided)",
+       "sha": "2dfed86862"
+      }
+     ],
+     "commits": 22,
+     "branch": "scour1753-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 135.56605,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "aa61c76a1d9733609fae81a0d18a132546f792c2",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T07:06:26.639Z",
+ "landing": "main merged f1c97f7f5a by hand",
+ "landedAt": "2026-12-25T07:20:04.000Z"
+}

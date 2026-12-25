@@ -1,0 +1,335 @@
+{
+ "run": 1754,
+ "areas": [
+  {
+   "area": "ui.components.Properties.list",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 6,
+   "batches": [
+    {
+     "n": 1,
+     "on": "cb155ba32fe6ebf2aed0bbe3b54f3d028047d40c",
+     "defects": [
+      {
+       "id": "D18",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Properties/PropertyPanel.tsx",
+        "packages/ui/src/components/MotifFrame/motifs/sheet.module.css"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Properties/PropertyPanel.tsx"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/PropertyReadout.module.css"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/PropertyReadout.module.css"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/PropertyPanel.stories.tsx"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/family.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed 7986eb70ea (guided)",
+       "sha": "7986eb70ea"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed 48e53509b5 (guided)",
+       "sha": "48e53509b5"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed 3a97baa0c4 (guided)",
+       "sha": "3a97baa0c4"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed ee89c94394 (guided)",
+       "sha": "ee89c94394"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed cd619a9d79 (guided)",
+       "sha": "cd619a9d79"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed d2f4b98826 (guided)",
+       "sha": "d2f4b98826"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour1754-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 134.26413333333332,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "ui.components.TokenField",
+   "ledgerCommit": "ad06a0cea53600edea944c88134fdb71dbe12cbe",
+   "size": 15,
+   "batches": [
+    {
+     "n": 1,
+     "on": "cb155ba32fe6ebf2aed0bbe3b54f3d028047d40c",
+     "defects": [
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenField/TokenField.tsx"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/TokenField/openToken.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenField/tokenDraft.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenField/TokenField.tsx"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/TokenField/TokenField.tsx",
+        "packages/ui/src/components/TokenField/tokenDraft.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenField/TokenField.tsx",
+        "packages/ui/src/components/TokenField/tokenDraft.ts",
+        "packages/ui/src/components/TokenField/tokenFocus.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenField/tokenFocus.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenField/TokenField.tsx"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenField/tokenFocus.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenField/TokenField.tsx"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenField/TokenChip.tsx"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenField/TokenEditor.tsx"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenField/TokenField.module.css"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenField/TokenField.stories.tsx"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenField/tokenDrag.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed 5a8bf0cc68 (guided)",
+       "sha": "5a8bf0cc68"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] (scour): fixed 5a8bf0cc68 (guided)",
+       "sha": "5a8bf0cc68"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed fa946d9fb0 (guided)",
+       "sha": "fa946d9fb0"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] (scour): fixed 21cae04749 (guided)",
+       "sha": "21cae04749"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed 21cae04749 (guided)",
+       "sha": "21cae04749"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed 21cae04749 (guided)",
+       "sha": "21cae04749"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] (scour): fixed 21cae04749 (guided)",
+       "sha": "21cae04749"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] (scour): fixed f60a4d6b0e (guided)",
+       "sha": "f60a4d6b0e"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed 3774f46d33 (guided)",
+       "sha": "3774f46d33"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] (scour): fixed dc1e1be196 (guided)",
+       "sha": "dc1e1be196"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed 25a76d7dac (guided)",
+       "sha": "25a76d7dac"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed 58fac1efc0 (guided)",
+       "sha": "58fac1efc0"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed 600749c346 (guided)",
+       "sha": "600749c346"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] (scour): fixed 222402232b (guided)",
+       "sha": "222402232b"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] (scour): fixed ecb9465843 (guided)",
+       "sha": "ecb9465843"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour1754-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 134.26445,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "cb155ba32fe6ebf2aed0bbe3b54f3d028047d40c",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T07:07:44.902Z",
+ "landing": "main merged cd5b979664 by hand",
+ "landedAt": "2026-12-25T07:25:28.000Z"
+}

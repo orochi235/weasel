@@ -10,7 +10,9 @@
   "packages/ui/src/components/Properties/PropertyPanel.css",
   "packages/ui/src/components/Properties/PropertyPanel.stance.css",
   "packages/ui/src/components/Properties/PropertyPanel.stories.module.css",
-  "packages/ui/src/components/Properties/PropertyPanel.stories.tsx"
+  "packages/ui/src/components/Properties/PropertyPanel.stories.tsx",
+  "packages/ui/src/components/Properties/PropertyPanel.tsx",
+  "packages/ui/src/components/Properties/PropertyReadout.module.css"
  ],
  "occasions": [
   {
@@ -68,6 +70,61 @@
    "at": "2026-12-06T03:21:10.963Z",
    "matcher": "gpt-6.2-sol",
    "findings": 9
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3403815,
+   "minutes": 1.3128666666666666,
+   "at": "2026-12-24T03:10:08.639Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3311758,
+   "minutes": 1.2152666666666667,
+   "at": "2026-12-24T03:11:29.873Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.32607010000000003,
+   "minutes": 1.0992166666666667,
+   "at": "2026-12-24T03:12:38.894Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3572845,
+   "minutes": 1.2364333333333333,
+   "at": "2026-12-24T03:13:54.536Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.31067639999999996,
+   "minutes": 1.0141166666666668,
+   "at": "2026-12-24T03:15:02.648Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
   }
  ],
  "defects": [
@@ -433,6 +490,206 @@
      5
     ]
    }
+  },
+  {
+   "id": "D17",
+   "claim": "An untitled collapsible panel with `twisty=\"folded\"` cannot be folded with the pointer",
+   "where": "packages/ui/src/components/Properties/PropertyPanel.tsx:66 (PropertyPanel)",
+   "severity": "low",
+   "scenario": "`<PropertyPanel collapsible twisty=\"folded\">` with no `title`. While the panel is open, `fold.quiet` hides the twisty, and the title click target `foldTitle` would supply is skipped because `title == null`. Nothing visible folds the panel; only a keyboard user tabbing onto the hidden twisty can. When there is no title to stand in for it, the twisty should stay shown, i.e. `quiet` should require a title.",
+   "fix": [
+    "packages/ui/src/components/Properties/collapse.ts",
+    "packages/ui/src/components/Properties/PropertyPanel.tsx"
+   ],
+   "size": "line",
+   "cause": "quiet mode assumes a title exists to take the click",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Properties.rows",
+    "commit": "f529fd7e62f01e1e581beefb6b2b69e561a9da9e",
+    "id": "D3",
+    "sightings": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "On an open panel, the quiet trailing fold twisty that appears on keyboard focus sits on top of the header's action buttons.",
+   "where": "packages/ui/src/components/Properties/PropertyPanel.css:37 (.foldTwistyTrailing.foldTwistyQuiet)",
+   "severity": "medium",
+   "scenario": "Give a titled panel both `twisty=\"folded\"` and a trailing Switch in `actions`. Tab to the twisty while the panel is open. The twisty becomes visible and pointer-active at the absolute inline end, which is also where the action sits. The focused disclosure and action should remain visually distinct and independently operable.",
+   "fix": [
+    "packages/ui/src/components/Properties/PropertyPanel.tsx",
+    "packages/ui/src/components/MotifFrame/motifs/sheet.module.css"
+   ],
+   "size": "function",
+   "cause": "absolute disclosure placement ignores the action slot",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A nested panel inherits text selection from a debug parent panel and has no way to turn it off.",
+   "where": "packages/ui/src/components/Properties/PropertyPanel.tsx:77 (PropertyPanel)",
+   "severity": "low",
+   "scenario": "Put a regular panel with `selectable={false}` inside a debug panel. The inner panel omits the attribute just as it does for an unset prop, so the outer panel’s descendant rule in family.css still enables text selection for the inner panel and its lists and rows. Explicit false should disable the inherited selection behavior.",
+   "fix": [
+    "packages/ui/src/components/Properties/family.css"
+   ],
+   "size": "function",
+   "cause": "false and absent selection attributes are indistinguishable",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Turning on disclosure (collapsible) for a panel remounts its children, which loses their state.",
+   "where": "packages/ui/src/components/Properties/PropertyPanel.tsx:86 (PropertyPanel)",
+   "severity": "medium",
+   "scenario": "Type into an uncontrolled text input in an open panel, then enable `collapsible` in response to a mode change while leaving the panel open. React replaces the original body subtree with a div containing a fresh subtree, discarding the input value and focus even though the contents never folded. The body should retain its identity while disclosure is enabled or disabled.",
+   "size": "function",
+   "cause": "conditional body wrapper changes the reconciliation path",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Read-only readout fields ignore the field height that the property list sets.",
+   "where": "packages/ui/src/components/Properties/PropertyReadout.module.css:7 (.readout)",
+   "severity": "low",
+   "scenario": "Render a number PropertyField in a tight PropertyList and switch it to read-only, for example on entering an inspection mode. The boxed field uses the list’s field height, but the replacement readout uses the standalone control height, so the row grows even though the readout is documented as occupying the control’s place at its height.",
+   "size": "line",
+   "cause": "readout height bypasses the scoped field token",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Long read-only values overflow their cells in paired property lists.",
+   "where": "packages/ui/src/components/Properties/PropertyReadout.module.css:11 (.readout)",
+   "severity": "medium",
+   "scenario": "In a paired sidebar list, show a read-only string field with a multiword document name next to a second field. The first cell can shrink to the column width, but its text is forced to stay on one line and is neither clipped nor wrapped by the readout. The text can paint across the gap into the neighboring cell instead of staying in its own column.",
+   "size": "line",
+   "cause": "unbounded nowrap readout",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "The Stances gallery story exposes controls that its fixed examples ignore.",
+   "where": "packages/ui/src/components/Properties/PropertyPanel.stories.tsx:231 (Stances)",
+   "severity": "low",
+   "scenario": "In Forge, open Stances, Sidebar, or TintList and change the inherited Width, Pack, or Title controls. These stories receive the same control metadata and default values as Default, but their render functions consume no args, so the displayed values change without updating the example. Fixed examples should hide the controls they do not support.",
+   "size": "function",
+   "cause": "shared controls on fixed-render stories",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A graded panel leaves its descendant controls on the stance accent instead of the grade's color.",
+   "where": "packages/ui/src/components/Properties/PropertyPanel.stance.css:366 (stance accent rule)",
+   "severity": "medium",
+   "scenario": "Render a danger-grade debug panel with a slider in a theme that provides a debug accent, with no explicit tint → the frame uses danger but the slider still takes the debug accent. The documented appearance color precedence puts grade ahead of stance.",
+   "fix": [
+    "packages/ui/scripts/gen-stances.ts"
+   ],
+   "size": "function",
+   "cause": "descendant recoloring skips grade",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -452,8 +709,28 @@
     "matcher": "claude-opus-5-5",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 4079
  },
  "lines": 1357,
- "firstArea": "ui.components.Properties.part1_3"
+ "firstArea": "ui.components.Properties.part1_3",
+ "reviewAt": "ebfc5340d3b7f1c0d89c998a54f6d58cb39843cc",
+ "fixMoves": [
+  {
+   "run": 422,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "454c4a77d0ca10583406ff11952556689b7fb5f5",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "454c4a77d0ca10583406ff11952556689b7fb5f5",
+   "to": "ebfc5340d3b7f1c0d89c998a54f6d58cb39843cc",
+   "kept": 0.977,
+   "gained": 2
+  }
+ ]
 }

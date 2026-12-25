@@ -23,6 +23,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "8ae91537ceade8d22f17bf42201d4db12559feae",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3336012,
+   "minutes": 1.3690166666666665,
+   "at": "2026-12-24T02:35:28.588Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3209338,
+   "minutes": 1.2421,
+   "at": "2026-12-24T02:36:46.937Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.33874309999999996,
+   "minutes": 1.60185,
+   "at": "2026-12-24T02:38:27.254Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4088735,
+   "minutes": 1.9691666666666667,
+   "at": "2026-12-24T02:40:30.156Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3648647,
+   "minutes": 1.6664666666666668,
+   "at": "2026-12-24T02:42:12.127Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -46,6 +101,440 @@
      1
     ]
    }
+  },
+  {
+   "id": "D2",
+   "claim": "Box placement misses valid free slots that lie between scan steps",
+   "where": "packages/diagram/src/effect/place.ts:27 (freeSpot)",
+   "severity": "medium",
+   "scenario": "Add an 80-by-80 stage in a 158-by-128 view at (0, 0) with a 30-by-80 box at (0, 24) and another existing box at (250, 24) outside the view. The stage fits at (54, 24) with both required gaps. The scan advances from x=48 to x=56 past the rightmost allowed x=54, then places the stage to the right of the offscreen box.",
+   "size": "function",
+   "cause": "grid sampling misses narrow free intervals",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/effect/place.ts"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "Rack collapse invents a decision exit when both wires use the same output",
+   "where": "packages/diagram/src/effect/mainChain.ts:74 (skipDecisions)",
+   "severity": "medium",
+   "scenario": "Give a decision yes and no outputs, connect yes to the next stage and also to a later stage on the main chain, and leave no unplugged. Both wires are fed by the same branch. The rack collapses the decision into a through path and a yes bypass, suggesting that the two routes are alternatives and hiding the unused branch. Keep the decision symbol unless the routes originate at distinct outputs.",
+   "size": "line",
+   "cause": "exit detection checks destinations without checking output identity",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/effect/mainChain.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "Collapsed rack decisions paint their outputs in the input type's color",
+   "where": "packages/diagram/src/effect/rack.ts:118 (rackWires)",
+   "severity": "medium",
+   "scenario": "A decision receives an image and emits number values on both branches, one to the next stage and the other to a later stage accepting numbers. With image and number assigned different colors, both collapsed outgoing paths use the image color despite delivering numbers at their destinations.",
+   "fix": [
+    "packages/diagram/src/effect/mainChain.ts",
+    "packages/diagram/src/effect/rack.ts"
+   ],
+   "size": "function",
+   "cause": "collapse erases the signal type transition at the decision",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Repeated IDs in a custom rack chain desynchronize ports from stage placement",
+   "where": "packages/diagram/src/effect/rack.ts:190 (rack)",
+   "severity": "medium",
+   "scenario": "Set chain to ['a', 'b', 'a', 'c'] for a pipeline with a → b → c. The chain layout deduplicates the list and places a, b, c in that order. The rack computes the port assignments with the last occurrence of a, so neither a → b nor b → c counts as a main link and the rack puts their ports on the side. The returned reorder list also contains two entries for a.",
+   "size": "line",
+   "cause": "duplicate chain entries removed only by the layout",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/effect/rack.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "Lanes chooses wire label positions from a different path than the one drawn under the avoid router",
+   "where": "packages/diagram/src/effect/lanesRoutes.ts:307 (routeWires)",
+   "severity": "medium",
+   "scenario": "Render lanes with router 'avoid' and a labeled skip wire that takes a corridor around an intervening stage. The label pass measures the avoid fallback through the corridor waypoints. The emitted edge supplies those points as routed bends, which edgeSpecs discards for avoid, so the displayed fallback takes a different route and the label's clearance was checked on the wrong path.",
+   "size": "design",
+   "cause": "measurement treats layout bends as router stops",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/effect/lanesRoutes.ts",
+    "packages/diagram/src/dataEdges.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "Lanes falls back to an unchecked label position when clearance fails",
+   "where": "packages/diagram/src/effect/lanesRoutes.ts:327 (routeWires)",
+   "severity": "medium",
+   "scenario": "Render a decision with a long named exit on a short wire to the next column. If the label reaches into stage ink on both sides at all candidate points, clearLabel rejects every candidate. The edge still emits its label without any checked placement, so the scene draws it at the default midpoint and can cover either stage. The placement needs to reserve room or suppress the colliding label.",
+   "size": "function",
+   "cause": "failure to find a clear placement restores default rendering",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/effect/lanesRoutes.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "Lanes tests label clearance using different typography from the rendered scene",
+   "where": "packages/diagram/src/effect/lanesRoutes.ts:276 (routeWires)",
+   "severity": "medium",
+   "scenario": "A caller sets a larger label font with the lanes theme. The routing pass measures the decision label at the diagram default size and accepts a position beside a stage. The final scene uses the themed size and the wider label overlaps that stage.",
+   "fix": [
+    "packages/diagram/src/effect/lanes.ts"
+   ],
+   "size": "function",
+   "cause": "measurement scene drops the theme",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Unrelated cluster boxes are missing from label keep-outs",
+   "where": "packages/diagram/src/effect/lanesRoutes.ts:297 (routeWires)",
+   "severity": "medium",
+   "scenario": "A wire passes around an unrelated cluster and its label fits between the cluster boundary and its nearest member. The label can be placed across the cluster border or title even when a candidate outside it is available. Cluster bounds are used for the wire course but omitted from both label placement attempts.",
+   "size": "function",
+   "cause": "label obstacles omit cluster bounds",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/effect/lanesRoutes.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "A collapsed rack skip attaches to an unrelated port type",
+   "where": "packages/diagram/src/effect/rack.ts:171 (portsOf)",
+   "severity": "low",
+   "scenario": "A skip lands on the mask input of a compositor whose main output is image. The generated skip inlet declares itself image because its type is taken from the target's main output, even though the collapsed branch terminates at its mask input.",
+   "size": "function",
+   "cause": "synthetic port type inferred from the main chain",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Route validity ignores the alternate port sites used by the rendered wire",
+   "where": "packages/diagram/src/effect/lookRoutes.ts:60 (wireEnds)",
+   "severity": "medium",
+   "scenario": "In lanes, a decision output has one primary site and alternate sites. A hand-routed wire leaves from an alternate site. If the look moves an obstacle and the automatic route switches sites while the stages stay put, wireEnds still reports the same primary anchor and the saved route passes the endpoint check. Also, the saved endpoint originally records the primary anchor even when the wire actually leaves from an alternate site.",
+   "size": "design",
+   "cause": "primary port lookup bypasses route endpoint resolution",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/effect/lookRoutes.ts",
+    "packages/diagram/src/effect/editorHandlers.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "The main-chain walk can overflow the stack on a long linear pipeline",
+   "where": "packages/diagram/src/effect/mainChain.ts:33 (mainChain)",
+   "severity": "low",
+   "scenario": "Generate a pipeline with 15,000 stages wired in one sequence. Opening it in rack or lanes recurses once per stage before the first result can be memoized and can throw a RangeError on ordinary JavaScript engine stacks. The walk budget only controls whether completed paths are cached and cannot limit recursion depth.",
+   "size": "function",
+   "cause": "recursive traversal uses the JavaScript call stack",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/effect/mainChain.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "Forward lanes wires cannot detour around a cluster between adjacent columns",
+   "where": "packages/diagram/src/effect/lanesRoutes.ts:97 (laneCourse)",
+   "severity": "medium",
+   "scenario": "A cluster around a side stage extends into the gap between two adjacent columns. A forward wire between unclustered stages in those columns crosses that part of the cluster. The router checks only strictly intermediate columns, so it returns no detour even though the cluster wall was registered.",
+   "fix": [
+    "packages/diagram/src/effect/lanesRoutes.ts"
+   ],
+   "size": "function",
+   "cause": "endpoint columns excluded from forward obstacle checks",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Rack collapse drops an explicit label from the through wire",
+   "where": "packages/diagram/src/effect/rack.ts:117 (rackWires)",
+   "severity": "medium",
+   "scenario": "Give the through exit wire of the standard source → decision → blur → mix skip shape an explicit label such as “high quality”. The default rack collapses the decision, removes that wire, and creates an unlabeled through edge even though the wire still has a visible replacement.",
+   "fix": [
+    "packages/diagram/src/effect/rack.ts"
+   ],
+   "size": "line",
+   "cause": "synthetic through edge omits the authored label",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Rack skip detection can collapse a control output into a data bypass",
+   "where": "packages/diagram/src/effect/mainChain.ts:74 (skipDecisions)",
+   "severity": "medium",
+   "scenario": "A decision takes an image, forwards an image to the next stage, and sends a control value to a later stage. The decision matches the skip shape by position alone. Rack replaces the control connection with a skip arc colored and typed as the incoming image, even though the output carries a different value and does not bypass the image processing.",
+   "fix": [
+    "packages/diagram/src/effect/mainChain.ts"
+   ],
+   "size": "function",
+   "cause": "skip detection ignores wire types",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Vertical rack decisions still use horizontal signal ports",
+   "where": "packages/diagram/src/effect/rack.ts:201 (rack)",
+   "severity": "medium",
+   "scenario": "Draw a rack in the down direction with a diamond decision and skip collapse disabled. Ordinary stages enter at the top and leave at the bottom, but the decision still takes its data input on the left and puts its main exit on the right. The vertical main signal consequently bends around the decision.",
+   "fix": [
+    "packages/diagram/src/effect/symbolParts.ts",
+    "packages/diagram/src/effect/symbols.ts"
+   ],
+   "size": "design",
+   "cause": "symbol geometry ignores the supplied flow direction",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Hand-routed lanes wires retain label stations computed for the old route",
+   "where": "packages/diagram/src/effect/lookRoutes.ts:84 (applyLookRoutes)",
+   "severity": "medium",
+   "scenario": "Add a waypoint that takes a labeled lanes wire around a different side of a stage. The edge keeps the old automatic world-space label anchor and signed offset, so the label is placed near the projection of an obsolete station, where it can cover the stage the new wire goes around.",
+   "fix": [
+    "packages/diagram/src/effect/lookRoutes.ts"
+   ],
+   "size": "function",
+   "cause": "automatic label placement survives route replacement",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Collapsing a rack decision can give the through wire the same scene ID as an existing direct wire",
+   "where": "packages/diagram/src/effect/rack.ts:117 (rackWires)",
+   "severity": "medium",
+   "scenario": "A feeds a decision whose through exit feeds B's many-input port and whose other exit skips to a later stage. A also feeds that same B input directly on an ID-less wire. The through replacement has the same endpoints and label as the direct wire, so they get the same generated edge ID and cannot be represented as distinct scene edges.",
+   "fix": [
+    "packages/diagram/src/effect/rack.ts"
+   ],
+   "size": "function",
+   "cause": "synthetic through edges lack a distinct identity",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Parallel wires without IDs that share the same ends collide in the node graph",
+   "where": "packages/diagram/src/effect/nodeGraph.ts:32 (nodeGraph)",
+   "severity": "medium",
+   "scenario": "Append the same ID-less image connection twice while authoring a pipeline. The drawing path deliberately retains wires with existing endpoints so it can show validation problems, but the two edges get the same fallback scene ID. The scene and its edge-style lookup cannot present the two wire records independently.",
+   "fix": [
+    "packages/diagram/src/effect/draw.ts",
+    "packages/diagram/src/effect/editorMapping.ts"
+   ],
+   "size": "design",
+   "cause": "fallback edge IDs encode endpoints and labels without per-wire identity",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -64,8 +553,27 @@
     "at": "2026-11-25T21:16:13.711Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 3044
  },
  "lines": 870,
- "firstArea": "diagram.effect.part2_1"
+ "firstArea": "diagram.effect.part2_1",
+ "reviewAt": "64bda595097a04c4dddc56cae2b7b5c6902b0f1e",
+ "fixMoves": [
+  {
+   "run": 609,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "dd7d6191c9126ce0436b29085f77067d48a2ff9b",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "dd7d6191c9126ce0436b29085f77067d48a2ff9b",
+   "to": "64bda595097a04c4dddc56cae2b7b5c6902b0f1e",
+   "kept": 0.999
+  }
+ ]
 }

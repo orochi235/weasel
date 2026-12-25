@@ -1,0 +1,345 @@
+{
+ "run": 1758,
+ "areas": [
+  {
+   "area": "diagram.body",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ec9896e3b186a2f54425d27af704012c3b65057e",
+     "defects": [
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/bodyFit.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D24",
+       "verdict": "question",
+       "line": "[D24] (scour): question (The ruling (a labeled tall bar gets a strip under it, an unlabeled one keeps its full length) needs an outline that knows whether its node has a label, and outlines are drawn from the box alone (OutlineDef.path(bounds)); a box-only strip would shorten every unlabeled vertical fork, the case D16's ruling (e9735d7b8e, 2026-12-24) avoided by putting the label at the bar's right. Since e9735d7b8e the reported case already fits: a 32x100 labeled bar grows wider and its label sits beside the bar. Which do you want: (a) keep the label beside a tall bar and dismiss D24 as fixed by e9735d7b8e; (b) a strip under every tall bar, labeled or not, so unlabeled vertical forks shorten too; or (c) a separate labeled-bar outline that the label-adding path switches to?)",
+       "sha": null
+      }
+     ],
+     "commits": 18,
+     "branch": "scour1758-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 115.28201666666666,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "diagram.layered.placement",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 11,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ec9896e3b186a2f54425d27af704012c3b65057e",
+     "defects": [
+      {
+       "id": "D3",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/layered/overlaps.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/layered/overlaps.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/layered/overlaps.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/layered/overlaps.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/layered/plan.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/layered/plan.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/layered/level.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/layered/plan.ts",
+        "packages/diagram/src/chainClusters.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/layered/place.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/layout.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/layered/rank.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed c2aba2b516 (guided)",
+       "sha": "c2aba2b516"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed c2aba2b516 (guided)",
+       "sha": "c2aba2b516"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed c2aba2b516 (guided)",
+       "sha": "c2aba2b516"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed 02c602c929 (guided)",
+       "sha": "02c602c929"
+      },
+      {
+       "id": "D6",
+       "verdict": "not fixed",
+       "line": "[D6] (scour): not fixed (the guided session committed no fix for it)",
+       "sha": null
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 16c8a94c3a (guided)",
+       "sha": "16c8a94c3a"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed 16c8a94c3a (guided)",
+       "sha": "16c8a94c3a"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed b45fe49195 (guided)",
+       "sha": "b45fe49195"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed 0f1f1a36f2 (guided)",
+       "sha": "0f1f1a36f2"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed 454ccde6e9 (guided)",
+       "sha": "454ccde6e9"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed 46a7585a72 (guided)",
+       "sha": "46a7585a72"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour1758-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 115.2822,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "diagram.stencils",
+   "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+   "size": 8,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ec9896e3b186a2f54425d27af704012c3b65057e",
+     "defects": [
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/outlines/states.ts",
+        "packages/diagram-formats/src/mermaid/architecture/coverage.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/outlines/states.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/stencils/stencils.fixture.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/stencils/stencils.fixture.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/outlines/flowchart.ts",
+        "packages/diagram-formats/src/mermaid/flowchart/read.ts",
+        "packages/diagram-formats/src/mermaid/flowchart/write.ts",
+        "packages/diagram/src/outlines/table.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/stencil.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/stencils/org.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/stencils/notations.test.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed b7cc313ed9 (guided)",
+       "sha": "b7cc313ed9"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed b7cc313ed9 (guided)",
+       "sha": "b7cc313ed9"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed 3af8f005d1 (guided)",
+       "sha": "3af8f005d1"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 3af8f005d1 (guided)",
+       "sha": "3af8f005d1"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed d9bdf5efb8 (guided)",
+       "sha": "d9bdf5efb8"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed b1949541c3 (guided)",
+       "sha": "b1949541c3"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed da683ccc0f (guided)",
+       "sha": "da683ccc0f"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed 7358a12411 (guided)",
+       "sha": "7358a12411"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour1758-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 115.2824,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "ec9896e3b186a2f54425d27af704012c3b65057e",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T07:26:44.714Z",
+ "landing": "main merged f162a88dd8 by hand",
+ "landedAt": "2026-12-25T07:57:46.000Z"
+}

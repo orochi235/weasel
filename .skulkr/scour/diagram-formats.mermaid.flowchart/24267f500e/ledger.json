@@ -18,6 +18,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "f93b57052d15f2a0fa558948cf98622d4121b6c0",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2688992,
+   "minutes": 7.201533333333334,
+   "at": "2026-12-24T07:25:13.851Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2626863,
+   "minutes": 1.2088,
+   "at": "2026-12-24T07:26:52.384Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.28756990000000004,
+   "minutes": 1.0500333333333334,
+   "at": "2026-12-24T07:27:56.532Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2993049,
+   "minutes": 1.2372999999999998,
+   "at": "2026-12-24T07:29:12.896Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3146887,
+   "minutes": 1.4473500000000001,
+   "at": "2026-12-24T07:30:41.040Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -150,6 +205,439 @@
     "id": "D13",
     "sightings": [
      4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Statement keywords swallow outgoing links from nodes whose id is the same word as the keyword",
+   "where": "packages/diagram-formats/src/mermaid/flowchart/lex.ts:175 (word)",
+   "severity": "medium",
+   "scenario": "In `flowchart TD; style --> A`, the lexer emits a keyword and raw rest, so the reader imports a style statement and loses the edge and both nodes. The compact `style-->A` imports the edge.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/flowchart/parse.ts"
+   ],
+   "size": "function",
+   "cause": "keyword recognition based on whitespace alone",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A labeled link can consume its closing arrow from the next line",
+   "where": "packages/diagram-formats/src/mermaid/flowchart/lex.ts:48 (linkText)",
+   "severity": "low",
+   "scenario": "With `A -- check  ` followed by a newline and `--> B`, the scan finds the closer starting at the spaces before the newline. The lexer accepts a closer beyond its stated line boundary and reports subsequent token lines one line early.",
+   "size": "function",
+   "cause": "closer patterns consume newlines without updating line state",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Tabs around quoted labels cause rejections or become part of the label",
+   "where": "packages/diagram-formats/src/mermaid/flowchart/lex.ts:214 (delimited)",
+   "severity": "low",
+   "scenario": "`A[\"Ready\"\\t]` throws where a space before the bracket succeeds. A tab before the opening quote instead takes the unquoted branch, retaining quotes in the imported label. The same code handles pipe labels and applies a space-only skip in closeAt.",
+   "size": "function",
+   "cause": "inconsistent horizontal whitespace handling",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Combining marks in ordinary Unicode identifiers stop tokenization",
+   "where": "packages/diagram-formats/src/mermaid/flowchart/lex.ts:46 (word)",
+   "severity": "medium",
+   "scenario": "`café --> B` with a decomposed acute accent, as can occur in pasted text, reads `cafe` then throws on the accent. The precomposed spelling imports successfully.",
+   "size": "line",
+   "cause": "identifier continuation excludes combining marks",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Subgraph title brackets do not protect semicolons from statement splitting",
+   "where": "packages/diagram-formats/src/mermaid/flowchart/lex.ts:186 (statementEnd)",
+   "severity": "medium",
+   "scenario": "`subgraph g [Review#59; approve]` should create container g with the title “Review; approve”. The rest scanner splits at the entity's semicolon, and the remaining closing bracket causes lexing to fail.",
+   "size": "function",
+   "cause": "statement scanner tracks quotes only",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A missing header direction can hide an invalid statement on the header line",
+   "where": "packages/diagram-formats/src/mermaid/flowchart/parse.ts:100 (parseFlowchart)",
+   "severity": "low",
+   "scenario": "`flowchart TD A --> B` is parsed as a chart with direction `TD A --> B` and no statements. The reader produces an empty page with a direction warning. The parser should diagnose the malformed header instead of absorbing the edge.",
+   "size": "function",
+   "cause": "unchecked header rest",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Carriage-return input gets inconsistent line numbers at EOF",
+   "where": "packages/diagram-formats/src/mermaid/flowchart/parse.ts:88 (parseFlowchart)",
+   "severity": "low",
+   "scenario": "`flowchart TD\\rA -->` fails while reading the missing target at EOF. The lexer accepts the carriage return as a line break, but the parser reports line 1 instead of line 2.",
+   "size": "line",
+   "cause": "EOF line count skips carriage-return line breaks",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Nested subgraphs with a repeated title are merged and lose their hierarchy",
+   "where": "packages/diagram-formats/src/mermaid/flowchart/parse.ts:142 (keywordStmt)",
+   "severity": "medium",
+   "scenario": "Two nested title-only declarations `subgraph \"Review\"`, one with A and the other with B, both get ID Review. Membership keeps the first cluster opening and both bodies walk with that ID, so the inner container disappears and its nodes become direct members of the outer one.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/flowchart/read.ts"
+   ],
+   "size": "design",
+   "cause": "display titles double as implicit container IDs",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Edge metadata detection drops an actual endpoint when its id matches a named edge",
+   "where": "packages/diagram-formats/src/mermaid/flowchart/read.ts:71 (mention)",
+   "severity": "medium",
+   "scenario": "After `A e1@--> B`, a chain `e1@{ label: \"Retry\" } --> C` warns about dropped edge metadata and skips creating the node e1. The chain then adds an edge whose source has no node or container. The endpoint needs to be resolved as a node or the conflicting use needs a diagnostic that prevents the dangling edge.",
+   "size": "function",
+   "cause": "edge metadata detection ignores chain position",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A node and subgraph with the same id leak inline classes to each other",
+   "where": "packages/diagram-formats/src/mermaid/flowchart/read.ts:91 (mention)",
+   "severity": "medium",
+   "scenario": "Declare `subgraph A` containing B, then `A[Retry]:::alert --> B` outside it with `classDef alert fill:red`. The explicit Retry node and its namesake container both get the alert fill. The inline class belongs only to the shaped node.",
+   "size": "design",
+   "cause": "style assignments use the source ID for both distinct items",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Multiline Markdown labels prevent the whole chart from importing",
+   "where": "packages/diagram-formats/src/mermaid/flowchart/lex.ts:238 (MermaidLexer.shape)",
+   "severity": "medium",
+   "scenario": "Put a Markdown label with Mermaid's double-quote and backtick delimiters in `A[...]`, with one bullet per source line. The closing bracket is on a later line, so the shape scan reports an unclosed shape instead of importing the node with its multiline label.",
+   "size": "function",
+   "cause": "shape and quote scanning bounded by a physical line",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A link-style dash list with escaped commas loses the dash override",
+   "where": "packages/diagram-formats/src/mermaid/flowchart/parse.ts:76 (statementOf)",
+   "severity": "medium",
+   "scenario": "With `A --> B` and `linkStyle 0 stroke-dasharray:5\\,3`, the escaped comma separates dash lengths. The property splitter treats it as a property boundary and leaves a backslash on the first length, so neither length reaches the imported edge.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/common/styles.ts"
+   ],
+   "size": "function",
+   "cause": "escaped delimiters treated as property separators",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Classes assigned to named edges have no effect",
+   "where": "packages/diagram-formats/src/mermaid/flowchart/read.ts:238 (readFlowchart)",
+   "severity": "medium",
+   "scenario": "Define `A e1@--> B`, `classDef emphasis stroke:#f00,stroke-width:3px`, and `class e1 emphasis`. The class assignment is stored, but the edge's style is computed exclusively from linkStyle and arrow syntax. The imported edge loses its red stroke and width without a warning.",
+   "size": "function",
+   "cause": "edge color resolution ignores named styles",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/diagram-formats/src/mermaid/common/styles.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "Extra brackets in unquoted subgraph titles silently change the subgraph ID",
+   "where": "packages/diagram-formats/src/mermaid/flowchart/parse.ts:61 (SUBGRAPH)",
+   "severity": "low",
+   "scenario": "Import `subgraph S [See [draft]]` with a body and a later `S --> B`. The title has an extra closing bracket, so the fallback makes the whole declaration the subgraph ID. The edge silently creates a separate S node. A malformed explicit title should produce a line error.",
+   "size": "function",
+   "cause": "unconditional bare-title fallback after explicit syntax fails",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A plain edge reference to a renamed subgraph points at its namesake node",
+   "where": "packages/diagram-formats/src/mermaid/flowchart/read.ts:155 (walk)",
+   "severity": "medium",
+   "scenario": "Define subgraph S containing A, then declare `S[Separate node] --> B` and `S --> C`. mention treats the plain reference as a subgraph, and the reader gives the container a fresh ID, but the second edge still uses the raw S ID and lands on the node.",
+   "size": "design",
+   "cause": "endpoint resolution discards the node versus subgraph distinction before renaming containers",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "An opening quote in an edge label does not require a closing quote",
+   "where": "packages/diagram-formats/src/mermaid/flowchart/lex.ts:292 (linkText)",
+   "severity": "low",
+   "scenario": "Import a line containing `A -- \"Review --> B`. The lexer falls back to its unquoted scan and imports an edge with the literal label `\"Review`. It should report an unterminated quote on that line.",
+   "size": "line",
+   "cause": "a failed quoted-label scan falls through to the unquoted scan",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A linkStyle index that matches no link is silently ignored",
+   "where": "packages/diagram-formats/src/mermaid/flowchart/read.ts:238 (readFlowchart)",
+   "severity": "low",
+   "scenario": "After deleting one of two edges, leave `linkStyle 1 stroke:red` in the source. The reader collects and validates the color but applies it to nothing and emits no warning. The stale index should be reported so the caller can locate the lost formatting.",
+   "size": "function",
+   "cause": "style indexes are validated for syntax but never checked against the total link count",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Longer labeled dotted links close at the last dot and leak earlier dots into the label",
+   "where": "packages/diagram-formats/src/mermaid/flowchart/lex.ts:294 (linkText)",
+   "severity": "low",
+   "scenario": "`A -. retry ..-> B` scans past the first dot of the extended closing connector and stores the label as `retry .` → extending the connector should leave the label as `retry`.",
+   "size": "line",
+   "cause": "dotted closer matches exactly one dot",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Keyword statements consume directives that the lexer otherwise counts",
+   "where": "packages/diagram-formats/src/mermaid/flowchart/lex.ts:176 (word)",
+   "severity": "low",
+   "scenario": "`flowchart LR %%{init: {}}%%` gives the parser a direction of `LR %%{INIT: {}}%%` and zero directives → the direction and the directive should reach the same lexer paths as when separated by a newline.",
+   "size": "function",
+   "cause": "raw keyword scan bypasses directive recognition",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Later node metadata blocks discard earlier fields on the same mention",
+   "where": "packages/diagram-formats/src/mermaid/flowchart/parse.ts:162 (nodeRef)",
+   "severity": "low",
+   "scenario": "`A@{ shape: diamond }@{ label: \"Check\" }` is accepted but imports a rectangle labeled Check → the same two fields in separate mentions produce a diamond labeled Check.",
+   "size": "function",
+   "cause": "each metadata token replaces the accumulated record",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
     ]
    }
   }
@@ -290,8 +778,27 @@
     "at": "2026-11-26T11:03:13.692Z",
     "findings": 4
    }
-  ]
+  ],
+  "lines": 4066
  },
  "lines": 780,
- "firstArea": "diagram-formats.mermaid.part1_4"
+ "firstArea": "diagram-formats.mermaid.part1_4",
+ "reviewAt": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "fixMoves": [
+  {
+   "run": 758,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "782bdcc73273934370e309decae47f5b85029b82",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "782bdcc73273934370e309decae47f5b85029b82",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "kept": 0.963
+  }
+ ]
 }

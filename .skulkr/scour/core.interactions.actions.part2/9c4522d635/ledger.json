@@ -161,6 +161,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
    "findings": 1
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.3232125,
+   "minutes": 1.1271666666666667,
+   "at": "2026-12-24T03:52:53.389Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.42283289999999996,
+   "minutes": 1.8483833333333335,
+   "at": "2026-12-24T03:54:45.953Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.34371989999999997,
+   "minutes": 1.4122833333333333,
+   "at": "2026-12-24T03:56:16.594Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.3904052,
+   "minutes": 1.3889,
+   "at": "2026-12-24T03:57:41.295Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.4079243,
+   "minutes": 1.6679666666666666,
+   "at": "2026-12-24T03:59:27.205Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -479,6 +534,311 @@
      12
     ]
    }
+  },
+  {
+   "id": "D15",
+   "claim": "A behavior whose startup throws never receives cleanup",
+   "where": "packages/core/src/interactions/actions/runLifecycle.ts:178 (runBehaviorStart)",
+   "severity": "medium",
+   "scenario": "A move behavior installs its listener in onStart, then a subsequent initialization step throws. This behavior never enters started, so neither its onCancel nor its onSettled runs, leaving the listener installed with no gesture handle to clean it up.",
+   "size": "line",
+   "cause": "cleanup registration follows fallible initialization",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16,
+     17
+    ]
+   },
+   "fix": [
+    "packages/core/src/interactions/actions/runLifecycle.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "A parallax pencil stroke shifts its earlier samples when the camera moves",
+   "where": "packages/core/src/interactions/actions/planeInput.ts:256 (trailCarrier)",
+   "severity": "medium",
+   "scenario": "Draw with the pencil on a parallax layer, pan the camera during the drag, then add another point or release. The dispatcher spreads the trail into a fresh array in gestureFacts.ts on each invocation. The wrapper treats each array as a new trail and remaps its entire history through the current camera map, moving the points already drawn instead of preserving where they landed.",
+   "size": "function",
+   "cause": "cache keyed by dispatcher snapshot identity",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     17
+    ]
+   },
+   "fix": [
+    "packages/core/src/interactions/actions/planeInput.ts"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "Moving a container with absolute poses leaves its children behind",
+   "where": "packages/core/src/interactions/actions/selectionSubtree.ts:135 (translateTargets)",
+   "severity": "medium",
+   "scenario": "In a scene configured with IDENTITY_POSE_COMPOSITION, drag a container with a child mark. The parent is returned as the child's frame and translateTargets excludes the child, even though the identity strategy does not carry it. The mark stays in place when the container moves.",
+   "size": "line",
+   "cause": "frame filtering ignores identity composition",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     17
+    ]
+   },
+   "fix": [
+    "packages/core/src/interactions/actions/selectionSubtree.ts"
+   ]
+  },
+  {
+   "id": "D18",
+   "claim": "Transient transform claims a commit for an empty batch",
+   "where": "packages/core/src/interactions/actions/runLifecycle.ts:104 (commitRunOps)",
+   "severity": "medium",
+   "scenario": "A transient resize constraint returns [] from onEnd to claim the gesture while emitting no writes. finishBatch preserves the empty list, the untracked loop does nothing, and the resize reports onRunEnd(true) even though the document never changed.",
+   "size": "line",
+   "cause": "empty batch treated as a successful write",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "packages/core/src/interactions/actions/runLifecycle.ts"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "A follower that restores a dragged node to its original pose cannot preview that restoration",
+   "where": "packages/core/src/interactions/actions/transformFinish.ts:160 (createTransformPreview)",
+   "severity": "medium",
+   "scenario": "A transform follower pins one node of a dragged selection by previewing its stored pose and appending a restore-to-original-pose op in finish. The preview ignores that pose because it equals the scene node's pose, leaving the drag's moved override active. The node jumps back on release.",
+   "size": "function",
+   "cause": "stored-pose shortcut also suppresses overrides of the active frame",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16,
+     17
+    ]
+   },
+   "fix": [
+    "packages/core/src/interactions/actions/transformFinish.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "Custom insertion kinds escape the declared resolved overlay type",
+   "where": "packages/core/src/interactions/actions/resolveOverlays.ts:142 (resolveOverlays)",
+   "severity": "medium",
+   "scenario": "A custom insert action publishes a preview with shape 'callout'. The resolver produces a valid box preview but types its shape as KitInsertShape. A custom renderer can typecheck a complete lookup of kit shape painters and then call an undefined painter for 'callout'. The resolved type needs to expose the custom string it returns.",
+   "fix": [
+    "packages/core/src/interactions/actions/resolveOverlays.ts"
+   ],
+   "size": "design",
+   "cause": "assertion narrows an open extension field",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Standard dep subscribers miss a replacement operand provider",
+   "where": "packages/core/src/interactions/actions/useActionSet.ts:73 (useStandardDeps)",
+   "severity": "medium",
+   "scenario": "A React host switches the operands prop from the ordinary selection to a fixed operand list while the selection, scene and history stay the same. Invocation reads the new provider via depsRef, but subscribed action chrome receives no registry notification and can continue displaying the old enabled state.",
+   "fix": [
+    "packages/core/src/interactions/actions/useActionSet.ts"
+   ],
+   "size": "function",
+   "cause": "live-source replacement is missing from registry invalidation",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A proposed preview subtree can throw when its outer parent disappears",
+   "where": "packages/core/src/interactions/actions/resolvePreviews.ts:102 (resolvePreviews)",
+   "severity": "medium",
+   "scenario": "A host previews adding a container to an existing container and a mark to the proposed container. The existing container is deleted while the gesture is in flight. proposedTree drops the outer proposal but retains its child because the parent id was in the proposal list. resolvePreviews builds the child as a root and the pose fold follows its missing parent, passing undefined to effectivePose. Both orphaned proposals should disappear from the preview.",
+   "fix": [
+    "packages/core/src/core/scene/proposedNodes.ts",
+    "packages/core/src/interactions/actions/resolvePreviews.ts"
+   ],
+   "size": "function",
+   "cause": "proposed parent validation checks raw ids rather than accepted ancestry",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A stored group with a child dependency loses its resize and rotate targets",
+   "where": "packages/core/src/interactions/actions/selectionSubtree.ts:80 (allShapeSources)",
+   "severity": "medium",
+   "scenario": "A host builds a group with dependsOn set to 'children' for its derived path but keeps a stored pose, without derivePose. Resizing or rotating that group produces no target. The source expansion correctly finds no derived pose dependencies, then drops the group solely because dependsOn names its children. Its stored pose is writable and should be the target.",
+   "fix": [
+    "packages/core/src/interactions/actions/selectionSubtree.ts"
+   ],
+   "size": "line",
+   "cause": "the empty-envelope check ignores whether the pose is derived",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A closed transform preview still answers with follower data",
+   "where": "packages/core/src/interactions/actions/transformFinish.ts:179 (createTransformPreview)",
+   "severity": "low",
+   "scenario": "A follower previews changed data for a node, and closeRun clears the drag's preview map in place. A reader holding the closing handle can still ask for that id's preview data and receive the pre-close data. previewIds and previewAdds already treat the cleared map as closed.",
+   "size": "line",
+   "cause": "data accessor bypasses the empty-frame guard",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "An empty derived container is omitted from shape transforms despite using its authored pose",
+   "where": "packages/core/src/interactions/actions/selectionSubtree.ts:80 (allShapeSources)",
+   "severity": "low",
+   "scenario": "Select a container with a children-based pose derivation after removing its last child. The scene falls back to its authored pose because there is nothing to derive from, but the transform target expansion returns no ids. A resize or rotation of the container cannot write the visible pose.",
+   "size": "line",
+   "cause": "empty children-based derivations are treated as having no writable pose",
+   "confidence": "likely",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Resize constraints are typed as receiving full poses but are handed synthetic boxes",
+   "where": "packages/core/src/interactions/actions/resizeOptions.ts:15 (ResizeOptions)",
+   "severity": "medium",
+   "scenario": "A host's pose extends Bounds with a required shape field, and its typed resize constraint reads that field from the proposal or ctx.origin. The options accept the constraint, but a multi-selection supplies a synthetic axis-aligned box with no shape field, so a constraint that dereferences the field throws.",
+   "fix": [
+    "packages/core/src/interactions/actions/resizeOptions.ts",
+    "packages/editing/src/deps/resizePolicy.ts"
+   ],
+   "size": "design",
+   "cause": "the public constraint type promises the stored pose subtype for a bounding-box operation",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
   }
  ],
  "lines": 2301,
@@ -490,7 +850,33 @@
    "after": 10,
    "from": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
    "to": "34a24b5af8403f4d60cfb1bafbd1de355028999d"
+  },
+  {
+   "id": "D15",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 17,
+   "from": "fdd38ba9f7ea9457a240b73224f85b4d2f5c0390",
+   "to": "fdd38ba9f7ea9457a240b73224f85b4d2f5c0390",
+   "changed": false
   }
  ],
- "reviewAt": "34a24b5af8403f4d60cfb1bafbd1de355028999d"
+ "reviewAt": "fdd38ba9f7ea9457a240b73224f85b4d2f5c0390",
+ "fixMoves": [
+  {
+   "run": 580,
+   "after": 12,
+   "from": "34a24b5af8403f4d60cfb1bafbd1de355028999d",
+   "to": "a1614e8cd6422d071cc830c1b01b2a8d7c062ec0",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 12,
+   "from": "a1614e8cd6422d071cc830c1b01b2a8d7c062ec0",
+   "to": "fdd38ba9f7ea9457a240b73224f85b4d2f5c0390",
+   "kept": 0.925
+  }
+ ]
 }

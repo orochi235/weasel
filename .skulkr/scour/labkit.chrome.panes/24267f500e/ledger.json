@@ -1,0 +1,453 @@
+{
+ "area": "labkit.chrome.panes",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/labkit/src/chrome/regions/OverlayRegion.tsx",
+  "packages/labkit/src/chrome/regions/PaletteRegion.less",
+  "packages/labkit/src/chrome/regions/PaletteRegion.tsx",
+  "packages/labkit/src/chrome/regions/SidebarPanes.stories.tsx",
+  "packages/labkit/src/chrome/regions/SidebarPanes.tsx",
+  "packages/labkit/src/chrome/regions/SidebarRegion.less",
+  "packages/labkit/src/chrome/regions/SidebarRegion.stories.tsx",
+  "packages/labkit/src/chrome/regions/SidebarRegion.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1443292,
+   "minutes": 0.13195,
+   "at": "2026-12-23T22:54:30.878Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "c1cbb7b3ca6e50574bff36ac5dd65e36e4f22ce3",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3875648,
+   "minutes": 1.8137833333333333,
+   "at": "2026-12-23T22:56:37.186Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3748521,
+   "minutes": 2.1423666666666668,
+   "at": "2026-12-23T22:58:55.655Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3815083,
+   "minutes": 1.9265999999999999,
+   "at": "2026-12-23T23:00:55.222Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2916331,
+   "minutes": 1.2032666666666667,
+   "at": "2026-12-23T23:02:15.586Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3639962,
+   "minutes": 1.6414333333333333,
+   "at": "2026-12-23T23:04:01.107Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Custom-rendered contributions skip the region check in SidebarRegion and SidebarPanes, so foreign-region contributions render in the sidebar",
+   "where": "packages/labkit/src/chrome/regions/SidebarRegion.tsx:127 (SidebarRegion)",
+   "severity": "low",
+   "scenario": "An app passes a mixed contribution collection to the exported SidebarRegion/SidebarPanes; a custom-rendered status or aside contribution renders in the sidebar and takes pane height",
+   "fix": [
+    "packages/labkit/src/chrome/regions/SidebarRegion.tsx"
+   ],
+   "size": "line",
+   "cause": "render check ordered before region check",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.chrome",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A folded sidebar pane uses its bar's transformed client-rect height (screen pixels) as its layout height and minimum, so under a scaled ancestor it clips its header or leaves extra space",
+   "where": "packages/labkit/src/chrome/regions/SidebarPanes.tsx (useBarHeight, Pane)",
+   "severity": "low",
+   "scenario": "A folded sidebar pane under a scaled ancestor: the screen-pixel bar height is used as layout height, so the header is clipped or extra space is left around it",
+   "fix": [
+    "packages/labkit/src/chrome/regions/SidebarPanes.tsx"
+   ],
+   "cause": "screen-pixel measurement used as layout units",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Sidebar seams discard height changes when the optional callback is omitted",
+   "where": "packages/labkit/src/chrome/regions/SidebarPanes.tsx:112 (Pane)",
+   "severity": "medium",
+   "scenario": "Mount two open sections with just contributions, ctx and a viewport. Drag their enabled seam. The panel registers a placement controller, so windease reverts its proposed height and hands it to the controller. The controller reaches the optional callback at line 208 and drops the proposal. The seam should resize the stack under the documented default props.",
+   "size": "function",
+   "cause": "unconditional placement control with no local height state",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "One seam movement can overwrite another height from the same movement",
+   "where": "packages/labkit/src/chrome/regions/SidebarPanes.tsx:208 (SidebarPanes)",
+   "severity": "medium",
+   "scenario": "Put an explicit filler first and give the second and third sections saved heights. Drag the seam between the second and third down. Increasing the second pane alone would shrink the filler above it and leave the seam stationary, so the strip also writes a smaller third pane. Windease calls both placement controllers synchronously in one transaction. Both callbacks spread the same rendered heights object, so the later full-map write replaces the earlier update. Both sizes should survive the movement.",
+   "size": "design",
+   "cause": "full-map replacements derived from the same captured state",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/chrome/LabChrome.tsx",
+    "packages/labkit/src/chrome/regions/SidebarPanes.stories.tsx"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "Filling sidebar panes clip bodies that rely on the section to scroll",
+   "where": "packages/labkit/src/chrome/regions/SidebarRegion.less:310 (.lk-sidebar-section[data-fill] > .lk-sidebar-section__body)",
+   "severity": "medium",
+   "scenario": "Give a tall section of ordinary content, such as the paragraphs in SectionsScrollApart, the documented fill option. The fill attribute changes its body from overflow-y auto to overflow hidden. Wheel or touch scrolling can no longer reach the bottom of the list, even though SidebarSection.fill promises a bounded scrolling body.",
+   "size": "function",
+   "cause": "fill styling assumes the contribution supplies a nested scroller",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The seam after an explicit filler can discard its entire movement",
+   "where": "packages/labkit/src/chrome/regions/SidebarPanes.tsx:83 (Pane)",
+   "severity": "medium",
+   "scenario": "In a 600px stack, make the first of three sections fill and save heights of 150px and 120px for the other two. Drag the seam after the first section upward. The strip can shorten the first pane by writing just its height, leaving free space below. SidebarPanes saves that height but omits it from the filler's placement, so the filler takes the same spare space again and the seam snaps back. An enabled seam should move by resizing the adjoining pane as the filler gives up space.",
+   "size": "design",
+   "cause": "resize proposals for the filler are persisted but excluded from layout",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Overlay rendering ignores contribution ordering flags",
+   "where": "packages/labkit/src/chrome/regions/OverlayRegion.tsx:26 (OverlayRegion)",
+   "severity": "low",
+   "scenario": "Declare a custom overlay with end: true before a second overlay, and have both render overlapping siblings with the same stacking level. The first is still emitted first, so the second paints over it. The shared contribution contract puts the marked contribution at the end, which would paint it last in this setup. Palette and sidebar apply the shared layout order.",
+   "size": "line",
+   "cause": "render uses declaration order without applying layout order",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A custom-rendered pane loses its size when the stack is rebuilt",
+   "where": "packages/labkit/src/chrome/regions/SidebarPanes.tsx:98 (Pane)",
+   "severity": "medium",
+   "scenario": "Add a custom-rendered sidebar contribution before a titled section and resize it with the seam below it. The custom panel has no placement change handler and always declares FREE placement, so the new size never enters the lab's height record and is lost on reload. The seam should persist its size like the other panes.",
+   "size": "function",
+   "cause": "custom pane bypasses height read and write",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A filling section shares spare space with every pane that has no saved height instead of taking it itself",
+   "where": "packages/labkit/src/chrome/regions/SidebarPanes.tsx:85 (Pane)",
+   "severity": "medium",
+   "scenario": "Open a fresh lab with three open titled sections and mark the first fill. No sections have saved heights. The strip receives three unsized children with the same floor and gives them equal shares. The declared filling section should take the space left after the other panes receive their starting heights.",
+   "size": "function",
+   "cause": "filler and unsized nonfillers have identical strip placements",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Wrapped sidebar titles align to the wrong edge in RTL",
+   "where": "packages/labkit/src/chrome/regions/SidebarRegion.less:232 (section title rule)",
+   "severity": "low",
+   "scenario": "Render an Arabic sidebar title long enough to wrap in a narrow RTL pane. The title's shorter line aligns to the physical left because labkit overrides SidebarPanel's text-align: start, even though the disclosure marker and title start are at the right. The wrapped title should align to inline start.",
+   "size": "line",
+   "cause": "physical text alignment overrides logical alignment",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Long section titles overlap their bodies when they wrap past the bar height",
+   "where": "packages/labkit/src/chrome/regions/SidebarRegion.less:207 (section bar rule)",
+   "severity": "medium",
+   "scenario": "Put a long translated title beside a header action in a narrow sidebar. The title has no line limit and wraps, but the flex bar keeps a fixed token height and vertically centers the oversized button. Its text and clickable box can extend into the section body or the preceding pane. The bar needs to contain the title and controls, including when it is folded.",
+   "fix": [
+    "packages/labkit/src/chrome/regions/SidebarPanes.tsx"
+   ],
+   "size": "design",
+   "cause": "fixed bar height with unbounded title wrapping and a shared bar measurement",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A disabled sidebar seam can still take keyboard focus, with no visible focus indication",
+   "where": "packages/labkit/src/chrome/regions/SidebarRegion.less:332 (seam focus rule)",
+   "severity": "low",
+   "scenario": "Tab through a stack whose pane minimums leave a seam with zero travel. Windease gives the aria-disabled separator a tab stop. The CSS removes its outline and excludes it from the replacement focus color, so there is no indication of the focused stop.",
+   "size": "line",
+   "cause": "outline suppression also matches disabled seams",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Resizing the seam above a filling pane can open an unrelated folded section below it",
+   "where": "packages/labkit/src/chrome/regions/SidebarPanes.tsx:122 (Pane)",
+   "severity": "medium",
+   "scenario": "Arrange open A, open filling B, and folded C. Move the seam between A and B down to grow A and shrink B. A height notification for B invokes openNext and opens C even though the adjustment was between A and B. C should stay folded until an adjustment grows its own pane.",
+   "size": "function",
+   "cause": "unfolding inferred from a filler size change without identifying the seam",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Palette contributions with no items leave an empty toolbar rendered",
+   "where": "packages/labkit/src/chrome/regions/PaletteRegion.tsx:43 (PaletteRegion)",
+   "severity": "low",
+   "scenario": "Pass a palette contribution with an id and region and neither optional payload field. It produces no ToolRail items, but still mounts the padded, bordered toolbar, which takes up layout space and exposes an empty Tools landmark. The palette should disappear when there are no items to render.",
+   "size": "line",
+   "cause": "emptiness check before filtering renderable items",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Custom palette tools display stale shortcut labels after remapping",
+   "where": "packages/labkit/src/chrome/regions/PaletteRegion.tsx:35 (PaletteRegion)",
+   "severity": "medium",
+   "scenario": "Declare a palette tool with a shortcut, then remap that tool so the live tool slot reports a different shortcut for its ID. The tooltip still shows the declared shortcut. The slot contract says the live shortcut replaces the declared one. Built-in tool contributions already resolve this upstream, while caller-supplied items go through unchanged.",
+   "fix": [
+    "packages/labkit/src/chrome/builtins.tsx"
+   ],
+   "size": "function",
+   "cause": "palette rendering ignores the live tool shortcut map",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "labkit.chrome",
+ "carried": {
+  "area": "labkit.chrome",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1707534,
+    "minutes": 0.19428333333333334,
+    "at": "2026-11-26T05:08:56.181Z",
+    "findings": 2
+   }
+  ],
+  "lines": 2483
+ },
+ "firstArea": "labkit.chrome_2",
+ "reviewAt": "145903aa06a410ddb425ce74db06fea9ffa1891b",
+ "fixMoves": [
+  {
+   "run": 501,
+   "after": 0,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "5e7d671368c8ed34c41c8a89316304f59fc5701e",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 0,
+   "from": "5e7d671368c8ed34c41c8a89316304f59fc5701e",
+   "to": "145903aa06a410ddb425ce74db06fea9ffa1891b",
+   "kept": 0.999
+  }
+ ],
+ "lines": 871
+}

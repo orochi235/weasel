@@ -1,0 +1,364 @@
+{
+ "run": 1742,
+ "areas": [
+  {
+   "area": "apps.theme-editor.src.palette",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 8,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b484859afc8cd31d02c7962510670a4a431ab04d",
+     "defects": [
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/palette/unmetGates.test.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": true,
+       "files": [
+        "apps/theme-editor/src/palette/unmetGates.test.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/PaletteLab.tsx",
+        "apps/theme-editor/src/layers/RampsLayer.tsx"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/PaletteLab.tsx",
+        "packages/theme/src/engine/color/generate.ts",
+        "packages/theme/src/engine/color/hueSearch.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/presets.test.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/presets.test.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/ThemeWorkbench.test.tsx",
+        "apps/theme-editor/src/theme/draft.test.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/TokenLayer.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed 49b60d88f0 (guided)",
+       "sha": "49b60d88f0"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed f5c70dfd85 (guided)",
+       "sha": "f5c70dfd85"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed f5c70dfd85 (guided)",
+       "sha": "f5c70dfd85"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed 42759f9958 (guided)",
+       "sha": "42759f9958"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed ac99977b4a (guided)",
+       "sha": "ac99977b4a"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed ac99977b4a (guided)",
+       "sha": "ac99977b4a"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 82a5773b6c (guided)",
+       "sha": "82a5773b6c"
+      },
+      {
+       "id": "D3",
+       "verdict": "not fixed",
+       "line": "[D3] (scour): not fixed (the guided session committed no fix for it)",
+       "sha": null
+      }
+     ],
+     "commits": 19,
+     "branch": "scour1742-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 262.4936,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "apps.theme-editor.src.paletteLab",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 15,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b484859afc8cd31d02c7962510670a4a431ab04d",
+     "defects": [
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/SwatchPanel.tsx",
+        "apps/theme-editor/src/PaletteLab.tsx"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/AnchorList.tsx"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/AnchorList.tsx"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/PaletteLab.tsx"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/AnchorList.tsx",
+        "apps/theme-editor/src/SwatchPanel.tsx",
+        "apps/theme-editor/src/useLabHistory.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/PaletteLab.tsx"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/PaletteLab.tsx"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/PinRepair.tsx"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/PinRepair.tsx"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/PinRepair.tsx"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/PinRepair.tsx"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "apps/shared/hashRoute.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": true,
+       "files": [
+        "apps/theme-editor/src/PaletteLab.module.css"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/PalettePreview.tsx"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/ThemeWorkbench.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed 99f48d3bd5 (guided)",
+       "sha": "99f48d3bd5"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed fb39d93a3a (guided)",
+       "sha": "fb39d93a3a"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed 14d5039fc3 (guided)",
+       "sha": "14d5039fc3"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed 14d5039fc3 (guided)",
+       "sha": "14d5039fc3"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed 14d5039fc3 (guided)",
+       "sha": "14d5039fc3"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed ce4740ef0d (guided)",
+       "sha": "ce4740ef0d"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed ce4740ef0d (guided)",
+       "sha": "ce4740ef0d"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed 3cbf426dda (guided)",
+       "sha": "3cbf426dda"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 9b77eda6bb (guided)",
+       "sha": "9b77eda6bb"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed 9b77eda6bb (guided)",
+       "sha": "9b77eda6bb"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed 9b77eda6bb (guided)",
+       "sha": "9b77eda6bb"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed f0ba598ba0 (guided)",
+       "sha": "f0ba598ba0"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed 9abcb1fc8d (guided)",
+       "sha": "9abcb1fc8d"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed b43ce8a1f3 (guided)",
+       "sha": "b43ce8a1f3"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed dcc2cdf297 (guided)",
+       "sha": "dcc2cdf297"
+      }
+     ],
+     "commits": 19,
+     "branch": "scour1742-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 262.4938,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "b484859afc8cd31d02c7962510670a4a431ab04d",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T04:59:29.363Z",
+ "landing": "main merged 1b1504e2a7 by hand",
+ "landedAt": "2026-12-25T06:34:55.000Z"
+}

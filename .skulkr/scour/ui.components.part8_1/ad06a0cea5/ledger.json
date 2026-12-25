@@ -1,0 +1,757 @@
+{
+ "area": "ui.components.part8_1",
+ "commit": "ad06a0cea53600edea944c88134fdb71dbe12cbe",
+ "files": [
+  "packages/ui/src/components/SidebarPanel/index.ts",
+  "packages/ui/src/components/SpanStrip/SpanMarks.tsx",
+  "packages/ui/src/components/SpanStrip/SpanSegments.tsx",
+  "packages/ui/src/components/SpanStrip/SpanStrip.module.css",
+  "packages/ui/src/components/SpanStrip/SpanStrip.stories.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.252923,
+   "minutes": 0.7789333333333333,
+   "at": "2026-12-24T03:28:18.527Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3041912,
+   "minutes": 1.0360666666666667,
+   "at": "2026-12-24T03:29:21.687Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.23999169999999997,
+   "minutes": 0.7428333333333333,
+   "at": "2026-12-24T03:30:10.360Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2557257,
+   "minutes": 0.98945,
+   "at": "2026-12-24T03:31:13.876Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.28518140000000003,
+   "minutes": 1.0202666666666667,
+   "at": "2026-12-24T03:32:17.539Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "An open span's label is cut short of the strip's end, and vanishes entirely while the span is narrower than its padding",
+   "where": "packages/ui/src/components/SpanStrip/SpanStrip.module.css:63 (`.segment[data-open] > .label`)",
+   "severity": "medium",
+   "scenario": "`.label` is a block child of `.segment`, so its percentage `max-width` resolves against the segment's *content* box, which is `share × W − 2 × space-3` (the segment is `box-sizing: border-box` with `padding: 0 var(--wzl-space-3)`). The rule multiplies that by `(1 − from) / share` as if the box were `share × W`, so the label's room is `(1 − from) × W − (1 − from) / share × 2 × pad` instead of about `(1 − from) × W − pad`. For an active span that has just begun (the common case for an open span: the last one on its stripe, a small `share`), e.g. W = 400px, from = 0.5, share = 0.1, pad = 6px, the label gets 140px where 194px is free. Once `share × W < 2 × pad` (a span a few seconds into a long window), the content box is 0, `max-width` computes to 0 and the label disappears altogether, which is exactly when the open overflow was meant to show it. It should reach the strip's end whatever the span's own width.",
+   "fix": [
+    "packages/ui/src/components/SpanStrip/SpanStrip.module.css",
+    "packages/ui/src/components/SpanStrip/SpanSegments.tsx"
+   ],
+   "size": "function",
+   "cause": "percentage max-width taken against the padded content box, scaled as if it were the border box",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part7",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D49",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part8_1",
+     "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+     "id": "D1",
+     "sightings": [
+      1,
+      2,
+      6,
+      10,
+      11,
+      14,
+      16
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A filled span with a NaN `fill` draws fully filled instead of empty",
+   "where": "packages/ui/src/components/SpanStrip/SpanSegments.tsx:14 (place)",
+   "severity": "low",
+   "scenario": "`span.fill` comes out NaN, for example a progress ratio `done / total` with `total = 0`. `Math.min(1, Math.max(0, NaN))` is NaN, so `--span-fill` is set to `\"NaN\"`. `.played > .segment`'s `clip-path: inset(0 calc((1 - NaN) * 100%) 0 0)` is invalid at computed-value time, so it falls back to `none` and the span shows 100% filled. It should clamp to 0, or treat NaN like an absent fill.",
+   "size": "line",
+   "cause": "clamp passes NaN through",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part7",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D51",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part8_1",
+     "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+     "id": "D3",
+     "sightings": [
+      3,
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Playhead and seam lines are offset by their centering margin in a right-to-left page",
+   "where": "packages/ui/src/components/SpanStrip/SpanStrip.module.css:91 (.seam), :102 (.playhead), :150 (.stackHead::before)",
+   "severity": "low",
+   "scenario": "The lines are placed with physical `left: calc(… * 100%)` but centered with the logical `margin-inline-start: -1px`. Under `dir=\"rtl\"` that margin becomes `margin-right`, so `left` isn't shifted at all. Each 2px line then sits 1px right of its time, beside fills and clip-paths that use physical insets. Use `margin-left`, to match `left`.",
+   "fix": [
+    "packages/ui/src/components/SpanStrip/SpanStrip.module.css"
+   ],
+   "size": "line",
+   "cause": "logical margin paired with physical offset",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part7",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D53",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part8_1",
+     "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+     "id": "D5",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Stacked strips overlap the neighbor's border by half a pixel instead of one, so the shared line draws doubled",
+   "where": "packages/ui/src/components/SpanStrip/SpanStrip.module.css:137 (.row + .row > .strip)",
+   "severity": "low",
+   "scenario": "`SpanStrips` with two or more rows. Each strip is a grid item in a row track exactly `--span-strip-height` tall, and `.stack` sets `align-items: center`. The `margin-top: -1px` makes the strip's margin box 1px shorter than its track, so centering puts that box 0.5px down, and the border box starts at -0.5px. Neighbors then overlap by 0.5px instead of 1px: the line between rows is drawn about 1.5px thick, on a half-pixel edge, instead of the \"one border line between neighbors\" the stack promises.",
+   "size": "line",
+   "cause": "negative margin under align-items: center",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part7",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D54",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part8_1",
+     "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+     "id": "D6",
+     "sightings": [
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Caller-supplied span content mounts twice when the played layer is shown, so effects or data loading can run twice and fixed DOM IDs can be duplicated.",
+   "where": "packages/ui/src/components/SpanStrip/SpanSegments.tsx:28 and :48",
+   "severity": "medium",
+   "scenario": "When the played layer is shown for a span whose child has effects, loads data, or renders a fixed ID, both React subtrees mount and can duplicate that work or ID.",
+   "cause": "The base segment and played layer both render the same caller-supplied child.",
+   "size": "design",
+   "confidence": "sure",
+   "fix": [
+    "packages/ui/src/components/SpanStrip/SpanSegments.tsx",
+    "packages/ui/src/components/SpanStrip/SpanStrip.module.css"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part7",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D56",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part8_1",
+     "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+     "id": "D8",
+     "sightings": [
+      12,
+      13,
+      14,
+      15,
+      16
+     ]
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Short spans paint wider than their duration",
+   "where": "packages/ui/src/components/SpanStrip/SpanStrip.module.css:37 (.segment)",
+   "severity": "medium",
+   "scenario": "On a 300-pixel timeline, a one-percent segment should occupy 3 pixels. Its border box cannot become narrower than both horizontal paddings combined, so the tint and played fill can overpaint adjacent short segments. With a zero-duration segment the same padding can paint a band where there is no interval.",
+   "size": "function",
+   "cause": "horizontal padding on the time-proportional painted box",
+   "confidence": "sure",
+   "fix": [
+    "packages/ui/src/components/SpanStrip/SpanStrip.module.css"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part7",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D66",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part8_1",
+     "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+     "id": "D18",
+     "sightings": [
+      13,
+      14,
+      15,
+      16
+     ]
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "SpanStrip end seams disappear before reaching the end",
+   "where": "packages/ui/src/components/SpanStrip/SpanMarks.tsx:18 (SpanSeams)",
+   "severity": "low",
+   "scenario": "On a 2,000-pixel timeline, a span ends at 999 of 1,000 ms and another short span follows it. There is a visible boundary two pixels from the right edge but the seam is hidden.",
+   "size": "line",
+   "cause": "fixed fractional cutoff before the strip edge",
+   "confidence": "sure",
+   "fix": [
+    "packages/ui/src/components/SpanStrip/SpanMarks.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part7",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D67",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part8_1",
+     "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+     "id": "D19",
+     "sightings": [
+      13,
+      14,
+      15,
+      16
+     ]
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "SpanStrip can choose nearly invisible text on a played fill",
+   "where": "packages/ui/src/components/SpanStrip/SpanStrip.module.css:82 (.played > .segment)",
+   "severity": "low",
+   "scenario": "Play a span whose color is `oklch(56.35% 0 0)` with no explicit ink. The computed ink is around `oklch(50% 0 0)`, a gray close to the fill, instead of black or white.",
+   "size": "line",
+   "cause": "continuous clamp in the lightness threshold",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part7",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D68",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part8_1",
+     "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+     "id": "D20",
+     "sightings": [
+      13
+     ]
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The seekable SpanStrip story ignores changes to its at argument",
+   "where": "packages/ui/src/components/SpanStrip/SpanStrip.stories.tsx:60 (Seeking)",
+   "severity": "low",
+   "scenario": "Change the at argument after the story mounts. The playhead remains at its old position because the local state was initialized only on mount and always overrides the argument.",
+   "size": "function",
+   "cause": "argument copied into state only on mount",
+   "confidence": "sure",
+   "fix": [
+    "packages/ui/src/components/SpanStrip/SpanStrip.stories.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part7",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D69",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part8_1",
+     "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+     "id": "D21",
+     "sightings": [
+      13,
+      14,
+      15,
+      16
+     ]
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A long stack lead can collapse the entire timeline column",
+   "where": "packages/ui/src/components/SpanStrip/SpanStrip.module.css:118 (.stack)",
+   "severity": "medium",
+   "scenario": "Show a span stack in a narrow dock with one long task name as its lead. The first column reserves the lead's full unwrapped max-content width, leaving zero width for every row's strip and ruler. The lead's own overflow rule does not constrain the grid column.",
+   "size": "line",
+   "cause": "unbounded max-content lead column",
+   "confidence": "sure",
+   "fix": [
+    "packages/ui/src/components/SpanStrip/SpanStrip.module.css"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part7",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D70",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part8_1",
+     "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+     "id": "D23",
+     "sightings": [
+      13,
+      14
+     ]
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Repeated SpanStrip IDs can transfer custom content state to a different span.",
+   "where": "packages/ui/src/components/SpanStrip/SpanSegments.tsx:35 (spanKeys)",
+   "severity": "medium",
+   "scenario": "A scrolling run displays two retry spans with the same id and custom stateful content. Dropping the first retry gives the second its earlier key, so React reuses the first instance's state. The second retry should retain its own content state.",
+   "fix": [
+    "packages/ui/src/components/SpanStrip/SpanSegments.tsx",
+    "packages/ui/src/components/SpanStrip/spanLayout.ts"
+   ],
+   "size": "design",
+   "cause": "occurrence ordinal used to distinguish repeated span identities",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part7",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D72",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part8_1",
+     "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+     "id": "D25",
+     "sightings": [
+      14
+     ]
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A narrow open span's label extends toward the wrong end of the strip in RTL.",
+   "where": "packages/ui/src/components/SpanStrip/SpanStrip.module.css:64 (.segment[data-open] > .label)",
+   "severity": "medium",
+   "scenario": "In a dir=rtl host, show a 4ms open span starting 4ms into a 400ms window with a long label. The timeline still maps time to physical left. The oversized block label follows RTL block alignment within its narrow containing box and overflows to the physical left, where the strip clips it. Its available space is calculated toward the physical right, where the label is meant to extend.",
+   "size": "line",
+   "cause": "physical timeline positioning combined with direction-dependent block alignment",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part7",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D74",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part8_1",
+     "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+     "id": "D27",
+     "sightings": [
+      16
+     ]
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The Failed SpanStrip story renders the failed stage fully filled.",
+   "where": "packages/ui/src/components/SpanStrip/SpanStrip.stories.tsx:24 (Failed)",
+   "severity": "low",
+   "scenario": "Open Failed. The playhead is at the sum of all four durations and the failed span has the default fill of 1, so its entire scheduled length is painted. The example says the span stopped short, but supplies no partial progress.",
+   "size": "line",
+   "cause": "failed state set without a partial fill",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part7",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D75",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part8_1",
+     "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+     "id": "D28",
+     "sightings": [
+      16
+     ]
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A zero-duration final span can paint its label across an empty track",
+   "where": "packages/ui/src/components/SpanStrip/SpanStrip.module.css:63 (.segment[data-open])",
+   "severity": "medium",
+   "scenario": "Append a labeled zero-duration span at 500 ms in a 1000 ms window with nothing after it. The layout marks it open despite its zero share, so the visible-overflow rule and max-content label paint text over the empty track. A zero-duration span should paint nothing, as specified by the geometry test.",
+   "fix": [
+    "packages/ui/src/components/SpanStrip/spanLayout.ts"
+   ],
+   "size": "line",
+   "cause": "open-label eligibility omits positive duration",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "An earlier span's fill hides a later overlapping span",
+   "where": "packages/ui/src/components/SpanStrip/SpanSegments.tsx:44 (SpanPlayed)",
+   "severity": "medium",
+   "scenario": "On one track, put a completed red span at 0–1000 ms and a later-listed blue span at 300–800 ms with fill 0. At 900 ms the red played copy paints above the blue segment across its entire width. Hover still targets the blue segment and the spoken span at times inside the overlap is blue. The visible top segment should agree with that ordering, including where its own fill is empty.",
+   "fix": [
+    "packages/ui/src/components/SpanStrip/SpanStrip.tsx",
+    "packages/ui/src/components/SpanStrip/SpanStrip.module.css",
+    "packages/ui/src/components/SpanStrip/SpanSegments.tsx"
+   ],
+   "size": "design",
+   "cause": "all played copies stack above all base segments",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A span ending at the window's start leaves a dotted seam line inside the window",
+   "where": "packages/ui/src/components/SpanStrip/SpanMarks.tsx:18 (SpanSeams)",
+   "severity": "low",
+   "scenario": "Move the window to 1000–2000 ms with a preceding span at 0–1000 ms. The preceding span has no visible duration, but its end fraction of zero passes the seam predicate. The centered two-pixel seam leaves one pixel inside the strip. The fully excluded span should leave no mark over the visible track.",
+   "size": "function",
+   "cause": "seam test lacks a lower window bound",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/SpanStrip/SpanStrip.module.css"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "Stripe labels use a different height from their segments in stacked strips",
+   "where": "packages/ui/src/components/SpanStrip/SpanStrip.module.css:42 (.segment)",
+   "severity": "low",
+   "scenario": "In the default 22 px stack rows, each strip is 23 px border-box with a 21 px interior. The single-track line box is 20 px and sits at the stripe's top, so its center is half a pixel above the stripe's center. In a standalone strip with content-box sizing the interior is 22 px and the error is a full pixel. The line box and font cap should derive from the actual stripe height.",
+   "size": "function",
+   "cause": "hard-coded border deduction ignores the actual box geometry",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/SpanStrip/SpanStrip.module.css"
+   ]
+  },
+  {
+   "id": "D18",
+   "claim": "Keyboard focus can scroll the time window away from its declared bounds",
+   "where": "packages/ui/src/components/SpanStrip/SpanStrip.module.css:12 (.strip)",
+   "severity": "medium",
+   "scenario": "Put the Details button pattern from SpanStrips.content.browser.test.tsx in a span starting just beyond the right edge of a fixed window. Tab to it. The real button stays in the tab order while the strip's overflow:hidden box can scroll to bring it into view, shifting the drawn timeline while the declared window and stack ruler stay put. Keyboard navigation should leave the fixed window intact and skip its out-of-window controls.",
+   "fix": [
+    "packages/ui/src/components/SpanStrip/SpanSegments.tsx"
+   ],
+   "size": "function",
+   "cause": "scrollable clipping with focusable content outside the window",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The played overlay hides focus feedback on the real control",
+   "where": "packages/ui/src/components/SpanStrip/SpanSegments.tsx:47 (SpanPlayed)",
+   "severity": "medium",
+   "scenario": "Tab to the Details button from SpanStrips.content.browser.test.tsx when it is fully inside an opaque played region. The underlying button takes focus, but the solid played segment draws the idle copy over it, hiding the underlying button's focused appearance. The visible button should show focus where keyboard activation will land.",
+   "fix": [
+    "packages/ui/src/components/SpanStrip/SpanStrip.module.css"
+   ],
+   "size": "design",
+   "cause": "independent inert copy obscures the focused control",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Playheads lose their height in vertical writing modes",
+   "where": "packages/ui/src/components/SpanStrip/SpanStrip.module.css:112 (.playhead)",
+   "severity": "low",
+   "scenario": "Mount a strip or stack inside a vertical-rl container. Both playhead rules use inset-block to stretch their empty element, which then stretches horizontally while its automatic physical height is zero. Segments and seams still use physical vertical dimensions. The playhead should run down the strip at the selected time.",
+   "size": "line",
+   "cause": "logical block insets mixed with physical time coordinates",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/SpanStrip/SpanStrip.module.css"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "The Failed SpanStrip story uses the playhead to hide part of the whole run",
+   "where": "packages/ui/src/components/SpanStrip/SpanStrip.stories.tsx:26 (Failed)",
+   "severity": "low",
+   "scenario": "The 1,440,000 ms run sets at to 1,425,000 ms and leaves the failed span's fill at its default of 1. The story's completed run with a short final step therefore shows the global clock stopped inside the step. Moving the playhead to the completed run's end loses the short fill. The span's own fill should encode how far it got independently of the completed run's playhead.",
+   "size": "line",
+   "cause": "story encodes span progress in the shared clock",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A span that starts before the window can lose its entire label",
+   "where": "packages/ui/src/components/SpanStrip/SpanStrip.module.css:69 (open label)",
+   "severity": "medium",
+   "scenario": "Show a single 60-second span in the window from 30 to 60 seconds. Its segment starts one strip-width off the left edge. The max-content label starts there too, so a short label such as “Review” is completely clipped even though the segment fills the visible strip. The label should start within the visible portion.",
+   "fix": [
+    "packages/ui/src/components/SpanStrip/SpanSegments.tsx"
+   ],
+   "size": "function",
+   "cause": "label anchored to the unclipped start",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "ui.components.part8",
+ "carried": {
+  "area": "ui.components.part7",
+  "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+  "reviewAt": "d11c9aaae4ffaa68a8f217cab335480c9e7e89bb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.0082708,
+    "minutes": 0.15021666666666667,
+    "at": "2026-12-06T03:49:14.053Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 1
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.3255364,
+    "minutes": 2.6421166666666664,
+    "at": "2026-12-06T03:51:55.085Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 19
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.3402752,
+    "minutes": 2.6989,
+    "at": "2026-12-06T03:54:40.460Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 17
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.29463239999999996,
+    "minutes": 2.4046333333333334,
+    "at": "2026-12-06T03:57:05.294Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 16
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.24508120000000003,
+    "minutes": 2.1055166666666665,
+    "at": "2026-12-06T03:59:14.095Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 19
+   }
+  ],
+  "after": 5,
+  "lines": 2019
+ },
+ "reviewAt": "ed9b0f4d71b1452f7eafd4246c31422d4295926c",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "ad06a0cea53600edea944c88134fdb71dbe12cbe",
+   "to": "ed9b0f4d71b1452f7eafd4246c31422d4295926c",
+   "kept": 1
+  }
+ ],
+ "lines": 343
+}

@@ -33,6 +33,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "4be5d81b83a65064c415547a4b0bf3416d9990a8",
    "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.25949310000000003,
+   "minutes": 0.91065,
+   "at": "2026-12-24T03:02:46.426Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.32647630000000005,
+   "minutes": 1.42515,
+   "at": "2026-12-24T03:04:18.750Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2850896,
+   "minutes": 1.1931666666666667,
+   "at": "2026-12-24T03:05:38.681Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2992827,
+   "minutes": 1.1566833333333335,
+   "at": "2026-12-24T03:06:55.885Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.33765639999999997,
+   "minutes": 1.4432,
+   "at": "2026-12-24T03:08:24.301Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
   }
  ],
  "defects": [
@@ -79,6 +134,221 @@
      2
     ]
    }
+  },
+  {
+   "id": "D3",
+   "claim": "Auto origin translation drops extra fields from rectangular poses",
+   "where": "packages/core/src/interactions/gestures/shared/originProjection.ts:34 (AUTO_ORIGIN_PROJECTION.translate)",
+   "severity": "medium",
+   "scenario": "Pass a rectangular pose with `kind: 'rect'` and a rotation, as used in packages/core/src/canvas/SceneCanvas/poseGeometry.test.ts. Translating through the exported projection returns a bare RectPath, losing the rotation instead of shifting the original pose with its rotation intact.",
+   "fix": [
+    "packages/geom/src/paths/transform.ts",
+    "packages/core/src/interactions/gestures/shared/originProjection.ts"
+   ],
+   "size": "line",
+   "cause": "rectangle translation reconstructs only the base path fields",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Skew can hide edge handles on a box whose screen sides clear the size threshold",
+   "where": "packages/core/src/interactions/gestures/resizeHandles.ts:98 (edgeHandlesFit)",
+   "severity": "low",
+   "scenario": "At unit zoom and an 8 px hit radius, a 60 by 60 box under the shear `[1, 0, 1, 1, 0, 0]` has sides of 60 and about 85 screen pixels, and each midpoint is at least 30 pixels from either corner on its side. The helper requires about 68 units of width and hides all edge handles even though both sides meet its documented 48 px rule.",
+   "fix": [
+    "packages/core/src/interactions/gestures/resizeHandles.ts"
+   ],
+   "size": "function",
+   "cause": "perpendicular edge separation is measured in place of side length",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "onSettled documentation excludes behaviors that actually receive the callback",
+   "where": "packages/core/src/interactions/gestures/types.ts:125 (ActionBehavior.onSettled)",
+   "severity": "low",
+   "scenario": "Register a move behavior with only an onSettled callback, as in packages/editing/src/integration/interactions/actions/behaviorSettled.test.ts. The callback runs despite there being no onStart hook, contrary to the documented condition. A behavior can use this hook for cleanup even when it declares no startup work.",
+   "fix": [
+    "packages/core/src/interactions/gestures/types.ts",
+    "docs/guide/content/reference/05-input/08-behaviors.md"
+   ],
+   "size": "line",
+   "cause": "documentation describes hook execution instead of participation in the gesture",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "ResizeHandleAnchor's type allows writes to handle entries, but the table is frozen, so those writes throw at runtime",
+   "where": "packages/core/src/interactions/gestures/resizeHandles.ts:22 (ResizeHandleAnchor)",
+   "severity": "low",
+   "scenario": "A consumer holding an entry from the exported RESIZE_HANDLE_ANCHORS can assign a different kind or replace its anchor without a type error. In a module the assignment throws because frozenTable freezes each entry. The exposed fields should reject those writes at compile time.",
+   "size": "design",
+   "cause": "mutable entry types on frozen objects",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "packages/core/src/interactions/gestures/resizeHandles.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "GestureContext.current is documented as the running pose but leaves out changes made by earlier move behaviors",
+   "where": "packages/core/src/interactions/gestures/types.ts:37 (GestureContext.current)",
+   "severity": "medium",
+   "scenario": "Stack a move behavior that rounds a drag from 13 units to 10 ahead of one that reads ctx.current to draw a position readout. The second behavior reads the pose at 13 while the preview moves by 10. The public contract should say that move and clone onMove receive the pre-behavior pose map and should use the proposed transform to account for earlier behavior answers.",
+   "size": "line",
+   "cause": "pose map populated before the behavior fold",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "BehaviorEnd.answered can be true for the first behavior, which no earlier behavior could have answered",
+   "where": "packages/core/src/interactions/gestures/types.ts:140 (BehaviorEnd)",
+   "severity": "low",
+   "scenario": "An action has already claimed a commit and calls the exported runBehaviorEnd helper. Even with only one behavior, that behavior sees answered true and its returned ops are ignored. The field description should cover a commit claimed by the action itself, as well as an earlier behavior answer or throw.",
+   "fix": [
+    "docs/guide/content/reference/05-input/08-behaviors.md"
+   ],
+   "size": "line",
+   "cause": "field documentation omits action-owned decisions",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A polygon discriminator on a pose overrides a valid x/y origin in automatic origin lookup",
+   "where": "packages/core/src/interactions/gestures/shared/originProjection.ts:26 (AUTO_ORIGIN_PROJECTION.getOrigin)",
+   "severity": "medium",
+   "scenario": "A custom bounds-based polygon pose stores x/y/width/height plus kind: 'polygon' and vertices, with a custom pose descriptor. It qualifies for the default snapBackOrDelete overload for x/y poses. On release, getOrigin treats the discriminator alone as proof that the pose is a packed geom Path and passes it to boundsOfPath, although it has no commands or coords. The behavior should read the valid x/y origin and decide the release.",
+   "fix": [
+    "packages/core/src/core/geometry/autoPoseDescriptor.ts",
+    "packages/core/src/interactions/gestures/shared/originProjection.ts"
+   ],
+   "size": "function",
+   "cause": "path detection checks the discriminator alone",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Insert behaviors can receive an undefined adapter through the required GestureContext.adapter field",
+   "where": "packages/core/src/interactions/gestures/types.ts:82 (GestureContext.adapter)",
+   "severity": "medium",
+   "scenario": "An insert behavior calls ctx.adapter.getChildren(null) to inspect sibling nodes at start. This typechecks without a presence check, but the supported insert-dep-only invocation has no scene. Insert session construction explicitly assigns undefined in that case, so starting the drag throws. The insert context must expose that the adapter can be absent.",
+   "fix": [
+    "packages/editing/src/actions/insert/session.ts"
+   ],
+   "size": "design",
+   "cause": "a shared context type requires an adapter for a scene-optional action",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "GestureContext.origin is typed/documented as holding a pose for every dragged id, but resize constraints can find entries missing",
+   "where": "packages/core/src/interactions/gestures/types.ts:31 (GestureContext.origin)",
+   "severity": "low",
+   "scenario": "A constraint on a two-node resize follows the documented per-id map and looks up the second dragged id to derive a minimum size from its initial width. The resize context initializes origin and current with one entry keyed by the first id, carrying the rule bounds rather than a pose for each id. The lookup fails, and the contract gives the constraint no indication that it should read a single rule box.",
+   "size": "line",
+   "cause": "shared context documentation describes per-node maps without the resize exception",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -97,8 +367,27 @@
     "at": "2026-11-25T21:15:07.327Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 1609
  },
  "lines": 691,
- "firstArea": "core.interactions.gestures_2"
+ "firstArea": "core.interactions.gestures_2",
+ "reviewAt": "e1f3ec922a2f36435bfec7267a1b864a209d9825",
+ "fixMoves": [
+  {
+   "run": 753,
+   "after": 2,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "e90149c36037325cfbf4839c56a3b82451d881be",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 2,
+   "from": "e90149c36037325cfbf4839c56a3b82451d881be",
+   "to": "e1f3ec922a2f36435bfec7267a1b864a209d9825",
+   "kept": 0.993
+  }
+ ]
 }

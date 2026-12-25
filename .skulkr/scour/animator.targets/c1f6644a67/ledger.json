@@ -5,6 +5,7 @@
   "packages/animator/src/target.ts",
   "packages/animator/src/targetTable.ts",
   "packages/animator/src/targetTypes.ts",
+  "packages/animator/src/teardown.ts",
   "packages/animator/src/trimRegistry.ts",
   "packages/animator/src/types.ts",
   "packages/animator/src/useAnimator.ts",
@@ -135,6 +136,62 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "41b79be53fe0747c2bb511a86edd4a503f632ad3",
    "findings": 0
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.14760120000000002,
+   "minutes": 0.17686666666666667,
+   "at": "2026-12-24T05:08:57.163Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "4be5d81b83a65064c415547a4b0bf3416d9990a8",
+   "findings": 1
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.3791217,
+   "minutes": 1.7045,
+   "at": "2026-12-24T05:10:52.476Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.3504667,
+   "minutes": 1.4995166666666666,
+   "at": "2026-12-24T05:12:26.651Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.33965480000000003,
+   "minutes": 1.5527666666666666,
+   "at": "2026-12-24T05:14:07.893Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.3564854,
+   "minutes": 1.6642000000000001,
+   "at": "2026-12-24T05:15:56.209Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -142,17 +199,28 @@
    "id": "D1",
    "claim": "An animation started from a cancel callback during useAnimator's unmount cleanup stays registered forever",
    "where": "packages/animator/src/useAnimator.ts:113 (unmount cleanup)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "a tween with `onCancel: () => animator.spring({ target, to: rest })` (a \"spring back on cancel\"), or a `keepAlive(onCancel)` that restarts an effect. `dispose()` calls `core.api.cancelAll()` while `disposed` is still false, so the new spring registers and commits its `to`; then `disposed = true`, `tick` becomes a no-op and `requestFrame` is suppressed. The spring never ticks or finishes: `animator.isActive()` stays true, its target stays `active`, and a color target it moves keeps its registry slot (`release` refuses an active slot). Setting `disposed` before `cancelAll`, or looping `cancelAll` until nothing is active, would close it.",
    "fix": [
     "packages/animator/src/createHostedAnimator.ts",
-    "packages/animator/src/useAnimator.ts"
+    "packages/animator/src/useAnimator.ts",
+    "packages/animator/src/engine/core.ts",
+    "packages/animator/src/engine/animatorApi.ts",
+    "packages/animator/src/engine/table.ts"
    ],
-   "size": "line",
+   "size": "design",
    "cause": "teardown order lets callbacks register new work",
-   "confidence": "likely",
-   "sightings": [],
-   "sources": {},
+   "confidence": "sure",
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   },
    "carried": {
     "area": "animator",
     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
@@ -160,7 +228,8 @@
     "sightings": [
      5
     ]
-   }
+   },
+   "firstOccasion": 13
   },
   {
    "id": "D2",
@@ -357,6 +426,255 @@
      10
     ]
    }
+  },
+  {
+   "id": "D10",
+   "claim": "A set callback that removes the same row while remove() is stopping its running tween frees the row index twice, so two later additions share one index and overwrite each other",
+   "where": "packages/animator/src/targetTable.ts:255 (remove)",
+   "severity": "medium",
+   "scenario": "A row's tween is running when `remove` is called; stopping it commits the current value and calls the table's `set` callback, which removes the same row again; the index is freed twice and two later additions receive the same index and overwrite one another",
+   "fix": [
+    "packages/animator/src/targetTable.ts"
+   ],
+   "cause": "remove stops the row's target while the row is still marked as taken, with no guard against reentrant removal",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   },
+   "size": "function"
+  },
+  {
+   "id": "D11",
+   "claim": "One animator's table pass can overwrite the displayed motion of another animator's row",
+   "where": "packages/animator/src/targetTable.ts:122 (pass)",
+   "severity": "medium",
+   "scenario": "Animator A moves row A. Animator B gives row B a partial hold and a tween, then advances until its tween has a nonzero visible offset. When A runs next, pass rebuilds every held row from the shared hold store, but receives voice columns only from A. It overwrites row B with its committed value plus hold delta, dropping B's tween offset until B runs again. Reading table.shown can disagree with table.target(rowB).read().",
+   "fix": [
+    "packages/animator/src/engine/offsets.ts"
+   ],
+   "size": "design",
+   "cause": "shared held-row pass uses animator-local voice columns",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A Float32 table type can be requested while the constructor creates a Float64 buffer",
+   "where": "packages/animator/src/targetTable.ts:204 (createTargetTable)",
+   "severity": "low",
+   "scenario": "Call createTargetTable<Float32Array>({axes: 2}). The optional shown constructor can be omitted, so the call typechecks and shown is typed as Float32Array, but the buffer uses 8 bytes per element. An uploader using the declared float32 layout reads the wrong coordinates and stride.",
+   "fix": [
+    "packages/animator/src/targetTable.ts"
+   ],
+   "size": "design",
+   "cause": "optional constructor combined with caller-selected array type",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A trim subscriber can invalidate a target during its own commit",
+   "where": "packages/animator/src/target.ts:274 (createTarget.commit)",
+   "severity": "medium",
+   "scenario": "Subscribe to trim changes and clear the override when its end reaches 1. Commit 1 directly on the idle end target. The setter synchronously notifies the subscriber, which releases the idle target. Commit then calls readTarget to show the change and throws because the target it just updated is now released.",
+   "fix": [
+    "packages/animator/src/trimRegistry.ts",
+    "packages/animator/src/target.ts"
+   ],
+   "size": "function",
+   "cause": "setter publishes before the commit's final read",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The InterpolatorFactory type promises its interpolator a t in the unit interval, but overshooting easings pass values outside it",
+   "where": "packages/animator/src/types.ts:26 (InterpolatorFactory)",
+   "severity": "low",
+   "scenario": "Give a tween an overshooting easing and an interpolator factory that uses its input to index a lookup table sampled over [0, 1], as the factory's contract allows. The tween gives the factory the eased blend directly, so it can index beyond the table. The contract should describe the eased input range.",
+   "size": "line",
+   "cause": "documented range describes the playhead instead of the eased value",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "clearAll() on the trim override registry can leave behind targets that its own notifications create while it is clearing",
+   "where": "packages/animator/src/trimRegistry.ts:59 (TrimOverrideRegistry.clearAll)",
+   "severity": "low",
+   "scenario": "Paint a resting trim edge and subscribe a listener that synchronizes a different node's edge through target().commit() when the painted edge disappears. clearAll snapshots the slots and emits during release, so the new slot is outside that snapshot and remains painted after clearAll returns. A bulk clear needs to clear the old state before notifying observers.",
+   "size": "function",
+   "cause": "per-edge notification during bulk mutation",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Float32 table rows can show a different value when read between frames",
+   "where": "packages/animator/src/targetTable.ts:225 (createTargetTable, flush)",
+   "severity": "low",
+   "scenario": "Use a Float32 table for world coordinates and start a tween on a marked row with a large destination and a much smaller starting coordinate. With committed x = 100000001 and remaining x travel = -100000000, the target reads 1. The marked-row flush writes the committed value and offsets to Float32 in stages, rounding the committed x to 100000000 and showing 0. The column pass uses double precision until it writes the final value.",
+   "fix": [
+    "packages/animator/src/targetTable.ts"
+   ],
+   "size": "function",
+   "cause": "marked-row reads bypass the double-precision work buffer",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Target tween options can accept an onCancel callback that never runs",
+   "where": "packages/animator/src/types.ts:179 (Animator.tween)",
+   "severity": "medium",
+   "scenario": "A helper returns a typed TweenOptions<number> with an onCancel callback that releases caller-owned state. Pass { ...options, target } to tween to reuse it on a target. The spread passes the union's structural check, and the target branch silently ignores onCancel when canceled. The target variant should reject the unsupported callback or honor it.",
+   "fix": [
+    "packages/animator/src/targetTypes.ts"
+   ],
+   "size": "design",
+   "cause": "target tween variant does not exclude the unsupported callback",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Removing a row can leave a new animation running on its dead target",
+   "where": "packages/animator/src/targetTable.ts:291 (remove)",
+   "severity": "medium",
+   "scenario": "Start a tween on a row and subscribe to animator lifecycle events. When its cancel event arrives, start a replacement tween on the same row. Calling table.remove(row) delivers that event inside stop(), while the row and its target are still valid. The outer remove then invalidates the replacement's target and frees its index, although removal promises to stop whatever is moving the row. The replacement can retain voices tagged with an index now reused by another row.",
+   "size": "design",
+   "cause": "row stays open to new animations during removal callbacks",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Filling a target table can erase another animator's motion on a held row",
+   "where": "packages/animator/src/targetTable.ts:241 (fillRows)",
+   "severity": "medium",
+   "scenario": "Animator A tweens row 0. Animator B holds row 1 at half weight and tweens row 1 at the same time. Ownership is checked per target, so both calls succeed. Once B has settled its marks, run A's frame. The pass rewrites row 1 from the shared hold store, but its column lookup only sees A's voices. The table's shown row then omits B's uncovered motion, which row 1's target still reads correctly.",
+   "size": "design",
+   "cause": "global hold store combined with one animator's lane columns",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A target table retains its last animator after all rows stop",
+   "where": "packages/animator/src/targetTable.ts:241 (fillRows)",
+   "severity": "low",
+   "scenario": "Keep a particle table across component remounts, animate a row with the component's animator, then unmount it. The final fill assigns last to the animator's column lookup. The table keeps that closure and its codec reachable even after the animator's last row detaches, until a different animator fills the table or the table is collected.",
+   "fix": [
+    "packages/animator/src/engine/offsets.ts"
+   ],
+   "size": "design",
+   "cause": "cached column lookup has no detach path",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -419,8 +737,28 @@
     "matcher": "claude-opus-5-5",
     "findings": 6
    }
-  ]
+  ],
+  "lines": 4153
  },
  "lines": 1459,
- "firstArea": "animator_3"
+ "firstArea": "animator_3",
+ "reviewAt": "b1c47436052d3af1f7ba9c8d3cc2b034808b4e4c",
+ "fixMoves": [
+  {
+   "run": 751,
+   "after": 11,
+   "from": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "to": "9c6fe69c90c7b0e589e7cf31fee96ca591cf7c9a",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 11,
+   "from": "9c6fe69c90c7b0e589e7cf31fee96ca591cf7c9a",
+   "to": "b1c47436052d3af1f7ba9c8d3cc2b034808b4e4c",
+   "kept": 0.985,
+   "gained": 1
+  }
+ ]
 }

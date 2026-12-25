@@ -35,6 +35,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "de0cefd2b21863013c47074631217af414c4082a",
    "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.36674569999999995,
+   "minutes": 1.27735,
+   "at": "2026-12-23T21:41:38.225Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.41236420000000007,
+   "minutes": 1.3986833333333333,
+   "at": "2026-12-23T21:43:04.694Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3542446,
+   "minutes": 1.2342333333333333,
+   "at": "2026-12-23T21:44:21.924Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.36395160000000004,
+   "minutes": 1.2999666666666667,
+   "at": "2026-12-23T21:45:40.946Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.39605140000000005,
+   "minutes": 1.5357666666666667,
+   "at": "2026-12-23T21:47:17.134Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -53,6 +108,211 @@
    "sources": {
     "codex": [
      2
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Palette history can stop updating after an upgrade near the storage limit",
+   "where": "apps/theme-editor/src/presets.ts:145 (liveHistory.load)",
+   "severity": "medium",
+   "scenario": "A returning user has a legacy palette undo history and enough free storage for a live slider edit but not a second copy of the history. Loading falls back to the legacy history, but the next history save still targets the new key and silently fails. Reloading can then lose the undo stack because the live slider value no longer matches any state in the old history. Keeping the writable legacy key as the save target until migration succeeds would let same-size replacements work.",
+   "size": "function",
+   "cause": "migration fallback applies only to reads",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "apps/theme-editor/src/presets.test.ts"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "An inherited pin branch is shown as a resettable local override",
+   "where": "apps/theme-editor/src/theme/entries.ts:39 (layerEntries)",
+   "severity": "medium",
+   "scenario": "A parent pins a token in both dark and light, and its child pins that token only in dark. In light mode the chain fills the missing branch from the parent, but the Pins row still offers Reset because the child owns the pin name. Clicking it removes the child's dark pin through TokenLayer's missing-branch reset path. A light-mode row backed by an inherited branch should not offer to reset a dark-mode override.",
+   "fix": [
+    "apps/theme-editor/src/TokenLayer.tsx"
+   ],
+   "size": "function",
+   "cause": "override detection checks the name instead of the selected branch",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Hue-gap diagnostics blame neutral pins that the generator excludes",
+   "where": "apps/theme-editor/src/palette/unmetGates.ts:49 (closestPins)",
+   "severity": "medium",
+   "scenario": "In the palette lab, pin #333333 and #555555 with the default dark surface and positive hue floor. The dark gray fails the contrast gate. Both grays have the same incidental OKLab hue from rounding, so the explanation blames them for an impossible hue floor even though the generator and palette statistics exclude both as achromatic. The explanation should use the same hue eligibility rule.",
+   "size": "function",
+   "cause": "pin diagnostics omit the achromatic filter",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "apps/theme-editor/src/palette/unmetGates.test.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "Hue failure text can display equal actual and required gaps",
+   "where": "apps/theme-editor/src/palette/unmetGates.ts:27 (unmetGates)",
+   "severity": "low",
+   "scenario": "The shipped Eight preset requests 45° and byte-quantized swatches can miss by a fraction of a degree. A 44.8° gap fails the comparison but the explanation says it reaches 45° of the 45° requested. The pinned-pair explanation rounds the same way.",
+   "size": "function",
+   "cause": "independent rounding conceals the shortfall",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "apps/theme-editor/src/palette/unmetGates.test.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "The both-surfaces preset checks only the light surface",
+   "where": "apps/theme-editor/src/presets.ts:43 (SHIPPED)",
+   "severity": "medium",
+   "scenario": "Apply Readable on both surfaces. PaletteLab passes only the light surface to the generator, so a passing result confirms contrast and distance on light while the dark pane merely previews the same swatches. The preset promises readability on both surfaces but can accept swatches that fail its requested gates on dark.",
+   "fix": [
+    "apps/theme-editor/src/PaletteLab.tsx",
+    "packages/theme/src/engine/color/generate.ts",
+    "packages/theme/src/engine/color/hueSearch.ts"
+   ],
+   "size": "design",
+   "cause": "a two-surface promise is represented by one gated surface",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "An empty mode axis leaves the workbench without its required primary view",
+   "where": "apps/theme-editor/src/theme/draft.ts:29 (deriveDraft)",
+   "severity": "medium",
+   "scenario": "Open a theme definition with `axes: { mode: { default: 'dark', values: {} } }`. This typechecks, and the engine handles a mode without values by producing an axis issue. The workbench helper skips every derivation and returns a successful draft with undefined primary. ThemeWorkbench then dereferences primary.result outside its derivation error handler. A fallback view should carry the axis issue to the editor.",
+   "size": "function",
+   "cause": "an empty declared axis bypasses the fallback view",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "apps/theme-editor/src/ThemeWorkbench.test.tsx",
+    "apps/theme-editor/src/theme/draft.test.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "The pinned-pair explanation measures colors before equalization",
+   "where": "apps/theme-editor/src/palette/unmetGates.ts:49 (closestPins)",
+   "severity": "low",
+   "scenario": "Pin two near-neutral colors and increase Equalize. The generator desaturates pins and converts them back to 8-bit hex, which can change their measured hue gap. The explanation can still blame the original pair for an impossible hue floor even when the displayed pins clear that floor and the palette misses a different gate. The diagnostic should use the same pin hues as the final gate check.",
+   "fix": [
+    "apps/theme-editor/src/PaletteLab.tsx",
+    "apps/theme-editor/src/layers/RampsLayer.tsx"
+   ],
+   "size": "function",
+   "cause": "pin hues measured before final color conversion",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "An array in the live-state slot is overwritten without an unreadable backup",
+   "where": "apps/theme-editor/src/presets.ts:74 (liveOf)",
+   "severity": "low",
+   "scenario": "The live-state storage slot holds valid JSON of the wrong container type, such as [] from a storage mix-up. liveOf accepts the array as an object and returns defaults. PaletteLab persists those defaults on mount, so readStored never gets the rejection it needs to preserve the original value under an unreadable key.",
+   "fix": [
+    "apps/theme-editor/src/presets.test.ts"
+   ],
+   "size": "line",
+   "cause": "object guard accepts arrays",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
     ]
    }
   }
@@ -204,8 +464,27 @@
     "matcher": "claude-opus-5-5",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 5879
  },
  "lines": 1017,
- "firstArea": "apps.theme-editor.src_5"
+ "firstArea": "apps.theme-editor.src_5",
+ "reviewAt": "2dde80fae58c830c68c270f789f6a4778651baf1",
+ "fixMoves": [
+  {
+   "run": 455,
+   "after": 2,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "2d4120344667e75b8b4b8446a2a14e30db00ce35",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 2,
+   "from": "2d4120344667e75b8b4b8446a2a14e30db00ce35",
+   "to": "2dde80fae58c830c68c270f789f6a4778651baf1",
+   "kept": 0.994
+  }
+ ]
 }

@@ -21,6 +21,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2630323,
+   "minutes": 1.1241666666666668,
+   "at": "2026-12-24T02:28:53.548Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2695048,
+   "minutes": 1.0395,
+   "at": "2026-12-24T02:29:58.158Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.280723,
+   "minutes": 1.1753833333333334,
+   "at": "2026-12-24T02:31:13.863Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.31136240000000004,
+   "minutes": 1.1688,
+   "at": "2026-12-24T02:32:26.691Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2782778,
+   "minutes": 1.0776833333333333,
+   "at": "2026-12-24T02:33:34.233Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -45,6 +100,345 @@
      1
     ]
    }
+  },
+  {
+   "id": "D2",
+   "claim": "Returning to a story through an empty route skips opening it",
+   "where": "packages/forge/src/shell/Workshop.tsx:87 (RouteOpener)",
+   "severity": "medium",
+   "scenario": "Open story A from its URL, navigate back to a history entry with no story route, and close the trial showing A. Navigate forward to A. The empty route never cleared the handled marker, so the forward navigation leaves A closed despite entering its route again.",
+   "size": "line",
+   "cause": "handled marker persists through an empty route",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "In-document highlights can outline a different copy of the story",
+   "where": "packages/forge/src/shell/TrialHost.tsx:106 (TrialHost)",
+   "severity": "medium",
+   "scenario": "Open two trials of a story whose component uses a fixed ID, and audit the second trial. A finding targeting that ID is looked up from the shared document by the highlighter, so the first trial's element can be outlined instead of the audited element.",
+   "fix": [
+    "packages/forge/src/frame/a11yHighlight.ts"
+   ],
+   "size": "function",
+   "cause": "highlight lookup uses the document instead of the story host",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Leaving a node row for its finding can clear the finding's highlight",
+   "where": "packages/forge/src/shell/a11y/A11yPanel.tsx:20 (pointAt)",
+   "severity": "medium",
+   "scenario": "Move the pointer from a selector row onto the surrounding finding's padding. The row's mouse-leave clears the highlight even though the pointer is still over the finding. Its mouse-over can also run before the synthetic mouse-leave on the row. The finding should resume highlighting all its nodes.",
+   "size": "function",
+   "cause": "nested leave handlers clear rather than restore the enclosing target",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Moving the mouse away clears a highlight still selected by keyboard focus",
+   "where": "packages/forge/src/shell/a11y/A11yPanel.tsx:25 (pointAt)",
+   "severity": "medium",
+   "scenario": "Tab to a selector button and leave keyboard focus there. Move the pointer over the row and then outside the findings. Mouse-leave clears the outline, even though the button still has focus and the documented handler behavior calls for keeping its node highlighted.",
+   "size": "design",
+   "cause": "pointer and focus share one unconditional clear",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Swapping stories can send the old finding's selectors to the new story",
+   "where": "packages/forge/src/shell/a11y/A11yPanel.tsx:99 (TrialA11y)",
+   "severity": "medium",
+   "scenario": "Highlight a finding with the pointer, then swap the story in the same trial through history while the pointer is stationary. The findings can disappear without a mouse-leave on the removed row. The trial ID keeps the panel mounted, and the effect sends the retained selectors through the replacement connection, outlining unrelated elements if the new story matches them.",
+   "size": "function",
+   "cause": "pointed nodes survive the connection that produced them",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Violation details collected by axe are missing from the panel",
+   "where": "packages/forge/src/shell/a11y/A11yPanel.tsx:37 (Finding)",
+   "severity": "medium",
+   "scenario": "Run the audit on text that fails Forge's contrast recheck. The resulting node carries a failure summary with the measured contrast, foreground and background, and required ratio. The panel shows only the rule help and selector because violations have no review reason, so the user cannot read the measured failure.",
+   "size": "function",
+   "cause": "finding rows render review reasons but omit failure summaries",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Evicting an answer can change schema results without changing the book version",
+   "where": "packages/forge/src/shell/answers.ts:53 (createAnswerBook)",
+   "severity": "low",
+   "scenario": "A trial visits 50 configurations, then visits another configuration whose frame returns empty answers. Recording that first empty answer can evict an older unheld answer that hid a field. Looking up the older configuration now reports the field visible, but version() is unchanged because the new answer equals the unanswered default. A reader tracking the documented version cannot detect that change.",
+   "size": "function",
+   "cause": "the version check accounts only for the inserted answer",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Activating a Highlight button does not request a highlight",
+   "where": "packages/forge/src/shell/a11y/A11yPanel.tsx:42 (Finding)",
+   "severity": "medium",
+   "scenario": "Invoke a selector's “Highlight” button through an assistive technology action that dispatches a click without moving DOM focus or the pointer. The button has no activation handler, so no outline appears despite the action in its accessible name.",
+   "size": "function",
+   "cause": "the button only participates in ancestor hover and focus handlers",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The answer cache stays oversized after holds are released",
+   "where": "packages/forge/src/shell/answers.ts:61 (createAnswerBook)",
+   "severity": "low",
+   "scenario": "Keep more than 50 answered trial configurations open at once, then close those trials and leave the workshop idle. Releasing the holds keeps all answers in memory until another frame records an answer. The book promises to retain the last 50 answers plus held answers.",
+   "size": "function",
+   "cause": "cache pruning runs only on record",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "An initial inline audit can start with the host still transparent",
+   "where": "packages/forge/src/shell/TrialHost.tsx:115 (TrialHost)",
+   "severity": "medium",
+   "scenario": "Open the accessibility panel on an inline story before its first reveal. The audit's show waiter and the reveal effect use separate after-paint callbacks. The audit can start before the reveal commits, with inert removed but the host still at zero opacity under data-pending. Visibility-sensitive checks can miss content that a re-check after reveal sees.",
+   "size": "function",
+   "cause": "content paint and host reveal are separate readiness conditions",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Highlighting an audited offscreen story can find no target",
+   "where": "packages/forge/src/shell/TrialHost.tsx:108 (TrialHost)",
+   "severity": "medium",
+   "scenario": "Scroll a focused inline trial beyond the viewport margin while keeping its accessibility panel open, then re-check and focus a finding. The audit temporarily mounts the story, but its release drops that hold. The subsequent highlight just queries the document, so the finding cannot highlight its unmounted element.",
+   "size": "function",
+   "cause": "highlight requests do not hold story content live",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "An in-progress audit can undo the pending host's focus protection",
+   "where": "packages/forge/src/shell/TrialHost.tsx:115 (TrialHost)",
+   "severity": "medium",
+   "scenario": "Open the accessibility panel as a new inline story opens. The audit's paint wait can finish before the separate first-render paint wait, then remove inert while data-pending still hides the story. An axe import or queued audit can leave the hidden controls in the tab order until the render or audit finishes.",
+   "size": "function",
+   "cause": "audit overrides inert independently of pending visibility",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Re-checking a story can leave a finding that is no longer reported still highlighted",
+   "where": "packages/forge/src/shell/a11y/A11yPanel.tsx:99 (TrialA11y)",
+   "severity": "medium",
+   "scenario": "Start a re-check after fixing a violation, then hover its old result while the audit runs. If the new report removes that result under the stationary pointer, removing the row does not dispatch mouse-leave. The highlight effect depends on the sender and stored nodes, so it keeps outlining the old target until another interaction clears it.",
+   "size": "function",
+   "cause": "highlighted nodes survive the report that owns them",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Back can replace the wrong trial when two trials show the same story",
+   "where": "packages/forge/src/shell/Workshop.tsx:90 (RouteOpener)",
+   "severity": "medium",
+   "scenario": "With an earlier trial showing B and a later focused trial showing A, click B in the story tree. The later trial swaps from A to B. Press Back to A. Because both trials now show B, the lookup by previous story name selects the earlier B trial and replaces it with A. Back should restore A to the trial that was swapped.",
+   "fix": [
+    "packages/forge/src/shell/useRoute.ts",
+    "packages/forge/src/shell/tree/openStory.ts",
+    "packages/forge/src/shell/frameLink.ts"
+   ],
+   "size": "design",
+   "cause": "swap history identifies stories without identifying trials",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The non-BMP explanation misclassifies supplementary-plane letters as symbols",
+   "where": "packages/forge/src/shell/a11y/reasons.ts:19 (plainReason)",
+   "severity": "low",
+   "scenario": "An axe contrast review comes back with nonBmp for text made of supplementary-plane letters, such as CJK extension characters in a person's name. The panel tells the reviewer that the node holds only symbols or icons and contains no text. The message should describe the limit of axe's check while leaving the character classification open.",
+   "size": "line",
+   "cause": "Unicode plane is treated as a character category",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -63,8 +457,27 @@
     "at": "2026-11-25T21:18:09.344Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 3015
  },
  "lines": 770,
- "firstArea": "forge.shell.part1_2"
+ "firstArea": "forge.shell.part1_2",
+ "reviewAt": "13ca673c4502d2c04f92a87c8f75e6f94cc6b7ea",
+ "fixMoves": [
+  {
+   "run": 643,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "799578004598d49b24ccc11bdebefee74bc6b74d",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "799578004598d49b24ccc11bdebefee74bc6b74d",
+   "to": "13ca673c4502d2c04f92a87c8f75e6f94cc6b7ea",
+   "kept": 0.93
+  }
+ ]
 }

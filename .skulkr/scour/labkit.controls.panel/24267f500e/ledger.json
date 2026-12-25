@@ -61,6 +61,73 @@
    "minutes": 0.9655333333333334,
    "at": "2026-12-03T04:21:51.249Z",
    "findings": 0
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.14210520000000001,
+   "minutes": 0.09223333333333333,
+   "at": "2026-12-24T06:46:16.253Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "c1cbb7b3ca6e50574bff36ac5dd65e36e4f22ce3",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.34491930000000004,
+   "minutes": 1.3703166666666666,
+   "at": "2026-12-24T06:47:39.503Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3196994,
+   "minutes": 1.2531166666666667,
+   "at": "2026-12-24T06:48:57.307Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3024458,
+   "minutes": 1.03475,
+   "at": "2026-12-24T06:50:02.733Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.31078279999999997,
+   "minutes": 1.04835,
+   "at": "2026-12-24T06:51:06.664Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.289566,
+   "minutes": 1.0025,
+   "at": "2026-12-24T06:52:08.064Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -145,6 +212,257 @@
      4
     ]
    }
+  },
+  {
+   "id": "D4",
+   "claim": "The matrix resolves an open editor against schema visibility without checking whether its row and column are still rendered, so the editor can outlive its cell",
+   "where": "ControlMatrix (labkit.controls_2)",
+   "severity": "medium",
+   "cause": "open editor is checked against schema visibility only, not the rendered rows and columns",
+   "recurs": "D1",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "scenario": "Open a cell editor in a controlled collapsible matrix and have the owner fold it. The cell is still in the rows and columns and passes its schema visibility check. PropertyPanel hides the body while keeping it mounted, so the portaled editor remains open against a hidden trigger instead of closing with the matrix.",
+   "size": "function",
+   "confidence": "likely",
+   "fix": [
+    "packages/labkit/src/controls/ControlMatrix.tsx"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "Reordering columns leaves the open editor's inheritance controls stale",
+   "where": "packages/labkit/src/controls/ControlMatrix.tsx:128 (ControlMatrix)",
+   "severity": "medium",
+   "scenario": "Open a numeric editor in the second column of an inheriting matrix, then move that column to the first position through a props update. The row treats it as the fallback, but the open editor retains the captured first flag and still offers Inherit. It can write AUTO to the fallback, whose cells are documented to never inherit.",
+   "size": "function",
+   "cause": "open cell refreshes its target alone",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/controls/ControlMatrix.tsx"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "Untitled panels lose the reset for root fragment groups",
+   "where": "packages/labkit/src/controls/ControlPanel.tsx:322 (PanelBody)",
+   "severity": "medium",
+   "scenario": "Put a resettable fragment group directly in a panel and change one of its settings. The fragment draws its controls without its own heading. With no panel title the root reset actions never render, so there is no group reset. Supplying a panel title exposes the same group's reset.",
+   "size": "function",
+   "cause": "merged group resets depend on the optional title",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/controls/ControlPanel.tsx",
+    "packages/labkit/src/controls/panelRows.tsx"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "One-up packing still puts color rows side by side",
+   "where": "packages/labkit/src/controls/ControlPanel.tsx:73 (ControlPanelProps)",
+   "severity": "low",
+   "scenario": "Pass pack=\"one-up\" with two adjacent color leaves, such as the Presentation story's Tint and Grid, at a width that fits two columns. gridOf selects auto-color and both leaves share a line. The public prop description says each row gets its own line. The internal ControlPack contract explicitly keeps the color exception, so the prop description should say so.",
+   "size": "line",
+   "cause": "public packing description omits the color exception",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The single-column grid overflows a container narrower than its column minimum",
+   "where": "packages/labkit/src/controls/ControlPanel.less:12 (.lk-control-panel)",
+   "severity": "low",
+   "scenario": "Give a panel in a resizable sidebar 88px of content width with a 16px root font size. Auto-fill falls back to one track but that track still has a 96px minimum, so the grid extends beyond the sidebar instead of fitting the single column.",
+   "size": "line",
+   "cause": "track minimum is not capped at the available width",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/controls/ControlPanel.less"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "The vector renderer story gives its coordinate inputs no distinct accessible names",
+   "where": "packages/labkit/src/controls/ControlPanel.stories.tsx:149 (CustomControl)",
+   "severity": "low",
+   "scenario": "Tab through the two numeric inputs in Offset with a screen reader. The only caption is the shared Offset row label, and neither input supplies a name for its coordinate. A user cannot identify X and Y by their accessible names.",
+   "size": "function",
+   "cause": "shared row caption without individual input labels",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/controls/ControlPanel.stories.tsx"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "A null title moves the matrix column headers into a header that has no title",
+   "where": "packages/labkit/src/controls/ControlMatrix.tsx:148 (ControlMatrix)",
+   "severity": "low",
+   "scenario": "Pass title={showTitle ? 'Appearance' : null} and onColumnClick. With showTitle false, the table still uses its hidden lifted header row and moves the interactive headers out of the grid. With an omitted title the headers appear in their columns, as expected for an untitled matrix.",
+   "fix": [
+    "packages/labkit/src/controls/ControlMatrix.tsx"
+   ],
+   "size": "function",
+   "cause": "title presence checks treat null as a title",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The custom-control story's inputs ignore the panel's held state, so they still allow edits while the panel is held",
+   "where": "packages/labkit/src/controls/ControlPanel.stories.tsx:146 (CustomControl)",
+   "severity": "low",
+   "scenario": "Render CustomControl with disabled or readOnly set via its panel args → native Offset inputs remain editable and call setValue even while the built-in controls respect the hold. The example renderer should honor the panel's access state.",
+   "size": "function",
+   "cause": "native inputs ignore the renderer's control access",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Clearing an Offset input in the custom-control story immediately writes zero instead of leaving the value alone until a number is entered",
+   "where": "packages/labkit/src/controls/ControlPanel.stories.tsx:153 (CustomControl)",
+   "severity": "low",
+   "scenario": "Clear either Offset input to type a replacement → Number('') commits zero and the controlled input immediately draws 0, so the user cannot leave the field empty while editing. The input should keep the empty draft until there is a number to commit.",
+   "size": "function",
+   "cause": "empty draft coerced to zero on change",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Folding a matrix body leaves its portaled cell editor open",
+   "where": "packages/labkit/src/controls/ControlMatrix.tsx:128 (ControlMatrix)",
+   "severity": "medium",
+   "scenario": "Open a numeric cell editor and have the parent set the matrix's controlled collapsed prop to true. PropertyPanel hides the body and keeps it mounted. The editor remains open because its cell still passes inGrid and visible, and the portaled popover sits outside the hidden body. Folding should dismiss the editor and prevent writes through the hidden cell.",
+   "size": "function",
+   "cause": "editor lifetime ignores the matrix fold",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/controls/ControlMatrix.tsx"
+   ]
   }
  ],
  "target": 1000,
@@ -163,8 +481,27 @@
     "at": "2026-11-26T05:09:46.372Z",
     "findings": 3
    }
-  ]
+  ],
+  "lines": 4682
  },
  "lines": 1053,
- "firstArea": "labkit.controls_2"
+ "firstArea": "labkit.controls_2",
+ "reviewAt": "2eaa92f3d5f50f518615e7c2fa58d95ba72e3908",
+ "fixMoves": [
+  {
+   "run": 505,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "0f812fed83f46e4a19b1d70373a8692799d90204",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "0f812fed83f46e4a19b1d70373a8692799d90204",
+   "to": "2eaa92f3d5f50f518615e7c2fa58d95ba72e3908",
+   "kept": 0.954
+  }
+ ]
 }
