@@ -111,7 +111,8 @@ describe('defaultRule', () => {
     const current = { ref: 'space-md', type: 'dimension', description: 'd' };
     const ramps = { gray: ['50', '100'] };
     const t = targets({ offsetFrom: ['surface'], surfaces: ['surface'] });
-    for (const kind of ['step', 'offset', 'contrast'] as const) expect(defaultRule(kind, current, ramps, t)).not.toHaveProperty('type');
+    for (const kind of ['step', 'offset', 'contrast', 'ref'] as const) expect(defaultRule(kind, current, ramps, t)).not.toHaveProperty('type');
+    expect(defaultRule('ref', current, {}, targets({ refs: ['space-lg'] }))).toEqual({ type: 'dimension', description: 'd', ref: 'space-lg' });
     expect(defaultRule('step', { ...current, type: 'color' }, ramps, t)).toHaveProperty('type', 'color');
     expect(defaultRule('literal', current, ramps, t)).toHaveProperty('type', 'dimension');
   });

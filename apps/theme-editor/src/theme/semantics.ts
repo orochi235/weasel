@@ -187,7 +187,8 @@ export function defaultRule(kind: RuleKind, current: SemanticRule, ramps: Ramps,
     case 'contrast':
       return { ...onRamp, ramp: first![0], contrast: { min: 4.5, against: [targets.surfaces[0]!] } };
     case 'ref':
-      return { ...common, ref: first ? `${first[0]}-${first[1][0]}` : targets.refs[0]! };
+      // On a ramp step it is a color, as the other kinds landing there are; on another semantic it keeps the type.
+      return first ? { ...onRamp, ref: `${first[0]}-${first[1][0]}` } : { ...common, ref: targets.refs[0]! };
     case 'literal':
       return { ...common, value: '' };
   }
