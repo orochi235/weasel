@@ -116,7 +116,8 @@ describe('placeLabels', () => {
       const l = label('e', { at: end, offset: 9, inset: 10 });
       const path = polylineFromPoints([...route.points]);
       const home = labelCenter(path, l.placement, l.size)!;
-      const shape = { id: 's', box: { x: home.x - 23, y: home.y - 8, width: 46, height: 16 } };
+      // Covers the label's whole side of the line, so no slide along it is clear.
+      const shape = { id: 's', box: upright ? { x: home.x - 23, y: -100, width: 46, height: 600 } : { x: -100, y: home.y - 8, width: 600, height: 16 } };
       const spot = placeLabels({ shapes: [shape], routes: [route], labels: [l] }).get('e/label')!;
       expect(spot.offset).toBe(-9);
       const flipped = labelCenter(path, { ...l.placement, placed: spot }, l.size)!;
