@@ -17,6 +17,9 @@ export interface LiveLayoutCtx<TPose> {
   pinned: ReadonlyMap<NodeId, TPose>;
   /** Frames since this run heated, starting at 0. */
   frame: number;
+  /** Where the document holds a participant now, in world: where a pinned node another gesture let go of stands, back
+   *  at its place after a cancel or at the drop after a commit. Absent, a producer falls back to the graph's bounds. */
+  documentPose?: (id: string) => TPose | undefined;
 }
 
 /** A frame of a live layout: where the participants are, and whether it is
@@ -66,6 +69,10 @@ const REST_TICKS = 5;
  * It does **not** re-anchor the way the one-shot `force` does. Re-anchoring
  * per frame would fight a drag: the anchor is measured from where the nodes
  * were, and a pinned node is deliberately somewhere else.
+ *
+ * A node the layout pins (`GraphNode.pinned`, `LayoutOptions.pin`) is left
+ * out of every frame's result, as the one-shot `force` leaves it out of its
+ * moves. Let go of after a drag, it holds again where the document has it.
  */
 export function forceProducer<TPose>(
   graph: Graph,
@@ -77,9 +84,10 @@ export function forceProducer<TPose>(
   const restDistance = opts.restDistance ?? REST_DISTANCE;
   const restTicks = opts.restTicks ?? REST_TICKS;
   const was = relaxation.bodies.map((b) => ({ x: b.x, y: b.y }));
+  const heldBefore = new Set<string>();
   let still = 0;
 
-  return ({ pinned }) => {
+  return ({ pinned, documentPose }) => {
     for (const node of graph.nodes) {
       const body = relaxation.byId.get(node.id);
       if (body === undefined) continue;
@@ -90,9 +98,19 @@ export function forceProducer<TPose>(
         const bounds = frame.box(held);
         body.fx = center(bounds, 0);
         body.fy = center(bounds, 1);
+        heldBefore.add(node.id);
       } else if (!relaxation.pinned.has(node.id)) {
         delete body.fx;
         delete body.fy;
+        heldBefore.delete(node.id);
+      } else if (heldBefore.delete(node.id)) {
+        // A declared pin let go of holds where the document has it, not where the drag last drew it.
+        const doc = documentPose?.(node.id);
+        const bounds = doc === undefined ? node.bounds : frame.box(doc);
+        body.x = center(bounds, 0);
+        body.y = center(bounds, 1);
+        body.fx = body.x;
+        body.fy = body.y;
       }
     }
     // A pin is a live edit, so the run keeps its temperature up until the
@@ -110,7 +128,9 @@ export function forceProducer<TPose>(
     still = pinned.size === 0 && moved < restDistance ? still + 1 : 0;
 
     const done = still >= restTicks || relaxation.sim.isSettled();
-    return { result: relaxation.placed(), done };
+    const result = relaxation.placed();
+    for (const id of relaxation.pinned) result.delete(id);
+    return { result, done };
   };
 }
 
@@ -159,9 +179,10 @@ export function producersTogether<TPose>(
   parts: readonly { graph: Graph; produce: LiveLayoutProducer<TPose> }[],
 ): LiveLayoutProducer<TPose> {
   if (parts.length === 1) return parts[0]!.produce;
-  return ({ pinned, frame }) => {
-    const frames = parts.map(({ graph, produce }) =>
-      produce({ pinned: new Map([...pinned].filter(([id]) => graph.node(id) !== undefined)), frame }));
+  return ({ pinned, frame, documentPose }) => {
+    const frames = parts.map(({ graph, produce }) => produce({
+      pinned: new Map([...pinned].filter(([id]) => graph.node(id) !== undefined)), frame, ...(documentPose ? { documentPose } : {}),
+    }));
     return { result: new Map(frames.flatMap((f) => [...f.result])), done: frames.every((f) => f.done) };
   };
 }

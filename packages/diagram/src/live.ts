@@ -17,8 +17,11 @@
  */
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import {
+  composeWorldPose,
+  scenePoseAdapter,
   useLatest,
   usePoseRun,
+  type AnyScene,
   type NodeId,
   type PoseRunCtx,
   type PoseRunStep,
@@ -181,7 +184,7 @@ export function useLiveLayout<TPose>(opts: UseLiveLayoutOptions<TPose>): LiveLay
     if (producer.current === null) return { poses: [], done: true };
     if (ctx.pinned.size > 0) held.current = true;
     const frame = producerFrame.current++;
-    const { result, done } = producer.current({ pinned: ctx.pinned, frame });
+    const { result, done } = producer.current({ pinned: ctx.pinned, frame, documentPose: (id) => documentWorldPose(o.scene, id) });
     // A participant locked since the run heated stays put, so the routes laid out around where it was going are not written.
     for (const id of result.keys()) {
       if (!pinnedAtStart.current.has(id) && o.scene.get(id as NodeId) !== undefined && o.scene.isLocked(id as NodeId)) held.current = true;
@@ -292,6 +295,13 @@ function withoutPinned<T>(result: ReadonlyMap<string, T>, pinned: ReadonlyMap<No
   const kept = new Map(result);
   for (const id of pinned.keys()) kept.delete(id as string);
   return kept;
+}
+
+/** Where the document holds `id` now, in world, or `undefined` for a node it lacks. */
+function documentWorldPose<TPose>(scene: Scene<unknown, string, TPose>, id: string): TPose | undefined {
+  if (scene.get(id as NodeId) === undefined) return undefined;
+  const sc = scene as unknown as AnyScene;
+  return composeWorldPose(scenePoseAdapter(sc), id, sc.composition.compose) as TPose;
 }
 
 function droppingOnThrow<T>(eased: { drop(): void }, run: () => T): T {

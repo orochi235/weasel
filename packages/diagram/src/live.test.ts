@@ -121,6 +121,33 @@ describe('forceProducer', () => {
   });
 });
 
+describe('forceProducer with a declared pin', () => {
+  const centerOf = (at: { x: number; y: number }) => ({ x: at.x + 20, y: at.y + 10 });
+  const far = (p: { x: number; y: number }, q: { x: number; y: number }) => Math.hypot(p.x - q.x, p.y - q.y);
+
+  for (const how of ['trait', 'layout.pin'] as const) {
+    for (const end of ['cancel', 'commit'] as const) {
+      it(`leaves a node pinned by ${how} out of its frames, and holds it where the document has it after a ${end}`, () => {
+        const s = scene();
+        if (how === 'trait') s.scene.update(s.a, { data: { diagram: { pinned: true } } });
+        const producer = forceProducer<RectPose>(graphOf(s.scene), how === 'layout.pin' ? { pin: [s.a] } : {});
+        const dragged = box(500, 500);
+        const pinned = new Map<NodeId, RectPose>([[s.a, dragged]]);
+        for (let i = 0; i < 5; i++) expect(producer({ pinned, frame: i }).result.has(s.a)).toBe(false);
+        // A cancel puts the node back; a commit leaves it at the drop.
+        const doc = end === 'cancel' ? box(0, 0) : dragged;
+        let frame = producer({ pinned: NO_PINS, frame: 5, documentPose: (id) => (id === s.a ? doc : undefined) });
+        for (let i = 6; i < 300; i++) frame = producer({ pinned: NO_PINS, frame: i, documentPose: (id) => (id === s.a ? doc : undefined) });
+        expect(frame.result.has(s.a)).toBe(false);
+        // `b` is joined to `a`, so it settles near wherever `a` really holds.
+        const b = centerOf(frame.result.get(s.b)!);
+        const other = end === 'cancel' ? dragged : box(0, 0);
+        expect(far(b, centerOf(doc))).toBeLessThan(far(b, centerOf(other)));
+      });
+    }
+  }
+});
+
 describe('easedProducer', () => {
   it('starts where the nodes are and arrives at the layout', () => {
     const s = scene();
