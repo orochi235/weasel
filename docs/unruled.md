@@ -24,6 +24,12 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-22 (the fixer's call): a WebGL shader with an active `u_weaselId` can supply the renderer's pick output
   without source injection. A shader without that uniform needs the draw to enable the pick attachment explicitly.
 
+## Audit scour fix 1714 (2026-12-24): theme engine
+
+- 2026-12-24 (the ruling's direction, scour fix 1714): a categorical palette that cannot meet its gates is the
+  placement that came closest to them, by least shortfall and then by mean chroma, reported `feasible: false`. An
+  even ring of free hues placed from 0 degrees, with no regard for the anchors or the gates, was the alternative.
+
 ## Audit scour fix 1701 (2026-12-24): diagram label room
 
 - 2026-12-24 (the ruling's direction, scour fix 1701): of an edge's labels, the one layout leaves room for and stations is

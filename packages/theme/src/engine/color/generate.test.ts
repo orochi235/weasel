@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_CONSTRAINTS, generate, type Anchor, type Constraints } from './generate';
 import { contrast, deltaE, hueGap } from './oklch';
 import { anchorFromHex, floorDegrees, toHexPreview } from './generate';
+import { gateShortfall } from './hueSearch';
+import { place } from './placement';
 
 /** `crayonAnchor('yellow')` from the theme editor, as of 2026-09-13. */
 const YELLOW_ANCHOR: Anchor = { name: 'yellow', hue: 110, lightness: 0.9 };
@@ -146,6 +148,27 @@ describe('feasibility reporting', () => {
     const p = generate(withC({ count: 16, hueFloor: (32 * 16) / 360, minContrast: 0, minDistance: 0, minSurfaceDistance: 0 }));
     expect(p.feasible).toBe(false);
     expect(p.stats.minHueGap).toBeLessThanOrEqual(360 / 16);
+  });
+
+  it('falls short of the gates by no more than an even ring when two anchors crowd each other', () => {
+    const c = withC({
+      count: 3,
+      hueFloor: 0.9,
+      minContrast: 0,
+      minDistance: 0,
+      minSurfaceDistance: 0,
+      anchors: [
+        { name: 'red', hue: 30, lightness: 0.6 },
+        { name: 'orange', hue: 40, lightness: 0.7 },
+      ],
+    });
+    const p = generate(c);
+    expect(p.feasible).toBe(false);
+    const ring = [...c.anchors.map(toHexPreview), place(0, c)];
+    expect(gateShortfall(p.swatches.map((s) => s.hex), c)).toBeLessThanOrEqual(gateShortfall(ring, c));
+    // The free swatch keeps clear of the anchors, where the ring's starts at 0 degrees, beside them.
+    const free = p.swatches.find((s) => !s.anchored)!;
+    expect(Math.min(hueGap(free.lch.H, 30), hueGap(free.lch.H, 40))).toBeGreaterThan(100);
   });
 
   it('stays feasible with two anchors at a gap the set can hold', () => {
