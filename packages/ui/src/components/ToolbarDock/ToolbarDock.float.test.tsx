@@ -238,6 +238,21 @@ describe('a floating bar', () => {
     expect(document.querySelector('[data-dock-empty]')).toBeNull();
   });
 
+  it('docks on a strip reached by the drag’s one move', () => {
+    const onChange = setup(start([['view']], afloat));
+    press(handle('File'), [350, 215], [[400, 590]]);
+    expect(document.querySelector('[data-dock-empty="bottom"]')).toHaveAttribute('data-dock-drop', 'row');
+    release([400, 590]);
+    expect(onChange.mock.calls[0]![0].docks).toEqual({ top: [['view']], bottom: [['file']] });
+  });
+
+  it('docks on a strip where a release that is itself the drag lets go', () => {
+    const onChange = setup(start([['view']], afloat));
+    press(handle('File'), [350, 215], []);
+    release([400, 590]);
+    expect(onChange.mock.calls[0]![0].docks).toEqual({ top: [['view']], bottom: [['file']] });
+  });
+
   it('docks on the strip a drag shows along a dock whose bars all draw nothing, keeping their place', () => {
     const onChange = setup(start([['view']], afloat, [['ghost']]));
     press(handle('File'), [350, 215], [[350, 250], [400, 590]]);

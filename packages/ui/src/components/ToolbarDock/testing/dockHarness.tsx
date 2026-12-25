@@ -5,11 +5,13 @@ import type { PrefOrder } from '@weasel-js/prefs';
 import { Bar, type BarOrientation } from '../../Bar';
 import { barNodeChildren, type BarNode } from '../../PrefsBar';
 import { ToolbarDock } from '../ToolbarDock';
+import { rowSlots } from '../dockDrop';
 import type { DockBar, DockSpec, ToolbarLayout } from '../layout';
 
 // jsdom lays nothing out. Each dock stacks rows 30 px deep across its edge, and sets each bar 100 px long along the
 // row: top from y 0 and bottom from y 500 along x from 0, left from x 0 along y from 100. The dock's root spans
-// 800 by 600 from the origin. Everything moves by `scroll`, as content does when a pane round it scrolls.
+// 800 by 600 from the origin, and so does the floating layer over it. Everything moves by `scroll`, as content does
+// when a pane round it scrolls. A lifted bar's held slot stands where its bar was.
 const GEO: Record<string, { vertical: boolean; cross: number; along: number }> = {
   top: { vertical: false, cross: 0, along: 0 },
   bottom: { vertical: false, cross: 500, along: 0 },
@@ -26,17 +28,17 @@ const rect = (left: number, top: number, right: number, bottom: number) => {
 };
 
 function box(this: Element): DOMRect {
-  if (this.matches('[data-toolbar-dock]')) return rect(0, 0, 800, 600);
+  if (this.matches('[data-toolbar-dock], [data-dock-layer]')) return rect(0, 0, 800, 600);
   const dock = this.closest('[data-dock]');
   const geo = dock && GEO[dock.getAttribute('data-dock')!];
-  if (!dock || !geo || !(this.matches('[data-dock], [data-dock-row], [data-dock-bar]'))) return EMPTY;
+  if (!dock || !geo || !(this.matches('[data-dock], [data-dock-row], [data-dock-bar], [data-dock-held]'))) return EMPTY;
   const rows = dock.querySelectorAll(':scope > [data-dock-row]').length;
   const row = this.closest('[data-dock-row]');
   const i = row ? Number(row.getAttribute('data-dock-row')) : 0;
   let [c0, c1] = row ? [geo.cross + 30 * i, geo.cross + 30 * (i + 1)] : [geo.cross, geo.cross + 30 * rows];
   let [a0, a1] = [geo.along, geo.along + 600];
-  if (this.matches('[data-dock-bar]')) {
-    const j = Array.from(row!.querySelectorAll(':scope > [data-dock-bar]')).indexOf(this);
+  if (this.matches('[data-dock-bar], [data-dock-held]')) {
+    const j = rowSlots(row!).indexOf(this as HTMLElement);
     [a0, a1] = [geo.along + 100 * j, geo.along + 100 * (j + 1)];
   }
   if (geo.vertical) [a0, a1, c0, c1] = [c0, c1, a0, a1];

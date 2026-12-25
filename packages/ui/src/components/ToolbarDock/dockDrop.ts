@@ -111,7 +111,16 @@ export function spreadTarget(layout: ToolbarLayout, barId: string, to: BarTarget
   return { ...to, index: beside === undefined ? row.indexOf(shown.at(-1)!) + 1 : before };
 }
 
-/** The boxes of every dock drawn under `root`, and of its rows and bars. */
+/** Marks the slot a lifted bar leaves in its row, holding the bar's id, which keeps the bar's room while it floats. */
+export const DOCK_HELD = 'data-dock-held';
+
+/** The slots of a dock row in order: each bar's, the slot a lifted bar holds included. */
+export const rowSlots = (row: Element): HTMLElement[] => Array.from(row.querySelectorAll<HTMLElement>(`:scope > [${DOCK_BAR}], :scope > [${DOCK_HELD}]`));
+
+/** The id of the bar a row's slot is for. */
+const slotBar = (slot: Element): string => slot.getAttribute(DOCK_BAR) ?? slot.getAttribute(DOCK_HELD)!;
+
+/** The boxes of every dock drawn under `root`, and of its rows and bars, a lifted bar's held slot standing for it. */
 export function measureDocks(root: HTMLElement, docks: readonly DockSpec[]): DockBox[] {
   return ownElements(root, '[data-dock]').map((el) => {
     const id = el.getAttribute('data-dock')!;
@@ -122,7 +131,7 @@ export function measureDocks(root: HTMLElement, docks: readonly DockSpec[]): Doc
     const mirrored = vertical && getComputedStyle(el).direction === 'rtl';
     const rows = Array.from(el.querySelectorAll<HTMLElement>(':scope > [data-dock-row]'), (row) => {
       const r = row.getBoundingClientRect();
-      const drawn = Array.from(row.querySelectorAll<HTMLElement>(`:scope > [${DOCK_BAR}]`)).filter(isDrawn);
+      const drawn = rowSlots(row).filter(isDrawn);
       const lines: { start: number; end: number }[] = [];
       const bars = drawn.map((bar) => {
         const b = bar.getBoundingClientRect();
@@ -131,7 +140,7 @@ export function measureDocks(root: HTMLElement, docks: readonly DockSpec[]): Doc
         const last = lines.at(-1);
         if (!last || across.start >= last.end) lines.push(across);
         else lines[lines.length - 1] = { start: Math.min(last.start, across.start), end: Math.max(last.end, across.end) };
-        return { id: bar.getAttribute(DOCK_BAR)!, at: vertical ? b.top + b.height / 2 : b.left + b.width / 2, end: bar.hasAttribute(DOCK_END), line: lines.length - 1 };
+        return { id: slotBar(bar), at: vertical ? b.top + b.height / 2 : b.left + b.width / 2, end: bar.hasAttribute(DOCK_END), line: lines.length - 1 };
       });
       if (vertical) return { start: mirrored ? -r.right : r.left, end: mirrored ? -r.left : r.right, from: r.top, to: r.bottom, bars, lines };
       const rtl = getComputedStyle(row).direction === 'rtl';
