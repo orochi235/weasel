@@ -373,3 +373,31 @@ describe('useSceneLayerList — a solo across annotation layers and nodes', () =
     expect(scene.layers.filter((l) => l.visible).length).toBe(3);
   });
 });
+
+describe('useSceneLayerList — empty containers', () => {
+  it('keeps an emptied group a container, so its last child can be dropped back in', () => {
+    const scene = createScene<{ name: string }, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const g = scene.add({ id: asNodeId('g'), kind: 'group', layer: 'main', pose: box, data: { name: 'g' } });
+    scene.add({ id: asNodeId('k'), kind: 'mark', layer: 'main', parent: g, pose: box, data: { name: 'k' } });
+    const selection = { current: [], set: vi.fn() } as unknown as SelectionApi;
+    const hook = renderHook(() => useSceneLayerList({ scene, selection, itemFor: (n) => ({ label: n.data.name }) }));
+    hook.result.current.onReorder({ ids: ['k'], parentId: null, index: 0 });
+    hook.rerender();
+    expect(hook.result.current.items.find((it) => it.id === 'g')!.children).toEqual([]);
+    expect(hook.result.current.items.find((it) => it.id === 'k')!.children).toBeUndefined();
+    expect(hook.result.current.canMove({ ids: ['k'], parentId: 'g', index: 0 })).toBe(true);
+    hook.result.current.onReorder({ ids: ['k'], parentId: 'g', index: 0 });
+    expect(scene.childrenOf(g)).toEqual(['k']);
+  });
+
+  it('lists an empty page as a container that takes a drop', () => {
+    const scene = createScene<{ name: string }, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    createPageRun(scene, [{ id: 'p1', width: 50, height: 50 }, { id: 'p2', width: 50, height: 50 }]);
+    scene.add({ id: asNodeId('a'), kind: 'mark', layer: 'main', parent: asNodeId('p1'), pose: box, data: { name: 'a' } });
+    const selection = { current: [], set: vi.fn() } as unknown as SelectionApi;
+    const hook = renderHook(() => useSceneLayerList({ scene, selection, itemFor: (n) => ({ label: n.data.name }) }));
+    expect(hook.result.current.items.find((it) => it.id === 'p2')!.children).toEqual([]);
+    hook.result.current.onReorder({ ids: ['a'], parentId: 'p2', index: 0 });
+    expect(scene.childrenOf(asNodeId('p2'))).toEqual(['a']);
+  });
+});

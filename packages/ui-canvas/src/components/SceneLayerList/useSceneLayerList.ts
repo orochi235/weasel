@@ -159,8 +159,11 @@ export function useSceneLayerList<TData, TLayer extends string, TPose>(
       if (!node) return [];
       const kids = scene.childrenOf(id);
       if (id === run) return build(kids, extra);
-      const children = kids.length > 0 ? { children: build(kids, extra) } : {};
       const page = node.page === undefined ? undefined : pages.get(pageIdOf(scene, id)!);
+      // A group or a page is a container even when empty, so the list still offers a drop into it; a mark lists
+      // children only when it holds some.
+      const container = node.kind === 'group' || page !== undefined;
+      const children = kids.length > 0 || container ? { children: build(kids, extra) } : {};
       if (page !== undefined) return [{ id, label: pageName(page, page.index), fixed: true, ...children }];
       return [{
         ...itemFor(node), ...extra, id, visible: node.hidden !== true, locked: node.locked === true, ...children,
