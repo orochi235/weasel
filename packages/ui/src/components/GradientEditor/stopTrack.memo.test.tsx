@@ -9,8 +9,8 @@ vi.mock('@weasel-js/paint', async (original) => {
   return { ...paint, plainSamples: vi.fn(paint.plainSamples) };
 });
 
-const ramp = (end = '#0000ff'): GradientPaint => ({
-  kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 100, y: 0 }, interpolate: 'oklch',
+const ramp = (end = '#0000ff', width = 100): GradientPaint => ({
+  kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: width, y: 0 }, interpolate: 'oklch',
   stops: [{ offset: 0, color: '#ff0000' }, { offset: 1, color: end, ease: { linear: [0, 0.2, 1] } }],
 });
 
@@ -21,7 +21,7 @@ it('samples the track again only for a ramp that draws otherwise', () => {
   const once = sampled.mock.calls.length;
   expect(once).toBeGreaterThan(0);
   rerender(editor(ramp()));
-  rerender(editor({ ...ramp(), to: { x: 50, y: 0 } }, 1));
+  rerender(editor(ramp(undefined, 50), 1));
   expect(sampled).toHaveBeenCalledTimes(once);
   rerender(editor(ramp('#00ff00')));
   expect(sampled.mock.calls.length).toBeGreaterThan(once);
