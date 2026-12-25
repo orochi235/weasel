@@ -225,8 +225,9 @@ as open, so every hand-landed area stayed held. Fixed at skulkr c2986bb4. The la
 text-dom.overlay, core.canvas.nodeShapes.painters, quantity.units, ui.components.Tree, diagram.body,
 diagram-formats.drawXml_1, stroke.markers (23 fixable). Past it the fix queue holds only asks for Mike, prefs-editor
 (skipped), and ui.components.transport (parked).
-**~16:10: the fix queue is drained.** 1829 (53c608b4b0) and 1832 (1e19148ee8, the pool above) are in the twenty-sixth
-batch, frozen; on "landed", `git worktree remove` both. Nothing to pool: past those two, only asks, prefs-editor, and
+**~16:30: the fix queue is drained and the twenty-sixth landed** (main 6538aafb67, ledgers 309f328612, not pushed;
+worktrees removed). skulkr 86978e23 reads reverted-then-cherry-picked guided fixes as fixed and short revert shas
+(the merger had set 1832's D14 and drawXml_1 D7 fixed by hand). Nothing to pool: past those two, only asks, prefs-editor, and
 transport remain. A second skulkr bug fixed (40b0024f): a fixer's `drive ask` question was re-offered as fixable once
 its run landed, so 1832 re-opened D79, D33, and stroke.markers D7 (re-asked, fixes reverted). New ask for Mike:
 diagram.body D24 (a labeled bar's strip needs 'labeled' through ~12 outline sites, or a variant name). Leads, not
@@ -310,8 +311,8 @@ re-call from what is committed.
   (rebuilt every pointer move; hit test 2.9-3.7x after 1781). Not tracked anywhere else.
 - Asked of Mike (carried): 1770 drawXml D13 (header band/dividers in draw-style XML: warn, draw, or silent);
   1750-repair residual in prefs' `prefSwitchOf`; 1772 ColorControl/EnumControl names with non-text row labels.
-- **skulkr bug, not fixed:** `scour land --hand` misses reverted fixes (main..HEAD empty once on main; `revertedShasIn`
-  matches only 40-char shas). Mergers work around it.
+- **skulkr bug:** `scour land --hand` misses reverted fixes once main..HEAD is empty (the 40-char-only `revertedShasIn`
+  half is fixed at skulkr 86978e23).
 - Parked: `ui.components.transport` carry refused by `withLedgerHeld` (skulkr/src/scourCarry.mjs); Transport stays out.
 - Found, unowned: Mermaid ER lexer `.*direction\s+TB` matching a relationship label; labkit sidebar Undock drops focus to
   body; ui Select/ActionSettings cap width with 100vw; a Lab under an outer Suspense fallback loops in LabSurface's ref
