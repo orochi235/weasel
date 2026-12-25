@@ -150,6 +150,8 @@ function build<TPose>(
       }
     },
     publish: publisherOf(overrides),
+    // A stop after another writer, an undo before the next frame, leaves that writer's pose as it is.
+    overwritten,
   });
   return { target, drop };
 }

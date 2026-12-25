@@ -124,3 +124,48 @@ describe('momentum over an adapter that can only write the document', () => {
     expect(stored(ids[0]!).x).toBe(rest);
   });
 });
+
+describe('momentum over pose targets, stopped after another writer', () => {
+  /** A node moved once and then flicked, so an undo before the flick lands takes back the move. */
+  const movedThenFlicked = () => {
+    const s = setup('targets');
+    const a = s.ids[0]!;
+    s.scene.setPose(a as never, at(0, 30));
+    const { ctx } = s.flick();
+    s.clock.advance(16);
+    s.clock.advance(16);
+    s.scene.undo();
+    return { ...s, a, ctx };
+  };
+
+  it('leaves an undo before the next frame alone when the node is grabbed again', () => {
+    const { beh, ctx, a, stored, recorded, animator } = movedThenFlicked();
+    beh.onStart?.({ ...ctx, draggedIds: [a], scratch: {} });
+    expect(stored(a)).toEqual(at(0));
+    expect(recorded()).not.toContain('flick');
+    expect(animator.isActive()).toBe(false);
+  });
+
+  it('leaves an undo before the next frame alone when its pose key is canceled', () => {
+    const { animator, a, stored, recorded } = movedThenFlicked();
+    animator.cancelKey(`pose:${a}`);
+    expect(stored(a)).toEqual(at(0));
+    expect(recorded()).not.toContain('flick');
+  });
+
+  it('leaves out of the flick an edit to a node that stopped while another still travels', () => {
+    const { clock, scene, ids, flick, beh, stored, recorded } = setup('targets', 2, { bounds: { x: 0, y: 0, width: 200, height: 1000 } });
+    const [a, b] = [ids[0]!, ids[1]!];
+    const { ctx } = flick();
+    for (let i = 0; i < 6; i++) clock.advance(16);
+    // b, released nearer the edge, met it; a travels on.
+    expect(stored(b).x).toBeCloseTo(200, 6);
+    expect(stored(a).x).toBeLessThan(200);
+    scene.setPose(b as never, at(300, 50));
+    beh.onStart?.({ ...ctx, draggedIds: [a], scratch: {} });
+    expect(recorded().at(-1)).toBe('flick');
+    scene.undo();
+    expect(stored(a)).toEqual(at(0));
+    expect(stored(b)).toEqual(at(300, 50));
+  });
+});

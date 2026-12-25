@@ -15,6 +15,8 @@ interface Rider<TPose> {
   seen: TPose;
   /** Null once this node has stopped. */
   handle: AnimationHandle | null;
+  /** Where its decay last had the node: its last tick, or where it started before one. */
+  last: TPose;
   /** Counts its launches and the coast's own ends of them, so the end of a decay the coast replaced or ended itself is not heard as another's. */
   run: number;
   /** The corner and velocity its running decay started with. */
@@ -36,6 +38,16 @@ function poseVelocity<TPose>(
   const alongX = ax.to(translatePoseViaDescriptor(at, 1, 0, d));
   const alongY = ax.to(translatePoseViaDescriptor(at, 0, 1, d));
   return ax.from(base.map((b, i) => vx * (alongX[i]! - b) + vy * (alongY[i]! - b)));
+}
+
+/** How far apart, on any axis, two poses may be and still be one the scene rounded. */
+const ROUNDING = 0.5;
+
+/** Whether `a` and `b` are the same pose, give or take the scene's rounding. */
+function near<TPose>(ax: TargetAxes<TPose>, a: TPose, b: TPose): boolean {
+  const x = ax.to(a);
+  const y = ax.to(b);
+  return x.length === y.length && x.every((v, i) => Math.abs(v - y[i]!) <= ROUNDING);
 }
 
 /** Ends `r`'s running decay as the coast's own doing, which its watch then lets pass. */
@@ -112,6 +124,7 @@ export function coastOnTargets<TPose>(a: CoastArgs<TPose>, targets: ReadonlyMap<
     r.startY = corner.y;
     r.vx = vx;
     r.vy = vy;
+    r.last = at;
     const run = ++r.run;
     let over = false;
     // Heard however it ends, a start listener's cancel included, which comes before the handle does.
@@ -129,16 +142,22 @@ export function coastOnTargets<TPose>(a: CoastArgs<TPose>, targets: ReadonlyMap<
       r.run++;
       // One interrupted by a move claiming the key leaves the node to that move; any other end halts it there.
       if (how === 'interrupt') yielded(r);
-      else halted(r);
+      else halted(r, how !== 'end');
     });
     if (!over && r.run === run) r.handle = handle;
   };
 
   /** Whether every rider has been launched: until then, one that stops does not end the flick. */
   let launched = false;
-  const halted = (r: Rider<TPose>): void => {
+  /**
+   * Notes `r` stopped. A decay that ran to its end left the node where it is; one ended any other way
+   * committed where it was only if no one else had written the node, so the pose is the coast's only
+   * where the decay last had it, give or take the scene's rounding.
+   */
+  const halted = (r: Rider<TPose>, ended = false): void => {
     r.handle = null;
-    r.seen = r.target.committed();
+    const committed = r.target.committed();
+    if (!ended || near(r.target.axes, committed, r.last)) r.seen = committed;
     settleIfStill();
   };
   /** Records the flick once every rider has stopped. */
@@ -170,6 +189,7 @@ export function coastOnTargets<TPose>(a: CoastArgs<TPose>, targets: ReadonlyMap<
 
   function tick(r: Rider<TPose>, own: TPose): void {
     if (!ours(r)) { drop(r, own); return; }
+    r.last = own;
     const corner = d.getBounds(own);
     const { nx, ny, hitX, hitY } = clampCorner(bounds, corner.x, corner.y);
     if (!hitX && !hitY) return;
@@ -191,7 +211,17 @@ export function coastOnTargets<TPose>(a: CoastArgs<TPose>, targets: ReadonlyMap<
         coasts.delete(coast);
         return;
       }
-      for (const r of riders.values()) {
+      for (const r of [...riders.values()]) {
+        // One stopped already keeps the pose it stopped at as its own: an edit since is another writer's.
+        if (!r.handle) continue;
+        // Another writer has the node, an undo before the next frame: it leaves as on a frame, with no travel.
+        if (!ours(r)) {
+          const left = r.target.committed();
+          riders.delete(r.id);
+          endOwn(r);
+          r.target.commit(left);
+          continue;
+        }
         endOwn(r);
         r.seen = r.target.committed();
       }
@@ -206,7 +236,8 @@ export function coastOnTargets<TPose>(a: CoastArgs<TPose>, targets: ReadonlyMap<
   }
 
   for (const [id, target] of targets) {
-    riders.set(id, { id, target, seen: target.committed(), handle: null, run: 0, startX: 0, startY: 0, vx: 0, vy: 0 });
+    const seen = target.committed();
+    riders.set(id, { id, target, seen, last: seen, handle: null, run: 0, startX: 0, startY: 0, vx: 0, vy: 0 });
   }
   // Each starts from its release pose, which the document does not hold: the drag was a preview. A decay
   // canceled as it started (a canvas unloading on its start) halts its node; a cancel from outside
