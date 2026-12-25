@@ -307,14 +307,11 @@ instrument actually used. It is never stored: a report for a pinned path is
 ignored, pinning the path drops it, and going auto again shows no number until
 the instrument reports afresh, which a report from an effect of the commit that
 unpinned it counts as. So the effect above depends on whether the path is auto,
-and reports again on unpinning even when the value has not changed.
-`reportAuto(path, undefined)` or `reportAuto(path, null)` withdraws one. A
-`<ControlPanel>` drawn outside a trial takes the same values as its `reported`
-unpinned it counts as. `reportAuto` is a new function whenever a path goes auto
-or is pinned, so the effect above, listing it, reports again in each auto
-stretch; a report from an earlier stretch's async work is dropped.
-`reportAuto(path, undefined)` or `reportAuto(path, null)`
-withdraws one. A `<ControlPanel>` drawn outside a trial takes the same values as its `reported`
+and reports again on unpinning even when the value has not changed. `reportAuto` is
+a new function whenever a path goes auto or is pinned, so the effect above, listing
+it, reports again in each auto stretch; a report from an earlier stretch's async
+work is dropped. `reportAuto(path, undefined)` or `reportAuto(path, null)` withdraws
+one. A `<ControlPanel>` drawn outside a trial takes the same values as its `reported`
 map.
 
 An auto row's readout is the bare word. A lever whose value is worth seeing at a
