@@ -162,6 +162,14 @@ describe('reading other shapes of file', () => {
     expect(doc.pages.map(asGraph)[0]!.width).toBe(340 + 80 + 40);
   });
 
+  it('keeps a page the id it declares, though an earlier page with none would have been given it', async () => {
+    const empty = '<mxGraphModel><root><mxCell id="0"/></root></mxGraphModel>';
+    const { document: doc } = await read(`<mxfile><diagram>${empty}</diagram><diagram id="page-1">${empty}</diagram><diagram id="page-1">${empty}</diagram></mxfile>`);
+    const ids = doc.pages.map((p) => p.id);
+    expect(ids[1]).toBe('page-1');
+    expect(new Set(ids).size).toBe(3);
+  });
+
   it('draws a text cell with no fill or stroke', async () => {
     const { document: doc } = await read(fixture('model.xml'));
     expect(nodes(doc).get('b')!.colors).toEqual({ fill: 'transparent', stroke: 'transparent' });

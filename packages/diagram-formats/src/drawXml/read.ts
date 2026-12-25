@@ -102,11 +102,15 @@ export async function readDrawXml(text: string): Promise<ImportResult> {
   const root = parseXml(text, 'The file');
   const warnings = new Warnings();
   const ids: IdSpace = new Set();
-  const pageIds: IdSpace = new Set();
+  // Every id a page declares is held before any is handed out, so a page with none never takes a later page's.
+  const declared = root.tagName === 'mxfile' ? childElements(root).filter((c) => c.tagName === 'diagram').map((d) => d.getAttribute('id')) : [];
+  const pageIds: IdSpace = new Set(declared.filter((id): id is string => id !== null));
+  const pageUsed = new Set<string>();
   const pageId = (want: string | null, index: number): string => {
-    const first = want ?? `page-${index + 1}`;
-    const id = pageIds.has(first) ? freshId(want ?? 'page', pageIds, { from: 2 }) : first;
+    const id = want === null ? (pageIds.has(`page-${index + 1}`) ? freshId('page', pageIds, { from: 2 }) : `page-${index + 1}`)
+      : pageUsed.has(want) ? freshId(want, pageIds, { from: 2 }) : want;
     pageIds.add(id);
+    pageUsed.add(id);
     return id;
   };
   const pages: DocumentPage[] = [];
