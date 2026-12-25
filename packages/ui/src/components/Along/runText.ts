@@ -55,7 +55,8 @@ function* classItems(root: HTMLElement): Iterable<TextItem> {
  * Draws every line of text in a run row's items along the run itself rather than straight across each item: each line of a
  * text node's glyphs is laid on the curve through that line's own baseline, parallel to the run. The text node stays where
  * it is, glyphs transparent, so it keeps the item's size, its accessible name and its selection; the copy is an
- * aria-hidden svg placed after it, so it inherits the color, font and state styles the text would have worn. Client
+ * aria-hidden svg placed after it, so it inherits the color, font and state styles the text would have worn. That span
+ * is a child of the text's element, which structural selectors (`:first-child`, `> span`) therefore see. Client
  * points are mapped into the run's px through `frame`, the box the run's coordinates are drawn across, else `root`.
  */
 export function useRunText(root: RefObject<HTMLElement | null>, run: TrackRun, frame?: RefObject<Element | null>, items: TextItems = classItems): void {
