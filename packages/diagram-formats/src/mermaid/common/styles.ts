@@ -13,11 +13,17 @@ import { mermaidNumber } from './number';
 /** A style's `key:value` pairs, in order. */
 export type StyleProps = [string, string][];
 
-/** Splits on commas outside parentheses. */
+/** Splits on commas outside parentheses. `\,` is Mermaid's spelling of a comma inside a value, so it stays, as `,`. */
 function splitTop(text: string): string[] {
   const out = [''];
   let depth = 0;
-  for (const c of text) {
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]!;
+    if (c === '\\' && text[i + 1] === ',') {
+      out[out.length - 1] += ',';
+      i++;
+      continue;
+    }
     if (c === '(') depth++;
     if (c === ')') depth--;
     if (c === ',' && depth === 0) out.push('');
