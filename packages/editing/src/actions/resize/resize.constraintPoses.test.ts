@@ -1,5 +1,5 @@
 /**
- * What a resize constraint is shown: `ctx.origin` and `ctx.current` measured
+ * What a resize constraint is shown: `ctx.startBox` and `ctx.currentBox` measured
  * the way the resize measures the box, and a proposed pose in the frame the
  * box is drawn in.
  */
@@ -10,6 +10,7 @@ import type { InvocationCtx, ResizeAnchor } from '@weasel-js/routing';
 import { resizeAction } from './action';
 
 const A = asNodeId('a');
+const B = asNodeId('b');
 const BOTTOM_RIGHT: ResizeAnchor = { x: 'min', y: 'min' };
 
 function drag(
@@ -19,15 +20,16 @@ function drag(
   to: { x: number; y: number },
   extra: Record<string, unknown> = {},
   anchor: ResizeAnchor = BOTTOM_RIGHT,
+  ids: readonly NodeId[] = [A],
 ): void {
   const ctx = (at: { x: number; y: number }) => ({
     world: at,
     screen: { x: 0, y: 0 },
     modifiers: { alt: false, ctrl: false, meta: false, shift: false },
-    deps: { operands: { get: () => [A] as NodeId[] }, scene, resizePolicy: { constraints, expandIds: (ids: string[]) => ids }, ...extra },
+    deps: { operands: { get: () => [...ids] }, scene, resizePolicy: { constraints, expandIds: (ids: string[]) => ids }, ...extra },
     drag: {
       start: from, current: at, delta: { x: at.x - from.x, y: at.y - from.y },
-      affordance: { kind: 'handle:corner', targetIds: [A], anchor },
+      affordance: { kind: 'handle:corner', targetIds: [...ids], anchor },
     },
   }) as unknown as InvocationCtx;
   const invoker = resizeAction.invoker!;
@@ -38,7 +40,7 @@ function drag(
 }
 
 describe('a resize constraint', () => {
-  it("reads origin and current through the node's pose descriptor", () => {
+  it("reads the start and current box through the node's pose descriptor", () => {
     type Padded = Bounds & { padding: number };
     const padded: PoseDescriptor<Padded> = {
       ...(RECT_POSE_DESCRIPTOR as unknown as PoseDescriptor<Padded>),
@@ -49,7 +51,7 @@ describe('a resize constraint', () => {
     scene.add({ id: A, kind: 'mark', layer: 'main', data: {}, pose: { x: 10, y: 10, width: 80, height: 80, padding: 10 } });
     let origin: Bounds | undefined;
     let current: Bounds | undefined;
-    const watch: BoundsConstraint<Bounds> = { onEnd: (ctx) => { origin = ctx.origin.get(A); current = ctx.current.get(A); } };
+    const watch: BoundsConstraint<Bounds> = { onEnd: (ctx) => { origin = ctx.startBox; current = ctx.currentBox; } };
     drag(scene as never, [watch], { x: 100, y: 100 }, { x: 120, y: 100 }, { poseDescriptor: padded });
     expect(origin).toMatchObject({ x: 0, y: 0, width: 100, height: 100 });
     expect(current).toMatchObject({ x: 0, y: 0, width: 120, height: 100 });
@@ -64,5 +66,21 @@ describe('a resize constraint', () => {
     drag(scene as never, [first, second], { x: 50, y: 50 }, { x: 60, y: 60 });
     expect(seen).toHaveLength(2);
     for (const r of seen) expect(r).toBeCloseTo(Math.PI / 4);
+  });
+
+  it('on a two-node resize, reads the one box around both, whichever id it looks for', () => {
+    const scene = createScene<unknown, 'main', Bounds>({ systemLayers: [{ id: 'main' }] });
+    scene.add({ id: A, kind: 'mark', layer: 'main', data: {}, pose: { x: 0, y: 0, width: 40, height: 40 } });
+    scene.add({ id: B, kind: 'mark', layer: 'main', data: {}, pose: { x: 60, y: 60, width: 40, height: 40 } });
+    let ids: readonly string[] = [];
+    let start: Bounds | undefined;
+    let current: Bounds | undefined;
+    const watch: BoundsConstraint<Bounds> = {
+      onEnd: (ctx) => { ids = [...ctx.draggedIds]; start = ctx.startBox; current = ctx.currentBox; },
+    };
+    drag(scene as never, [watch], { x: 100, y: 100 }, { x: 150, y: 100 }, {}, BOTTOM_RIGHT, [A, B]);
+    expect(ids).toEqual([A, B]);
+    expect(start).toMatchObject({ x: 0, y: 0, width: 100, height: 100 });
+    expect(current).toMatchObject({ x: 0, y: 0, width: 150, height: 100 });
   });
 });

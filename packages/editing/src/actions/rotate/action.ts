@@ -42,7 +42,7 @@ export const rotateAction: Action = inPlane(defineAction({
       const { subject, hold, preview } = openRun(ctx, session, () => frame.previews);
       const sample = (moveCtx: InvocationCtx): void => {
         last = moveCtx;
-        frame = acceptFrame(frame, session.gestureCtx, moveCtx, () => nextFrame(session, readers, moveCtx, frame.swept), (f) => f.previews);
+        frame = acceptFrame(frame, { gctx: session.gestureCtx, key: 'current' }, moveCtx, () => nextFrame(session, readers, moveCtx, frame.swept), (f) => f.previews);
         hold.set(preview.poses());
       };
       return {

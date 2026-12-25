@@ -90,10 +90,9 @@ export function clampMinSize(args: {
   const min = { width: args.minWidth, height: args.minHeight };
   return {
     onMove(ctx, { pose, anchor, aspect }) {
-      const origin = ctx.origin.get(ctx.draggedIds[0]!);
-      const clamped = aspect && origin
-        ? clampToMinSizeKeepingAspect(pose, anchor, min, origin)
-        : clampToMinSize(pose, anchor, min, origin);
+      const clamped = aspect
+        ? clampToMinSizeKeepingAspect(pose, anchor, min, ctx.startBox)
+        : clampToMinSize(pose, anchor, min, ctx.startBox);
       return clamped ? { pose: clamped } : undefined;
     },
   };

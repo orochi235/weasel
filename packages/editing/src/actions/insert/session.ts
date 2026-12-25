@@ -1,16 +1,12 @@
 import type { BindingOptions, DragSample, InvocationCtx } from '@weasel-js/routing';
 import { operandMethods, SNAP_ANGLE_STEP, snapMods } from '@weasel-js/core/engine';
-import type { OperandsDep, GestureContext, InsertBehavior, InsertPoint, InsertDep, CommitSelection } from '@weasel-js/core/engine';
+import type { OperandsDep, InsertGestureContext, InsertBehavior, InsertPoint, InsertDep, CommitSelection } from '@weasel-js/core/engine';
 import { resolveParams } from '@weasel-js/routing';
 import type { InsertParams, Op, NodeId, Scene } from '@weasel-js/core';
 import { runBehaviorStart } from '@weasel-js/core';
 import { createSpanSnap, type SpanSnap, pointerStateOf, gestureReaders, type GestureReaders, insertSite } from '@weasel-js/core';
 import { moveGestureAdapter } from '../move/gestureAdapter';
 import { insertKind } from './shape';
-
-/** The key an insert's single gesture point rides under in the behaviors'
- *  `draggedIds` / `origin` / `current` — insert has no node id yet. */
-export const GESTURE_KEY = 'gesture';
 
 /** What an insert captured at press. Nothing here changes during the drag.
  *  The deps are captured because the dispatcher builds the deps bag once, on
@@ -29,11 +25,10 @@ export interface InsertSession {
   readonly priorSelection: readonly NodeId[];
   /** Behaviors from `opts.behaviors`; empty when none were bound. */
   readonly behaviors: readonly InsertBehavior<unknown>[];
-  /** Reused gesture context handed to behaviors. Its `origin` holds the
-   *  start point under {@link GESTURE_KEY}, after `onStart` shaped it and
-   *  Space carried it; at release, the start the shape is drawn from, the
-   *  behaviors' `onMove` answers included. */
-  readonly gestureCtx: GestureContext<unknown>;
+  /** Reused gesture context handed to behaviors. Its `start` is the start
+   *  point after `onStart` shaped it and Space carried it; at release, the
+   *  start the shape is drawn from, the behaviors' `onMove` answers included. */
+  readonly gestureCtx: InsertGestureContext<unknown>;
   /** For committing a behavior's `Op[]`. */
   readonly scene: Scene<unknown, string, unknown> | undefined;
   /** How far the behaviors' `onStart` moved the start off where the snap put
@@ -167,26 +162,23 @@ function pressStart(
     const behaviors = (opts?.behaviors ?? []) as InsertBehavior<unknown>[];
     const readers = gestureReaders(ctx.deps);
     const origin = snap.start({ x: ctx.world.x, y: ctx.world.y }, snapMods(ctx)).point;
-    const gestureCtx: GestureContext<unknown> = {
-      draggedIds: [GESTURE_KEY],
-      origin: new Map<string, unknown>([[GESTURE_KEY, origin]]),
-      current: new Map<string, unknown>([[GESTURE_KEY, origin]]),
+    const gestureCtx: InsertGestureContext<unknown> = {
+      start: origin,
+      current: origin,
       snap: null,
       modifiers: { ...ctx.modifiers },
       pointer: pointerStateOf(ctx.world, ctx),
       view: readers.view(),
       plane: readers.plane(),
       kitSettings: readers.kitSettings,
-      // With no scene the `insert` dep mints the node itself, and no adapter exists to hand over.
-      adapter: (scene
-        ? moveGestureAdapter(scene, undefined, operandMethods(selection))
-        : undefined) as unknown as GestureContext<unknown>['adapter'],
       scratch: {},
     };
+    // With no scene the `insert` dep mints the node itself, and no adapter exists to hand over.
+    if (scene) gestureCtx.adapter = moveGestureAdapter(scene, undefined, operandMethods(selection));
     runBehaviorStart(behaviors, gestureCtx);
     // A snap target in range outranks a behavior's own snapping.
-    if (snap.startHeld()) gestureCtx.origin.set(GESTURE_KEY, origin);
-    const startPoint = gestureCtx.origin.get(GESTURE_KEY) as InsertPoint;
+    if (snap.startHeld()) gestureCtx.start = origin;
+    const startPoint: InsertPoint = gestureCtx.start;
     snap.anchor(startPoint);
     const startShift = { x: startPoint.x - origin.x, y: startPoint.y - origin.y };
     return { place, snap, behaviors, readers, gestureCtx, startPoint, startShift };

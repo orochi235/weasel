@@ -183,7 +183,7 @@ Rules both share:
 | `minVertexSpacing` | 2 | Screen px, per axis at the current zoom; a move closer than this to the last vertex adds none. 0 records every sample. |
 
 The binding's `opts.behaviors` are `LassoSelectBehavior`s ([§5.8](../05-input/08-behaviors.md)). They run over a
-gesture context whose one dragged id is `'gesture'`, whose origin pose is `{ worldX, worldY, shiftHeld }`, whose
+`LassoSelectGestureContext` whose `start` pose is `{ worldX, worldY, shiftHeld }`, whose
 scratch holds the live vertex list, and whose adapter answers selection and hit tests from the `lassoSelect` dep.
 Each move calls `onMove(ctx, { vertices, shiftHeld })`. At the commit, the first behavior whose `onEnd` answers
 other than `undefined` decides: ops are applied in place of the default commit, and `null` aborts. A behavior's

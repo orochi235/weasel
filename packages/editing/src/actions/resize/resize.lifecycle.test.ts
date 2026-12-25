@@ -139,14 +139,14 @@ describe('resizeAction — lifecycle via the resizePolicy dep', () => {
 });
 
 describe('resizeAction — the box a constraint reads', () => {
-  it('ctx.current holds the resized box at onEnd for a multi-selection', () => {
+  it('ctx.currentBox holds the resized box at onEnd for a multi-selection', () => {
     const scene = createScene<{ kind: string }, 'main', Pose>({
       systemLayers: [{ id: 'main', visible: true, locked: false }],
     });
     const a = scene.add({ kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 40, height: 40 }, data: { kind: 'rect' } });
     const b = scene.add({ kind: 'mark', layer: 'main', pose: { x: 60, y: 60, width: 40, height: 40 }, data: { kind: 'rect' } });
     let seen: unknown;
-    const constraint = { onEnd: (ctx: { current: Map<string, unknown> }) => { seen = ctx.current.get(a as string); } };
+    const constraint = { onEnd: (ctx: { currentBox: unknown }) => { seen = ctx.currentBox; } };
     const base = {
       world: { x: 100, y: 100 },
       screen: { x: 0, y: 0 },
@@ -184,12 +184,12 @@ describe('resizeAction — a release with other modifiers held', () => {
 });
 
 describe('resizeAction — a frame refused as nonfinite', () => {
-  it('leaves ctx.current at the box the last accepted frame resized to', () => {
+  it('leaves ctx.currentBox at the box the last accepted frame resized to', () => {
     let seen: unknown;
     let blowUp = false;
     const constraint = {
       onMove: (_: unknown, { pose }: { pose: Pose }) => (blowUp ? { pose: { ...pose, x: Infinity } } : undefined),
-      onEnd: (ctx: { current: Map<string, unknown> }) => { seen = ctx.current.get(s.a as string); return undefined; },
+      onEnd: (ctx: { currentBox: unknown }) => { seen = ctx.currentBox; return undefined; },
     };
     const s = setup({ constraints: [constraint] as never });
     const further = { ...s.base, drag: { ...s.base.drag!, current: { x: 170, y: 170 }, delta: { x: 70, y: 70 } } } as InvocationCtx;

@@ -133,7 +133,7 @@ export function buildGestureContext(
     offset: boundsOffset(projection),
     followerOps: (landed, label) => followerOpsFor(scene, new Map([...landed]
       .map(([id, parent]) => [id, parent === null ? null : pageIdOf(scene, parent as NodeId)])), label),
-    adapter: adapter as unknown as GestureContext<unknown>['adapter'],
+    adapter,
     scratch: {},
   };
   return gestureCtx;

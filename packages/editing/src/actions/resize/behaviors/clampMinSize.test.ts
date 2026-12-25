@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { clampMinSize, clampToMinSizeKeepingAspect } from './clampMinSize';
 import type {
-  GestureContext,
+  ResizeGestureContext,
   ResizeAnchor,
   ResizeProposed,
 } from '@weasel-js/core';
@@ -9,15 +9,17 @@ import type { Bounds } from '@weasel-js/core';
 
 type P = Bounds;
 
-function ctx(): GestureContext<P> {
+function ctx(): ResizeGestureContext<P> {
+  const box = { x: 0, y: 0, width: 10, height: 10 };
   return {
-    draggedIds: ['a'],
-    origin: new Map([['a', { x: 0, y: 0, width: 10, height: 10 }]]),
-    current: new Map(),
+    draggedIds: ['a', 'b'],
+    startBox: box,
+    currentBox: box,
     snap: null,
     modifiers: { alt: false, shift: false, meta: false, ctrl: false },
     pointer: { worldX: 0, worldY: 0, clientX: 0, clientY: 0 },
     view: null,
+    frames: {} as never,
     adapter: {} as never,
     scratch: {},
   };
@@ -81,7 +83,7 @@ describe('clampMinSize', () => {
 
   it('while the drag holds the aspect: grows both axes together', () => {
     const wide = ctx();
-    wide.origin.set('a', { x: 0, y: 0, width: 100, height: 50 });
+    wide.startBox = { x: 0, y: 0, width: 100, height: 50 };
     const r = clampMinSize({ minWidth: 40, minHeight: 0 }).onMove!(
       wide, { pose: { x: 0, y: 0, width: 20, height: 10 }, anchor: { x: 'min', y: 'min' }, aspect: true },
     );
@@ -90,7 +92,7 @@ describe('clampMinSize', () => {
 
   it('a box stored flipped: holds its size and keeps the flip', () => {
     const flipped = ctx();
-    flipped.origin.set('a', { x: 10, y: 0, width: -10, height: 10 });
+    flipped.startBox = { x: 10, y: 0, width: -10, height: 10 };
     const r = b.onMove!(flipped, proposed({ x: 10, y: 0, width: -0.5, height: 5 }, { x: 'min', y: 'free' }));
     expect(r).toEqual({ pose: { x: 10, y: 0, width: -1, height: 5 } });
   });

@@ -1221,11 +1221,14 @@ to render in-flight chrome. Two separate surfaces:
 Distinct context shapes that appear at different layers. A tool receives
 neither: it declares bindings, and its `cursor` function takes no argument.
 
-- **`GestureContext<TPose>`** — the per-frame context passed to
-  [Behavior](#behavior) methods. Carries `draggedIds`, `origin`, `current` (live
-  pose map), `snap`, `modifiers`, `pointer`, `frames` (stored pose to world and back),
-  `adapter` (typed as `MoveAdapter`),
-  and `scratch` (per-gesture key/value store). See
+- **`GestureContext<TPose>`** — the per-frame context passed to move, clone,
+  and rotate [Behavior](#behavior) methods. Carries `draggedIds`, `origin`, `current` (a
+  pose per id), `frames` (stored pose to world and back), `adapter` (typed as
+  `MoveAdapter`), and the fields every action's context shares through
+  `GestureContextBase`: `snap`, `modifiers`, `pointer`, `view`, and `scratch`
+  (per-gesture key/value store). Resize, insert, and lasso hand their behaviors
+  their own (`ResizeGestureContext`, `InsertGestureContext`,
+  `LassoSelectGestureContext`). See
   `packages/core/src/interactions/gestures/types.ts`.
 
 - **`InvocationCtx`** — the per-invocation context the dispatcher hands to an

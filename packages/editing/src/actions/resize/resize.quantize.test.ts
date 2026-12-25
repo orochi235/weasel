@@ -149,7 +149,7 @@ describe('a resize under a quantize rule', () => {
     it('shows constraints the box the grid leaves', () => {
       const scene = unitScene({ x: 0, y: 0, width: 10, height: 10 });
       let current: { width: number } | undefined;
-      const watch = { onEnd: (ctx: { current: Map<string, { width: number }> }) => { current = ctx.current.get('n0'); } };
+      const watch = { onEnd: (ctx: { currentBox: { width: number } }) => { current = ctx.currentBox; } };
       dragIds(scene, [asNodeId('n0')], { x: 10, y: 5 }, { x: 10.6, y: 5 }, [watch]);
       expect(scene.get(asNodeId('n0'))!.pose.width).toBe(11);
       expect(current?.width).toBe(11);
@@ -250,7 +250,7 @@ describe('a resize under a quantize rule', () => {
         derivePose: (_node, [dep]) => ({ x: dep!.pose.x - dep!.pose.width / 2, y: dep!.pose.y, width: 2 * dep!.pose.width, height: dep!.pose.height }),
       });
       let current: { x: number; width: number } | undefined;
-      const watch = { onEnd: (ctx: { current: Map<string, { x: number; width: number }> }) => { current = ctx.current.get('owner'); } };
+      const watch = { onEnd: (ctx: { currentBox: { x: number; width: number } }) => { current = ctx.currentBox; } };
       dragIds(scene, [owner], { x: 20, y: 5 }, { x: 25.2, y: 5 }, [watch]);
       expect(scene.get(source)!.pose.width).toBe(13);
       expect(current!.width).toBeCloseTo(26, 9);

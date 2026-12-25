@@ -2,7 +2,7 @@ import { operandMethods, unionAabb, fixedCornerOf, framedBounds, visualBoundsVia
 import type { InvocationCtx } from '@weasel-js/routing';
 import { localToWorld, pointerStateOf, sceneGestureFrames, carryPose, invertPlane, planeOf, allShapeSources } from '@weasel-js/core';
 import { moveGestureAdapter } from '../move/gestureAdapter';
-import type { NodeId, Scene, Bounds, GestureReaders, BoundsConstraint, GestureContext, ResizeAnchor } from '@weasel-js/core';
+import type { NodeId, Scene, Bounds, GestureReaders, BoundsConstraint, ResizeGestureContext, ResizeAnchor } from '@weasel-js/core';
 import type { ResizePolicy, PoseFrame, DrawnBoxes } from '@weasel-js/core/engine';
 import { boxFrame } from './boxFrame';
 import type { ResizeBox } from './session';
@@ -147,7 +147,7 @@ export function captureBox(
 }
 
 /** The context the constraints read. `draggedIds` is the selection, not the
- *  ids written, and the one pose it tracks is keyed by the first selected id. */
+ *  ids written; `startBox` and `currentBox` are the one box the resize rules. */
 export function buildGestureContext(
   ctx: InvocationCtx,
   scene: Scene<unknown, string, unknown>,
@@ -155,19 +155,19 @@ export function buildGestureContext(
   ruleOrigin: Bounds,
   startWorld: { x: number; y: number },
   readers: GestureReaders,
-): GestureContext<Bounds> {
+): ResizeGestureContext<Bounds> {
   return {
     draggedIds: ids as unknown as string[],
-    origin: new Map<string, Bounds>([[ids[0] as string, ruleOrigin]]),
-    current: new Map<string, Bounds>([[ids[0] as string, ruleOrigin]]),
+    startBox: ruleOrigin,
+    currentBox: ruleOrigin,
     snap: null,
     modifiers: { ...ctx.modifiers },
     pointer: pointerStateOf(startWorld, ctx),
     view: readers.view(),
     plane: readers.plane(),
     kitSettings: readers.kitSettings,
-    frames: sceneGestureFrames(scene, ctx.deps) as GestureContext<Bounds>['frames'],
-    adapter: moveGestureAdapter(scene, undefined, operandMethods(ctx.deps.operands)) as unknown as GestureContext<Bounds>['adapter'],
+    frames: sceneGestureFrames(scene, ctx.deps),
+    adapter: moveGestureAdapter(scene, undefined, operandMethods(ctx.deps.operands)),
     scratch: {},
   };
 }

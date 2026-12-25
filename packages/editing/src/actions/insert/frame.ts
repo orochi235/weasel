@@ -6,7 +6,7 @@ import type { GestureReaders } from '@weasel-js/core';
 import type { InsertPoint } from '@weasel-js/core/engine';
 import type { InsertLiveGesture } from './live';
 import { insertShape } from './shape';
-import { GESTURE_KEY, type InsertFrame, type InsertReach, type InsertSession } from './session';
+import { type InsertFrame, type InsertReach, type InsertSession } from './session';
 
 const samePoint = (a: InsertPoint, b: InsertPoint): boolean => a.x === b.x && a.y === b.y;
 const offset = (from: InsertPoint, to: InsertPoint): InsertPoint => ({ x: to.x - from.x, y: to.y - from.y });
@@ -29,7 +29,7 @@ function shapeEndpoints(
   kept: InsertReach | null,
 ): Pick<InsertFrame, 'shaped' | 'reach'> {
   const gctx = session.gestureCtx;
-  const origin = gctx.origin.get(GESTURE_KEY) as InsertPoint;
+  const origin = gctx.start;
   let start = origin;
   const endAbout = (about: InsertPoint): { point: InsertPoint; held: boolean } => {
     if (!kept) return session.snap.end(raw.pointer, snapMods(moveCtx), about);
@@ -47,7 +47,7 @@ function shapeEndpoints(
     gctx.pointer = pointerStateOf(raw.pointer, moveCtx);
     gctx.view = readers.view();
     gctx.plane = readers.plane();
-    gctx.current = new Map<string, unknown>([[GESTURE_KEY, current]]);
+    gctx.current = current;
     let shapedEnd = false;
     for (const b of session.behaviors) {
       // The extent the preview draws and the commit stores, which a radial shape's drag box is not.
@@ -59,12 +59,12 @@ function shapeEndpoints(
       if (r.current && !end.held) {
         current = r.current;
         shapedEnd = true;
-        gctx.current.set(GESTURE_KEY, current);
+        gctx.current = current;
       }
     }
     // The end the snap placed turns about the start as drawn, the behaviors' included.
     if (!shapedEnd && !samePoint(start, origin)) current = turned = endAbout(start).point;
-    gctx.current.set(GESTURE_KEY, current);
+    gctx.current = current;
   }
   return {
     shaped: { start, current },
@@ -91,7 +91,7 @@ export function carryStart(
   // A snap target holds the start where it put it; otherwise the start keeps the behaviors' shaping.
   const shift = landed.held ? { x: 0, y: 0 } : session.startShift;
   const origin = { x: landed.point.x + shift.x, y: landed.point.y + shift.y };
-  session.gestureCtx.origin.set(GESTURE_KEY, origin);
+  session.gestureCtx.start = origin;
   session.snap.anchor(origin);
 }
 

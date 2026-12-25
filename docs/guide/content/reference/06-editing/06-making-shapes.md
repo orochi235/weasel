@@ -91,7 +91,7 @@ thunk or a tool option changed mid-drag reaches both.
    in turn, `bounds` and `pose` being the box of the shape those points make, as the commit would store it, and each
    `onMove` may answer a new `start` or `current` (`InsertMoveResult`). An end a snap target
    holds is not moved by a behavior. Their `onStart` runs at the press, and may move the start unless a snap
-   target holds it. `ctx.origin` holds the start before the `onMove` answers on every move, and at the release the
+   target holds it. `ctx.start` holds the start before the `onMove` answers on every move, and at the release the
    start the shape is drawn from, those answers included. Behaviors are [§5.8](../05-input/08-behaviors.md).
 6. **Each move is a frame.** A frame with a non-finite point is dropped. A release past the last move gets a
    frame of its own, so the shape lands where it let go. The view auto-pans at the edge.

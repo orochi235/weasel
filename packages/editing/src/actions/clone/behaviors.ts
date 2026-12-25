@@ -44,7 +44,7 @@ export function startCloneBehaviors(
     kitSettings: readers.kitSettings,
     frames: sceneGestureFrames(scene, ctx.deps),
     offset: boundsOffset(poseDescriptorOf(ctx.deps.poseDescriptor)),
-    adapter: defaultCommitAdapter(scene, operandMethods(ctx.deps.operands)) as unknown as GestureContext<unknown>['adapter'],
+    adapter: defaultCommitAdapter(scene, operandMethods(ctx.deps.operands)),
     scratch: {},
   };
   const place = ({ dx, dy }: Delta): void => {

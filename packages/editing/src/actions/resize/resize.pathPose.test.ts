@@ -8,7 +8,7 @@ import { polygonFromPoints, type Path } from '@weasel-js/geom';
 import { IDENTITY_POSE_COMPOSITION, createScene, pathPoseDescriptor } from '@weasel-js/core/engine';
 import { asNodeId, type NodeId, type Scene } from '@weasel-js/core';
 import type { InvocationCtx } from '@weasel-js/routing';
-import type { GestureContext, SnapDep } from '@weasel-js/core/engine';
+import type { ResizeGestureContext, SnapDep } from '@weasel-js/core/engine';
 import type { Bounds } from '@weasel-js/core';
 import { resizeAction } from './action';
 
@@ -83,8 +83,8 @@ describe('resizeAction on a polygon path pose', () => {
     const scene = makeScene();
     const seen: Array<{ origin: unknown; current: unknown }> = [];
     const spy = {
-      onMove(ctx: GestureContext<Bounds>) {
-        seen.push({ origin: ctx.origin.get(ID as string), current: ctx.current.get(ID as string) });
+      onMove(ctx: ResizeGestureContext<Bounds>) {
+        seen.push({ origin: ctx.startBox, current: ctx.currentBox });
         return undefined;
       },
     };
