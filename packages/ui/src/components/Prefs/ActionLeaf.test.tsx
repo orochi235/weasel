@@ -211,6 +211,32 @@ describe('ActionLeaf', () => {
     expect(screen.getByRole('button', { name: 'Bold' })).toBeDisabled();
   });
 
+  it('holds a pending press to the action that made it: not a replacement at its path, but one rebuilt with an inline `run`', async () => {
+    const deferred = () => {
+      let resolve!: () => void;
+      const promise = new Promise<void>((r) => { resolve = r; });
+      return { promise, resolve };
+    };
+    const first = deferred();
+    const second = deferred();
+    const { rerender } = render(<ActionLeaf leaf={leaf({ name: 'Export', run: () => first.promise })} path="file.go" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Export' }));
+    expect(screen.getByRole('button', { name: 'Export' })).toBeDisabled();
+    // The same action, its schema rebuilt with a new inline `run`.
+    rerender(<ActionLeaf leaf={leaf({ name: 'Export', run: () => first.promise })} path="file.go" />);
+    expect(screen.getByRole('button', { name: 'Export' })).toBeDisabled();
+    // Another action at the path.
+    rerender(<ActionLeaf leaf={leaf({ name: 'Recover', run: () => second.promise })} path="file.go" />);
+    const recover = screen.getByRole('button', { name: 'Recover' });
+    expect(recover).not.toBeDisabled();
+    fireEvent.click(recover);
+    expect(recover).toBeDisabled();
+    await act(async () => { first.resolve(); await first.promise; });
+    expect(recover).toBeDisabled();
+    await act(async () => { second.resolve(); await second.promise; });
+    expect(recover).not.toBeDisabled();
+  });
+
   it('clears its pending state when the promise `run` returned rejects, raising nothing of its own', async () => {
     const failed = Promise.reject(new Error('export failed'));
     failed.catch(() => {});

@@ -40,6 +40,9 @@ export interface LeafAction {
 
 const NO_ITEMS: readonly ActionItem[] = Object.freeze([]);
 
+/** A press of a `run` whose promise has not settled: the leaf it was, and which press. */
+interface Pending { path: string; run: PrefAction['run']; name: string; token: number }
+
 /** What a `run` reads and writes through: the surface's {@link PrefsSource}. Without one, as a lone button's, a
  *  `run` reads nothing and its writes go nowhere. */
 export type ActionSource = Pick<PrefsSource, 'valueAt' | 'write'>;
@@ -70,7 +73,10 @@ export function useLeafAction(
   const shown = useActionStates(item ? [item] : NO_ITEMS)[0] ?? { disabled: false, active: undefined };
   const settings = useActionSettings(item);
 
-  const [pending, setPending] = useState(false);
+  // Which press is still going: the action it was, by path and by its `run` or its name, so a replacement leaf at the
+  // path is not held by it, while one rebuilt each render with an inline `run` still is.
+  const [pending, setPending] = useState<Pending | null>(null);
+  const presses = useRef(0);
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -112,10 +118,12 @@ export function useLeafAction(
     press: () => {
       const out = leaf.run?.({ path, read: (at) => source?.valueAt(at).value, write: (at, value) => source?.write(at, value) });
       if (typeof out?.then !== 'function') return;
-      setPending(true);
+      const token = ++presses.current;
+      setPending({ path, run: leaf.run, name: leaf.name, token });
       // Both arms: a rejection is the caller's to handle, and a derived promise left unhandled would raise it again.
+      // A press clears only its own pending state, never a later one's.
       const done = (): void => {
-        if (mounted.current) setPending(false);
+        if (mounted.current) setPending((now) => (now?.token === token ? null : now));
       };
       out.then(done, done);
     },
@@ -123,7 +131,8 @@ export function useLeafAction(
     description,
     icon,
     shortcut: leaf.shortcut,
-    disabled: disabled || pending || leaf.run === undefined,
+    disabled: disabled || leaf.run === undefined
+      || (pending !== null && pending.path === path && (pending.run === leaf.run || pending.name === leaf.name)),
     disabledReason: why,
     active: own,
     grade: leaf.grade,
