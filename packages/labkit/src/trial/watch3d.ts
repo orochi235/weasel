@@ -194,6 +194,16 @@ function wrapGpuPipelines(g: Global): void {
   );
 }
 
+/** `descriptor`, or where it has a depth attachment and color attachments in an iterable other than an array, a copy
+ *  holding them in one: WebGPU consumes the iterable, which may be one-shot, and the watch reads it too. */
+function withListedAttachments(
+  descriptor: PassDescriptor | undefined,
+): PassDescriptor | undefined {
+  const listed = descriptor?.colorAttachments;
+  if (!descriptor?.depthStencilAttachment || !listed || Array.isArray(listed)) return descriptor;
+  return { ...descriptor, colorAttachments: [...listed] };
+}
+
 /** The canvases behind a render pass's color attachments, when it has a depth attachment. */
 function passCanvases(descriptor: PassDescriptor | undefined): Element[] {
   const canvases: Element[] = [];
@@ -225,9 +235,10 @@ function installGpuDepthWatch(): void {
     g.GPUCommandEncoder,
     'beginRenderPass',
     (begin) =>
-      function (this: object, descriptor: never) {
-        const pass = begin.call(this, descriptor);
-        const canvases = passCanvases(descriptor as PassDescriptor | undefined);
+      function (this: object, given: never) {
+        const descriptor = withListedAttachments(given as PassDescriptor | undefined);
+        const pass = begin.call(this, descriptor as never);
+        const canvases = passCanvases(descriptor);
         if (canvases.length > 0 && isObject(pass)) gpuPassCanvases.set(pass, canvases);
         return pass;
       },

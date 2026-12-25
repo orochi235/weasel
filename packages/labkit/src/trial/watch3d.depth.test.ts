@@ -20,8 +20,11 @@ class FakeGpuContext {
 class FakeGpuPass {
   setPipeline(_pipeline: object): void {}
 }
+/** The color attachments the last pass began with, as WebGPU reads them: consumed. */
+let begunWith: unknown[] = [];
 class FakeGpuEncoder {
-  beginRenderPass(_descriptor: unknown): FakeGpuPass {
+  beginRenderPass(descriptor: unknown): FakeGpuPass {
+    begunWith = [...((descriptor as { colorAttachments?: Iterable<unknown> }).colorAttachments ?? [])];
     return new FakeGpuPass();
   }
 }
@@ -134,6 +137,29 @@ describe('watch3d, for WebGPU canvases sharing a device', () => {
     vi.runAllTimers();
     expect(solid).toHaveBeenCalledOnce();
     expect(flat).not.toHaveBeenCalled();
+  });
+
+  it('reports a canvas whose pass lists its color attachments in a one-shot iterable, and leaves the pass them all', () => {
+    vi.useFakeTimers();
+    const found = vi.fn();
+    const host = trialHost('iterated');
+    watch3d(host, found);
+    const canvas = document.createElement('canvas');
+    host.append(canvas);
+    const context = new FakeGpuContext(canvas);
+    const device = new FakeGpuDevice();
+    const view = context.getCurrentTexture().createView();
+    const given = {
+      colorAttachments: (function* () {
+        yield { view };
+      })(),
+      depthStencilAttachment: { view: {} },
+    };
+    const pass = device.createCommandEncoder().beginRenderPass(given);
+    pass.setPipeline(device.createRenderPipeline(DEPTH));
+    vi.runAllTimers();
+    expect(begunWith).toEqual([{ view }]);
+    expect(found).toHaveBeenCalledWith('WebGPU with depth testing');
   });
 
   it("leaves a canvas reconfigured onto another device out of its former device's depth", () => {
