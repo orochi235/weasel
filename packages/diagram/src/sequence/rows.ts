@@ -26,7 +26,7 @@ export interface Rows {
 }
 
 /** A lifeline as the walk tracks it; `y1` is `null` while it runs to the foot. */
-type Lifeline = { id: string; x: number; y0: number; y1: number | null; destroyedBy?: StepPlace };
+type Lifeline = { id: string; x: number; y0: number; y1: number | null; destroyedBy?: StepPlace[] };
 
 const spanOf = (rects: readonly Rect[]) => {
   const x0 = minOf(rects, (r) => r.x);
@@ -183,7 +183,7 @@ class RowWalk {
     else if (s.kind === 'destroy') {
       this.destroying.set(s.participant, y);
       const line = this.lifeline.get(s.participant);
-      if (line !== undefined) line.destroyedBy = at;
+      if (line !== undefined) (line.destroyedBy ??= []).push(at);
     } else if (this.out.heads.every((h) => h.id !== s.participant)) {
       this.y = this.placeHead(s.participant, this.y + SEQ.rowGap, true);
       this.last = null;

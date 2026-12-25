@@ -105,7 +105,7 @@ function participantSpecs(out: PartSpecs, data: SequenceData, layout: SequenceLa
       const c = SEQ.cross;
       out.line(`destroy:${l.id}`, 'destroy', l.id, { x: l.x - c / 2, y: l.y1 - c / 2, width: c, height: c }, 'M0 0L1 1M1 0L0 1',
         { paint: { color: style.stroke }, width: 2 });
-      if (l.destroyedBy) out.marks([{ place: l.destroyedBy }]);
+      if (l.destroyedBy) out.marks(l.destroyedBy.map((place) => ({ place })));
     }
   }
   for (const [i, a] of layout.activations.entries()) {
