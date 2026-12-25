@@ -190,6 +190,13 @@ describe('a class assigned to a named edge', () => {
   });
 });
 
+describe('a Markdown label over several lines', () => {
+  it('reads as the node\'s lines, one per source line', () => {
+    const data = asGraph(readFlowchart('flowchart TD\nA["`- one\n- two`"] --> B').document.pages[0]!).data;
+    expect(node(data, 'A').lines).toEqual(['- one', '- two']);
+  });
+});
+
 describe('reading a linkStyle curve', () => {
   it('keeps the styles after "interpolate <curve>", and warns that the curve was dropped', () => {
     const { document, warnings } = readFlowchart('flowchart TD\nA-->B\nlinkStyle 0 interpolate basis stroke:#f00,stroke-width:4px');

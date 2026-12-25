@@ -99,6 +99,25 @@ describe('lexFlowchart', () => {
     }
   });
 
+  it('skips tabs as it does spaces around quoted shape text and pipe labels', () => {
+    expect(lex('A["Ready"\t] -->|\t"why"\t| B[\t"Go"]')).toEqual(['word:A', 'rect:Ready', 'link:normal>', 'pipe:why', 'word:B', 'rect:Go']);
+  });
+
+  it('reads quoted text over several lines, numbering later tokens past it', () => {
+    const out = lexFlowchart('flowchart TD\nA["`one\ntwo`"] -- "x\ny" --> B\nC');
+    expect(out.tokens.map((t) => [brief(t), t.line])).toEqual([
+      ['word:flowchart', 1], ['rest:TD', 1], [';', 1], ['word:A', 2], ['rect:`one\ntwo`', 2], ['link:normal>:x\ny', 3],
+      ['word:B', 4], [';', 4], ['word:C', 5],
+    ]);
+  });
+
+  it('refuses a quote that never closes, naming the line it opened on, and a quoted string with text after it', () => {
+    expect(() => lexFlowchart('flowchart TD\nA -- "Review --> B')).toThrow('Mermaid, line 2: a quoted string is never closed');
+    expect(() => lexFlowchart('flowchart TD\nA -- "Review --> B\nC["x"]')).toThrow(/Mermaid, line 3: expected a closing "--" link after a quoted string/);
+    expect(() => lexFlowchart('flowchart TD\nA["never\nB')).toThrow('Mermaid, line 2: a quoted string is never closed');
+    expect(() => lexFlowchart('flowchart TD\nA["x" y]')).toThrow(/Mermaid, line 2: a shape opened with "\[" is never closed/);
+  });
+
   it('reads an edge id before a link', () => {
     expect(lex('A e1@--> B e2@-- go --> C')).toEqual([
       'word:A', 'edge-id:e1', 'link:normal>', 'word:B', 'edge-id:e2', 'link:normal>:go', 'word:C',

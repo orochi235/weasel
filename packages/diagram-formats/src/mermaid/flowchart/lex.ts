@@ -215,23 +215,50 @@ class MermaidLexer {
     this.i = close + 1;
   }
 
-  /** Text up to `close`, or a quoted string then `close`. */
+  /** Where the spaces and tabs from `k` end. */
+  blanks(k: number): number {
+    while (this.text[k] === ' ' || this.text[k] === '\t') k++;
+    return k;
+  }
+
+  /**
+   * The quoted string whose opening quote is at `k`, which may run over several lines as Mermaid's quoted and Markdown
+   * strings do, and where its closing quote ends. Throws, naming the line it opened on, when it never closes.
+   */
+  quoted(k: number): { value: string; next: number } {
+    const end = this.text.indexOf('"', k + 1);
+    if (end < 0) throw fail(this.lineAt(k), 'a quoted string is never closed');
+    return { value: this.text.slice(k + 1, end), next: end + 1 };
+  }
+
+  /** The line `k` is on, `k` at or past the lexer's place. */
+  lineAt(k: number): number {
+    let line = this.line;
+    for (let at = this.i; at < k; at++) if (this.text[at] === '\n') line++;
+    return line;
+  }
+
+  /** Moves to `k`, counting the lines passed. */
+  advance(k: number): void {
+    this.line = this.lineAt(k);
+    this.i = k;
+  }
+
+  /** Text up to `close` on this line, or a quoted string then, past blanks, `close`. */
   delimited(open: string, close: string): string {
     const { text, line } = this;
-    this.i += open.length;
-    while (text[this.i] === ' ') this.i++;
+    const from = this.blanks(this.i + open.length);
     let out: string;
-    if (text[this.i] === '"') {
-      const end = text.indexOf('"', this.i + 1);
-      if (end < 0 || text.slice(this.i, end).includes('\n')) throw fail(line, 'a quoted string is never closed');
-      out = text.slice(this.i + 1, end);
-      this.i = end + 1;
-      while (text[this.i] === ' ') this.i++;
-      if (!text.startsWith(close, this.i)) throw fail(line, `expected "${close}" after a quoted string`);
+    if (text[from] === '"') {
+      const q = this.quoted(from);
+      out = q.value;
+      const at = this.blanks(q.next);
+      if (!text.startsWith(close, at)) throw fail(this.lineAt(q.next), `expected "${close}" after a quoted string`);
+      this.advance(at);
     } else {
-      const end = text.indexOf(close, this.i);
-      if (end < 0 || text.slice(this.i, end).includes('\n')) throw fail(line, `text opened with "${open}" is never closed`);
-      out = text.slice(this.i, end).trim();
+      const end = text.indexOf(close, from);
+      if (end < 0 || text.slice(from, end).includes('\n')) throw fail(line, `text opened with "${open}" is never closed`);
+      out = text.slice(from, end).trim();
       this.i = end;
     }
     this.i += close.length;
@@ -247,19 +274,19 @@ class MermaidLexer {
         .filter((f) => f.at >= 0)
         .sort((a, b) => a.at - b.at)[0];
       if (found === undefined) throw fail(this.line, `a shape opened with "${open}" is never closed`);
-      this.push({ kind: 'shape', shape: found.kind, text: this.delimited(open, found.close), line: this.line });
+      const line = this.line;
+      this.push({ kind: 'shape', shape: found.kind, text: this.delimited(open, found.close), line });
       return;
     }
   }
 
-  /** Where `close` ends text starting at `from`, past a quoted string; -1 when not on this line. */
+  /** Where `close` starts: past blanks after a quoted string, else on this line; -1 when it is not there. */
   closeAt(from: number, close: string): number {
     const { text } = this;
-    let k = from;
-    while (text[k] === ' ') k++;
+    const k = this.blanks(from);
     if (text[k] === '"') {
-      const end = text.indexOf('"', k + 1);
-      if (end >= 0) k = end + 1;
+      const at = this.blanks(this.quoted(k).next);
+      return text.startsWith(close, at) ? at : -1;
     }
     const at = text.indexOf(close, k);
     const eol = text.indexOf('\n', from);
@@ -287,39 +314,42 @@ class MermaidLexer {
     const closed = this.linkText(body, this.i + whole.length);
     if (circleOrCross && closed?.end !== lead) return false;
     if (closed === undefined) throw fail(this.line, `a link's text after "${body}" is never closed`);
-    this.i = closed.next;
+    const line = this.line;
+    this.advance(closed.next);
     const { label, end } = closed;
-    this.push({ kind: 'link', stroke, ...(lead ? { start: lead } : {}), ...(end ? { end } : {}), text: label, line: this.line });
+    this.push({ kind: 'link', stroke, ...(lead ? { start: lead } : {}), ...(end ? { end } : {}), text: label, line });
     return true;
   }
 
   /**
    * The text of a link opened with `body` whose text starts at `from`, the head its closing arrow ends in, and
-   * where that arrow ends; undefined when nothing closes it on this line.
+   * where that arrow ends; undefined when nothing closes unquoted text on its line. Quoted text may run over lines,
+   * and its closing arrow must follow its closing quote, past blanks: one that does not is an error, never text.
    */
   linkText(body: string, from: number): { label: string; end: LinkHead | undefined; next: number } | undefined {
     const { text } = this;
     const closer = CLOSERS[body.includes('.') ? '.' : body[0] as '-' | '='];
-    let k = from;
-    while (text[k] === ' ' || text[k] === '\t') k++;
-    if (text[k] === '"') {
-      const quote = text.indexOf('"', k + 1);
-      if (quote >= 0 && !text.slice(k, quote).includes('\n')) k = quote + 1;
-    }
-    for (; k < text.length && text[k] !== '\n'; k++) {
+    const start = this.blanks(from);
+    let label: string;
+    let k: number;
+    if (text[start] === '"') {
+      const q = this.quoted(start);
+      label = q.value;
+      k = q.next;
       closer.lastIndex = k;
-      if (closer.test(text)) break;
+      if (!closer.test(text)) throw fail(this.lineAt(k), `expected a closing "${body}" link after a quoted string`);
+    } else {
+      for (k = start; k < text.length && text[k] !== '\n'; k++) {
+        closer.lastIndex = k;
+        if (closer.test(text)) break;
+      }
+      if (k >= text.length || text[k] === '\n') return undefined;
+      label = text.slice(start, k).trim();
     }
-    if (k >= text.length || text[k] === '\n') return undefined;
-    const label = text.slice(from, k).trim();
     closer.lastIndex = k;
     const close = closer.exec(text)!;
     const head = close[1]!.slice(-1);
-    return {
-      label: /^".*"$/.test(label) ? label.slice(1, -1) : label,
-      end: '>ox'.includes(head) ? head as LinkHead : undefined,
-      next: k + close[0].length,
-    };
+    return { label, end: '>ox'.includes(head) ? head as LinkHead : undefined, next: k + close[0].length };
   }
 }
 
