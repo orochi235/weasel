@@ -7,7 +7,7 @@ import type { Action, InvocationCtx, NodeId, OngoingHandle, ProposedNode, RectPo
 import type { PlotPoint } from '../marks/types';
 import { textMeasure, type PlotMeasure } from '../measure';
 import { compilePlot, type PlotData } from '../plotData';
-import { markSpecs, plotMarkOf, plotRootOf, plotSizeOf, replacePlotData, type PlotSceneData, type PlotSpec } from '../plotScene';
+import { plotMarkOf, plotRootOf, plotSizeOf, redrawSpecs, replacePlotData, type PlotSceneData, type PlotSpec } from '../plotScene';
 import { plotEditorOf } from './editors';
 import { createPlotFrame, isPlotNodeEditable, plotHandleScratchOf, type PlotFrame } from './handleLayer';
 import { redrawnMarks } from './redrawn';
@@ -80,7 +80,7 @@ function pressOf(ctx: InvocationCtx, measure: PlotMeasure, frame: PlotFrame): Pl
     propose,
     toPlot: (w) => { const p = at(w); return { x: p.x + grab.x, y: p.y + grab.y }; },
     // Drawn on the axis the pointer is read through, held from the press; the commit fits it afresh.
-    redraw: (data) => markSpecs(pressed.rootId, root.layer, compilePlot(data, size, trait.theme, measure, hold)),
+    redraw: (data) => redrawSpecs(scene, pressed.rootId, compilePlot(data, size, trait.theme, measure, hold)),
     isCurrent,
     deps: ctx.deps,
   };

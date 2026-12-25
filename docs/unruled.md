@@ -7970,3 +7970,9 @@ Calls the lanes made without a ruling:
   change count (apps.guide-stoat.src.steps.34-lab-pages D14).
 - 2026-12-24 (the fixer's call): a settings change in the routing lab's scene trial reroutes a locked link too, since the
   settings are the trial's. Leaving a locked link on its old settings was the alternative (D6).
+
+## Audit scour fix 1697 (2026-12-24): a chart's redrawn marks
+
+- 2026-12-24 (the ruling's direction): a redraw of a chart gives each new mark the `hidden`, `locked`, and `pickable`
+  flags of the mark with its key, and a mark whose key is new starts with none. A locked mark is still redrawn, since
+  its chart owns what it draws; refusing the edit was the alternative (apps.guide-stoat.src.steps.46-chart_1 D12).

@@ -6,7 +6,7 @@
 import { writtenBy, type AnyScene, type NodeId, type Op, type TransformFollower, type ProposedNode, type TransformPreviewNode } from '@weasel-js/core';
 import { textMeasure, type PlotMeasure } from '../measure';
 import { compilePlot } from '../plotData';
-import { markSpecs, plotMarkOps, plotRootOf, plotSizeOf, type PlotRootTrait } from '../plotScene';
+import { plotMarkOps, plotRootOf, plotSizeOf, redrawSpecs, type PlotRootTrait } from '../plotScene';
 import { redrawnMarks } from './redrawn';
 
 /** Root `id`'s trait and the size `pose` gives it, when it is a plot root whose size `pose` changes; else null. The
@@ -37,8 +37,7 @@ export function plotResizeFollower(scene: AnyScene, measure: PlotMeasure = textM
         const finalData = data.has(id) ? data.get(id) : scene.get(id as NodeId)?.data;
         const r = resized(scene, id, pose, finalData);
         if (r === null) continue;
-        const layer = scene.get(id as NodeId)!.layer;
-        const { shown, dropped, added } = redrawnMarks(scene, id, markSpecs(id, layer, marksAt(r.trait, r.size)));
+        const { shown, dropped, added } = redrawnMarks(scene, id, redrawSpecs(scene, id, marksAt(r.trait, r.size)));
         for (const [mark, spec] of shown) out.push({ id: mark, pose: spec.pose, data: spec.data });
         for (const [mark, nothing] of dropped) out.push({ id: mark, pose: scene.get(mark as NodeId)!.pose, data: nothing });
         for (const mark of added) out.push(mark);
