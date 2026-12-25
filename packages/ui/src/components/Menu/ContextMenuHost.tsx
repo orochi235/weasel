@@ -10,7 +10,7 @@ import { MenuPanel } from './MenuPanel';
 import { observeMenuInput } from './observeMenuInput';
 import { useDismiss } from './useDismiss';
 import { useMenuPortal } from './useMenuPortal';
-import { MenuDraftsContext, MenuPartsContext } from './menuParts';
+import { MENU_FIELD, MenuDraftsContext, MenuPartsContext } from './menuParts';
 import { activeNear, focusIsNowhere } from '../../focusNear';
 import { restoreMenuFocus, isNode, navigateMenuLink, useViewEvent, viewOf } from './menuDom';
 
@@ -200,7 +200,7 @@ function Panels({ controller, open, close, takeFocus, labelledBy, inside, releas
   useLayoutEffect(() => {
     const deepest = panels.current.get(stack.length - 1);
     if (deepest && (
-      (!mounted.current && takeFocus) || onPanel || (ownedFocus && focusIsNowhere(deepest))
+      (!mounted.current && takeFocus) || onPanel || (ownedFocus && (focusIsNowhere(deepest) || inDisabledField(deepest)))
     ) && activeNear(deepest) !== deepest) deepest.focus();
     mounted.current = true;
   });
@@ -235,4 +235,11 @@ function Panels({ controller, open, close, takeFocus, labelledBy, inside, releas
       })}
     </MenuPartsContext.Provider>
   );
+}
+
+/** Whether focus near `el` is in a menu field the redraw just disabled. The browser drops focus from it with no blur,
+ *  some leaving `activeElement` on it, so it counts as focus lost, and the panel takes it back in the same commit. */
+function inDisabledField(el: HTMLElement): boolean {
+  const at = activeNear(el);
+  return at !== null && at.matches(MENU_FIELD) && at.matches(':disabled');
 }
