@@ -1,0 +1,635 @@
+{
+ "run": 1774,
+ "areas": [
+  {
+   "area": "labkit.loupe.regions",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 21,
+   "batches": [
+    {
+     "n": 1,
+     "on": "3a94e92f1d222633a3ea3f595103bb83b8af13ab",
+     "defects": [
+      {
+       "id": "D5",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/loupe/regions/lensRegions.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/loupe/regions/probeUnderLens.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/regions/routedSource.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/regions/routedSource.ts",
+        "packages/labkit/src/loupe/regions/probeUnderLens.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/regions/probeUnderLens.ts",
+        "packages/labkit/src/loupe/regions/lensRegions.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/regions/routedSource.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/sources/lensSource.ts",
+        "packages/labkit/src/loupe/lens/LensSlot.tsx"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/regions/routedSource.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/sources/lensSource.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/regions/routedSource.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/regions/routedSource.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/regions/routedSource.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/regions/routedSource.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/regions/routedSource.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/regions/routedSource.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/regions/LensRegion.stories.tsx",
+        "packages/labkit/src/loupe/loupe.stories.less"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/loupe/canvasLens.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/canvasLens.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/canvasLens.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/regions/LensRegion.tsx"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/loupe/regions/lensRegionContext.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed 4cc6a36aea (guided)",
+       "sha": "4cc6a36aea"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed f53bd22f29 (guided)",
+       "sha": "f53bd22f29"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed 176afbbcbd (guided)",
+       "sha": "176afbbcbd"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed 176afbbcbd (guided)",
+       "sha": "176afbbcbd"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed b77aea5fc5 (guided)",
+       "sha": "b77aea5fc5"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed 85b7b8b5d9 (guided)",
+       "sha": "85b7b8b5d9"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed 85b7b8b5d9 (guided)",
+       "sha": "85b7b8b5d9"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed 85b7b8b5d9 (guided)",
+       "sha": "85b7b8b5d9"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed f8225155f3 (guided)",
+       "sha": "f8225155f3"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed 853438bc28 (guided)",
+       "sha": "853438bc28"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 853438bc28 (guided)",
+       "sha": "853438bc28"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed 853438bc28 (guided)",
+       "sha": "853438bc28"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed 58e4bb86c2 (guided)",
+       "sha": "58e4bb86c2"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed 8c127ccdcb (guided)",
+       "sha": "8c127ccdcb"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed 51cd66f548 (guided)",
+       "sha": "51cd66f548"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed b9af31cbc3 (guided)",
+       "sha": "b9af31cbc3"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed 237acdc52d (guided)",
+       "sha": "237acdc52d"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed 237acdc52d (guided)",
+       "sha": "237acdc52d"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed 298e3b94f0 (guided)",
+       "sha": "298e3b94f0"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed 4f4461e2c3 (guided)",
+       "sha": "4f4461e2c3"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed af18cf7c46 (guided)",
+       "sha": "af18cf7c46"
+      }
+     ],
+     "commits": 35,
+     "branch": "scour1774-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 46.693,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "labkit.lightbox",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 23,
+   "batches": [
+    {
+     "n": 1,
+     "on": "3a94e92f1d222633a3ea3f595103bb83b8af13ab",
+     "defects": [
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lightbox/modal.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lightbox/modal.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lightbox/modal.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lightbox/modal.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lightbox/modal.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lightbox/modal.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lightbox/useLightboxModal.ts",
+        "packages/labkit/src/lightbox/modal.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lightbox/useLightboxModal.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/lightbox/modal.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lightbox/useLightboxModal.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lightbox/Lightbox.tsx"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/link/useHashLink.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/link/useHashLink.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/link/useHashLink.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/link/useHashLink.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lightbox/useLightboxState.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/link/link.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/link/link.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/link/link.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/link/base64url.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/overview/OverviewInput.tsx"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/overview/OverviewMarks.tsx"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/overview/TrialOverview.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed b3750d0bbd (guided)",
+       "sha": "b3750d0bbd"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed b3750d0bbd (guided)",
+       "sha": "b3750d0bbd"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed e829a62723 (guided)",
+       "sha": "e829a62723"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed e829a62723 (guided)",
+       "sha": "e829a62723"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed e829a62723 (guided)",
+       "sha": "e829a62723"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed e829a62723 (guided)",
+       "sha": "e829a62723"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed e47d293016 (guided)",
+       "sha": "e47d293016"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed e47d293016 (guided)",
+       "sha": "e47d293016"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed db2089a879 (guided)",
+       "sha": "db2089a879"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed 61061b1a8f (guided)",
+       "sha": "61061b1a8f"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed 61061b1a8f (guided)",
+       "sha": "61061b1a8f"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed 3937eda49c (guided)",
+       "sha": "3937eda49c"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] (scour): fixed 3937eda49c (guided)",
+       "sha": "3937eda49c"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed d3c4c38bfd (guided)",
+       "sha": "d3c4c38bfd"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed 85c3018a85 (guided)",
+       "sha": "85c3018a85"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 37e8977d9f (guided)",
+       "sha": "37e8977d9f"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed e8de1b67a9 (guided)",
+       "sha": "e8de1b67a9"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed e8de1b67a9 (guided)",
+       "sha": "e8de1b67a9"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed e8de1b67a9 (guided)",
+       "sha": "e8de1b67a9"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed 891553bc9a (guided)",
+       "sha": "891553bc9a"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed a483ad2ab4 (guided)",
+       "sha": "a483ad2ab4"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed aa49e62b54 (guided)",
+       "sha": "aa49e62b54"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] (scour): fixed c2b06dd500 (guided)",
+       "sha": "c2b06dd500"
+      }
+     ],
+     "commits": 35,
+     "branch": "scour1774-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 46.6941,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "3a94e92f1d222633a3ea3f595103bb83b8af13ab",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T10:16:11.830Z",
+ "landing": "main merged eb9f0a6772 by hand",
+ "landedAt": "2026-12-25T10:38:28.000Z"
+}

@@ -1,0 +1,607 @@
+{
+ "run": 1772,
+ "areas": [
+  {
+   "area": "ui.components.Properties.rows",
+   "ledgerCommit": "f529fd7e62f01e1e581beefb6b2b69e561a9da9e",
+   "size": 18,
+   "batches": [
+    {
+     "n": 1,
+     "on": "6f357f3f95aebc0291d827afa8b52d8d69211a2e",
+     "defects": [
+      {
+       "id": "D13",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Properties/rowHelp.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/rowHelp.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/rowHelp.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/rowHelp.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/PropertyRow.tsx"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/PropertyRow.tsx"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/PropertyRow.tsx"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/NumberControls.tsx",
+        "packages/ui/src/components/Properties/sliderStops.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/sliderStops.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/NumberControls.tsx"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/collapse.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/useDebouncedText.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/fieldTypes.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/PropertyReadout.tsx"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/PropertyRow.css"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/PropertyRow.stories.tsx"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/PropertyRow.variants.css"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Properties/rowError.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed 33fc19c873 (guided)",
+       "sha": "33fc19c873"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed 33fc19c873 (guided)",
+       "sha": "33fc19c873"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed ec29430237 (guided)",
+       "sha": "ec29430237"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed ec29430237 (guided)",
+       "sha": "ec29430237"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] (scour): fixed c013772d6e (guided)",
+       "sha": "c013772d6e"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed 2b6d26e329 (guided)",
+       "sha": "2b6d26e329"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed 144442c31c (guided)",
+       "sha": "144442c31c"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed 39b750fd7d (guided)",
+       "sha": "39b750fd7d"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed 7fdfb41cec (guided)",
+       "sha": "7fdfb41cec"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed 5834d7f05b (guided)",
+       "sha": "5834d7f05b"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 4722c351e4 (guided)",
+       "sha": "4722c351e4"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] (scour): fixed 1e0cd3f88b (guided)",
+       "sha": "1e0cd3f88b"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed b286367a34 (guided)",
+       "sha": "b286367a34"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] (scour): fixed 7dcf3c1450 (guided)",
+       "sha": "7dcf3c1450"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed 38f58f97c9 (guided)",
+       "sha": "38f58f97c9"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed 115bb50fea (guided)",
+       "sha": "115bb50fea"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed 7649445a42 (guided)",
+       "sha": "7649445a42"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed 9079b1c28e (guided)",
+       "sha": "9079b1c28e"
+      }
+     ],
+     "commits": 36,
+     "branch": "scour1772-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 54.72398333333334,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "ui.components.Properties.controls",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 24,
+   "batches": [
+    {
+     "n": 1,
+     "on": "6f357f3f95aebc0291d827afa8b52d8d69211a2e",
+     "defects": [
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/CurveField.tsx"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/CurveEditor.tsx"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/CurveField.tsx"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/CurveField.tsx"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/CurveField.tsx"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/CurveEditor.tsx",
+        "packages/ui/src/components/CurveEditor/LayeredCurveEditor.tsx"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/DialogRow.tsx"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/DialogRow.tsx"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/DialogRow.tsx"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/DialogRow.tsx"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/DialogRow.tsx"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/ColorControls.tsx"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/ColorControls.tsx"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/ColorControls.tsx"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ColorField/ColorField.tsx"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Properties/EnumControl.tsx"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/useReadoutText.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/fieldTypes.ts",
+        "packages/ui/src/components/Prefs/prefField.tsx"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/NumberControls.tsx"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/NumberControls.tsx"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/NumberControls.tsx"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/NumberControls.tsx"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/NumberControls.tsx"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/Properties.gallery.stories.module.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 7adb2e8d56 (guided)",
+       "sha": "7adb2e8d56"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed 7adb2e8d56 (guided)",
+       "sha": "7adb2e8d56"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] (scour): fixed 7adb2e8d56 (guided)",
+       "sha": "7adb2e8d56"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed 7adb2e8d56 (guided)",
+       "sha": "7adb2e8d56"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed 7adb2e8d56 (guided)",
+       "sha": "7adb2e8d56"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed 992a000fb7 (guided)",
+       "sha": "992a000fb7"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed 992a000fb7 (guided)",
+       "sha": "992a000fb7"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed 0a0a3de22f (guided)",
+       "sha": "0a0a3de22f"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed 0a0a3de22f (guided)",
+       "sha": "0a0a3de22f"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed 24f828d6ba (guided)",
+       "sha": "24f828d6ba"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed 6c96111bc0 (guided)",
+       "sha": "6c96111bc0"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed f8625b643a (guided)",
+       "sha": "f8625b643a"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed f8625b643a (guided)",
+       "sha": "f8625b643a"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed 84334e4ddf (guided)",
+       "sha": "84334e4ddf"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed 9baa6e0784 (guided)",
+       "sha": "9baa6e0784"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed 0059403f5d (guided)",
+       "sha": "0059403f5d"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed 2704fb66b4 (guided)",
+       "sha": "2704fb66b4"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] (scour): fixed 2704fb66b4 (guided)",
+       "sha": "2704fb66b4"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed 2704fb66b4 (guided)",
+       "sha": "2704fb66b4"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed 2704fb66b4 (guided)",
+       "sha": "2704fb66b4"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed 2704fb66b4 (guided)",
+       "sha": "2704fb66b4"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed fa187f27d4 (guided)",
+       "sha": "fa187f27d4"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed de1f8eb94d (guided)",
+       "sha": "de1f8eb94d"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed db1bb6e1ef (guided)",
+       "sha": "db1bb6e1ef"
+      }
+     ],
+     "commits": 36,
+     "branch": "scour1772-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 54.72431666666667,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "6f357f3f95aebc0291d827afa8b52d8d69211a2e",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T10:08:09.763Z",
+ "landing": "main merged 9bea4a30d8 by hand",
+ "landedAt": "2026-12-25T10:30:44.000Z"
+}

@@ -1,0 +1,718 @@
+{
+ "area": "labkit.lightbox",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/labkit/src/lightbox/Lightbox.tsx",
+  "packages/labkit/src/lightbox/LightboxContext.ts",
+  "packages/labkit/src/lightbox/LightboxLayers.tsx",
+  "packages/labkit/src/lightbox/index.ts",
+  "packages/labkit/src/lightbox/modal.ts",
+  "packages/labkit/src/lightbox/useLightboxModal.ts",
+  "packages/labkit/src/lightbox/useLightboxState.ts",
+  "packages/labkit/src/link/base64url.ts",
+  "packages/labkit/src/link/index.ts",
+  "packages/labkit/src/link/link.ts",
+  "packages/labkit/src/link/useHashLink.ts",
+  "packages/labkit/src/overview/OverviewInput.tsx",
+  "packages/labkit/src/overview/OverviewMarks.tsx",
+  "packages/labkit/src/overview/TrialOverview.less",
+  "packages/labkit/src/overview/TrialOverview.stories.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1416292,
+   "minutes": 0.0853,
+   "at": "2026-12-23T22:21:24.495Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2816637,
+   "minutes": 1.3315166666666667,
+   "at": "2026-12-23T22:22:48.542Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2727134,
+   "minutes": 1.1581166666666667,
+   "at": "2026-12-23T22:23:59.737Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3057421,
+   "minutes": 1.3852666666666666,
+   "at": "2026-12-23T22:25:25.619Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3236145,
+   "minutes": 1.59775,
+   "at": "2026-12-23T22:27:02.674Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 14
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.291707,
+   "minutes": 1.1958666666666666,
+   "at": "2026-12-23T22:28:15.854Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "For a lightbox portalled into a same-origin frame, the Escape listener and focus capture/restore use the global document rather than the root's owner document, so Escape is never heard and focus is restored in the wrong document",
+   "where": "packages/labkit/src/lightbox/useLightboxModal.ts:106 (useLightboxModal)",
+   "severity": "medium",
+   "scenario": "React runs in the parent document and portals the lightbox into a frame; Escape pressed in the focused frame is never heard, focus capture and restore use the wrong document, and the latest-opened lightbox in the other document blocks or allows closing",
+   "fix": [
+    "packages/labkit/src/lightbox/useLightboxModal.ts"
+   ],
+   "size": "function",
+   "cause": "uses global document instead of root.ownerDocument; open order shared across documents",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.part1",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The module-wide lightbox open order is shared across documents, so the latest-opened lightbox in one document decides whether a lightbox in another document may close",
+   "where": "packages/labkit/src/lightbox/useLightboxModal.ts:106 (useLightboxModal)",
+   "severity": "medium",
+   "scenario": "React runs in the parent document and portals the lightbox into a frame; Escape pressed in the focused frame is never heard, focus capture and restore use the wrong document, and the latest-opened lightbox in the other document blocks or allows closing",
+   "fix": [
+    "packages/labkit/src/lightbox/useLightboxModal.ts"
+   ],
+   "size": "function",
+   "cause": "uses global document instead of root.ownerDocument; open order shared across documents",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.part1",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D3",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Siblings added outside an open lightbox after it opens are never marked inert, so newly mounted content stays interactive and keyboard-reachable while the expanded view declares itself modal",
+   "where": "packages/labkit/src/lightbox/modal.ts:47",
+   "severity": "medium",
+   "scenario": "While a lightbox is open, a new sibling mounts outside the kept elements in the same document; it can enter keyboard navigation although the lightbox still declares itself modal",
+   "cause": "only the siblings present at open are marked; later additions are not tracked",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     5
+    ]
+   },
+   "size": "design",
+   "confidence": "sure"
+  },
+  {
+   "id": "D4",
+   "claim": "Changing layers while the lightbox is open can lose focus inside the lightbox",
+   "where": "packages/labkit/src/lightbox/useLightboxModal.ts:51 (useLightboxModal)",
+   "severity": "medium",
+   "scenario": "Focus an input inside the expanded lightbox and change the layer list when a layer mounts. Cleanup hides the popover, which can clear focus from its descendants. The next setup reads activeElement after that cleanup, so it cannot restore the input as promised.",
+   "size": "function",
+   "cause": "focus captured after teardown",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A nested lightbox makes parts of the outer lightbox inert",
+   "where": "packages/labkit/src/lightbox/modal.ts:65 (inertOutside)",
+   "severity": "medium",
+   "scenario": "Open an outer lightbox with a shared layer rendered inside its frame but beside the inner lightbox, then open the inner lightbox. The modal inerting must preserve all explicitly kept elements, including kept ancestors' content. Walking paths from descendants currently makes siblings inside those explicitly kept ancestors inert.",
+   "size": "function",
+   "cause": "ancestor path and kept subtree treated identically",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Closing a lightbox strips the layer's original popover attribute",
+   "where": "packages/labkit/src/lightbox/modal.ts:90 (liftStack)",
+   "severity": "medium",
+   "scenario": "Pass a connected, currently closed element with popover=\"auto\" as a layer. Expand and close the lightbox, then try its original popover toggle. The layer no longer has a popover attribute and cannot be toggled.",
+   "size": "function",
+   "cause": "cleanup deletes overwritten attributes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/lightbox/modal.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "A stale context handler can reopen a disabled lightbox on re-enable",
+   "where": "packages/labkit/src/lightbox/useLightboxState.ts:51 (useLightboxState)",
+   "severity": "medium",
+   "scenario": "Content schedules its context open callback to run after an animation. Disable the lightbox before it runs. The callback sets own to true and reports an opening while disabled. Enabling then opens it despite the disabling contract.",
+   "size": "line",
+   "cause": "setter checks masked expanded state without checking disabled",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Double-clicking an input inside an iframe can expand its lightbox",
+   "where": "packages/labkit/src/lightbox/modal.ts:41 (opensLightbox)",
+   "severity": "medium",
+   "scenario": "Render a lightbox into a same-origin iframe using a portal from the parent document and enable double-click expansion. Double-click a text input to select a word. The input fails the parent realm's Element check, so the lightbox opens.",
+   "size": "line",
+   "cause": "cross-realm instanceof check",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/lightbox/modal.ts"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "Extra or misaligned padding passes base64url validation",
+   "where": "packages/labkit/src/link/base64url.ts:12 (fromBase64url)",
+   "severity": "low",
+   "scenario": "A pasted payload ending in YQ= or YQ=== decodes to the same byte as the valid YQ or YQ==. Both invalid padded forms should return null.",
+   "size": "function",
+   "cause": "padding stripped without checking its length",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/link/base64url.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "A legacy codec lookup can throw out of unpackLink",
+   "where": "packages/labkit/src/link/link.ts:96 (unpackLink)",
+   "severity": "medium",
+   "scenario": "A version 3 lab supplies a migration and a codecFor that throws for unknown versions, such as version 1 when it only has a version 2 codec. A pasted version 1 link with valid base64url makes unpackLink throw before reaching its catch. The read should return a fault per the documented contract.",
+   "size": "function",
+   "cause": "codec selection outside error handling",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/link/link.ts"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "A malformed payload can be reported as an unsupported version",
+   "where": "packages/labkit/src/link/link.ts:84 (unpackLink)",
+   "severity": "low",
+   "scenario": "Paste 3.! into a version 2 lab. The reader reports a link written by a newer lab even though the payload is invalid base64url. The same bypass reports 1.! as older when migration is absent.",
+   "size": "line",
+   "cause": "version faults precede payload validation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Changing the link format leaves the address bar on the old format",
+   "where": "packages/labkit/src/link/useHashLink.ts:95 (useHashLink)",
+   "severity": "medium",
+   "scenario": "A lab switches its active link spec from version 1 to version 2 while keeping the same state object. The hook updates its ref but never reruns the write effect, leaving the old link or flushing an already scheduled version 1 write. The address bar should reflect the current spec.",
+   "size": "function",
+   "cause": "write effect only tracks value identity",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/link/useHashLink.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "A codec that decodes to undefined cannot restore that state through the hash hook",
+   "where": "packages/labkit/src/link/useHashLink.ts:85 (useHashLink)",
+   "severity": "low",
+   "scenario": "A lab models an empty selection as undefined and supplies a codec that round-trips it. Paste a valid link for an empty selection while a selection is active. The read succeeds but the hook treats undefined as absence and never calls apply, so the selection stays active.",
+   "size": "function",
+   "cause": "undefined used for both valid state and absent fallback",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Pinching over the overview can zoom the browser page",
+   "where": "packages/labkit/src/overview/OverviewInput.tsx:106 (OverviewDispatch)",
+   "severity": "medium",
+   "scenario": "Pinch on a trackpad over the overview in an embedded stage. The overview disables its pinch and wheel channels and stops the native gesture events before the stage can handle them, but does not cancel their browser defaults. The pinch can magnify the page instead of leaving the overview and stage alone.",
+   "size": "function",
+   "cause": "gesture isolation stops propagation without canceling zoom defaults",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Overview marks retain stale positions when their targets move without an annotation change",
+   "where": "packages/labkit/src/overview/OverviewMarks.tsx:100 (OverviewMarks)",
+   "severity": "medium",
+   "scenario": "Resize or reflow a marked target inside the stage with CSS while leaving the stage size, camera state and annotation data unchanged. Its overview marks keep the last measured DOM rectangle until some React update happens to rerender the overview. They should follow the target.",
+   "size": "design",
+   "cause": "DOM geometry measured only on render with no geometry invalidation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     6
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/overview/OverviewMarks.tsx"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "Closing the lightbox from its corner button does not return keyboard focus to the opener",
+   "where": "packages/labkit/src/lightbox/useLightboxModal.ts:84 (useLightboxModal)",
+   "severity": "medium",
+   "scenario": "Tab to Expand and press Enter → the button is reused as Close, so returnTo points to the button that hidePopover can blur on close. With a custom opener that remains mounted outside the box, inertOutside runs before the focus snapshot and can already have displaced focus. Capture the opener before applying modal effects and restore it after teardown.",
+   "fix": [
+    "packages/labkit/src/lightbox/Lightbox.tsx"
+   ],
+   "size": "function",
+   "cause": "focus snapshot after modal activation",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A second sibling lightbox opened while the first is open inherits the first lightbox's inert claim, so it is inert itself",
+   "where": "packages/labkit/src/lightbox/modal.ts:52 (inertOutside)",
+   "severity": "medium",
+   "scenario": "Open one controlled lightbox, then open its sibling from application state while the first stays expanded → the first marks the sibling inert, and the second's top-layer popover still inherits that inertness, leaving the upper dialog's controls unusable. The upper dialog should be interactive.",
+   "fix": [
+    "packages/labkit/src/lightbox/useLightboxModal.ts",
+    "packages/labkit/src/lightbox/modal.ts"
+   ],
+   "size": "design",
+   "cause": "independent inert claims ignore the active dialog",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Double-clicking in a portaled control toggles the lightbox that is only its logical (React) parent",
+   "where": "packages/labkit/src/lightbox/modal.ts:43 (opensLightbox)",
+   "severity": "medium",
+   "scenario": "Put a React portal containing a button inside a lightbox with expandOnDoubleClick enabled, with the portal mounted in document.body. Double-click the button → React bubbles the event through the lightbox, but root.contains(owner) is false, so the box toggles. The portaled button should keep the double-click.",
+   "size": "line",
+   "cause": "React bubbling crosses the DOM containment boundary",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/lightbox/modal.ts"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "When nested lightboxes mount already open, Escape goes to the outer dialog instead of the inner one",
+   "where": "packages/labkit/src/lightbox/useLightboxModal.ts:97 (useLightboxModal)",
+   "severity": "medium",
+   "scenario": "Mount an outer and inner lightbox in the same render with both expanded props true → child effects claim first, then the parent claims last and takes Escape. Escape should close the inner dialog first.",
+   "size": "design",
+   "cause": "effect order is used as modal priority",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A pending hash write can overwrite a cleared or pasted hash before hashchange runs",
+   "where": "packages/labkit/src/link/useHashLink.ts:34 (flush)",
+   "severity": "medium",
+   "scenario": "With a debounced write pending, assign location.hash and synchronously unmount the lab before the browser dispatches hashchange → unmount flush writes the pending state over the new fragment. The just-entered fragment should win.",
+   "size": "function",
+   "cause": "flush does not check whether the fragment changed",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/link/useHashLink.ts"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "A declared layer that sits inside the lightbox makes the lightbox's own ordinary content inert",
+   "where": "packages/labkit/src/lightbox/modal.ts:64 (inertOutside)",
+   "severity": "medium",
+   "scenario": "Declare an overlay element inside the lightbox frame as an above layer, alongside its canvas. When expanded, the overlay's ancestor path includes the frame, and the sibling walk marks the canvas and the close button inert even though both are inside the kept lightbox root.",
+   "fix": [
+    "packages/labkit/src/lightbox/modal.ts"
+   ],
+   "size": "function",
+   "cause": "sibling walk crosses a kept subtree",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A kept layer that contains the lightbox is made partially inert, since the lightbox's siblings inside that layer are marked inert",
+   "where": "packages/labkit/src/lightbox/modal.ts:65 (inertOutside)",
+   "severity": "medium",
+   "scenario": "Pass an overlay container as a lifted layer and render the lightbox and a layer toolbar inside it as siblings. Walking up from the lightbox claims inert on the toolbar despite its being inside a kept layer, so its controls become unavailable while expanded.",
+   "size": "function",
+   "cause": "sibling walk ignores kept ancestor subtrees",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Valid unversioned links are classified as malformed when no migration is supplied",
+   "where": "packages/labkit/src/link/link.ts:90 (unpackLink)",
+   "severity": "low",
+   "scenario": "Open a legacy unprefixed base64url JSON link with a version 1 spec using the same JSON codec but no migration. The valid version 0 payload is reported as malformed instead of older.",
+   "size": "function",
+   "cause": "version zero classified before decoding",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A pending hash write can land on and overwrite the destination URL after a client-side navigation",
+   "where": "packages/labkit/src/link/useHashLink.ts:112 (useHashLink)",
+   "severity": "medium",
+   "scenario": "Edit a lab and use a client-side router to leave it within the debounce window. If the router pushes the destination URL before unmounting the lab, cleanup flushes the lab's state into the destination entry's fragment.",
+   "size": "function",
+   "cause": "pending write has no originating URL guard",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "The read-only overview copy can receive keyboard focus",
+   "where": "packages/labkit/src/overview/TrialOverview.less:27",
+   "severity": "medium",
+   "scenario": "A stage supplies a lighter DOM preview that still includes a link or button. Tab can focus and activate that duplicate inside the overview even though pointer input passes through it and the overview's keyboard target is the enclosing box.",
+   "fix": [
+    "packages/labkit/src/overview/TrialOverview.tsx"
+   ],
+   "size": "line",
+   "cause": "pointer-events does not suppress keyboard focus",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "labkit.part1",
+ "carried": {
+  "area": "labkit.part1",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.18075839999999999,
+    "minutes": 0.2543,
+    "at": "2026-11-26T05:11:04.020Z",
+    "findings": 2
+   }
+  ],
+  "lines": 2526
+ },
+ "firstArea": "labkit.part1_3",
+ "reviewAt": "0b9dadf5b449c87c30cd4663795e6cd8bfbca3e7",
+ "fixMoves": [
+  {
+   "run": 696,
+   "after": 0,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "570be4f1ee88d856564dea2b9afabcf02dbcb36d",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 0,
+   "from": "570be4f1ee88d856564dea2b9afabcf02dbcb36d",
+   "to": "0b9dadf5b449c87c30cd4663795e6cd8bfbca3e7",
+   "kept": 0.845,
+   "gained": 3
+  }
+ ],
+ "lines": 1033
+}

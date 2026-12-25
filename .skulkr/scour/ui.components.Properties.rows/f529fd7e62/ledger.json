@@ -2,8 +2,6 @@
  "area": "ui.components.Properties.rows",
  "commit": "f529fd7e62f01e1e581beefb6b2b69e561a9da9e",
  "files": [
-  "packages/ui/src/components/Properties/PropertyPanel.tsx",
-  "packages/ui/src/components/Properties/PropertyReadout.module.css",
   "packages/ui/src/components/Properties/PropertyReadout.stories.tsx",
   "packages/ui/src/components/Properties/PropertyReadout.tsx",
   "packages/ui/src/components/Properties/PropertyRow.auto.css",
@@ -30,14 +28,19 @@
   "packages/ui/src/components/Properties/index.ts",
   "packages/ui/src/components/Properties/layouts.story.module.css",
   "packages/ui/src/components/Properties/layouts.story.tsx",
+  "packages/ui/src/components/Properties/liveFields.story.tsx",
   "packages/ui/src/components/Properties/metrics.ts",
   "packages/ui/src/components/Properties/nameOf.ts",
+  "packages/ui/src/components/Properties/rowError.tsx",
   "packages/ui/src/components/Properties/rowHelp.ts",
   "packages/ui/src/components/Properties/rowScope.tsx",
   "packages/ui/src/components/Properties/sliderScale.ts",
   "packages/ui/src/components/Properties/sliderStops.ts",
+  "packages/ui/src/components/Properties/tails.story.tsx",
   "packages/ui/src/components/Properties/unitAttach.css",
-  "packages/ui/src/components/Properties/unitSuffix.tsx"
+  "packages/ui/src/components/Properties/unitSuffix.tsx",
+  "packages/ui/src/components/Properties/useReadoutText.ts",
+  "packages/ui/src/components/Properties/useSliderEdits.ts"
  ],
  "occasions": [
   {
@@ -93,6 +96,73 @@
    "at": "2026-12-02T20:50:36.232Z",
    "matcher": "claude-opus-5-5",
    "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.1431652,
+   "minutes": 0.08121666666666667,
+   "at": "2026-12-24T06:51:47.928Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2952396,
+   "minutes": 0.8377166666666667,
+   "at": "2026-12-24T06:52:39.347Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.43399299999999996,
+   "minutes": 1.5771166666666667,
+   "at": "2026-12-24T06:54:16.657Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3886008,
+   "minutes": 1.4059333333333333,
+   "at": "2026-12-24T06:55:43.988Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3694959,
+   "minutes": 1.1553333333333333,
+   "at": "2026-12-24T06:56:54.962Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4316812,
+   "minutes": 1.6641166666666667,
+   "at": "2026-12-24T06:58:37.581Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
   }
  ],
  "defects": [
@@ -167,6 +237,10 @@
      3,
      4
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.Properties.list",
+    "id": "D17"
    }
   },
   {
@@ -236,9 +310,535 @@
      5
     ]
    }
+  },
+  {
+   "id": "D7",
+   "claim": "Activating a link or button inside a React panel title also folds the panel, because the whole title is wrapped in a clickable span and the nested control's click bubbles to it",
+   "where": "packages/ui/src/components/Properties/collapse.ts:74",
+   "severity": "low",
+   "scenario": "A panel whose open fold control is quiet has a React title containing a link or button; clicking it, or activating it by keyboard, bubbles to the wrapper and folds the body in addition to invoking the title's own action",
+   "cause": "nested control's click bubbles to the title's fold wrapper",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A commit-only mixed slider keeps its mixed presentation during a drag",
+   "where": "packages/ui/src/components/Properties/useSliderEdits.ts:35 (useSliderEdits)",
+   "severity": "medium",
+   "scenario": "Drag a mixed numeric slider whose caller supplies only onChange. The hook publishes the local draft number but leaves mixed true, so downstream readers still treat the value as unknown. The drag should display the draft, as it does for an unset field.",
+   "size": "line",
+   "cause": "draft overrides unset only",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Moving focus from a field to its reset keeps the field help active",
+   "where": "packages/ui/src/components/Properties/rowHelp.ts:100 (useRowHelp)",
+   "severity": "low",
+   "scenario": "Shift-Tab from a described field to its reset button. Because the reset is inside the row, focusout leaves the tooltip open or its timer pending. Focusin then ignores the reset as row-owned, so field help can pop up while the reset has focus and offers its own tooltip.",
+   "size": "function",
+   "cause": "focusout checks containment without checking control eligibility",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Properties/rowHelp.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "A bare row error strips the enclosing field's accessible name",
+   "where": "packages/ui/src/components/Properties/rowError.tsx:31 (BareRow)",
+   "severity": "medium",
+   "scenario": "Put a bare property field inside a labelled FieldScope, then give it a validation error. The local scope contains only invalid and describedBy, so the control loses inherited label and id when the error appears. It should retain its name and expose the error alongside any inherited description.",
+   "size": "function",
+   "cause": "error scope replaces inherited field semantics",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Properties/rowError.tsx"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "A collapsed subpanel leaves its description visible",
+   "where": "packages/ui/src/components/Properties/Subpanel.tsx:78 (Subpanel)",
+   "severity": "low",
+   "scenario": "Give a collapsible subpanel a description and close it. The explanatory note remains below the heading while the rows disappear. The twisty's aria-controls also excludes the note, even though the prop describes it as content above the rows.",
+   "size": "function",
+   "cause": "description outside the collapsible body",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Properties/Subpanel.css"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "A color row can place its readout before its swatch",
+   "where": "packages/ui/src/components/Properties/PropertyRow.variants.css:15 (color grid)",
+   "severity": "low",
+   "scenario": "Give an inline color row a readout and a native color input, as in the Variants story with a readout added. The label and swatch occupy both cells of the first row, so the unpositioned readout auto-places at the start of the next row rather than at the end beside the swatch.",
+   "fix": [
+    "packages/ui/src/components/Properties/PropertyRow.tsx"
+   ],
+   "size": "design",
+   "cause": "trailing readout has no color grid placement",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Row help can describe a disabled control instead of the tab stop",
+   "where": "packages/ui/src/components/Properties/rowHelp.ts:72 (useRowHelp)",
+   "severity": "medium",
+   "scenario": "In a custom row, put a disabled native button before an enabled input. The disabled button still has tabIndex zero as a DOM property, so it gets the description ID while Tab reaches the input with no description. Changing which control is disabled also does not trigger the observer.",
+   "size": "function",
+   "cause": "tabIndex alone does not identify focusable controls",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Properties/rowHelp.ts"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "Row help leaves its description on the previous tab stop",
+   "where": "packages/ui/src/components/Properties/rowHelp.ts:89 (useRowHelp)",
+   "severity": "medium",
+   "scenario": "A custom row has two mounted inputs and switches which input participates in the tab order by changing only their tabIndex props. Help initially describes the first input. The observer sees neither tabIndex change, so the new tab stop receives no help description.",
+   "size": "line",
+   "cause": "incomplete mutation observation",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A row's disabled scope misses an editable control in its readout",
+   "where": "packages/ui/src/components/Properties/PropertyRow.tsx:176 (PropertyRow)",
+   "severity": "medium",
+   "scenario": "Give a custom PropertyRow a kit input as its readout and disable the row. The readout dims with the label or the trailing wrapper, but the input remains focusable and editable. The hold provider wraps only children, even though the row treats the marked readout as a control for help and labeling.",
+   "size": "function",
+   "cause": "readout outside the control hold scope",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     11
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Properties/PropertyRow.tsx"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "A color row's layout leaks into nested row labels",
+   "where": "packages/ui/src/components/Properties/PropertyRow.variants.css:17 (.rowColor .rowLabel)",
+   "severity": "low",
+   "scenario": "Put a custom editor containing a default inline PropertyRow in a color variant row. The outer color selector reaches through the editor to the inner label and resets its flex sizing to initial. The inner label then shrinks against its own control even though the inline layout reserves the label before sizing the field.",
+   "size": "line",
+   "cause": "descendant selector reaches unrelated labels",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Properties/PropertyRow.variants.css"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "A block row puts its readout beside the label at the right edge in RTL",
+   "where": "packages/ui/src/components/Properties/PropertyRow.css:108 (.readout)",
+   "severity": "low",
+   "scenario": "Render a stacked label and readout under dir=\"rtl\". The flex line runs from the right, but margin-left:auto places the free space after both items on the left. The readout sits next to the label rather than at the opposite edge as it does in LTR.",
+   "size": "line",
+   "cause": "physical margin in a direction-sensitive flex line",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     11
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Properties/PropertyRow.css"
+   ]
+  },
+  {
+   "id": "D18",
+   "claim": "Textarea edits disagree with the documented Enter behavior",
+   "where": "packages/ui/src/components/Properties/fieldTypes.ts:150 (PropertyStringFieldProps)",
+   "severity": "low",
+   "scenario": "Use control=\"textarea\" with settleWhenIdle={false}, type a line and press Enter. StringControl inserts a newline and continues the edit, while the public contract says Enter ends it. The single-line input in the same field kind settles on Enter. The contract needs to state how multiline entry differs.",
+   "size": "line",
+   "cause": "shared edit documentation omits the multiline exception",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Properties/fieldTypes.ts"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "An off-grid stop can disagree with the linear slider thumb",
+   "where": "packages/ui/src/components/Properties/sliderScale.ts:35 (trackPlace)",
+   "severity": "medium",
+   "scenario": "Use min=0, max=100, step=10 and stops={[45]}. A track move caught at 45 reports 45 and shows a mark there, but the linear native range cannot display an off-grid thumb value with step=10 and rounds it to 50. The scaled branch uses step=\"any\" and explicitly preserves stops, so a stop is represented differently across tracks.",
+   "fix": [
+    "packages/ui/src/components/Properties/NumberControls.tsx",
+    "packages/ui/src/components/Properties/sliderStops.ts"
+   ],
+   "size": "design",
+   "cause": "native step grid excludes declared stops",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A focused slider readout freezes its text before any edit",
+   "where": "packages/ui/src/components/Properties/useReadoutText.ts:71 (useReadoutText)",
+   "severity": "medium",
+   "scenario": "Tab into a slider set to 30 and leave it focused without typing. If an external reset sets the value to 60, the thumb and accessible value move, but the focused box keeps displaying 30 until blur. The next arrow key also starts from the stale text although no draft was typed.",
+   "fix": [
+    "packages/ui/src/components/Properties/NumberControls.tsx"
+   ],
+   "size": "function",
+   "cause": "focus stores display text as a draft",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Row help stays open when focus moves from the row's own field into a nested row",
+   "where": "packages/ui/src/components/Properties/rowHelp.ts:100 (useRowHelp)",
+   "severity": "medium",
+   "scenario": "Tab onto an outer object row's control, wait for help, then Tab into a nested row's field. The outer focusout sees that the new target is anywhere inside its DOM subtree and leaves its tooltip open, while the nested row can open a second tooltip.",
+   "size": "line",
+   "cause": "blur uses containment instead of row ownership",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "The validation story leaves its native inputs without error semantics",
+   "where": "packages/ui/src/components/Properties/PropertyRow.stories.tsx:49 (WithError)",
+   "severity": "low",
+   "scenario": "Tab into either Name input in WithError. The alert renders, but the native input never consumes the row's field context, so it has neither aria-invalid nor a reference to the error.",
+   "size": "line",
+   "cause": "native inputs bypass field semantics",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "JSX units lose the suffix styling passed by readouts",
+   "where": "packages/ui/src/components/Properties/unitSuffix.tsx:26 (UnitSuffix)",
+   "severity": "medium",
+   "scenario": "Pass a JSX word or compound unit to an inline numeric slider. String units get the readoutUnit class and hang below the digits. The JSX branch drops that class and stays in flow, widening the readout and taking room from the track.",
+   "size": "function",
+   "cause": "className is applied only to string units",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Adding an accessible name disconnects a custom row's explicit label target",
+   "where": "packages/ui/src/components/Properties/PropertyRow.tsx:172 (PropertyRow)",
+   "severity": "medium",
+   "scenario": "Render a custom PropertyRow with htmlFor=\"width\" and a kit Input inside, then give the Input an aria-label. The input previously took width from the row's scope. It now takes no scoped id because it names itself, while the row still points at width. Clicking the visible label no longer focuses the input.",
+   "size": "function",
+   "cause": "fixed label target with no control claim or independent id propagation",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Escape delays the rollback of debounced string previews when there is no onCancel callback",
+   "where": "packages/ui/src/components/Properties/fieldControls.tsx:146 (StringControl)",
+   "severity": "medium",
+   "scenario": "Use a live string field with onInput and inputWaitMs but no onCancel. Let a draft reach the preview, then press Escape. useTextDraft queues restoration through the debounced input handler. The cancel flush is absent and rollback waits for the debounce, even though the visible field has already left the edit.",
+   "fix": [
+    "packages/ui/src/useDebouncedText.ts"
+   ],
+   "size": "function",
+   "cause": "cancellation flush depends on an optional callback",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Read-only numeric input applies a formatter that editing ignores",
+   "where": "packages/ui/src/components/Properties/PropertyReadout.tsx:76 (NumberText)",
+   "severity": "low",
+   "scenario": "A typed number field carries both a display and a format from shared props. The editable field renders using display. Turning on readOnly invokes format, even though format is documented as a slider readout option and readOnly promises the editable control's words.",
+   "size": "line",
+   "cause": "slider formatter ignores control variant in read-only rendering",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Properties/PropertyReadout.tsx"
+   ]
+  },
+  {
+   "id": "D27",
+   "claim": "Three-state boolean props allow a clear callback the chosen control can never call",
+   "where": "packages/ui/src/components/Properties/fieldTypes.ts:65 (PropertyBooleanFieldProps)",
+   "severity": "low",
+   "scenario": "A consumer changes a clearable checkbox to a switch or toggle while retaining onClear. The assignment typechecks, but the field can no longer return to unset through its control. The documented checkbox-only callback should be rejected on the other variants.",
+   "size": "design",
+   "cause": "checkbox-only option shared by every variant",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A second pointer pressing the slider replaces the stop tracking for the pointer actually dragging",
+   "where": "packages/ui/src/components/Properties/sliderStops.ts:76 (useTrackStops)",
+   "severity": "low",
+   "scenario": "Drag a range with stops using a touch pointer, put a second finger on the same track, then lift the second finger while still dragging the first. The second press cancels the first stop session and its release clears the held marker. Subsequent moves of the first drag use keyboard-style crossing instead of proximity snapping.",
+   "fix": [
+    "packages/ui/src/components/Properties/sliderStops.ts"
+   ],
+   "size": "function",
+   "cause": "subsequent presses replace the active stop session",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": null,
  "lines": 3148,
- "firstArea": "ui.components.Properties.part2"
+ "firstArea": "ui.components.Properties.part2",
+ "reviewAt": "5affb05409433263729cf7778a9db06c057a677c",
+ "fixMoves": [
+  {
+   "run": 544,
+   "after": 5,
+   "from": "f529fd7e62f01e1e581beefb6b2b69e561a9da9e",
+   "to": "22117675c4ac91caa33170909c5b6a66389d597f",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "22117675c4ac91caa33170909c5b6a66389d597f",
+   "to": "5affb05409433263729cf7778a9db06c057a677c",
+   "kept": 0.935,
+   "gained": 5,
+   "lost": 2
+  }
+ ]
 }
