@@ -5,16 +5,14 @@ import './presentation.browser.test.less';
 import { act, cleanup } from '@testing-library/react';
 import {
   Lab,
-  LabContext,
   type LabContextValue,
   type Presentation,
+  useLabContext,
   usePresentation,
 } from '@weasel-js/labkit';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
-import { useContext } from 'react';
 import { afterEach, expect, test } from 'vitest';
 import type { Instrument } from '../instrument/types';
-import { requireValue } from '../testing/require';
 
 // What presenting hides and what it fills is layout, and what it hands the page
 // is a computed color-scheme: a browser's to answer.
@@ -42,14 +40,8 @@ let presentation: Presentation | null = null;
 let lab: LabContextValue | null = null;
 function Capture() {
   presentation = usePresentation();
-  return (
-    <LabContext.Consumer>
-      {(value) => {
-        lab = value;
-        return null;
-      }}
-    </LabContext.Consumer>
-  );
+  lab = useLabContext();
+  return null;
 }
 
 function mount(present: boolean) {
@@ -241,7 +233,7 @@ const Centered: Instrument = {
 test('a new trial places its view once, in the room its status strip leaves', async () => {
   const views: unknown[] = [];
   function Views() {
-    const { trials, focusedTrialId } = requireValue(useContext(LabContext));
+    const { trials, focusedTrialId } = useLabContext();
     const view = trials.find((t) => t.id === focusedTrialId)?.view;
     if (view != null && view !== views.at(-1)) views.push(view);
     return null;
