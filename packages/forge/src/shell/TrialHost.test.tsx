@@ -339,6 +339,93 @@ describe('TrialHost', () => {
     }
   }, 20_000);
 
+  it('holds an out-of-view story shown while a finding is highlighted, and lets it go when the highlight clears', async () => {
+    let report!: (isIntersecting: boolean) => void;
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: (entries: unknown[]) => void) {
+          report = (isIntersecting) => callback([{ isIntersecting, rootBounds: null }]);
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    const frames = createTrialFrames();
+    const boxes = () => document.querySelectorAll('[data-fg-a11y-highlight]');
+    try {
+      const { container } = render(
+        <TrialFramesContext.Provider value={frames}>
+          <TrialIdContext.Provider value="t9">
+            <TrialHost layout="padded" setup={{}} config={{}}>
+              {() => <img id="lost" src="x.png" />}
+            </TrialHost>
+          </TrialIdContext.Provider>
+        </TrialFramesContext.Provider>,
+      );
+      act(() => report(false));
+      expect(container.querySelector('#lost')).toBeNull();
+      const send = frames.get('t9').send!;
+      act(() => send({ type: 'a11y.highlight', targets: [['#lost']] }));
+      await waitFor(() => expect(boxes()).toHaveLength(1));
+      expect(container.querySelector('#lost')).not.toBeNull();
+
+      // Moving to another finding keeps the story mounted throughout.
+      act(() => {
+        send({ type: 'a11y.highlight', targets: [] });
+        send({ type: 'a11y.highlight', targets: [['img']] });
+      });
+      expect(container.querySelector('#lost')).not.toBeNull();
+      await waitFor(() => expect(boxes()).toHaveLength(1));
+      expect(container.querySelector('#lost')).not.toBeNull();
+
+      act(() => send({ type: 'a11y.highlight', targets: [] }));
+      expect(boxes()).toHaveLength(0);
+      await waitFor(() => expect(container.querySelector('#lost')).toBeNull());
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('drops a highlight cleared while its hold was still being taken, and releases that hold', async () => {
+    let report!: (isIntersecting: boolean) => void;
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: (entries: unknown[]) => void) {
+          report = (isIntersecting) => callback([{ isIntersecting, rootBounds: null }]);
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    const frames = createTrialFrames();
+    try {
+      const { container } = render(
+        <TrialFramesContext.Provider value={frames}>
+          <TrialIdContext.Provider value="t10">
+            <TrialHost layout="padded" setup={{}} config={{}}>
+              {() => <img id="gone" src="x.png" />}
+            </TrialHost>
+          </TrialIdContext.Provider>
+        </TrialFramesContext.Provider>,
+      );
+      act(() => report(false));
+      const send = frames.get('t10').send!;
+      act(() => {
+        send({ type: 'a11y.highlight', targets: [['#gone']] });
+        send({ type: 'a11y.highlight', targets: [] });
+      });
+      await new Promise((r) => setTimeout(r, 20));
+      expect(document.querySelectorAll('[data-fg-a11y-highlight]')).toHaveLength(0);
+      await waitFor(() => expect(container.querySelector('#gone')).toBeNull());
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('unhides itself once its first commit has rendered', async () => {
     const onRendered = vi.fn();
     const { container } = render(

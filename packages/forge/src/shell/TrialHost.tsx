@@ -97,7 +97,7 @@ export function TrialHost({ layout, setup, config, children, hostRef, onRendered
   const inView = useNearViewport(elementRef, IN_VIEW_MARGIN);
   const { live, show } = useStoryShow(host, inView);
   const [pending, setPending] = useState(true);
-  const latest = useLatest({ onRendered: copy ? undefined : onRendered });
+  const latest = useLatest({ onRendered: copy ? undefined : onRendered, live });
 
   // Whether the reveal (`pending` false) has reached the DOM, and who waits for it.
   const revealed = useRef(false);
@@ -128,8 +128,40 @@ export function TrialHost({ layout, setup, config, children, hostRef, onRendered
     varsRef.current = vars;
 
     const highlighter = createA11yHighlighter(doc, host);
+    // A highlight holds the story shown while it names anything, so a finding focused while the host is out of view
+    // still has its element to outline. The latest request wins: one superseded while its hold is pending releases
+    // that hold, and the hold it replaces is released only once the new one is taken.
+    let connected = true;
+    let asked = 0;
+    let holding: (() => void) | null = null;
+    const letGo = () => {
+      holding?.();
+      holding = null;
+    };
     const send = (msg: ToFrame) => {
-      if (msg.type === 'a11y.highlight') highlighter.show(msg.targets);
+      if (msg.type !== 'a11y.highlight') return;
+      const request = ++asked;
+      const { targets } = msg;
+      if (targets.length === 0) {
+        highlighter.show([]);
+        // After this task's sends: moving between findings clears and then asks again in one go, and the new hold
+        // must be taken before this one goes, or the story unmounts in between.
+        const cleared = holding;
+        holding = null;
+        if (cleared) queueMicrotask(cleared);
+        return;
+      }
+      if (latest.current.live) highlighter.show(targets);
+      void show().then((release) => {
+        if (request !== asked || !connected) {
+          release();
+          return;
+        }
+        const previous = holding;
+        holding = release;
+        previous?.();
+        highlighter.show(targets);
+      });
     };
     // Held shown for its length, so an audit judges the story whether or not the host is in view. It runs once the
     // host is revealed, not merely painted: axe must see neither an inert host nor one still faded out.
@@ -149,17 +181,18 @@ export function TrialHost({ layout, setup, config, children, hostRef, onRendered
       }
     };
     const disconnect = frames && trialId ? frames.connect(trialId, { send, audit }) : () => {};
-    let connected = true;
 
     return () => {
       connected = false;
+      asked++;
+      letGo();
       disconnect();
       highlighter.dispose();
       vars.dispose();
       varsRef.current = null;
     };
     // `cssVarsScope` replaces the overrides `useHostConditions` holds, so the connection follows it to the new rule.
-  }, [host, hostId, trialId, frames, copy, overridesRef, show, setup.cssVarsScope, whenRevealed]);
+  }, [host, hostId, trialId, frames, copy, overridesRef, show, setup.cssVarsScope, whenRevealed, latest]);
 
   // Unseen while pending, so out of the tab order too: focus must not land on controls nobody can see. This is the
   // one writer of `inert`; an audit waits for the reveal rather than lifting it.
