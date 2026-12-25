@@ -1,10 +1,12 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { basename, join, relative, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import type { PluginOption } from 'vite';
 import type { PackageDoc, PackageInfo } from '../apps/shared/packageDocs.ts';
+import { PACKAGES_ID, packageRoute } from '../apps/shared/packageRoutes.ts';
 import { publicEntries } from '../typedoc/packageOptions.mjs';
+import { blobUrl } from '../typedoc/sourceLinks.mjs';
 import { namedSpecifiers, packageOf } from './lib/imports.mjs';
-import { blocksOf, splitTitle } from './lib/markdownBlocks.ts';
+import { type DocumentAddresses, blocksOf, splitTitle } from './lib/markdownBlocks.ts';
 import { publishableWorkspaces } from './lib/workspaces.mjs';
 import { tabsFor } from './vite-demo-sources.ts';
 
@@ -106,16 +108,84 @@ export function packageInfos(root: string): PackageInfo[] {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** One package's README and guides, rendered. */
+/** One package's README and guides, rendered, their links and headings addressed as the site shows them. */
 export function packageDoc(root: string, name: string): PackageDoc {
   const dir = resolve(root, 'packages', name);
   const readme = join(dir, 'README.md');
   // The page's own headings are the package (h2) and, over a guide, the guide's title (h3).
-  const body = (file: string, under: 2 | 3) => blocksOf(splitTitle(readFileSync(file, 'utf8')).body, under - 1);
+  const body = (file: string, under: 2 | 3, section: (slug: string) => string) =>
+    blocksOf(splitTitle(readFileSync(file, 'utf8')).body, under - 1, documentAddresses(root, file, section));
   return {
-    readme: existsSync(readme) ? body(readme, 2) : [],
-    guides: Object.fromEntries(guideFiles(dir).map(({ slug, file }) => [slug, body(file, 3)])),
+    readme: existsSync(readme) ? body(readme, 2, (slug) => packageRoute(name, 'overview', '', slug)) : [],
+    guides: Object.fromEntries(guideFiles(dir).map(({ slug, file }) => [
+      slug,
+      body(file, 3, (section) => packageRoute(name, 'guides', slug, section)),
+    ])),
   };
+}
+
+/** A URL with a scheme (`https:`, `mailto:`) or a host (`//cdn`): it means the same wherever it is shown. */
+const ABSOLUTE = /^(?:[a-z][a-z\d+.-]*:|\/\/)/i;
+const PACKAGE_README = /^packages\/([^/]+)\/README\.md$/;
+const PACKAGE_GUIDE = new RegExp(`^packages/([^/]+)/${GUIDES_DIR}/([^/]+\\.md)$`);
+
+/**
+ * Where a README's or a guide's links go on the site. The file was written to be read beside its
+ * neighbours, so a relative link names a file in the repository: a published package's README is its
+ * page, a guide is its guide's page, and any other file is the repository host's page for it. A
+ * same-document `#auto` is that heading's section of the page showing the file, whose id
+ * `section(slug)` also gives. A site address (`#pkg/…`) and an absolute URL are left alone.
+ *
+ * @param file the absolute path of the file being rendered
+ * @param section the address of the section a heading slug names on the page showing `file`
+ */
+export function documentAddresses(root: string, file: string, section: (slug: string) => string): DocumentAddresses {
+  let blob: string | undefined;
+  const repositoryBlob = () => {
+    blob ??= blobUrl(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).repository.url, 'main');
+    return blob;
+  };
+  return {
+    headingId: section,
+    href: (href) => {
+      if (ABSOLUTE.test(href)) return href;
+      const hashAt = href.indexOf('#');
+      const path = hashAt === -1 ? href : href.slice(0, hashAt);
+      const fragment = hashAt === -1 ? '' : decodeEscapes(href.slice(hashAt + 1));
+      if (path === '') {
+        return fragment === PACKAGES_ID || fragment.startsWith(`${PACKAGES_ID}/`) ? href : `#${section(fragment)}`;
+      }
+      const local = decodeEscapes(path.replace(/\?.*$/, ''));
+      const target = local.startsWith('/') ? join(root, local) : resolve(dirname(file), local);
+      const rel = relative(root, target).replace(/\\/g, '/');
+      if (rel.startsWith('../')) return href;
+      const readme = PACKAGE_README.exec(rel);
+      if (readme && isPublished(root, readme[1]!)) return `#${packageRoute(readme[1]!, 'overview', '', fragment)}`;
+      const guide = PACKAGE_GUIDE.exec(rel);
+      if (guide && isPublished(root, guide[1]!)) return `#${packageRoute(guide[1]!, 'guides', guideSlug(guide[2]!), fragment)}`;
+      return `${repositoryBlob()}${rel.split('/').map(encodeURIComponent).join('/')}${hashAt === -1 ? '' : href.slice(hashAt)}`;
+    },
+  };
+}
+
+/** A fragment or a path as written before it was percent-encoded; a malformed escape as it stands. */
+function decodeEscapes(fragment: string): string {
+  try {
+    return decodeURIComponent(fragment);
+  } catch {
+    return fragment;
+  }
+}
+
+/** True when `packages/<name>` is a workspace the site gives a page: one that is published. */
+function isPublished(root: string, name: string): boolean {
+  const manifest = join(root, 'packages', name, 'package.json');
+  return existsSync(manifest) && JSON.parse(readFileSync(manifest, 'utf8')).private !== true;
+}
+
+/** A guide file's address: its name less `.md` and any leading number, which only orders it. */
+function guideSlug(file: string): string {
+  return file.slice(0, -'.md'.length).replace(/^\d+-/, '');
 }
 
 /**
@@ -128,7 +198,7 @@ function guideFiles(packageDir: string): { slug: string; file: string }[] {
   const guides = readdirSync(dir)
     .filter((file) => file.endsWith('.md'))
     .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
-    .map((file) => ({ slug: file.slice(0, -'.md'.length).replace(/^\d+-/, ''), file: join(dir, file) }));
+    .map((file) => ({ slug: guideSlug(file), file: join(dir, file) }));
   const bySlug = new Map<string, string>();
   for (const { slug, file } of guides) {
     const other = bySlug.get(slug);

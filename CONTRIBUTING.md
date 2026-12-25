@@ -128,6 +128,13 @@ A guide may link to an export's reference page as `[Box](#pkg/geom/reference/Box
 or `#pkg/geom/reference/booleans/pathUnion` for a subpath entry. A README is also
 shown on npm, where those links go nowhere, so it links by full URL.
 
+A README or a guide links as it would on GitHub, and the site build readdresses each
+link: a relative link to a published package's README goes to that package's page, one
+to a guide to that guide's page, and one to any other file to the file on GitHub. A
+heading's section has an address of its own, `#pkg/<name>/overview/<section>` in a
+README and `#pkg/<name>/guides/<slug>/<section>` in a guide, `<section>` being GitHub's
+slug for the heading, so a same-document `[auto](#auto)` goes to its section of the page.
+
 ## Adding a `@weasel-js/*` sub-package
 
 Every package under `packages/` is published on its own. When

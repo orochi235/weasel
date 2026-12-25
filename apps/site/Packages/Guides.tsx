@@ -5,12 +5,20 @@ import { Prose } from '../Prose';
 import { Loading } from './Loading';
 import { loadDoc } from './catalog';
 import { useLoaded } from './useLoaded';
+import { useSectionScroll } from './useSectionScroll';
 import s from './Packages.module.css';
 
-/** One of a package's guides, with the others listed above it. An empty `slug` is the first guide. */
-export function Guides({ pkg, slug }: { pkg: PackageEntry; slug: string }) {
+/**
+ * One of a package's guides, with the others listed above it, scrolled to `section` when the address
+ * names one. An empty `slug` is the first guide.
+ */
+export function Guides({ pkg, slug, section = '' }: { pkg: PackageEntry; slug: string; section?: string }) {
   const doc = useLoaded(loadDoc, pkg);
   const guide = slug === '' ? pkg.guides[0] : pkg.guides.find((g) => g.slug === slug);
+  useSectionScroll(
+    section && guide ? packageRoute(pkg.name, 'guides', guide.slug, section) : '',
+    doc !== null && doc !== 'failed',
+  );
   if (!guide) {
     return (
       <p className={s.note}>

@@ -68,6 +68,21 @@ describe('the package pages', () => {
     expect(main().getByRole('link', { name: 'Guides' }).getAttribute('aria-current')).toBe('page');
   });
 
+  it('scrolls to the README section an address names once the README has loaded', async () => {
+    const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView');
+    go('#pkg/labkit/overview/auto');
+    renderWithIcons(<WeaselDemos />);
+    await waitFor(() => expect(scrolled.mock.contexts.map((el) => (el as Element).id)).toContain('pkg/labkit/overview/auto'), { timeout: 5000 });
+    expect(main().getByRole('link', { name: 'Overview' }).getAttribute('aria-current')).toBe('page');
+    scrolled.mockRestore();
+  });
+
+  it('opens an address naming a section the README lacks at the page', async () => {
+    go('#pkg/geom/overview/no-such-section');
+    renderWithIcons(<WeaselDemos />);
+    await heading(3, 'Install');
+  });
+
   it('lists the demos that import a package, each a link to the demo', async () => {
     const filed = DEMOS.find((demo) => demo.package === 'geom')!;
     go('#pkg/geom/demos');

@@ -80,8 +80,8 @@ function PackagePage({ pkg, route }: { pkg: PackageEntry; route: PackageRoute })
           >{TAB_LABELS[tab]}</a>
         ))}
       </nav>
-      {route.tab === 'overview' ? <Overview pkg={pkg} /> : null}
-      {route.tab === 'guides' ? <Guides pkg={pkg} slug={route.rest} /> : null}
+      {route.tab === 'overview' ? <Overview pkg={pkg} section={route.section} /> : null}
+      {route.tab === 'guides' ? <Guides pkg={pkg} slug={route.rest} section={route.section} /> : null}
       {route.tab === 'reference' ? <Reference pkg={pkg} rest={route.rest} /> : null}
       {route.tab === 'demos' ? <PackageDemos pkg={pkg} demos={demos} /> : null}
     </article>
