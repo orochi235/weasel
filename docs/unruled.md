@@ -8700,3 +8700,8 @@ Calls the lanes made without a ruling:
   outline, the exact and contain cameras, a marker pan and a carried camera move all measure that box. Drawing the
   turned corners in the outline was the alternative; it would outline something the view does not show
   (core.domains.viewports D13).
+- 2026-12-25 (the ruling's direction, scour fix 1776): a presentation step goes on from the page whose fit, under the
+  presentation's `fit` options, is the camera's view already (its glide target first), and only where no page's is
+  does overlap pick the page in view. Nothing is remembered on the camera. A view `viewBounds` clamps after a step is
+  not that fit, so it falls back to overlap; the camera has no clamp to compare the fit through
+  (core.domains.viewports D3).
