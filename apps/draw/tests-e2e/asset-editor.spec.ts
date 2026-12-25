@@ -128,10 +128,14 @@ test('in a narrower window the panes give way rather than run off the edge', asy
   await expect.poll(() => editor.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
   await expect(tool(page, 'Preferences')).toBeInViewport({ ratio: 1 });
   await preview(page).getByRole('button', { name: 'View', exact: true }).click();
-  // The preview's rows stack once two across would not fit.
-  const [a, b] = await Promise.all(['Grid density', 'Accent every'].map((name) =>
-    preview(page).getByLabel(name, { exact: true }).first().boundingBox()));
-  expect(a!.y + a!.height <= b!.y || b!.x >= a!.x + a!.width).toBe(true);
+  // The preview's rows stack once two across would not fit: each takes at least 120px, so a form narrower than
+  // two of those and the gap between them has one column. 1100 may still leave room for two, which is right, so
+  // narrow the preview's form as dragging its edge does, to a width where two cannot fit.
+  const stage = preview(page).locator(':scope > :not(header)');
+  await stage.evaluate((el) => (el as HTMLElement).style.setProperty('--preview-w', '260px'));
+  const boxes = () => Promise.all(['Grid density', 'Accent every'].map(async (name) =>
+    (await preview(page).getByLabel(name, { exact: true }).first().boundingBox())!));
+  await expect.poll(async () => { const [a, b] = await boxes(); return b.y >= a.y + a.height; }, { message: 'Accent every starts below Grid density' }).toBe(true);
 });
 
 test('every pane fits the window, and the page does not scroll', async ({ page }) => {
