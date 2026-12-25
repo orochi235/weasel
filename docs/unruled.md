@@ -19,6 +19,11 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   resampled to it (windowed sinc, cutoff at the lower Nyquist, scaled by source rate / context rate so `normalize:
   false` keeps its loudness) rather than refused with the package's own error.
 
+- 2026-12-25 (the ruling's direction, scour fix 1787): the audio scheduler's `cancelKey`, and the cancel `schedule`
+  returns, reach an event a pass has already taken into the batch it is firing, so a callback can cancel a sibling
+  that came due alongside it, and `onLate` can cancel the event it reports. A batch beyond every cancel's reach once a
+  pass took it, as the old `cancelKey` note described, was the alternative.
+
 ## Audit scour fix 1787 (2026-12-25): clock
 
 - 2026-12-25 (the ruling's direction, scour fix 1787): `ClockHandle.step` is read-only, a getter over the opening

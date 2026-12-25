@@ -110,6 +110,18 @@ describe('createAudioEngine disposal', () => {
     expect(bad.dispose).toHaveBeenCalledTimes(1);
   });
 
+  it('fires nothing more of a batch once a callback in it disposes the engine or cancels a key', () => {
+    for (const end of ['dispose', 'cancelKey'] as const) {
+      const { engine, tick } = engineHarness();
+      const second = vi.fn();
+      engine.schedule(0, () => { if (end === 'dispose') engine.dispose(); else engine.cancelKey('k'); });
+      engine.schedule(1, second, 'k');
+      tick();
+      expect(second).not.toHaveBeenCalled();
+      engine.dispose();
+    }
+  });
+
   it('disposes the analyser taps it handed out', () => {
     const { engine } = engineHarness();
     const tap = engine.analyser('music');

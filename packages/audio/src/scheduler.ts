@@ -28,6 +28,8 @@ interface Entry {
   key?: string;
   /** Booked for a time past the lookahead, so a pass reaching it late is reported. */
   waited: boolean;
+  /** Canceled after a pass took it into its batch: checked before it is reported late and before it fires. */
+  canceled?: boolean;
 }
 
 /** A queue of callbacks keyed to engine time. See `createScheduler`. */
@@ -44,11 +46,10 @@ export interface Scheduler {
    *  end-of-task firing runs, it fires in one more such round, and one booked
    *  from that round waits for a pass in a new task. `reportLate: false` keeps
    *  it from `onLate`, for a callback whose work no longer depends on when it
-   *  runs. Returns a cancel that drops this event alone while it is queued. */
+   *  runs. Returns a cancel that drops this event alone until it fires. */
   schedule(when: number, fire: (when: number) => void, key?: string, opts?: { reportLate?: boolean }): () => void;
-  /** Drop queued events with this key. A pass takes its whole batch out of the
-   *  queue before firing any of it, so a callback cannot cancel a sibling that
-   *  came due alongside it. */
+  /** Drop every event with this key not yet fired: queued, or in the batch being fired, so a callback can cancel a
+   *  sibling that came due alongside it. */
   cancelKey(key: string): void;
   /** Drop every queued event, and the unfired rest of a batch being fired. Without this, a stop/start cycle fires
    *  everything that came due meanwhile in one burst on the first pass. */
@@ -78,11 +79,14 @@ const INTERVAL_MS = 25;
 function fireBatch(due: Entry[], now: number, onLate: SchedulerOptions['onLate']): void {
   while (due.length > 0) {
     const entry = due.shift()!;
+    if (entry.canceled) continue;
     try {
       if (entry.waited && entry.when < now) onLate?.(now - entry.when, entry.when);
     } catch (err) {
       console.error('@weasel-js/audio scheduler: onLate threw', err);
     }
+    // `onLate` is the caller's code too, and may have canceled this very event.
+    if (entry.canceled) continue;
     try {
       entry.fire(entry.when);
     } catch (err) {
@@ -187,7 +191,7 @@ export function createScheduler(opts: SchedulerOptions): Scheduler {
       running = false;
       disarm();
       // The queue survives a stop, the unfired rest of a batch included.
-      queue.push(...batch.splice(0));
+      queue.push(...batch.splice(0).filter((e) => !e.canceled));
     },
     schedule(when, fire, key, entryOpts) {
       if (!Number.isFinite(when)) throw new RangeError(`@weasel-js/audio: a time to schedule at is finite, not ${when}`);
@@ -207,12 +211,15 @@ export function createScheduler(opts: SchedulerOptions): Scheduler {
         }
       }
       return () => {
+        entry.canceled = true;
         const at = queue.indexOf(entry);
         if (at >= 0) queue.splice(at, 1);
       };
     },
     cancelKey(key) {
       queue = queue.filter((e) => e.key !== key);
+      // The batch being fired too: a callback's cancel reaches a sibling not yet fired.
+      for (const e of batch) if (e.key === key) e.canceled = true;
     },
     clear() {
       queue = [];
