@@ -25,7 +25,7 @@ it("keeps a union's tag on what its variant's fields write through drafts, as th
   expect(written).toEqual([{ side: 2, type: 'box' }, { side: 3, type: 'box' }]);
 });
 
-it("drafts an entry of a list or a map as its collection with that entry replaced, cancel passing through", () => {
+it("drafts an entry of a list as the list with that entry replaced, and a map's through the writer handed in, cancel passing through", () => {
   const item = { kind: 'number', name: 'Gain', description: '', default: 0 } as PrefLeaf;
   const drafted: unknown[] = [];
   const cancel = (): void => {};
@@ -36,8 +36,10 @@ it("drafts an entry of a list or a map as its collection with that entry replace
   const listEntry = entryContext(over([1, 2, 3]), 1, item, 2, () => {});
   listEntry.drafts!.setValue(5);
   listEntry.drafts!.update((prev) => (prev as number) + 1);
-  entryContext(over({ a: 1, b: 2 }), 'b', item, 2, () => {}).drafts!.setValue(5);
-  expect(drafted).toEqual([[1, 5, 3], [1, 3, 3], { a: 1, b: 5 }]);
+  entryContext(over({ a: 1, b: 2 }), 'b', item, 2, () => {}, undefined, (v) => drafted.push({ map: v })).drafts!.setValue(5);
+  // A map's editor builds an entry's draft from its rows; with none handed in there is no draft to write.
+  expect(entryContext(over({ a: 1, b: 2 }), 'b', item, 2, () => {}).drafts).toBeUndefined();
+  expect(drafted).toEqual([[1, 5, 3], [1, 3, 3], { map: 5 }]);
   expect(listEntry.drafts!.cancel).toBe(cancel);
 });
 

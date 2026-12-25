@@ -13,8 +13,11 @@ export interface MapEditorProps {
   value: unknown;
   /** Every edit, add and removal, with the whole record. */
   onChange: (next: Record<string, unknown>) => void;
-  /** Draws one entry's value as the map's `item` leaf, named `name` for assistive tech. */
-  renderValue: (value: unknown, set: (next: unknown) => void, name: string, key: string) => ReactNode;
+  /** A live preview of an edit not yet committed, with the whole record, as `onChange` would write it. */
+  onDraft?: (next: Record<string, unknown>) => void;
+  /** Draws one entry's value as the map's `item` leaf, named `name` for assistive tech. `draft` previews a value for
+   *  it through `onDraft`; an entry held back from the record, and every entry with no `onDraft`, has none. */
+  renderValue: (value: unknown, set: (next: unknown) => void, name: string, key: string, draft?: (next: unknown) => void) => ReactNode;
   /** The map takes no input: no key is typed, and no entry is added or removed. `renderValue` disables what it draws. */
   disabled?: boolean;
   /** The map is shown, not edited: no key is typed, and no entry is added or removed. `renderValue` draws its
@@ -25,10 +28,11 @@ export interface MapEditorProps {
 /**
  * A `map` leaf's entries: a key field and the item's control per entry, a remove button beside each, and an add
  * button under them. An entry being typed keeps its row while its key is empty, starts with `$`, or repeats
- * another, though the record written holds none of them. An owner that renders on with the record it had refuses the
- * edit, and its entries come back.
+ * another's, though the record written holds none of them: an entry already stored under a key keeps it, wherever
+ * the row typing it sits, and the row is stored once its key is its own. An owner that renders on with the record it
+ * had refuses the edit, and its entries come back.
  */
-export function MapEditor({ pref, value, onChange, renderValue, disabled, readOnly }: MapEditorProps) {
+export function MapEditor({ pref, value, onChange, onDraft, renderValue, disabled, readOnly }: MapEditorProps) {
   const record = value !== null && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : NONE;
@@ -44,18 +48,28 @@ export function MapEditor({ pref, value, onChange, renderValue, disabled, readOn
       readOnly={readOnly}
       value={now.rows}
       onChange={(next) => {
-        setState(editMapRows(now, next));
-        onChange(mapRecordOf(next));
+        const edited = editMapRows(now, next);
+        setState(edited);
+        onChange(mapRecordOf(edited.rows));
       }}
-      newEntry={() => ({ key: '', value: item.default })}
-      renderEntry={(row, set, name) => (
-        <div className={s.entry}>
-          <Input aria-label={`${name} key`} className={s.key} placeholder="Key" value={row.key} disabled={disabled} readOnly={readOnly} onChange={(next) => set(retypedRow(row, next))} />
-          <div className={s.value}>
-            {renderValue(prefValueOrDefault(item, row.value), (next) => set({ ...row, value: next }), row.key === '' ? name : `${label} ${row.key}`, row.key)}
+      newEntry={() => ({ key: '', value: item.default, held: true })}
+      renderEntry={(row, set, name, i) => {
+        const shown = prefValueOrDefault(item, row.value);
+        // A draft is the record a commit of the value would write, from the same rows.
+        const draft = onDraft && !row.held
+          ? (next: unknown) => onDraft(mapRecordOf(now.rows.map((r, at) => (at === i ? { ...r, value: next } : r))))
+          : undefined;
+        return (
+          <div className={s.entry}>
+            <Input aria-label={`${name} key`} className={s.key} placeholder="Key" value={row.key}
+              disabled={disabled} readOnly={readOnly}
+              onChange={(next) => set(retypedRow(now.rows, i, next))} />
+            <div className={s.value}>
+              {renderValue(shown, (next) => set({ ...row, value: next }), row.key === '' ? name : `${label} ${row.key}`, row.key, draft)}
+            </div>
           </div>
-        </div>
-      )}
+        );
+      }}
     />
   );
 }

@@ -95,4 +95,47 @@ describe('MapEditor', () => {
     expect(keys()).toEqual(['a', 'ab']);
     expect(values()[0]).toBe(1);
   });
+
+  it('keeps a stored entry when a row before or after it is typed through its key, and stores the row once its key is its own', () => {
+    const written: Record<string, unknown>[] = [];
+    const keep = (next: Record<string, unknown>) => { written.push(next); return next; };
+    renderWithIcons(<Owned start={{ a: 1, b: 2 }} keep={keep} />);
+    typeKey(1, 'a');
+    expect(written.at(-1)).toEqual({ a: 1 });
+    expect(keys()).toEqual(['a', 'a']);
+    expect(values()).toEqual([1, 2]);
+    typeKey(1, 'ap');
+    expect(written.at(-1)).toEqual({ a: 1, ap: 2 });
+    cleanup();
+    written.length = 0;
+    renderWithIcons(<Owned start={{ x: 3, a: 1 }} keep={keep} />);
+    typeKey(0, 'a');
+    expect(written.at(-1)).toEqual({ a: 1 });
+    expect(values()).toEqual([3, 1]);
+    typeKey(1, 'b');
+    expect(written.at(-1)).toEqual({ a: 3, b: 1 });
+    expect(keys()).toEqual(['a', 'b']);
+  });
+
+  it('drafts an entry as the record its commit would write, and gives a held row no draft', () => {
+    const drafted: Record<string, unknown>[] = [];
+    function Drafting() {
+      const [held, setHeld] = useState<Record<string, unknown>>({ a: 1, b: 2 });
+      return (
+        <MapEditor pref={PREF} value={held} onChange={setHeld} onDraft={(next) => drafted.push(next)}
+          renderValue={(_, __, name, ___, draft) => <button type="button" disabled={!draft} onClick={() => draft?.(5)}>draft {name}</button>} />
+      );
+    }
+    renderWithIcons(<Drafting />);
+    const drafts = () => screen.getAllByRole('button', { name: /^draft/ });
+    typeKey(1, 'a');
+    expect(drafts()[1]).toBeDisabled();
+    fireEvent.click(drafts()[0]!);
+    expect(drafted.at(-1)).toEqual({ a: 5 });
+    typeKey(1, '$by');
+    expect(drafts()[1]).toBeDisabled();
+    typeKey(1, 'c');
+    fireEvent.click(drafts()[1]!);
+    expect(drafted.at(-1)).toEqual({ a: 1, c: 5 });
+  });
 });

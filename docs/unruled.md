@@ -9015,3 +9015,11 @@ Calls the lanes made without a ruling:
   solid border 1 unit wide, a default under its own colors, rather than taking the theme container's width and dash.
   The ruling said to draw them as the merged style holds them, but the theme's container is dashed, so every unstyled
   fragment would have turned dashed. Dividers stay dashed, at the border's width (diagram.sequence.tools D10, D17).
+
+## Audit scour fix 1800 (2026-12-25): Prefs leaves
+
+- 2026-12-25 (the ruling's direction, scour fix 1800): a `MapEditor` row whose key is typed to repeat another stored
+  row's key is held back, as an empty or `$` key is: the entry already stored under that key keeps it, whether the
+  row typing it comes before or after, and the held row is stored once the other is renamed or removed. The later of
+  two rows with one key winning was the old rule. A map entry's draft is the record its commit would write, and a held
+  row has none (ui.components.Prefs.leaves D55, D48).

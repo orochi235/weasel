@@ -37,15 +37,16 @@ export interface LeafParts {
 }
 
 /** What a leaf drawn inside this one's value is told: an entry of a list or a map, holding one value of its own,
- *  under the conditions over that entry. */
+ *  under the conditions over that entry. A list's entry drafts the list with it replaced; a map's drafts through
+ *  `draft`, which its editor builds from its rows, and has no drafts without one. */
 export function entryContext(
   ctx: LeafContext, key: string | number, item: PrefLeaf, value: unknown, set: (next: unknown) => void, name?: string,
+  draft: ((next: unknown) => void) | undefined = typeof key === 'number' && ctx.drafts ? entryDraft(ctx.value, key, ctx.drafts.setValue) : undefined,
 ): LeafContext {
   const path = `${ctx.path}.${key}`;
   const { item: conditioned, ...conditions } = entryConditions(ctx, path, item, value);
   // Bounds read from the form's values, as an object's field and a row have them.
   const drawn = ctx.values === undefined ? conditioned : leafAtValues(conditioned, ctx.values);
-  const draft = ctx.drafts && key !== '' ? entryDraft(ctx.value, key, ctx.drafts.setValue) : undefined;
   return {
     ...ctx,
     ...conditions,
@@ -74,16 +75,12 @@ function namesAnEntry(renderers: LeafParts['renderers'], path: string): boolean 
   return renderers !== undefined && Object.keys(renderers).some((key) => key.startsWith(prefix) && /^\d+$/.test(key.slice(prefix.length)));
 }
 
-/** A writer of the entry `key` of the list or map `whole` that drafts the whole collection with that entry replaced. */
-function entryDraft(whole: unknown, key: string | number, setWhole: (next: unknown) => void): (next: unknown) => void {
+/** A writer of the entry `index` of the list `whole` that drafts the whole list with that entry replaced. */
+function entryDraft(whole: unknown, index: number, setWhole: (next: unknown) => void): (next: unknown) => void {
   return (next) => {
-    if (typeof key === 'number') {
-      const entries = Array.isArray(whole) ? [...(whole as unknown[])] : [];
-      entries[key] = next;
-      setWhole(entries);
-    } else {
-      setWhole({ ...(whole !== null && typeof whole === 'object' && !Array.isArray(whole) ? whole : {}), [key]: next });
-    }
+    const entries = Array.isArray(whole) ? [...(whole as unknown[])] : [];
+    entries[index] = next;
+    setWhole(entries);
   };
 }
 
@@ -132,9 +129,10 @@ export function renderLeaf(ctx: LeafContext, parts: LeafParts, name = ctx.pref.n
         pref={map}
         value={value}
         onChange={setValue}
+        onDraft={ctx.drafts?.setValue}
         disabled={entriesDisabled(ctx)}
         readOnly={isReadout(map)}
-        renderValue={(held, set, entryName, key) => renderNestedLeaf(entryContext(ctx, key, map.item, held, set, entryName), parts)}
+        renderValue={(held, set, entryName, key, draft) => renderNestedLeaf(entryContext(ctx, key, map.item, held, set, entryName, draft), parts)}
       />
     );
   }
