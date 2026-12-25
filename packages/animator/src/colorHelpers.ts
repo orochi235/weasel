@@ -197,12 +197,15 @@ export function staggerVertexColors(
     for (let i = 0; i < n; i++) {
       const distance = Math.abs(i - originIndex);
       const startMs = distance * perAnchorDelay;
-      // An anchor given no time of its own steps to its end as it starts.
-      const localT = anchorMs === 0
-        ? (elapsedMs >= startMs ? 1 : 0)
-        : Math.max(0, Math.min(1, (elapsedMs - startMs) / anchorMs));
-      const eased = easing(localT);
       const k = i * 4;
+      // An anchor that has not started shows its `from`, whatever the easing answers at 0.
+      if (elapsedMs < startMs) {
+        for (let c = 0; c < 4; c++) out[k + c] = from[k + c]!;
+        continue;
+      }
+      // An anchor given no time of its own steps to its end as it starts.
+      const localT = anchorMs === 0 ? 1 : Math.min(1, (elapsedMs - startMs) / anchorMs);
+      const eased = easing(localT);
       const fSlice = [from[k], from[k + 1], from[k + 2], from[k + 3]];
       const tSlice = [to[k], to[k + 1], to[k + 2], to[k + 3]];
       const blended = interp(fSlice, tSlice, eased);
