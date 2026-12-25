@@ -49,10 +49,20 @@ export type ComboBoxCommit<T extends OptionKey = string> =
 const admitEverything = () => true;
 
 /**
+ * React Aria's props a {@link ComboBox} gives its own names to, or cannot honor: its collection props, since rows come
+ * from `options` or `children` and `children` is no row renderer; its value props, which `selectedKey` and
+ * `onSelectionChange` cover and which would override them; and its hold and validity flags, which `disabled`,
+ * `readOnly`, `invalid` and `required` cover.
+ */
+type RACComboBoxOwned =
+  | 'children' | 'className' | 'items' | 'defaultItems' | 'selectedKey' | 'defaultSelectedKey' | 'onSelectionChange'
+  | 'value' | 'defaultValue' | 'onChange' | 'selectionMode' | 'isDisabled' | 'isReadOnly' | 'isInvalid' | 'isRequired';
+
+/**
  * Props for {@link ComboBox}, on top of React Aria's `ComboBox` props, with
  * the selection key narrowed to the option value type.
  */
-export type ComboBoxProps<T extends OptionKey = string> = Omit<RACComboBoxProps<object>, 'children' | 'className' | 'selectedKey' | 'defaultSelectedKey' | 'onSelectionChange' | 'isDisabled' | 'isReadOnly' | 'isInvalid' | 'isRequired'> & FieldSlotProps & FieldStateProps & HoldProps & {
+export type ComboBoxProps<T extends OptionKey = string> = Omit<RACComboBoxProps<object>, RACComboBoxOwned> & FieldSlotProps & FieldStateProps & HoldProps & {
   placeholder?: string;
   /** The rows. Two whose values read the same as text, as `1` and `'1'` do, throw a `RangeError`. */
   options?: ReadonlyArray<ListOption<T>>;
@@ -132,8 +142,13 @@ export function ComboBox<T extends OptionKey = string>(props: ComboBoxProps<T>) 
     ref,
     invalid,
     required,
-    ...rest
+    ...given
   } = hold.rest;
+  // Dropped at run time too, for a caller the types do not reach.
+  const {
+    items: _items, defaultItems: _defaultItems, value: _value, defaultValue: _defaultValue, onChange: _onChange,
+    selectionMode: _mode, isDisabled: _disabled, isReadOnly: _readOnly, isInvalid: _invalid, isRequired: _required, ...rest
+  } = given as typeof given & Partial<Pick<RACComboBoxProps<object>, RACComboBoxOwned>>;
 
   const rows = useMemo(() => {
     if (options === undefined) return undefined;

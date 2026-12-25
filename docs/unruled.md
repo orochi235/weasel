@@ -9115,3 +9115,10 @@ Calls the lanes made without a ruling:
   `buildGraph` already pins a locked box. When a plan moves nothing, it plans again with the locked boxes free, and
   names the locks as the reason only if that would move something (apps.guide-stoat.src.steps.47-diagram_1 D3,
   apps.guide-stoat.src.steps.47-diagram_2 D7, D11).
+
+## Audit scour fix 1827 (2026-12-25): ComboBox and ColorField
+
+- 2026-12-25 (the ruling's direction, scour fix 1827): `ComboBox` takes none of React Aria's `items`, `defaultItems`,
+  `value`, `defaultValue`, `onChange` or `selectionMode`, in its type or at run time, rather than supporting them:
+  `options` or `children` and `selectedKey`/`onSelectionChange` are the kit's names for those jobs, and `children` is
+  no row renderer for `items` (ui.components.part2_1 D54, D65).

@@ -26,6 +26,24 @@ describe('ComboBox and React Aria\'s own props', () => {
     expect(await screen.findByText("Couldn't load parts")).toBeTruthy();
   });
 
+  it('takes none of React Aria\'s collection or value props, which it cannot honor', async () => {
+    const user = userEvent.setup();
+    // @ts-expect-error `items` is not a ComboBox prop: rows come from `options` or `children`.
+    const typedItems = <ComboBox label="Color" options={OPTIONS} items={OPTIONS} />;
+    // @ts-expect-error `value` is not a ComboBox prop: `selectedKey` is.
+    const typedValue = <ComboBox label="Color" options={OPTIONS} value="g" />;
+    void typedItems;
+    void typedValue;
+    const untyped = { items: [], defaultItems: [], value: 'g', onChange: vi.fn(), selectionMode: 'multiple' } as object;
+    render(<ComboBox label="Color" options={OPTIONS} selectedKey="r" {...untyped} />);
+    const input = screen.getByRole('combobox') as HTMLInputElement;
+    expect(input.value).toBe('Red');
+    await user.clear(input);
+    await user.keyboard('gr');
+    await screen.findByRole('listbox');
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Green']);
+  });
+
   it('throws on a number value beside the string of its digits, which React Aria keys as one row', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(() => render(<ComboBox<number | string> label="Part" options={[{ value: 1, label: 'One' }, { value: '1', label: 'One, as text' }]} />))
