@@ -218,9 +218,10 @@ export function TrialHost({ layout, setup, config, children, hostRef, onRendered
   // A caller waiting on the reveal when the host goes finds it gone rather than hanging.
   useEffect(() => {
     unmounted.current = false;
+    const waiting = revealWaiters.current;
     return () => {
       unmounted.current = true;
-      for (const resolve of revealWaiters.current.splice(0)) resolve(false);
+      for (const resolve of waiting.splice(0)) resolve(false);
     };
   }, []);
 
