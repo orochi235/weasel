@@ -127,3 +127,21 @@ it("leaves a nested form's slide running when the outer form is resized, and can
     }
   });
 });
+
+it("stops the form's own slides when motion is turned off, once, and leaves a nested form's", () => {
+  withLayout(() => {
+    try {
+      const view = render(<Nesting />);
+      const form = view.container.firstElementChild!;
+      const { slides: [own, inner], getAnimations } = slidesOn(form, [form.querySelector('[data-test-row]')!, form.querySelector('[data-inner-row]')!]);
+      view.rerender(<Nesting on={false} />);
+      expect(own!.cancel).toHaveBeenCalledTimes(1);
+      expect(inner!.cancel).not.toHaveBeenCalled();
+      const asked = getAnimations.mock.calls.length;
+      view.rerender(<Nesting on={false} />);
+      expect(getAnimations.mock.calls.length).toBe(asked);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
