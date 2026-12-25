@@ -80,6 +80,10 @@ describe('compileRadar', () => {
     expect(radarDomain({ ...GRADES, max: undefined, curves: [{ id: 'c', values: [3, 7] }] })).toEqual([0, 7]);
     expect(radarDomain({ kind: 'radar', axes: [], curves: [], min: 2 })).toEqual([2, 3]);
     expect(radarDomain({ kind: 'radar', axes: [], curves: [], max: -3 })).toEqual([-4, -3]);
+    // A rim at or below zero with no center fits the center to the data below it.
+    expect(radarDomain({ kind: 'radar', axes: [], curves: [{ id: 'c', values: [-10, -5, -2] }], max: 0 })).toEqual([-10, 0]);
+    expect(radarDomain({ kind: 'radar', axes: [], curves: [{ id: 'c', values: [-10, NaN, 4] }], max: -3 })).toEqual([-10, -3]);
+    expect(radarDomain({ kind: 'radar', axes: [], curves: [{ id: 'c', values: [1, 2] }], max: 0 })).toEqual([-1, 0]);
     // Equal set ends from a file keep the rim asked for and widen inward.
     expect(radarDomain({ kind: 'radar', axes: [], curves: [], min: 5, max: 5 })).toEqual([4, 5]);
     expect(radarDomain({ kind: 'radar', axes: [], curves: [], min: 5 })).toEqual([5, 6]);

@@ -32,10 +32,16 @@ const radarRings = (data: RadarData): number => {
   return Number.isNaN(n) ? 5 : Math.min(RADAR_MAX_RINGS, Math.max(1, n));
 };
 
-/** The value range a radar spans: its own ends, else 0 out to its largest value; a missing end lies a unit past a set
- *  one it would fall beyond. Two equal set ends, from a file or a host, keep the rim and put the center a unit inside. */
+/** The value range a radar spans: its own ends, else 0 out to its largest value. A missing `max` fits the largest value;
+ *  a missing `min` under a `max` at or below 0 fits the smallest value below it, else lies a unit inside. Two equal set
+ *  ends, from a file or a host, keep the rim and put the center a unit inside. */
 export function radarDomain(data: RadarData): [number, number] {
-  const min = data.min ?? (data.max !== undefined && data.max <= 0 ? data.max - 1 : 0);
+  let min = data.min ?? 0;
+  if (data.min === undefined && data.max !== undefined && data.max <= 0) {
+    min = data.max;
+    for (const c of data.curves) for (const v of c.values) if (Number.isFinite(v) && v < min) min = v;
+    if (min === data.max) min = data.max - 1;
+  }
   let max = data.max ?? min;
   if (data.max === undefined) for (const c of data.curves) for (const v of c.values) if (Number.isFinite(v) && v > max) max = v;
   if (max !== min) return [min, max];
