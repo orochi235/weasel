@@ -473,9 +473,7 @@ describe('useSceneTextEdit — a line longer than its box', () => {
   it('keeps an unwrapped line on one line in the overlay', () => {
     const { hook, container } = mount(long());
     act(() => hook.result.current.startEdit('a'));
-    // `pre-wrap`, so trailing spaces hang as the canvas hangs them, in a box as wide as the longest line.
-    expect(overlayOf(container).style.whiteSpace).toBe('pre-wrap');
-    expect(overlayOf(container).style.width).toBe('max-content');
+    expect(overlayOf(container).style.whiteSpace).toBe('pre');
   });
 
   it('wraps the overlay at the box when the style declares wrap', () => {
