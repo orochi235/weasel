@@ -98,7 +98,7 @@ function edgeLife(deps: EditsDeps, edges: Edge[], leaving: Set<NodeWrapper>) {
     });
   };
 
-  return { wire, close };
+  return { wire, sweep, close };
 }
 
 /** The graph's nodes and edges: every structural edit, and the bookkeeping that
@@ -116,7 +116,7 @@ export function createEdits(deps: EditsDeps) {
     return w;
   };
 
-  const { wire, close } = edgeLife(deps, edges, leaving);
+  const { wire, sweep, close } = edgeLife(deps, edges, leaving);
 
   return {
     live,
