@@ -273,6 +273,20 @@ describe('createRoutedSource', () => {
     expect(captures).toEqual([{ reason: 'from b' }]);
   });
 
+  it("captures from the region under the capture's own reticle, ahead of the cell's last update", async () => {
+    const { left, right, slot } = page();
+    const regions = createLensRegions<null>();
+    const a = fakeSource('a', 'pixels');
+    const b = fakeSource('b', 'pixels');
+    a.capture = async () => ({ reason: 'from a' });
+    b.capture = async () => ({ reason: 'from b' });
+    regions.register(left, { pixels: a });
+    regions.register(right, { pixels: b });
+    const routed = createRoutedSource(regions, 'pixels', null);
+    routed.attach(slot, request(10, 10));
+    expect(await routed.capture?.(request(150, 10))).toEqual({ reason: 'from b' });
+  });
+
   it('uses the fallback over no region', () => {
     const { slot } = page();
     const regions = createLensRegions<null>();

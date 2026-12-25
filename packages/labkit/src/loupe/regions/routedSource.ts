@@ -192,7 +192,10 @@ export function createRoutedSource<C>(
     ...source,
     produces: 'pixels',
     async capture(request): Promise<LensCapture | { reason: string }> {
-      const shown = shownFor(request);
+      // A capture carries its own reticle, which may be ahead of the cell's last update: route at that point.
+      let slot: HTMLElement | null = null;
+      for (const cell of cells) if (cell.request.lensId === request.lensId) slot = cell.slot;
+      const shown = choose(slot, request.reticle);
       if (!shown) return { reason: noRegionOffers(kind) };
       return shown.capture ? shown.capture(request) : { reason: NO_CAPTURE };
     },
