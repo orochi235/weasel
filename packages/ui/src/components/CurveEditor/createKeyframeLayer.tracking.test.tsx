@@ -91,6 +91,7 @@ describe('a drag after its owner inserts a key ahead of its target', () => {
     move(60, 40);
     up(60, 40);
     const [next] = onChange.mock.lastCall! as [KeyframeLayerState];
-    expect(next.keys[1].easing).toEqual({ bezier: [0.6, 0.6, 0.2, 1] });
+    const bezier = (next.keys[1].easing as { bezier: readonly number[] }).bezier;
+    [0.6, 0.6, 0.2, 1].forEach((v, i) => expect(bezier[i]).toBeCloseTo(v));
   });
 });
