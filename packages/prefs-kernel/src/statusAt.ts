@@ -313,9 +313,9 @@ function ownerAt(schema: PrefGroup | PrefSection, path: string, holds: PrefCondi
     if (!Object.hasOwn(node.children, steps[i]!)) return owner;
     const child: PrefLeaf | PrefGroup = node.children[steps[i]!]!;
     const at = steps.slice(0, i + 1).join('.');
-    const sits = isPrefLeaf(child) ? prefStatusIn(owner, at, holds) : owner.status;
+    const sits = prefStatusIn(owner, at, holds);
     const status = prefStatusUnder(sits, child, holds);
-    owner = prefOwner(child, isPrefLeaf(child) ? narrow(child, status) : status, sits, undefined, isPrefLeaf(child) ? prefSwitchOf(owner, at) : undefined);
+    owner = prefOwner(child, isPrefLeaf(child) ? narrow(child, status) : status, sits, undefined, prefSwitchOf(owner, at));
     if (isPrefLeaf(child)) return i === steps.length - 1 ? owner : ownerInside(child, at, steps.slice(i + 1).join('.'), owner, holds, narrow);
     node = child;
   }

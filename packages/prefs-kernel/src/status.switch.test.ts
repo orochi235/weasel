@@ -38,13 +38,32 @@ describe("a node's enableIf and the leaves it reads", () => {
 
   it('disables everything in the group but the leaf directly in it that the condition reads', () => {
     const { disabled } = applyPrefConditions(effects, off);
-    expect([...disabled].sort()).toEqual(['shadow', 'shadow.blur', 'shadow.inner', 'shadow.inner.on']);
+    expect([...disabled].sort()).toEqual(['shadow', 'shadow.blur']);
     expect(prefStatusAt(effects, 'shadow.on', off).enabled).toBe(true);
     expect(prefStatusAt(effects, 'shadow.blur', off).enabled).toBe(false);
   });
 
-  it('spares only that leaf: one deeper, one the condition does not read, and one under a failed group above stay disabled', () => {
-    expect(prefStatusAt(effects, 'shadow.inner.on', off).enabled).toBe(false);
+  it('spares a switch in a group nested in it, and the group on the way, and leaves the rest of that group disabled', () => {
+    expect(prefStatusAt(effects, 'shadow.inner.on', off).enabled).toBe(true);
+    expect(prefStatusAt(effects, 'shadow.inner', off).enabled).toBe(true);
+    const more: PrefGroup = {
+      name: '',
+      children: {
+        g: {
+          name: 'G',
+          enableIf: { path: 'g.advanced.on' },
+          children: { size: num('Size'), advanced: { name: 'Advanced', children: { on: bool('On'), depth: num('Depth') } } },
+        },
+      },
+    };
+    const holds = over({ g: { advanced: { on: false } } });
+    expect([...applyPrefConditions(more, holds).disabled].sort()).toEqual(['g', 'g.advanced.depth', 'g.size']);
+    expect(prefStatusAt(more, 'g.advanced.on', holds).enabled).toBe(true);
+    expect(prefStatusAt(more, 'g.advanced', holds).enabled).toBe(true);
+    expect(prefStatusAt(more, 'g.advanced.depth', holds).enabled).toBe(false);
+  });
+
+  it('spares only the way: one the condition does not read, and one under a failed group above stay disabled', () => {
     const allOff = over({ on: false, glow: { on: true } });
     expect(applyPrefConditions(effects, allOff).disabled.has('glow.on')).toBe(true);
     const outer: PrefGroup = { name: 'Root', enableIf: { path: 'never' }, children: { effects } };

@@ -292,7 +292,9 @@ export function applyPrefConditions(
   const walk = leafWalk({ keepEmpty, keepHidden, inItem, aliasOver: aliasOver ?? schema, aliasHolds, answers });
   const { disabled, hidden, active } = walk;
 
-  const group = (node: PrefGroup, path: string, above: PrefStatus): PrefGroup | null => {
+  /** `node` at `path`, sitting in `above`; `switchOf` as {@link PrefOwner} has it, for a group on the way to the switch of
+   *  a group further out, where everything but the way stays disabled. */
+  const group = (node: PrefGroup, path: string, above: PrefStatus, switchOf?: PrefOwner): PrefGroup | null => {
     const status = prefStatusUnder(above, node, holds);
     if (!status.shown && !keepHidden) return null;
     if (!status.shown && path !== '') hidden.add(path);
@@ -301,8 +303,10 @@ export function applyPrefConditions(
     const children: PrefGroup['children'] = {};
     for (const [key, child] of Object.entries(node.children)) {
       const at = under(path, key);
-      const owner = prefOwner(node, status, above);
-      const kept = isPrefLeaf(child) ? walk.leaf(child, at, prefStatusIn(owner, at, holds), holds, undefined, prefSwitchOf(owner, at)) : group(child, at, status);
+      const owner = prefOwner(node, status, above, undefined, switchOf);
+      // A group, like a leaf, holding the switch of the group it is in is on the way to it, and spared.
+      const sits = prefStatusIn(owner, at, holds);
+      const kept = isPrefLeaf(child) ? walk.leaf(child, at, sits, holds, undefined, prefSwitchOf(owner, at)) : group(child, at, sits, prefSwitchOf(owner, at));
       changed ||= kept !== child;
       if (kept !== null) setOwnPrefValue(children, key, kept);
     }

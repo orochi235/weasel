@@ -78,8 +78,9 @@ export interface PrefGroup {
   admits?: readonly string[];
   /** Drawn, with everything under it, only while this holds. */
   showIf?: PrefCondition;
-  /** Everything under it is disabled while this does not hold, except a leaf directly in it that this reads: that
-   *  leaf is the group's switch, often the one marked `heading`, and stays live so the group can be turned back on. */
+  /** Everything under it is disabled while this does not hold, except a leaf this reads and the way to it: that
+   *  leaf is the group's switch, often the one marked `heading`, and stays live so the group can be turned back on. A
+   *  group or a leaf with fields on the way is spared only as the way; everything else in it stays disabled. */
   enableIf?: PrefCondition;
   /** Its heading offers a reset of every leaf under it, back to what the schema says (`prefResets`). Every
    *  leaf's row offers its own reset whether or not this is set. */
