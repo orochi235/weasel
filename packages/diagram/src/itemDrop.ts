@@ -21,6 +21,7 @@ import {
   type OngoingOverlay,
   type RectPose,
   type Scene,
+  type Vec2,
   isPrimaryPress,
 } from '@weasel-js/core';
 import { useMemo, type PointerEvent as ReactPointerEvent } from 'react';
@@ -71,6 +72,14 @@ export interface ItemDropOptions {
   requires?: readonly DepName[];
   /** Hears a drop that lands, with the canvas's deps as the carry came over it: `scene` and whatever `requires` names. */
   report: (drop: ItemDrop, deps: ActionDeps) => void;
+  /**
+   * Where `item` lands at `at`, for a host that adds it by a rule of its own: the container or lane it will become a
+   * member of, or `null` for the top level. The carry then outlines only that container, reports it as both
+   * `target` and `container` with no `index`, and draws no insertion bar. Answer it from the rule the add follows,
+   * so the preview promises what the drop does. Default: the item is placed as a shape would be, in the innermost
+   * container under the pointer that admits a shape, at the place among its members nearest the pointer.
+   */
+  landing?: (item: unknown, at: Vec2, deps: ActionDeps) => string | null;
 }
 
 type DiagramScene = Scene<DiagramSceneData, 'main', RectPose>;
@@ -79,7 +88,7 @@ const ANY = 'optional' as const;
 
 /** The ongoing action a carried item runs from coming over the canvas to its release. */
 export function createItemDropAction(opts: ItemDropOptions): Action {
-  const { participants, report, canDrop = () => true, requires = [] } = opts;
+  const { participants, report, canDrop = () => true, requires = [], landing } = opts;
   return {
     id: DROP_ITEM_ACTION_ID,
     label: 'Drop an item',
@@ -98,8 +107,9 @@ export function createItemDropAction(opts: ItemDropOptions): Action {
         // The dispatcher hands an ongoing handle's onEnd no deps, so report gets these.
         const { deps } = ctx;
         // Asked at each move, not once per place: the target hands the host the pointer too.
+        const landAt = landing === undefined ? undefined : (at: Vec2) => landing(item, at, deps);
         const over = (c: InvocationCtx) => {
-          const { gap, ...drop } = itemDropTargetAt(scene, participants, c.world);
+          const { gap, ...drop } = itemDropTargetAt(scene, participants, c.world, landAt);
           return { drop, gap, verdict: canDrop(item, drop) };
         };
         let now = over(ctx);

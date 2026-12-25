@@ -3,7 +3,7 @@
  * saved it, and the gestures and pixel reads the tests drive the canvas with. The page and
  * `userEvent` come from the caller, so this file imports nothing from vitest/browser.
  */
-import { afterEach, beforeEach, expect } from 'vitest';
+import { afterAll, afterEach, beforeEach, expect } from 'vitest';
 import { DIAGRAM_THEMES, isDiagramBody } from '@weasel-js/diagram';
 import { registerCanvasFont } from '@weasel-js/font';
 import '@weasel-js/theme/tokens.css';
@@ -29,7 +29,8 @@ interface BrowserApi<L extends Roles<L>> {
  * helpers that click through the caller's `page` and `userEvent`.
  */
 export function chartSession<L extends Roles<L>>({ page, userEvent }: BrowserApi<L>) {
-  registerCanvasFont('sans-serif');
+  const releaseFont = registerCanvasFont('sans-serif');
+  afterAll(releaseFont);
   beforeEach(async () => {
     await page.viewport(1280, 800);
     localStorage.clear();

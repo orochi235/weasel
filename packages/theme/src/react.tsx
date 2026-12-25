@@ -1,6 +1,6 @@
 import { colorLiteralToHex, type ColorSource, type Palette } from '@weasel-js/paint';
-import React, { createContext, useCallback, useContext, useMemo, useRef, useLayoutEffect } from 'react';
-import { applyTheme } from './apply/applyTheme';
+import React, { createContext, useCallback, useContext, useInsertionEffect, useMemo, useRef, useLayoutEffect } from 'react';
+import { applyTheme, holdThemeRule } from './apply/applyTheme';
 import { themeTints, type ColorList } from './values/colorListItems';
 import { colorSourceCss, colorSourceLiteral, tintListCss } from './values/colorSource';
 import { fullAxisChoice, axisChoiceKey, wzlValue, type AxisChoice } from './model/axes';
@@ -27,8 +27,12 @@ export interface ThemeContextValue {
   readonly palette: Palette;
 }
 
-/** What `<ThemeProvider>` publishes. Provide `null` to hide an outer theme from a subtree, as a
- *  boundary that renders its children the way a page with no provider would. */
+/**
+ * What `<ThemeProvider>` publishes. Provide `null` to hide an outer theme from a subtree's context
+ * readers only: CSS below still inherits the outer theme's custom properties, since a context value
+ * adds no element to stop them. A boundary whose DOM and canvas must agree wraps its children in a
+ * `<ThemeProvider>` of the theme it wants instead.
+ */
 export const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 const NO_PALETTE: Palette = { entries: [] };
@@ -71,6 +75,11 @@ export interface ThemeProviderProps {
  * The wrapper is a real element in the layout. Pass `className` rather than
  * nesting your own div inside — an anonymous div between a flex parent and
  * its child breaks percentage heights.
+ *
+ * The theme's rule is in place before any descendant's layout effect, on mount
+ * and on a change, so a child measuring there reads the new theme's CSS. A
+ * first mount inside a shadow root or a popout window still gets its rule at
+ * the provider's own layout effect.
  */
 export function ThemeProvider({
   theme = weaselTheme,
@@ -97,13 +106,38 @@ export function ThemeProvider({
     [theme, key, tints, palette],
   );
 
+  // Keyed on the selection as given too: an axis or value applyTheme sets aside changes nothing resolved, and
+  // still has to reach applyTheme to be warned of.
+  const givenKey = JSON.stringify(Object.entries(given ?? {}));
+
   // Applying again replaces what the element held, so only the unmount releases.
   const release = useRef<(() => void) | null>(null);
+  const early = useRef<(() => void) | null>(null);
   // Handed the selection as given, not `full`, so applyTheme can warn of what it sets aside.
-  useLayoutEffect(() => {
+  const apply = (): void => {
     if (ref.current) release.current = applyTheme(ref.current, theme, given, { ignoreUnknownAxes });
+  };
+  // Descendants' layout effects run before this one, so the rule goes in here, before any of them can measure.
+  useInsertionEffect(() => {
+    if (ref.current) return apply();
+    if (typeof document === 'undefined') return;
+    // On mount the wrapper is not reachable yet: hold the rule in the document until the layout effect applies
+    // it to the wrapper's real root. The wrapper renders without `data-wzl-variant`, so a hold that would need
+    // one styles nothing and is let go at once.
+    const hold = holdThemeRule(document, theme, given, { ignoreUnknownAxes });
+    if (hold.variant !== 0) return hold.release();
+    early.current = hold.release;
+    // Layout effects run in the same commit, before any microtask: this only frees a mount that never got there.
+    queueMicrotask(hold.release);
+    return hold.release;
+  }, [theme, value, ignoreUnknownAxes, givenKey]);
+  // Applies as well: StrictMode and Activity rerun layout effects, never insertion effects.
+  useLayoutEffect(() => {
+    apply();
+    early.current?.();
+    early.current = null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [theme, value, ignoreUnknownAxes]);
+  }, [theme, value, ignoreUnknownAxes, givenKey]);
   useLayoutEffect(() => () => release.current?.(), []);
 
   const attrs = Object.fromEntries(Object.entries(full).map(([a, v]) => [`data-wzl-${a}`, wzlValue(v)]));

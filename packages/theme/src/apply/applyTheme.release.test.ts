@@ -79,6 +79,43 @@ describe('applyTheme: what it publishes, and for how long', () => {
     expect(getComputedStyle(b).getPropertyValue('--wzl-color-accent').trim()).toBe('#bbbbbb');
   });
 
+  describe('same-named themes whose selectors overlap', () => {
+    const mode = { default: 'dark', values: { dark: {}, light: {} } };
+    const density = { default: 'compact', values: { compact: {}, roomy: {} } };
+    const modeFirst = defineTheme({ name: 'brand', extends: null, axes: { mode, density }, pins: { surface: '#111111' } });
+    const densityFirst = defineTheme({ name: 'brand', extends: null, axes: { density, mode }, pins: { surface: '#222222' } });
+    const modeOnly = defineTheme({ name: 'brand', extends: null, axes: { mode }, pins: { surface: '#333333', 'only-mode': '1px' } });
+    const surface = (el: HTMLElement) => getComputedStyle(el).getPropertyValue('--wzl-surface').trim();
+
+    it.each([
+      ['mode, density first', [modeFirst, densityFirst]],
+      ['density, mode first', [densityFirst, modeFirst]],
+    ] as const)('keep each root its own surface, applied %s', (_, [first, second]) => {
+      const a = div();
+      const b = div();
+      applyTheme(a, first, { mode: 'dark', density: 'compact' });
+      applyTheme(b, second, { mode: 'dark', density: 'compact' });
+      expect(surface(a)).toBe(first === modeFirst ? '#111111' : '#222222');
+      expect(surface(b)).toBe(second === modeFirst ? '#111111' : '#222222');
+    });
+
+    it('keep a rule on fewer axes off the elements of one on more', () => {
+      const a = div();
+      const b = div();
+      const releaseA = applyTheme(a, modeOnly, { mode: 'dark' });
+      applyTheme(b, modeFirst, { mode: 'dark', density: 'compact' });
+      expect(surface(a)).toBe('#333333');
+      expect(surface(b)).toBe('#111111');
+      expect(getComputedStyle(b).getPropertyValue('--wzl-only-mode').trim()).toBe('');
+      // Released and held again, the id is still one nobody else overlapping holds.
+      releaseA();
+      applyTheme(a, modeOnly, { mode: 'dark' });
+      expect(a.getAttribute('data-wzl-variant')).not.toBe(b.getAttribute('data-wzl-variant'));
+      expect(surface(a)).toBe('#333333');
+      expect(surface(b)).toBe('#111111');
+    });
+  });
+
   it('publishes into the shadow root an element lives in, not the document around it', () => {
     const host = div();
     const shadow = host.attachShadow({ mode: 'open' });

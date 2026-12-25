@@ -23,7 +23,7 @@ import type { StyledRun } from '@weasel-js/text';
 import type { TextVerticalAlign, ResolvedTextStyle } from '@weasel-js/text';
 import { noteTextRefill } from './textBounds';
 import { layoutOptsOf } from './textLayout';
-import { rememberAuthoredRuns } from './textRuns';
+import { rememberAuthoredRuns, rememberPoseRuns } from './textRuns';
 import { outlineGeneration } from './cache/outlineGeneration';
 import { paintsResolved, rememberTextPaints } from './textPaints';
 
@@ -126,14 +126,19 @@ export function textCommand(
 /**
  * The draw command for a text pose. Its wrap width, alignment box and runs
  * come from `textPoseLayoutInput`, so the renderer lays it out into exactly
- * the lines `layoutTextPose` reports for the same pose.
+ * the lines `layoutTextPose` reports for the same pose. A command built while
+ * a face it reads loads follows the face once it lands, the next time it is
+ * laid out: its small capitals, script sizes and shrink-to-fit scale.
  *
  * Each run's paints are resolved against the pose box the way every other
  * node's are — a `'bounds'` paint mapped onto it, a pattern spec swapped for
  * its texture — since the renderer can do neither.
  */
 export function textCommandFromPose(pose: TextPose, scale = 1): TextDrawCommand {
-  const { runs, opts } = textPoseLayoutInput(pose, scale);
+  const generation = outlineGeneration();
+  const { runs, opts, style } = textPoseLayoutInput(pose, scale);
+  // Before the paints resolve in place: what is remembered is the list, by identity.
+  rememberPoseRuns(runs, pose, style, scale, generation);
   return {
     kind: 'text',
     x: pose.x,

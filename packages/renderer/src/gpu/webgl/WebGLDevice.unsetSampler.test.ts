@@ -79,3 +79,37 @@ it('makes a new unset texel on a restored context, and only then', () => {
   expect(rec.gl.isTexture(first as WebGLTexture)).toBe(false);
   expect(frame()).toHaveLength(1);
 });
+
+describe('WebGLDevice setTexture by name', () => {
+  it('reads a bracketed sampler element, refuses one past the sampler, and ignores a numeric array', () => {
+    const rec = createGLRecorder();
+    const active = [
+      { name: 'u_a', size: 1, type: 0x8B5E },
+      { name: 'u_b[0]', size: 2, type: 0x8B5E },
+      { name: 'u_ripples[0]', size: 2, type: 0x8B52 },
+    ];
+    const gl = new Proxy(rec.gl, {
+      get: (target, name) => {
+        if (name === 'getProgramParameter') {
+          return (_: WebGLProgram, pname: number) => (pname === target.ACTIVE_UNIFORMS ? active.length : true);
+        }
+        if (name === 'getActiveUniform') return (_: WebGLProgram, i: number) => active[i];
+        return Reflect.get(target, name);
+      },
+    });
+    const gpu = new WebGLDevice(gl);
+    const program = gpu.createProgram({ glsl: { vert: VERT, frag: FRAG } });
+    const tex = gpu.createTexture('rgba8', { min: 'nearest', mag: 'nearest', wrapS: 'clamp', wrapT: 'clamp' }, { width: 1, height: 1, data: new Uint8Array(4) });
+    program.lookupUniformArrays(new Map([
+      ['u_b', { type: 'sampler2D', size: 2 }],
+      ['u_ripples', { type: 'vec4', size: 2 }],
+    ]));
+    program.lookupUniforms(['u_a']);
+    program.setTexture('u_b[1]', tex);
+    program.setTexture('u_a[0]', tex);
+    expect(() => program.setTexture('u_b[9]', tex)).toThrow(RangeError);
+    expect(() => program.setTexture('u_b[1]', tex, 1)).toThrow(RangeError);
+    program.setTexture('u_ripples', tex);
+    program.setTexture('u_ripples', tex, 5);
+  });
+});

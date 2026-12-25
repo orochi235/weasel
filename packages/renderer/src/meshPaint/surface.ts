@@ -15,21 +15,45 @@ export interface MeshPoint {
   y: number;
 }
 
+/** A Coons patch's twelve boundary points, in walk order. */
+export type CoonsPatchPoints = readonly [
+  MeshPoint, MeshPoint, MeshPoint, MeshPoint, MeshPoint, MeshPoint,
+  MeshPoint, MeshPoint, MeshPoint, MeshPoint, MeshPoint, MeshPoint,
+];
+
+/** A tensor patch's sixteen points: the twelve of the boundary walk, then the four interior ones. */
+export type TensorPatchPoints = readonly [...CoonsPatchPoints, MeshPoint, MeshPoint, MeshPoint, MeshPoint];
+
+/** A patch's points: twelve or sixteen, and no other count, since every reader dereferences fixed indices. */
+export type MeshPatchPoints = CoonsPatchPoints | TensorPatchPoints;
+
 /**
  * One patch.
  *
  * `points` walks the boundary: corner 0, the two control points of the edge
  * leaving it, corner 1, its two, and so on — twelve points, ending with the
  * two controls that return to corner 0. A tensor patch appends its four
- * interior points, in the order `(1,1)`, `(1,2)`, `(2,2)`, `(2,1)` of the
- * bicubic control net, which is PDF's own order. Twelve points is a Coons
- * patch and sixteen is a tensor patch.
+ * interior points. Indexing the bicubic control net `(i, j)` with `i` along
+ * `u` (corner 0 toward corner 1) and `j` along `v` (corner 1 toward corner 2),
+ * as `bicubicNet` does, they come in the order `(1,1)`, `(2,1)`, `(2,2)`,
+ * `(1,2)`: each beside corner 0, 1, 2 and 3 in turn. That is PDF's order,
+ * which PDF writes `p11 p12 p22 p21` because its subscripts put `v` first.
+ * Twelve points is a Coons patch and sixteen is a tensor patch.
  *
  * `colors` are the corner colors in the same walk order.
  */
 export interface MeshPatch<TColor = string> {
-  points: readonly MeshPoint[];
+  points: MeshPatchPoints;
   colors: readonly [TColor, TColor, TColor, TColor];
+}
+
+/** `list` as a patch's points. It is how a patch is built or its points mapped (`patchPoints(patch.points.map(f))`)
+ *  without casting: any count but twelve or sixteen throws a `RangeError`. */
+export function patchPoints(list: readonly MeshPoint[]): MeshPatchPoints {
+  if (list.length !== 12 && list.length !== 16) {
+    throw new RangeError(`patchPoints: a patch has 12 or 16 points, not ${list.length}`);
+  }
+  return list as MeshPatchPoints;
 }
 
 /** Corner `i` of the boundary walk. */
@@ -38,16 +62,16 @@ export function patchCorner(patch: MeshPatch<unknown>, i: number): MeshPoint {
 }
 
 /** `true` when the patch carries the four interior points a tensor patch adds. */
-export function isTensorPatch(patch: MeshPatch<unknown>): boolean {
-  return patch.points.length >= 16;
+export function isTensorPatch<T>(patch: MeshPatch<T>): patch is MeshPatch<T> & { points: TensorPatchPoints } {
+  return patch.points.length === 16;
 }
 
 /** A patch is twelve finite boundary points, or sixteen with the interior, and four corner colors. Anything
  *  else, a document's patch with a list missing included, cannot be evaluated, and saying so here beats
- *  painting nonsense. */
-export function isValidPatch(patch: MeshPatch<unknown>): boolean {
-  const points: unknown = patch?.points;
-  const colors: unknown = patch?.colors;
+ *  painting nonsense. It takes anything, so a reader of a document narrows what it read through it. */
+export function isValidPatch(patch: unknown): patch is MeshPatch<unknown> {
+  if (typeof patch !== 'object' || patch === null) return false;
+  const { points, colors } = patch as { points?: unknown; colors?: unknown };
   if (!Array.isArray(points) || !Array.isArray(colors) || colors.length !== 4) return false;
   if (points.length !== 12 && points.length !== 16) return false;
   return points.every((p: Partial<MeshPoint> | null) => Number.isFinite(p?.x) && Number.isFinite(p?.y));
@@ -116,7 +140,7 @@ function evalCoons(patch: MeshPatch<unknown>, u: number, v: number): MeshPoint {
 
 /** The bicubic control net a tensor patch's sixteen points make, as
  *  `net[i][j]` with `i` along `u` and `j` along `v`. */
-function tensorNet(patch: MeshPatch<unknown>): MeshPoint[][] {
+function tensorNet(patch: { points: TensorPatchPoints }): MeshPoint[][] {
   const p = patch.points;
   // Boundary, read off the same walk; interior from the four trailing points.
   return [
@@ -132,7 +156,7 @@ const BERNSTEIN = (t: number): [number, number, number, number] => {
   return [s * s * s, 3 * s * s * t, 3 * s * t * t, t * t * t];
 };
 
-function evalTensor(patch: MeshPatch<unknown>, u: number, v: number): MeshPoint {
+function evalTensor(patch: { points: TensorPatchPoints }, u: number, v: number): MeshPoint {
   const net = tensorNet(patch);
   const bu = BERNSTEIN(u);
   const bv = BERNSTEIN(v);

@@ -14,7 +14,7 @@ import type {
 } from '../types';
 import { setUniformData } from './uniformUpload';
 import { glUniformTypes } from './glUniformTypes';
-import { checkSamplerIndex } from '../samplerIndex';
+import { checkSamplerIndex, samplerSlot } from '../samplerIndex';
 
 /** What a program needs of the device that made it. */
 export interface GlProgramHost {
@@ -143,6 +143,13 @@ export class GlProgram implements GpuProgram {
   settle(): void {
     if (this.pending !== null) this.finish();
     if (this.failure) throw this.failure;
+  }
+
+  settled(): Promise<void> {
+    return new Promise((resolve) => {
+      this.settle();
+      resolve();
+    });
   }
 
   /** Wait for the link, record a failure, and run the lookups asked for meanwhile. */
@@ -344,11 +351,6 @@ export class GlProgram implements GpuProgram {
     checkSamplerIndex(name, slot, array?.size ?? unit.size);
     if (slot < unit.size) this.textures[unit.base + slot] = texture;
   }
-}
-
-function samplerSlot(name: string): { base: string; element?: number } {
-  const match = /^(.*)\[(\d+)\]$/.exec(name);
-  return match ? { base: match[1], element: Number(match[2]) } : { base: name };
 }
 
 /** The GL program behind `program`, for a test matching recorded calls. */

@@ -1,5 +1,7 @@
 import type { Paint, TexturePaint } from '@weasel-js/paint';
-import { getPaintDrawKind, isPaintKindKnown, type PaintBindContext, type PaintDrawKind, type PaintResources } from '../paintKinds';
+import {
+  getPaintDrawKind, isPaintKindKnown, type PaintBindContext, type PaintBinding, type PaintDrawKind, type PaintResources,
+} from '../paintKinds';
 import type { GpuDevice } from '../gpu/types';
 import { resetOmittedUniforms, setUniforms } from './customShader';
 import { createPaintResources } from '../paintResources';
@@ -13,7 +15,7 @@ import { isIdentityColorMatrix } from './foldColor';
 import { gradientSpaceInverse, spaceInverseAbout, spaceToDevice } from './gradient';
 import { noteTileDrawnAt, tileExtent } from './patternBatch';
 import { uploadTexture } from './uploadTexture';
-import { createPart, isDev } from '@weasel-js/registry';
+import { createPart, getOwn, isDev } from '@weasel-js/registry';
 import { warnOnce } from '../warnOnce';
 import { setKitColor } from '../shaders/kitColor';
 import { IDENTITY_COLOR_MATRIX } from '../state/GroupState';
@@ -53,15 +55,15 @@ const unownedPaintResources = createPart<GpuDevice, PaintResources>(() => create
  * Bind a registered kind's paint: the program its `bind` names, `u_proj` and
  * `u_model` (under `model` and `proj` where given), the group's color matrix
  * as `u_colorMatrix` and `u_colorBias` where the program declares them, and
- * the uniforms it hands back. `null` where the kind declines the paint or its
- * program is missing.
+ * the uniforms it hands back. `null` where the kind declines the paint, names
+ * a program it does not declare, or its program is missing.
  */
 export function bindPaintKind(
   ctx: DrawContext, fill: Paint, model?: GlMat3, proj?: GlMat3,
   origin?: Parameters<typeof setFragmentOrigin>[2],
 ): ShaderProgram | null {
-  const bind = paintDrawKind(fill.kind)?.bind;
-  const binding = bind ? bind(paintBindContext(ctx), fill) : null;
+  const kind = paintDrawKind(fill.kind);
+  const binding = kind ? bindDeclared(kind, paintBindContext(ctx), fill) : null;
   if (!binding) return null;
   const prog = ctx.ensureProgram?.(binding.program) ?? ctx.programRegistry.get(binding.program) ?? null;
   if (!prog) return null;
@@ -73,6 +75,27 @@ export function bindPaintKind(
   bindKindColorMatrix(ctx, prog, binding.program);
   if (binding.uniforms) setUniforms(ctx, prog, binding.program, binding.uniforms, false);
   return prog;
+}
+
+/**
+ * `kind`'s binding for `fill`, or `null` where it declines or names a program in neither its `programs` nor its
+ * `registeredPrograms`: what the renderer judges a paint by before `bind` runs (whether it reads its fragment position
+ * raw) is read from those, so an undeclared program would draw misplaced. Development warns once for each.
+ */
+function bindDeclared(kind: PaintDrawKind, ctx: PaintBindContext, fill: Paint): PaintBinding | null {
+  const binding = kind.bind?.(ctx, fill) ?? null;
+  if (!binding || declaresProgram(kind, binding.program)) return binding;
+  if (isDev()) {
+    warnOnce(`paint-kind-undeclared-program:${kind.id}:${binding.program}`,
+      `weasel: paint kind "${kind.id}" bound program "${binding.program}", which neither its programs nor its `
+      + 'registeredPrograms declare, so the paint draws nothing; declare the program in programs, or list its id in '
+      + 'registeredPrograms.');
+  }
+  return null;
+}
+
+function declaresProgram(kind: PaintDrawKind, program: string): boolean {
+  return getOwn(kind.programs, program) !== undefined || (kind.registeredPrograms?.includes(program) ?? false);
 }
 
 function bindKindColorMatrix(ctx: DrawContext, prog: ShaderProgram, program: string): void {

@@ -6,6 +6,9 @@ import {
 } from './resolveSpec';
 import { _resetTextureRegistryForTests, getTexture, textureRegistry, unregisterTexture } from '../textures/registerTexture';
 import type { Paint, TexturePaint, TilePaint, TilePatternSpec } from '@weasel-js/paint';
+import { commandFill } from './commandPaint';
+import { textCommand } from '../textCommand';
+import type { TextDrawCommand } from '../DrawCommand';
 
 const HATCH: TilePatternSpec = { kind: 'hatch', color: '#0fb5a8' };
 
@@ -241,7 +244,8 @@ describe('resolvePatternSpec, reviving an evicted tile', () => {
     try {
       expect(getTexture(handle.id)).toBeNull();
       available = true;
-      expect(resolvePatternSpec(HATCH)).toBeNull();
+      // Refused for now, so the same handle comes back, and nothing is tried during the backoff.
+      expect(resolvePatternSpec(HATCH)).toEqual({ id: handle.id });
       expect(made).toBe(1);
       now.mockReturnValue(2000);
       expect(getTexture(handle.id)).not.toBeNull();
@@ -249,5 +253,48 @@ describe('resolvePatternSpec, reviving an evicted tile', () => {
     } finally {
       now.mockRestore();
     }
+  });
+});
+
+describe('a command built while no 2D context can be had', () => {
+  beforeEach(() => {
+    _resetPatternSpecCacheForTests();
+    _resetTextureRegistryForTests();
+  });
+  afterEach(uninstallFakeOffscreenCanvas);
+
+  it('keeps its tile paint, and draws the tile once a retry after the delay rasterizes it', () => {
+    installFakeOffscreenCanvas();
+    const Canvas = OffscreenCanvas;
+    let available = false;
+    const now = vi.spyOn(performance, 'now').mockReturnValue(0);
+    (globalThis as { OffscreenCanvas?: unknown }).OffscreenCanvas = class {
+      private readonly canvas: OffscreenCanvas;
+      constructor(width: number, height: number) { this.canvas = new Canvas(width, height); }
+      getContext() { return available ? this.canvas.getContext('2d') : null; }
+      transferToImageBitmap() { return this.canvas.transferToImageBitmap(); }
+    };
+    try {
+      const text = textCommand(0, 0, 'Hi', undefined, 100, 40, undefined, { fill: { paint: HATCH } }) as TextDrawCommand;
+      const path = commandFill({ paint: { ...HATCH, color: '#123456' } }, { x: 0, y: 0, width: 10, height: 10 });
+      const textPaint = text.runs[0].fill?.paint as TexturePaint;
+      const pathPaint = path?.paint as TexturePaint;
+      expect(textPaint).toMatchObject({ kind: 'texture' });
+      expect(pathPaint).toMatchObject({ kind: 'texture' });
+      expect(getTexture(textPaint.texture.id)).toBeNull();
+      expect(getTexture(pathPaint.texture.id)).toBeNull();
+
+      available = true;
+      now.mockReturnValue(2000);
+      expect(getTexture(textPaint.texture.id)).not.toBeNull();
+      expect(getTexture(pathPaint.texture.id)).not.toBeNull();
+    } finally {
+      now.mockRestore();
+    }
+  });
+
+  it('still drops a paint whose tile can never rasterize', () => {
+    expect(resolvePaintPattern({ kind: 'hatch', color: '#0a0' })).toBeNull();
+    expect(commandFill({ paint: { kind: 'hatch', color: '#0a0' } }, { x: 0, y: 0, width: 1, height: 1 })).toBeNull();
   });
 });

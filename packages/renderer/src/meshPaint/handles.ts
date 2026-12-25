@@ -8,7 +8,7 @@
  */
 
 import { patchesOf, type MeshGradientPaint } from './meshPaint';
-import { isTensorPatch, isValidPatch, type MeshPatch, type MeshPoint } from './surface';
+import { isTensorPatch, isValidPatch, patchPoints, type MeshPatch, type MeshPoint } from './surface';
 
 /** What a handle moves: a patch corner, one of the two controls of an edge,
  *  or one of a tensor patch's four interior points. */
@@ -36,8 +36,8 @@ export interface MeshHandle {
   refs: readonly MeshPointRef[];
 }
 
-/** Corner `k`'s interior neighbor in the tensor net: PDF's trailing four
- *  (p11 p12 p22 p21) sit beside corners 0, 1, 2 and 3 in turn. */
+/** Corner `k`'s interior neighbor in the tensor net: the trailing four, net points `(1,1)`, `(2,1)`, `(2,2)` and
+ *  `(1,2)` with the first index along `u` (PDF's `p11 p12 p22 p21`), sit beside corners 0, 1, 2 and 3 in turn. */
 const INTERIOR_OF_CORNER = [12, 13, 14, 15] as const;
 
 function kindOf(index: number): MeshHandleKind {
@@ -169,7 +169,7 @@ export function moveMeshHandle(
     ...mesh,
     patches: patches.map((patch, p) => (isValidPatch(patch) ? {
       ...patch,
-      points: patch.points.map((point, i) => placed.get(`${p}:${i}`) ?? point),
+      points: patchPoints(patch.points.map((point, i) => placed.get(`${p}:${i}`) ?? point)),
     } : patch)),
   };
 }

@@ -34,9 +34,24 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 
 ## Renderer (2026-12-22)
 
+- 2026-12-24 (the ruling's direction, scour fix 1735, renderer.paints D66): `MeshPatch.points` is a readonly tuple of
+  exactly twelve or exactly sixteen points (`MeshPatchPoints`), so a patch the evaluators would throw on does not
+  typecheck. `isValidPatch` is a type guard over any value, which document and SVG readers narrow through, and
+  `isTensorPatch` tests for exactly sixteen. Code that builds or maps points goes through `patchPoints`, which
+  throws a `RangeError` on any other count, rather than casting; every `isValidPatch` filter stays, since a loaded
+  document holds anything. `@weasel-js/svg` now depends on `@weasel-js/renderer` to read through the guard.
+  Keeping `readonly MeshPoint[]` and leaving the evaluators to throw was the alternative.
+
 - 2026-12-24 (the fixer's call, scour fix 1410): `PaintDrawKind` and `PaintKindEntry` are type aliases that refuse
   half of the `toLocalUnits`/`toBoundsUnits` or `stopsOf`/`fromStops` pair, so an interface can no longer extend
   them. Leaving both slots optional and relying on the throw at registration was the alternative.
+
+- 2026-12-24 (the ruling's direction, scour fix 1735, renderer.paints D65): a paint kind lists the programs it
+  binds that were registered on their own, through `registerProgram`, in `registeredPrograms`, and the renderer
+  declines a binding naming a program in neither that nor `programs`, warning once in development. Whether the paint
+  reads its fragment position raw is judged from those declarations before `bind` runs, through the renderer's drawn
+  source, and a listed id with no source reads raw. Judging the program a binding returns, after `bind`, was the
+  alternative; retention asks before any bind.
 
 - 2026-12-22 (the fixer's call): a cropped render target requires every device-pixel fragment position read to
   directly subtract the matching origin. When the renderer cannot recognize the subtraction, it treats the read
@@ -100,6 +115,24 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   `members` and `reorder`) or `DataPool` (with `lanes` and `axis`), each declaring the other's fields `?: never`, so a
   pool given `members` or a container given `lanes` no longer type-checks. Untyped data that does so warns once per
   region and field in development, and the field is ignored. Throwing at runtime was the alternative.
+## Audit scour fix 1738 (2026-12-24): theme
+
+- 2026-12-24 (the ruling's direction, scour fix 1738): `ThemeContext` provided as `null` (and `LabBoundary`, which
+  does so) hides an outer theme from context readers only; CSS below still inherits the outer theme's custom
+  properties. A boundary whose DOM and canvas must agree wraps its children in a `<ThemeProvider>`. Having the null
+  form add a wrapper element that resets the custom properties was the alternative.
+
+- 2026-12-24 (the ruling's direction, scour fix 1738): `useColorModePreference` takes what a new `storage` holds
+  only where it differs from what the store last read held, so a choice the store refused survives an adapter
+  rebuilt each render. The consequence: an unremembered choice also survives a switch to a store that reads the same
+  as the old one, which cannot be told from a rebuilt adapter. Rereading on every new adapter identity was the
+  alternative.
+
+- 2026-12-24 (the ruling's direction, scour fix 1738): `resolveTheme` and `blendTheme` fill every built-in token a
+  theme leaves out (one extending `null`) from the built-in theme at the same selection, each axis the theme does not
+  declare at its default, so `ResolvedTheme`'s promise holds. `applyTheme`, `tokenTable` and the theme gate read the
+  theme's own tokens through the internal `resolveOwnTokens` and `blendOwnTokens`. A partial result type, with every
+  reader handling `undefined`, was the alternative.
 
 ## Audit scour fix 1706 (2026-12-24): path edit's anchors and handles
 
@@ -6819,6 +6852,7 @@ Calls the lanes made without a ruling:
 
 - 2026-12-22 (the fixer's call): WebGL custom shader arrays report the linked active length, which can be shorter than the declaration when the shader leaves its tail unused. WebGPU reports the declared length.
 - 2026-12-22 (the fixer's call): Whole-array uploads drop extra elements with a development warning. A declared-length upload can include elements WebGL optimized away. Partial elements still throw in development, and short values zero-fill the remainder.
+- 2026-12-24 (scour fix 1735, D23): An array of WGSL records is written member by member through GL's active-uniform paths (`lights[1].pos`, `a[i].b[j]`, `s.b`), which WebGPU now resolves by walking the reflected struct, rather than as a flat run of mixed members under the bare name. One `uniforms` map then means the same on both backends, and each value keeps its member's type (f32 beside i32 or u32); a flat mixed run has no WebGL equivalent. The bare name of a plain array or a one-member wrapper struct still fills it whole.
 
 ## Marker draw commands (2026-12-22)
 
@@ -7559,6 +7593,11 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): a text command built while its face loads takes the face's own small capitals and script
   metrics when it is next laid out, its runs rewritten in place. Asking callers to rebuild it was the alternative
   (`renderer.text` D26).
+- 2026-12-24 (the ruling's direction, scour fix 1736): a command `textCommandFromPose` built while its face loads
+  takes the face's small capitals, script metrics and shrink-to-fit scale when it is next laid out, through the same
+  remembered-runs mechanism as D26; a fitted pose's tracking and stroke weight follow the scale, its paints staying
+  placed on the pose box. Asking callers who keep the command to rebuild it was the alternative (`renderer.text` D27,
+  D30).
 - 2026-12-23 (the fixer's call): a text's bounds are read from each glyph's outline and each decoration rule's own
   metrics, with the fixed margins kept as a floor for a face still loading. Wider margins were the alternative. A
   glyph's box is cached by its outline data, so nothing has to be dropped when a face loads (`renderer.text` D20, D23).
@@ -8245,3 +8284,9 @@ Calls the lanes made without a ruling:
 - 2026-12-24 (the ruling's direction, scour fix 1733): once a run is won or lost the toggle reads "run over" and is
   disabled, `restart` being the way on; the flagpole slide and the ending card keep moving, as `frameWorld` and
   `stepEnding` are documented to. Letting pause freeze the ending was the alternative (apps.site.demos_12 D10, D13).
+## Audit scour fix 1736 (2026-12-24): renderer text and retain
+
+- 2026-12-24 (the ruling's direction, scour fix 1736): `resolvePatternSpec` gives a tile refused for now (no 2D
+  context to be had yet) its handle rather than `null`, so `resolvePaintPattern` keeps the paint and a command built
+  meanwhile draws the tile once a retry rasterizes it; it draws nothing until then. `null` stays for a tile that can
+  never rasterize. Keeping the documented `null` and asking callers to rebuild was the alternative (`renderer.text` D29).

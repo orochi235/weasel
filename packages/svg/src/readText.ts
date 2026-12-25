@@ -170,7 +170,7 @@ export function parseTextElement(
   const inheritedShift = textShift ? shiftInEms(textShift, fontSize) : {};
 
   const tracker = new LineTracker(el, onWarn, fontSizeOf(leafStyle));
-  const { runs, lead, firstX } = readRuns(el, tracker, inheritedShift, textStyle, gradients, leafStyle, onWarn);
+  const { runs, lead, firstX, runsFrom } = readRuns(el, tracker, inheritedShift, textStyle, gradients, leafStyle, onWarn);
   const plain = runs.map((r) => r.text).join('');
   // If serialized by us, `y` is already the top edge. Otherwise SVG's
   // default is `y` = baseline of the first line — shift up by one
@@ -222,7 +222,10 @@ export function parseTextElement(
   const hasStyling = runs.some(
     (r) => Object.entries(r).some(([k, v]) => k !== 'text' && v !== undefined),
   );
-  if (hasStyling) node.runs = runs;
+  if (hasStyling) {
+    node.runs = runs;
+    if (runsFrom) node.runsAnimatedFrom = runsFrom;
+  }
   if (el.getAttribute('data-weasel-wrap') === 'true') textStyle.wrap = true;
   // Read after the box is placed, so it stays where the written direction put it.
   const align = el.getAttribute(ALIGN_ATTR);

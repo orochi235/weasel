@@ -8,7 +8,7 @@ import { boundsOfPath, type NodeId, type Path } from '@weasel-js/core';
 import { poseLinearOf, type Affine } from '@weasel-js/geom';
 import type { ParseResult, SvgAnimatedPaint } from './types';
 import type { SvgSceneDraft } from './unpack';
-import { createFadeTargets, type FadedLeaf } from './smilFades';
+import { createFadeTargets, ownFadesOf, type FadedLeaf } from './smilFades';
 import { createGeometryTargets, scaleBetween, type SvgClipScene } from './smilGeometry';
 import { lerpPathData } from './smilPathData';
 import { createSpreadTarget, paintLensFor, paintOpacityOf } from './smilPaints';
@@ -95,12 +95,14 @@ export function svgClipBinder(
   const statics = new Map<string, number>();
   for (const d of drafts) {
     if (d.kind !== 'mark' || !d.fade) continue;
-    const from = d.animatedFrom;
-    const own = { ...(from?.['fill-opacity'] ? { fill: from['fill-opacity'] } : {}), ...(from?.['stroke-opacity'] ? { stroke: from['stroke-opacity'] } : {}) };
-    leaves.push({ node: d.id, fade: d.fade, own });
+    const own = ownFadesOf(d.animatedFrom);
+    const runs = d.fade.runs?.map((r) => (r ? ownFadesOf(r) : null));
+    leaves.push({ node: d.id, fade: d.fade, own, ...(runs ? { runs } : {}) });
     for (const [id, o] of Object.entries(d.fade.by)) statics.set(`${id}.opacity`, o);
-    if (own.fill) statics.set(`${own.fill.id}.fill-opacity`, own.fill.value);
-    if (own.stroke) statics.set(`${own.stroke.id}.stroke-opacity`, own.stroke.value);
+    for (const o of [own, ...(runs ?? [])]) {
+      if (o?.fill) statics.set(`${o.fill.id}.fill-opacity`, o.fill.value);
+      if (o?.stroke) statics.set(`${o.stroke.id}.stroke-opacity`, o.stroke.value);
+    }
   }
   const fades = createFadeTargets(scene, leaves, statics);
   const placements = createPlacements();

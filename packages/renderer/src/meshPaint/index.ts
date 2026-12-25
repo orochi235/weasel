@@ -20,9 +20,13 @@ export {
   isValidPatch,
   patchBounds,
   patchCorner,
+  patchPoints,
   cornerWeights,
+  type CoonsPatchPoints,
   type MeshPatch,
+  type MeshPatchPoints,
   type MeshPoint,
+  type TensorPatchPoints,
 } from './surface';
 export { bakeMesh, meshBounds, MESH_BAKE_SIZE, type BakedMesh, type MeshRect } from './bake';
 export { meshBakeSize, MESH_BAKE_MAX, MESH_BAKE_MIN } from './bakeCache';

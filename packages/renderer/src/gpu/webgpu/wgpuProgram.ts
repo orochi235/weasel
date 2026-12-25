@@ -8,20 +8,21 @@ import type {
   GpuProgram, GpuSampling, GpuTexture, GpuUniformArray, GpuUniformData, GpuUniformType,
 } from '../types';
 import { ShaderStage } from './flags';
-import { reflectWgsl } from './wgslReflect';
+import { reflectWgsl, type WgslBinding, type WgslReflection } from './wgslReflect';
 import { createUniformBlock, uniformElements, type UniformBlock } from './wgslUniforms';
 import { reflectEntries, type WgslEntries } from './wgslEntries';
 import { declaredTextureName, KIT_WGSL_ALIASES as ALIASES, wgslTextureArrays } from './wgslNames';
 import { HULL_COVERAGE_WGSL } from './wgsl/hullCoverage';
+import { NDC_BINDING } from './wgsl/common';
 import type { PipelineSlot } from './wgpuPipelines';
 import type { WgpuTexture } from './wgpuResources';
 import { getOwn } from '@weasel-js/registry';
-import { checkSamplerIndex } from '../samplerIndex';
+import { checkSamplerIndex, samplerSlot } from '../samplerIndex';
 import { ID_MAP_UNIFORM, ID_UNIFORM } from '../../shaders/idOutput';
 import { ShaderCompileError } from '../../shaders/ShaderProgram';
 
 /** The group the viewport fold binds, which the device fills. */
-export const NDC_GROUP = 2;
+export const NDC_GROUP = NDC_BINDING.group;
 
 const VISIBILITY = ShaderStage.VERTEX | ShaderStage.FRAGMENT;
 
@@ -115,6 +116,10 @@ export class WgpuProgram implements GpuProgram {
     let usesNdc = false;
     for (const b of reflection.bindings) {
       if (b.group === NDC_GROUP) {
+        if (!isNdcBinding(b, reflection)) {
+          throw new Error(`weasel: WGSL binding ${b.name} is in group ${NDC_GROUP}, which is reserved for the kit's viewport fold`
+            + ` (@group(${NDC_GROUP}) @binding(${NDC_BINDING.binding}) var<uniform> ${NDC_BINDING.name}: vec4f)`);
+        }
         usesNdc = true;
         continue;
       }
@@ -195,24 +200,26 @@ export class WgpuProgram implements GpuProgram {
     return named?.find((m) => m.slot.group === 1) ?? named?.[0];
   }
 
-  /** The block member `name` writes: a member, an alias of one, or one slot of an array member (`u_ripples[2]`). */
+  /** The block member `name` writes: a member, an alias of one, or a path into one through its root name
+   *  (`u_ripples[2]`, `lights[1].pos`, `u_alias.b`), as GL names an active uniform. */
   private resolve(name: string): { slot: BlockSlot; member: string } | undefined {
     const hit = this.member(name);
-    if (hit || !name.endsWith(']')) return hit;
-    const m = /^(\w+)\[(\d+)\]$/.exec(name);
-    const base = m ? this.resolve(m[1]) : undefined;
+    if (hit) return hit;
+    const root = pathRoot(name);
+    const base = root === undefined ? undefined : this.member(root);
     if (!base) return undefined;
-    const member = `${base.member}[${m![2]}]`;
+    const member = base.member + name.slice(root!.length);
     return base.slot.block.has(member) ? { slot: base.slot, member } : undefined;
   }
 
-  private textureName(name: string, index: number): string | undefined {
-    const base = declaredTextureName(this.textures, name);
-    if (base !== undefined) return index === 0 ? base : undefined;
-    const array = this.textureArrayName(name);
+  /** The sampler `base` names, a declared texture or a texture array (either through a kit alias), with its
+   *  element count and each element's binding. Nothing else is a sampler, a numeric uniform array included. */
+  private sampler(base: string): { size: number; binding: (slot: number) => string } | undefined {
+    const single = declaredTextureName(this.textures, base);
+    if (single !== undefined) return { size: 1, binding: () => single };
+    const array = this.textureArrayName(base);
     if (array === undefined) return undefined;
-    const slot = `${array}_${index}`;
-    return this.textures.has(slot) ? slot : undefined;
+    return { size: this.textureArrays.get(array)!.size, binding: (slot) => `${array}_${slot}` };
   }
 
   lookupUniforms(names: readonly string[]): void {
@@ -237,17 +244,26 @@ export class WgpuProgram implements GpuProgram {
     if (this.failure) throw this.failure;
   }
 
+  async settled(): Promise<void> {
+    await this.compilation;
+    this.settle();
+  }
+
   /** Whether `name` was looked up, as `GpuProgram` asks of every setter: by itself, or as the array a slot of it
    *  is in. The id uniforms count where the program writes ids, as a GL program looks them up when adding them. */
   private lookedUpName(name: string): boolean {
     if (this.lookedUp.has(name)) return true;
     if (this.writesIds && (name === ID_UNIFORM || name === ID_MAP_UNIFORM)) return true;
-    const slot = /^(\w+)\[\d+\]$/.exec(name);
-    return slot !== null && this.lookedUp.has(slot[1]);
+    const root = pathRoot(name);
+    return root !== undefined && this.lookedUp.has(root);
   }
 
   has(name: string): boolean {
-    return this.lookedUpName(name) && (this.resolve(name) !== undefined || this.textureName(name, 0) !== undefined);
+    if (!this.lookedUpName(name)) return false;
+    if (this.resolve(name) !== undefined) return true;
+    const { base, element } = samplerSlot(name);
+    const sampler = this.sampler(base);
+    return sampler !== undefined && (element ?? 0) < sampler.size;
   }
 
   array(name: string): GpuUniformArray | undefined {
@@ -257,6 +273,8 @@ export class WgpuProgram implements GpuProgram {
   private reflectedArray(name: string): GpuUniformArray | undefined {
     const member = this.member(name);
     if (member) return member.array;
+    const path = pathRoot(name) === undefined ? undefined : this.resolve(name);
+    if (path) return path.slot.block.array(path.member);
     if (declaredTextureName(this.textures, name)) return undefined;
     const array = this.textureArrayName(name);
     return array === undefined ? undefined : this.textureArrays.get(array);
@@ -306,15 +324,19 @@ export class WgpuProgram implements GpuProgram {
     this.write(name, Array.prototype.slice.call(data, from, to) as number[]);
   }
 
+  /** As `GlProgram.setTexture`: a bracketed name picks the element, and `index` must then be 0. A name that is no
+   *  sampler is ignored, and an element past the sampler's end throws. */
   setTexture(name: string, texture: GpuTexture | null, index = 0): void {
     if (!this.lookedUpName(name)) return;
-    const slot = this.textureName(name, index);
-    if (slot !== undefined) {
-      this.textures.set(slot, texture as WgpuTexture | null);
-      return;
-    }
-    const array = this.reflectedArray(name);
-    if (array || this.textureName(name, 0) !== undefined) checkSamplerIndex(name, index, array?.size ?? 1);
+    const { base, element } = samplerSlot(name);
+    const sampler = this.sampler(base);
+    if (!sampler) return;
+    if (element !== undefined) checkSamplerIndex(name, index, 1);
+    const slot = element ?? index;
+    checkSamplerIndex(name, slot, sampler.size);
+    const binding = sampler.binding(slot);
+    // A hole in a numbered run (u_a_0, u_a_2) has no binding to set.
+    if (this.textures.has(binding)) this.textures.set(binding, texture as WgpuTexture | null);
   }
 
   /** Bytes the next draw uploads: every block changed since it was last
@@ -384,4 +406,17 @@ function layoutEntry(b: Binding): GPUBindGroupLayoutEntry {
   }
   if (b.kind === 'texture') return { binding: b.binding, visibility: VISIBILITY, texture: { sampleType: 'float' } };
   return { binding: b.binding, visibility: VISIBILITY, sampler: { type: 'filtering' } };
+}
+
+/** The root member of a uniform path (`lights` of `lights[1].pos`), or undefined for a name that is no path. */
+function pathRoot(name: string): string | undefined {
+  return /^(\w+)[[.]/.exec(name)?.[1];
+}
+
+/** Whether `b` is the viewport fold as `NDC_WGSL` declares it: its name, its binding, and a lone `vec4f` uniform. */
+function isNdcBinding(b: WgslBinding, reflection: WgslReflection): boolean {
+  if (b.name !== NDC_BINDING.name || b.binding !== NDC_BINDING.binding || b.kind !== 'uniform') return false;
+  const members = reflection.structs.get(b.struct!)?.members;
+  const t = members?.length === 1 ? members[0].type : undefined;
+  return t?.kind === 'vector' && t.scalar === 'f32' && t.n === 4;
 }

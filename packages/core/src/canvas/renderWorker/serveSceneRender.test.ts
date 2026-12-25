@@ -132,14 +132,14 @@ describe('hostSceneRender', () => {
     expect(out).toContainEqual({ type: 'ids', id: 4, ids: null });
   });
 
-  it('paints without a shader that will not register, as the page does', () => {
-    vi.spyOn(WeaselRenderer.prototype, 'registerProgram').mockImplementation(() => { throw new Error('bad glsl'); });
+  it('paints without a shader that will not register, as the page does', async () => {
+    vi.spyOn(WeaselRenderer.prototype, 'registerProgramAsync').mockRejectedValue(new Error('bad glsl'));
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const render = vi.spyOn(WeaselRenderer.prototype, 'render');
     const { frame } = host({}, [{ id: 'broken' } as ShaderProgramHandle]);
     frame();
     expect(render).toHaveBeenCalledTimes(1);
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('broken'), expect.any(Error));
+    await vi.waitFor(() => expect(warn).toHaveBeenCalledWith(expect.stringContaining('broken'), expect.any(Error)));
   });
 
   it('asks for one more frame after a paint that threw, as the page loop retries one, and not for a second', () => {

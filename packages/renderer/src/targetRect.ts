@@ -7,10 +7,17 @@ function bufferSide(css: number, dpr: number): number {
   return Math.round(css * dpr);
 }
 
+/** How far from a half, in device pixels, an edge still counts as on it. Absolute, never scaled by the edge: an edge
+ *  summed from operands that nearly cancel (a negative origin plus a width) carries their error, near 1e-14 at
+ *  everyday coordinates and under 1e-9 at a million pixels, while the result can be as small as 0.5. 1e-6 sits well
+ *  above that error and far below anything visible, and one tolerance for all four edges rounds a shared edge alike
+ *  whichever tile's sum produced it. */
+const TIE_TOLERANCE = 1e-6;
+
 /** A tie float error moved off the half counts as one, so tiles meeting at an edge round it alike. */
 function roundTileEdge(edge: number): number {
   const half = Math.floor(edge) + 0.5;
-  const atTie = Math.abs(edge - half) <= Number.EPSILON * Math.abs(edge);
+  const atTie = Math.abs(edge - half) <= TIE_TOLERANCE;
   return Math.round(atTie ? half : edge);
 }
 

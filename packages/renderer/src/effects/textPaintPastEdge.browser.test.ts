@@ -10,7 +10,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { pathFromD } from '@weasel-js/geom';
 import { registerFont } from '@weasel-js/font';
 import type { Paint } from '@weasel-js/paint';
-import { WeaselRenderer, registerPaintDrawKind, blur } from '@weasel-js/renderer';
+import { WeaselRenderer, registerPaintDrawKind, registerProgram, blur } from '@weasel-js/renderer';
 import type { Effect } from './types';
 import type { DrawCommand } from '../DrawCommand';
 import metricsUrl from '../../../../assets/fonts/inter/inter.json?url';
@@ -98,10 +98,11 @@ describe('texture-painted text past the edge, inside a blurred group', () => {
 });
 
 it.each([
-  ['tiled', 'v_screen.x', 47],
-  ['raw fragment coordinates', 'gl_FragCoord.x', 256],
-  ['corrected fragment coordinates', 'gl_FragCoord.x - u_fragOrigin.x', 47],
-] as const)('keeps custom paint aligned under a clip with %s', (_name, position, limit) => {
+  ['tiled', 'v_screen.x', 47, false],
+  ['raw fragment coordinates', 'gl_FragCoord.x', 256, false],
+  ['corrected fragment coordinates', 'gl_FragCoord.x - u_fragOrigin.x', 47, false],
+  ['raw fragment coordinates in a program registered on its own', 'gl_FragCoord.x', 256, true],
+] as const)('keeps custom paint aligned under a clip with %s', (_name, position, limit, own) => {
   function frame(kind: string, textureLimit: number): Uint8Array {
     const canvas = document.createElement('canvas');
     canvas.width = 128;
@@ -121,22 +122,27 @@ it.each([
     r.dispose();
     return pixels;
   }
-  const register = (kind: string, x: string) => registerPaintDrawKind({
-    id: kind,
-    programs: { [kind]: { glsl: {
+  const register = (kind: string, x: string, registered = false) => {
+    const source = { glsl: {
       vert: SCREEN_VERT,
       frag: GREEN_ABOVE_FRAG
         .replace('in vec2 v_screen;', 'in vec2 v_screen; uniform vec2 u_fragOrigin;')
         .replace('v_screen.y < 0.0', `mod(floor(${x}), 7.0) < 3.0`),
-    } } },
-    bind: () => ({ program: kind }),
-  });
+    } };
+    // A program registered apart from the kind, and only listed by it, is judged by the same rule.
+    if (registered) registerProgram(`${kind}-own`, source);
+    return registerPaintDrawKind({
+      id: kind,
+      ...(registered ? { registeredPrograms: [`${kind}-own`] } : { programs: { [kind]: source } }),
+      bind: () => ({ program: registered ? `${kind}-own` : kind }),
+    });
+  };
   const releaseReference = register('reference-stripes', 'v_screen.x');
-  const releaseTest = register('test-stripes', position);
+  const releaseTest = register(own ? 'test-own-stripes' : 'test-stripes', position, own);
   try {
     const whole = frame('reference-stripes', 256);
     expect(whole.some((value) => value !== 0)).toBe(true);
-    expect(frame('test-stripes', limit)).toEqual(whole);
+    expect(frame(own ? 'test-own-stripes' : 'test-stripes', limit)).toEqual(whole);
   } finally {
     releaseTest();
     releaseReference();

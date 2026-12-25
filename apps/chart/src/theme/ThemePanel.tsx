@@ -21,7 +21,8 @@ export function ThemePanel({ scene, onClose }: { scene: ChartScene; onClose: () 
         <ThemeRoles edit={edit} />
         <PropertyGroup title="Connectors" pack="one-up">
           <ThemeColor edit={edit} path={['edge', 'stroke']} label="Connector" />
-          <ThemeColor edit={edit} path={['label', 'fill']} label="Label" />
+          {/* A connector naming no role labels in `edge.label` where the theme sets one, else in `label.fill`. */}
+          <ThemeColor edit={edit} path={theme.edge.label !== undefined ? ['edge', 'label'] : ['label', 'fill']} label="Label" />
         </PropertyGroup>
         <PropertyGroup title="Containers" pack="one-up">
           <ThemeBox edit={edit} at={['container']} name="Container" />

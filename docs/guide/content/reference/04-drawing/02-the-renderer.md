@@ -301,9 +301,10 @@ these are the renderer's own functions.
 | `PaintDrawKind` slot | Meaning |
 |---|---|
 | `id` | The `kind` a paint carries. |
-| `bind(ctx, fill)` | Returns `PaintBinding`, `{ program, uniforms? }`, or `null` to decline. The renderer sends `u_proj`, `u_model`, and `u_origin` itself. |
+| `bind(ctx, fill)` | Returns `PaintBinding`, `{ program, uniforms? }`, or `null` to decline. `program` is one the kind declares in `programs` or `registeredPrograms`. The renderer sends `u_proj`, `u_model`, and `u_origin` itself. |
 | `toLocalUnits(fill, box)`, `toBoundsUnits(fill, box)` | Bounds frame to the frame the node is painted in, and back. Both or neither: `PaintUnitConversions` refuses one alone. |
 | `programs` | Shader programs `bind` names, by id. Registering the kind registers them. |
+| `registeredPrograms` | Ids of programs registered on their own with `registerProgram` that `bind` may also name. A binding naming a program in neither slot draws nothing, and development warns once. |
 | `screenAnchored` | The fragment reads its screen position, so a retained group painting with it is redrawn on a pan. |
 
 - **Output is premultiplied.** A program declaring `u_colorMatrix` (mat4) and `u_colorBias` (vec4) is handed
@@ -344,7 +345,9 @@ The `mesh-gradient` kind is curved quadrilateral patches with a color at each co
 
 - **`MeshGradientPaint`** is `{ kind: 'mesh-gradient', patches, units?, interpolate?, opacity? }`. A `MeshPatch`
   is `{ points, colors }`: twelve boundary points walking corner 0, its edge's two controls, corner 1, and so on,
-  or sixteen with the tensor interior points; `colors` are the corners in the same order.
+  or sixteen with the tensor interior points; `colors` are the corners in the same order. `points` is typed as
+  exactly one of those two tuples (`MeshPatchPoints`: `CoonsPatchPoints` or `TensorPatchPoints`), and
+  `patchPoints(list)` turns a built or mapped list into one, throwing a `RangeError` on any other count.
 - **A mesh paint must not change once drawn.** The renderer keys its bake on the paint object.
 - **It is baked, not evaluated per fragment.** Each renderer rasterizes the patches into a texture sized from the
   device pixels the paint covers, the next power of two clamped to `MESH_BAKE_MIN` (32) and `MESH_BAKE_MAX`
@@ -357,7 +360,7 @@ The `mesh-gradient` kind is curved quadrilateral patches with a color at each co
 | `meshFromStops(stops, space = 'rgb')`, `meshStops(mesh)` | A horizontal stop gradient as a mesh, and back. |
 | `meshGradientXml(id, mesh)` | The `<defs>` entry, in weasel's own namespace. |
 | `evalPatch(patch, u, v)`, `cornerWeights(u, v)`, `patchCorner(patch, i)`, `patchBounds(patch, steps = 8)` | Patch geometry. `patchBounds` throws a `RangeError` unless `steps` is a positive whole number. |
-| `isTensorPatch(patch)`, `isValidPatch(patch)` | Sixteen points; twelve or sixteen finite points and four colors. |
+| `isTensorPatch(patch)`, `isValidPatch(value)` | Type guards: exactly sixteen points; twelve or sixteen finite points and four colors, for any value, so a document's patch narrows through it. |
 | `bakeMesh(patches, space = 'rgb', size = MESH_BAKE_SIZE)`, `meshBounds(patches)`, `meshBakeSize(devicePx, maxTextureSize)` | The CPU bake (`BakedMesh`: `{ pixels, size, box }`), its box, and the size rule. `MESH_BAKE_SIZE` is 256. |
 | `meshHandles(mesh)`, `moveMeshHandle(mesh, handle, to)`, `meshHandlePoints(mesh, handle)`, `meshGuides(mesh)` | Editing: one `MeshHandle` per shared point, moved as one so a seam does not tear; a corner carries its controls. `moveMeshHandle` returns a new paint, and `meshHandlePoints` lists the points it writes. |
 
@@ -366,7 +369,7 @@ The `mesh-gradient` kind is curved quadrilateral patches with a color at each co
 | Function | Does |
 |---|---|
 | `createTilePattern({ size, draw })` | Draws one square tile through `draw(ctx2d, size)` on an `OffscreenCanvas`, registers it with `registerTexture`, and returns the handle for a `{ kind: 'texture', texture }` paint. `size` rounds to whole pixels, at most 2048. `null` where no `OffscreenCanvas` 2D context can be had. |
-| `resolvePatternSpec(spec)` | The texture for a `TilePatternSpec`, memoized on the fields that decide how it draws, so equal specs share one texture. The 256 most recently used stay rasterized; an evicted tile's handle still draws, rebuilt from its id. `null` where the tile cannot rasterize. |
+| `resolvePatternSpec(spec)` | The texture for a `TilePatternSpec`, memoized on the fields that decide how it draws, so equal specs share one texture. The 256 most recently used stay rasterized; an evicted tile's handle still draws, rebuilt from its id. `null` where the tile can never rasterize (an unknown kind, no whole pixel, no `OffscreenCanvas`); a tile refused for now, with no 2D context to be had yet, still gives its handle, which draws nothing until a later try rasterizes it. |
 
 A tile is rasterized once and resampled when zoomed; it does not rebuild for another pixel ratio.
 

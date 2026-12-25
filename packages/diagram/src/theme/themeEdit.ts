@@ -7,14 +7,17 @@ import { DIAGRAM_ROLES, defaultRoleStyle, type DiagramTheme } from './types';
 import { getOwn } from '@weasel-js/registry';
 import { diagramThemeErrors } from './themeFile';
 
+/** A color of a box's style: its fill, stroke and text, and its header band's and header text's. */
+export type ThemeBoxField = 'fill' | 'stroke' | 'text' | 'header' | 'headerText';
+
 /** Where one value sits in a {@link DiagramTheme}. */
 export type ThemePath =
-  | readonly ['roles', string, 'fill' | 'stroke' | 'text']
-  | readonly ['edge', 'stroke']
+  | readonly ['roles', string, ThemeBoxField]
+  | readonly ['edge', 'stroke' | 'label']
   | readonly ['label', 'fill']
-  | readonly ['container', 'fill' | 'stroke' | 'text']
-  | readonly ['lane', 'header', 'fill' | 'stroke' | 'text']
-  | readonly ['lane', 'bodies', number, 'fill' | 'stroke' | 'text']
+  | readonly ['container', ThemeBoxField]
+  | readonly ['lane', 'header', ThemeBoxField]
+  | readonly ['lane', 'bodies', number, ThemeBoxField]
   | readonly ['page']
   | readonly ['font', 'family']
   | readonly ['font', 'size']

@@ -38,4 +38,28 @@ describe('gateFailures', () => {
     const failures = failuresOf({ 'font-size-xs': { value: '{font-size-2xs}', type: 'dimension' } });
     expect(failures.some((f) => f.includes('the type ramp repeats a size'))).toBe(true);
   });
+
+  it('measures an opaque color in any spelling, not only six-digit hex', () => {
+    for (const value of ['#fff', 'rgb(255 255 255)', 'white']) {
+      const failures = failuresOf({ fg: { by: 'mode', dark: { value, type: 'color' } } });
+      expect(failures.some((f) => f.includes('not a solid color'))).toBe(false);
+    }
+    const dim = failuresOf({ fg: { by: 'mode', dark: { value: 'rgb(40 40 40)', type: 'color' } } });
+    expect(dim.some((f) => /^mode=dark,density=compact: fg on surface is \d\.\d\d:1, under 4\.5:1$/.test(f))).toBe(true);
+  });
+
+  it('refuses an emphasis step whose alpha is not a number', () => {
+    const failures = failuresOf({ 'fg-muted': { value: 'rgb(from currentColor r g b / .)', type: 'color' } });
+    expect(failures).toContain('mode=dark,density=compact: fg-muted is rgb(from currentColor r g b / .), not an alpha step of the text color');
+  });
+
+  it('names a rank of the type ramp that is missing or not a px length', () => {
+    const failures = failuresOf({ 'font-size-md': { value: '1rem', type: 'dimension' } });
+    expect(failures).toContain('mode=dark,density=compact: font-size-md is 1rem, not a px length');
+  });
+
+  it('reads two spellings of one length as one size', () => {
+    const failures = failuresOf({ 'font-size-xs': { value: '12px', type: 'dimension' }, 'font-size-sm': { value: '12.0px', type: 'dimension' } });
+    expect(failures.some((f) => f.includes('the type ramp repeats a size'))).toBe(true);
+  });
 });

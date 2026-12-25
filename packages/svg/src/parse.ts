@@ -96,7 +96,7 @@ function readDocument(
   const animated = new Map<Element, Set<string>>();
   const stacks = new Map<Element, TransformStack>();
   const clip = readAnimations(root, onWarn, animated, stacks);
-  watchShapes(doc, animated, stacks);
+  watchShapes(doc, animated, stacks, gradients);
   let nodes: SvgNode[];
   let markers: ReturnType<typeof ingestMarkers>;
   // The root is no child of anything, so readChild's display check is made here.
