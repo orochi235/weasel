@@ -144,6 +144,7 @@ function createClockView(run: Run, hub: Hub, seekable: boolean, speeds: readonly
         return;
       }
       run.t.ramp(to === 0 ? 0 : to, over);
+      run.rated = true;
       change(run, hub);
       hub.subs.emit();
     },
@@ -239,6 +240,7 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
     },
     set rate(next: number) {
       run.t.ramp(next, 0);
+      run.rated = true;
     },
     get elapsed() {
       return run.t.now;
@@ -250,6 +252,7 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
     last: Number.NaN,
     changed: false,
     slept: false,
+    rated: false,
     wakeFired: false,
     seekable,
     t,

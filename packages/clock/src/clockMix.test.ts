@@ -107,6 +107,24 @@ describe('the history a clock with a mix keeps', () => {
     expect(m.now).toBe(clock.elapsed);
   });
 
+  it('pauses at once though a host read its mix as inert', () => {
+    const { clock, m } = trial();
+    clock.sync(100);
+    expect(m.inert).toBe(true);
+    clock.rate = 0;
+    clock.sync(116);
+    expect(clock.elapsed).toBe(100);
+  });
+
+  it('changes speed at once though a host read its mix as inert', () => {
+    const { clock, m } = trial();
+    clock.sync(100);
+    expect(m.inert).toBe(true);
+    clock.rate = 2;
+    clock.sync(116);
+    expect(clock.elapsed).toBe(132);
+  });
+
   it('lands a seek back exactly where a patch stepped by the frame stood, with a copy a frame', () => {
     const spring = patch<string, Pose, { x: number; v: number }>(2000, (_p, _s, { state }) => ({ x: state.x }), {
       writes: ['x'],

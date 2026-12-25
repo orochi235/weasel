@@ -44,6 +44,11 @@ function advance(run: Run, timestamp: number, before: number): boolean {
   const counts = !Number.isNaN(run.last) && !run.slept && timestamp >= run.last;
   // The transport counts host time between syncs; a sync after a sleep only records the time.
   if (run.slept) run.t.rebase();
+  // A rate or ramp written while the mix read as asleep is put off by blits to the next sync, the gap before it
+  // counted at the old rate. The clock counts from the last sync whatever its mix does, so a sync there first, which
+  // counts nothing, makes the write then.
+  else if (counts && run.rated) run.t.sync(run.last);
+  run.rated = false;
   const end = counts ? endPassed(run, timestamp) : Number.NaN;
   if (Number.isNaN(end)) {
     const { rate, ramping } = run.t;

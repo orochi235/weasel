@@ -22,6 +22,8 @@ export interface Run {
   changed: boolean;
   /** Inert as of the last sync: the next one only records the time. */
   slept: boolean;
+  /** A rate or ramp was written since the last sync, which a sleeping mix's transport puts off to the next one. */
+  rated: boolean;
   wakeFired: boolean;
   /** `ClockSpec.seekable`: when false, nothing but running moves `elapsed`, so a new span keeps it. */
   seekable: boolean;
