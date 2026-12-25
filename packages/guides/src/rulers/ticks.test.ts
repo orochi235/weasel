@@ -26,7 +26,7 @@ describe('rulerTicks', () => {
     const t = rulerTicks({ majorPx: 140, pxPerUnit: 10, start: -5, length: 130, scopes: [INCHES], minorPx: 200 });
     expect(majors(t).map((k) => [k.at, k.label])).toEqual([[50, '0']]);
     const back = rulerTicks({ majorPx: 140, pxPerUnit: 10, start: -30, length: 120, scopes: [INCHES], minorPx: 200 });
-    expect(majors(back).map((k) => [k.at, k.label])).toEqual([[60, '\u22122']]);
+    expect(majors(back).map((k) => [k.at, k.label])).toEqual([[60, '-2']]);
   });
 
   it('labels a fine step the caller gives with as many places as the scale bar does, each apart', () => {
@@ -72,7 +72,7 @@ describe('rulerTicks', () => {
 
   it('runs along a flipped axis in screen order', () => {
     const t = rulerTicks({ majorPx: 140, pxPerUnit: -10, start: 0, length: 250, scopes: [INCHES], minorPx: 1000 });
-    expect(majors(t).map((k) => [k.at, k.label])).toEqual([[0, '0'], [120, '\u22121'], [240, '\u22122']]);
+    expect(majors(t).map((k) => [k.at, k.label])).toEqual([[0, '0'], [120, '-1'], [240, '-2']]);
   });
 
   it('lays out nothing zoomed out past the longest step, where labeled ticks sit under a pixel apart', () => {

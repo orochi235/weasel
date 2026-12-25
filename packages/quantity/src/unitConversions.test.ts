@@ -70,7 +70,7 @@ it('resolves catalog spellings only through their active owner', () => {
 });
 
 it('formats infinite coordinates in the direction of the display axis', () => {
-  expect(formatUnit(Infinity, 'down', axes)).toBe('\u2212∞');
+  expect(formatUnit(Infinity, 'down', axes)).toBe('-∞');
   expect(formatUnit(-Infinity, 'down', axes)).toBe('∞');
 });
 

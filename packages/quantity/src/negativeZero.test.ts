@@ -25,7 +25,7 @@ describe('a negative value that rounds to zero', () => {
 
   it('shows no sign through formatUnit', () => {
     expect(formatUnit(-0.001, 'in', IMPERIAL_INCHES)).toBe('0in');
-    expect(formatUnit(-0.006, 'in', IMPERIAL_INCHES)).toBe(`${MINUS_SIGN}0.01in`);
+    expect(formatUnit(-0.006, 'in', IMPERIAL_INCHES)).toBe('-0.01in');
   });
 
   it('shows no sign in a presented quantity', () => {

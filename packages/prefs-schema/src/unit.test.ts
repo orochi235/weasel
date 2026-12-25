@@ -45,9 +45,9 @@ describe('resolvePrefUnit', () => {
 
   it('rounds a negative half the way its format does, away from zero', () => {
     const unit = resolvePrefUnit({ scale: 1, places: 2 });
-    expect(unit.format(-0.125)).toBe('\u22120.13');
+    expect(unit.format(-0.125)).toBe('-0.13');
     expect(unit.toDisplay(-0.125)).toBe(-0.13);
-    expect(unit.toDisplay(-2.5 / 100)).toBe(Number(unit.format(-0.025).replace('\u2212', '-')));
+    expect(unit.toDisplay(-2.5 / 100)).toBe(Number(unit.format(-0.025)));
   });
 
   it('stores a decimal typed at a decimal scale as the decimal it is, with no binary dust', () => {
@@ -122,7 +122,7 @@ describe('resolvePrefUnit', () => {
     const unit = resolvePrefUnit({ scale: 1, places: 2 });
     expect(unit.toDisplay(1.005)).toBe(1.01);
     expect(unit.format(1.005)).toBe('1.01');
-    for (const stored of [1.005, 2.675, -1.005, 0.125, 1.0049]) expect(unit.toDisplay(stored)).toBe(Number(unit.format(stored).replace('\u2212', '-')));
+    for (const stored of [1.005, 2.675, -1.005, 0.125, 1.0049]) expect(unit.toDisplay(stored)).toBe(Number(unit.format(stored)));
   });
 
   it("keeps a unit class's methods, called on the instance", () => {
