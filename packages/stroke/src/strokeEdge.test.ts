@@ -214,8 +214,11 @@ describe('nearestStrokeEdge', () => {
       expect(Math.max(hit.left, hit.right)).toBeCloseTo(8, 6);
       expect(hit.outline.y).toBeCloseTo(0, 6);
       expect(hit.gap).toBeCloseTo(-2, 6);
-      // Outside, across the ink to where the fill ends it.
-      expect(nearestStrokeEdge(thin, inner, 50, -1)!.gap).toBeCloseTo(9, 6);
+      // Just outside the top, the nearest drawn edge is the bottom's ink, which the fill ends there.
+      const outside = nearestStrokeEdge(thin, inner, 50, -1)!;
+      expect(outside.y).toBeCloseTo(8, 6);
+      expect(outside.outline.y).toBeCloseTo(0, 6);
+      expect(outside.gap).toBeCloseTo(1, 6);
     });
 
     it('ends an outer stroke\'s edge at the far wall of a narrow notch', () => {
