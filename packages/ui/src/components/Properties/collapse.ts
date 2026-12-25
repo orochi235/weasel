@@ -1,4 +1,4 @@
-import { createElement, useId, useState, type ReactNode } from 'react';
+import { createElement, useId, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import { Disclosure } from '../Disclosure';
 import { drawn } from '../MotifFrame/root';
 import s from './Properties.module.css';
@@ -82,9 +82,31 @@ export function twistyClass(fold: Fold): string {
   return fold.quiet ? `${s.foldTwisty} ${s.foldTwistyQuiet}` : s.foldTwisty;
 }
 
-/** A container's title, pressable while its twisty is hidden. */
+/** What a press on a title's own control lands on: it does its own thing, and folds nothing. */
+const INTERACTIVE =
+  'a[href], button, input, select, textarea, label, summary, [contenteditable]:not([contenteditable="false"]), ' +
+  '[role="button"], [role="link"], [role="checkbox"], [role="switch"], [role="menuitem"], [role="tab"], ' +
+  '[role="option"], [role="radio"], [role="slider"], [role="spinbutton"], [role="combobox"], [role="textbox"], ' +
+  '[tabindex]:not([tabindex="-1"])';
+
+/** Whether the click on `wrapper` came from a control between its target and the wrapper. */
+function fromControl(e: MouseEvent, wrapper: Element): boolean {
+  for (let at = e.target instanceof Element ? e.target : null; at && at !== wrapper; at = at.parentElement) {
+    if (at.matches(INTERACTIVE)) return true;
+  }
+  return false;
+}
+
+/**
+ * A container's title, pressable while its twisty is hidden. A link or button in the title does its own thing and
+ * folds nothing; keyboard activation arrives as a click, so it is answered the same way.
+ */
 export function foldTitle(title: ReactNode, fold: Fold): ReactNode {
-  return fold.quiet ? createElement('span', { className: s.foldTitle, onClick: fold.toggle }, title) : title;
+  if (!fold.quiet) return title;
+  const onClick = (e: ReactMouseEvent<HTMLSpanElement>): void => {
+    if (!fromControl(e.nativeEvent, e.currentTarget)) fold.toggle();
+  };
+  return createElement('span', { className: s.foldTitle, onClick }, title);
 }
 
 /**

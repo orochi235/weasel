@@ -76,7 +76,8 @@ function none(): ReactNode {
 function NumberText(p: PropertyNumberFieldProps): ReactNode {
   const locale = useFieldLocale();
   if (typeof p.value !== 'number' || Number.isNaN(p.value)) return none();
-  const text = p.format ? p.format(p.value) : qty(p.value, p.display ?? defaultDisplay(p), { locale }).text;
+  // `format` is a slider readout's text; a typed field never reads it.
+  const text = p.format && p.control === 'slider' ? p.format(p.value) : qty(p.value, p.display ?? defaultDisplay(p), { locale }).text;
   if (p.unit == null || !Number.isFinite(p.value)) return text;
   if (attachesUnit(p.unit)) return <span className={`${family.unitHost} ${s.unitRoom}`}>{text}<UnitSuffix unit={p.unit} /></span>;
   return <>{text}<UnitSuffix unit={p.unit} className={s.unit} /></>;
