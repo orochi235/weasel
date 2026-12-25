@@ -14,6 +14,8 @@ const CASES = [
   { size: 20000, extra: 0, clustered: false },
 ];
 const RUNS = 5;
+/** A case stops taking runs once they add up to this, so a slow ranking still reports. */
+const BUDGET_MS = 30_000;
 
 function seeded(seed: number): () => number {
   let s = seed >>> 0;
@@ -45,9 +47,12 @@ const NONE = new Set<string>();
 CASES.forEach(({ size, extra, clustered }, at) => {
   const name = `rank-${size}${extra > 0 ? '-dag' : '-tree'}${clustered ? '-clustered' : ''}`;
   const graph = graphFor(size, extra, clustered);
+  const w0 = performance.now();
   simplexRanks(graph, NONE);
-  const times: number[] = [];
-  for (let run = 0; run < RUNS; run++) {
+  const warm = performance.now() - w0;
+  const times: number[] = warm > BUDGET_MS / RUNS ? [warm] : [];
+  if (times.length > 0) process.stdout.write(`${JSON.stringify({ case: name, run: 0, ms: warm, cold: true })}\n`);
+  for (let run = times.length; run < RUNS && times.reduce((s, t) => s + t, 0) < BUDGET_MS; run++) {
     const t0 = performance.now();
     simplexRanks(graph, NONE);
     const ms = performance.now() - t0;
