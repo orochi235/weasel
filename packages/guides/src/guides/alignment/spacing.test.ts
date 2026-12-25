@@ -244,6 +244,17 @@ describe('neighbors tied within rounding', () => {
   });
 });
 
+describe('gaps in small units', () => {
+  it('counts a gap 8% longer than the one snapped to as a different size', () => {
+    // A 0.01 gap snapped to; 0.0108 is 8 px off at 10,000 px per unit.
+    const s = (x: number, width: number, y = 0): Bounds => ({ x, y, width, height: 0.01 });
+    const targets = [s(0, 0.01), s(0.02, 0.01), s(0, 0.01, 0.1), s(0.0208, 0.01, 0.1)];
+    const m = matchSpacing(s(0.0402, 0.01), targets, tol(0.001), { x: 'both', y: null });
+    expect(m.dx).toBeCloseTo(-0.0002, 12);
+    expect(m.gapsX.map((g) => +(g.max - g.min).toFixed(6))).toEqual([0.01, 0.01]);
+  });
+});
+
 describe('identical targets stacked in place', () => {
   const a = bx(0, 100);
   const b = bx(130, 50);

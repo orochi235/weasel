@@ -158,7 +158,7 @@ describe('equal spacing, property', () => {
         if (other !== 0) t.count('both axes');
         t.count(`snapped ${axis}`);
         const size = gaps[0]!.max - gaps[0]!.min;
-        for (const g of gaps) expect(Math.abs(g.max - g.min - size)).toBeLessThan(1e-3);
+        for (const g of gaps) expect(Math.abs(g.max - g.min - size)).toBeLessThanOrEqual(4 * EPS);
         const touching = gaps.filter((g) => Math.abs(g.max - lo(final, axis)) < EPS || Math.abs(g.min - hi(final, axis)) < EPS);
         expect(touching.length, JSON.stringify({ final, gaps })).toBeGreaterThan(0);
       }

@@ -209,7 +209,8 @@ function bestAxis(
   return best;
 }
 
-const isSize = (g: SpacingGap, size: number): boolean => Math.abs(g.max - g.min - size) < 1e-3;
+/** Whether `g` is `size` long, as far as `sameGap` tells gaps apart: each of its two ends within `EPS`. */
+const isSize = (g: SpacingGap, size: number): boolean => Math.abs(g.max - g.min - size) <= 2 * EPS;
 
 /** Every gap of `size` on `axis` once the box sits at `b`, `edge` of it having moved: the matching
  *  measured gaps it does not stand inside (`referenceGaps`), plus the box's own gaps to its neighbors; none when
