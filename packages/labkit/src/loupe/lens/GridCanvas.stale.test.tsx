@@ -105,6 +105,9 @@ test('keeps its grid, and follows with a capture a rest at a time, over a source
     await act(() => vi.advanceTimersByTimeAsync(0));
     expect(drawPixelGrid).toHaveBeenCalledTimes(1);
     vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue({
+      canvas: { width: 0, height: 0 },
+      save() {},
+      restore() {},
       setTransform() {},
       clearRect: clear,
     } as unknown as RenderingContext);

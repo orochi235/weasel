@@ -128,9 +128,10 @@ function shownKey(t: TrialTool, ctx: TrialChromeContext): TrialTool['shortcut'] 
 /** Built-in ids contributed only while runtime state says so — the loupe
  *  and eyedropper toggles and the picked color appear once a lens mounts, after
  *  the trial's first render, the Guides menu once a camera offers rulers, the snapshot loader once a snapshot is saved, the
- *  expand toggle only inside a lightbox, and the zoom controls and scale once
- *  the trial has a 2D view, which an `initialView` sized to the viewport does
- *  not until the canvas is measured. The FPS meter comes only with a canvas. Marks, export, and the undo
+ *  expand toggle only inside a lightbox, the zoom controls once the trial
+ *  reports a zoom, which a camera published from inside `render` does only after
+ *  it mounts and a 2D view sized to the viewport only once the canvas is measured,
+ *  and the scale with them when that zoom is a scale of the world. The FPS meter comes only with a canvas. Marks, export, and the undo
  *  pair marks alone bring come and go with the lab's Marks switch. The
  *  floating sidebar's toggle is there only while the sidebar floats and has a
  *  section to show. The color mode switch comes only with an instrument drawn in
@@ -185,12 +186,13 @@ const FPS: TrialContribution = {
   render: () => <FpsMeter />,
 };
 
-// Zoom acts on the view of the trial, so it is a viewport control. A trial with no camera, or whose camera reports
-// no zoom, gets none of this; an orbit's zoom is its distance, which a scale bar does not read.
-function zoomContributions(instrument: Instrument, ctx: TrialChromeContext): TrialContribution[] {
+// Zoom acts on the view of the trial, so it is a viewport control. The trial's zoom answers whether it has one,
+// whatever its instrument declares: a camera published from inside `render` counts as a declared one does, and a
+// trial with no camera, or whose camera reports no zoom, gets none of this. A zoom that is not a scale of the world,
+// as an orbit's distance is not, gets no scale bar.
+function zoomContributions(ctx: TrialChromeContext): TrialContribution[] {
   const zoom = ctx.zoom;
-  const orbit = !!instrument.orbit;
-  if ((instrument.canvas == null && instrument.stage == null && !orbit) || zoom === null) return [];
+  if (zoom === null) return [];
   const out: TrialContribution[] = [];
   out.push({
     id: 'zoom-out',
@@ -232,7 +234,7 @@ function zoomContributions(instrument: Instrument, ctx: TrialChromeContext): Tri
       />
     ),
   });
-  if (!orbit) {
+  if (ctx.zoomIsWorldScale !== false) {
     out.push({
       id: 'scale',
       region: 'status',
@@ -308,7 +310,7 @@ export function builtinContributions(
   if (ctx.hasLoupe) out.push(...loupeContributions(ctx));
   if (ctx.guides) out.push(guidesMenu(ctx.guides));
 
-  out.push(...zoomContributions(instrument, ctx));
+  out.push(...zoomContributions(ctx));
   if (instrument.canvas != null) out.push(FPS);
 
   if (instrument.annotations != null) {

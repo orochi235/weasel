@@ -91,6 +91,7 @@ export type {
 export { LOUPE_DEFAULTS, resolveLoupe } from './lite/types';
 export type { LoupeState, UseLoupeOptions } from './lite/useLoupe';
 export { useLoupe } from './lite/useLoupe';
+export type { Affine, SourcePlacement } from './placement';
 export type { LoupePreset } from './presets';
 export { createFullLoupe, LOUPE_FULL } from './presets';
 export type { LensRegionProps } from './regions/LensRegion';
@@ -102,7 +103,7 @@ export type { LensProbe } from './regions/probeUnderLens';
 export { probeUnderLens } from './regions/probeUnderLens';
 export { createRoutedSource } from './regions/routedSource';
 export type { LoupeSource, LoupeSourceTarget } from './sourceLens';
-export { drawSourceLens, resolveLoupeSource, sourceBoxIn } from './sourceLens';
+export { drawSourceLens, resolveLoupeSource, sourceBoxIn, sourcePlacementIn } from './sourceLens';
 export type { PerAxis } from './sources/lensAim';
 export type {
   LensCapture,

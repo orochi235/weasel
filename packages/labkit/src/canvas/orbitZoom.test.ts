@@ -17,6 +17,18 @@ describe('orbitZoomView', () => {
     expect(view.zoomOf(now)).toBeCloseTo(0.1);
   });
 
+  it('says its zoom is no scale of the world, so no scale bar reads it', () => {
+    const camera = createCamera({ distance: 10 });
+    const view = orbitZoomView({
+      get: () => camera,
+      set: () => {},
+      home: () => camera,
+      limits: () => ({}),
+      hostSize: () => null,
+    });
+    expect(view.zoomIsWorldScale).toBe(false);
+  });
+
   it('reads a retained view outside the distance limits as `get` does', () => {
     const home = createCamera({ distance: 10 });
     const now = createCamera({ distance: 5 });

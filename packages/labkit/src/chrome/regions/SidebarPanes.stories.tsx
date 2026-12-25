@@ -33,7 +33,7 @@ function Stack({ args }: { args: Story['args'] }) {
             {...args}
             ctx={ctx}
             heights={heights}
-            onHeightsChange={setHeights}
+            onHeightChange={(id, h) => setHeights((prev) => ({ ...prev, [id]: h }))}
             contributions={[
               { id: 'long', region: 'sidebar', item: { title: 'Long', body: lines(40) } },
               { id: 'short', region: 'sidebar', item: { title: 'Short', body: lines(2) } },

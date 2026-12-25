@@ -1,6 +1,7 @@
 import { createCanvasSource } from '@weasel-js/loupe';
 import { describe, expect, it, vi } from 'vitest';
-import { drawSourceLens, resolveLoupeSource, sourceBoxIn } from './sourceLens';
+import { uprightPlacement } from './placement';
+import { drawSourceLens, hasArea, resolveLoupeSource, sourceBoxIn } from './sourceLens';
 
 function canvas(width = 200, height = 100): HTMLCanvasElement {
   const c = document.createElement('canvas');
@@ -126,6 +127,110 @@ describe('sourceBoxIn', () => {
   });
 });
 
+describe('sourceBoxIn for a canvas the page does not draw', () => {
+  function laidOut(parent: ParentNode = document.body): HTMLCanvasElement {
+    const c = (parent as Node).ownerDocument?.createElement('canvas') ?? canvas();
+    c.width = 200;
+    c.height = 100;
+    parent.append(c);
+    c.getBoundingClientRect = () => ({ left: 120, top: 60, width: 100, height: 50 }) as DOMRect;
+    return c;
+  }
+
+  it('gives a visibility: hidden or collapse canvas no area, though it keeps its box', () => {
+    const c = laidOut();
+    expect(hasArea(sourceBoxIn(createCanvasSource(c), null))).toBe(true);
+    c.style.visibility = 'hidden';
+    expect(hasArea(sourceBoxIn(createCanvasSource(c), null))).toBe(false);
+    c.style.visibility = 'collapse';
+    expect(hasArea(sourceBoxIn(createCanvasSource(c), null))).toBe(false);
+    c.remove();
+  });
+
+  it('gives a canvas inside a content-visibility: hidden element no area', () => {
+    const wrap = document.createElement('div');
+    wrap.style.setProperty('content-visibility', 'hidden');
+    document.body.append(wrap);
+    const c = laidOut(wrap);
+    const real = window.getComputedStyle.bind(window);
+    // jsdom does not parse content-visibility.
+    const spy = vi.spyOn(window, 'getComputedStyle').mockImplementation((el: Element) => {
+      const style = real(el);
+      if (el !== wrap) return style;
+      return new Proxy(style, {
+        get: (t, k) =>
+          k === 'getPropertyValue'
+            ? (name: string) =>
+                name === 'content-visibility' ? 'hidden' : t.getPropertyValue(name)
+            : Reflect.get(t, k, t),
+      });
+    });
+    expect(hasArea(sourceBoxIn(createCanvasSource(c), null))).toBe(false);
+    spy.mockRestore();
+    wrap.remove();
+  });
+
+  it('gives a canvas in a hidden iframe no area', () => {
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    const c = laidOut((frame.contentDocument as Document).body);
+    expect(hasArea(sourceBoxIn(createCanvasSource(c), null))).toBe(true);
+    frame.style.visibility = 'hidden';
+    expect(hasArea(sourceBoxIn(createCanvasSource(c), null))).toBe(false);
+    frame.remove();
+  });
+
+  it('still reads a transparent canvas, and a source declaring its own box', () => {
+    const c = laidOut();
+    c.style.opacity = '0';
+    expect(hasArea(sourceBoxIn(createCanvasSource(c), null))).toBe(true);
+    c.style.visibility = 'hidden';
+    const box = { x: 4, y: 5, width: 6, height: 7 };
+    expect(sourceBoxIn(createCanvasSource(c, { box: () => box }), null)).toBe(box);
+    c.remove();
+  });
+});
+
+describe('sourceBoxIn under a flattened host', () => {
+  /** A 300×150 host a transform flattens on one axis. */
+  function flattened(axis: 'x' | 'y'): HTMLElement {
+    const host = document.createElement('div');
+    document.body.append(host);
+    Object.defineProperty(host, 'offsetWidth', { value: 300 });
+    Object.defineProperty(host, 'offsetHeight', { value: 150 });
+    host.getBoundingClientRect = () =>
+      ({
+        left: 100,
+        top: 50,
+        width: axis === 'x' ? 0 : 300,
+        height: axis === 'y' ? 0 : 150,
+      }) as DOMRect;
+    return host;
+  }
+
+  for (const axis of ['x', 'y'] as const) {
+    it(`gives a laid-out canvas no area while the host is flattened on ${axis}`, () => {
+      const host = flattened(axis);
+      const c = canvas();
+      document.body.append(c);
+      c.getBoundingClientRect = () => ({ left: 120, top: 60, width: 100, height: 50 }) as DOMRect;
+      expect(hasArea(sourceBoxIn(createCanvasSource(c), host))).toBe(false);
+      host.remove();
+      c.remove();
+    });
+
+    it(`gives an offscreen canvas, and a source's own box, no area while the host is flattened on ${axis}`, () => {
+      const host = flattened(axis);
+      expect(hasArea(sourceBoxIn(createCanvasSource(canvas()), host))).toBe(false);
+      const box = { x: 4, y: 5, width: 6, height: 7 };
+      expect(hasArea(sourceBoxIn(createCanvasSource(canvas(), { box: () => box }), host))).toBe(
+        false,
+      );
+      host.remove();
+    });
+  }
+});
+
 describe('drawSourceLens', () => {
   it('reads the region from the frame it draws, not from a canvas resized since that frame was captured', () => {
     const frame = { width: 100, height: 50 };
@@ -135,6 +240,7 @@ describe('drawSourceLens', () => {
     } as unknown as Parameters<typeof drawSourceLens>[1]['source'];
     const drawImage = vi.fn();
     const ctx = {
+      canvas: { width: 40, height: 40 },
       save() {},
       restore() {},
       setTransform() {},
@@ -148,7 +254,10 @@ describe('drawSourceLens', () => {
       diameter: 40,
       dpr: 1,
       source,
-      box: { x: 0, y: 0, width: 100, height: 50 },
+      placement: uprightPlacement(
+        { x: 0, y: 0, width: 100, height: 50 },
+        { width: 200, height: 100 },
+      ),
     });
     // 40 CSS px at 4× is 10 CSS px of the box, which the 100-px frame holds at one device px each.
     expect(drawImage).toHaveBeenCalledWith(frame, 45, 20, 10, 10, 0, 0, 40, 40);
@@ -162,6 +271,7 @@ describe('drawSourceLens', () => {
     } as unknown as Parameters<typeof drawSourceLens>[1]['source'];
     const drawImage = vi.fn();
     const ctx = {
+      canvas: { width: 40, height: 40 },
       save() {},
       restore() {},
       setTransform() {},
@@ -175,7 +285,7 @@ describe('drawSourceLens', () => {
       diameter: 40,
       dpr: 1,
       source,
-      box: { x: 0, y: 0, width: 320, height: 160 },
+      placement: uprightPlacement({ x: 0, y: 0, width: 320, height: 160 }, { width: 0, height: 0 }),
     });
     // 10 CSS px around the aim, at 2 intrinsic px per CSS px.
     expect(drawImage).toHaveBeenCalledWith(frame, 310, 150, 20, 20, 0, 0, 40, 40);
@@ -189,6 +299,7 @@ describe('drawSourceLens', () => {
     const drawImage = vi.fn();
     const clearRect = vi.fn();
     const ctx = {
+      canvas: { width: 40, height: 40 },
       save() {},
       restore() {},
       setTransform() {},
@@ -202,9 +313,50 @@ describe('drawSourceLens', () => {
       diameter: 40,
       dpr: 1,
       source,
-      box: { x: 10, y: 10, width: 0, height: 0 },
+      placement: uprightPlacement(
+        { x: 10, y: 10, width: 0, height: 0 },
+        { width: 200, height: 100 },
+      ),
     });
     expect(clearRect).toHaveBeenCalled();
     expect(drawImage).not.toHaveBeenCalled();
+  });
+
+  it('clears the whole rounded-up backing store once the source has no frame', () => {
+    // 101 CSS px at DPR 1.5 is a 152-px backing store, not 151.5.
+    const calls: unknown[][] = [];
+    let frame: { width: number; height: number } | null = { width: 200, height: 100 };
+    const source = {
+      canvas: { width: 200, height: 100 },
+      frame: () => frame,
+    } as unknown as Parameters<typeof drawSourceLens>[1]['source'];
+    const ctx = {
+      canvas: { width: 152, height: 152 },
+      save: () => calls.push(['save']),
+      restore: () => calls.push(['restore']),
+      setTransform: (...a: number[]) => calls.push(['setTransform', ...a]),
+      clearRect: (...a: number[]) => calls.push(['clearRect', ...a]),
+      drawImage: () => calls.push(['drawImage']),
+      imageSmoothingEnabled: true,
+    } as unknown as CanvasRenderingContext2D;
+    const opts = {
+      aim: { x: 100, y: 50 },
+      factor: 4,
+      diameter: 101,
+      dpr: 1.5,
+      source,
+      placement: uprightPlacement(
+        { x: 0, y: 0, width: 200, height: 100 },
+        { width: 200, height: 100 },
+      ),
+    };
+    drawSourceLens(ctx, opts);
+    frame = null;
+    calls.length = 0;
+    drawSourceLens(ctx, opts);
+    const clear = calls.findIndex((c) => c[0] === 'clearRect');
+    expect(calls[clear]).toEqual(['clearRect', 0, 0, 152, 152]);
+    expect(calls[clear - 1]).toEqual(['setTransform', 1, 0, 0, 1, 0, 0]);
+    expect(calls.some((c) => c[0] === 'drawImage')).toBe(false);
   });
 });

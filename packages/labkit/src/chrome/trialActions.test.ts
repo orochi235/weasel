@@ -58,6 +58,37 @@ describe('settingsJson', () => {
     } as unknown as TrialChromeContext;
     expect(JSON.parse(settingsJson(ctx))).toEqual({ view: { grid: false } });
   });
+
+  it.each<[string, Record<string, unknown> | undefined, unknown]>([
+    ['an empty over store', {}, undefined],
+    ['no over store', undefined, undefined],
+    ['another leaf stored', { view: { other: 1 } }, 1],
+  ])(
+    'copies an aliased leaf the lab holds nothing for at its default, with %s',
+    (_, overValues, other) => {
+      const over: PrefGroup = {
+        name: 'Preferences',
+        children: {
+          view: {
+            name: 'View',
+            children: {
+              grid: { kind: 'boolean', name: 'Grid', description: '', default: true } as PrefLeaf,
+              other: { kind: 'number', name: 'Other', description: '', default: 0 } as PrefLeaf,
+            },
+          },
+        },
+      };
+      const ctx = {
+        configSchema: resolveConfigSchema(f.schema({ grid: f.alias('view.grid') }, { over }), []),
+        config: {},
+        auto: new Set(),
+        overValues,
+      } as unknown as TrialChromeContext;
+      const copied = JSON.parse(settingsJson(ctx)) as { view: Record<string, unknown> };
+      expect(copied.view.grid).toBe(true);
+      expect(copied.view.other).toBe(other);
+    },
+  );
 });
 
 describe('Copy settings as JSON', () => {
@@ -116,6 +147,25 @@ describe('Copy settings as JSON', () => {
       floor: '-Infinity',
       cap: null,
     });
+  });
+
+  it('reads the latest press’s outcome when an earlier write fails after it', async () => {
+    const pending: { resolve: () => void; reject: (e: Error) => void }[] = [];
+    const writeText = vi.fn(
+      () => new Promise<void>((resolve, reject) => pending.push({ resolve, reject })),
+    );
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    await pressCopy({
+      ...base,
+      configSchema: resolveConfigSchema(f.schema({ bins: f.number(20) }), []),
+      config: { bins: 40 },
+    } as unknown as TrialChromeContext);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: /Copy settings/ })));
+    expect(pending).toHaveLength(2);
+    await act(async () => pending[1]?.resolve());
+    await act(async () => pending[0]?.reject(new Error('refused')));
+    expect(screen.getByRole('button', { name: /Copy settings as JSON/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Copy failed' })).toBeNull();
   });
 
   it('says the copy failed on a page with no clipboard', async () => {

@@ -1,5 +1,6 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import {
+  ActionDisabledReason,
   type ActionsRegistry,
   checkActive,
   checkEnabled,
@@ -7,10 +8,11 @@ import {
   useActionsRegistry,
 } from '@weasel-js/core';
 import { formatShortcut, isApplePlatform } from '@weasel-js/gestures';
+import type { MenuEntry, MenuItemEntry } from '@weasel-js/menu';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import type { LabContribution } from '../chrome';
+import type { LabContribution, LabHeaderItem } from '../chrome';
 import { icon } from '../icons.gen';
 import { defineInstrument } from '../instrument/defineInstrument';
 import { Lab } from './Lab';
@@ -169,6 +171,46 @@ describe('a lab’s header commands', () => {
     expect(onActivate).toHaveBeenCalledTimes(1);
   });
 
+  it('runs a header item from a held key', async () => {
+    const onActivate = vi.fn();
+    const labChrome: LabContribution[] = [
+      {
+        id: 'x-held',
+        region: 'header',
+        item: {
+          icon: icon('ui:add'),
+          label: 'Held',
+          onActivate,
+          keys: { kind: 'keyHeld', key: 'F8' },
+        },
+      },
+    ];
+    await renderSettled(<Lab instruments={[Staged]} labChrome={labChrome} />, {
+      wrapper: withIcons,
+    });
+    await act(async () => {
+      fireEvent.keyDown(document.body, { key: 'F8' });
+      fireEvent.keyUp(document.body, { key: 'F8' });
+    });
+    expect(onActivate).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes only key gestures as a header item’s keys, the ones the lab’s dispatcher hears', () => {
+    const keysOf = (keys: LabHeaderItem['keys']) => keys;
+    // @ts-expect-error -- the lab's dispatcher has no surface to hear a click on
+    keysOf({ kind: 'click' });
+    // @ts-expect-error -- nor a drag, in the `{ spec, opts }` form either
+    keysOf({ spec: { kind: 'drag' }, opts: { id: 'x.drag' } });
+    // @ts-expect-error -- nor a wheel in a list beside a key
+    keysOf([{ kind: 'key', key: 'a' }, { kind: 'wheel' }]);
+    expect(
+      keysOf([
+        { kind: 'key', key: 'a' },
+        { spec: { kind: 'keyHeld', key: 'b' }, opts: { inFields: true } },
+      ]),
+    ).toHaveLength(2);
+  });
+
   it('shows a header item’s key in its tooltip as its command binds it, a rebind included', async () => {
     const labChrome: LabContribution[] = [
       {
@@ -211,6 +253,144 @@ describe('a lab’s header commands', () => {
       { wrapper: withIcons },
     );
     expect(ids().filter((id) => id.includes('x-menu'))).toEqual([]);
+  });
+
+  describe('a header menu’s rows, refused as the header refuses them', () => {
+    const run = vi.fn();
+    const row = (key: string, extra: Partial<MenuItemEntry> = {}): MenuItemEntry => ({
+      kind: 'item',
+      key,
+      label: key,
+      run,
+      ...extra,
+    });
+    const menu = (
+      entries: readonly MenuEntry[],
+      extra: { disabled?: boolean; disabledReason?: string } = {},
+    ): LabContribution[] => [
+      { id: 'x-menu', region: 'header', item: { kind: 'menu', label: 'Menu', entries, ...extra } },
+    ];
+    const enabledOf = (id: string) => {
+      const a = registry?.list().find((c) => c.id === id);
+      if (!a) throw new Error(`no command ${id}`);
+      return checkEnabled(a);
+    };
+
+    it('refuses every row of a disabled menu, with the menu’s reason, and keeps them listed', async () => {
+      await renderSettled(
+        <Lab
+          instruments={[Staged]}
+          labChrome={menu([row('a'), row('b', { disabledReason: 'own' })], {
+            disabled: true,
+            disabledReason: 'Busy',
+          })}
+        >
+          <Grab />
+        </Lab>,
+        { wrapper: withIcons },
+      );
+      expect(enabledOf('lab.item.x-menu/a')).toEqual({ enabled: false, reason: 'Busy' });
+      expect(enabledOf('lab.item.x-menu/b')).toEqual({ enabled: false, reason: 'Busy' });
+      run.mockClear();
+      await trigger('lab.item.x-menu/a');
+      expect(run).not.toHaveBeenCalled();
+    });
+
+    it('refuses an enabled row of a disabled submenu, and leaves its siblings outside alone', async () => {
+      const exportMenu: MenuEntry = {
+        kind: 'submenu',
+        key: 'export',
+        label: 'Export',
+        disabled: true,
+        disabledReason: 'Exporting',
+        entries: [row('png')],
+      };
+      await renderSettled(
+        <Lab instruments={[Staged]} labChrome={menu([exportMenu, row('other')])}>
+          <Grab />
+        </Lab>,
+        { wrapper: withIcons },
+      );
+      expect(enabledOf('lab.item.x-menu/export/png')).toEqual({
+        enabled: false,
+        reason: 'Exporting',
+      });
+      expect(enabledOf('lab.item.x-menu/other')).toEqual({ enabled: true });
+    });
+
+    it('gives a row nested in a disabled submenu the outermost disabled one’s reason', async () => {
+      const inner: MenuEntry = {
+        kind: 'submenu',
+        key: 'inner',
+        label: 'Inner',
+        disabled: true,
+        disabledReason: 'inner',
+        entries: [row('leaf', { disabled: true, disabledReason: 'leaf' })],
+      };
+      const outer: MenuEntry = {
+        kind: 'submenu',
+        key: 'outer',
+        label: 'Outer',
+        disabled: true,
+        entries: [inner, row('plain')],
+      };
+      await renderSettled(
+        <Lab instruments={[Staged]} labChrome={menu([outer])}>
+          <Grab />
+        </Lab>,
+        { wrapper: withIcons },
+      );
+      // The outer submenu gives no reason, so the fallback stands for it rather than an inner one's.
+      expect(enabledOf('lab.item.x-menu/outer/inner/leaf')).toEqual({
+        enabled: false,
+        reason: ActionDisabledReason.NotApplicable,
+      });
+      expect(enabledOf('lab.item.x-menu/outer/plain')).toEqual({
+        enabled: false,
+        reason: ActionDisabledReason.NotApplicable,
+      });
+    });
+
+    it('runs a flat row keyed export/png and row png of submenu export apart', async () => {
+      const flat = vi.fn();
+      const nested = vi.fn();
+      const entries: MenuEntry[] = [
+        row('export/png', { run: flat }),
+        { kind: 'submenu', key: 'export', label: 'Export', entries: [row('png', { run: nested })] },
+      ];
+      await renderSettled(
+        <Lab instruments={[Staged]} labChrome={menu(entries)}>
+          <Grab />
+        </Lab>,
+        { wrapper: withIcons },
+      );
+      const rows = ids().filter((id) => id.startsWith('lab.item.x-menu/'));
+      expect(new Set(rows).size).toBe(2);
+      for (const id of rows) await trigger(id);
+      expect(flat).toHaveBeenCalledTimes(1);
+      expect(nested).toHaveBeenCalledTimes(1);
+    });
+
+    it('refuses the rows of a menu that becomes disabled after mount', async () => {
+      const { rerender } = await renderSettled(
+        <Lab instruments={[Staged]} labChrome={menu([row('a')])}>
+          <Grab />
+        </Lab>,
+        { wrapper: withIcons },
+      );
+      expect(enabledOf('lab.item.x-menu/a')).toEqual({ enabled: true });
+      await act(async () => {
+        rerender(
+          <Lab
+            instruments={[Staged]}
+            labChrome={menu([row('a')], { disabled: true, disabledReason: 'Busy' })}
+          >
+            <Grab />
+          </Lab>,
+        );
+      });
+      expect(enabledOf('lab.item.x-menu/a')).toEqual({ enabled: false, reason: 'Busy' });
+    });
   });
 
   it('reports a disabled header item’s reason as its command’s', async () => {

@@ -45,6 +45,7 @@ export function orbitZoomView(source: OrbitZoomSource): CameraView {
       source.set({ ...source.get(), distance });
     },
     hostSize: source.hostSize,
+    zoomIsWorldScale: false,
     zoomOf: (view) => {
       // At the distance the orbit draws it at, as `get` reads: a retained view meets the distance limits only once
       // it next moves.

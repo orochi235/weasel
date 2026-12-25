@@ -38,6 +38,31 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   since a DOM Range reports the whole text: against the nearest block that clips the label's inline overflow, it
   draws the longest run of whole graphemes that fits with `…` (under `ellipsis`) or without (under `clip`), cut at the
   line's inline end and centered on what it draws.
+## Audit scour fix 1723 (2026-12-24): labkit's loupe placement and chrome regions
+
+- 2026-12-24 (the ruling's direction, scour fix 1723): a loupe's Pixels source places a canvas through one map
+  from host px to its bitmap px (`placementOf`, loupe/placement.ts): frames, transforms (with the individual
+  `scale` and `rotate` properties), `object-fit` and `object-position`. `drawSourceLens` takes that `placement` in
+  place of `box`, and a capture of a mirrored or turned canvas is laid in the orientation the page shows it. A
+  turn that is not a quarter turn is drawn and captured resampled with smoothing off rather than refused
+  (labkit.loupe_2 D4, D7, D8).
+- 2026-12-24 (the ruling's direction, scour fix 1723): a chrome region renderer's `region` prop names only the
+  regions whose items it draws (ToolbarRegion `'toolbar' | 'header'`, StatusRegion `'status' | 'footer'`,
+  SidebarRegion and SidebarPanes `'sidebar' | 'aside'`, PaletteRegion `'palette'`); `RegionContribution.item`
+  stays unknown and mixed lists stay accepted. A breaking type change (labkit.chrome.bars D21).
+- 2026-12-24 (the ruling's direction, scour fix 1723): an `.auto(fn)` resolver reads the trial's own config.
+  Handed a record with the lab's `over` values merged in, a value of the over schema at a path no value-holding
+  node of the trial's own describes reads as absent to it (read, `in`, enumeration); the returned record keeps
+  those values. The Settings panel, row seeding and Copy settings resolve what the instrument does; the lab's
+  values are read through `ctx.over` (labkit.chrome.bars D19).
+- 2026-12-24 (the ruling's direction, scour fix 1723): `SidebarPanes` reports a seam's drag as
+  `onHeightChange(id, height)` in place of `onHeightsChange(heights)`, and its owner merges each report into its
+  latest value, so two panes reporting before the next render both keep their heights; a breaking change to an
+  exported component's props (labkit.chrome.shell D12).
+- 2026-12-24 (the ruling's direction, scour fix 1723): `LabHeaderItem.keys` is `LabKeyGesture | readonly
+  LabKeyGesture[]` (`KeySpec` or `KeyHeldSpec`, bare or as `{ spec, opts }`), since the lab's dispatcher hears only
+  the keyboard; a click, drag or wheel there is now a type error. Core's `CommandOptions` and `BoundGesture` stay
+  generic (labkit.chrome.shell D14).
 
 ## Audit scour fix 1706 (2026-12-24): path edit's anchors and handles
 

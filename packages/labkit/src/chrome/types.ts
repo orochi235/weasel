@@ -133,8 +133,10 @@ export interface ContributionBase {
 
 /**
  * A contribution is data the chrome renders, keyed to a region. Supplying
- * `render` instead of `item` opts out of the chrome's layout — deliberate,
- * and visible in the declaration.
+ * `render` instead of `item` draws the contribution's own content in place of
+ * the button, section or readout the region would draw from `item`; `region`,
+ * `group`, `start` and `end` still place it, so sharing a group with an `end`
+ * member moves it to the far end too.
  */
 export type TrialContribution =
   | (ContributionBase & { region: 'titlebar'; item: ToolbarItem; render?: never })
@@ -205,6 +207,9 @@ export interface TrialChromeContext extends ToolSlotContext, SidebarSlotContext 
   setZoom: (z: number) => void;
   /** How far the trial's camera zooms, as `setZoom` clamps to it. Absent with no camera registered. */
   zoomRange?: ZoomRange;
+  /** `false` when `zoom` is not a scale of the world, as an orbit's magnification is not: the chrome then draws no
+   *  scale bar. Absent reads as `true`. */
+  zoomIsWorldScale?: boolean;
 
   canUndo: boolean;
   canRedo: boolean;
