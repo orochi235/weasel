@@ -1,9 +1,8 @@
 import type { PortAnchor, PortSpec } from '../types';
-import { assertNoReservedIds } from './check';
-import { edgeIdOf } from '../fromData';
+import { assertNoReservedIds, RESERVED_ID_PREFIX } from './check';
 import {
   LOOK_THEME, boxNode, drawableWires, exitLabel, isControl, kindOf, portOn, sceneStyles, stageStyle, typeColors,
-  uniqueClusters, uniqueStages, wireEdge, wireStyle, type EffectLook, type LookThemeOptions, type RunRowOptions,
+  uniqueClusters, uniqueStages, wireEdge, wireEdgeId, wireStyle, type EffectLook, type LookThemeOptions, type RunRowOptions,
 } from './draw';
 import { chainLinks } from './chainEdit';
 import { mainChain, skipDecisions, type Skip } from './mainChain';
@@ -44,7 +43,7 @@ export const untapped = (port: string): string => (port.startsWith(TAP) ? port.s
 
 /** One wire the rack draws: a pipeline wire, or one made by collapsing a decision. */
 interface RackWire {
-  id?: string;
+  id: string;
   from: { stage: string; port: string };
   to: { stage: string; port: string };
   type: string | undefined;
@@ -104,24 +103,29 @@ function roomFor(frame: Frame, ports: readonly PortSpec[]): number {
   return (Math.max(count(0), count(1)) + 1) * SIDE_PORT_GAP;
 }
 
+/** The wires the rack draws: each drawable wire a collapsed decision did not
+ *  take, and for each collapsed decision a through edge and a skip arc, each
+ *  built from the exit it replaces: its type, its own label, and an id in the
+ *  `~` namespace from the indices of the wires it stands for. */
 function rackWires(pipeline: EffectPipeline, skips: readonly Skip[]): RackWire[] {
   const eaten = new Set<number>(skips.flatMap((s) => [s.into.index, s.through.index, s.skip.index]));
   const wires: RackWire[] = drawableWires(pipeline).filter((d) => !eaten.has(d.index)).map((d) => {
     const label = exitLabel(d);
-    return {
-      ...(d.wire.id !== undefined ? { id: d.wire.id } : {}),
-      from: d.wire.from, to: d.wire.to, type: d.type, problem: d.problem, ...(label !== undefined ? { label } : {}),
-    };
+    return { id: wireEdgeId(d), from: d.wire.from, to: d.wire.to, type: d.type, problem: d.problem, ...(label !== undefined ? { label } : {}) };
   });
   for (const s of skips) {
+    const label = s.through.wire.label;
     wires.push({
-      from: s.into.wire.from, to: s.through.wire.to, type: s.into.type, problem: s.into.problem || s.through.problem,
+      id: `${RESERVED_ID_PREFIX}through:${s.into.index}:${s.through.index}`,
+      from: s.into.wire.from, to: s.through.wire.to, type: s.through.type, problem: s.into.problem || s.through.problem,
+      ...(label !== undefined ? { label } : {}),
       exit: { stage: s.decision.id, port: s.through.wire.from.port },
     });
     wires.push({
+      id: `${RESERVED_ID_PREFIX}skip:${s.into.index}:${s.skip.index}`,
       from: { stage: s.into.wire.from.stage, port: SKIP_OUT },
       to: { stage: s.skip.wire.to.stage, port: SKIP_IN },
-      type: s.into.type,
+      type: s.skip.type,
       problem: s.into.problem || s.skip.problem,
       label: `${s.decision.title}: ${exitLabel(s.skip)!}`,
       arc: true,
@@ -168,10 +172,13 @@ function portsOf(stage: EffectStage, line: Line, wires: readonly RackWire[], fra
   const taps = new Set(wires.flatMap((w) => (w.from.stage === stage.id && w.from.port.startsWith(TAP) ? [w.from.port] : [])));
   if (main !== undefined) for (const id of taps) side.push({ ...main, id });
   out.push(...spreadAt(frame, side, near));
-  const type = portOn(stage, line.mainOut.get(stage.id) ?? line.mainIn.get(stage.id) ?? '')?.type;
-  const arc = (id: string, along: number): PortSpec => ({ id, at: frame.anchor(along, far), ...(type !== undefined ? { type } : {}) });
-  if (wires.some((w) => w.arc && w.from.stage === stage.id)) out.push(arc(SKIP_OUT, 0.75));
-  if (wires.some((w) => w.arc && w.to.stage === stage.id)) out.push(arc(SKIP_IN, 0.25));
+  // An arc's ends carry what it carries: what the collapsed decision took in,
+  // which is the type of the input its skip lands on (`skipDecisions`).
+  const arc = (id: string, along: number, w: RackWire | undefined) => {
+    if (w !== undefined) out.push({ id, at: frame.anchor(along, far), ...(w.type !== undefined ? { type: w.type } : {}) });
+  };
+  arc(SKIP_OUT, 0.75, wires.find((w) => w.arc && w.from.stage === stage.id));
+  arc(SKIP_IN, 0.25, wires.find((w) => w.arc && w.to.stage === stage.id));
   return out;
 }
 
@@ -240,6 +247,6 @@ export const rack: EffectLook<RackOptions> = (pipeline, options = {}) => {
     },
     color,
     order: { axis: down ? 'y' : 'x', items: chain.map((id) => ({ id })) },
-    exits: new Map(wires.flatMap((wire, i) => (wire.exit === undefined ? [] : [[edgeIdOf(edges[i]!.edge), wire.exit]]))),
+    exits: new Map(wires.flatMap((wire) => (wire.exit === undefined ? [] : [[wire.id, wire.exit]]))),
   };
 };

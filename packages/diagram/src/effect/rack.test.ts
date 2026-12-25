@@ -58,10 +58,11 @@ describe('rack', () => {
       const { data, scene } = rack(p);
       return ['blur', 'mix'].map((to) => scene.edgeStyle!(data.edges.find((e) => e.from === 'src' && e.to === to)!)!.stroke);
     };
-    const skipFlagged = withQ({ outputs: [{ id: 'yes', type: 'image' }, { id: 'no', type: 'mask' }] });
-    expect(strokes(skipFlagged).map((c) => c === PROBLEM_COLOR)).toEqual([false, true]);
-    const throughFlagged = withQ({ outputs: [{ id: 'yes', type: 'mask' }, { id: 'no', type: 'image' }] });
-    expect(strokes(throughFlagged).map((c) => c === PROBLEM_COLOR)).toEqual([true, false]);
+    // A wire whose id is kept for the ones looks make is flagged and still drawn.
+    const flagWire = (k: number): EffectPipeline => ({ ...SKIP, wires: SKIP.wires.map((wire, i) => (i === k ? { ...wire, id: '~bad' } : wire)) });
+    expect(strokes(flagWire(2)).map((c) => c === PROBLEM_COLOR)).toEqual([false, true]);
+    expect(strokes(flagWire(1)).map((c) => c === PROBLEM_COLOR)).toEqual([true, false]);
+    expect(strokes(flagWire(0)).map((c) => c === PROBLEM_COLOR)).toEqual([true, true]);
     const intoFlagged = withQ({ inputs: [{ id: 'in', type: 'mask' }] });
     expect(strokes(intoFlagged).map((c) => c === PROBLEM_COLOR)).toEqual([true, true]);
   });
@@ -305,5 +306,80 @@ describe('rack direction: down', () => {
   it('throws, naming it, on a port whose id it keeps for a skip or tap port', () => {
     const p = { stages: [{ id: 'a', title: 'a', outputs: [{ id: '~tap:out', type: 'image' }] }], wires: [] };
     expect(() => rack(p)).toThrow('the rack look can\'t draw port "a.~tap:out"');
+  });
+});
+
+describe('rack collapse', () => {
+  const withQ = (q: Partial<EffectStage>, wires = SKIP.wires, more: EffectStage[] = []): EffectPipeline => ({
+    ...SKIP,
+    stages: [...SKIP.stages.map((s) => (s.id === 'q' ? { ...s, ...q } : s)), ...more],
+    wires,
+  });
+  const collapsed = (p: EffectPipeline) => skipDecisions(p, mainChain(p)).map((s) => s.decision.id);
+
+  it('keeps a decision whose two wires leave from one output, as its symbol', () => {
+    const wires = SKIP.wires.map((wire) => (wire.from.stage === 'q' ? { ...wire, from: { stage: 'q', port: 'yes' } } : wire));
+    const p = { ...SKIP, wires };
+    expect(collapsed(p)).toEqual([]);
+    expect(rack(p).data.nodes.map((n) => n.id)).toContain('q');
+  });
+
+  it('keeps a decision whose skip carries a control value, as its symbol', () => {
+    const p = withQ(
+      { outputs: [{ id: 'yes', type: 'image' }, { id: 'no', type: 'number' }] },
+      SKIP.wires.map((wire) => (wire.from.port === 'no' ? { ...wire, to: { stage: 'mix', port: 'amount' } } : wire)),
+    );
+    const mixed = { ...p, stages: p.stages.map((s) => (s.id === 'mix' ? { ...s, inputs: [{ id: 'in', type: 'image' }, { id: 'amount', type: 'number' }] } : s)) };
+    expect(collapsed(mixed)).toEqual([]);
+  });
+
+  it('keeps a decision whose exits carry another type than came in, as its symbol', () => {
+    const p = withQ({ outputs: [{ id: 'yes', type: 'number' }, { id: 'no', type: 'number' }] });
+    const numbers = { ...p, types: {}, stages: p.stages.map((s) => (s.id === 'blur' || s.id === 'mix'
+      ? { ...s, inputs: [{ id: 'in', type: 'number' }, ...(s.inputs ?? []).slice(1)] } : s)) };
+    expect(collapsed(numbers)).toEqual([]);
+  });
+
+  it('keeps a decision whose skip lands on an input of another type, as its symbol', () => {
+    const p = withQ({}, SKIP.wires.map((wire) => (wire.from.port === 'no' ? { ...wire, to: { stage: 'mix', port: 'mask' } } : wire)));
+    const masked = { ...p, stages: p.stages.map((s) => (s.id === 'mix' ? { ...s, inputs: [{ id: 'in', type: 'image' }, { id: 'mask', type: 'mask' }] } : s)) };
+    expect(collapsed(masked)).toEqual([]);
+  });
+
+  it('types an arc\'s inlet as the input its skip lands on, not the stage\'s main output', () => {
+    const p = withQ({}, SKIP.wires.map((wire) => (wire.from.port === 'no' ? { ...wire, to: { stage: 'mix', port: 'base' } } : wire)));
+    const mix = { ...p, stages: p.stages.map((s) => (s.id === 'mix'
+      ? { ...s, inputs: [{ id: 'in', type: 'image' }, { id: 'base', type: 'image' }], outputs: [{ id: 'out', type: 'mask' }] }
+      : s.id === 'out' ? { ...s, inputs: [{ id: 'in', type: 'mask' }] } : s)) };
+    expect(collapsed(mix)).toEqual(['q']);
+    const inlet = rack(mix).data.nodes.find((n) => n.id === 'mix')!.ports!.find((port) => port.id === '~skip-in')!;
+    expect(inlet.type).toBe('image');
+  });
+
+  it('keeps the label a through wire was given on the edge that replaces it', () => {
+    const p = { ...SKIP, wires: SKIP.wires.map((wire) => (wire.from.port === 'yes' ? { ...wire, label: 'high quality' } : wire)) };
+    expect(rack(p).data.edges.find((e) => e.from === 'src' && e.to === 'blur')!.label).toBe('high quality');
+  });
+
+  it('gives each edge it makes an id of its own, apart from a direct wire with the same ends', () => {
+    // src feeds q, whose through exit feeds mix's many input, and src also feeds that input directly.
+    const p: EffectPipeline = {
+      stages: [
+        io('src', { inputs: [] }),
+        { id: 'q', title: 'q', kind: 'decision', inputs: [{ id: 'in', type: 'image' }], outputs: [{ id: 'yes', type: 'image' }, { id: 'no', type: 'image' }] },
+        io('mix', { inputs: [{ id: 'in', type: 'image', many: true }] }),
+        io('blur'), io('out', { outputs: [] }),
+      ],
+      wires: [
+        w(['src', 'out'], ['q', 'in']), w(['q', 'yes'], ['mix', 'in']), w(['q', 'no'], ['out', 'in']),
+        w(['mix', 'out'], ['blur', 'in']), w(['blur', 'out'], ['out', 'in']), w(['src', 'out'], ['mix', 'in']),
+      ],
+    };
+    const drawn = rack(p, { chain: ['src', 'q', 'mix', 'blur', 'out'] });
+    expect(drawn.data.nodes.map((n) => n.id)).not.toContain('q');
+    const ids = drawn.data.edges.map((e) => e.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(drawn.data.edges.filter((e) => e.from === 'src' && e.to === 'mix' && e.toPort === 'in')).toHaveLength(2);
+    expect(() => diagramScene(drawn.data, drawn.scene)).not.toThrow();
   });
 });

@@ -143,4 +143,20 @@ describe('nodeGraph wire ids', () => {
     };
     expect(nodeGraph(pipeline).data.edges[0]!.id).toBe('w1');
   });
+
+  it('draws two id-less wires with the same ends as two edges, each styled', () => {
+    const pipeline: EffectPipeline = {
+      stages: [
+        { id: 'a', title: 'A', outputs: [{ id: 'out', type: 'image' }] },
+        { id: 'b', title: 'B', inputs: [{ id: 'in', type: 'image' }] },
+      ],
+      wires: [w(['a', 'out'], ['b', 'in']), w(['a', 'out'], ['b', 'in'])],
+    };
+    const { data, scene } = nodeGraph(pipeline);
+    expect(data.edges.map((e) => e.id)).toEqual(['~wire:0', '~wire:1']);
+    const specs = diagramScene(data, scene);
+    expect(specs.filter((s) => s.id === '~wire:0' || s.id === '~wire:1')).toHaveLength(2);
+    // The second repeats the first, so it is flagged and styled apart from it.
+    expect(data.edges.map((e) => scene.edgeStyle!(e)!.stroke === PROBLEM_COLOR)).toEqual([false, true]);
+  });
 });

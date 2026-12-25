@@ -114,7 +114,7 @@ describe('EffectEditor', () => {
   it('deletes a wire picked alone, minting ids for id-less wires first', () => {
     const bare = { ...doc, pipeline: { ...doc.pipeline, wires: [{ from: { stage: 'src', port: 'out' }, to: { stage: 'blur', port: 'image' } }] } };
     const { onChange, view } = mount(bare);
-    const edge = view().specs.find((s) => typeof s.id === 'string' && s.id.startsWith('edge:'))!.id as string;
+    const edge = view().specs.find((s) => typeof s.id === 'string' && s.id.startsWith('~wire:'))!.id as string;
     view().onDelete!({ nodes: [], edges: [edge] });
     expect(onChange.mock.calls[0]![0].pipeline.wires).toEqual([]);
   });
