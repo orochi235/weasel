@@ -87,6 +87,21 @@ describe('scene-scoped node shapes', () => {
     expect(findNodeShape(node)).not.toBe(impostor);
   });
 
+  it('leaves the built-ins to every other registry when a parentless one replaces one', () => {
+    const shapes = createNodeShapes({ parent: null });
+    const builtIn = findNodeShape(node);
+    const own: NodeShapeEntry = { id: 'kit:rect-fallback', matches: (n) => isGem(n.data), paint: () => [] };
+    const release = shapes.register(own, { replace: true });
+    expect(findNodeShape(node, shapes)).toBe(own);
+    expect(findNodeShape(node)).toBe(builtIn);
+    expect(findNodeShape(node, nodeShapesOf(createScene({ systemLayers: [{ id: 'default' }] })))).toBe(builtIn);
+    expect(scopedShapeClaims(node)).toBe(true);
+    release();
+    expect(findNodeShape(node, shapes)).toBe(builtIn);
+    expect(findNodeShape(node)).toBe(builtIn);
+    expect(scopedShapeClaims(node)).toBe(false);
+  });
+
   it('forgets the painters resetNodeShapesForTests removes, in lookups already made', () => {
     registerNodeShape(gem);
     expect(defaultNodeShapes.entries()).toContain(gem);
