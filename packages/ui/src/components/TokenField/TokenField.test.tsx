@@ -338,6 +338,13 @@ describe('TokenField', () => {
     expect((field() as HTMLInputElement).disabled).toBe(true);
   });
 
+  it('leaves the forward arrow alone on the last chip of a full field, keeping focus there', () => {
+    renderWithIcons(<TokenField aria-label="Tag" value={['a', 'b']} onChange={() => {}} maxItems={2} />);
+    act(() => chip('b').focus());
+    expect(fireEvent.keyDown(chip('b'), { key: 'ArrowRight' })).toBe(true);
+    expect(document.activeElement).toBe(chip('b'));
+  });
+
   it('moves a chip with Alt+Arrow at minItems, where it has no remove button', () => {
     const onChange = vi.fn();
     renderWithIcons(<TokenField aria-label="Tag" reorder minItems={2} value={['a', 'b']} onChange={onChange} />);

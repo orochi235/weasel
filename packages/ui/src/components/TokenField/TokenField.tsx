@@ -126,6 +126,8 @@ export function TokenField<T>({
   const onChipKey = (e: KeyboardEvent<HTMLElement>, at: number): void => {
     const act = e.target === e.currentTarget && reachable ? chipKey(e, inlineDirection(e.currentTarget)) : null;
     if (act === null) return;
+    // Full, the text field is disabled, so there is nowhere past the last chip: the key is left alone.
+    if (act.kind === 'focus' && at + act.by >= value.length && full) return;
     e.preventDefault();
     if (act.kind === 'remove') remove(at);
     else if (act.kind === 'move') { if (movable && drag.nudge(idOf(at), at, act.by)) focus.request(at + act.by); }
