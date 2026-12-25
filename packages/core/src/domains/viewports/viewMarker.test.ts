@@ -51,6 +51,38 @@ describe('createViewMarkerLayer', () => {
     expect(listeners.size).toBe(0);
   });
 
+  it('follows its source at draw when switched between two stores, and back', () => {
+    const store = () => {
+      const listeners = new Set<() => void>();
+      return {
+        listeners,
+        aim: () => rectAim(null, { x: 0, y: 0, width: 400, height: 300 }),
+        subscribe: (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; },
+        notify: () => { for (const l of [...listeners]) l(); },
+      };
+    };
+    const a = store();
+    const b = store();
+    let source: ViewMarkerProps['source'] = a;
+    const layer = createViewMarkerLayer(() => ({ id: 'm', source, target: 'pip' }), host);
+    const redraw = vi.fn();
+    const off = layer.subscribe!(redraw);
+    source = b;
+    layer.draw({}, view, dims);
+    expect(a.listeners.size).toBe(0);
+    b.notify();
+    expect(redraw).toHaveBeenCalledOnce();
+    source = 'pip';
+    layer.draw({}, view, dims);
+    expect(b.listeners.size).toBe(0);
+    source = a;
+    layer.draw({}, view, dims);
+    a.notify();
+    expect(redraw).toHaveBeenCalledTimes(2);
+    off();
+    expect(a.listeners.size + b.listeners.size).toBe(0);
+  });
+
   it('draws nothing for a source with no view, or a source that is its own target', () => {
     expect(createViewMarkerLayer(() => ({ id: 'm', source: 'gone', target: 'pip' }), host).draw({}, view, dims)).toEqual([]);
     expect(createViewMarkerLayer(() => ({ id: 'm', source: 'pip', target: 'pip' }), host).draw({}, view, dims)).toEqual([]);
@@ -82,6 +114,13 @@ describe('grabViewMarker', () => {
     expect(grabViewMarker(props, host, big, { x: 60, y: 45 })).toBeNull();
     expect(grabViewMarker(props, host, big, { x: 118, y: 45 })).not.toBeNull();
     expect(grabViewMarker(props, host, big, { x: 122, y: 45 })).not.toBeNull();
+  });
+
+  it('measures its cover by the part inside the frame, so one mostly off the frame keeps its interior', () => {
+    // An aim spanning frame x -100..30, y 0..100 of a 100×100 frame: 30% of the frame, though 130% by its full area.
+    const offHost: ViewMarkerHost = { ...host, aimOf: () => rectAim('src', { x: -100, y: 0, width: 130, height: 100 }) };
+    const frame = aimSpace2d('pip', { x: 0, y: 0, scale: { x: 1, y: 1 } }, { width: 100, height: 100 });
+    expect(grabViewMarker({ id: 'm', source: 'src', target: 'pip' }, offHost, frame, { x: 15, y: 50 })).not.toBeNull();
   });
 
   it('moves the source by the world distance from the press', () => {

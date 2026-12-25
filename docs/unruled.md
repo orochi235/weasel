@@ -8706,3 +8706,22 @@ Calls the lanes made without a ruling:
   point's reach nearer its `at`. So a gantt bar however narrow on screen moves from its left side and resizes from its
   right, where the end's reach used to cover the whole bar; a point handle of another mark still wins over a box
   (plot.gantt D40).
+
+## Audit scour fix 1776 (2026-12-25): viewports
+
+- 2026-12-25 (the ruling's direction, scour fix 1776): `CreateViewportLayerOptions` became a type alias that requires
+  `data` unless the outer data type is assignable to the source layers' (`[TData] extends [TSource]`), so
+  `createViewportLayer<Outer, Inner>` without a mapper no longer types. A breaking type change; the runtime is as it
+  was. A call that names no outer type and draws typed layers infers the outer data as `unknown` and now needs `data`
+  or an outer type (core.domains.viewports D9).
+- 2026-12-25 (the ruling's direction, scour fix 1776): a rect aim is the axis-aligned box a 2D view shows. `AimRect`
+  is now a plain `Rect` plus `flip`, and a rect handed in with a `rotation` or `transform` (`AimRectInput`, taken by
+  `rectAim`, `viewForAim` and an aim-held `<CanvasView>`'s `aim`) is boxed once by `toAimRect`, so the marker's
+  outline, the exact and contain cameras, a marker pan and a carried camera move all measure that box. Drawing the
+  turned corners in the outline was the alternative; it would outline something the view does not show
+  (core.domains.viewports D13).
+- 2026-12-25 (the ruling's direction, scour fix 1776): a presentation step goes on from the page whose fit, under the
+  presentation's `fit` options, is the camera's view already (its glide target first), and only where no page's is
+  does overlap pick the page in view. Nothing is remembered on the camera. A view `viewBounds` clamps after a step is
+  not that fit, so it falls back to overlap; the camera has no clamp to compare the fit through
+  (core.domains.viewports D3).

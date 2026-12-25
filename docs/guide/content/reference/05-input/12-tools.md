@@ -173,11 +173,12 @@ calls it first, so one press returns to the mode's tool and the next leaves the 
 | `UseKeybindingsOptions` field | Default | Meaning |
 |---|---|---|
 | `enabled` | `true` | `false` wires nothing. |
-| `defaultTool` | the active tool when the hook was first enabled | Where Escape returns. `null`: Escape does not change tools. |
+| `defaultTool` | the active tool when the hook was first enabled for the `tools` it holds | Where Escape returns. `null`: Escape does not change tools. A replaced `ToolsApi` (a tools takeover) has a default of its own. |
 | `modes` | none | Refuses a key, and Escape's return, for a tool whose `eligibility.capabilities` the active mode does not allow. |
 
 Escape's return declines, so the key goes on, when the target is not in the tools, is already active, or is
-barred. A registry with no tools registers neither action. `tool.offhand` is registered by `useTools` itself
+barred. `tool.activate` is registered even when no tool declares a key, so a toolbar can still trigger it. A
+registry with no tools registers neither action. `tool.offhand` is registered by `useTools` itself
 (through `useContributions`), from each entry's `eligibility.offhand`.
 
 ### Publishing a canvas's tools

@@ -67,10 +67,11 @@ function presentationAction(id: string, label: string, go: boolean, opts: Presen
     group: PRESENTATION_GROUP,
     ...(go ? {} : { variants: STEP_VARIANTS.map((v) => ({ ...v, params: { ...v.params } })) }),
     requires: ['view', 'scene'],
-    // A request naming no page, past either end or on a canvas with none, leaves the keys to whatever else binds them.
+    // A request naming no page, past either end, on a canvas with none, or naming one the fit cannot show (no
+    // extent), leaves the keys to whatever else binds them.
     enabled: (deps, _at, _carried, params) => {
       const request = requestOf(params, go);
-      return deps?.view && request !== null && stepTarget(viewCamera(deps.view), pagesOf(deps), request, opts.wrap) !== null
+      return deps?.view && request !== null && stepTarget(viewCamera(deps.view), pagesOf(deps), request, opts.wrap, opts.fit) !== null
         ? true : ActionDisabledReason.NotApplicable;
     },
     invoker: {

@@ -374,6 +374,49 @@ describe('useKeybindings', () => {
       expect(result.current.active).toBe('hand');
     });
 
+    it('returns to the replacing api\'s default after a tools takeover is replaced, and to the first\'s on return', () => {
+      const select = defineTool({ id: 'select' });
+      const pen    = defineTool({ id: 'pen', keybinding: { key: 'p' } });
+      const hand   = defineTool({ id: 'hand' });
+      const registry = { select, pen, hand };
+      const { result, rerender } = renderHook(({ which }: { which: 'a' | 'b' }) => {
+        const a = useTools({ active: 'select', registry });
+        const b = useTools({ active: 'select', registry });
+        const tools = which === 'a' ? a : b;
+        useKeybindings(tools);
+        return tools;
+      }, { wrapper: makeWrapper('select', true), initialProps: { which: 'a' as 'a' | 'b' } });
+
+      act(() => { result.current.setActive('hand'); });
+      rerender({ which: 'b' });
+      act(() => press('p'));
+      expect(result.current.active).toBe('pen');
+      act(() => press('Escape'));
+      expect(result.current.active).toBe('hand');
+
+      rerender({ which: 'a' });
+      act(() => press('p'));
+      act(() => press('Escape'));
+      expect(result.current.active).toBe('select');
+    });
+
+    it('keeps an api\'s default through a change to its registry', () => {
+      const select = defineTool({ id: 'select' });
+      const pen    = defineTool({ id: 'pen', keybinding: { key: 'p' } });
+      const hand   = defineTool({ id: 'hand' });
+      const { result, rerender } = renderHook(({ more }: { more: boolean }) => {
+        const tools = useTools({ active: 'select', registry: more ? { select, pen, hand } : { select, pen } });
+        useKeybindings(tools);
+        return tools;
+      }, { wrapper: makeWrapper('select', true), initialProps: { more: false } });
+
+      rerender({ more: true });
+      act(() => { result.current.setActive('hand'); });
+      act(() => press('p'));
+      act(() => press('Escape'));
+      expect(result.current.active).toBe('select');
+    });
+
     it('defaultTool: null disables the Escape behavior', () => {
       const select = defineTool({ id: 'select' });
       const pen    = defineTool({ id: 'pen', keybinding: { key: 'p' } });
@@ -495,5 +538,36 @@ describe('useKeybindings', () => {
     act(() => { ran = result.current.registry!.trigger('tool.activate', { toolId: 'nope' }); });
     expect(ran).toBe(false);
     expect(result.current.tools.active).toBe('select');
+  });
+
+  describe('tools that declare no keybinding', () => {
+    function setup(modes?: ModeRegistry) {
+      const select = defineTool({ id: 'select' });
+      const pen    = defineTool({ id: 'pen', capabilities: ['path.create'] });
+      return renderHook(() => {
+        const tools = useTools({ active: 'select', registry: { select, pen } });
+        useKeybindings(tools, modes ? { modes } : {});
+        return { tools, registry: useActionsRegistry() };
+      }, { wrapper: makeWrapper('select', true) });
+    }
+
+    it('still activate through a trigger', () => {
+      const { result } = setup();
+      let ran: boolean | undefined;
+      act(() => { ran = result.current.registry!.trigger('tool.activate', { toolId: 'pen' }); });
+      expect(ran).toBe(true);
+      expect(result.current.tools.active).toBe('pen');
+    });
+
+    it('refuse a trigger naming an id the registry lacks, or a tool the mode bars', () => {
+      const { result } = setup(modesAllowing([]));
+      let missing: boolean | undefined;
+      let barred: boolean | undefined;
+      act(() => { missing = result.current.registry!.trigger('tool.activate', { toolId: 'nope' }); });
+      act(() => { barred = result.current.registry!.trigger('tool.activate', { toolId: 'pen' }); });
+      expect(missing).toBe(false);
+      expect(barred).toBe(false);
+      expect(result.current.tools.active).toBe('select');
+    });
   });
 });

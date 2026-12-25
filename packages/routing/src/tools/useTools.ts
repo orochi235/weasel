@@ -47,7 +47,8 @@ export interface ToolsApi<TOverlay = KernelOverlay> {
   /** Current active-slot tool id, or `null` when no tool is active. */
   active: string | null;
   /** {@link active} as it is at the call: a `setActive` in the same event shows here before the render that moves
-   *  `active`. */
+   *  `active`. The same function for the api's life, through active-tool and registry changes, so it can stand for
+   *  the api where the api object, rebuilt on each change, cannot. */
   activeNow: () => string | null;
   /** Set the active-slot tool, or `null` to clear it. The gesture dispatcher
    *  watches the active tool and cancels any in-flight handle itself. */

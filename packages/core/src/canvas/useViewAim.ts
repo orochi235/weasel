@@ -9,7 +9,7 @@ import type { Dims } from 'core/layers/render';
 import { IDENTITY_VIEW, normalizeView, type View } from 'core/viewport/view';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { viewportWorldRect } from 'core/viewport/viewportWorldRect';
-import { aimRectOf, isRectAim, rectAim, viewForAim, type AimRect, type ViewAim } from 'domains/viewports/aim';
+import { aimRectOf, isRectAim, rectAim, toAimRect, viewForAim, type AimRect, type ViewAim } from 'domains/viewports/aim';
 import { useCanvasView, type CanvasViewState } from './useCanvasView';
 import type { CanvasViewProps, ViewRect } from './canvasViewProps';
 import type { useViewNesting } from './useViewNesting';
@@ -52,10 +52,11 @@ export function useViewAim(args: {
   const held = aimProp !== undefined ? 'aim' : 'camera';
   const live = useLatest({ view, onViewChange, aimProp, onAimChange });
 
-  /** The rect an aim-held view holds, for a surface frame. */
+  /** The rect an aim-held view holds, for a surface frame: a framed one as the axis-aligned box it is drawn in. */
   const heldAt = useCallback((outer: View, dims: Dims): AimRect | undefined => {
     const a = live.current.aimProp;
-    return typeof a === 'function' ? derivedAt(a, outer, dims) : a;
+    const rect = typeof a === 'function' ? derivedAt(a, outer, dims) : a;
+    return rect === undefined ? undefined : toAimRect(rect);
   }, [live, derivedAt]);
 
   /** The camera derived for a surface frame, or `undefined` for a camera the view keeps. */

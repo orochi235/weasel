@@ -55,22 +55,44 @@ function endPage(pages: readonly PlacedPage[], end: 'first' | 'last'): PlacedPag
   return (end === 'first' ? pages[0] : pages.at(-1)) ?? null;
 }
 
-/** The page the camera shows, or is gliding to: the one most of its view covers. */
-export function pageShown(pages: readonly PlacedPage[], camera: PresentationCamera): PlacedPage | null {
+/**
+ * The page the camera shows, or is gliding to: the one whose fit under `fit` is that view already, so a step goes
+ * on from the page the last step fitted, else the one most of the view covers, so a pan or zoom since is stepped
+ * on from where it left the view.
+ */
+export function pageShown(
+  pages: readonly PlacedPage[],
+  camera: PresentationCamera,
+  fit?: FitViewToBoundsOptions,
+): PlacedPage | null {
   const dims = camera.dims();
   if (dims === null) return null;
-  return pageInView(pages, camera.target?.() ?? camera.get(), dims);
+  const view = camera.target?.() ?? camera.get();
+  return pages.find((p) => sameView(fitViewToPage(p, dims, view, fit), view)) ?? pageInView(pages, view, dims);
 }
 
-/** The page {@link stepPresentation} would move `camera` to, `null` where it would move nothing. */
+/** Whether `a` is `b` up to float rounding: the same scale, and a position within a millionth of a screen px. */
+function sameView(a: View | null, b: View): boolean {
+  if (a === null) return false;
+  const close = (p: number, q: number, scale: number) => Math.abs((p - q) * scale) <= 1e-6;
+  const sameScale = (p: number, q: number) => Math.abs(p - q) <= 1e-9 * Math.max(Math.abs(p), Math.abs(q));
+  return sameScale(a.scale.x, b.scale.x) && sameScale(a.scale.y, b.scale.y)
+    && close(a.x, b.x, b.scale.x) && close(a.y, b.y, b.scale.y);
+}
+
+/** The page {@link stepPresentation} would move `camera` to, `null` where it would move nothing: no page named, or
+ *  one `fit` cannot fit, such as a page with no extent. */
 export function stepTarget(
   camera: PresentationCamera,
   pages: readonly PlacedPage[],
   request: PageRequest,
   wrap = false,
+  fit?: FitViewToBoundsOptions,
 ): PlacedPage | null {
-  if (camera.dims() === null) return null;
-  return requestedPage(pages, pageShown(pages, camera), request, wrap);
+  const dims = camera.dims();
+  if (dims === null) return null;
+  const page = requestedPage(pages, pageShown(pages, camera, fit), request, wrap);
+  return page !== null && fitViewToPage(page, dims, camera.get(), fit) !== null ? page : null;
 }
 
 /**
@@ -85,7 +107,7 @@ export function stepPresentation(
   options: PresentationStepOptions = {},
 ): PlacedPage | null {
   const dims = camera.dims();
-  const page = stepTarget(camera, pages, request, options.wrap);
+  const page = stepTarget(camera, pages, request, options.wrap, options.fit);
   if (dims === null || page === null) return null;
   const view = fitViewToPage(page, dims, camera.get(), options.fit);
   if (view === null) return null;

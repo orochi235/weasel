@@ -290,9 +290,13 @@ picture, not a delta, and an id it omits stops being published. The frame is pub
 | `cancel()` | Drops the overrides and writes nothing, as a canceled drag. |
 | `isRunning()` | |
 
-- **The commit** is `scene.batch(label, …)` of `setPose` for each published node, skipping one that is gone,
-  locked, or pinned by then.
+- **One rule picks the nodes a run writes**, for each frame and again at the commit: the node exists, is not locked,
+  and is not pinned. A node locked mid-run leaves the next frame and is drawn at its saved pose, and one locked after
+  the last frame is not committed. `pinned` still names only nodes another gesture moves, not locked ones.
+- **The commit** is `scene.batch(label, …)` of `setPose` for each published node that rule still allows.
 - **A `step` that throws** (or a lazy `poses` that throws) ends the run as `cancel` does, and the error goes on.
+- **A run ended from inside its own frame**, by `step` or its lazy `poses` calling `stop`, `cancel`, or `cancel` then
+  `start`, discards that frame: it is neither shown nor counted against a run started in its place.
 - **Unmounting** abandons the run without writing.
 
 ## The camera

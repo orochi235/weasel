@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { layoutPages } from 'core/pages/pages';
 import { fitViewToPage } from 'core/pages/fitViewToPage';
 import type { View } from 'core/viewport/view';
-import { createCanvasCamera, requestedPage, stepPresentation, type PresentationCamera } from './presentationStep';
+import { createCanvasCamera, requestedPage, stepPresentation, stepTarget, type PresentationCamera } from './presentationStep';
+import type { FitViewToBoundsOptions } from 'core/viewport/fitViewToBounds';
 
 const PAGES = layoutPages([
   { id: 'a', width: 400, height: 300 },
@@ -119,3 +120,55 @@ describe('createCanvasCamera', () => {
     expect(stepPresentation(cam, PAGES, { by: 1 })?.id).toBe('b');
   });
 });
+
+describe('stepping past a small page between larger ones', () => {
+  // A narrow page between two wide ones: fitted, it shows more of each neighbor than of itself.
+  const RUN = layoutPages([
+    { id: 'a', width: 600, height: 400 },
+    { id: 'n', width: 100, height: 400 },
+    { id: 'c', width: 600, height: 400 },
+  ], { gap: 20 });
+  const WIDE = { width: 1000, height: 400 };
+  function cam(start: View) {
+    let view = start;
+    const c: PresentationCamera = { get: () => view, dims: () => WIDE, show: (to) => { view = to; } };
+    return { c, pan: (dx: number) => { view = { ...view, x: view.x + dx }; } };
+  }
+  const fits: Array<[string, FitViewToBoundsOptions | undefined]> = [
+    ['the default fit', undefined],
+    ['a scale clamp', { maxScale: 0.5 }],
+    ["mode 'fill'", { mode: 'fill', padding: 0 }],
+    ["zoom 'keep'", { zoom: 'keep' }],
+  ];
+
+  it.each(fits)('steps on from the page it fitted, forward and back, under %s', (_, fit) => {
+    const { c } = cam(fitViewToPage(RUN[0]!, WIDE, HOME, fit)!);
+    expect(stepPresentation(c, RUN, { by: 1 }, { fit, animate: false })?.id).toBe('n');
+    expect(stepPresentation(c, RUN, { by: 1 }, { fit, animate: false })?.id).toBe('c');
+    expect(stepPresentation(c, RUN, { by: -1 }, { fit, animate: false })?.id).toBe('n');
+    expect(stepPresentation(c, RUN, { by: -1 }, { fit, animate: false })?.id).toBe('a');
+  });
+
+  it('steps on from the page a glide in flight is fitting', () => {
+    const { c } = cam(fitViewToPage(RUN[0]!, WIDE, HOME)!);
+    c.target = () => fitViewToPage(RUN[1]!, WIDE, HOME);
+    expect(stepTarget(c, RUN, { by: 1 })?.id).toBe('c');
+  });
+
+  it('steps on from the page most in view after a pan', () => {
+    const { c, pan } = cam(fitViewToPage(RUN[1]!, WIDE, HOME)!);
+    pan(500);
+    expect(stepTarget(c, RUN, { by: 1 })).toBeNull();
+    expect(stepTarget(c, RUN, { by: -1 })?.id).toBe('n');
+  });
+});
+
+describe('a page the fit cannot show', () => {
+  it('is no step target, so the action stays off and its key falls through', () => {
+    const run = layoutPages([{ id: 'z', width: 0, height: 0 }, { id: 'b', width: 400, height: 300 }]);
+    const { cam } = camera();
+    expect(stepTarget(cam, run, { end: 'first' })).toBeNull();
+    expect(stepTarget(cam, run, { end: 'last' })?.id).toBe('b');
+  });
+});
+
