@@ -218,6 +218,8 @@ export function ComboBox<T extends OptionKey = string>(props: ComboBoxProps<T>) 
         pickRef={pickRef}
         repickRef={repickRef}
         held={held}
+        failed={loadError !== null}
+        manual={rest.menuTrigger === 'manual'}
         holdAttrs={hold.focus}
         onCommitOption={onCommit ? (key) => onCommit({ source: 'option', key: key as T }) : undefined}
         onCommitText={onCommit && rest.allowsCustomValue ? (text) => onCommit({ source: 'text', text }) : undefined}
@@ -256,6 +258,8 @@ function ComboBoxFrame({
   pickRef,
   repickRef,
   held,
+  failed,
+  manual,
   holdAttrs,
   onCommitOption,
   onCommitText,
@@ -271,6 +275,10 @@ function ComboBoxFrame({
   repickRef: RefObject<Key | null>;
   /** Read-only, or disabled for a reason: React Aria refuses every change, so the kit commits nothing either. */
   held: boolean;
+  /** A load has failed: the list may stand open on an empty collection, to show the error. */
+  failed: boolean;
+  /** `menuTrigger='manual'`: the list opens only from the button or the arrows. */
+  manual: boolean;
   /** What the input says of its hold. */
   holdAttrs: RacHold<object>['focus'];
   onCommitOption?: (key: Key) => void;
@@ -282,6 +290,14 @@ function ComboBoxFrame({
   // selection or the typed text. Nothing reopens it when the hold lifts.
   useLayoutEffect(() => {
     if (held && state?.isOpen) state.toggle(null, 'manual');
+  });
+  // React Aria opens the list only as the text changes or a non-empty collection lands, so a load failing after the
+  // user stops typing would show its error at the next keystroke. Its arrival opens the list instead.
+  const wasFailed = useRef(failed);
+  useLayoutEffect(() => {
+    const arrived = failed && !wasFailed.current;
+    wasFailed.current = failed;
+    if (arrived && !held && !manual && state?.isFocused && !state.isOpen) state.open(null, 'input');
   });
 
   // Capture, not bubble: React Aria's own Enter handler runs on the way up and

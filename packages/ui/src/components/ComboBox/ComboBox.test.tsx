@@ -369,6 +369,19 @@ describe('ComboBox async surface', () => {
     expect(screen.getByRole('alert').textContent).toBe("Couldn't load parts");
   });
 
+  it('opens on a load that fails after the user stops typing, under the default filter', async () => {
+    const user = userEvent.setup();
+    const at = (loadError: unknown) => (
+      <ComboBox label="Part" options={[]} loading={loadError === null} loadError={loadError} errorLabel="Couldn't load parts" />
+    );
+    const { rerender } = render(at(null));
+    await user.tab();
+    await user.keyboard('br');
+    expect(screen.queryByRole('listbox')).toBeNull();
+    rerender(at(new Error('offline')));
+    expect(await screen.findByText("Couldn't load parts")).toBeTruthy();
+  });
+
   it('draws the error row on the same surface as the list, not on the page behind the popover', async () => {
     const user = userEvent.setup();
     render(<ComboBox label="Part" options={OPTIONS} filter="none" loadError={new Error('offline')} />);
