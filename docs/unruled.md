@@ -8686,3 +8686,11 @@ Calls the lanes made without a ruling:
   point's reach nearer its `at`. So a gantt bar however narrow on screen moves from its left side and resizes from its
   right, where the end's reach used to cover the whole bar; a point handle of another mark still wins over a box
   (plot.gantt D40).
+
+## Audit scour fix 1778 (2026-12-25): ui components
+
+- 2026-12-25 (the fixer's call, scour fix 1778): a `ShortcutSheet` search's chords take a shortcut's strokes in the
+  order they are pressed, except a chord of modifiers alone (`Ctrl`), which may fit any stroke from the segment's
+  start on, as a key held through some stroke rather than a step. The ruling asked for order with `Ctrl L` still
+  finding Alt+L then Ctrl+2, which strict order cannot give, since Ctrl is pressed only in the later stroke; `R G`
+  still does not find G then R (ui.components.part7 D89).
