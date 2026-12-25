@@ -25,6 +25,7 @@ export interface Component {
   matrix: [number, number, number, number];
 }
 
+/** One `glyf` record as read: empty, a simple outline with its points, or a composite of other glyphs. */
 export type Glyph =
   | { kind: 'empty' }
   | { kind: 'simple'; points: Points; instructions: Uint8Array }
