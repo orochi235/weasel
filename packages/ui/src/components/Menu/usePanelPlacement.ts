@@ -18,7 +18,7 @@ export function usePanelPlacement(
     const first = panels.current.get(0);
     if (!first) return;
     const view = viewOf(first);
-    const bounds = { x: 0, y: 0, width: view.innerWidth, height: view.innerHeight };
+    const bounds = { x: 0, y: 0, ...viewportSize(view) };
     const trigger = open.trigger;
     const anchor = trigger?.isConnected ? trigger.getBoundingClientRect() : open.under;
     const under = anchor && trigger ? rectBetweenViews(anchor, viewOf(trigger), view) : anchor;
@@ -65,6 +65,16 @@ export function usePanelPlacement(
       root.removeEventListener('scroll', update, true);
     };
   }, [panels, place, stack]);
+}
+
+/** The room a fixed panel has in `view`: its viewport less the scrollbars, which a classic scrollbar would draw over
+ *  the panel's edge. A root that reports no width yet (unlaid, as in jsdom) counts as the whole viewport. */
+function viewportSize(view: Window): { width: number; height: number } {
+  const root = view.document.documentElement;
+  return {
+    width: root.clientWidth > 0 ? Math.min(view.innerWidth, root.clientWidth) : view.innerWidth,
+    height: root.clientHeight > 0 ? Math.min(view.innerHeight, root.clientHeight) : view.innerHeight,
+  };
 }
 
 function visibleRow(panel: HTMLElement | undefined, id: string): MenuRect | null {
