@@ -97,4 +97,30 @@ describe('effectiveSections across kinds', () => {
       })).toEqual(['>data.width']);
     });
   });
+
+  describe('a pair at the top level', () => {
+    const schema = (name: string): PrefSection => ({ name, members: {
+      'data.w': num('Width', { pair: { with: 'data.h' } }),
+      mid: { name: 'Middle', members: { 'data.z': num('Depth') } },
+      'data.h': num('Height'),
+    } });
+    const rows = (kinds: string[]) =>
+      effectiveSections(kinds, kinds.map((name) => ({ name, schema: schema(name) })))
+        .map((section) => section.items.map((item) => ('leaves' in item ? item.leaves.map((l) => l.path).join('+') : item.key)));
+
+    it('does not pair leaves a section stands between, as inside a section', () => {
+      expect(rows(['rect'])).toEqual([['data.w', 'data.h'], ['data.z']]);
+    });
+
+    it('does not pair them across kinds either', () => {
+      expect(rows(['rect', 'star'])).toEqual([['data.w', 'data.h'], ['data.z']]);
+    });
+
+    it('still pairs neighbors at the top level', () => {
+      const pairs = effectiveSections(['k'], [{ name: 'k', schema: { name: 'K', members: {
+        'data.w': num('Width', { pair: { with: 'data.h' } }), 'data.h': num('Height'),
+      } } }]);
+      expect(pairs[0]!.items.map((row) => ('leaves' in row ? row.leaves.length : 0))).toEqual([2]);
+    });
+  });
 });
