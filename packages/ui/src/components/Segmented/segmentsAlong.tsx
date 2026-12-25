@@ -1,4 +1,4 @@
-import { Fragment, useId, useLayoutEffect, useState, type CSSProperties, type ReactElement, type RefObject } from 'react';
+import { Fragment, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactElement, type RefObject } from 'react';
 import { clamp, runPlaceAt, trackShapeD, type RunAlign, type TrackRun, type TrackShape } from '@weasel-js/geom';
 import { screenDirection } from '../Along/rowRun';
 import { useRowRun } from '../Along/useRowRun';
@@ -45,7 +45,7 @@ export function SegmentsAlong(props: SegmentsAlongProps): ReactElement {
   const keys = segments.map((segment) => segment.key);
   const lengths = useItemLengths(root, keys, segmentKeyOf);
   const gap = useRunGap(root);
-  const { pad, cap } = useWellEnds(root, segments[0]?.key);
+  const { pad, cap } = useWellEnds(root);
   const sizes = segments.map((segment) => lengths.get(segment.key) ?? 0);
   const row = useRunRow({ root, keyOf: segmentKeyOf, keys, run, lengths: sizes, gap, align, ownsPress: props.ownsPress, drags: props.drags });
   const well = variant === 'default';
@@ -121,22 +121,32 @@ function Well({ run, pad, cap, stretches }: { run: TrackRun; pad: number; cap: n
 }
 
 /** The well's ends in px, read once `root` is laid out, again when it or its first segment resizes, and afresh when the
- *  first segment, keyed `first`, changes: `pad`, its inline-start padding, is how far the well runs past its end
- *  segments, and `cap`, a segment's thickness, covers the rim's round cap. */
-function useWellEnds(root: RefObject<HTMLElement | null>, first: string | undefined): { pad: number; cap: number } {
+ *  element drawing the first segment changes, a new segment or the same one redrawn as a cell: `pad`, its inline-start
+ *  padding, is how far the well runs past its end segments, and `cap`, a segment's thickness, covers the rim's round
+ *  cap. */
+function useWellEnds(root: RefObject<HTMLElement | null>): { pad: number; cap: number } {
   const [pad, setPad] = useState(0);
   const [cap, setCap] = useState(0);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `first` is a trigger: a new first segment is measured afresh.
+  const watched = useRef<{ el: HTMLElement; segment: HTMLElement | null; stop: () => void } | null>(null);
+  // After every commit, since a segment can change element under the same key; the observer moves only when it does.
   useLayoutEffect(() => {
     const el = root.current;
-    if (el === null) return;
-    const segment = el.querySelector<HTMLElement>(`[${SEGMENT}]`);
+    const segment = el?.querySelector<HTMLElement>(`[${SEGMENT}]`) ?? null;
+    const was = watched.current;
+    if (was !== null && was.el === el && was.segment === segment) return;
+    was?.stop();
+    watched.current = null;
+    if (!el) return;
     const measure = (): void => {
       setPad(cssPx(getComputedStyle(el).paddingInlineStart));
       setCap(segment?.offsetHeight ?? 0);
     };
     measure();
-    return watchResize([el, segment], measure);
-  }, [root, first]);
+    watched.current = { el, segment, stop: watchResize([el, segment], measure) };
+  });
+  useLayoutEffect(() => () => {
+    watched.current?.stop();
+    watched.current = null;
+  }, []);
   return { pad, cap };
 }

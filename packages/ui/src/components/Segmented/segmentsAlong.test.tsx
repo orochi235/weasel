@@ -183,6 +183,30 @@ describe('segmented controls along a curve', () => {
     expect(screen.getByRole('radiogroup').querySelector('[data-lit="on"]')).toHaveAttribute('data-disabled');
   });
 
+  test('watches the element drawing its first segment when that segment is redrawn as a cell', () => {
+    const watched = new Set<Element>();
+    const real = globalThis.ResizeObserver;
+    globalThis.ResizeObserver = class {
+      private mine = new Set<Element>();
+      observe(el: Element) { this.mine.add(el); watched.add(el); }
+      unobserve(el: Element) { this.mine.delete(el); watched.delete(el); }
+      disconnect() { for (const el of this.mine) watched.delete(el); this.mine.clear(); }
+    } as unknown as typeof ResizeObserver;
+    try {
+      const bar = (items: typeof ITEMS) => <Along shape={shape}><SegmentedBar aria-label="Pick" items={items} value="b" onChange={() => {}} /></Along>;
+      const { rerender } = render(bar(ITEMS));
+      const first = () => screen.getByRole('radiogroup').querySelector('[data-segment]')!;
+      const button = first();
+      expect(watched.has(button)).toBe(true);
+      rerender(bar(ITEMS.map((item, i) => (i === 1 ? { ...item, after: <span>x</span> } : item))));
+      expect(first()).not.toBe(button);
+      expect(watched.has(first())).toBe(true);
+      expect(watched.has(button)).toBe(false);
+    } finally {
+      globalThis.ResizeObserver = real;
+    }
+  });
+
   test('outside an Along a bar keeps its straight well', () => {
     render(<SegmentedBar aria-label="Pick" items={ITEMS} value="b" onChange={() => {}} />);
     expect(screen.getByRole('radiogroup')).not.toHaveAttribute('data-shape');
