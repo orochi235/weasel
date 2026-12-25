@@ -47,9 +47,15 @@ export const connectAction = defineAction({
       const start = scene && from ? centerOf(scene, from) : null;
       if (!scene || !nodeAtPoint || !from || !start) return {};
       // The topmost box under a point, the source left out: a pick, so it lands on what is drawn there.
+      // Anything else drawn over a box, such as a link brought to the front, is passed through.
       const boxAt = (at: At): NodeId | null => {
-        const id = nodeAtPoint(at, [from]);
-        return id && scene.get(id)?.data.role === 'box' ? id : null;
+        const passed = [from];
+        let id = nodeAtPoint(at, passed);
+        while (id && scene.get(id)?.data.role !== 'box') {
+          passed.push(id);
+          id = nodeAtPoint(at, passed);
+        }
+        return id;
       };
       // A point gesture drawn from the source box's center, which offers no target. It asks the canvas's sources
       // and the centers of the boxes a release would link, but not the grid.

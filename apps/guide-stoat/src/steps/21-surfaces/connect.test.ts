@@ -9,8 +9,9 @@ import type { StoatLayer } from './Stoat';
 type At = { x: number; y: number };
 const FROM = asNodeId('from');
 const TO = asNodeId('to');
-/** The source's center, and a point inside the target near its left edge. */
+/** The centers of the two boxes, and a point inside the target near its left edge. */
 const START = { x: 50, y: 50 };
+const TARGET = { x: 350, y: 50 };
 const INSIDE_EDGE = { x: 303, y: 60 };
 
 interface Drag {
@@ -43,6 +44,14 @@ function dragging({ under, begin }: Drag = {}) {
 
 /** A snap session that puts every point at `at`, as a guide or a center would. */
 const snapsTo = (at: At) => () => ({ at: () => ({ point: at, held: true, marks: [] }), end: () => {} }) as unknown as SnapSession;
+
+it.each([INSIDE_EDGE, TARGET])('links to the box under links drawn over it, at $x, $y', (at) => {
+  const link = asNodeId('front-link');
+  const { scene, ctxAt, handle, links } = dragging({ under: () => [link, TO] });
+  scene.add({ id: link, kind: 'mark', layer: 'boxes', pose: { x: 50, y: 50, width: 300, height: 0 }, data: { role: 'link', from: FROM, to: TO, rising: false } });
+  handle.onEnd!(ctxAt(at), 'commit');
+  expect(links()).toHaveLength(2);
+});
 
 it('links to the box under the pointer when a guide pulls the end off it', () => {
   const { ctxAt, handle, links } = dragging({ begin: snapsTo({ x: 298, y: 60 }) });
