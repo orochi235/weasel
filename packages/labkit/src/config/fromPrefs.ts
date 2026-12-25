@@ -7,11 +7,10 @@ import {
 } from '@weasel-js/prefs';
 import { withBothContexts } from './actionContext';
 import {
-  type Conditions,
   isGroupLeaf,
-  NONE,
-  type Owner,
-  rootConditions,
+  NO_SEAT,
+  rootSeat,
+  type Seat,
   seated,
   sectionLeaves,
 } from './fromPrefsConditions';
@@ -160,13 +159,13 @@ function branchOf(
 
 /** `members` as a config shape, each key under `at`: whole dotted paths at the top, a key relative to its group's
  *  `object` leaf below it. Each leaf holding a value goes in `leaves` at its path. `group` is the group the members
- *  are declared in, and `root` the conditions of the schema holding them, where they are its members. */
+ *  are declared in, and `seat` what they sit under: the conditions of the sections around them. */
 function shapeOf(
   members: PrefSection['members'],
   at: string,
   leaves: Array<[string, PrefLeaf]>,
   group: string,
-  root: { own: Owner; within: Conditions } = { own: {}, within: NONE },
+  seat: Seat = NO_SEAT,
 ): OpenShape {
   const shape: OpenShape = {};
   const add = (key: string, leaf: PrefLeaf, options: NodeOptions): void => {
@@ -181,11 +180,11 @@ function shapeOf(
   };
   for (const [key, child] of Object.entries(members)) {
     if (isPrefLeaf(child)) {
-      add(key, seated(child, at === '' ? key : `${at}.${key}`, root.own, NONE, group), {});
+      add(key, seated(child, at === '' ? key : `${at}.${key}`, seat, group), {});
       continue;
     }
     const options: NodeOptions = child.name === '' ? {} : { section: sectionOption(child) };
-    for (const [k, leaf] of sectionLeaves(child, at, root.within, group)) add(k, leaf, options);
+    for (const [k, leaf] of sectionLeaves(child, at, seat, group)) add(k, leaf, options);
   }
   return shape;
 }
@@ -217,7 +216,7 @@ export function configFromPrefs(
   options: { over?: PrefGroup | PrefSection } = {},
 ): ConfigSchema<Record<string, unknown>> {
   const leaves: Array<[string, PrefLeaf]> = [];
-  const nodes = shapeOf(given.members, '', leaves, '', rootConditions(given));
+  const nodes = shapeOf(given.members, '', leaves, '', rootSeat(given));
   const { admits } = given as PrefSection & { admits?: readonly string[] };
   return {
     nodes: nodes as ConfigShape,
