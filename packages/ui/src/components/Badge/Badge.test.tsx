@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { describe, it, expect, vi } from 'vitest';
 import { createRef } from 'react';
 import { render, fireEvent, act, screen } from '@testing-library/react';
-import { Badge, type BadgeProps } from './Badge';
+import { Badge, type BadgeOwnProps, type BadgeProps } from './Badge';
 import { Focusable, Tooltip, TooltipTrigger } from '../Tooltip';
 
 describe('Badge', () => {
@@ -75,7 +75,7 @@ describe('Badge content slots', () => {
   });
 
   describe('on a base fitted to its content', () => {
-    const inset = (props: Partial<BadgeProps>) => {
+    const inset = (props: Pick<BadgeOwnProps, 'bloat' | 'effects'>) => {
       const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect')
         .mockReturnValue({ width: 200, height: 14, left: 0, top: 0, right: 200, bottom: 14, x: 0, y: 0, toJSON: () => ({}) });
       const { container } = render(<Badge base="quatrefoil" {...props}>a long enough label</Badge>);

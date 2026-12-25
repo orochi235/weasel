@@ -123,6 +123,9 @@
   display: inline;
   border-radius: var(--wzl-radius-pill);
   box-sizing: border-box;
+}
+/* Unweighted, so a consumer's class still sets the break. */
+:where(.badge[data-shape='pill'], .badge[data-shape='plain']) {
   -webkit-box-decoration-break: slice;
   box-decoration-break: slice;
 }
@@ -160,8 +163,6 @@
   letter-spacing: 0.04em;
   text-transform: none;
   color: var(--badge-fg);
-  -webkit-box-decoration-break: slice;
-  box-decoration-break: slice;
 }
 /* Plain paints no fill, so there is none for solid's ink to flip against: every variant takes
    the ink outline has, the one made to be read on whatever is behind the badge. */

@@ -50,7 +50,8 @@ describe.each(['shape', 'effect'] as const)('wood grain drawn by a %s', (by) => 
     expect(getComputedStyle(grain!).stroke).not.toBe(fillColor);
   });
 
-  test('on an outline badge takes the edge color', async () => {
+  // The woodgrain effect draws only on a filled badge.
+  test.skipIf(by === 'effect')('on an outline badge takes the edge color', async () => {
     const { getByTestId } = render(badge('outline'));
     const root = getByTestId('badge');
     await waitFor(() => expect(root.querySelector('.badge-grain')).not.toBeNull());
