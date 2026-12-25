@@ -1,38 +1,44 @@
 import '@weasel-js/theme/tokens.css';
 import { cleanup, render, screen } from '@testing-library/react';
 import { Button } from 'react-aria-components';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { afterEach, describe, expect, it } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
 import { SpanStrip, type SpanStripSpan } from '@weasel-js/ui/components/SpanStrip';
 
-// Which box paints on top is layout, which jsdom does not do. Hit testing follows paint order, so the fills take
-// pointer events here only to be found by it.
+// Which box paints on top is layout and pixels, which jsdom does not do.
 
-let sheet: HTMLStyleElement;
-beforeEach(() => {
-  sheet = document.createElement('style');
-  sheet.textContent = '[data-fill] { pointer-events: auto !important; }';
-  document.head.append(sheet);
-});
-afterEach(() => { cleanup(); sheet.remove(); });
+afterEach(cleanup);
 
 const strip = () => screen.getByRole('meter', { name: 's' });
-const topAt = (x: number) => {
-  const box = strip().getBoundingClientRect();
-  return document.elementFromPoint(box.left + strip().clientLeft + x, box.top + box.height / 2);
-};
+
+async function pixels(el: Element): Promise<{ at: (fx: number, y: number) => [number, number, number] }> {
+  const img = new Image();
+  img.src = `data:image/png;base64,${await page.screenshot({ element: el, save: false })}`;
+  await img.decode();
+  const ctx = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height }).getContext('2d')!;
+  ctx.drawImage(img, 0, 0);
+  const scale = img.width / el.getBoundingClientRect().width;
+  return {
+    at: (fx, y) => {
+      const d = ctx.getImageData(Math.round(fx * img.width), Math.round(y * scale), 1, 1).data;
+      return [d[0]!, d[1]!, d[2]!];
+    },
+  };
+}
 
 describe('a later span over an earlier played one', () => {
   for (const later of [{ state: 'pending' as const }, { state: 'done' as const, fill: 0 }, { state: 'active' as const, fill: 0.5 }]) {
-    it(`paints wholly above it, ${later.state} with fill ${later.fill ?? 'default'}`, () => {
+    it(`paints wholly above it, ${later.state} with fill ${later.fill ?? 'default'}`, async () => {
       const spans: SpanStripSpan[] = [
-        { id: 'red', label: 'red', start: 0, ms: 1000, state: 'done', color: 'red' },
-        { id: 'blue', label: 'blue', start: 300, ms: 500, color: 'blue', ...later },
+        { id: 'red', label: '', start: 0, ms: 1000, state: 'done', color: 'rgb(255, 0, 0)' },
+        { id: 'blue', label: '', start: 300, ms: 500, color: 'rgb(0, 0, 255)', ...later },
       ];
       render(<div style={{ width: 402 }}><SpanStrip aria-label="s" window={{ from: 0, to: 1000 }} at={900} spans={spans} /></div>);
-      for (const x of [140, 220, 300]) expect(topAt(x)?.closest('[data-state]')?.getAttribute('title'), `at ${x}`).toBe('blue');
-      expect(topAt(40)?.closest('[data-state]')?.getAttribute('title')).toBe('red');
-      expect(topAt(40)?.closest('[data-fill]')).not.toBeNull();
+      const shot = await pixels(strip());
+      const [r, , b] = shot.at(0.1, 4);
+      expect([r > 200, b < 20], 'red alone').toEqual([true, true]);
+      // Red's fill over blue would leave pure red; blue on top shows blue, filled or as its tint over red.
+      for (const fx of [0.35, 0.55, 0.75]) expect(shot.at(fx, 4)[2], `blue at ${fx}`).toBeGreaterThan(25);
     });
   }
 });
