@@ -82,9 +82,12 @@ interface ReportFormProps extends Pick<IssuesPanelProps, 'component' | 'storyId'
   onClose: () => void;
 }
 
-/** The open report. The lab shows its marks while it is open, so the trial can be marked up for the screenshot. */
+/**
+ * The open report. Where the trial takes marks, the lab shows them while it is open, so the trial can be marked up for
+ * the screenshot.
+ */
 function ReportForm({ component, storyId, onReport, marks = false, onClose }: ReportFormProps) {
-  useHoldMarks(true);
+  useHoldMarks(marks);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [blocked, setBlocked] = useState<string | null>(null);

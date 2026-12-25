@@ -69,12 +69,12 @@ describe('IssuesPanel', () => {
     expect(screen.getByRole('link', { name: 'Open the report on GitHub' }).getAttribute('href')).toBe(href);
   });
 
-  it('holds the lab’s marks on while a report is open', () => {
+  it('holds the lab’s marks on while a report on a trial that takes marks is open', () => {
     const release = vi.fn();
     const holdMarks = vi.fn(() => release);
     renderWithIcons(
       <LabCommandsContext.Provider value={{ holdMarks } as unknown as LabCommands}>
-        <IssuesPanel component="Slider" storyId="slider--basic" issues={[]} onReport={vi.fn()} />
+        <IssuesPanel component="Slider" storyId="slider--basic" issues={[]} marks onReport={vi.fn()} />
       </LabCommandsContext.Provider>,
     );
     expect(holdMarks).not.toHaveBeenCalled();
@@ -83,6 +83,18 @@ describe('IssuesPanel', () => {
     expect(release).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(release).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the lab’s marks alone while a report on a trial without marks is open', () => {
+    const holdMarks = vi.fn(() => vi.fn());
+    renderWithIcons(
+      <LabCommandsContext.Provider value={{ holdMarks } as unknown as LabCommands}>
+        <IssuesPanel component="Slider" storyId="slider--basic" issues={[]} onReport={vi.fn()} />
+      </LabCommandsContext.Provider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Report an issue…' }));
+    expect(screen.getByText('Take a screenshot of the trial to paste.')).toBeTruthy();
+    expect(holdMarks).not.toHaveBeenCalled();
   });
 
   it('keeps Report disabled when nothing takes reports', () => {
