@@ -8290,3 +8290,11 @@ Calls the lanes made without a ruling:
   context to be had yet) its handle rather than `null`, so `resolvePaintPattern` keeps the paint and a command built
   meanwhile draws the tile once a retry rasterizes it; it draws nothing until then. `null` stays for a tile that can
   never rasterize. Keeping the documented `null` and asking callers to rebuild was the alternative (`renderer.text` D29).
+## Audit scour fix 1748 (2026-12-25): forge's accessibility panel and Get Info
+
+- 2026-12-25 (the ruling's direction, scour fix 1748): the accessibility panel keeps the pointer and the keyboard focus
+  as two sources, each naming a finding or one of its rows rather than holding nodes. Leaving or blurring clears only
+  its own source; while both stand the one entered last is highlighted, and the other shows again once it clears. An
+  item the current report no longer lists is dropped from its source, and a replaced connection starts with neither.
+  Activating a row's Highlight button focuses the button, so a click that moves no focus still highlights through the
+  focus source and blur ends it (forge.shell.a11y D5, D6, D9, D14).
