@@ -132,14 +132,17 @@ function graticule(data: RadarData, scale: PolarScale, theme: PlotTheme, measure
   return marks;
 }
 
-/** Each curve's filled polygon, its outline, and a point on each of its values. */
-function curveMarks(data: RadarData, scale: PolarScale, theme: PlotTheme): PlotMark[] {
+/** Each curve's filled polygon, its outline, and a point on each of its values. A point past the rim is not drawn,
+ *  unless the chart is `held` from a drag's press and its rim is fitted (no `max`): there it is drawn on the rim, so the
+ *  dragged point stays under the pointer's reach until the commit refits the rim to it. */
+function curveMarks(data: RadarData, scale: PolarScale, theme: PlotTheme, held: boolean): PlotMark[] {
   const marks: PlotMark[] = [];
   const [d0, d1] = scale.domain;
   // A value short of the center's sits at the center, as a drag holds it there. Past the rim, data is cut to it here,
   // so no renderer or export draws past it.
-  const held = (v: number) => (d0 <= d1 ? Math.max(d0, v) : Math.min(d0, v));
+  const inner = (v: number) => (d0 <= d1 ? Math.max(d0, v) : Math.min(d0, v));
   const inside = (v: number) => (d0 <= d1 ? v <= d1 : v >= d1);
+  const onRim = held && data.max === undefined;
   const rim = rimArea(data, scale);
   // A radius a value far past the rim overflows is held finite, still along its spoke.
   const spokePoint = (i: number, v: number) => {
@@ -151,7 +154,7 @@ function curveMarks(data: RadarData, scale: PolarScale, theme: PlotTheme): PlotM
     const color = seriesColor(theme, c);
     const placed = data.axes.flatMap((_, i) => {
       const v = curve.values[i];
-      return v !== undefined && Number.isFinite(v) ? [{ i, v: held(v), at: spokePoint(i, held(v)) }] : [];
+      return v !== undefined && Number.isFinite(v) ? [{ i, v: inner(v), at: spokePoint(i, inner(v)) }] : [];
     });
     if (placed.length === 0) return;
     const ring = placed.map((p) => p.at);
@@ -161,7 +164,8 @@ function curveMarks(data: RadarData, scale: PolarScale, theme: PlotTheme): PlotM
       marks.push(lineMark({ key: k === 0 ? `curve:${c}:outline` : `curve:${c}:outline:${k}`, points: run, color, datum: { curve: c } }));
     });
     for (const { i, v, at } of placed) {
-      if (inside(v)) marks.push(pointMark({ key: `point:${c}:${i}`, ...at, radius: 3.5, color, datum: { curve: c, axis: i } }));
+      const shown = inside(v) ? at : onRim ? spokePoint(i, d1) : null;
+      if (shown !== null) marks.push(pointMark({ key: `point:${c}:${i}`, ...shown, radius: 3.5, color, datum: { curve: c, axis: i } }));
     }
   });
   return marks;
@@ -182,6 +186,6 @@ export function compileRadar(
   const scale = polarScale({
     center: { x: box.x + box.width / 2, y: box.y + box.height / 2 }, radius: [0, outer], domain: hold?.domain === undefined ? radarDomain(data) : [hold.domain[0], hold.domain[1]], axes: data.axes.length,
   });
-  appendMarks(marks, graticule(data, scale, theme, measure), curveMarks(data, scale, theme), key.marks);
+  appendMarks(marks, graticule(data, scale, theme, measure), curveMarks(data, scale, theme, hold?.domain !== undefined), key.marks);
   return { marks, layout: { scale } };
 }

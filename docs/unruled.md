@@ -2305,6 +2305,10 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - Ruled 2026-11-10: an xychart's and a radar's data are clipped to the plot area at compile time: a bar is cut at the
   plot's edge, its handle on the cut end; a line is clipped to the plot rect, a radar's outline and fill to its rim;
   a point whose center falls outside is not drawn. Nothing past the area is drawn, and any value stays finite.
+- 2026-12-25 (the ruling's direction, scour fix 1790): a drag's preview, compiled on the axis held from the press,
+  draws a point past a fitted end on that end, so the dragged point stays in reach until the commit refits the axis:
+  a radar's rim with no `max`, and either end of an xychart's value axis with no `y.min` or `y.max`. A point past a set
+  end stays hidden, and every compile without a hold keeps the 2026-11-10 rule (plot.pie D16).
 - 2026-11-10 (property tests, my call): audio's `biquadCoefficients` clamps a shelf or peaking gain to ±1541 dB, the
   most a `BiquadFilterNode` takes, on both sides (the node clamps only the top); a lowpass or highpass Q far enough
   below 0 dB that 10^(Q/20) underflows is read as 10^-300, so its pole sits at -1 rather than at `NaN`.

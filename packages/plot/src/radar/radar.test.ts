@@ -172,6 +172,25 @@ describe('radar edits', () => {
     expect(radarEditor.drag(GRADES, point.data.plotMark, SIZE, PLOT_THEME, measure)!(capped).curves[1]!.values[2]).toBe(100);
   });
 
+  it('a held preview draws a point past a fitted rim on the rim, and hides one past a set max', () => {
+    const fitted: RadarData = { ...GRADES, max: undefined };
+    const proposed = setRadarValue(fitted, 1, 2, 120);
+    const held = { domain: radarEditor.hold!(fitted).domain };
+    const preview = compileRadar(proposed, SIZE, PLOT_THEME, measure, held);
+    const point = preview.marks.find((m) => m.key === 'point:1:2')!;
+    const rim = preview.layout.scale.point(2, 100);
+    expect(centerOf(point.pose).x).toBeCloseTo(rim.x);
+    expect(centerOf(point.pose).y).toBeCloseTo(rim.y);
+    // The commit refits the rim to 120 and draws the point there.
+    const commit = byKey(proposed);
+    expect(commit.layout.scale.domain[1]).toBe(120);
+    expect(centerOf(commit.get('point:1:2')!.pose).y).toBeCloseTo(commit.layout.scale.point(2, 120).y);
+    // Past a set max the point is hidden, held or not.
+    const capped = setRadarValue(GRADES, 1, 2, 120);
+    expect(compileRadar(capped, SIZE, PLOT_THEME, measure, { domain: [0, 100] }).marks.find((m) => m.key === 'point:1:2')).toBeUndefined();
+    expect(byKey(capped).get('point:1:2')).toBeUndefined();
+  });
+
   it('edits the title, axis labels and curve labels in place', () => {
     expect(radarEditor.text!(GRADES, { edit: 'title' }, 'Marks').title).toBe('Marks');
     expect(radarEditor.text!(GRADES, { edit: 'axis', axis: 1 }, 'Physics').axes[1]!.label).toBe('Physics');
