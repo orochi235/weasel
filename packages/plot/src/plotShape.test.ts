@@ -131,32 +131,36 @@ describe('a plot’s aggregate rung', () => {
     const at = children.indexOf(asNodeId('plot/bar:0:2000'));
     const note = scene.add({ kind: 'mark', layer: 'main', parent: asNodeId('plot'), index: at + 1, data: {} as PlotSceneData, pose: { x: 0, y: 0, width: 5, height: 5 } });
     expect(draw(scene, 1).painted).toContain(note);
-    // Count every read of a node's data through `get`, over nodes that keep their identity between frames.
+    // Count every read of a node through `get`.
     let reads = 0;
-    const nodes = new Map<string, object>();
-    const get = (id: string) => {
-      const real = scene.get(asNodeId(id));
-      if (real === undefined) return undefined;
-      let node = nodes.get(id);
-      if (node === undefined) {
-        node = { ...real, get data() { reads++; return real.data; } };
-        nodes.set(id, node);
-      }
-      return node;
-    };
-    const root = { id: 'plot' };
-    const rung = registered(scene.get(asNodeId('plot'))!).ladder!.rungs[0]!;
-    const list = scene.childrenOf(asNodeId('plot'));
-    const first = rung.keeps!(root as never, list, { get: get as never, selected: [] });
+    const get = (id: string) => { reads++; return scene.get(asNodeId(id)); };
+    const root = scene.get(asNodeId('plot'))!;
+    const rung = registered(root).ladder!.rungs[0]!;
+    const keep = () => rung.keeps!(root as never, scene.childrenOf(asNodeId('plot')), {
+      get: get as never, selected: [], childrenVersion: scene.childrenVersion(asNodeId('plot')),
+    });
+    const first = keep();
     expect(first).toContain(note);
     expect(first.indexOf(note)).toBeGreaterThan(0);
     expect(reads).toBeGreaterThan(2 * N);
     reads = 0;
-    expect(rung.keeps!(root as never, list, { get: get as never, selected: [] })).toBe(first);
+    expect(keep()).toBe(first);
+    expect(reads).toBe(0);
+    // A write elsewhere in the scene leaves the plan standing.
+    scene.add({ kind: 'mark', layer: 'main', data: {} as PlotSceneData, pose: { x: 0, y: 0, width: 5, height: 5 } });
+    expect(keep()).toBe(first);
     expect(reads).toBe(0);
     // A child that loses its series trait with the list standing is noticed.
-    nodes.set('plot/bar:0:7', { id: 'plot/bar:0:7', data: {} });
-    expect(rung.keeps!(root as never, list, { get: get as never, selected: [] })).toContain('plot/bar:0:7');
+    scene.update(asNodeId('plot/bar:0:7'), { data: {} as PlotSceneData });
+    expect(keep()).toContain('plot/bar:0:7');
+  });
+
+  it('draws a series mark that loses its trait over the summary, the frame after', () => {
+    const scene = sceneOf(chart());
+    const state = createLodState();
+    expect(draw(scene, 1, state).painted).not.toContain('plot/bar:0:7');
+    scene.update(asNodeId('plot/bar:0:7'), { data: {} as PlotSceneData });
+    expect(draw(scene, 1, state).painted).toContain('plot/bar:0:7');
   });
 
   it('writes nothing to the scene', () => {

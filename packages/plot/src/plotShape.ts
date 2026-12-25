@@ -77,34 +77,30 @@ function createSummaryCache(): (view: object, trait: PlotRootTrait, bin: number,
 
 const isSeriesMark = (node: { data: unknown } | undefined): boolean => typeof plotMarkOf(node)?.datum?.series === 'number';
 
-/** What a root's children were when last read: each child's node, and those that are no series mark, in child order. */
-interface KeptPlan { children: readonly string[]; nodes: readonly unknown[]; others: readonly string[] }
+/** What a root's children were when last read: the scene's children version then, and those that are no series mark,
+ *  in child order. */
+interface KeptPlan { version: number; length: number; others: readonly string[] }
 
-/** Each root node's last plan. A redraw writes the root, so a new root object starts a new plan. */
+/** Each root node's last plan, over every scene and view that draws it. */
 const planOf = createPart((_root: object): { plan: KeptPlan | null } => ({ plan: null }));
 
-/** Whether `plan` still answers for `children`: the same ids, each still the node it read. Comparing nodes rather than
- *  reading their traits notices a child that loses or gains its series trait while the list stands. */
-function planHolds(plan: KeptPlan, children: readonly string[], get: KeepReads<unknown, RectPose>['get']): boolean {
-  if (plan.children.length !== children.length) return false;
-  const same = plan.children === children;
-  for (let i = 0; i < children.length; i++) {
-    if (!same && plan.children[i] !== children[i]) return false;
-    if (get(children[i]!) !== plan.nodes[i]) return false;
-  }
-  return true;
-}
+const othersOf = (children: readonly string[], get: KeepReads<unknown, RectPose>['get']): readonly string[] =>
+  children.filter((id) => !isSeriesMark(get(id)));
 
 /** The children a summary is drawn among: every child that is no series mark (the title and axes, and whatever was
  *  added, wherever it stands among the marks), in child order, and any series mark that is selected. The marks' traits
- *  are read once per children list and node, not on every frame. */
-function keptChildren(node: { id: string }, children: readonly string[], { get, selected }: KeepReads<unknown, RectPose>): readonly string[] {
-  const slot = planOf(node);
-  if (slot.plan === null || !planHolds(slot.plan, children, get)) {
-    const nodes = children.map((id) => get(id));
-    slot.plan = { children, nodes, others: children.filter((_, i) => !isSeriesMark(nodes[i])) };
+ *  are read again only when the scene's children version for the root moves; a walk whose source keeps none reads them
+ *  each frame. */
+function keptChildren(node: { id: string }, children: readonly string[], { get, selected, childrenVersion }: KeepReads<unknown, RectPose>): readonly string[] {
+  let others: readonly string[];
+  if (childrenVersion === undefined) others = othersOf(children, get);
+  else {
+    const slot = planOf(node);
+    if (slot.plan === null || slot.plan.version !== childrenVersion || slot.plan.length !== children.length) {
+      slot.plan = { version: childrenVersion, length: children.length, others: othersOf(children, get) };
+    }
+    others = slot.plan.others;
   }
-  const others = slot.plan.others;
   const marks = selected.filter((id) => { const n = get(id); return n?.parent === node.id && isSeriesMark(n); });
   if (marks.length === 0) return others;
   const pick = new Set([...others, ...marks]);
