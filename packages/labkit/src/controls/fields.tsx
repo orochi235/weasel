@@ -3,6 +3,7 @@ import {
   type PrefBoundReader,
   type PrefLeaf,
   type PrefNumber,
+  prefAutoValue,
   prefBoundedNumber,
   prefValueOrDefault,
 } from '@weasel-js/prefs';
@@ -65,6 +66,12 @@ export function extra<T>(leaf: PrefLeaf, key: LeafExtra): T | undefined {
  *  encoding reads even when absent (its default is the option it reads as), and any other's value or default. */
 export function fieldValue(leaf: PrefLeaf, held: unknown): unknown {
   return isEncodedLeaf(leaf) ? held : prefValueOrDefault(leaf, held);
+}
+
+/** What the row of an auto `leaf` at `path` hands its control: the value in effect in `shown` (`prefAutoValue`:
+ *  the report or the resolver's, else `auto.value`), as {@link fieldValue} hands a pinned one. */
+export function autoRowValue(leaf: PrefLeaf, shown: unknown, path: string): unknown {
+  return fieldValue(leaf, prefAutoValue(leaf, configValueAt(shown, path)));
 }
 
 /** The object the field at `path` of `config` sits in. */

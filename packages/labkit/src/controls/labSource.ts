@@ -22,7 +22,7 @@ import { configValueAt, isConfigPathUnder, withConfigValueAt } from '../config/p
 import { isEncodedLeaf } from '../config/storedDefault';
 import type { ResolvedConfig } from '../config/types';
 import { isRowActive, isRowEnabled, isRowVisible } from '../config/visible';
-import { leafValueAt, siblingsAt } from './fields';
+import { autoRowValue, leafValueAt, siblingsAt } from './fields';
 
 /** What the row at `path` shows of `config` while pinned: an encoded leaf's stored value read through its encoding. */
 export function shownAt(config: Record<string, unknown>, path: string, leaf: PrefLeaf): unknown {
@@ -99,8 +99,13 @@ export function createLabConfigSource(input: LabConfigInput): PrefsSource {
     update: (path, fn, options) =>
       write(path, fn(configValueAt(config, path), siblingsAt(config, path)), options),
     autoAt,
+    // What the row's own toggle hands setRowAuto: the value it draws in stored form, which an encoded leaf's
+    // decoded reading is not.
     setAuto: (path, next) => {
-      if (autoAt(path) !== undefined) setRowAuto?.(path, next, valueAt(path).value);
+      const leaf = leafOf(path);
+      const unpinned = autoAt(path);
+      if (!leaf || unpinned === undefined) return;
+      setRowAuto?.(path, next, unpinned ? autoRowValue(leaf, shown, path) : leafValueAt(config, path, leaf));
     },
     // Conditions read the values in effect, an auto setting's resolved one.
     stateAt: (path): PrefLeafStatus => ({

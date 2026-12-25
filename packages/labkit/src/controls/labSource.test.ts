@@ -131,6 +131,61 @@ describe('createLabConfigSource over the resolved schema', () => {
   });
 });
 
+describe('createLabConfigSource pinning', () => {
+  const italic = {
+    kind: 'boolean',
+    name: 'Italic',
+    default: false,
+    auto: {},
+    encoding: {
+      read: (stored: unknown) => stored === 'italic',
+      write: (on: boolean) => (on ? 'italic' : 'normal'),
+    },
+  };
+  const resolved = resolvedOf({ type: { name: 'Type', children: { italic } } });
+
+  it("pins an encoded auto leaf at its value in effect in stored form, as the row's own toggle does", () => {
+    const setRowAuto = vi.fn();
+    const source = createLabConfigSource({
+      resolved,
+      config: { type: { italic: AUTO } },
+      shown: { type: { italic: 'italic' } },
+      setConfig: () => {},
+      auto: new Set(['type.italic']),
+      setRowAuto,
+    });
+    expect(source.valueAt('type.italic').value).toBe(true);
+    source.setAuto('type.italic', false);
+    expect(setRowAuto).toHaveBeenCalledWith('type.italic', false, 'italic');
+  });
+
+  it('pins one whose auto value is absent at nothing', () => {
+    const setRowAuto = vi.fn();
+    createLabConfigSource({
+      resolved,
+      config: { type: { italic: AUTO } },
+      shown: { type: {} },
+      setConfig: () => {},
+      auto: new Set(['type.italic']),
+      setRowAuto,
+    }).setAuto('type.italic', false);
+    expect(setRowAuto).toHaveBeenCalledWith('type.italic', false, undefined);
+  });
+
+  it('unpins a pinned encoded leaf handing its stored value', () => {
+    const setRowAuto = vi.fn();
+    createLabConfigSource({
+      resolved,
+      config: { type: { italic: 'italic' } },
+      shown: { type: { italic: 'italic' } },
+      setConfig: () => {},
+      auto: new Set(),
+      setRowAuto,
+    }).setAuto('type.italic', true);
+    expect(setRowAuto).toHaveBeenCalledWith('type.italic', true, 'italic');
+  });
+});
+
 describe('labRowContext', () => {
   it("hands a custom row's update the values beside its own", () => {
     const pref = { kind: 'number', default: 0 } as unknown as PrefLeaf;
