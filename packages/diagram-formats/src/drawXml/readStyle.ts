@@ -134,9 +134,11 @@ export function verticalAlignOf(style: VertexStyle): DataNode['verticalAlign'] {
   return getOwn(VERTICAL, raw);
 }
 
-/** The router an edge style draws with. */
+/** The router an edge style draws with. `noEdgeStyle` turns its `edgeStyle` off, as a draw app reads it, so the edge runs
+ *  straight between its points. */
 export function routerOf(style: EdgeCellStyle): DiagramRouter {
   if (styleFlag(style, 'curved')) return 'bezier';
+  if (styleFlag(style, 'noEdgeStyle')) return 'straight';
   return ORTHOGONAL_EDGE_STYLES.has(style.values.get('edgeStyle') ?? '') ? 'orthogonal' : 'straight';
 }
 

@@ -112,7 +112,7 @@ const HEAD_SIZE = lost('Arrowheads were drawn at the diagram\'s own size.', '6')
 export const EDGE_KEYS = cellVocabulary({
   ...EDITING, ...WRAPPING, ...ROUTING, ...EFFECTS, ...TEXT, ...LABEL_FACE, html: 'read',
   strokeColor: 'read', fontColor: 'read', strokeWidth: 'read', dashed: 'read', ...DASH, [DODGE_KEY]: 'read',
-  edgeStyle: 'read', curved: 'read', startArrow: 'read', startFill: 'read', endArrow: 'read', endFill: 'read',
+  edgeStyle: 'read', noEdgeStyle: 'read', curved: 'read', startArrow: 'read', startFill: 'read', endArrow: 'read', endFill: 'read',
   exitX: 'read', exitY: 'read', exitDx: 'read', exitDy: 'read', entryX: 'read', entryY: 'read', entryDx: 'read', entryDy: 'read',
   startSize: HEAD_SIZE, endSize: HEAD_SIZE,
   rounded: lost('Rounded bends in connectors were drawn square.', '0'), arcSize: { inert: 'rounds a bend, which is reported' },

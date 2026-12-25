@@ -183,3 +183,12 @@ describe('placing connector labels', () => {
     expect(data.edges[0]!.labelPlacement).toEqual({ at: { near: { x: 70, y: 10 } }, offset: -5 });
   });
 });
+
+describe('reading routers', () => {
+  it('reads an edge whose noEdgeStyle turns its edgeStyle off as straight', async () => {
+    const { data, warnings } = await page(box('a', 0, 0) + box('b', 200, 100)
+      + edge('off', 'edgeStyle=orthogonalEdgeStyle;noEdgeStyle=1;') + edge('on', 'edgeStyle=orthogonalEdgeStyle;noEdgeStyle=0;'));
+    expect(data.edges.map((e) => [e.id, e.router])).toEqual([['off', 'straight'], ['on', 'orthogonal']]);
+    expect(warnings).toEqual([]);
+  });
+});
