@@ -6,6 +6,9 @@ import { contentBoxOf } from './clientToCanvas';
 export interface ElementSize {
   width: number;
   height: number;
+  /** Whether an element was measured: false while the ref holds none and before the first measurement, when the
+   *  size reads `0 × 0` without saying the element is that size. A measured `0 × 0` is true. */
+  measured: boolean;
 }
 
 /** How {@link useElementSize} commits a resize. */
@@ -17,7 +20,7 @@ export interface ElementSizeOptions {
   beforePaint?: boolean;
 }
 
-const UNMEASURED: ElementSize = { width: 0, height: 0 };
+const UNMEASURED: ElementSize = { width: 0, height: 0, measured: false };
 
 /** `useSyncExternalStore`'s view of an element's size, starting at `initial`: measured when subscribed, on each
  *  resize, and whenever `sync` finds the ref holding another element than the one it watches. */
@@ -30,9 +33,14 @@ function elementSizeStore(containerRef: RefObject<HTMLElement | null>, beforePai
   const measure = (target: HTMLElement | null): boolean => {
     // The content box, as the observer watches it, and not the client rect: an ancestor transform shows the
     // element larger or smaller without resizing what it lays out or paints in.
-    const rect = target ? contentBoxOf(target) : UNMEASURED;
-    if (rect.width === size.width && rect.height === size.height) return false;
-    size = { width: rect.width, height: rect.height };
+    if (target === null) {
+      if (!size.measured) return false;
+      size = UNMEASURED;
+      return true;
+    }
+    const rect = contentBoxOf(target);
+    if (size.measured && rect.width === size.width && rect.height === size.height) return false;
+    size = { width: rect.width, height: rect.height, measured: true };
     return true;
   };
   const resized = (): void => {
@@ -76,8 +84,8 @@ function elementSizeStore(containerRef: RefObject<HTMLElement | null>, beforePai
   };
 }
 
-/** An element's content-box size in CSS px, inside its border and padding: `0 × 0` until it is mounted, and
- *  measured before the first frame that shows it.
+/** An element's content-box size in CSS px, inside its border and padding: `0 × 0` and not `measured` until it is
+ *  mounted, and measured before the first frame that shows it.
  *  Re-measured whenever a `ResizeObserver` reports it resized, and when the ref
  *  comes to hold another element. */
 export function useElementSize(containerRef: RefObject<HTMLElement | null>, options?: ElementSizeOptions): ElementSize {

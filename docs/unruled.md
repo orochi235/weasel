@@ -8323,3 +8323,11 @@ Calls the lanes made without a ruling:
   step apart, and a region keeps its span; the start where none is. No emitted value ever lies in a stretch a bound
   forbids, and a request beyond such a stretch may land beyond it, as strict drags already do (ui.components.Slider.geometry
   D25, D42, D35, D39, D40, D37, D28).
+
+## Audit scour fix 1764 (2026-12-25): canvas reach, views and paint
+
+- 2026-12-25 (the ruling's direction, scour fix 1764): `useElementSize` says whether it measured an element
+  (`ElementSize.measured`), and a filling canvas reports a measured `0` to `onResize` like any other size, a collapse
+  to `0` and the reopening after it included. One whose box is `0` at mount reports `{ width: 0, … }` at mount, which
+  the contract ("every size the surface takes, once at mount") says; it used to wait for a nonzero measurement.
+  Treating a measured `0` as unmeasured was the alternative (core.canvas.part4 D27).
