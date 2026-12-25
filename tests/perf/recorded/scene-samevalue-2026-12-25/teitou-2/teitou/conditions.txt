@@ -1,0 +1,6 @@
+start: 2026-12-25T11:26:46Z
+synced tree: 7b363f57c292ce796ec5e6e188d1ad9c3455a589 dirty-paths: 2
+cpu: Apple M5 Max (18 threads, 64 GB)
+node: v26.15.1
+rounds: 5 batches: 40
+end: 2026-12-25T11:30:15Z

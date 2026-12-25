@@ -1,0 +1,25 @@
+  waiting for room
+  base   4e8e9580
+  delta  6 file(s), 0 deleted
+  sent   2 new file(s), 4 already there
+  commits sent directly, 19.2 KiB (not on origin)
+  commits sent directly, 4.4 MiB (not on origin)
+  updated weasel-wt2 on teitou at 4e8e9580 + 6 uncommitted file(s)
+  loaded 12.0s: sync weasel commits 4.7s, other 3.2s, sync weasel apply 2.3s, sync weasel diff 0.9s, sync weasel check 0.8s, start 0.1s, sync weasel upload 0.0s, gate 0.0s
+  job    407a7e60 on teitou
+
+onto: audit-scour-guide1775 is already set up
+4e8e9580e7a7f7272e4d437175cc2f231e15088f
+same ref	old	median 2.8 ns/call	runs 0.9,1.0,2.8,2.9,3.2
+same ref	deepEqual	median 4.3 ns/call	runs 3.2,3.7,4.3,4.8,6.1
+same ref	shipped	median 2.9 ns/call	runs 2.9,2.9,2.9,4.5,4.8
+equal pose	old	median 92.5 ns/call	runs 88.4,91.6,92.5,92.9,104.6
+onto: playwright-browsers-d73144523d0c is already set up
+equal pose	deepEqual	median 354.5 ns/call	runs 342.8,345.7,354.5,359.5,375.8
+equal pose	shipped	median 130.3 ns/call	runs 127.7,128.5,130.3,130.3,131.0
+moved pose	old	median 44.7 ns/call	runs 43.1,44.1,44.7,46.2,47.0
+moved pose	deepEqual	median 329.8 ns/call	runs 327.5,329.3,329.8,339.9,343.0
+moved pose	shipped	median 75.3 ns/call	runs 74.5,75.1,75.3,76.1,77.0
+nested data	old	median 166.6 ns/call	runs 164.5,164.9,166.6,166.8,168.4
+nested data	deepEqual	median 1119.7 ns/call	runs 1112.7,1112.9,1119.7,1123.4,1152.3
+nested data	shipped	median 1210.5 ns/call	runs 1202.9,1203.9,1210.5,1214.7,1240.7
