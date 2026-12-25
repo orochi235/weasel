@@ -77,7 +77,7 @@ export function createKitSettingsStore<T = KitSettings>(
 export interface StagedKitSettingsStore<T = KitSettings> extends WritableKitSettingsStore<T> {
   /** Replace this store's own overrides without notifying; the next `flush` does. */
   stage(overrides: KitSettingsOverrides<T>): void;
-  /** Notify listeners if a staged write changed some leaf's value since the last notice. */
+  /** Notify listeners if some leaf's value differs from the last notice's, however many writes were staged between. */
   flush(): void;
 }
 
@@ -89,6 +89,8 @@ export function createStagedKitSettingsStore<T = KitSettings>(
   // The overrides as they were installed, flattened: the only reading, so `get` and every notice agree, and a caller
   // mutating the object it passed changes nothing until it passes it again.
   let leaves = flatten(overrides, '', new Map());
+  // The leaves listeners last heard of: a staged write that comes back to them before the flush tells no one.
+  let published = leaves;
   let pending = false;
   const listeners = createEmitter();
   const notify = (): void => listeners.emit();
@@ -103,6 +105,8 @@ export function createStagedKitSettingsStore<T = KitSettings>(
   const flush = (): void => {
     if (!pending) return;
     pending = false;
+    if (sameLeaves(published, leaves)) return;
+    published = leaves;
     notify();
   };
 

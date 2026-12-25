@@ -1,7 +1,7 @@
 import { act, render } from '@testing-library/react';
 import { useLayoutEffect, useState } from 'react';
 import { describe, expect, it } from 'vitest';
-import { createKitSettingsStore, type KitSettingPath } from './kitSettings';
+import { createKitSettingsStore, createStagedKitSettingsStore, type KitSettingPath } from './kitSettings';
 import { KitSettingsProvider, useKitSetting, useKitSettings } from './useKitSetting';
 
 interface Demo {
@@ -29,6 +29,19 @@ describe('createKitSettingsStore', () => {
     expect(calls).toBe(1);
     store.set({});
     expect(calls).toBe(2);
+  });
+
+  it('tells no one of staged writes that came back to the published values before the flush', () => {
+    const store = createStagedKitSettingsStore<Demo>({ tree: { typeaheadMs: 500 } });
+    let calls = 0;
+    store.subscribe(() => calls++);
+    store.stage({ tree: { typeaheadMs: 400 } });
+    store.stage({ tree: { typeaheadMs: 500 } });
+    store.flush();
+    expect(calls).toBe(0);
+    store.stage({ tree: { typeaheadMs: 400 } });
+    store.flush();
+    expect(calls).toBe(1);
   });
 
   it('reads the overrides as installed: mutating the object passed changes nothing until it is set again', () => {
