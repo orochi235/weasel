@@ -9,6 +9,22 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1765 (2026-12-25): Mermaid flowcharts
+
+- 2026-12-25 (the ruling's direction, scour fix 1765): a flowchart `linkStyle` number at or past the number of links
+  (invisible links counted) is dropped with a warning naming it, checked after the whole chart is read, rather than
+  refusing the chart; the reader throws only on text it cannot read.
+- 2026-12-25 (the ruling's direction, scour fix 1765): a flowchart subgraph declared by a title alone that holds
+  whitespace has no id, as in Mermaid, so each such declaration is a container of its own: the first takes its title
+  as its id where that is free, repeats the first free `title-n`. A real id declared twice (explicit, or a one-word
+  title) still joins under the first, now with a warning naming it. Merging boxes that share a caption was the
+  alternative.
+- 2026-12-25 (the ruling's direction, scour fix 1765): in a flowchart, a plain reference (no shape, no metadata) to an
+  id that is a subgraph's names the subgraph, links and inline `:::` classes included, even where a node has that id
+  too; a reference with a shape or metadata names the node. A `class A x` or `style A …` statement names only the id,
+  so it applies to the node and the subgraph alike. `id@{ … }` is a link's metadata only in a statement with no links;
+  as a link's end it is a node with that metadata.
+
 ## Audit scour fix 1725 (2026-12-24): group entry and the select presets
 
 - 2026-12-24 (the ruling's direction, scour fix 1725): `group.enter` takes the hit the select press at the
