@@ -17,9 +17,7 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
  * Whether a node is a mark: on the `marks` layer, its data naming the target it marks and a kind of mark. Every mark
  * carries all three, from the store and the insert factory alike; a kind alone is a name another app's nodes use too.
  */
-export function isMarkNode(
-  node: unknown,
-): node is {
+export function isMarkNode(node: unknown): node is {
   layer: 'marks';
   data: Record<string, unknown> & { kind: AnnotationKind; target: string };
 } {
