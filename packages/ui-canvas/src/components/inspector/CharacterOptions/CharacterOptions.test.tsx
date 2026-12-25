@@ -138,6 +138,38 @@ describe('CharacterOptions — script primitives', () => {
   });
 });
 
+describe('CharacterOptions — a script preset over mixed faces', () => {
+  const field = (name: string) => screen.getByRole('spinbutton', { name });
+
+  for (const [what, face] of [
+    ['weights', { fontFamily: 'Inter', fontWeight: MIXED }],
+    ['slants', { fontFamily: 'Inter', fontWeight: 400, italic: MIXED }],
+    ['families', { fontFamily: MIXED, fontWeight: 400 }],
+    ['bold flags', { fontFamily: 'Inter', bold: MIXED }],
+  ] as const) {
+    it(`shows the unstated shift and scale as mixed across ${what}`, () => {
+      renderWithIcons(<CharacterOptions value={{ script: 'super', ...face }} onChange={vi.fn()} />);
+      for (const name of ['Baseline shift', 'Scale']) {
+        expect(field(name)).toHaveValue('');
+        expect(field(name)).toHaveAttribute('placeholder', 'Mixed');
+      }
+    });
+  }
+
+  it('still shows a shift and scale the range states', () => {
+    renderWithIcons(
+      <CharacterOptions value={{ script: 'super', fontFamily: 'Inter', fontWeight: MIXED, baselineShift: 0.25, fontScale: 0.5 }} onChange={vi.fn()} />,
+    );
+    expect(field('Baseline shift')).toHaveValue('25');
+    expect(field('Scale')).toHaveValue('50');
+  });
+
+  it('shows the kit preset for one face with no family named', () => {
+    renderWithIcons(<CharacterOptions value={{ script: 'super', fontWeight: 400 }} onChange={vi.fn()} />);
+    expect(field('Baseline shift')).toHaveValue('33.3');
+  });
+});
+
 describe('CharacterOptions — numeric fields', () => {
   it('shows the shared font size', () => {
     renderWithIcons(<CharacterOptions value={{ fontSize: 18 }} onChange={vi.fn()} />);
