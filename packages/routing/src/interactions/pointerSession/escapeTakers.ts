@@ -54,17 +54,18 @@ function listen(target: EventTarget): Listening {
       e.stopImmediatePropagation();
       return;
     }
-    entry.held = false;
     entry.withCmd = false;
     const { takers } = entry;
     for (let i = takers.length - 1; i >= 0; i--) {
-      if (!takers[i]!()) continue;
+      // Held while it is offered: a taker withdraws its offer as it backs out, and the listener must outlive that.
       entry.held = true;
+      if (!takers[i]!()) continue;
       entry.withCmd = e.metaKey;
       e.preventDefault();
       e.stopImmediatePropagation();
       return;
     }
+    entry.held = false;
     settle(target, entry);
   };
   const onUp = (ev: Event): void => {
