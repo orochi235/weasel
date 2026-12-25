@@ -80,6 +80,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
    "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.49735530000000006,
+   "minutes": 2.1550166666666666,
+   "at": "2026-12-23T21:51:54.883Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3245061,
+   "minutes": 1.1790833333333333,
+   "at": "2026-12-23T21:53:07.575Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.29733909999999997,
+   "minutes": 1.10785,
+   "at": "2026-12-23T21:54:14.931Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4071572,
+   "minutes": 1.6284833333333333,
+   "at": "2026-12-23T21:55:53.681Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3631643,
+   "minutes": 1.35405,
+   "at": "2026-12-23T21:57:16.337Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -270,7 +325,331 @@
      6
     ]
    }
+  },
+  {
+   "id": "D10",
+   "claim": "A registered export format can require an option that the dispatcher omits when calling it",
+   "where": "packages/export/src/exportFormats.ts:38 (registerExportFormat)",
+   "severity": "medium",
+   "scenario": "Register a format typed as ExportFormat<ExportOptions & { title: string }> that calls opts.title.trim() to build its document title. Registration and exportRegions(scene, [region], id) both typecheck. The latter dispatches with {}, so a call accepted by both APIs rejects when the format reads its required title. The registration type should enforce the documented optional-option contract.",
+   "fix": [
+    "packages/export/src/exportTypes.ts",
+    "packages/export/src/exportFormats.ts"
+   ],
+   "size": "design",
+   "cause": "option subtype erased without enforcing optional fields",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A failed warm from a superseded revision aborts the capture instead of being discarded and retried",
+   "where": "packages/export/src/captureExport.ts:62 (captureExport)",
+   "severity": "medium",
+   "scenario": "A custom format's warm step awaits the selected page's image decode. While it waits, the user replaces the image with a valid one, then the old decode rejects. The rejection leaves capture before its version check, although a new attempt would warm and export the replacement. A superseded attempt should be retried and a failure from the current revision should propagate.",
+   "size": "function",
+   "cause": "revision checked only on warm fulfillment",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Capturing a region given as a DOMRect drops all four of its coordinates",
+   "where": "packages/export/src/captureExport.ts:34 (exportRegionsOf)",
+   "severity": "medium",
+   "scenario": "Feed an SVG element's getBBox() directly to exportRegionPng for a scene using the same world coordinates. The browser's DOMRect satisfies ExportRegion, but its coordinate properties are prototype accessors. Spreading the rect yields an object without x, y, width or height, so PNG planning rejects an otherwise valid region. Capture should copy the declared fields by value.",
+   "size": "line",
+   "cause": "spread copies only own enumerable properties",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The placedRects test fixture underestimates the output bounds of rotated or sheared rectangles",
+   "where": "packages/export/src/placedRects.fixture.ts:16 (placedRects)",
+   "severity": "low",
+   "scenario": "Ask the coordinate fixture to measure a 10 by 10 rect under a 45-degree group rotation. The two corners it transforms have the same output x, so it measures effectively zero width. The other diagonal supplies the true left and right extrema, roughly 14.14 pixels apart.",
+   "size": "function",
+   "cause": "only one diagonal measured",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Flipped, downscaled selection exports crop screen-pixel strokes",
+   "where": "packages/export/src/selectionRegion.ts:33 (selectionRegion)",
+   "severity": "medium",
+   "scenario": "Measure a selected rect with a centered 10-pixel stroke at scale -0.5, then export its PNG at that scale. The raster path supports flipped axes and renders at half density. The scalar bounds path sends a negative scale to strokeOutset, which substitutes 1 and adds 5 world units per edge where it needs 10. The bitmap cuts into the stroke on each side.",
+   "size": "line",
+   "cause": "signed raster scale passed as scalar measurement density",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A PNG export waits on image loads that lie outside its region",
+   "where": "packages/export/src/regionPng.ts:25 (capturePngRegion)",
+   "severity": "medium",
+   "scenario": "Start loading a large remote picture in one canvas and export a text-free, image-free page in another. The PNG warm step delegates to warmRender, whose image wait uses imageLoadsSettled over the entire renderer cache, even when no image was requested for the plan. A stalled picture holds up the unrelated export, which already has everything it needs.",
+   "fix": [
+    "packages/core/src/canvas/warmRender.ts",
+    "packages/renderer/src/images/imageCache.ts"
+   ],
+   "size": "design",
+   "cause": "global image-load barrier for a region-scoped export",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Parallel PNG encodes retain their WebGL contexts after the pixels have been read back",
+   "where": "packages/export/src/regionPng.ts:56 (exportRegionPng)",
+   "severity": "medium",
+   "scenario": "Export a document's pages to separate PNGs concurrently. Each completed readback leaves its transient WebGL context live while the asynchronous 2D encoder runs. A batch can exhaust the browser's live-context budget and evict the editor's context. The encoder consumes only the CPU raster, so the raster session and bitmap hold can end before encoding.",
+   "size": "function",
+   "cause": "cleanup scope includes asynchronous PNG encoding",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A strict PNG export is rejected because of a diagnostic from a superseded warm plan, even though the final export is complete",
+   "where": "packages/export/src/regionPng.ts:25 (capturePngRegion)",
+   "severity": "medium",
+   "scenario": "Start exporting a region that uses an unregistered marker while an image in the region is loading. After warmRender reports on its planned commands, register the marker before the final capture read, for example from a microtask already queued at warm completion. The final plan can draw the marker, but the earlier missing-marker diagnostic still reaches settle and prevents strict export.",
+   "fix": [
+    "packages/core/src/canvas/warmRender.ts",
+    "packages/export/src/captureExport.ts"
+   ],
+   "size": "design",
+   "cause": "warm-plan losses are merged with final-plan losses without reconciliation",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A PNG export can silently omit an image that is first requested by the final plan, after warming",
+   "where": "packages/export/src/regionPng.ts:28 (capturePngRegion)",
+   "severity": "medium",
+   "scenario": "Export while a picture is loading, then let a lazy plugin register a painter that draws a second, uncached image before the last plan is built. The new painter's first request starts loading during read, so the plan captures a placeholder. reportCommandLosses only reports images in error, and strict export can write the placeholder without a diagnostic even though the registered painter requires the second image.",
+   "fix": [
+    "packages/export/src/captureExport.ts",
+    "packages/core/src/canvas/renderDiagnostics.ts"
+   ],
+   "size": "design",
+   "cause": "final plan can introduce resources after the only load barrier",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Direct PNG export rereads a mutable scale after warming at the original scale, so it captures at a scale it never warmed",
+   "where": "packages/export/src/regionPng.ts:53 (exportRegionPng)",
+   "severity": "low",
+   "scenario": "Pass a reusable options object with scale 1, then change its scale to 2 for the next export while the first waits for a picture. The first export reads scale 2 when building its final plan. A vector picture can also need a new raster at the new size. The registry's PNG entry snapshots the option instead, so the same sequence through exportRegions keeps the first export at scale 1.",
+   "size": "line",
+   "cause": "mutable options reused across an asynchronous boundary",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Capture accepts an asynchronous read, which can finish outside the revision that was checked",
+   "where": "packages/export/src/captureExport.ts:24 (ExportCaptureSteps.read)",
+   "severity": "medium",
+   "scenario": "A custom format implements read as an async callback and awaits encoder initialization before reading scene nodes. Type inference accepts Promise as T, so captureExport forwards diagnostics and releases control before the read finishes. A page move during encoder initialization can leave the old page bounds paired with new content, and any diagnostic reported after the await is never forwarded. The declared callback type should enforce the documented synchronous read.",
+   "size": "design",
+   "cause": "unconstrained generic read result accepts promises",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Named PNG options cannot be passed directly to the registered PNG format",
+   "where": "packages/export/src/exportFormats.ts:66 (exportRegions)",
+   "severity": "medium",
+   "scenario": "A caller declares `const opts: PngExportOptions = { scale: 2 }` using the package's public interface and passes it to `exportRegions(scene, [region], 'png', opts)`. TypeScript rejects the interface because it lacks the string index signature required by `Readonly<Record<string, unknown>>`. The same object literal works inline, and the built-in explicitly reads that option.",
+   "fix": [
+    "packages/export/src/exportPages.ts"
+   ],
+   "size": "design",
+   "cause": "the arbitrary-options boundary requires a string index signature",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Selection export accepts content that lies fully outside a curved clip, so it yields a region for something never drawn",
+   "where": "packages/export/src/selectionRegion.ts:34 (selectionRegion)",
+   "severity": "medium",
+   "scenario": "Put a small rect in the corner of a group clipped to a circle, wholly outside the circle but inside its rectangular bounds, then export the child selection. The bounds helper clips against the circle's enclosing box, so the source accepts the child and exports a blank region. The selection source promises to fail when the selection draws nothing.",
+   "fix": [
+    "packages/core/src/canvas/contentBounds.ts",
+    "packages/core/src/canvas/contentLevels.ts"
+   ],
+   "size": "design",
+   "cause": "the selection treats the clip's bounding box as its visible area",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
- "lines": 628
+ "lines": 628,
+ "reviewAt": "101d59549b6cfe4393e5a9b5d21cba6bf673216f",
+ "fixMoves": [
+  {
+   "run": 765,
+   "after": 6,
+   "from": "e368628b3040756c18b348d5f430643e730b71cb",
+   "to": "d4d995f81233ff71b786a43a318831b75710de2c",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "d4d995f81233ff71b786a43a318831b75710de2c",
+   "to": "101d59549b6cfe4393e5a9b5d21cba6bf673216f",
+   "kept": 0.986
+  }
+ ]
 }

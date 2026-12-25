@@ -65,6 +65,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
    "findings": 1
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3331974,
+   "minutes": 1.4911833333333333,
+   "at": "2026-12-24T05:06:44.593Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3106846,
+   "minutes": 1.48655,
+   "at": "2026-12-24T05:08:32.346Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2961526,
+   "minutes": 1.1858,
+   "at": "2026-12-24T05:09:58.962Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3325397,
+   "minutes": 1.5926333333333333,
+   "at": "2026-12-24T05:11:40.606Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3099186,
+   "minutes": 1.3047333333333335,
+   "at": "2026-12-24T05:13:07.920Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -107,7 +162,494 @@
      1
     ]
    }
+  },
+  {
+   "id": "D3",
+   "claim": "One incompatible iframe can shut down inspection of compatible frames",
+   "where": "apps/devtools-extension/src/background/relay.ts:93 (fromPage)",
+   "severity": "medium",
+   "scenario": "Inspect a page whose main canvas uses the panel's protocol and whose embedded app uses a kit that replies to the same yo with a session-tagged protocol-mismatch error. The relay forwards the iframe's requestId-null error to the tab-wide client, which clears every root and ignores subsequent messages. Compatible frames should stay inspectable.",
+   "fix": [
+    "apps/devtools-extension/src/panel/portTransport.ts",
+    "apps/devtools-extension/src/background/relay.ts"
+   ],
+   "size": "design",
+   "cause": "frame handshake failures forwarded as tab-wide terminal errors",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A denied iframe can hide weasel in an accessible Chrome frame",
+   "where": "apps/devtools-extension/src/tabWeasel.ts:53 (probeTab)",
+   "severity": "medium",
+   "scenario": "An inspectable Chrome page has a weasel canvas and embeds a frame where script injection is denied. Chrome can reject the entire all-frames injection. The probe reports no hook, so the toolbar and devtools page miss the accessible canvas too.",
+   "fix": [
+    "apps/devtools-extension/src/browserApi.ts",
+    "apps/devtools-extension/manifest.ts"
+   ],
+   "size": "design",
+   "cause": "all-frame injection failure treated as tab-wide absence",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Waking an already loaded tab can skip every accessible frame",
+   "where": "apps/devtools-extension/src/background/wake.ts:12 (wakeTab)",
+   "severity": "medium",
+   "scenario": "Open DevTools after loading the extension on an existing Chrome tab with an accessible canvas and an iframe where injection is denied. If Chrome rejects the all-frames injection, the subsequent broadcast finds no content script on the already loaded canvas page. Waking should reach frames where the extension can run.",
+   "fix": [
+    "apps/devtools-extension/src/browserApi.ts",
+    "apps/devtools-extension/manifest.ts"
+   ],
+   "size": "design",
+   "cause": "no per-frame recovery on all-frames injection failure",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Closing a content bridge explicitly leaves its page session active",
+   "where": "apps/devtools-extension/src/content/bridge.ts:40 (createContentBridge)",
+   "severity": "low",
+   "scenario": "Call the documented stop function after a yo with an active inspector overlay. It removes the bridge before disconnecting, and local disconnect does not fire lost. The hook never gets its bye and keeps the overlay until another session changes it.",
+   "size": "function",
+   "cause": "explicit and remote teardown use different session cleanup",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "apps/devtools-extension/src/content/bridge.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "Closing a transport leaves in-flight requests unresolved",
+   "where": "apps/devtools-extension/src/panel/portTransport.ts:129 (createPortTransport)",
+   "severity": "low",
+   "scenario": "Call the transport's documented close while a client request awaits a frame reply. The disconnect handler is bypassed and outstanding requests are retained without emitting errors. The client's already-connected request has no timeout and stays pending.",
+   "size": "function",
+   "cause": "explicit close bypasses request settlement",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "apps/devtools-extension/src/panel/portTransport.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "A popup probe can display the page that just navigated away",
+   "where": "apps/devtools-extension/src/tabWeasel.ts:71 (refreshBadge)",
+   "severity": "low",
+   "scenario": "Open the popup on a weasel tab while the page navigates away. The loading handler invalidates the probe, but refreshBadge still sends its old positive result to the popup, which renders that result once and keeps showing it for the new page.",
+   "fix": [
+    "apps/devtools-extension/src/popup/main.ts",
+    "apps/devtools-extension/src/background/badge.ts",
+    "apps/devtools-extension/src/background/main.ts"
+   ],
+   "size": "design",
+   "cause": "freshness check guards badge writes only",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "An old bridge's goodbye can close the page session after reconnect",
+   "where": "apps/devtools-extension/src/panel/portTransport.ts:56 (createPortTransport)",
+   "severity": "medium",
+   "scenario": "The background goes away and the panel reconnects while an iframe's old content port is also being torn down. The transport replays the same session token. If the old bridge's queued bye is delivered after the new bridge's yo, the hook accepts the bye as belonging to the new connection. The panel can still show the roots from the new sup while requests go unanswered.",
+   "fix": [
+    "apps/devtools-extension/src/content/bridge.ts"
+   ],
+   "size": "design",
+   "cause": "reconnect reuses the session token named by delayed teardown",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The panel's version label depends on which iframe replies first",
+   "where": "apps/devtools-extension/src/background/relay.ts:71 (fromPage)",
+   "severity": "low",
+   "scenario": "A top page and an iframe run distinct kit versions that share a protocol. The panel keeps the kitVersion from whichever frame answers first and converts later handshakes to root deltas without version information. If that first frame is removed, the label still advertises its version while only another version's roots remain.",
+   "fix": [
+    "packages/devtools/src/client.ts",
+    "packages/devtools/src/page/protocol.ts"
+   ],
+   "size": "design",
+   "cause": "first frame's metadata used as tab-wide metadata",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Stopping a presence watch from its absent callback leaves polling alive",
+   "where": "apps/devtools-extension/src/hookPresence.ts:41 (watchHookPresence)",
+   "severity": "low",
+   "scenario": "A caller uses the returned stop function inside its report callback after the initial probe window reports false. The current timer has already fired, so stop cannot cancel a successor. On returning from the callback, the watcher starts another timer and calls probe once after disposal. The navigation callback has the same scheduling problem if the caller stops when it reports false.",
+   "size": "function",
+   "cause": "rescheduling after a callback can invalidate the watch",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "apps/devtools-extension/src/hookPresence.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "A canvas that mounts late in an already-connected iframe never appears",
+   "where": "apps/devtools-extension/src/background/relay.ts:158 (connectPage)",
+   "severity": "medium",
+   "scenario": "The top document already has a canvas, so the panel opens while a loaded iframe is still fetching data for its first canvas. The iframe connects and receives the one replayed yo before its hook installs the window listener. After the canvas mounts, the iframe has a live port but no page session, so the panel misses its roots and changes until reopened.",
+   "fix": [
+    "apps/devtools-extension/src/content/bridge.ts",
+    "packages/devtools/src/page/hook.ts"
+   ],
+   "size": "design",
+   "cause": "one-shot handshake sent before the frame can receive it",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Delayed greetings from a replaced panel can end its successor",
+   "where": "apps/devtools-extension/src/background/relay.ts:64 (fromPage)",
+   "severity": "medium",
+   "scenario": "Open a second panel while the first panel's greeting is still reaching a slow iframe. After the second panel has greeted a faster frame and shows its roots, the slow iframe's queued sup for the first session arrives. The relay sends it to the second panel, whose client treats the foreign sup as a new takeover and enters its terminal error state.",
+   "size": "design",
+   "cause": "stale relay-owned greetings are indistinguishable from external takeovers",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A frame can connect after the last panel closes and remain connected",
+   "where": "apps/devtools-extension/src/background/relay.ts:142 (connectPage)",
+   "severity": "medium",
+   "scenario": "A loading content script receives true from HELLO, or receives an already-in-flight wake message, just as the panel closes. The new page port arrives after the panel disconnect handler cleared the tab. The relay recreates the tab with no panel and holds the port until the document unloads, keeping the page bridge active in a tab nobody inspects.",
+   "fix": [
+    "apps/devtools-extension/src/background/wake.ts",
+    "apps/devtools-extension/src/content/start.ts",
+    "apps/devtools-extension/src/background/relay.ts"
+   ],
+   "size": "design",
+   "cause": "delayed connection authorization outlives the panel",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A lost connection can leave the panel showing stale canvases indefinitely",
+   "where": "apps/devtools-extension/src/panel/portTransport.ts:71 (createPortTransport)",
+   "severity": "medium",
+   "scenario": "A panel has received sup and displays the tab's canvases. The background disconnects, and the extension is reloaded or removed before the reconnect attempt. If runtime.connect throws, the transport marks itself closed and silently returns. Pending requests may fail, but the client already cancelled its handshake deadline after sup, so it still shows a connected panel with the old roots. A replacement port that opens but never receives sup likewise leaves the connected state stale.",
+   "fix": [
+    "packages/devtools/src/client.ts"
+   ],
+   "size": "design",
+   "cause": "reconnect has no terminal connection notification or handshake deadline",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A replacement panel can inherit the old panel's open page session",
+   "where": "apps/devtools-extension/src/background/relay.ts:171 (connectPanel)",
+   "severity": "low",
+   "scenario": "A panel has enabled a page overlay when a second panel connects. The relay sends REPLACED, then installs the new port. The old panel disconnects in response, but its disconnect handler now ignores it. If the second panel is still checking for its first hook or never sends yo, the old session and its overlays stay on the page until the replacement port closes or eventually greets it.",
+   "size": "function",
+   "cause": "replacing the port leaves the previous greeting and session active",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Removing the only weasel iframe leaves the panel in its connected view",
+   "where": "apps/devtools-extension/src/hookPresence.ts:39 (watchHookPresence)",
+   "severity": "medium",
+   "scenario": "Open the panel on a plain top-level page containing one iframe with a hook, then remove the iframe through normal app rendering. The top-level page does not navigate. The relay removes the frame's roots, but presence remains true indefinitely and PanelHost keeps rendering the inspector instead of its absent-page view.",
+   "fix": [
+    "apps/devtools-extension/src/panel/PanelHost.tsx"
+   ],
+   "size": "design",
+   "cause": "positive presence stops probing until a top-level navigation",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A tagged frame can make otherwise compatible untagged frames unusable",
+   "where": "apps/devtools-extension/src/background/relay.ts:91 (fromPage)",
+   "severity": "medium",
+   "scenario": "Inspect a tab whose top frame sends session tags and whose embedded canvas uses the compatible untagged protocol supported by the client. After the tagged greeting, the client rejects raw untagged messages. The iframe's roots may appear via the relay's tagged synthetic announcements, but the iframe's untagged results and subsequent root events are ignored, leaving requests pending and roots stale.",
+   "fix": [
+    "apps/devtools-extension/src/background/relay.ts",
+    "apps/devtools-extension/src/panel/portTransport.ts"
+   ],
+   "size": "design",
+   "cause": "per-frame tagging capability treated as tab-wide",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The first frame to answer after reconnect can temporarily switch the inspected canvas",
+   "where": "apps/devtools-extension/src/background/relay.ts:74 (fromPage)",
+   "severity": "low",
+   "scenario": "With a subframe canvas selected, let the MV3 worker restart while both frame documents remain live. If the top frame answers first, its sup briefly omits the live subframe. DevtoolsPanel falls back to the first root and inspects the top canvas until the subframe is announced and the selected root returns.",
+   "fix": [
+    "apps/devtools-extension/src/background/relay.ts",
+    "apps/devtools-extension/src/panel/portTransport.ts"
+   ],
+   "size": "design",
+   "cause": "partial frame inventory published as a full replacement",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A failed content-script connection is reported as successful",
+   "where": "apps/devtools-extension/src/content/start.ts:14 (startContentScript)",
+   "severity": "low",
+   "scenario": "A wake message arrives just as the extension context is invalidated. The script acknowledges the wake before runtime.connect throws. It has no port even though it responded true and set connected. If the attempt came from the hello continuation, the throw becomes an unhandled rejection.",
+   "fix": [
+    "apps/devtools-extension/src/content/start.ts"
+   ],
+   "size": "function",
+   "cause": "connection recorded before the runtime call succeeds",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The fake port hides writes to disconnected browser ports",
+   "where": "apps/devtools-extension/src/testing/fakePorts.ts:39 (portPair)",
+   "severity": "low",
+   "scenario": "A peer disconnects just before an in-flight send. The fake drops the send silently, while a Chromium port can throw when used after disconnection. A test of relay or transport teardown using this fake can pass even when the production send throws.",
+   "fix": [
+    "apps/devtools-extension/src/testing/fakePorts.ts"
+   ],
+   "size": "line",
+   "cause": "disconnected-port behavior differs from Chromium",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
   }
  ],
- "lines": 1303
+ "lines": 1303,
+ "reviewAt": "c510ce941c7cc45c87ac05831e302227434b2cf6",
+ "fixMoves": [
+  {
+   "run": 556,
+   "after": 3,
+   "from": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "to": "e453bdb14cd984fecb7eb14a7f0e6fa9aede6e31",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "e453bdb14cd984fecb7eb14a7f0e6fa9aede6e31",
+   "to": "c510ce941c7cc45c87ac05831e302227434b2cf6",
+   "kept": 0.979
+  }
+ ]
 }

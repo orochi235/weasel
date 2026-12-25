@@ -1,0 +1,555 @@
+{
+ "run": 1795,
+ "areas": [
+  {
+   "area": "tiles",
+   "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "size": 13,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a1552b86e07aebe8abafc6cf9144325fdd6c6d38",
+     "defects": [
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/tiles/src/pyramid.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/tiles/src/bakeLedger.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/tiles/src/pyramid.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/tiles/src/cache.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/tiles/src/pyramid.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/tiles/src/cache.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/tiles/src/stream.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/tiles/src/stream.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/tiles/src/stream.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/tiles/src/stream.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/tiles/src/pyramidPicture.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/tiles/src/pyramidPicture.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/tiles/src/pyramidPicture.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] (scour): fixed 066080f3e8 (guided)",
+       "sha": "066080f3e8"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] (scour): fixed 066080f3e8 (guided)",
+       "sha": "066080f3e8"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] (scour): fixed cefd18fbea (guided)",
+       "sha": "cefd18fbea"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] (scour): fixed cefd18fbea (guided)",
+       "sha": "cefd18fbea"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] (scour): fixed e80e3835cd (guided)",
+       "sha": "e80e3835cd"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] (scour): fixed a586ec67df (guided)",
+       "sha": "a586ec67df"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] (scour): fixed 9319299caf (guided)",
+       "sha": "9319299caf"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] (scour): fixed 60041d0337 (guided)",
+       "sha": "60041d0337"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] (scour): fixed 4f1c29fff4 (guided)",
+       "sha": "4f1c29fff4"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] (scour): fixed 4f1c29fff4 (guided)",
+       "sha": "4f1c29fff4"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] (scour): fixed 4ccee00041 (guided)",
+       "sha": "4ccee00041"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] (scour): fixed 4ccee00041 (guided)",
+       "sha": "4ccee00041"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] (scour): fixed 4ccee00041 (guided)",
+       "sha": "4ccee00041"
+      }
+     ],
+     "commits": 32,
+     "branch": "scour1795-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 61.3205,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "export",
+   "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+   "size": 12,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a1552b86e07aebe8abafc6cf9144325fdd6c6d38",
+     "defects": [
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/export/src/captureExport.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/export/src/captureExport.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/export/src/captureExport.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/warmRender.ts",
+        "packages/renderer/src/images/imageCache.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/warmRender.ts",
+        "packages/export/src/captureExport.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/export/src/captureExport.ts",
+        "packages/core/src/canvas/renderDiagnostics.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/export/src/regionPng.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/export/src/regionPng.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": true,
+       "files": [
+        "packages/export/src/exportTypes.ts",
+        "packages/export/src/exportFormats.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/export/src/exportPages.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": true,
+       "files": [
+        "packages/export/src/placedRects.fixture.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/export/src/selectionRegion.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed 1f720747b1 (guided)",
+       "sha": "1f720747b1"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed 0ca644a175 (guided)",
+       "sha": "0ca644a175"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed 4c328cd7fc (guided)",
+       "sha": "4c328cd7fc"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed b311003965 (guided)",
+       "sha": "b311003965"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed b311003965 (guided)",
+       "sha": "b311003965"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed b311003965 (guided)",
+       "sha": "b311003965"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed e8a1a84035 (guided)",
+       "sha": "e8a1a84035"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed 41fd2922ee (guided)",
+       "sha": "41fd2922ee"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed 6dabaf92b2 (guided)",
+       "sha": "6dabaf92b2"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed 06d5d684c1 (guided)",
+       "sha": "06d5d684c1"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed 58caf6a3d3 (guided)",
+       "sha": "58caf6a3d3"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed 54303ab0ad (guided)",
+       "sha": "54303ab0ad"
+      }
+     ],
+     "commits": 32,
+     "branch": "scour1795-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 61.3208,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "pdf.fonts",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 11,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a1552b86e07aebe8abafc6cf9144325fdd6c6d38",
+     "defects": [
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/pdf/src/images.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/pdf/src/groupOps.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/pdf/src/drawCommands.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/pdf/src/images.ts",
+        "packages/pdf/src/strokeOps.ts",
+        "packages/pdf/src/groupOps.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": true,
+       "files": [
+        "packages/pdf/src/fonts/subset.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": true,
+       "files": [
+        "packages/pdf/src/fonts/subset.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/pdf/src/fonts/subset.ts",
+        "packages/pdf/src/fonts/subset.check.test.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/pdf/src/fonts/sfnt.fixture.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/pdf/src/fonts/sfnt.fixture.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/pdf/src/fonts/embedFont.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/pdf/src/textOps.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed 8b605902f5 (guided)",
+       "sha": "8b605902f5"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] (scour): fixed 21d55a1bd5 (guided)",
+       "sha": "21d55a1bd5"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed 21d55a1bd5 (guided)",
+       "sha": "21d55a1bd5"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed 21d55a1bd5 (guided)",
+       "sha": "21d55a1bd5"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed 91296d0804 (guided)",
+       "sha": "91296d0804"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed 91296d0804 (guided)",
+       "sha": "91296d0804"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed 224628a937 (guided)",
+       "sha": "224628a937"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] (scour): fixed a32db803c7 (guided)",
+       "sha": "a32db803c7"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed a32db803c7 (guided)",
+       "sha": "a32db803c7"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] (scour): fixed afe58d0371 (guided)",
+       "sha": "afe58d0371"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed f487a30af0 (guided)",
+       "sha": "f487a30af0"
+      }
+     ],
+     "commits": 32,
+     "branch": "scour1795-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 61.32103333333333,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "a1552b86e07aebe8abafc6cf9144325fdd6c6d38",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T14:48:59.019Z",
+ "landing": "main merged 0af2cb04ce by hand",
+ "landedAt": "2026-12-25T15:29:38.000Z"
+}
