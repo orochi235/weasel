@@ -10,6 +10,7 @@ import { useFieldLocale } from '../../useFieldLocale';
 import { useControlEdits } from '../../useControlEdits';
 import { pressedRangeIn } from '../InlineRange/pressedRanges';
 import { useFocusAfterCommit } from './useFocusAfterCommit';
+import { finishColorPicksWithin } from '../ColorField/usePickerClose';
 import { stopTrack } from './stopTrack';
 import { addedStopColor } from './stopColors';
 import { STOPS, stopPart } from './stopParts';
@@ -122,11 +123,25 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
     focusNext.during({ from: props.value.stops, index: next, how: { focus, report: lost }, removed: index }, commit);
   }
 
-  function insert(at: number): void {
-    if (edits.active || pressed()) return;
-    const base = { value };
+  // A color pick still open in a picker that stays up beside the page is committed first, as a typed position is.
+  const settlePending = (base: { value: GradientPaint }): void => {
     beforeInsert.current = base;
-    try { positionInput.current?.blur(); } finally { beforeInsert.current = null; }
+    try {
+      finishColorPicksWithin(rootRef.current);
+      positionInput.current?.blur();
+    } finally { beforeInsert.current = null; }
+  };
+  const canInsert = (): boolean => {
+    if (pressed()) return false;
+    if (edits.active) settlePending({ value });
+    return !edits.active;
+  };
+
+  function insert(at: number): void {
+    if (pressed()) return;
+    const base = { value };
+    settlePending(base);
+    if (edits.active) return;
     const from = base.value.stops;
     const next = [...from, { offset: at, color: addedStopColor(base.value, at) }];
     focusNext.during({ from: props.value.stops, index: from.length, how: { focus: true, report: false } }, () => edits.step(next, STOPS));
@@ -153,7 +168,7 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
         thumbs={thumbs}
         track={track}
         removable={removable}
-        canInsert={() => !edits.active && !pressed()}
+        canInsert={canInsert}
         remove={(index) => remove(index, true)}
       />
 

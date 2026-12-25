@@ -80,6 +80,18 @@ describe('GradientEditor selection', () => {
     expect(document.activeElement).toBe(handle(2));
   });
 
+  it('finishes an open color pick and adds a stop on a press on bare track', () => {
+    const record = vi.fn();
+    renderWithIcons(<Live initial={THREE} record={record} />);
+    fireEvent.input(screen.getByLabelText('Stop 1'), { target: { value: '#123456' } });
+    expect(record).not.toHaveBeenCalled();
+    pressTrackAt(75);
+    expect(record.mock.calls.map(([paint]) => paint.stops.length)).toEqual([3, 4]);
+    expect(record.mock.calls[0][0].stops[0].color).toBe('#123456ff');
+    expect(record.mock.calls[1][0].stops[0].color).toBe('#123456ff');
+    expect(document.activeElement).toBe(handle(2));
+  });
+
   it('adds and focuses a stop from the stop editor button', () => {
     renderWithIcons(<Live initial={THREE} />);
     fireEvent.click(screen.getByRole('button', { name: 'Add stop' }));
