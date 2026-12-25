@@ -3,7 +3,7 @@ import {
   worldToScreen,
 } from '@weasel-js/core';
 import type { DrawCommand } from '@weasel-js/renderer';
-import { pxReach, rectPath } from '@weasel-js/geom';
+import { rectPath } from '@weasel-js/geom';
 import { MEASURE_COLOR, measureDrawCommands } from './measurePainter';
 import { measureEndsOf, type MeasurePoint } from './measurement';
 import { isMeasureOf, type Measurements } from './measurements';
@@ -63,7 +63,7 @@ export function createMeasureLayer(scene: AnyScene, ms: Measurements): RenderLay
       return out;
     },
     hitTest: (wx, wy, _data, view): LayerHit<MeasureHit> | null => {
-      const hit = measureHitAt(scene, ms, { x: wx, y: wy }, pxReach(MEASURE_HIT_PX, view.scale), ms.picked.get());
+      const hit = measureHitAt(scene, ms, { x: wx, y: wy }, MEASURE_HIT_PX, view.scale, ms.picked.get());
       if (!hit) return null;
       const onPickedEnd = hit.part !== 'line' && hit.id === ms.picked.get();
       if (ms.measuring.get() && !onPickedEnd) return null;

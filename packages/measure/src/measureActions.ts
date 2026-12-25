@@ -13,7 +13,6 @@ import { measureHitAt, type MeasureHit } from './measureHit';
 import { addMeasureOp, endMovedMeasure, measureEditAllowed, moveEndOps, moveMeasureOps, translatedMeasure } from './measureEdits';
 import { MEASURE_ACTION_IDS } from './actionIds';
 import type {} from './actionParamSchema';
-import { pxReach } from '@weasel-js/geom';
 
 /** Screen-px radius around a measurement that picks it. */
 export const MEASURE_HIT_PX = 6;
@@ -101,7 +100,7 @@ export function measurePickAtAction(ms: Measurements): Action {
         const press = params?.press;
         const scene = deps.scene as AnyScene | undefined;
         if (!scene || !press) return;
-        const hit = measureHitAt(scene, ms, press, pxReach(MEASURE_HIT_PX, deps.view?.get().scale ?? { x: 1, y: 1 }));
+        const hit = measureHitAt(scene, ms, press, MEASURE_HIT_PX, deps.view?.get().scale ?? { x: 1, y: 1 });
         ms.picked.set(hit?.id ?? null);
       },
     },
