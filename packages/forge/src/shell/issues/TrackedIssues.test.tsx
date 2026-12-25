@@ -149,6 +149,49 @@ describe('TrackedIssues', () => {
     expect(new URL(open.mock.calls[0]![0] as string).searchParams.get('body')).toContain('**Commit:** def5678');
   });
 
+  it('disables Report while the checkout asked for on opening the form is still being read', async () => {
+    serve({ ...CHECKOUT, issues: [] });
+    const open = vi.spyOn(window, 'open').mockImplementation(() => ({}) as Window);
+    mount();
+    await screen.findByText('No open issues for Slider.');
+    let answer!: (response: Response) => void;
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((resolve) => (answer = resolve))));
+    fireEvent.click(screen.getByRole('button', { name: 'Report an issue…' }));
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Thumb drifts' } });
+    const report = screen.getByRole('button', { name: 'Report' });
+    expect(report.hasAttribute('disabled')).toBe(true);
+    expect(screen.getByText('Reading the checkout…')).toBeTruthy();
+    expect(screen.queryByText('Reporting is not connected yet.')).toBeNull();
+    expect(screen.getByText('No open issues for Slider.')).toBeTruthy();
+    fireEvent.click(report);
+    expect(open).not.toHaveBeenCalled();
+    await act(async () => answer(new Response(JSON.stringify({ ...CHECKOUT, branch: 'b', commit: 'def5678', issues: [] }))));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Report' }).hasAttribute('disabled')).toBe(false));
+    fireEvent.click(screen.getByRole('button', { name: 'Report' }));
+    const body = new URL(open.mock.calls[0]![0] as string).searchParams.get('body')!;
+    expect(body).toContain('**Commit:** def5678');
+    expect(body).toContain('**Branch:** b');
+  });
+
+  it('keeps an open draft when the page regains focus, and reports the checkout read then', async () => {
+    serve({ ...CHECKOUT, issues: [] });
+    const open = vi.spyOn(window, 'open').mockImplementation(() => ({}) as Window);
+    mount();
+    await screen.findByText('No open issues for Slider.');
+    fireEvent.click(screen.getByRole('button', { name: 'Report an issue…' }));
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Thumb drifts' } });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Report' }).hasAttribute('disabled')).toBe(false));
+    let answer!: (response: Response) => void;
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((resolve) => (answer = resolve))));
+    fireEvent.focus(window);
+    expect(screen.getByRole('button', { name: 'Report' }).hasAttribute('disabled')).toBe(true);
+    await act(async () => answer(new Response(JSON.stringify({ ...CHECKOUT, commit: 'fed9876', issues: [] }))));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Report' }).hasAttribute('disabled')).toBe(false));
+    expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('Thumb drifts');
+    fireEvent.click(screen.getByRole('button', { name: 'Report' }));
+    expect(new URL(open.mock.calls[0]![0] as string).searchParams.get('body')).toContain('**Commit:** fed9876');
+  });
+
   it('asks for the checkout again when the page regains focus', async () => {
     serve({ ...CHECKOUT, issues: [] });
     mount();
