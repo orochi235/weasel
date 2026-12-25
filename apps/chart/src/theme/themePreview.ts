@@ -18,13 +18,19 @@ export interface ThemePreviewFrame {
   removed: NodeId[];
 }
 
-/** What applying `theme` to `scene` would change, from the document as it stands, without changing it. */
+/**
+ * What applying `theme` to `scene` would change, from the document as it stands, without changing it. Worked out on
+ * a copy loaded from `toJSON` and set against a second, untouched copy, so a field the round trip leaves out or
+ * reshapes reads as no change.
+ */
 export function themePreviewFrame(scene: ChartScene, theme: DiagramTheme, measure?: MeasureRowText): ThemePreviewFrame {
-  const copy = loadScene(scene.toJSON(), { registry: scene.registry, composition: scene.composition });
+  const json = scene.toJSON();
+  const load = () => loadScene(json, { registry: scene.registry, composition: scene.composition });
+  const [before, copy] = [load(), load()];
   applyChartTheme(copy, theme, undefined, { from: chartThemeOf(scene), ...(measure ? { measure } : {}) });
   const frame: ThemePreviewFrame = { shown: [], proposed: [], removed: [] };
   for (const node of copy.nodes.values()) {
-    const was = scene.get(node.id);
+    const was = before.get(node.id);
     if (was === undefined) {
       const { children: _, ...spec } = node as typeof node & { children?: unknown };
       frame.proposed.push(spec as unknown as ProposedNode);
@@ -38,7 +44,7 @@ export function themePreviewFrame(scene: ChartScene, theme: DiagramTheme, measur
     if (!deepEqual(was.pose, node.pose)) entry.pose = node.pose;
     if (entry.data !== undefined || entry.pose !== undefined) frame.shown.push([node.id, entry]);
   }
-  for (const id of scene.nodes.keys()) if (!copy.nodes.has(id)) frame.removed.push(id);
+  for (const id of before.nodes.keys()) if (!copy.nodes.has(id)) frame.removed.push(id);
   return frame;
 }
 
@@ -83,7 +89,7 @@ export function themePreviewShow(scene: ChartScene): ThemePreviewShow {
   };
 }
 
-interface PreviewSlot { theme: DiagramTheme | null; listeners: Set<() => void> }
+interface PreviewSlot { theme: DiagramTheme | null; listeners: Set<{ fn: () => void }> }
 
 const slotOf = createPart((_scene: ChartScene): PreviewSlot => ({ theme: null, listeners: new Set() }));
 
@@ -92,7 +98,7 @@ export function setThemePreview(scene: ChartScene, theme: DiagramTheme | null): 
   const slot = slotOf(scene);
   if (slot.theme === theme) return;
   slot.theme = theme;
-  for (const fn of [...slot.listeners]) fn();
+  for (const listener of [...slot.listeners]) listener.fn();
 }
 
 /** The theme `scene` is shown in: a running preview's, else the document's own. */
@@ -105,8 +111,10 @@ export function shownChartThemeOf(scene: ChartScene): DiagramTheme {
 export function useShownChartTheme(scene: ChartScene): DiagramTheme {
   const subscribe = useCallback((fn: () => void) => {
     const { listeners } = slotOf(scene);
-    listeners.add(fn);
-    return () => { listeners.delete(fn); };
+    // Each subscription its own entry, so one listener subscribed twice is released once per subscription.
+    const mine = { fn };
+    listeners.add(mine);
+    return () => { listeners.delete(mine); };
   }, [scene]);
   const preview = useSyncExternalStore(subscribe, () => slotOf(scene).theme);
   return preview ?? chartThemeOf(scene);
