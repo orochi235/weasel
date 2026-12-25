@@ -2,6 +2,8 @@ import { f, type ConfigSchema, isRowVisible, resolveAutoConfig, resolveConfigSch
 import type { Instrument } from '@weasel-js/labkit';
 import { describe, expect, it } from 'vitest';
 import type { IndexEntry } from '../../story/types';
+import { argsToSchema } from '../../csf/argsToSchema';
+import { describeSchema, schemaFromDescription } from '../../protocol/schema';
 import { storyDossier } from './dossier';
 
 const ENTRY: IndexEntry = {
@@ -188,6 +190,33 @@ describe('storyDossier', () => {
       );
       const listed = storyDossier({ entry: ENTRY, instrument: instrumentWith(nodes), config, auto }).args.map((a) => a.path);
       expect(listed).toEqual(drawn);
+    }
+  });
+
+  describe('a CSF choice arg', () => {
+    const argTypes = {
+      size: { control: 'select', options: [1, 2] },
+      at: { control: 'select', options: ['auto', null] },
+      word: { control: 'select', options: ['a', 'b'] },
+    };
+    const args = { size: 2, at: null, word: 'a' };
+    const stored = { size: '1', at: 'null', word: '~c' };
+    const story = argsToSchema(args, argTypes);
+    const framed = schemaFromDescription(structuredClone(describeSchema(story)), { hidden: () => false, errors: () => [] });
+
+    for (const [where, schema] of [['in document', story], ['through a frame', framed]] as const) {
+      it(`prints the values the story receives, not the labels it is stored as, ${where}`, () => {
+        const dossier = storyDossier({
+          entry: ENTRY,
+          instrument: { name: ENTRY.id, config: schema, initialState: () => null, render: () => null },
+          config: stored,
+        });
+        const row = (path: string) => dossier.args.find((a) => a.path === path)!;
+        expect([row('size').value, row('size').default]).toEqual([1, 2]);
+        expect([row('at').value, row('at').default]).toEqual([null, null]);
+        // A string no option names is stored escaped.
+        expect([row('word').value, row('word').default]).toEqual(['c', 'a']);
+      });
     }
   });
 });

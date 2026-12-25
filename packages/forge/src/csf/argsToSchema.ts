@@ -5,7 +5,7 @@ import { iconFromData } from '@weasel-js/ui/components/Icon';
 import { sameKnob } from '../route/url';
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { portSafePart } from './portSafe';
-import { choiceLabel, type OptionChoice, restoreArg } from './choiceArgs';
+import { CHOICE_META, choiceLabel, type OptionChoice, restoreArg } from './choiceArgs';
 
 /** Storybook's conditional control: shown only while an arg, or a global, meets the test. */
 export type ArgCondition = ({ arg: string } | { global: string }) & {
@@ -282,13 +282,15 @@ function controlled(control: Control, key: string, argType: ArgType, has: boolea
         return scalar ? shaped(argType.type!, undefined) : null;
       }
       const { icons } = control;
-      const node = f.enum(
+      const enumNode = f.enum(
         (has ? choiceLabel(choice, def()) : undefined) as string,
         icons ? choice.labels.map((value) => {
           const ref = iconFromData(getOwn(icons, value));
           return { value, label: value, ...(ref ? { icon: ref } : {}) };
         }) : choice.labels,
       );
+      // The decoding rides the leaf as plain data, so Get Info prints the values the story receives, framed or not.
+      const node = enumNode.meta({ [CHOICE_META]: { labels: choice.labels, values: choice.values, escape: choice.escape } });
       return control.type === 'radio' || control.type === 'inline-radio' ? node.radio() : node;
     }
     case 'object':
