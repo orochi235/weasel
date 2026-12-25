@@ -1,0 +1,432 @@
+{
+ "run": 1768,
+ "areas": [
+  {
+   "area": "plot.marks",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 14,
+   "batches": [
+    {
+     "n": 1,
+     "on": "63ba0da791373a6b4fa1a82312ebda951b48340f",
+     "defects": [
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/packet/schema.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/packet/structure.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/packet/structure.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/packet/schema.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/packet/structure.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/packet/structure.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/packet/compile.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/packet/compile.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": true,
+       "files": [
+        "packages/plot/src/pie/compile.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": true,
+       "files": [
+        "packages/plot/src/pie/compile.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/journey/schema.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/radar/compile.ts",
+        "packages/plot/src/xychart/compile.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/marks/paths.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/pbt.fixture.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed 7c8b2c9e79 (guided)",
+       "sha": "7c8b2c9e79"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed 5a33c08db4 (guided)",
+       "sha": "5a33c08db4"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] (scour): fixed dcbcb62649 (guided)",
+       "sha": "dcbcb62649"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed dcbcb62649 (guided)",
+       "sha": "dcbcb62649"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] (scour): fixed b62d598c13 (guided)",
+       "sha": "b62d598c13"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] (scour): fixed effa8e101f (guided)",
+       "sha": "effa8e101f"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed 9a9161f557 (guided)",
+       "sha": "9a9161f557"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] (scour): fixed 9a9161f557 (guided)",
+       "sha": "9a9161f557"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed 7c70b9863e (guided)",
+       "sha": "7c70b9863e"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] (scour): fixed 5b049545c2 (guided)",
+       "sha": "5b049545c2"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] (scour): fixed b9e7bf9b13 (guided)",
+       "sha": "b9e7bf9b13"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] (scour): fixed 3eee9ffc0f (guided)",
+       "sha": "3eee9ffc0f"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] (scour): fixed 24d298dfcd (guided)",
+       "sha": "24d298dfcd"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] (scour): fixed ab1ddc76a0 (guided)",
+       "sha": "ab1ddc76a0"
+      }
+     ],
+     "commits": 28,
+     "branch": "scour1768-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 49.45093333333333,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "plot.gantt",
+   "ledgerCommit": "7a0954af86f0ae5ff120075ebd7bdd37cb2b7275",
+   "size": 14,
+   "batches": [
+    {
+     "n": 1,
+     "on": "63ba0da791373a6b4fa1a82312ebda951b48340f",
+     "defects": [
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/gantt/axis.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/scale/src/time.ts",
+        "packages/plot/src/gantt/dates.ts",
+        "packages/plot/src/gantt/axis.ts",
+        "packages/plot/src/gantt/compile.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/gantt/compile.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/gantt/compile.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": true,
+       "files": [
+        "packages/plot/src/gantt/dates.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/gantt/dates.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/gantt/edit.ts",
+        "packages/plot/src/gantt/dates.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/gantt/edit.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/gantt/schedule.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/gantt/schedule.ts",
+        "packages/plot/src/gantt/dates.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": true,
+       "files": [
+        "packages/plot/src/gantt/schema.ts",
+        "packages/plot/src/gantt/structure.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/gantt/schema.ts",
+        "packages/plot/src/gantt/text.ts",
+        "packages/diagram-formats/src/mermaid/gantt/write.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/axisLabels.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/editing/handleLayer.ts",
+        "packages/plot/src/gantt/editor.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] (scour): fixed 109c36d488 (guided)",
+       "sha": "109c36d488"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] (scour): fixed 109c36d488 (guided)",
+       "sha": "109c36d488"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] (scour): fixed d127727cc5 (guided)",
+       "sha": "d127727cc5"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] (scour): fixed 892e730144 (guided)",
+       "sha": "892e730144"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] (scour): fixed e7e2b85b31 (guided)",
+       "sha": "e7e2b85b31"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] (scour): fixed fcab4ebabf (guided)",
+       "sha": "fcab4ebabf"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] (scour): fixed c35c62eda8 (guided)",
+       "sha": "c35c62eda8"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] (scour): fixed c35c62eda8 (guided)",
+       "sha": "c35c62eda8"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] (scour): fixed 01438bb094 (guided)",
+       "sha": "01438bb094"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] (scour): fixed 53c4b52881 (guided)",
+       "sha": "53c4b52881"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] (scour): fixed 97c6ec8782 (guided)",
+       "sha": "97c6ec8782"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] (scour): fixed 831a41bd75 (guided)",
+       "sha": "831a41bd75"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] (scour): fixed 4bd11053dc (guided)",
+       "sha": "4bd11053dc"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] (scour): fixed 4d4ce374d0 (guided)",
+       "sha": "4d4ce374d0"
+      }
+     ],
+     "commits": 28,
+     "branch": "scour1768-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 49.45113333333333,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "63ba0da791373a6b4fa1a82312ebda951b48340f",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T09:17:34.081Z",
+ "landing": "main merged eeaf21154c by hand",
+ "landedAt": "2026-12-25T09:44:46.000Z"
+}

@@ -5,6 +5,8 @@
   "packages/plot/src/journey/schema.ts",
   "packages/plot/src/journey/structure.ts",
   "packages/plot/src/journey/types.ts",
+  "packages/plot/src/legendGrid.ts",
+  "packages/plot/src/marks/append.ts",
   "packages/plot/src/marks/boxes.ts",
   "packages/plot/src/marks/clip.ts",
   "packages/plot/src/marks/paths.ts",
@@ -14,7 +16,15 @@
   "packages/plot/src/packet/compile.ts",
   "packages/plot/src/packet/edit.ts",
   "packages/plot/src/packet/editor.ts",
-  "packages/plot/src/packet/schema.ts"
+  "packages/plot/src/packet/schema.ts",
+  "packages/plot/src/packet/structure.ts",
+  "packages/plot/src/packet/types.ts",
+  "packages/plot/src/pbt.fixture.ts",
+  "packages/plot/src/pie/compile.ts",
+  "packages/plot/src/pie/edit.ts",
+  "packages/plot/src/pie/editor.ts",
+  "packages/plot/src/pie/schema.ts",
+  "packages/plot/src/pie/structure.ts"
  ],
  "occasions": [
   {
@@ -105,6 +115,61 @@
    "at": "2026-12-07T01:59:07.261Z",
    "matcher": "claude-opus-5-5",
    "findings": 10
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3039004,
+   "minutes": 1.0667333333333333,
+   "at": "2026-12-24T06:32:58.544Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.340044,
+   "minutes": 1.41535,
+   "at": "2026-12-24T06:34:25.631Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3618366,
+   "minutes": 1.4021666666666668,
+   "at": "2026-12-24T06:35:50.836Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3492721,
+   "minutes": 1.5026833333333334,
+   "at": "2026-12-24T06:37:21.976Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.31262769999999995,
+   "minutes": 1.0849166666666668,
+   "at": "2026-12-24T06:38:29.565Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -698,6 +763,341 @@
      7
     ]
    }
+  },
+  {
+   "id": "D22",
+   "claim": "Removing an inserted packet field can move a field that insertion left in place",
+   "where": "packages/plot/src/packet/structure.ts:25 (removePacketField)",
+   "severity": "medium",
+   "scenario": "With fields at 0–7 and 16–23, insert a default eight-bit field at table index 1. It fills the gap at 8–15 without shifting the second field. Remove the new field and the original second field moves to 8–15, losing the original gap. Insertion and removal need compatible rules for consuming and restoring space.",
+   "fix": [
+    "packages/plot/src/packet/schema.ts"
+   ],
+   "size": "design",
+   "cause": "insertion consumes gaps while removal always shifts by full width",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Pie legend rows overlap when labels contain line breaks",
+   "where": "packages/plot/src/pie/compile.ts:104 (compilePie)",
+   "severity": "medium",
+   "scenario": "Compile a pie with the label \"North\\nAmerica\" and the next label \"South\\nAmerica\" in one legend column. textMark measures and draws each at two lines, but the legend centers them one single-line row plus a six-pixel gap apart. At normal text sizes the two boxes overlap, and the grid underestimates the height needed to fit.",
+   "size": "function",
+   "cause": "row height measured from a single-line sample",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A pie percentage can extend beyond the circle even when the fit test passes",
+   "where": "packages/plot/src/pie/compile.ts:122 (compilePie)",
+   "severity": "medium",
+   "scenario": "A one-slice pie of radius 40 centers its 100% label 30 pixels below the circle center. A 36 by 20 pixel label passes both checks, but its bottom corners are 18 pixels to either side at the circle's bottom tangent, outside the slice. The label should only be drawn when its box fits.",
+   "size": "function",
+   "cause": "separate arc-length and radial checks ignore box corners",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Full-turn arc marks leave an open wedge",
+   "where": "packages/plot/src/marks/paths.ts:117 (arcMark)",
+   "severity": "low",
+   "scenario": "A pie with only one positive slice returns a layout angle of exactly 2π, but arcMark subtracts 0.000001 radians and closes via the center, leaving a narrow wedge uncovered. The two half-arcs already support a full turn and should meet at the start point. The same cut leaves an open seam in a full donut.",
+   "size": "function",
+   "cause": "full turn shortened despite split arc commands",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Packet labels can cover adjacent fields and extend outside the chart",
+   "where": "packages/plot/src/packet/compile.ts:117 (fieldMarks)",
+   "severity": "medium",
+   "scenario": "In a default 32-bit packet drawn 320 px wide, give bit 0 the label \"Protocol version\" and bit 1 a second label. The first label is centered on a box less than 10 px wide at full font size and overlaps its neighbor and the chart edge. The label needs to fit its piece.",
+   "size": "function",
+   "cause": "label size is independent of field width",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Packet Bits can report a fractional count for three rendered bits",
+   "where": "packages/plot/src/packet/schema.ts:52 (packetSchema)",
+   "severity": "low",
+   "scenario": "A field with start 0.5 and end 2 draws bits 0 through 2 under the fractional-bit ruling. The Bits cell reports 2.5 despite declaring whole-number steps. Entering 3 invokes setPacketBits, which moves the end to 2.5 and shifts later fields even though the requested count already matches the rendered field.",
+   "fix": [
+    "packages/plot/src/packet/structure.ts"
+   ],
+   "size": "function",
+   "cause": "editing measures raw endpoints while drawing floors each endpoint",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "An overflowing packet rejects edits that leave its last bit unchanged",
+   "where": "packages/plot/src/packet/schema.ts:15 (drawableEdit)",
+   "severity": "low",
+   "scenario": "Import a packet with a first field at 0–7 and a final field at 4100–4107. Insert a default eight-bit field between them using the table. Bits 8–15 fit in the gap without moving the final field, but the schema discards the insertion because 4107 is above the cap and did not decrease. The documented guard allows edits that neither create nor increase overflow.",
+   "size": "line",
+   "cause": "strict decrease required for existing overflow",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "The Gantt date generator skips years 0001 through 1900",
+   "where": "packages/plot/src/pbt.fixture.ts:203 (ganttDate)",
+   "severity": "low",
+   "scenario": "The generator's early-date branch calls Date.UTC with year 1, which JavaScript interprets as 1901. Property runs therefore never cover calendar dates in years 0001–1900 through this branch, although those years are in the intended date domain.",
+   "size": "line",
+   "cause": "Date.UTC adds 1900 to years 0 through 99",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Inserting a packet field consumes space the API says it will preserve",
+   "where": "packages/plot/src/packet/structure.ts:16 (insertPacketField)",
+   "severity": "medium",
+   "scenario": "With fields at bits 0–7 and 16–23, insert the default eight-bit field between them. It fills 8–15 and leaves the latter field at 16–23, although the API says later fields move along by the inserted width, which would put it at 24–31. Deleting the inserted field then moves the latter field to 8–15, losing the original gap.",
+   "size": "line",
+   "cause": "Insertion consumes gaps while removal always compacts by the full field width",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "The packet editor can store row widths the compiler will never use",
+   "where": "packages/plot/src/packet/structure.ts:73 (setPacketBitsPerRow)",
+   "severity": "medium",
+   "scenario": "Call the exported packet setter with 256 bits per row on a packet containing a 256-bit field. The returned data stores 256, the table reads 256, and the Mermaid writer emits 256. The same in-memory chart wraps after bit 127. The repo's editor cap is 128 and the table setter already applies it.",
+   "size": "line",
+   "cause": "The public setter omits the editor's upper bound",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A wrapped packet's bit labels can extend above the row area after shrinking",
+   "where": "packages/plot/src/packet/compile.ts:92 (fieldMarks)",
+   "severity": "medium",
+   "scenario": "Resize a multirow packet until its row scale is 0.5, using the default 12 px plot font and textMeasure. The pitch budgets half the rounded 15 px line height, so the first bit label's bottom is 7.5 px below the row area's top. Measuring the actual 6 px font rounds its line height to 8 px. The first label box starts 0.5 px above the area and into the space reserved above the rows. The label measurement and the pitch should use the same scaling rule.",
+   "size": "function",
+   "cause": "Row pitch scales already-rounded measurements and labels are rounded again at the smaller size",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "The line and area mark types accept empty inputs that always throw",
+   "where": "packages/plot/src/marks/paths.ts:20 (LineMarkOptions), packages/plot/src/marks/paths.ts:65 (AreaMarkOptions)",
+   "severity": "low",
+   "scenario": "A caller builds a mark from a filtered point array. The array can be empty and still satisfy either options type, but both constructors throw. The required first point should be expressed in the types for these constructors.",
+   "fix": [
+    "packages/plot/src/radar/compile.ts",
+    "packages/plot/src/xychart/compile.ts"
+   ],
+   "size": "design",
+   "cause": "required nonempty geometry declared as an ordinary array",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "The actors column ignores a cleared value",
+   "where": "packages/plot/src/journey/schema.ts:44 (journeySchema)",
+   "severity": "low",
+   "scenario": "Clear the Actors cell of a step with actors using the schema's undefined value. The setter keeps the actors. An empty string sent to the same setter clears them.",
+   "size": "line",
+   "cause": "clear value excluded by string guard",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Inserting a reversed packet range can break bit order",
+   "where": "packages/plot/src/packet/structure.ts:17 (insertPacketField)",
+   "severity": "low",
+   "scenario": "Insert a field with start 16 and end 15 after a field ending at 7 and before a field starting at 8. The floor check passes and the following field moves to start 16. The inserted field is silently skipped by compilation, even though the collection edit accepted it. The edit should reject the reversed range.",
+   "size": "line",
+   "cause": "insertion checks the start but never validates the range",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Relative packet fields lose their bit offsets on export",
+   "where": "packages/plot/src/packet/structure.ts:67 (setPacketRelative)",
+   "severity": "medium",
+   "scenario": "In the packet table, switch the field at 16–23 to Relative after a field at 0–7. The compiled chart keeps the gap, but Mermaid export writes +8 and reimport places that field at 8–15. A representation toggle must preserve the bit positions or be unavailable for a field with a gap. Reordering or changing Start can also give an already-relative field a gap.",
+   "fix": [
+    "packages/plot/src/packet/schema.ts",
+    "packages/diagram-formats/src/mermaid/packet/write.ts"
+   ],
+   "size": "design",
+   "cause": "relative encoding retained independently of field adjacency",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -716,8 +1116,93 @@
     "at": "2026-11-26T05:17:46.797Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 3558
  },
  "lines": 881,
- "firstArea": "plot.part1_4"
+ "firstArea": "plot.part1_4",
+ "reviewAt": "cfe429f6e8d8f9aeeb402f286cc1df96f0d6d181",
+ "fixMoves": [
+  {
+   "run": 390,
+   "after": 8,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "b41d0593672dee42afbe2e065c350266ce2167ab",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "b41d0593672dee42afbe2e065c350266ce2167ab",
+   "to": "514c53bbef9d30fe48667bb00ea4f9de00b28f00",
+   "changed": false
+  },
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "514c53bbef9d30fe48667bb00ea4f9de00b28f00",
+   "to": "514c53bbef9d30fe48667bb00ea4f9de00b28f00",
+   "changed": false
+  },
+  {
+   "id": "D8",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "514c53bbef9d30fe48667bb00ea4f9de00b28f00",
+   "to": "514c53bbef9d30fe48667bb00ea4f9de00b28f00",
+   "changed": false
+  },
+  {
+   "id": "D11",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "514c53bbef9d30fe48667bb00ea4f9de00b28f00",
+   "to": "514c53bbef9d30fe48667bb00ea4f9de00b28f00",
+   "changed": false
+  },
+  {
+   "id": "D10",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "514c53bbef9d30fe48667bb00ea4f9de00b28f00",
+   "to": "514c53bbef9d30fe48667bb00ea4f9de00b28f00",
+   "changed": false
+  },
+  {
+   "id": "D14",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "514c53bbef9d30fe48667bb00ea4f9de00b28f00",
+   "to": "514c53bbef9d30fe48667bb00ea4f9de00b28f00",
+   "changed": false
+  },
+  {
+   "id": "D16",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "514c53bbef9d30fe48667bb00ea4f9de00b28f00",
+   "to": "514c53bbef9d30fe48667bb00ea4f9de00b28f00",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 8,
+   "from": "514c53bbef9d30fe48667bb00ea4f9de00b28f00",
+   "to": "cfe429f6e8d8f9aeeb402f286cc1df96f0d6d181",
+   "kept": 0.953,
+   "gained": 10
+  }
+ ]
 }

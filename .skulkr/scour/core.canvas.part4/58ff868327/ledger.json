@@ -1,0 +1,1325 @@
+{
+ "area": "core.canvas.part4",
+ "commit": "58ff86832764692058c8b6c62a2c2208dd0513d1",
+ "files": [
+  "packages/core/src/canvas/trimOverrides.ts",
+  "packages/core/src/canvas/useCanvasElements.ts",
+  "packages/core/src/canvas/useCanvasHandle.ts",
+  "packages/core/src/canvas/useCanvasPaint.ts",
+  "packages/core/src/canvas/useCanvasRenderer.ts",
+  "packages/core/src/canvas/useCanvasSurface.ts",
+  "packages/core/src/canvas/useCanvasView.ts",
+  "packages/core/src/canvas/useChromeColors.ts",
+  "packages/core/src/canvas/useClientToWorld.ts",
+  "packages/core/src/canvas/useExtraLayers.ts",
+  "packages/core/src/canvas/useFrameLoop.ts",
+  "packages/core/src/canvas/useHitObserver.ts",
+  "packages/core/src/canvas/useHostAnchor.ts",
+  "packages/core/src/canvas/useHudPointer.ts",
+  "packages/core/src/canvas/useIdReaders.ts",
+  "packages/core/src/canvas/useInFlightBounds.ts",
+  "packages/core/src/canvas/useLateContentRedraw.ts",
+  "packages/core/src/canvas/useLayerStack.ts",
+  "packages/core/src/canvas/usePaintedCursor.ts",
+  "packages/core/src/canvas/useRedrawOn.ts",
+  "packages/core/src/canvas/useSceneAdapter.ts",
+  "packages/core/src/canvas/useSceneLayersKey.ts",
+  "packages/core/src/canvas/useSurfaceInput.ts",
+  "packages/core/src/canvas/useSurfaceSize.ts",
+  "packages/core/src/canvas/useTiledAlphas.ts",
+  "packages/core/src/canvas/useToolCursor.ts",
+  "packages/core/src/canvas/useViewAim.ts",
+  "packages/core/src/canvas/useViewClientMaps.ts",
+  "packages/core/src/canvas/useViewDispatcher.ts",
+  "packages/core/src/canvas/useViewHelpers.ts",
+  "packages/core/src/canvas/useViewLayerGate.ts",
+  "packages/core/src/canvas/useViewNesting.ts",
+  "packages/core/src/canvas/useViewOwnDeps.ts",
+  "packages/core/src/canvas/useViewPicking.ts",
+  "packages/core/src/canvas/useViewRegistrySurface.ts",
+  "packages/core/src/canvas/viewIdClaims.ts",
+  "packages/core/src/canvas/viewInputs.tsx",
+  "packages/core/src/canvas/viewMarkers.ts",
+  "packages/core/src/canvas/viewRegistry.tsx",
+  "packages/core/src/canvas/viewSnap.ts",
+  "packages/core/src/canvas/warmRender.ts",
+  "packages/core/src/canvas/wrapNodeOutput.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.4308659,
+   "minutes": 1.6256,
+   "at": "2026-12-24T06:03:51.771Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4847296,
+   "minutes": 2.0749833333333334,
+   "at": "2026-12-24T06:05:59.578Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.43485110000000005,
+   "minutes": 1.5688,
+   "at": "2026-12-24T06:07:37.441Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5112699,
+   "minutes": 2.2223166666666665,
+   "at": "2026-12-24T06:09:52.132Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4393851,
+   "minutes": 1.5923666666666667,
+   "at": "2026-12-24T06:11:30.933Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Cyclic view parents make drawnLayers()/layerIsPainted recurse unguarded and overflow the stack",
+   "where": "packages/core/src/canvas/useViewNesting.ts:85",
+   "severity": "medium",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D19",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part4",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D1",
+     "sightings": [
+      1,
+      3,
+      10,
+      16
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Explicit width 0 is treated as unresolved, so neither the collapse nor the restore fires onResize",
+   "where": "packages/core/src/canvas/useSurfaceSize.ts:37",
+   "severity": "low",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D20",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part4",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D2",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A view's hit-test of the layers it paints is gated by the surface's layerVisibility, but the view's paint ignores it, so hits and paint disagree",
+   "where": "packages/core/src/canvas/useExtraLayers.ts:63 (hitTestExtrasIn), via packages/core/src/canvas/useViewPicking.ts:56 (affordanceAt)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D21",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part4",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D3",
+     "sightings": [
+      2,
+      4,
+      6,
+      7,
+      9,
+      13,
+      18
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Root view markers are memoized on the registry version while a marker's target is read live, so a marker retargeted to or from the root paints in the wrong frame",
+   "where": "packages/core/src/canvas/useLayerStack.ts:78 (useComposedLayers), packages/core/src/canvas/viewMarkers.ts:61 (markerLayers)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D22",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part4",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D4",
+     "sightings": [
+      2,
+      13
+     ]
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "useHostAnchor never recomputes when resolveHost starts naming a different element while a host is already resolved",
+   "where": "packages/core/src/canvas/useHostAnchor.ts:41 (resolve / recompute), :80 (watch effect)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D23",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part4",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D5",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A nested view with a missing parent derives its camera against the surface but its rect collapses to nothing, so camera and rect disagree",
+   "where": "packages/core/src/canvas/useViewNesting.ts:47 (derivedAt) vs :37 (rectAt)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D24",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part4",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D6",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A static cursor spec that resolveCursor rejects throws out of the canvas render, while the thunk form's throw is caught",
+   "where": "packages/core/src/canvas/useToolCursor.ts:10 (resolveToolsCursor)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D25",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part4",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D7",
+     "sightings": [
+      3,
+      15,
+      22
+     ]
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A resize commit whose in-place paint fails schedules no retry and also suppresses the commit path's retry, so the frame stays unpainted",
+   "where": "packages/core/src/canvas/useCanvasSurface.ts:70 (usePaintOnResize)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D26",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part4",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D8",
+     "sightings": [
+      4,
+      12,
+      13
+     ]
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A marker skipped for a duplicate id is never registered later, so it does not take over when the holder leaves the way a duplicate view does",
+   "where": "packages/core/src/canvas/viewMarkers.ts:52 (registerMarker)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D27",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part4",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D9",
+     "sightings": [
+      5,
+      7,
+      10,
+      11,
+      12,
+      14,
+      16,
+      17,
+      19,
+      20,
+      22,
+      23
+     ]
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The shader-source watcher splits program ids on '|', so a program id that contains '|' never triggers a repaint",
+   "where": "packages/core/src/canvas/useCanvasRenderer.ts:55 (useRedrawOnShaderSource)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D28",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part4",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D10",
+     "sightings": [
+      5,
+      11,
+      12,
+      13,
+      15
+     ]
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A resize with viewBounds paints one frame in place with the old, unclamped view before the reclamp runs",
+   "where": "packages/core/src/canvas/useCanvasSurface.ts:68 (usePaintOnResize), packages/core/src/canvas/useCanvasView.ts:178 (useReclampOnResize)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D29",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part4",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D11",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A view's hit test of registered/slot layers is given the surface's chrome-caps predicate while its paint uses the view's, so hits and paint disagree on chrome layers",
+   "where": "packages/core/src/canvas/useExtraLayers.ts:63 (hitTestExtrasIn)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D30",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part4",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D12",
+     "sightings": [
+      6,
+      7,
+      9,
+      13,
+      18,
+      21
+     ]
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Re-registering a layer object already held by another owner moves it to the top of draw and hit order, and it stays there after that owner releases it",
+   "where": "packages/core/src/canvas/useExtraLayers.ts:37 (registerLayer)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D31",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part4",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D13",
+     "sightings": [
+      6,
+      12,
+      17
+     ]
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "With onCommit: 'paint', the first commit is painted through the raw paint function, bypassing the frame loop",
+   "where": "packages/core/src/canvas/useCanvasSurface.ts:61 (useCanvasSurface → useRedrawOnCommit)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D32",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part4",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D14",
+     "sightings": [
+      6,
+      8,
+      14,
+      15,
+      17,
+      19,
+      20,
+      21,
+      23
+     ]
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The duplicate-marker check reads the id only at registration, so a props thunk whose id later changes to one already held bypasses it",
+   "where": "packages/core/src/canvas/viewMarkers.ts:62 (registerMarker)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D33",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part4",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D15",
+     "sightings": [
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "While its host is unresolved, useHostAnchor recomputes on every attribute change anywhere in the document",
+   "where": "packages/core/src/canvas/useHostAnchor.ts:96 (useHostAnchor, second effect)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D34",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part4",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D16",
+     "sightings": [
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "useHostAnchor's first paint shows no position, contrary to its doc",
+   "where": "packages/core/src/canvas/useHostAnchor.ts:77 (useHostAnchor, first effect)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D35",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part4",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D17",
+     "sightings": [
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A view that both follows another view and is nested in a parent skips the parent's layer gate",
+   "where": "packages/core/src/canvas/useViewNesting.ts:96 (layerIsPainted), :86 (drawnLayers)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D36",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part4",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D18",
+     "sightings": [
+      8,
+      21
+     ]
+    }
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Client-to-world conversion returns the client point unchanged when there is no element",
+   "where": "packages/core/src/canvas/useClientToWorld.ts:20 (useClientToWorld)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D37",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part4",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D19",
+     "sightings": [
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Hit-testing of registered and slot layers ignores the order set by layerOrder, so the topmost painted layer is not tested first",
+   "where": "packages/core/src/canvas/useExtraLayers.ts:61 (hitTestExtrasIn)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D38",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part4",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D20",
+     "sightings": [
+      13
+     ]
+    }
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A CanvasView's view dep drops contentBounds, animate, decay and recenter, so Fit Content, coasting pans and animated zoom do nothing inside a view",
+   "where": "packages/core/src/canvas/useViewOwnDeps.ts:16-21 (viewApi)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D39",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part4",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D21",
+     "sightings": [
+      13
+     ]
+    }
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A frame with no renderer still opens a debug frame and records its layers",
+   "where": "packages/core/src/canvas/useCanvasPaint.ts:107-118 (paint)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D40",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part4",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D22",
+     "sightings": [
+      13,
+      19,
+      22
+     ]
+    }
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "When a view's registration rebuilds, its id passes to a duplicate view waiting behind it",
+   "where": "packages/core/src/canvas/viewRegistry.tsx:186-196 (register / unregister)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D41",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part4",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D23",
+     "sightings": [
+      13,
+      14,
+      20
+     ]
+    }
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "After a frame throws and the next frame does not land, no retry is scheduled, so a later throw leaves the frame unpainted",
+   "where": "packages/core/src/canvas/useFrameLoop.ts:79 (runPaint)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D42",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part4",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D24",
+     "sightings": [
+      19
+     ]
+    }
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Tiled ID reads can observe scene edits that have not been painted",
+   "where": "packages/core/src/canvas/useCanvasPaint.ts:159 (useCanvasPaint)",
+   "severity": "medium",
+   "scenario": "Enable tile caching, paint a shape, then move it and call readIdsSync before the scheduled redraw. The first read runs drawLayers lazily against the live scene and can report the shape at its new location while the displayed frame still has it at its old location. The ID read should represent the last painted frame.",
+   "size": "design",
+   "cause": "lazy regeneration from mutable frame inputs",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A null coordinate override makes the HUD report an inside pointer as outside",
+   "where": "packages/core/src/canvas/useHudPointer.ts:82 (pointerAt)",
+   "severity": "medium",
+   "scenario": "Supply a clientToWorld override that returns null over an unmapped area of the canvas. The HUD reports inCanvas false even when the point is within the measured content box. The documented geometric containment and the availability of a world point should be independent.",
+   "size": "function",
+   "cause": "world conversion gates containment",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/useHudPointer.ts"
+   ]
+  },
+  {
+   "id": "D27",
+   "claim": "A fill-sized canvas skips resize notification when it collapses to zero",
+   "where": "packages/core/src/canvas/useSurfaceSize.ts:40 (useSurfaceSize)",
+   "severity": "medium",
+   "scenario": "A parent collapses a measured 400 px fill axis to zero, then reopens it at 400 px. onResize hears neither transition because the measured zero is treated as unmeasured and the reopened size is compared with the old report.",
+   "fix": [
+    "packages/routing/src/viewport/useElementSize.ts",
+    "packages/core/src/canvas/useSurfaceSize.ts"
+   ],
+   "size": "design",
+   "cause": "measured zero doubles as the unmeasured sentinel",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Nested bounds and camera thunks lose their frame's device pixel ratio",
+   "where": "packages/core/src/canvas/useViewNesting.ts:54 (useViewNesting)",
+   "severity": "low",
+   "scenario": "On a DPR 2 paint, a nested bounds thunk that uses dims.dpr to reserve a fixed number of device pixels receives only its parent's rect and falls back to DPR 1. The same thunk on a top-level view receives the paint density.",
+   "size": "line",
+   "cause": "rect substituted for dimensions",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A hidden view marker can still grab a press",
+   "where": "packages/core/src/canvas/viewMarkers.ts:94 (createViewMarkerRegistry)",
+   "severity": "medium",
+   "scenario": "Hide a root marker with layerVisibility using its view-marker:<id> layer ID, while marker dragging is enabled. The marker disappears, but pressing its former outline still returns its drag affordance. Picking should use the painted marker stack.",
+   "fix": [
+    "packages/core/src/canvas/viewRegistry.tsx",
+    "packages/core/src/canvas/useViewRegistrySurface.ts",
+    "packages/core/src/canvas/useViewPicking.ts",
+    "packages/core/src/canvas/CanvasView.tsx",
+    "packages/core/src/canvas/viewMarkers.ts"
+   ],
+   "size": "design",
+   "cause": "marker picking ignores layer gating",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A controlled root camera reports a successful aim write without a handler",
+   "where": "packages/core/src/canvas/viewRegistry.tsx:259 (ViewRegistryProvider)",
+   "severity": "medium",
+   "scenario": "Mount SceneCanvas with a controlled view and no onViewChange, then call setAim(null, rectAim(...)). The always-installed surface writer discards the update and the registry returns true. The documented return is false when the write has nowhere to go.",
+   "fix": [
+    "packages/core/src/canvas/useViewRegistrySurface.ts",
+    "packages/core/src/canvas/Canvas.tsx",
+    "packages/core/src/canvas/useCanvasView.ts"
+   ],
+   "size": "design",
+   "cause": "surface writer exposes no acceptance result",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A density-sensitive top-level view can paint and route input in different rectangles",
+   "where": "packages/core/src/canvas/useViewRegistrySurface.ts:43 (useViewRegistrySurface)",
+   "severity": "medium",
+   "scenario": "Give a top-level CanvasView a bounds thunk that divides a device-pixel inset by dims.dpr, defaulting to 1, and paint on a DPR 2 surface. Paint calls the thunk with DPR 2, but the registry publishes Canvas's width-and-height-only dimsRef, so input routes using the DPR 1 inset. The same view should resolve to the same rectangle on both paths.",
+   "fix": [
+    "packages/core/src/canvas/Canvas.tsx"
+   ],
+   "size": "function",
+   "cause": "surface frame omits the paint density",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A new duplicate can displace the view that just inherited its id",
+   "where": "packages/core/src/canvas/viewIdClaims.ts:22 (createViewIdClaims)",
+   "severity": "low",
+   "scenario": "A holds an id and B is waiting. In a single React commit A unmounts and a new C registers that id. Cleanup promotes B, but C takes it from B before the microtask runs. The first waiting view should keep the id when the former owner leaves.",
+   "fix": [
+    "packages/core/src/canvas/CanvasView.tsx"
+   ],
+   "size": "design",
+   "cause": "handoff recovery has no owner identity",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Nested views can draw a scene layer that their pick gate rejects",
+   "where": "packages/core/src/canvas/useViewNesting.ts:125 (layerIsPainted)",
+   "severity": "medium",
+   "scenario": "The root stack contains a background and two scene layers. A parent view keeps just the scene layers, and its child uses layers={layers => layers.slice(1)} to skip the first layer offered by its parent. The child draws the second scene layer only, but its pick gate applies slice(1) to the root stack and separately checks the parent. Both checks accept the first scene layer, so an invisible node can be selected.",
+   "size": "function",
+   "cause": "the pick gate narrows a different stack from paint",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/useViewNesting.ts"
+   ]
+  },
+  {
+   "id": "D34",
+   "claim": "A slot layer painted above a view cannot claim input over it",
+   "where": "packages/core/src/canvas/useExtraLayers.ts:66 (paintedExtras)",
+   "severity": "medium",
+   "scenario": "Give a custom slot layer a hitTest and use the surface layerOrder to paint it above an interactive picture-in-picture view. The slot draws over the view, but claimsAbove checks only registered extras and the view receives the press through the visible slot.",
+   "fix": [
+    "packages/core/src/canvas/Canvas.tsx",
+    "packages/core/src/canvas/useViewRegistrySurface.ts"
+   ],
+   "size": "function",
+   "cause": "occlusion excludes slot layers",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Changing camera bounds at a fixed canvas size leaves the view outside the new bounds",
+   "where": "packages/core/src/canvas/useCanvasView.ts:179 (useReclampOnResize)",
+   "severity": "medium",
+   "scenario": "Pan an uncontrolled SceneCanvas and replace its viewBounds with a smaller rectangle while keeping the same canvas dimensions. The commit can repaint the old camera beyond the newly supplied limits. The reclamp effect depends on dimensions and a stable callback, so the new bounds take effect only after a camera write or resize.",
+   "fix": [
+    "packages/core/src/canvas/Canvas.tsx",
+    "packages/core/src/canvas/SceneCanvas/useCanvasCamera.ts"
+   ],
+   "size": "function",
+   "cause": "clamp scheduling omits bounds changes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Warming one render waits for image requests from unrelated renders",
+   "where": "packages/core/src/canvas/warmRender.ts:93 (settleImages)",
+   "severity": "medium",
+   "scenario": "A canvas starts a slow image request and an export then calls warmRender for text-only commands. The export waits for the unrelated image, potentially indefinitely, although its own render needs no pictures.",
+   "fix": [
+    "packages/renderer/src/images/imageCache.ts"
+   ],
+   "size": "function",
+   "cause": "image settling snapshots the global cache",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A layer selector can stay stale when its inputs change",
+   "where": "packages/core/src/canvas/useViewNesting.ts:126 (layerIsPainted)",
+   "severity": "medium",
+   "scenario": "A view keeps the same layers callback and reads a mutable preference from it to choose between two scene layers, then requests a redraw after changing the preference. Paint calls the selector again and shows the new layer, but the memoized pick gate keeps the layer set it captured before the change.",
+   "fix": [
+    "packages/core/src/canvas/sceneLayerPaint.ts"
+   ],
+   "size": "function",
+   "cause": "layer membership cache keys on selector identity",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Marker hit order ignores the surface's explicit layer order, so the topmost painted marker is not the one hit first",
+   "where": "packages/core/src/canvas/viewMarkers.ts:100 (createViewMarkerRegistry / markerAt)",
+   "severity": "medium",
+   "scenario": "Two interactive root markers overlap and layerOrder places the earlier-mounted marker above the later-mounted one. A press on their shared outline starts dragging the later-mounted marker. The upper painted marker should get first refusal.",
+   "fix": [
+    "packages/core/src/canvas/viewRegistry.tsx"
+   ],
+   "size": "function",
+   "cause": "hit testing reverses mount order",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A read-only view's marker captures a drag that cannot move its source",
+   "where": "packages/core/src/canvas/viewMarkers.ts:103 (markerAt)",
+   "severity": "medium",
+   "scenario": "Give the source CanvasView a controlled view without onViewChange and display its interactive marker in a second view. Pressing the marker captures a drag because grabViewMarker sees a registry writer for every string source. The source's setAim returns false on every move, leaving the camera stationary and blocking the gesture underneath.",
+   "fix": [
+    "packages/core/src/canvas/viewMarkers.ts",
+    "packages/core/src/canvas/viewRegistry.tsx",
+    "packages/core/src/canvas/useViewAim.ts",
+    "packages/core/src/domains/viewports/viewMarker.ts"
+   ],
+   "size": "design",
+   "cause": "registry writer exists even for read-only sources",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A view slot can intercept a press through a marker painted over it",
+   "where": "packages/core/src/canvas/useViewPicking.ts:61 (useViewPicking)",
+   "severity": "medium",
+   "scenario": "An interactive marker in a secondary view overlaps a custom slot with hitTest. CanvasView appends marker layers after the view's drawn slots, so the outline is on top. The picker asks the slot first and sends the press to the obscured affordance.",
+   "fix": [
+    "packages/core/src/canvas/useViewPicking.ts"
+   ],
+   "size": "function",
+   "cause": "affordance precedence reverses slot and marker paint order",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Swapping a marker's external source leaves redraw subscribed to the old source",
+   "where": "packages/core/src/canvas/viewMarkers.ts:88 (createViewMarkerRegistry)",
+   "severity": "medium",
+   "scenario": "Replace a mounted marker's subscribable source object while keeping its id and target. ViewMarker requests a paint after the prop change and the line uses the new source once. The registered layer still has the old source's subscription, so later changes from the new source do not repaint the marker and the old source stays subscribed.",
+   "fix": [
+    "packages/core/src/canvas/viewMarkers.ts",
+    "packages/core/src/canvas/ViewMarker.tsx"
+   ],
+   "size": "function",
+   "cause": "source replacement leaves the registration and subscription intact",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A detached canvas paints before its required input element exists",
+   "where": "packages/core/src/canvas/useCanvasPaint.ts:95 (useCanvasPaint)",
+   "severity": "low",
+   "scenario": "A detached pane supplies its width, height and a non-null paint target while its inputElement ref is still null. The frame binds and paints the tile even though paintInto documents that nothing renders without the input element.",
+   "fix": [
+    "packages/core/src/canvas/useCanvasPaint.ts"
+   ],
+   "size": "line",
+   "cause": "paint readiness checks only the output element",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A failing redraw subscription leaks the subscriptions made before it",
+   "where": "packages/core/src/canvas/useRedrawOn.ts:11 (useRedrawOn)",
+   "severity": "low",
+   "scenario": "Provide two redrawOn sources, the first a live store and the second a source whose subscription fails. The first listener is already installed when the effect throws and React never gets its cleanup. The repository's subscribeToSources helper explicitly handles this failure and also continues cleanup after a failing unsubscribe.",
+   "fix": [
+    "packages/core/src/canvas/useRedrawOn.ts"
+   ],
+   "size": "function",
+   "cause": "subscription loop has no rollback",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A failing layer subscription leaks earlier subscriptions in the composed layer stack",
+   "where": "packages/core/src/canvas/useLayerStack.ts:94 (useComposedLayers)",
+   "severity": "low",
+   "scenario": "Place a subscribed layer before a custom layer whose subscribe throws. The canvas effect exits before returning cleanup, so the earlier layer retains its listener. A failing unsubscribe likewise prevents later layers from being released.",
+   "fix": [
+    "packages/core/src/canvas/useLayerStack.ts"
+   ],
+   "size": "function",
+   "cause": "subscription loop has no rollback",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A camera controlled through a thunk skips the reclamp on resize, so the view can be left outside its bounds",
+   "where": "packages/core/src/canvas/useCanvasView.ts:165 (reclamp)",
+   "severity": "medium",
+   "scenario": "A CanvasView supplies a camera thunk, viewBounds, and onViewChange. Resize its frame so the computed camera exposes space beyond those bounds. useViewAim calls reclamp after the commit, but reclamp exits for derived cameras without forwarding a correction to onViewChange.",
+   "size": "function",
+   "cause": "derived cameras bypass resize clamping",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": null,
+ "carried": {
+  "area": "core.canvas.viewHooks",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.143168,
+    "minutes": 0.19095,
+    "at": "2026-11-25T11:24:00.391Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.3137594,
+    "minutes": 2.9995333333333334,
+    "at": "2026-11-25T11:27:04.516Z",
+    "findings": 4
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.1480828,
+    "minutes": 2.5688666666666666,
+    "at": "2026-11-25T11:29:38.720Z",
+    "findings": 6
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.9123051999999999,
+    "minutes": 3.5123666666666664,
+    "at": "2026-11-25T11:33:09.530Z",
+    "findings": 8
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.8718745999999999,
+    "minutes": 3.2126666666666663,
+    "at": "2026-11-25T11:36:22.367Z",
+    "findings": 5
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 0.7987787999999999,
+    "minutes": 3.1097166666666665,
+    "at": "2026-11-25T11:39:29.024Z",
+    "findings": 4
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 0.8365914,
+    "minutes": 3.361216666666667,
+    "at": "2026-11-25T11:42:50.771Z",
+    "findings": 7
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 0.8828654,
+    "minutes": 3.1921333333333335,
+    "at": "2026-11-25T11:46:02.365Z",
+    "findings": 5
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 1.356377,
+    "minutes": 4.459466666666667,
+    "at": "2026-11-25T11:50:30.006Z",
+    "findings": 3
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 1.0580626000000002,
+    "minutes": 4.2578499999999995,
+    "at": "2026-11-25T11:54:45.544Z",
+    "findings": 6
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/11-codex.md",
+    "costUsd": 0.2290438,
+    "minutes": 0.1421,
+    "at": "2026-12-04T04:46:56.081Z",
+    "matcher": "claude-opus-5-5",
+    "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+    "findings": 1
+   }
+  ],
+  "after": 11,
+  "lines": 4086
+ },
+ "reviewAt": "827fe365d14afb65ea7c22a3528b773abd403ace",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "58ff86832764692058c8b6c62a2c2208dd0513d1",
+   "to": "827fe365d14afb65ea7c22a3528b773abd403ace",
+   "kept": 0.879,
+   "gained": 5
+  }
+ ],
+ "lines": 3197
+}
