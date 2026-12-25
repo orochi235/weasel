@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type RefObject, useEffect, useInsertionEffect, useLayoutEffect, useRef, version } from 'react';
+import { type KeyboardEvent, type RefObject, useEffect, useInsertionEffect, useLayoutEffect, useRef, useState, version } from 'react';
 import { imeKey } from '@weasel-js/ui-input';
 import { useIdleSettle } from '../../useIdleSettle';
 import { idleValue, offsetIn, settled, stepFor, type Bounds, type FieldStep } from './typedNumber';
@@ -37,7 +37,8 @@ export function useUnitTyping({ value, read, readOffset, bounds, disabled, mixed
   // React sends no blur for an input it removes, so typing still held at unmount settles as blur would settle it. Above
   // the hook, whose own cleanup cancels the edit.
   const settleNow = useRef<() => void>(() => {});
-  useSettleOnRemoval(settleNow);
+  const [settleLatest] = useState(() => () => settleNow.current());
+  useSettleOnRemoval(settleLatest);
   const { draft, typing, take, commit, type, pause } = useTypedDraft({
     value, disabled, reads: (typed) => settled(read(typed), bounds), callbacks: { onInput, onChange, onCancel },
   });
@@ -162,7 +163,7 @@ function fieldKey(e: KeyboardEvent<HTMLInputElement>, typing: boolean, canceled:
  * passive ones too, but never insertion effects, so an insertion cleanup marks a removal. It only marks: settling calls
  * the caller, and an insertion effect may schedule no update.
  */
-function useSettleOnRemoval(settle: RefObject<() => void>): void {
+function useSettleOnRemoval(settle: () => void): void {
   const removed = useRef(false);
   const hidden = useRef(false);
   const passiveOff = useRef(false);
@@ -171,13 +172,13 @@ function useSettleOnRemoval(settle: RefObject<() => void>): void {
     return () => {
       removed.current = true;
       // Removed while an Activity hides it, no layout or passive cleanup is left to run.
-      if (hidden.current && passiveOff.current) queueMicrotask(() => settle.current());
+      if (hidden.current && passiveOff.current) queueMicrotask(() => settle());
     };
   }, [settle]);
   useLayoutEffect(() => {
     hidden.current = false;
     return () => {
-      if (removed.current) settle.current();
+      if (removed.current) settle();
       else hidden.current = true;
     };
   }, [settle]);
@@ -185,7 +186,7 @@ function useSettleOnRemoval(settle: RefObject<() => void>): void {
   useEffect(() => {
     passiveOff.current = false;
     return () => {
-      if (hidden.current && (removed.current || SKIPS_HIDDEN_REMOVALS)) settle.current();
+      if (hidden.current && (removed.current || SKIPS_HIDDEN_REMOVALS)) settle();
       else passiveOff.current = true;
     };
   }, [settle]);

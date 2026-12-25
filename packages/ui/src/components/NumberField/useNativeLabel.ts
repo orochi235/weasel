@@ -61,18 +61,20 @@ const labelsOf = (input: HTMLInputElement): HTMLLabelElement[] => [...(input.lab
 /** One observer per document or shadow root, for which `<label>` names which input: insertions, removals, and a
  *  label's `for` or an input's `id` changing. Attached only while some field listens. */
 const labelSetOf = createPart((root: Node) => {
-  const listeners = new Set<() => void>();
+  // Each registration is its own entry, so one field leaving never removes another's, though both pass one function.
+  const listeners = new Set<{ changed: () => void }>();
   let watch: MutationObserver | null = null;
   return (changed: () => void): (() => void) => {
-    listeners.add(changed);
+    const entry = { changed };
+    listeners.add(entry);
     if (watch === null) {
       watch = new MutationObserver(() => {
-        for (const listener of [...listeners]) listener();
+        for (const listener of [...listeners]) listener.changed();
       });
       watch.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['for', 'id'] });
     }
     return () => {
-      listeners.delete(changed);
+      listeners.delete(entry);
       if (listeners.size === 0) {
         watch?.disconnect();
         watch = null;
@@ -80,6 +82,32 @@ const labelSetOf = createPart((root: Node) => {
     };
   };
 });
+
+/** Calls `changed` whenever what names `el`'s steppers may have changed, minting ids from `prefix` on labels outside
+ *  the field that have none; returns the unsubscribe. */
+function followLabels(el: HTMLInputElement, prefix: string, changed: () => void): () => void {
+  const content = new MutationObserver(changed);
+  const follow = () => {
+    content.disconnect();
+    const labels = labelsOf(el);
+    const wraps = labels.some((label) => label.contains(el));
+    labels.forEach((label, i) => {
+      // The browser follows what a label referenced by id reads; a reading of text is followed here.
+      if (wraps) content.observe(label, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: READ_ATTRS });
+      else if (label.id === '') label.id = `${prefix}label${i}`;
+    });
+  };
+  follow();
+  const leave = labelSetOf(el.getRootNode())(() => {
+    follow();
+    changed();
+  });
+  changed();
+  return () => {
+    leave();
+    content.disconnect();
+  };
+}
 
 /**
  * How `input`'s steppers are named after its `<label>`s, followed as the labels change, come, go, or are retargeted;
@@ -89,31 +117,10 @@ const labelSetOf = createPart((root: Node) => {
  */
 export function useNativeLabel(input: RefObject<HTMLInputElement | null>, wanted: boolean): NativeLabel | null {
   const prefix = useId();
-  const subscribe = useCallback((changed: () => void) => {
-    const el = input.current;
-    if (!wanted || el === null) return () => {};
-    const content = new MutationObserver(changed);
-    const follow = () => {
-      content.disconnect();
-      const labels = labelsOf(el);
-      const wraps = labels.some((label) => label.contains(el));
-      labels.forEach((label, i) => {
-        // The browser follows what a label referenced by id reads; a reading of text is followed here.
-        if (wraps) content.observe(label, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: READ_ATTRS });
-        else if (label.id === '') label.id = `${prefix}label${i}`;
-      });
-    };
-    follow();
-    const leave = labelSetOf(el.getRootNode())(() => {
-      follow();
-      changed();
-    });
-    changed();
-    return () => {
-      leave();
-      content.disconnect();
-    };
-  }, [input, wanted, prefix]);
+  const subscribe = useCallback(
+    (changed: () => void) => (wanted && input.current ? followLabels(input.current, prefix, changed) : () => {}),
+    [input, wanted, prefix],
+  );
   // The snapshot is a string, so it compares by content: `ref:` and the ids, or `text:` and the reading.
   const read = (): string => {
     const el = input.current;
