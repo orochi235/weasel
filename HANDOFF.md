@@ -49,28 +49,24 @@ superpowers:subagent-driven-development, a fresh agent per task and a fresh revi
 `.worktrees/ramps/.superpowers/sdd/2026-12-24-ramps/progress.md` holds the pre-flight table, the rulings, and each task's state.
 Read it before dispatching anything; the next task is the first one it has no "complete" line for.
 
-- **Branch `ramps`, worktree `.worktrees/ramps`** (blits' `ramps` is merged and released). Its install comes from
-  `node scripts/link-workspaces.mjs`, never `npm ci`, and it is already done.
-- **Task 1 is done and on npm in blits 3.1.0**, with everything on blits' `main` and the companion packages on it. The type is
-  called `Ease`, which blits already had, not the plan's `RampEase`. The DevTools extension's build in `~/src/blits` still needs
-  redoing for 3.1.0 (`npm run build -w @blits/devtools`): the release ran in a clone, whose copy nobody loads.
-- **blits 3.1.0 copies a plain object that goes through `last()`,** so `scene.overrides.read` answered a new pose and path each
-  time, and caches keyed on them missed. Fixed on the branch (6e2bdf2400) by giving those channels a `copy` of their own.
-  **The published 2.1.0 packages have this fault with 3.1.0,** since their peer range admits it, until weasel's next release.
-- **weasel passes against blits' `main` as of f8f3bd1f2 with that fix**: typecheck, all of core, and the editing, kernel3d,
-  renderer, ui, diagram, and rig tests. The site, draw, forge, and browser projects have not run against it.
-- **Told to Mike and not objected to:** gradient paints keep `stops` and `interpolate` rather than nesting a ramp, and OKLab and
-  OKLCH gradients may shift slightly, since the byte rounding goes.
-- **Next:** move the branch to blits 3.1.0 (peers `^3.1.0` where paint's new code needs it, dev pins exact, the lockfile by
-  `npm install --package-lock-only --ignore-scripts`), then Task 2. `~/src/blits`, which weasel is subscribed to, had a `dist`
-  from 2026-12-18 with no `sampler`, so a local test that needs it wants 3.1.0 unpacked into
-  `.worktrees/ramps/node_modules/@msb235/blits` and `CI=1`.
-- **Another session edits `~/src/blits` directly** ("Handoff status check"). Leave that tree alone; it was told to merge
-  `origin/main` after the release.
-- **To check after the merge:** `ColorRamp`'s `colors` becomes `stops`, so any project subscribed to weasel's checkout that writes
-  one (skulkr) breaks when `main` moves. Fix it in the same pass.
-- **skulkr:** done, a P2 in its `docs/TODO.md` (`ab62cc53`): size classes apart from their colors, which can be done now, and heat
-  schemes as `ColorRamp`s once weasel ships them.
+- **Branch `ramps`, worktree `.worktrees/ramps`.** Its install comes from `node scripts/link-workspaces.mjs`, never `npm ci`, and is
+  done, with blits 3.1.0 unpacked into its `node_modules/@msb235/blits`. A local test there needs `CI=1`, or it reads an old blits.
+- **Tasks 1 to 3 are done and reviewed clean:** `Ramp` in blits 3.1.0 (released), `ColorRamp` and the one color blend in paint, and
+  the renderer drawing from it. The branch is on blits 3.1.0: core, animator, and paint take `^3.1.0` as a peer.
+- **Next: merge `main` into `ramps`** (main has moved theme's files into `src/apply` and `src/engine`, which Task 5's file list
+  predates), then Task 4 (SVG, PDF, and the gradient editor), Task 5 (`rampScale`, `themeColorRamp`, the demo), and Task 6 (landing).
+  Each is a fresh implementer and then a fresh reviewer. The ledger lists what Task 4 owes beyond its brief.
+- **`.superpowers/sdd/2026-12-24-ramps/agent-rules.md`** is the rules file every brief points to: this machine, the fleet, commits.
+- Mike, 2026-12-24 ~19:45 EST, word for word: "pass the baton as needed between steps". So hand off between tasks without asking.
+- **Told to Mike and not objected to:** gradient paints keep `stops` and `interpolate` rather than nesting a ramp; OKLab and OKLCH
+  gradients may shift slightly (only a clear-to-translucent OKLCH one did, by up to 4 of 255); mesh gradients ignore `hue` and
+  `ease`; one OKLCH blend alone is dearer (about 0.36 to 0.63 us, rough); gradient frame time is unchanged within noise.
+- **The published 2.1.0 packages have a fault with blits 3.1.0,** whose `last()` copies a plain object, so `scene.overrides.read` answers
+  a new pose each time. Fixed on the branch (6e2bdf2400), and out with weasel's next release.
+- **Not run yet on blits 3.1.0:** the site, draw, and forge projects. The batch run covers them.
+- **Pushing `main` needs Mike's word.** Merging to `main` goes through a batch whose fleet run is green.
+- Done elsewhere: skulkr has its TODO entry (`ab62cc53`); its code uses no `ColorRamp` as of 2026-12-24, so nothing breaks there when
+  `main` moves. `~/src/blits` belongs to another session ("Handoff status check"): leave that tree alone.
 - kouhai: t-1450 #build-the-ramps is this arc. Settle it when it lands.
 
 ## Shared source for Stoat's guide steps, and subscribe-blits (2026-12-24, msb account, from ~13:05 EST)
