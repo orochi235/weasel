@@ -20,19 +20,14 @@ function drawn(pieces: readonly RampPiece[], t: number): number[] {
 }
 const premultiplied = ([r, g, b, a]: readonly [number, number, number, number]): number[] => [r * a, g * a, b * a, a];
 
-/** How far the pieces stray from the canvas's ramp, at places no break of these tests sits on: at the most, and on
- *  average. */
-function apart(paint: Gradient): { most: number; mean: number } {
+/** How far the pieces stray from the canvas's ramp at the most, at even places and inside each piece, in 8-bit levels. */
+function apart(paint: Gradient): number {
   const [pieces, at] = [rampPieces(paint, null), colorSampler(paint)];
-  let most = 0, sum = 0;
-  for (let i = 0; i < 331; i++) {
-    const t = (i + 0.37) / 331;
+  const inside = pieces.filter(({ lo, hi }) => lo >= 0 && hi <= 1 && hi - lo > 2e-6).flatMap(({ lo, hi }) => [0.05, 0.31, 0.52, 0.79, 0.95].map((f) => lo + (hi - lo) * f));
+  return 255 * Math.max(...[...Array.from({ length: 331 }, (_, i) => (i + 0.37) / 331), ...inside].flatMap((t) => {
     const want = premultiplied(at(t));
-    const off = Math.max(...drawn(pieces, t).map((v, c) => Math.abs(v - want[c]!)));
-    most = Math.max(most, off);
-    sum += off;
-  }
-  return { most, mean: sum / 331 };
+    return drawn(pieces, t).map((v, c) => Math.abs(v - want[c]!));
+  }));
 }
 
 describe('rampPieces', () => {
@@ -44,14 +39,39 @@ describe('rampPieces', () => {
   });
 
   it('follows every easing, space, and hue direction as the canvas draws it', () => {
-    const eases: GradStop['ease'][] = [undefined, 'ease-in-out', 'easeOutBounce', { bezier: [0.4, -0.5, 0.2, 1.6] }, { steps: 5 }, { linear: [0, [1.4, 0.3], [-0.4, 0.6], 1] }];
+    const eases: GradStop['ease'][] = [
+      undefined, 'ease-in', 'ease-in-out', 'easeInBack', 'easeInOutBack', 'easeInElastic', 'easeOutElastic', 'easeInOutElastic', 'easeOutBounce', 'easeInOutBounce', 'easeInOutExpo', 'easeInCirc',
+      { bezier: [0.4, -0.5, 0.2, 1.6] }, { bezier: [0.3, 3, 0.7, -2] }, { bezier: [0, 1, 0, 1] }, { steps: 5 }, { linear: [0, [1.4, 0.3], [-0.4, 0.6], 1] }, { linear: [0.5, 1] },
+    ];
+    const over: string[] = [];
     for (const interpolate of COLOR_SPACES) for (const hue of ['shorter', 'longer'] as const) for (const ease of eases) {
-      const paint = linear([{ offset: -0.3, color: '#ff2000' }, { offset: 0.4, color: '#20c04080', ease }, { offset: 1.2, color: '#3050ff', ease }], { interpolate, hue });
-      // The most is at a corner the gamut or an overshoot clamped at puts between two samples.
-      const { most, mean } = apart(paint);
-      expect(most, `${interpolate} ${hue} ${JSON.stringify(ease)}`).toBeLessThan(0.1);
-      expect(mean, `${interpolate} ${hue} ${JSON.stringify(ease)}`).toBeLessThan(0.01);
+      for (const paint of [
+        linear([{ offset: -0.3, color: '#ff2000' }, { offset: 0.4, color: '#20c04080', ease }, { offset: 1.2, color: '#3050ff', ease }], { interpolate, hue }),
+        linear([{ offset: 0, color: '#ff0000' }, { offset: 1.7, color: '#0000ff', ease }], { interpolate, hue }),
+        linear([{ offset: 0, color: '#ff200010' }, { offset: 1, color: '#20c040', ease }], { interpolate, hue }),
+      ]) {
+        const off = apart(paint);
+        if (off > 2) over.push(`${off.toFixed(2)} ${paint.stops[0]!.color} ${interpolate} ${hue} ${JSON.stringify(ease)}`);
+      }
     }
+    expect(over).toEqual([]);
+  }, 60_000);
+
+  it('draws an easing held in a typed array or a Set, or with a jump there is none of, as the canvas does', () => {
+    const cases: [unknown, unknown][] = [
+      [{ linear: new Float32Array([0, 0.25, 1]) }, { linear: [0, 0.25, 1] }], [{ linear: new Set([0, 0.2, 1]) }, { linear: [0, 0.2, 1] }],
+      [{ linear: [0, new Set([0.2, 0.5]), 1] }, { linear: [0, [0.2, 0.5], 1] }], [{ steps: 2, jump: 2n }, { steps: 2 }],
+    ];
+    for (const [ease, plain] of cases) expect(rampPieces(eased(ease), null)).toEqual(rampPieces(eased(plain), null));
+  });
+
+  it('draws an easing changed in place as the canvas first drew it', () => {
+    const ease = { steps: 2 };
+    const paint = eased(ease);
+    const at = colorSampler(paint)(0.3);
+    ease.steps = 5;
+    expect(colorSampler(paint)(0.3)).toEqual(at);
+    expect(rampPieces(paint, null)).toEqual(rampPieces(eased({ steps: 2 }), null));
   });
 
   it('turns the longer way around inside a span however narrow', () => {

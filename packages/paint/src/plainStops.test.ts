@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest';
+import type { Ease } from '@msb235/blits';
+import { rgbaToHex } from './color';
+import { BLENDS, HARD_PAIRS, NAMED_EASES, ROUGH_EASES, worstApart } from './pbt.fixture';
+import { followSamples, hexBlend, plainSamples } from './plainStops';
+import { colorSampler, type ColorRamp } from './ramp';
+
+const hexStops = (ramp: ColorRamp, space = ramp.interpolate!) =>
+  plainSamples(ramp, hexBlend(space))
+    .flatMap(({ t, before, after }) => [{ offset: t, color: rgbaToHex(before) }, { offset: t, color: rgbaToHex(after) }]);
+
+describe('plainSamples', () => {
+  it('places stops a plain blend draws within 2 of 255 levels of the ramp, in its own space or in sRGB', () => {
+    const over: string[] = [];
+    for (const [a, b] of HARD_PAIRS) for (const blend of BLENDS) for (const ease of [undefined, ...NAMED_EASES, ...ROUGH_EASES]) {
+      const ramp: ColorRamp = { ...blend, stops: [a, { offset: 1, color: b, ease }] };
+      for (const interpolate of new Set([blend.interpolate, 'rgb'] as const)) {
+        const stops = hexStops(ramp, interpolate);
+        const worst = worstApart(colorSampler({ stops, interpolate }), colorSampler(ramp), stops.map((s) => s.offset), 300);
+        if (worst > 2) over.push(`${worst.toFixed(2)} ${a} ${b} ${blend.interpolate} ${blend.hue} ${JSON.stringify(ease)} in ${interpolate}`);
+      }
+    }
+    expect(over).toEqual([]);
+  }, 60_000);
+
+  it('finds a jump no break names, as where the gamut folds beside pure blue, and keeps it hard', () => {
+    const ramp: ColorRamp = { stops: ['#ff0000', { offset: 1.7, color: '#0000ff', ease: 'easeOutElastic' }], interpolate: 'oklab' };
+    const step = (t: number) => (t < 0.31234567 ? [0, 0, 0, 1] : [1, 1, 1, 1]) as [number, number, number, number];
+    const jumps = followSamples(step, hexBlend('rgb'), [], [0, 1], 24).filter(({ before, after }) => before[0] !== after[0]);
+    expect(jumps).toHaveLength(1);
+    expect(jumps[0]!.t).toBeCloseTo(0.31234567, 8);
+    expect(plainSamples(ramp, hexBlend('oklab')).some(({ before, after }) => Math.abs(before[1] - after[1]) > 0.1)).toBe(true);
+  });
+
+  it('adds no stop where even ones draw the ramp', () => {
+    expect(plainSamples({ stops: ['#000', '#fff'] }, hexBlend('rgb'), [0, 1], 4).map(({ t }) => t)).toEqual([0, 0.25, 0.5, 0.75, 1]);
+  });
+
+  it('holds a list down where an easing turns too often to follow', () => {
+    for (const length of [2000, 1e5]) {
+      const ease: Ease = { linear: Array.from({ length }, (_, i) => i % 2) };
+      expect(plainSamples({ stops: ['#000', { offset: 1, color: '#fff', ease }] }, hexBlend('rgb')).length).toBeLessThan(1300);
+    }
+  });
+});

@@ -138,6 +138,33 @@ describe("GradientEditor's track", () => {
     expect(strays(narrow)).toBeLessThanOrEqual(1);
   });
 
+  it('draws the ramp between its samples too, where the easing overshoots', () => {
+    const paint: GradientPaint = { ...RAMP, stops: [FIRST, { offset: 1, color: '#0000ff', ease: { linear: [0, [1.4, 0.3], [-0.4, 0.6], 1] } }] };
+    renderWithIcons(<GradientEditor value={paint} onChange={() => {}} />);
+    const at = colorSampler(paint), stops = trackStops();
+    const read = (color: string) => (color.startsWith('#') ? [1, 3, 5].map((i) => Number.parseInt(color.slice(i, i + 2), 16)) : color.match(/[\d.]+/g)!.slice(0, 3).map(Number));
+    const off = stops.slice(1).flatMap((to, i) => {
+      const from = stops[i]!, [a, b] = [read(from.color), read(to.color)];
+      return to.at - from.at < 1e-5 ? [] : [0.1, 0.5, 0.9].map((f) => {
+        const want = at(from.at + (to.at - from.at) * f);
+        return Math.max(...a.map((v, c) => Math.abs(v + (b[c]! - v) * f - want[c]! * 255)));
+      });
+    });
+    expect(Math.max(...off)).toBeLessThanOrEqual(2);
+  });
+
+  it('draws and edits a paint whose easing is held in a typed array or a Set, or has a jump there is none of', () => {
+    for (const ease of [{ linear: new Float32Array([0, 0.2, 1]) }, { linear: new Set([0, 0.2, 1]) }, { linear: [0, new Set([0.2, 0.5]), 1] }, { steps: 2, jump: 2n }]) {
+      const paint = { ...RAMP, stops: [FIRST, { offset: 1, color: '#0000ff', ease }] } as unknown as GradientPaint;
+      const commits = vi.fn();
+      const { unmount } = renderWithIcons(<Live initial={paint} commits={commits} />);
+      expect(strays(paint)).toBeLessThanOrEqual(1);
+      fireEvent.click(screen.getByRole('button', { name: 'Add stop' }));
+      expect(commits).toHaveBeenCalledOnce();
+      unmount();
+    }
+  });
+
   it('draws and edits a paint naming a space, a direction, or an easing there is none of', () => {
     const bad = { ...RAMP, interpolate: 'none such', hue: 'around', stops: [FIRST, { ...SECOND, ease: 'none such' }, { ...THIRD, ease: null }] } as unknown as GradientPaint;
     const last = mount(bad);

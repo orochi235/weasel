@@ -3,7 +3,7 @@ import { lerpFill, lerpPaint, lerpStroke } from './lerpPaint';
 import { parseColor } from './color';
 import { mixOklab } from './mix';
 import type { GradientPaint, GradStop, Paint, Stroke } from './paint';
-import { seenDiff } from './pbt.fixture';
+import { worstApart } from './pbt.fixture';
 import { colorSampler, sampleColorRamp } from './ramp';
 
 describe('lerpPaint', () => {
@@ -125,24 +125,19 @@ describe('lerpPaint', () => {
     }) as GradientPaint;
 
     it.each([
-      // The gamut's edge bends a hue arc fastest beside a pure color, between two of its 24 steps. Of 6,000 random pairs of
-      // ends the worst was 0.074, against pure blue; the median was 0.008.
-      ['hue', ramp(), ramp({ hue: 'longer' }), 0.05],
+      ['hue', ramp(), ramp({ hue: 'longer' })],
       ['ease', ramp(), ramp({}, 'ease-in')],
       ['ease that steps last at its end', ramp({ interpolate: 'rgb' }), ramp({ interpolate: 'rgb' }, { steps: 2 })],
       ['bounce', ramp({ interpolate: 'rgb' }), ramp({ interpolate: 'rgb' }, 'easeOutBounce')],
       ['stepped ease', ramp({ interpolate: 'rgb' }), ramp({ interpolate: 'rgb' }, { steps: 5, jump: 'start' })],
-    ] as [string, GradientPaint, GradientPaint, limit?: number][])('samples both sides where they differ in %s', (_, a, b, limit = 0.03) => {
+      ['an ease that overshoots', ramp(), ramp({}, { linear: [0, [1.4, 0.3], [-0.4, 0.6], 1] })],
+    ] as [string, GradientPaint, GradientPaint][])('samples both sides where they differ in %s', (_, a, b) => {
       const mid = lerpPaint(a, b, 0.5) as GradientPaint;
       expect(mid.interpolate).toBe('rgb');
       expect(mid.hue).toBeUndefined();
       expect(mid.stops.every((s) => s.ease === undefined)).toBe(true);
       const [from, to, got] = [a, b, mid].map(colorSampler);
-      for (let i = 0; i <= 200; i++) {
-        const t = (i + 0.31) / 201;
-        const want = mixOklab(from!(t), to!(t), 0.5);
-        expect(seenDiff(got!(t), want), `at ${t}`).toBeLessThan(limit);
-      }
+      expect(worstApart(got!, (t) => mixOklab(from!(t), to!(t), 0.5), mid.stops.map((s) => s.offset))).toBeLessThanOrEqual(2);
       expect(lerpPaint(a, b, 0)).toEqual(a);
       expect(lerpPaint(a, b, 1)).toEqual(b);
     });

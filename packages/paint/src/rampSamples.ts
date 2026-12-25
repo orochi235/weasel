@@ -2,8 +2,11 @@ import { penner, placeStops, type Ease, type LinearPoint } from '@msb235/blits';
 import { rampStops, type ColorRamp } from './ramp';
 import { lerp } from './scalar';
 
-/** How many steps stand in for a ramp in another space as plain sRGB stops: enough that a hue arc reads as a curve. */
+/** How many even steps a ramp drawn as plain stops begins from. */
 export const RAMP_SAMPLES = 24;
+
+/** How many of those steps a span covering `share` of its ramp begins with. */
+export const spanSteps = (share: number): number => Math.max(1, Math.ceil(share * RAMP_SAMPLES - 1e-9));
 
 /** A fraction as a CSS percentage, without the last digits a product by 100 leaves. */
 export const percent = (v: number): string => `${Number((v * 100).toPrecision(12))}%`;
@@ -63,7 +66,7 @@ function linearInputs(points: readonly LinearPoint[]): number[] {
 const bezierInputs = ([x1, , x2]: readonly [number, number, number, number]): number[] =>
   evenly(RAMP_SAMPLES).map((t) => ((1 - t) * (x1 * (1 - t) + x2 * t) * 3 + t * t) * t);
 
-/** Where inside 0..1 an easing may jump, turn a corner, or run steeper than even samples follow. */
+/** Where inside 0..1 an easing in its plain form may jump, turn a corner, or run steeper than even samples follow. */
 export function easeBreaks(ease: Ease | undefined): number[] {
   // The easings CSS names are gentle enough for even samples; Penner's are data to read like any other.
   const shape = typeof ease === 'string' && Object.hasOwn(penner, ease) ? penner[ease as keyof typeof penner] : ease;
@@ -91,18 +94,14 @@ export function rampBreaks(stops: ColorRamp['stops']): number[] {
 }
 
 /**
- * The colors between two stops, `f` of the way across, as stops of their own for a plain blend to run through. The
- * two ends are left out, and the color just inside one is given where `eases` make it another color.
+ * `samples` of the way between two stops, read by a sampler over just those two, as stops of their own for a plain blend
+ * to run through. The two ends are left out, and the color just inside one is given where the way in or out of it jumps.
  */
-export function segmentSamples(colorAt: (f: number) => string, eases: readonly (Ease | undefined)[]): { f: number; color: string }[] {
-  const out: { f: number; color: string }[] = [];
-  const start = colorAt(BREAK_SIDE), end = colorAt(1 - BREAK_SIDE);
-  // Past the stop rather than at it, where the last color wins and the stop's own has to.
-  if (start !== colorAt(0)) out.push({ f: BREAK_SIDE, color: start });
-  for (const { t, before, after } of rampSamples(colorAt, RAMP_SAMPLES, eases.flatMap(easeBreaks)).slice(1, -1)) {
-    out.push({ f: t, color: before });
-    if (after !== before) out.push({ f: t, color: after });
-  }
-  if (end !== colorAt(1)) out.push({ f: 1, color: end });
-  return out;
+export function segmentStops(samples: readonly RampSample[]): { f: number; color: string }[] {
+  const last = samples.length - 1;
+  return samples.flatMap(({ t, before, after }, i) => [
+    ...(i > 0 && (i < last || after !== before) ? [{ f: t, color: before }] : []),
+    // Past the first stop rather than at it, where the last color wins and the stop's own has to.
+    ...(i < last && after !== before ? [{ f: i === 0 ? BREAK_SIDE : t, color: after }] : []),
+  ]);
 }

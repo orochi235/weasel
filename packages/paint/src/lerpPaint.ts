@@ -12,7 +12,8 @@ import { mixOklab } from './mix';
 import { isGradientPaint } from './gradient';
 import { paintAlpha, paintWithAlpha } from './paintDefaults';
 import { colorSampler, placedStops, rampBlend } from './ramp';
-import { segmentSamples } from './rampSamples';
+import { followSamples, hexBlend, hexSamples } from './plainStops';
+import { easeBreaks, segmentStops, spanSteps } from './rampSamples';
 import { lerp } from './scalar';
 import { shortArc } from './shortArc';
 import { scaleVertexWidth, vertexHalfWidths, vertexWidthFallbackOf, vertexWidthFromSides, type VertexWidth } from './vertexWidth';
@@ -112,7 +113,10 @@ function lerpRamps(a: GradientPaint, b: GradientPaint, t: number): GradStop[] | 
     const q1 = to[i]!, p0 = from[i - 1], q0 = to[i - 1];
     if (p0 && q0 && (p0.offset !== p1.offset || q0.offset !== q1.offset)) {
       const x = across(p0, p1, a), y = across(q0, q1, b);
-      for (const { f, color } of segmentSamples((at) => rgbaToHex(mixColor([...x(at)], [...y(at)], t)), [p1.ease, q1.ease])) {
+      const mixed = (at: number): Rgba => mixColor([...x(at)], [...y(at)], t);
+      const steps = spanSteps(Math.max(p1.offset - p0.offset, q1.offset - q0.offset));
+      const samples = followSamples(mixed, hexBlend('rgb'), [0, ...easeBreaks(p1.ease), ...easeBreaks(q1.ease), 1], [0, 1], steps);
+      for (const { f, color } of segmentStops(hexSamples(samples))) {
         out.push({ offset: lerp(lerp(p0.offset, p1.offset, f), lerp(q0.offset, q1.offset, f), t), color });
       }
     }

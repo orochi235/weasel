@@ -1,8 +1,8 @@
-import { penner, type Ease, type PennerName } from '@msb235/blits';
+import type { Ease } from '@msb235/blits';
 import { describe, expect, it } from 'vitest';
 import { parseColor, tryParseColor } from './color';
 import type { ColorSpace } from './colorSpaces';
-import { maxDiff, seenDiff } from './pbt.fixture';
+import { BLENDS, HARD_PAIRS, maxDiff, NAMED_EASES, ROUGH_EASES, worstApart } from './pbt.fixture';
 import { colorSampler, type ColorRamp } from './ramp';
 import { colorRampCss } from './rampCss';
 
@@ -79,22 +79,28 @@ describe('colorRampCss', () => {
       expect(css).not.toContain('longer');
       const drawn = readBack(css);
       const [want, got] = [colorSampler(ramp), colorSampler(drawn)];
-      for (let i = 0; i <= 500; i++) {
-        const t = (i + 0.31) / 501;
-        expect(seenDiff(got(t), want(t)), `at ${t}`).toBeLessThan(0.03);
-      }
+      expect(worstApart(got, want, drawn.stops.map((s) => s.offset), 1000)).toBeLessThanOrEqual(2);
       for (const { offset } of ramp.stops.filter((s) => typeof s !== 'string')) expect(maxDiff(got(offset), want(offset))).toBe(0);
       expect(maxDiff(got(0), want(0)) + maxDiff(got(1), want(1))).toBe(0);
     });
 
-    it('follows every named easing, and beziers as steep as they come', () => {
-      const eases: Ease[] = [...Object.keys(penner) as PennerName[], 'ease', 'ease-in', 'ease-out', 'ease-in-out', { bezier: [0, 1, 0, 1] }, { bezier: [1, 0, 0, 1] }, { bezier: [1, 0, 1, 0] }];
-      const worst = eases.map((ease) => {
-        const ramp: ColorRamp = { stops: ['#000', { offset: 1, color: '#fff', ease }] };
-        const [want, got] = [colorSampler(ramp), colorSampler(readBack(colorRampCss(ramp)!))];
-        return { ease, off: Math.max(...Array.from({ length: 1001 }, (_, i) => maxDiff(got(i / 1000), want(i / 1000)))) };
-      });
-      expect(worst.filter(({ off }) => off > 6 / 255)).toEqual([]);
+    it('follows every easing, space, and hue direction to within 2 of 255 levels', () => {
+      const over: string[] = [];
+      for (const [a, b] of HARD_PAIRS) for (const blend of BLENDS) for (const ease of [...NAMED_EASES, ...ROUGH_EASES, { bezier: [1, 0, 0, 1] } as const]) {
+        const ramp: ColorRamp = { ...blend, stops: [a, { offset: 1, color: b, ease }] };
+        const drawn = readBack(colorRampCss(ramp)!);
+        const worst = worstApart(colorSampler(drawn), colorSampler(ramp), drawn.stops.map((s) => s.offset), 300);
+        if (worst > 2) over.push(`${worst.toFixed(2)} ${a} ${b} ${blend.interpolate} ${blend.hue} ${JSON.stringify(ease)}`);
+      }
+      expect(over).toEqual([]);
+    }, 60_000);
+
+    it('writes an easing held in a typed array, a Set, or with a jump there is none of, as the one it draws', () => {
+      const css = (ease: unknown) => colorRampCss({ stops: ['#000', { offset: 1, color: '#fff', ease: ease as Ease }] });
+      expect(css({ linear: new Float32Array([0, 0.25, 1]) })).toBe(css({ linear: [0, 0.25, 1] }));
+      expect(css({ linear: new Set([0, 0.2, 1]) })).toBe(css({ linear: [0, 0.2, 1] }));
+      expect(css({ linear: [0, new Set([0.2, 0.5]), 1] })).toBe(css({ linear: [0, [0.2, 0.5], 1] }));
+      expect(css({ steps: 2, jump: 2n })).toBe(css({ steps: 2 }));
     });
 
     it('mixes in CSS what it cannot read', () => {

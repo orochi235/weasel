@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { solid } from './paintDefaults';
 import { paintChipColor, paintPreviewCss, sampledCssStops } from './paintPreview';
 import type { GradStop, Paint } from './paint';
-import { maxDiff } from './pbt.fixture';
+import { BLENDS, HARD_PAIRS, maxDiff, NAMED_EASES, ROUGH_EASES, worstApart } from './pbt.fixture';
 import { colorSampler, sampleColorRamp } from './ramp';
 
 const STOPS = [
@@ -121,6 +121,30 @@ describe('paintPreviewCss', () => {
     const drawn = [...css.matchAll(/(#\w{6}) ([\d.e-]+)%/g)].map(([, color, place]) => ({ offset: Number(place) / 100, color: color! }));
     const [want, got] = [colorSampler({ stops }), colorSampler({ stops: drawn })];
     for (let i = 0; i <= 2000; i++) expect(maxDiff(got(i / 2000), want(i / 2000)), `at ${i / 2000}`).toBeLessThan(1 / 255);
+  });
+
+  const drawn = (stops: readonly unknown[], fields: object = {}): GradStop[] => {
+    const css = paintPreviewCss({ kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 }, units: 'bounds', stops, ...fields } as Paint)!;
+    return [...css.matchAll(/(#[0-9a-f]{6,8}) ([\d.e-]+)%/g)].map(([, color, place]) => ({ offset: Number(place) / 100, color: color! }));
+  };
+
+  it('follows every easing, space, and hue direction to within 2 of 255 levels', () => {
+    const over: string[] = [];
+    for (const [a, b] of HARD_PAIRS) for (const blend of BLENDS) for (const ease of [undefined, ...NAMED_EASES, ...ROUGH_EASES]) {
+      const ramp = { ...blend, stops: [{ offset: 0, color: a }, { offset: 0.5, color: b, ease }, { offset: 0.52, color: a, ease }] };
+      const stops = drawn(ramp.stops, blend);
+      const worst = worstApart(colorSampler({ stops }), colorSampler(ramp), stops.map((s) => s.offset), 300);
+      if (worst > 2) over.push(`${worst.toFixed(2)} ${a} ${b} ${blend.interpolate} ${blend.hue} ${JSON.stringify(ease)}`);
+    }
+    expect(over).toEqual([]);
+  }, 60_000);
+
+  it('shows an easing held in a typed array, a Set, or with a jump there is none of, as the one it draws', () => {
+    const eased = (ease: unknown) => drawn([STOPS[0], { ...STOPS[1], ease }]);
+    expect(eased({ linear: new Float32Array([0, 0.25, 1]) })).toEqual(eased({ linear: [0, 0.25, 1] }));
+    expect(eased({ linear: new Set([0, 0.2, 1]) })).toEqual(eased({ linear: [0, 0.2, 1] }));
+    expect(eased({ linear: [0, new Set([0.2, 0.5]), 1] })).toEqual(eased({ linear: [0, [0.2, 0.5], 1] }));
+    expect(eased({ steps: 2, jump: 2n })).toEqual(eased({ steps: 2 }));
   });
 
   it('bakes the blend space into the stops rather than leaving it to CSS', () => {

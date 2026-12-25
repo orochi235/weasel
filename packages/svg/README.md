@@ -140,7 +140,8 @@ carried through, and so, with a warning, is a `wzl:ease` that cannot be read.
 
 A stop past 0 or 1 has no place in SVG, so the ramp is cut there. Where the span
 cut has an `ease`, or its hue goes the longer way around, the whole gradient is
-written as sampled stops in its own space instead, which draw the same.
+written as sampled stops in its own space instead, as many as keep it within about
+two 8-bit levels of the ramp the kit draws.
 
 ## Scene nodes, both ways
 

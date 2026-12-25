@@ -311,7 +311,7 @@ stroke. A `MarkerDrawing` is plain data, in marker units:
 | Spaces | `srgbU8ToOklab`, `srgbFloatToOklab`, `oklabToSrgbU8`, `linearSrgbToOklab`, `oklabToLinearSrgb`, `oklabToOklch`, `oklchToOklab`, `srgbToLinear`, `linearToSrgb`, `hslToSrgb`, `srgbToHsl`, `oklchDegToHex`, `hexToOklchDeg` |
 | Blending | `lerpOklab`, `lerpOklch`, `lerpColorArray(from, to, t, space = 'rgb')`, `interpolateSrgb(from, to, t, space = 'oklch', hue = 'shorter')`, `lerpHueDeg`, `wrapDeg` |
 | Mixing | `mixRgba(a, b, p, space = 'oklch', hue = 'shorter')`, `mixOklab`, `mixRgbaWeighted(members, space?, hue?)` |
-| Ramps | `rampColor(from, to, t, options?)`, `colorRamp(from, to, steps, options?)`, `colorSampler(ramp)`, `sampleColorRamp(ramp, t)`, `placedStops(stops)`, `rampBlend(ramp)`, `isEase(value)`, `colorRampCss(ramp, to = 'right')`, `chromaAt(L, curve)`, `rampBreaks(stops)`, `rampSamples`, `sampledCssStops` |
+| Ramps | `rampColor(from, to, t, options?)`, `colorRamp(from, to, steps, options?)`, `colorSampler(ramp)`, `sampleColorRamp(ramp, t)`, `placedStops(stops)`, `rampBlend(ramp)`, `isEase(value)`, `plainEase(ease)`, `colorRampCss(ramp, to = 'right')`, `chromaAt(L, curve)`, `plainSamples(ramp, blend, span?, steps?)`, `hexBlend(space)`, `rampBreaks(stops)`, `rampSamples`, `sampledCssStops` |
 | Contrast | `relativeLuminance`, `luminanceContrast`, `contrastRatio(foreground, background)`, `wcagLevels(ratio, largeText)`, `contrastLineColor(background, strength)` |
 | Palettes | `resolvePaletteColor`, `resolvePaletteColors`, `paletteColorAt`, `colorLiteralToHex`, `colorLiteralToCss`, `cssColorNotation`, `cssColorLiteral`, `hexToColorLiteral`, `sequenceItemAt` |
 
@@ -343,10 +343,14 @@ whose `offset` is not finite. `interpolate` defaults to `'rgb'` and `hue` to `'s
 - **`placedStops(stops)`** is a ramp's stops as a gradient paint holds them: each with a color and an offset, in order.
 - **`rampBlend(ramp)`** is the space and hue direction a ramp draws in, as `{ space, hue }`, whatever untyped data holds:
   a space there is none of blends through OKLab. `isEase(value)` says whether an `ease` can be drawn; one that cannot is read
-  as none.
+  as none. `plainEase(ease)` is an easing's own numbers in plain arrays, as every reader here takes it. An easing object is
+  read once, so one changed in place keeps the easing it had.
 - **`rampSamples(at, samples, breaks?, span?)`** reads a ramp at even steps from `span[0]` to `span[1]`, and at each of
   `breaks` from both sides, for a target that blends plainly between the samples. `rampBreaks(stops)` is where a ramp jumps or
   turns: at each stop, and along each `ease`.
+- **`plainSamples(ramp, blend, span?, steps?)`** is `rampSamples` for such a target, with more samples wherever its blend
+  would stray, so it draws the ramp to within about two 8-bit levels. `blend` is what the target draws between two samples:
+  `hexBlend(space)` for hex stops in SVG or CSS.
 - **`colorRampCss(ramp, to)`** writes a `linear-gradient()` the browser blends, so a `var()` color follows its
   theme. CSS has no easing between stops, so a ramp with an `ease` is written as many stops along each segment,
   and a segment with a `var()` in it as `color-mix()`es.

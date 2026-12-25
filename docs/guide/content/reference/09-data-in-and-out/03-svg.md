@@ -354,7 +354,8 @@ on an element that stays native:
 - **No fallback rides along**, since another renderer still paints the gradient, blended in sRGB. A space there is none of
   is dropped on import.
 - **Stops past 0 or 1** are cut there, as SVG has no place for them. Where the span cut has an `ease`, or its hue goes the
-  longer way around, the whole gradient is written as sampled stops in its own space, which draw the same.
+  longer way around, the whole gradient is written as sampled stops in its own space, as many as keep it within about two
+  8-bit levels of the ramp the kit draws.
 
 ### Strokes
 

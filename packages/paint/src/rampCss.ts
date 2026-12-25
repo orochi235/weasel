@@ -1,10 +1,11 @@
 import { placeStops, sampler, type RampStop } from '@msb235/blits';
-import { rgbaToHex, tryParseColor } from './color';
+import { tryParseColor } from './color';
 import { isPolar, type ColorSpace } from './colorSpaces';
 import type { HueInterpolation } from './hue';
 import { blendRgba } from './mix';
-import { colorSampler, rampBlend, rampStops, type ColorRamp } from './ramp';
-import { percent, segmentSamples } from './rampSamples';
+import { rampBlend, rampStops, type ColorRamp } from './ramp';
+import { hexBlend, hexSamples, plainSamples } from './plainStops';
+import { easeBreaks, percent, RAMP_SAMPLES, rampSamples, segmentStops, spanSteps, type RampSample } from './rampSamples';
 import { clamp01, lerp } from './scalar';
 
 type Placed = RampStop<{ readonly color: string }> & { readonly at: number };
@@ -12,7 +13,7 @@ type Placed = RampStop<{ readonly color: string }> & { readonly at: number };
 const methodOf = (space: ColorSpace, hue: HueInterpolation): string =>
   `in ${space === 'rgb' ? 'srgb' : space}${isPolar(space) && hue === 'longer' ? ' longer hue' : ''}`;
 
-/** Whether CSS blends the way into `to` otherwise than {@link colorSampler} does: it has no easing, and going the
+/** Whether CSS blends the way into `to` otherwise than `colorSampler` does: it has no easing, and going the
  *  longer way between two colors of one hue, or of none, it takes a full turn where `lerpHueDeg` stays put. */
 function blendsUnlikeCss(from: Placed, to: Placed, space: ColorSpace, hue: HueInterpolation): boolean {
   if (from.at === to.at) return false;
@@ -25,27 +26,25 @@ function blendsUnlikeCss(from: Placed, to: Placed, space: ColorSpace, hue: HueIn
   return long.every((v, i) => v === short[i]);
 }
 
-/** A reader of the colors between two stops, `f` of the way across, eased: hex, or a `color-mix()` where either
- *  color is one only CSS can read. */
-function segmentColor(from: Placed, to: Placed, space: ColorSpace, hue: HueInterpolation): (f: number) => string {
+/** The way between two stops, eased, as samples a plain blend in `space` draws alike: hex, or, where either color is one
+ *  only CSS can read, a `color-mix()` at even steps and at the easing's own turns. */
+function segmentSamples(from: Placed, to: Placed, space: ColorSpace, hue: HueInterpolation): RampSample[] {
   const a = from.value.color, b = to.value.color, { ease } = to;
   if (tryParseColor(a) !== null && tryParseColor(b) !== null) {
-    const at = colorSampler({ stops: [{ offset: 0, color: a }, { offset: 1, color: b, ease }], interpolate: space, hue });
-    return (f) => rgbaToHex(at(f));
+    const segment: ColorRamp = { stops: [{ offset: 0, color: a }, { offset: 1, color: b, ease }], interpolate: space, hue };
+    return hexSamples(plainSamples(segment, hexBlend(space), [0, 1], spanSteps(to.at - from.at)));
   }
   const share = sampler({ stops: [{ at: 0, value: 0 }, { at: 1, value: 1, ease }] }, lerp);
-  return (f) => `color-mix(${methodOf(space, hue)}, ${a} ${percent(1 - clamp01(share(f)))}, ${b})`;
+  return rampSamples((f) => `color-mix(${methodOf(space, hue)}, ${a} ${percent(1 - clamp01(share(f)))}, ${b})`, RAMP_SAMPLES, [0, ...easeBreaks(ease), 1]);
 }
 
-/** Every segment of `stops` as colors within a few 8-bit levels of what {@link colorSampler} reads all along, short of
- *  an easing that overshoots so steeply that a channel reaches its limit well between two of them. */
+/** Every segment of `stops` as colors a plain blend runs through as `colorSampler` reads them. */
 function sampledStops(stops: readonly Placed[], space: ColorSpace, hue: HueInterpolation): string[] {
   return stops.flatMap((stop, i) => {
     const own = `${stop.value.color} ${percent(stop.at)}`;
     const next = stops[i + 1];
     if (next === undefined || next.at === stop.at) return [own];
-    const between = segmentSamples(segmentColor(stop, next, space, hue), [next.ease]);
-    return [own, ...between.map(({ f, color }) => `${color} ${percent(lerp(stop.at, next.at, f))}`)];
+    return [own, ...segmentStops(segmentSamples(stop, next, space, hue)).map(({ f, color }) => `${color} ${percent(lerp(stop.at, next.at, f))}`)];
   });
 }
 

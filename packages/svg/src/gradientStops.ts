@@ -7,7 +7,7 @@ import { readProperty } from './properties';
 import { trimNumber } from './transform';
 import { escapeAttr } from '@weasel-js/registry';
 import {
-  byteHex, colorSampler, isEase, isPolar, placedStops, rampBlend, rampBreaks, rampSamples, rgbaToHex, sampleColorRamp,
+  byteHex, hexBlend, isEase, isPolar, placedStops, plainSamples, rampBlend, rgbaToHex, sampleColorRamp,
   type ColorRamp, type ColorSpace, type HueInterpolation,
 } from '@weasel-js/paint';
 import { tagOf, WEASEL_NS_PREFIX, weaselAttr } from './svgTag';
@@ -96,9 +96,6 @@ export function writtenRamp(ramp: ColorRamp): WrittenRamp {
 const bends = (to: GradStop, { interpolate, hue }: Omit<WrittenRamp, 'stops'>): boolean =>
   to.ease !== undefined || (hue === 'longer' && isPolar(interpolate));
 
-/** How many even stops stand in for a span that is eased or goes the longer way around. */
-const SPAN_SAMPLES = 64;
-
 /** The spans of `stops` inside 0..1, as stops a plain blend in the same space draws alike. */
 function sampledStops(stops: readonly GradStop[], blend: Omit<WrittenRamp, 'stops'>): GradStop[] {
   const out: GradStop[] = [];
@@ -110,10 +107,10 @@ function sampledStops(stops: readonly GradStop[], blend: Omit<WrittenRamp, 'stop
     const span = [stops[i - 1]!, stops[i]!];
     const [from, to] = [Math.max(0, span[0]!.offset), Math.min(1, span[1]!.offset)];
     if (to <= from) continue;
-    const read = colorSampler({ ...blend, stops: span });
-    for (const { t, before, after } of rampSamples((t) => rgbaToHex(read(t)), bends(span[1]!, blend) ? SPAN_SAMPLES : 1, rampBreaks(span), [from, to])) {
-      add(t, before);
-      add(t, after);
+    const steps = bends(span[1]!, blend) ? undefined : 1;
+    for (const { t, before, after } of plainSamples({ ...blend, stops: span }, hexBlend(blend.interpolate), [from, to], steps)) {
+      add(t, rgbaToHex(before));
+      add(t, rgbaToHex(after));
     }
   }
   return out;
@@ -121,9 +118,8 @@ function sampledStops(stops: readonly GradStop[], blend: Omit<WrittenRamp, 'stop
 
 export const stopsXml = (stops: readonly GradStop[]): string => stops.map(stopXml).join('');
 
-/** `ease` as an attribute: JSON of an easing's own fields, whatever else the object holds. */
-const easeAttr = (ease: GradStop['ease']): string =>
-  (ease === undefined ? '' : ` ${WEASEL_NS_PREFIX}:ease="${escapeAttr(JSON.stringify(ease, ['bezier', 'steps', 'jump', 'linear']))}"`);
+/** A placed stop's `ease`, which is in its plain form, as an attribute. */
+const easeAttr = (ease: GradStop['ease']): string => (ease === undefined ? '' : ` ${WEASEL_NS_PREFIX}:ease="${escapeAttr(JSON.stringify(ease))}"`);
 
 function stopXml(s: GradStop): string {
   // Detect packed-alpha hex (#rrggbbaa) and split out stop-opacity.

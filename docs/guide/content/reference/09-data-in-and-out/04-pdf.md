@@ -165,13 +165,12 @@ matrix in force and the paint's `opacity`, so a paint's alpha, its opacity, and 
 A gradient fill clips to the path and paints the shading under it. The ramp is written as linear pieces, flat past the
 end stops.
 
-- **Interpolation.** A ramp with `interpolate` other than `'rgb'` is sampled into 64 stops, the longer way around for
-  `hue: 'longer'`, which PDF blends in RGB between them.
-- **Easing.** A span with an `ease` is sampled into at least 64 pieces, and wherever the easing jumps or turns, so a
-  `steps` easing stays hard.
+- **Interpolation.** A ramp with `interpolate` other than `'rgb'`, or a span with an `ease`, is cut into as many pieces as
+  keep PDF's own RGB blend within about two 8-bit levels of it: 24 over the whole ramp to begin with, and more wherever
+  it bends. A `steps` easing stays hard.
 - **Alpha.** When every stop shares one alpha, it becomes the fill's constant alpha. Otherwise the alpha goes in a soft
   mask: a luminosity group painting a `DeviceGray` copy of the shading. A span between two different nonzero alphas is
-  sampled into 16 pieces, since the renderer blends premultiplied. A transparent stop lends no color: each side of it
+  sampled into at least 16 pieces, since the renderer blends premultiplied. A transparent stop lends no color: each side of it
   takes its neighbor's.
 - **Units.** `local` paint is in the path's own frame; `world` paint resolves through the page's `view`; anything
   else is in the page's frame. A paint space with no inverse paints nothing.

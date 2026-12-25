@@ -8,13 +8,14 @@
 // included, into the stops themselves, and the browser only interpolates the
 // short hops between.
 
-import { rgbaToHex, tryParseColor } from './color';
+import { tryParseColor } from './color';
 import { isGradientPaint } from './gradient';
 import type { GradientPaint, Paint } from './paint';
 import { solidColorOf } from './paintValue';
 import { isTilePaint } from './patternPaint';
-import { colorSampler, sampleColorRamp } from './ramp';
-import { percent, RAMP_SAMPLES, rampBreaks, rampSamples } from './rampSamples';
+import { sampleColorRamp } from './ramp';
+import { hexBlend, hexSamples, plainSamples } from './plainStops';
+import { percent, rampSamples, type RampSample } from './rampSamples';
 
 const RAD_TO_DEG = 180 / Math.PI;
 const paintAlpha = (paint: Paint): number => paint.opacity ?? 1;
@@ -53,8 +54,12 @@ function meshPreview(paint: { patches?: { colors: string[] }[] }, alpha: number)
 
 /** CSS color stops for {@link rampSamples}: each sample's color placed at `positionOf`, a break's two colors both at its place. */
 export function sampledCssStops(colorAt: (t: number) => string, samples: number, positionOf: (t: number) => string, breaks?: readonly number[]): string {
+  return cssStops(rampSamples(colorAt, samples, breaks), positionOf);
+}
+
+function cssStops(samples: readonly RampSample[], positionOf: (t: number) => string): string {
   const out: string[] = [];
-  for (const { t, before, after } of rampSamples(colorAt, samples, breaks)) {
+  for (const { t, before, after } of samples) {
     out.push(`${before} ${positionOf(t)}`);
     if (after !== before) out.push(`${after} ${positionOf(t)}`);
   }
@@ -66,8 +71,8 @@ export function sampledCssStops(colorAt: (t: number) => string, samples: number,
 function sampledStops(paint: GradientPaint): string | undefined {
   if (paint.stops.some((stop) => tryParseColor(stop.color) === null)) return undefined;
   const alpha = paintAlpha(paint);
-  const read = colorSampler(paint);
-  return sampledCssStops((t) => faded(rgbaToHex(read(t)), alpha), RAMP_SAMPLES, percent, rampBreaks(paint.stops));
+  const samples = hexSamples(plainSamples(paint, hexBlend('rgb')));
+  return cssStops(samples.map(({ t, before, after }) => ({ t, before: faded(before, alpha), after: faded(after, alpha) })), percent);
 }
 
 /** Where a radial or conic gradient centers in the chip: a `'bounds'` center is a fraction of the box, and a

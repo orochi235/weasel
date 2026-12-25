@@ -1,8 +1,9 @@
 /**
  * fast-check arbitraries shared by paint's property tests. Test-only: nothing in the package imports it.
  */
+import { penner, type Ease, type PennerName } from '@msb235/blits';
 import * as fc from 'fast-check';
-import { srgbFloatToOklab } from './colorSpaces';
+import { COLOR_SPACES, isPolar } from './colorSpaces';
 import type { GradStop } from './paint';
 
 /** `{ numRuns: n }`, or the count in `WEASEL_PBT_RUNS` when it is a positive whole number: a deep run on the fleet raises every property's at once. */
@@ -54,12 +55,31 @@ export function maxDiff(a: ArrayLike<number>, b: ArrayLike<number>): number {
   return most;
 }
 
-/** How far apart two sRGBA colors look: the largest difference of their OKLab coordinates, premultiplied, and of their
- *  alphas. A channel leaves 0 steeply, so channels alone overstate it near a pure color. */
-export function seenDiff(a: readonly number[], b: readonly number[]): number {
-  const seen = ([r, g, bl, alpha]: readonly number[]) => [...srgbFloatToOklab(r, g, bl).map((v) => v * alpha), alpha];
-  return maxDiff(seen(a), seen(b));
+/** How far apart two readers of a ramp are, at the most, along `count` even places and between every two of `at`:
+ *  premultiplied, in 8-bit levels. Places a jump's rounding error apart are left out. */
+export function worstApart(
+  got: (t: number) => readonly number[], want: (t: number) => readonly number[], at: readonly number[] = [], count = 400,
+): number {
+  const seen = ([r, g, bl, alpha]: readonly number[]) => [r! * alpha!, g! * alpha!, bl! * alpha!, alpha!];
+  const between = at.slice(1).flatMap((to, i) => (to - at[i]! < 2e-6 ? [] : [0.03, 0.31, 0.52, 0.79, 0.96].map((f) => at[i]! + (to - at[i]!) * f)));
+  const even = Array.from({ length: count }, (_, i) => (i + 0.37) / count);
+  return 255 * Math.max(...[...even, ...between].map((t) => maxDiff(seen(got(t)), seen(want(t)))));
 }
+
+/** Easings that leave 0..1, turn sharply, jump, or run straight up. */
+export const ROUGH_EASES: readonly Ease[] = [
+  { bezier: [0.4, -0.5, 0.2, 1.6] }, { bezier: [0.3, 3, 0.7, -2] }, { bezier: [0, 1, 0, 1] }, { bezier: [1, 0, 1, 0] },
+  { linear: [0, [1.4, 0.3], [-0.4, 0.6], 1] }, { linear: [0.5, 1] }, { steps: 5 }, { steps: 3, jump: 'both' },
+];
+
+/** The easings that have names. */
+export const NAMED_EASES = [...Object.keys(penner) as PennerName[], 'ease', 'ease-in', 'ease-out', 'ease-in-out', 'linear'] as const;
+
+/** Every space and hue direction a ramp can blend in. */
+export const BLENDS = COLOR_SPACES.flatMap((interpolate) => (isPolar(interpolate) ? ['shorter', 'longer'] as const : ['shorter'] as const).map((hue) => ({ interpolate, hue })));
+
+/** Pairs of colors whose blend leaves the gamut, fades, or runs almost gray. */
+export const HARD_PAIRS = [['#ff0000', '#0000ff'], ['#ff200010', '#20c040'], ['#102030', '#e0e0e0'], ['#ff2000', '#3050ff80'], ['#808080', '#818380']] as const;
 
 /** A hex color the kit writes, for gradient stops and solid paints. */
 export const stopColor = hexColor.map((h) => h.text.toLowerCase());
