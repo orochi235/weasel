@@ -95,12 +95,27 @@ describe('resolvePrefUnit', () => {
   it('hands back a unit of functions as it was given, with a format where it has none', () => {
     const remaining: PrefNumberUnit = { toDisplay: (v) => 100 - v, fromDisplay: (v) => 100 - v, suffix: '%' };
     const resolved = resolvePrefUnit(remaining);
-    expect(resolved.toDisplay).toBe(remaining.toDisplay);
-    expect(resolved.fromDisplay).toBe(remaining.fromDisplay);
+    expect(resolved.toDisplay(30)).toBe(70);
+    expect(resolved.fromDisplay(70)).toBe(30);
     expect(resolved.format(30)).toBe('70%');
     const own = (stored: number) => `${stored} left`;
-    expect(resolvePrefUnit({ ...remaining, format: own }).format).toBe(own);
+    expect(resolvePrefUnit({ ...remaining, format: own }).format(3)).toBe('3 left');
   });
+
+  it("calls an object literal's methods on the unit as declared, however they are called", () => {
+    const share: PrefFunctionUnit = {
+      suffix: '%',
+      toDisplay(this: PrefFunctionUnit, stored: number) { return this.suffix === '%' ? stored * 100 : stored; },
+      fromDisplay(this: PrefFunctionUnit, shown: number) { return this.suffix === '%' ? shown / 100 : shown; },
+    };
+    const resolved = resolvePrefUnit(share, () => 'percent');
+    const { toDisplay, fromDisplay, format } = resolved;
+    expect(toDisplay(0.5)).toBe(50);
+    expect(fromDisplay(50)).toBe(0.5);
+    expect(resolved.toDisplay(0.5)).toBe(50);
+    expect(format(0.5)).toBe('50percent');
+  });
+
 
   it("keeps a unit class's methods, called on the instance", () => {
     class Remaining implements PrefFunctionUnit {

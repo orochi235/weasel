@@ -136,10 +136,9 @@ function wholeOf(n: number): [whole: bigint, places: number] {
   return places < 0 ? [whole * 10n ** BigInt(-places), 0] : [whole, places];
 }
 
-/** `fn`, a function of `unit` read as `name`, called on `unit` where it is not its own property: a method of a class the unit is. */
-function methodOf<F extends (n: number) => unknown>(unit: PrefFunctionUnit, name: string, fn: F): F {
-  return Object.hasOwn(unit, name) ? fn : (fn.bind(unit) as F);
-}
+/** `fn`, a method of `unit`, called on `unit` however it is called: the unit as declared, whose `suffix` is the one it
+ *  wrote, and not the resolved copy. Binding leaves an arrow function as it was. */
+const methodOf = <F extends (n: number) => unknown>(unit: PrefFunctionUnit, fn: F): F => fn.bind(unit) as F;
 
 /** How a unit's `suffix` is written, in its compact form where `compact` asks for one. */
 export type PrefUnitSymbolOf = (suffix: string, compact: boolean) => string;
@@ -148,15 +147,15 @@ export type PrefUnitSymbolOf = (suffix: string, compact: boolean) => string;
 export function resolvePrefUnit(unit: PrefNumberUnit, symbolOf?: PrefUnitSymbolOf): ResolvedPrefUnit {
   const suffix = unit.suffix === undefined || symbolOf === undefined ? unit.suffix : symbolOf(unit.suffix, unit.compact === true);
   if (!isPrefLinearUnit(unit)) {
-    const toDisplay = methodOf(unit, 'toDisplay', unit.toDisplay);
-    const format = unit.format === undefined ? undefined : methodOf(unit, 'format', unit.format);
+    const toDisplay = methodOf(unit, unit.toDisplay);
+    const format = unit.format === undefined ? undefined : methodOf(unit, unit.format);
     return {
       ...unit,
       ...(suffix === undefined ? {} : { suffix }),
       ...(unit.compact === undefined ? {} : { compact: unit.compact }),
       ...(unit.accepts === undefined ? {} : { accepts: unit.accepts }),
       toDisplay,
-      fromDisplay: methodOf(unit, 'fromDisplay', unit.fromDisplay),
+      fromDisplay: methodOf(unit, unit.fromDisplay),
       toDisplayExact: toDisplay,
       format: format ?? ((stored) => `${toDisplay(stored)}${suffix ?? ''}`),
     };
