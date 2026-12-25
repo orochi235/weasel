@@ -2,7 +2,7 @@ import { DEFAULT_MODES, type ModeDefinition, type ModeMachine, type ReadonlyMode
 import { useModeMachine, type ModeMachineHost } from '@weasel-js/modes/react';
 import { useLatest } from '@weasel-js/react';
 import { createEmitter } from '@weasel-js/registry';
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useState } from 'react';
 import { createMachinePathEditHost, type MachinePathEditHostOptions } from './createMachinePathEditHost';
 import type { PathEditStore } from './createPathEditHost';
 
@@ -40,7 +40,7 @@ export function usePathEditMode(scene: ModeMachineHost, opts: UsePathEditModeOpt
     ...(id != null ? { initial: mode, initialTargetId: id } : {}),
     journalSoftModes: () => latest.current.journalSoftModes?.() ?? true,
   });
-  const [made, judged] = useMemo(() => {
+  const [made, judged, seen] = useMemo(() => {
     const host = createMachinePathEditHost(machine, {
       mode,
       ...(anchors ? { anchors } : {}),
@@ -55,10 +55,15 @@ export function usePathEditMode(scene: ModeMachineHost, opts: UsePathEditModeOpt
         return () => { off(); offJudged(); };
       },
     };
-    return [{ machine, modes: machine.registry, pathEdit }, rejudged] as const;
+    // The open path as subscribers were last told of it; unset until the first layout effect.
+    const told: { current: string | null | undefined } = { current: undefined };
+    return [{ machine, modes: machine.registry, pathEdit }, rejudged, told] as const;
   }, [machine, mode, anchors, latest]);
+  // Every notification tells subscribers the path open then, renders between or not.
+  useLayoutEffect(() => made.pathEdit.subscribe(() => {
+    if (seen.current !== undefined) seen.current = made.pathEdit.editingId();
+  }), [made, seen]);
   // A new `editable` can open or close the path with no mode switch to say so.
-  const seen = useRef<string | null | undefined>(undefined);
   useLayoutEffect(() => {
     const now = made.pathEdit.editingId();
     if (seen.current !== undefined && now !== seen.current) judged.emit();
