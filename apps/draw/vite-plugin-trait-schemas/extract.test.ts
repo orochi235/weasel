@@ -51,17 +51,6 @@ describe('extractOps', () => {
   });
 });
 
-describe('extractActions', () => {
-  it('catalogs actions declared through defineAction, a wrapper or a factory, from core and editing', () => {
-    expect(Object.keys(index.actions)).toEqual(expect.arrayContaining([
-      'undo', 'redo', 'viewport.dragPan', 'viewport.wheelPan', 'viewport.touchZoom', 'viewport.zoom',
-      'move', 'resize', 'rotate', 'insert', 'delete',
-    ]));
-    expect(index.actions['viewport.touchZoom']).toMatchObject({ label: 'Touch Zoom', group: 'viewport' });
-    expect(index.actions.move?.source.file).toBe('packages/editing/src/actions/move/action.ts');
-  });
-});
-
 describe('extractGestures', () => {
   const SPEC_KINDS = [
     'key', 'keyHeld', 'wheel', 'pinch', 'click', 'doubleClick', 'contextMenu', 'drag', 'pointerDown',
@@ -101,7 +90,7 @@ describe('watchedFilesFor', () => {
   it('covers every file a schema in the index was read from', () => {
     const watched = watchedFilesFor(repoRoot);
     const sources = [
-      ...Object.values(index.shapes), ...Object.values(index.ops), ...Object.values(index.actions),
+      ...Object.values(index.shapes), ...Object.values(index.ops),
       ...Object.values(index.gestures), index.node,
     ].flatMap((s) => (s.source ? [s.source.file] : []));
     for (const file of new Set(sources)) expect(isWatched(watched, resolve(repoRoot, file)), file).toBe(true);

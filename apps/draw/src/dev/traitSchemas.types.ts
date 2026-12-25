@@ -45,16 +45,6 @@ export interface OpFactorySchema {
   readonly source: SourceRef;
 }
 
-export interface ActionSchema {
-  readonly id: string;
-  readonly label?: string;
-  readonly group?: string;
-  readonly shortcut?: string;
-  /** Stringified `defaultBinding` literal if available. */
-  readonly defaultBinding?: string;
-  readonly source: SourceRef;
-}
-
 /** One `GestureSpec` kind: the fields a binding's spec of that kind declares. */
 export interface GestureSchema {
   /** The spec's `kind`. */
@@ -80,7 +70,6 @@ export interface SceneNodeSchema {
 export interface TraitSchemaIndex {
   readonly shapes: Record<string, ShapeSchema>;
   readonly ops: Record<string, OpFactorySchema>;
-  readonly actions: Record<string, ActionSchema>;
   readonly gestures: Record<string, GestureSchema>;
   readonly node: SceneNodeSchema;
   /** `packages/core/exports.inventory.json`: each entry point's export names and their kinds. */
