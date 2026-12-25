@@ -94,9 +94,13 @@ target: `animator.hold({ target: rig.target, value: solveIk(…).pose, weight: w
   side, then the other bend if limits refuse it, then CCD. Only a singular parent leaves it to CCD.
 - **Out of reach,** the chain straightens toward the target, where the parent and every chain joint but the last scale
   evenly, so the links keep their lengths; the last joint's scale only sets the tip's. Where a limit keeps a joint from
-  pointing straight, CCD then turns the chain as near as it comes. Under any other frame, CCD alone turns the chain.
-- **A stalled sweep is nudged.** A straight chain whose tip and target lie on one ray gives CCD no turn to make;
-  the solver turns the first joint its limit allows by 0.5 rad and keeps the nearest pose it found.
+  pointing straight, CCD then turns the chain. Under any other frame, CCD alone turns the chain.
+- **A stalled sweep starts again.** A sweep that turns nothing short of the target is a stall: a straight chain
+  whose tip and target lie on one ray, a target on a pivot, or a pose between limit bounds where no single turn helps.
+  From the stalled pose CCD starts again with each joint turned 0.5 rad each way, then each limited joint at each of
+  its bounds, until one reaches the target or the starts or `iterations` (a cap on every sweep together) run out. It
+  answers the nearest pose of those it tries, the first stall giving way only to one nearer by more than 1e-9, which
+  need not be the nearest pose there is.
 - **Throws** an `Error` for a chain joint the skeleton lacks or one that is not the next one's parent, and a
   `RangeError` for a `target`, `tip`, or `pole` that is not finite, `iterations` that is not a whole number of at
   least 0, or a `tolerance` that is NaN or negative. An empty `joints` answers the pose copied, `distance`

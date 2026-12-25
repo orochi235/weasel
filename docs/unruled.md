@@ -35,6 +35,11 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   a quartic for the second joint's angle. Straightening a target out of reach still needs the parent and every chain
   joint but the last to scale evenly. Documenting the exception was the alternative.
 
+- 2026-12-25 (the ruling's direction, scour fix 1821): when CCD stalls, animator's `solveIk` starts again from a
+  fixed list of poses (each joint turned 0.5 rad each way, then each limited joint at each bound) within the one
+  `iterations` budget and keeps the nearest pose found, the first stall giving way only to one nearer by more than
+  1e-9. It no longer promises the nearest pose the chain can take, only the nearest of those it tries.
+
 ## Audit scour fix 1799 (2026-12-25): p-touch
 
 - 2026-12-25 (the ruling's direction, scour fix 1799): p-touch's `printableBand`, and so `labelRenderPlan`, `labelGrid`

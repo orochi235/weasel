@@ -276,46 +276,65 @@ function bendTwo(c: Chain, options: SolveIkOptions, tolerance: number): boolean 
   return false;
 }
 
-/** How far a stalled sweep turns a joint to leave a pose where every joint already aims true. */
+/** How far a restart turns a joint from a stalled pose. */
 const NUDGE = 0.5;
 
-/** Turns the first joint its limit lets turn by {@link NUDGE}: a straight chain whose tip and
- *  target lie on one ray from every pivot gives CCD no turn to make, though it may fold to reach.
- *  False where no joint can turn. */
-function nudge(c: Chain, limits: SolveIkOptions['limits'], names: readonly string[]): boolean {
-  for (let i = 0; i < c.n; i += 1) {
-    for (const by of [NUDGE, -NUDGE]) {
-      const turned = clampAngle(wrapAngle(c.rot[i] + by, 'min'), limits && getOwn(limits, names[i]!));
-      if (Math.abs(wrapAngle(turned - c.rot[i], 'min')) > 1e-9) {
-        c.rot[i] = turned;
-        c.resolve();
-        return true;
-      }
-    }
+/** Whether a pose `distance` from the target is nearer than one `than` from it: by more than rounding, or within
+ *  `tolerance` where the other is not. */
+const nearer = (distance: number, than: number, tolerance: number): boolean =>
+  distance < than - 1e-9 || (distance <= tolerance && than > tolerance);
+
+/** Where to start CCD again from a stalled pose `rot`: each joint turned by {@link NUDGE} each way, then each limited
+ *  joint at each of its bounds, leaving out a start that changes no rotation or repeats an earlier one. */
+function restarts(rot: readonly number[], limits: SolveIkOptions['limits'], names: readonly string[]): number[][] {
+  const starts: number[][] = [];
+  const add = (i: number, angle: number) => {
+    if (Math.abs(wrapAngle(angle - rot[i]!, 'min')) <= 1e-9) return;
+    if (starts.some((s) => s.every((r, k) => (k === i ? Math.abs(r - angle) <= 1e-9 : r === rot[k])))) return;
+    const start = rot.slice();
+    start[i] = angle;
+    starts.push(start);
+  };
+  const limitOf = (i: number) => limits && getOwn(limits, names[i]!);
+  for (let i = 0; i < rot.length; i += 1) {
+    for (const by of [NUDGE, -NUDGE]) add(i, clampAngle(wrapAngle(rot[i]! + by, 'min'), limitOf(i)));
   }
-  return false;
+  for (let i = 0; i < rot.length; i += 1) {
+    const limit = limitOf(i);
+    if (limit) for (const bound of [limit.min, limit.max]) add(i, bound);
+  }
+  return starts;
 }
 
-/** Runs CCD sweeps until the tip is within `tolerance` or `max` have run, answering how many ran.
- *  A sweep that turns nothing short of the target is followed by a {@link nudge}, unless the last
- *  nudge led back to no nearer a stall: that pose is as near as the chain comes, and it is kept. */
+/**
+ * Runs CCD sweeps until the tip is within `tolerance` or `max` sweeps have run, answering how many ran. A sweep that
+ * turns nothing short of the target is a stall, which CCD alone cannot leave: a straight chain whose tip and target
+ * lie on one ray from every pivot, a target on a pivot, or a pose between limit bounds where no single turn helps. So
+ * CCD starts again from each of the stalled pose's {@link restarts} in turn, until one reaches the target or the list
+ * or the sweeps run out, and the nearest pose found is kept. The first stall gives way only to a nearer one.
+ */
 function sweep(c: Chain, options: SolveIkOptions, max: number, tolerance: number): number {
   let iterations = 0;
-  let stall: { distance: number; rot: number[] } | null = null;
-  while (iterations < max && c.distance() > tolerance) {
-    const before = c.rot.slice();
-    for (let i = c.n - 1; i >= 0; i -= 1) c.aim(i, c.n, options.target);
-    iterations += 1;
-    if (!c.rot.every((r, i) => Math.abs(r - before[i]!) <= 1e-12)) continue;
-    const d = c.distance();
-    if (d <= tolerance || (stall && d >= stall.distance - 1e-9)) break;
-    stall = { distance: d, rot: c.rot.slice() };
-    if (!nudge(c, options.limits, options.joints)) break;
-  }
-  if (stall && stall.distance < c.distance()) {
-    c.rot.splice(0, c.n, ...stall.rot);
+  const descend = (): void => {
+    while (iterations < max && c.distance() > tolerance) {
+      const before = c.rot.slice();
+      for (let i = c.n - 1; i >= 0; i -= 1) c.aim(i, c.n, options.target);
+      iterations += 1;
+      if (c.rot.every((r, i) => Math.abs(r - before[i]!) <= 1e-12)) return;
+    }
+  };
+  descend();
+  if (iterations >= max || c.distance() <= tolerance) return iterations;
+  let best = { distance: c.distance(), rot: c.rot.slice() };
+  for (const start of restarts(best.rot, options.limits, options.joints)) {
+    if (iterations >= max || best.distance <= tolerance) break;
+    c.rot.splice(0, c.n, ...start);
     c.resolve();
+    descend();
+    if (nearer(c.distance(), best.distance, tolerance)) best = { distance: c.distance(), rot: c.rot.slice() };
   }
+  c.rot.splice(0, c.n, ...best.rot);
+  c.resolve();
   return iterations;
 }
 
@@ -333,7 +352,8 @@ function sweep(c: Chain, options: SolveIkOptions, max: number, tolerance: number
  * and then to CCD when limits refuse it. Only a singular parent leaves it to CCD. Where the parent and
  * every chain joint but the last scale evenly, so the links keep their lengths, a target beyond the
  * chain's reach straightens the chain toward it. Otherwise, and where a limit keeps a joint from pointing
- * straight, CCD turns the chain as near as it comes. Throws a `RangeError` on a
+ * straight, CCD turns the chain, starting again from a few other poses when it stalls, and answers the
+ * nearest pose of those it tries, which need not be the nearest there is. Throws a `RangeError` on a
  * `target`, `tip` or `pole` that is not finite, on `iterations` that is not a whole number of at least 0,
  * and on `tolerance` that is NaN or negative.
  */
