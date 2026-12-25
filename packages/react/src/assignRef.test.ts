@@ -59,10 +59,14 @@ describe('relayRef', () => {
     expect(ref).toHaveBeenCalledTimes(1);
   });
 
-  it('writes null into the ref when handed null, as React 18 detaches', () => {
+  it('releases and writes null into the ref when handed null, as React 18 detaches', () => {
     const ref = createRef<string>();
-    relayRef(ref, 'el');
-    expect(relayRef(ref, null)).toBeUndefined();
+    const order: string[] = [];
+    const release = vi.fn(() => order.push(`release with ${String(ref.current)}`));
+    relayRef(ref, 'el', release);
+    expect(relayRef(ref, null, release)).toBeUndefined();
+    expect(release).toHaveBeenCalledTimes(1);
+    expect(order).toEqual(['release with el']);
     expect(ref.current).toBeNull();
   });
 });
