@@ -22,7 +22,7 @@ import { useFieldSizeClass } from '../Field/fieldSize';
 import { useRacField } from '../Field/racField';
 import { shows } from '../Field/fieldSemantics';
 import { stepperLabelsFor, stepperName, type StepperLabel } from './stepperLabels';
-import { useNativeLabel } from './useNativeLabel';
+import { useNativeLabel } from '../../useNativeLabel';
 import { useSettleOnSubmit } from './useSettleOnSubmit';
 import f from '../Field/Field.module.css';
 import s from './NumberField.module.css';
