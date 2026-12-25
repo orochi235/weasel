@@ -2,6 +2,8 @@ import { render } from '@testing-library/react';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CanvasStack } from '../canvas/CanvasStack';
+import type { DragState } from '../dragdrop/DragDropRuntime';
+import { withDragFeedback } from '../dragdrop/feedbackLayer';
 import type { CanvasLayerDescriptor } from '../canvas/useLayerScheduler';
 import { TrialOverview } from './TrialOverview';
 
@@ -79,5 +81,61 @@ describe('<TrialOverview> over a canvas stack', () => {
     expect(background).toBeDefined();
     expect(foreground).toBeDefined();
     expect(background).not.toBe(foreground);
+  });
+
+  describe("tells labkit's own layers from the instrument's by where they were made, not by their ids", () => {
+    const layerCanvases = (container: HTMLElement) =>
+      container.querySelectorAll('.lk-overview .lk-overview__canvas:not(.lk-overview__chrome)')
+        .length;
+    const drag = {
+      item: {},
+      from: document.body,
+      screenPos: { x: 0, y: 0 },
+      feedback: { ok: true },
+    } as unknown as DragState;
+    const plain = (id: string): CanvasLayerDescriptor => ({ id, visible: true, render: () => {} });
+
+    function overviewOf(layers: CanvasLayerDescriptor[]) {
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (
+        this: HTMLCanvasElement,
+      ) {
+        return new Proxy({}, { get: (_t, key) => (key === 'canvas' ? this : () => {}) }) as never;
+      });
+      return render(
+        <CanvasStack
+          layers={layers}
+          view={{ zoom: 1, pan: { x: 0, y: 0 } }}
+          onViewChange={vi.fn()}
+        >
+          <TrialOverview width={200} height={150} />
+        </CanvasStack>,
+        { wrapper: withIcons },
+      ).container;
+    }
+
+    it("draws an instrument layer whose id starts with labkit's prefix", () => {
+      expect(layerCanvases(overviewOf([plain('__lk_grid')]))).toBe(1);
+    });
+
+    it('leaves the drop ring out', () => {
+      const layers = withDragFeedback([plain('marks')], drag, { current: null });
+      expect(layers).toHaveLength(2);
+      expect(layerCanvases(overviewOf(layers))).toBe(1);
+    });
+
+    it("leaves the drop ring out when an instrument layer took the ring's id", () => {
+      let inOverview = false;
+      const instrument: CanvasLayerDescriptor = {
+        id: '__lk_drag_feedback',
+        visible: true,
+        render: (ctx) => {
+          if (ctx.canvas.closest('.lk-overview')) inOverview = true;
+        },
+      };
+      const layers = withDragFeedback([instrument], drag, { current: null });
+      expect(layers.map((l) => l.id)).toEqual(['__lk_drag_feedback', '___lk_drag_feedback']);
+      expect(layerCanvases(overviewOf(layers))).toBe(1);
+      expect(inOverview).toBe(true);
+    });
   });
 });

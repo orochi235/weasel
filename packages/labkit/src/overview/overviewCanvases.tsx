@@ -13,7 +13,7 @@ import {
 import { type CameraContextValue, pointerElsewhere } from '../canvas/CameraInput';
 import { CanvasStackContext } from '../canvas/CanvasStackContext';
 import { fromCameraView } from '../canvas/cameraView';
-import type { CanvasLayerDescriptor } from '../canvas/useLayerScheduler';
+import { type CanvasLayerDescriptor, isLabkitLayer } from '../canvas/useLayerScheduler';
 import { type ThemeColorSpec, useThemeColors } from '../canvas/useThemeColors';
 import type { ViewportSize, WorldFrame } from '../canvas/worldSpec';
 
@@ -34,9 +34,9 @@ function prepare(
   return ctx;
 }
 
-/** The layers an overview redraws: the visible ones, less labkit's own. */
+/** The layers an overview redraws: the visible ones, less those labkit added itself. */
 const shownLayers = (layers: readonly CanvasLayerDescriptor[] | undefined) =>
-  layers?.filter((l) => l.visible && !l.id.startsWith('__lk_')) ?? [];
+  layers?.filter((l) => l.visible && !isLabkitLayer(l)) ?? [];
 
 /** A canvas instrument's layers, each on a canvas of its own as the stack draws them, so one clearing its own
  *  paint leaves those under it; redrawn through the fit camera, and a `timed` one again on each of the stack's
