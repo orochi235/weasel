@@ -40,6 +40,30 @@ export function lodStateOf(state: LodState | undefined, data: unknown): LodState
   return viewId === null ? state : state?.within?.(viewId);
 }
 
+/**
+ * What a scene slot's walk and its painters are told of the view drawing a frame, read once so every walk of the slot
+ * (its layers, and the ghosts drawn over them) hears the same: the view's level-of-detail record, also the `viewKey` a
+ * node at a rung is painted with, and its selection, which a rung's `keeps` reads. Both absent for a render that is no
+ * view's frame (`frame: false`), such as a tile bake.
+ */
+export interface SlotViewFacts {
+  readonly lodState: LodState | undefined;
+  readonly selected: readonly string[] | undefined;
+}
+
+const NO_VIEW_FACTS: SlotViewFacts = { lodState: undefined, selected: undefined };
+
+/** The {@link SlotViewFacts} of the view whose envelope is `data`, for a slot holding the record `state`. */
+export function slotViewFacts(state: LodState | undefined, data: unknown, frame = true): SlotViewFacts {
+  if (!frame) return NO_VIEW_FACTS;
+  return { lodState: lodStateOf(state, data), selected: chromeStateFrom(data)?.selection };
+}
+
+/** The `viewKey` a node painted at `rung` is handed: the view's own record, and none for a node the walk gave no rung. */
+export function viewKeyAt(facts: SlotViewFacts, rung: string | undefined): object | undefined {
+  return rung === undefined ? undefined : facts.lodState;
+}
+
 /** Where this view shows `id` this frame, in-flight preview included, or
  *  `undefined` when the caller passed plain data or the id is unknown. */
 export function effectivePoseFrom(data: unknown, id: string): unknown {

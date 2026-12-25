@@ -5,28 +5,26 @@
  * it as the message arrives.
  */
 import {
-  WeaselRenderer, subscribeGlyphReady, subscribeImageReady, viewToMat3,
-  type DrawCommand, type FlattenTolerance, type IdBuffer, type ImageMinification, type ShaderProgramHandle,
+  WeaselRenderer, subscribeGlyphReady, subscribeImageReady,
+  type FlattenTolerance, type ImageMinification, type ShaderProgramHandle,
 } from '@weasel-js/renderer';
-import type { AnyNode, AnyScene } from '../../core/scene/anyScene';
-import type { View } from '../../core/viewport/view';
+import type { AnyNode } from '../../core/scene/anyScene';
 import { CANVAS_CONTEXT_ATTRIBUTES } from '../contextAttributes';
 import { defaultDrawOne, paintBoundsFor } from '../defaultDrawOne';
 import { subscribeNodeShapes } from '../NodeShape';
 import type { SceneViewDrawOne } from '../nodeShapeTypes';
 import type { PaintBoundsFn } from '../paintCull';
 import { registerShaders } from '../registerShaders';
-import { buildSceneViewCommands } from '../sceneViewRender';
-import { createSceneViewTiles, type SceneViewTiles, type TiledViewLayers, type TiledViewPaint } from '../sceneViewTiles';
-import { frameTileHost, tileHostOf } from '../tileHosts';
+import { createSceneViewTiles } from '../sceneViewTiles';
 import { createLodState, type LodState } from '../lod/lodState';
 import { createLodSkipsDiff } from '../lod/lodSkips';
-import { onDemand } from '../onDemand';
-import type { AnimationOp, FrameInputs, FromWorker, ToWorker } from './protocol';
+import type { AnimationOp, FromWorker, ToWorker } from './protocol';
 import { createSceneMirror, type SceneMirror, type SceneMirrorOptions } from './sceneMirror';
 import { createWorkerAnimations, type WorkerAnimation } from './workerAnimations';
+import { foldAnimationOp } from './foldAnimationOp';
 import { loadFromPage } from './workerImages';
-import { createSceneSampler, type SampledFrame, type SceneSampler } from './sampleScene';
+import { createSceneSampler } from './sampleScene';
+import { paintNow, readFrameIds, sampleFrame, type FrameHow, type Painting } from './paintedFrame';
 
 /** How a render worker paints. Everything here is code, so it is the worker module's to give:
  *  a function cannot cross from the page. */
@@ -58,21 +56,11 @@ export interface SceneRenderServeOptions {
 export interface RenderPort {
   postMessage(message: unknown, transfer?: Transferable[]): void;
   addEventListener(type: 'message', listener: (event: MessageEvent) => void): void;
+  /** Without it, a stopped host still hears the port, and ignores what it hears. */
   removeEventListener?(type: 'message', listener: (event: MessageEvent) => void): void;
-}
-
-interface Painting {
-  renderer: WeaselRenderer;
-  canvas: OffscreenCanvas;
-  /** `null` until the first frame names one. */
-  view: View | null;
-  /** The last frame as an id read draws it: with no layer from tiles, whose pixels carry no ids. */
-  last: { commands: () => DrawCommand[]; view: View } | null;
-  tiles: SceneViewTiles;
-  /** What this view drew each node as last frame. */
-  lodState: LodState;
-  size: { width: number; height: number; dpr: number };
-  inputs: Required<Pick<FrameInputs, 'layers' | 'cull' | 'lod' | 'reducedMotion' | 'tiles' | 'tileBudget'>> & { extraCommands: FrameInputs['extraCommands'] };
+  /** Begins delivery: a `MessagePort` listened to with `addEventListener` delivers nothing until it
+   *  is called. The host calls it once its listener is attached. */
+  start?(): void;
 }
 
 function openRenderer(
@@ -106,25 +94,26 @@ function openPainting(
   msg.canvas.addEventListener('webglcontextrestored', dirty);
   post({ type: 'ready' });
   return {
-    renderer, canvas: msg.canvas, size: { width: msg.width, height: msg.height, dpr: msg.dpr }, view: null, last: null,
+    renderer, canvas: msg.canvas, size: { width: msg.width, height: msg.height, dpr: msg.dpr }, view: null, last: null, cleared: false,
     tiles: createSceneViewTiles(), lodState: createLodState(),
     inputs: { layers: {}, cull: false, lod: null, reducedMotion: false, tiles: null, tileBudget: null, extraCommands: undefined },
   };
 }
 
 /** Bring the worker's copy and `painting` to what `msg` carries. Each input that fails is skipped
- *  and the rest still land; returns what each failure threw. */
+ *  and the rest still land; returns what each failure threw, and whether the scene's was among them. */
 function takeInputs(
   msg: Extract<ToWorker, { type: 'frame' }>, mirror: SceneMirror, alphas: Map<string, number>, painting: Painting,
-): unknown[] {
+): { errors: unknown[]; sceneRefused: boolean } {
   const errors: unknown[] = [];
-  const step = (fn: () => void) => {
-    try { fn(); } catch (e) { errors.push(e); }
+  const step = (fn: () => void): boolean => {
+    try { fn(); return true; } catch (e) { errors.push(e); return false; }
   };
+  let sceneRefused = false;
   if (msg.scene) {
     const delta = msg.scene;
     if (delta.reset) alphas.clear();
-    step(() => mirror.apply(delta));
+    sceneRefused = !step(() => mirror.apply(delta));
   }
   if (msg.overrides) step(() => mirror.setOverrides(msg.overrides!, msg.proposed));
   if (msg.scroll) step(() => mirror.setScroll(msg.scroll!));
@@ -144,32 +133,10 @@ function takeInputs(
   if (msg.size) {
     const size = msg.size;
     painting.size = size;
+    painting.cleared = true;
     step(() => painting.renderer.resize(size));
   }
-  return errors;
-}
-
-/** Draw `scene` under `view` into `painting`, its tiled layers from tiles. Answers whether those, or a change of rung under
- *  way, want another frame. */
-function paintScene(
-  painting: Painting, scene: AnyScene, view: View, how: Pick<TiledViewPaint<unknown, string, unknown>, 'drawOne' | 'paintBounds' | 'alphaFor' | 'overrides'>,
-): boolean {
-  const { renderer, size } = painting;
-  const { layers, cull, extraCommands, tiles, tileBudget } = painting.inputs;
-  const lod = painting.inputs.lod ?? undefined;
-  const now = performance.now();
-  const build = (tiled?: TiledViewLayers) => buildSceneViewCommands(
-    scene, view, how.drawOne, extraCommands ?? undefined, how.alphaFor, layers, how.overrides,
-    cull ? { ...size, paintBounds: how.paintBounds } : undefined, size.dpr, view,
-    { state: painting.lodState, clock: { now, reducedMotion: () => painting.inputs.reducedMotion }, ...(lod ? { options: lod } : {}) },
-    tiled && { layers: tiled, size },
-  );
-  const host = tiles ? frameTileHost(renderer, Object.values(tiles).map((t) => ({ tiles: t })), tileBudget ?? undefined) : tileHostOf(renderer);
-  const commands = build(host && tiles ? painting.tiles.frame(host, tiles, { scene, ...how, ...(lod ? { lod } : {}) }) : undefined);
-  host?.endFrame();
-  renderer.render(commands, viewToMat3(view));
-  painting.last = { commands: host && tiles ? onDemand(() => build()) : () => commands, view };
-  return (host?.owesFrame() ?? false) || painting.lodState.fading!();
+  return { errors, sceneRefused };
 }
 
 /** Paint the scene over `port`. {@link serveSceneRender} is this over the worker's own scope.
@@ -179,7 +146,10 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
   const drawOne = (options.drawOne ?? defaultDrawOne) as SceneViewDrawOne<unknown, string, unknown>;
   const paintBounds = (options.paintBounds ?? paintBoundsFor(drawOne)) as PaintBoundsFn<AnyNode, unknown> | undefined;
   const mirror = createSceneMirror(options.scene);
+  /** Set by the function returned: a stopped host neither listens nor speaks. */
+  let disposed = false;
   const post = (msg: FromWorker, transfer?: Transferable[]): void => {
+    if (disposed) return;
     if (transfer) port.postMessage(msg, transfer);
     else port.postMessage(msg);
   };
@@ -195,26 +165,30 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
   let retried = false;
   /** Whether the last frame whose inputs failed to land has had its retry. */
   let refusedRetried = false;
-  /** Animator calls that arrived before the scene loaded, run once it has. */
+  /** Animator calls that arrived before the scene they play on landed, run once it has. */
   const held: AnimationOp[] = [];
-  const skips = createLodSkipsDiff();
-  const sampler = createSceneSampler();
+  const skips = createLodPublisher();
+  const sampler = createSceneSampler(options.shaders);
 
-  /** Take in what `msg` carries and paint it. `false` when an input failed to land, so the page
+  /** Take in what `msg` carries and paint it. `landed` is false when an input failed to land, so the page
    *  counts the frame lost and sends everything next. */
-  const frame = (msg: Extract<ToWorker, { type: 'frame' }>): boolean => {
-    if (!painting) return true;
-    const errors = takeInputs(msg, mirror, alphas, painting);
+  const frame = (msg: Extract<ToWorker, { type: 'frame' }>): { landed: boolean; painted: boolean } => {
+    if (!painting) return { landed: true, painted: false };
+    const { errors, sceneRefused } = takeInputs(msg, mirror, alphas, painting);
     const landed = errors.length === 0;
     if (landed) refusedRetried = false;
     else if (!refusedRetried) { refusedRetried = true; dirty(); }
     const { scene } = mirror;
     animations.at(msg.at, msg.resumed === true);
-    if (msg.animations) held.push(...msg.animations);
-    const failed = scene && held.length > 0 ? animations.run(held.splice(0), scene) : [];
+    for (const op of msg.animations ?? []) foldAnimationOp(held, op);
+    const failed = scene && held.length > 0 ? animations.run(takeRunnable(held, sceneRefused), scene) : [];
     animations.advance();
+    let painted = false;
     try {
-      paint(scene);
+      const done = painting && scene ? paintNow(painting, scene, how()) : null;
+      painted = done !== null;
+      // The page owns the frame loop: ask it for the frame that bakes the rest, or fades on.
+      if (done?.owes) dirty();
       retried = false;
     } catch (e) {
       // As the page's frame loop does: the page sends a frame only when something changes, so a
@@ -222,23 +196,13 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
       if (!retried) { retried = true; dirty(); }
       errors.push(e);
     } finally {
+      // The scene, alphas and rungs have moved on from the pixels the last frame left.
+      if (!painted && painting?.last) painting.last.movedPast = true;
       for (const e of [...errors, ...failed]) report(e);
     }
-    return landed;
+    return { landed, painted };
   };
-
-  const paint = (scene: SceneMirror['scene']): void => {
-    if (!painting) return;
-    const { renderer, view, size } = painting;
-    if (!scene || !view || renderer.isContextLost()) return;
-    // `defaultDrawOne` reads the density it paints at here, as it reads `window`'s on the page.
-    (globalThis as { devicePixelRatio?: number }).devicePixelRatio = size.dpr;
-    const owes = paintScene(painting, scene, view, {
-      drawOne, paintBounds, alphaFor: alphas.size > 0 ? alphaFor : undefined, overrides: animations.animator,
-    });
-    // The page owns the frame loop: ask it for the frame that bakes the rest, or fades on.
-    if (owes) dirty();
-  };
+  const how = (): FrameHow => ({ drawOne, paintBounds, alphaFor: alphas.size > 0 ? alphaFor : undefined, overrides: animations.animator });
 
   const receive = (msg: ToWorker): void => {
     switch (msg.type) {
@@ -246,8 +210,8 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
         painting = openPainting(msg, options, post, dirty);
         return;
       case 'frame': {
-        const landed = frame(msg);
-        const lod = painting ? skips.next(painting.lodState) : undefined;
+        const { landed, painted } = frame(msg);
+        const lod = skips.next(painting?.lodState, msg, painted);
         post({ type: 'drawn', id: msg.id, ...(landed ? {} : { lost: true }), ...(lod ? { lod } : {}) });
         return;
       }
@@ -255,23 +219,23 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
         post({ type: 'pong', id: msg.id });
         return;
       case 'snapshot':
-        void snapshot(painting?.canvas ?? null).then((bitmap) =>
-          post({ type: 'snapshot', id: msg.id, bitmap }, bitmap ? [bitmap] : []));
+        void answerSnapshot(painting, msg.id, post, () => disposed);
         return;
       case 'image':
         images.answer(msg);
         return;
       case 'sample':
-        post({ type: 'color', id: msg.id, rgba: sample(painting, mirror.scene, sampler, { drawOne, paintBounds, alphaFor, overrides: animations.animator }, msg) });
+        post({ type: 'color', id: msg.id, rgba: sampleFrame(painting, mirror.scene, sampler, { ...how(), alphaFor }, msg) });
         return;
       case 'readIds': {
-        const ids = readIds(painting, msg);
+        const ids = readFrameIds(painting, mirror.scene, how(), msg);
         post({ type: 'ids', id: msg.id, ids }, ids ? [ids.data.buffer] : []);
       }
     }
   };
 
   const listener = (event: MessageEvent): void => {
+    if (disposed) return;
     const msg = event.data as ToWorker;
     try {
       receive(msg);
@@ -282,11 +246,14 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
     }
   };
   port.addEventListener('message', listener);
-  let disposed = false;
+  port.start?.();
   return () => {
     if (disposed) return;
     disposed = true;
     port.removeEventListener?.('message', listener);
+    held.length = 0;
+    // A program's cancel can run consumer code that throws; the rest of the teardown still runs.
+    try { animations.dispose(); } catch (e) { console.error('weasel render worker: stopping its animations threw', e); }
     for (const off of offs) off();
     images.dispose();
     sampler.dispose();
@@ -296,6 +263,16 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
   };
 }
 
+/** The calls of `held` to run now, taken out of it. A `play` goes after the scene changes its
+ *  frame carries, so a program plays on the scene the page showed when it asked: while that scene
+ *  was refused, every call from the first `play` on waits for a frame whose scene lands (the page
+ *  sends the whole scene next). Calls ahead of it steer runs that exist already, and go now. */
+function takeRunnable(held: AnimationOp[], sceneRefused: boolean): AnimationOp[] {
+  if (!sceneRefused) return held.splice(0);
+  const at = held.findIndex((op) => op.op === 'play');
+  return held.splice(0, at < 0 ? held.length : at);
+}
+
 /** What tells the page that `msg` failed, where it waits on an answer. */
 function noAnswerTo(msg: ToWorker): FromWorker | null {
   if (msg.type === 'frame') return { type: 'drawn', id: msg.id, lost: true };
@@ -303,34 +280,33 @@ function noAnswerTo(msg: ToWorker): FromWorker | null {
   return msg.type === 'sample' ? { type: 'color', id: msg.id, rgba: null } : null;
 }
 
-function readIds(painting: Painting | null, msg: Extract<ToWorker, { type: 'readIds' }>): IdBuffer | null {
-  const last = painting?.last;
-  if (!painting || !last || painting.renderer.isContextLost()) return null;
-  return painting.renderer.renderIds(last.commands(), viewToMat3(last.view), {
-    rect: msg.rect, minAlpha: msg.minAlpha, ...(msg.exclude ? { exclude: new Set(msg.exclude) } : {}),
-  });
+/** Post what `painting`'s canvas shows, or `null` when it shows nothing or cannot be read: the page waits on it. Nothing
+ *  shows before a frame has painted, nor once a resize emptied the canvas and no paint followed. */
+async function answerSnapshot(
+  painting: Painting | null, id: number, post: (msg: FromWorker, transfer?: Transferable[]) => void, stopped: () => boolean,
+): Promise<void> {
+  const canvas = painting?.last && !painting.cleared ? painting.canvas : null;
+  const bitmap = !canvas || canvas.width === 0 || canvas.height === 0 ? null : await createImageBitmap(canvas).catch(() => null);
+  // Nothing answers for a host stopped while the bitmap was made, and nothing else will close it.
+  if (stopped()) return bitmap?.close();
+  post({ type: 'snapshot', id, bitmap }, bitmap ? [bitmap] : []);
 }
 
-/** The document's color where `msg` asks, drawn again as `painting`'s last frame had it. */
-function sample(
-  painting: Painting | null, scene: AnyScene | null, sampler: SceneSampler,
-  how: Pick<SampledFrame, 'drawOne' | 'alphaFor' | 'overrides'> & { paintBounds: PaintBoundsFn<AnyNode, unknown> | undefined },
-  msg: Extract<ToWorker, { type: 'sample' }>,
-): Uint8ClampedArray | null {
-  if (!painting?.last || !scene) return null;
-  const { layers, cull, lod } = painting.inputs;
-  const own = new Map(msg.alpha);
-  return sampler.sample({
-    scene, view: painting.last.view, size: painting.size, layers, drawOne: how.drawOne,
-    alphaFor: (id) => own.get(id) ?? how.alphaFor(id), overrides: how.overrides,
-    ...(cull ? { cull: { paintBounds: how.paintBounds } } : {}), lod: { state: painting.lodState, ...(lod ? { options: lod } : {}) },
-  }, msg.point);
-}
-
-/** What `canvas` shows, or `null` when it shows nothing or cannot be read: the page waits on it. */
-async function snapshot(canvas: OffscreenCanvas | null): Promise<ImageBitmap | null> {
-  if (!canvas || canvas.width === 0 || canvas.height === 0) return null;
-  return createImageBitmap(canvas).catch(() => null);
+/** The level-of-detail delta each `drawn` carries. Only what was painted is published: the diff holds back what moved
+ *  until a frame shows it. The page may hold rungs this host never sent, or sent into a lost reply; a reset follows a
+ *  lost one, and the next frame that paints answers with the whole record. */
+function createLodPublisher() {
+  const diff = createLodSkipsDiff();
+  let whole = true;
+  return {
+    next(state: LodState | undefined, msg: Extract<ToWorker, { type: 'frame' }>, painted: boolean) {
+      if (msg.scene?.reset) whole = true;
+      if (!state || !painted) return undefined;
+      const delta = diff.next(state, whole);
+      whole = false;
+      return delta;
+    },
+  };
 }
 
 /**

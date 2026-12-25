@@ -70,7 +70,9 @@ export interface NodePaintCtx {
  * `<SceneCanvas>`, `renderSceneToCanvas` and `renderSceneToPixels`, so a
  * consumer can reuse one callback across a main canvas and a detached view.
  *
- * Called once per node in the walk. Returned commands are world-space; the
+ * Called once per node in the walk, except while a node fades between two
+ * rungs of its ladder: then it is called twice in that visit, once for each
+ * rung (`ctx.rung`), and the two results are drawn blended. Returned commands are world-space; the
  * caller applies the view transform at the group level. `ctx` is supplied by
  * the scene-aware wrappers — see {@link NodePaintCtx}.
  */

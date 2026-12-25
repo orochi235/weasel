@@ -59,8 +59,10 @@ function worldBox(view: View, rect: Rect): WorldBox {
 interface Placed { x?: unknown; y?: unknown; width?: unknown; height?: unknown; rotation?: number; transform?: unknown }
 
 /** Whether `node` is drawn at an upright box lying wholly in `w`. A node that derives its path keeps a placeholder for a
- *  pose, and one with no area says nothing of where it paints. */
+ *  pose, and one with no area, or a pose that is no object (`null` is one a scene may use), says nothing of where it
+ *  paints. */
 function poseWithin(node: unknown, pose: unknown, w: WorldBox): boolean {
+  if (typeof pose !== 'object' || pose === null) return false;
   const { x, y, width, height, rotation, transform } = pose as Placed;
   return typeof x === 'number' && typeof y === 'number' && typeof width === 'number' && typeof height === 'number'
     && width > 0 && height > 0 && x >= w.x0 && y >= w.y0 && x + width <= w.x1 && y + height <= w.y1

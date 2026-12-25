@@ -8564,3 +8564,15 @@ Calls the lanes made without a ruling:
   says nothing about which of two contexts is nearer, and comparing them in the hook would bring back the re-render
   on every record change, so a breaking change to the public surface was taken over a fix in the hook (labkit.lab.page
   D36).
+
+## Audit scour fix 1767 (2026-12-25): the render worker
+
+- 2026-12-25 (the ruling's direction, scour fix 1767): a worker frame whose scene delta is refused holds every
+  animator call from its first `play` on, folded, until a frame whose scene lands; calls ahead of that play steer runs
+  that already exist and go at once, so a scene refused every time cannot stop a cancel. A refused size, override or
+  scroll holds nothing. Running the play on the older scene was the alternative; it breaks "a program plays on the
+  scene the page showed when it asked" (core.canvas.renderWorker D30).
+- 2026-12-25 (the ruling's direction, scour fix 1767): a worker's color sample walks a reading view of the scene whose
+  overrides leave out the nodes the sample's `alpha` names (the ones a gesture is ghosting) and every proposed node, so
+  those read their stored pose, path, data and alpha; an animated pose or a rig stays as the last frame painted it.
+  Clearing and restoring `scene.overrides` was the alternative; it notifies and stales tiles (core.canvas.renderWorker D23).

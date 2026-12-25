@@ -9,14 +9,19 @@ export interface LodPick {
   readonly skip: boolean;
   /** Which of the children it skips the rung draws as part of the node: `Rung.keeps`. */
   readonly keeps?: Rung['keeps'];
-  /** The rung it is fading from, and how far along the change is, from 0 to 1. Absent once it has settled. */
-  readonly fade?: { readonly from: LodPick; readonly t: number };
+  /** The rung it is fading from, and how far along the change is, from 0 to 1. Absent once it has settled. `oldOnTop`:
+   *  the drawing it fades from is drawn over the new one, as it is after a change turned back. */
+  readonly fade?: { readonly from: LodPick; readonly t: number; readonly oldOnTop?: boolean };
 }
 
-/** A change of rung still under way: what the node showed before, and when the change began, by the walk's clock. */
+/** A change of rung still under way: what the node showed before, and when the change began, by the walk's clock.
+ *  `oldOnTop` keeps the drawing that was on top there through a change that turns back, so it never swaps in a frame. */
 export interface LodFade {
   readonly from: LodPick;
   readonly since: number;
+  readonly oldOnTop?: boolean;
+  /** How far along the walk that recorded it drew it, from 0 to 1: what a walk drawing that frame again draws. */
+  readonly t?: number;
 }
 
 /** What a view last drew each node as: what its picking and its snapping read, so what is drawn is what is hit. */
@@ -41,6 +46,9 @@ export interface LodState {
   generation?(): number;
   /** Every node drawn at a rung that skips its children, `'none'` included, with that rung. */
   skipping(): Iterable<readonly [id: string, rung: RungId]>;
+  /** Every node drawn at a rung other than a plain `full` (one that walks its children), with that rung and whether
+   *  it skips them: what a pick elsewhere needs to agree with this view. */
+  rungs(): Iterable<readonly [id: string, rung: RungId, skip: boolean]>;
   /** Whether some node was between two rungs in its last walk, so the view owes another frame. */
   fading?(): boolean;
   /** Hear, as each walk ends, that some node is still between two rungs, here or in a view within. Returns an
@@ -72,13 +80,21 @@ export interface LodWalkRecord {
   recordFade?(id: string, fade: LodFade): void;
   /** Replace the key's map with this walk's, dropping every node it did not visit. */
   end(): void;
+  /** The walk draws the last frame again: each node it visited then is drawn at the rung it was, a change under way as
+   *  far along as it was, and nothing is recorded or advanced. */
+  readonly replay?: boolean;
 }
 
-/** `state` for a walk that draws the view's last frame again: it takes the rungs `state` holds, and leaves no mark. */
+/** `state` for a walk that draws the view's last frame again: it takes the rungs and the fades `state` holds, as far along
+ *  as the last walk drew them, and leaves no mark: no rung, fade or generation moves, and nothing is told a fade is owed. */
 export function readingLodState(state: LodState): LodState {
   return {
     ...state,
-    begin: (key) => ({ prev: state.begin(key).prev, record() {}, end() {} }),
+    ...(state.within ? { within: (viewId: string) => readingLodState(state.within!(viewId)) } : {}),
+    begin: (key) => {
+      const held = state.begin(key);
+      return { prev: held.prev, ...(held.fadeOf ? { fadeOf: held.fadeOf } : {}), replay: true, record() {}, end() {} };
+    },
   };
 }
 
@@ -138,6 +154,9 @@ function lodStateWith(owed: Emitter): LodState {
     subscribe: owed.subscribe,
     *skipping() {
       for (const m of walks.values()) for (const [id, pick] of m) if (pick.skip) yield [id, pick.rung];
+    },
+    *rungs() {
+      for (const m of walks.values()) for (const [id, pick] of m) if (pick.skip || pick.rung !== 'full') yield [id, pick.rung, pick.skip];
     },
     keep(keys) {
       const kept = new Set(keys);

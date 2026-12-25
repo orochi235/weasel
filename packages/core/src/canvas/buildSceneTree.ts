@@ -168,20 +168,23 @@ function paintAt<TNode, TPose>(
   drawOne: (obj: TNode, pose: TPose, view: View, rung?: string) => DrawCommand[], node: TNode, pose: TPose, view: View, pick: LodPick | null,
 ): DrawCommand[] {
   const to = drawOne(node, pose, view, pick?.rung);
-  return pick?.fade === undefined ? to : crossFaded(drawOne(node, pose, view, pick.fade.from.rung), to, pick.fade.t);
+  return pick?.fade === undefined ? to : crossFaded(drawOne(node, pose, view, pick.fade.from.rung), to, pick.fade.t, pick.fade.oldOnTop);
 }
 
-/** A node whose change of rung adds or removes what it holds: both drawings, the new over the old. The new one is what is
- *  hit already, so the old carries `pickId`, the node's own, throughout, or none where the node is going. `visit` draws the
- *  node at a rung, its pixels named by what it is handed or, for undefined, as they would be. */
+/** A node whose change of rung adds or removes what it holds: both drawings, the new over the old, or the old over the new
+ *  after a change turned back. The new one is what is hit already, so the old carries `pickId`, the node's own,
+ *  throughout, or none where the node is going; drawn on top, it carries none either, so it hides none of the new
+ *  drawing's ids. `visit` draws the node at a rung, its pixels named by what it is handed or, for undefined, as they would be. */
 function pushFading(
-  buckets: ReadonlyMap<string, DrawCommand[]>, to: LodPick, { from, t }: NonNullable<LodPick['fade']>, pickId: number | null | undefined,
+  buckets: ReadonlyMap<string, DrawCommand[]>, to: LodPick, { from, t, oldOnTop }: NonNullable<LodPick['fade']>, pickId: number | null | undefined,
   visit: (pickId: number | null | undefined, at: LodPick) => void,
 ): void {
   const gone = to.rung === 'none';
   const { old, fresh } = fadeShares(from.rung === 'none', gone, t);
-  underAlpha(buckets, old, () => visit(gone ? null : pickId, from));
-  underAlpha(buckets, fresh, () => visit(undefined, { rung: to.rung, skip: to.skip, ...(to.keeps ? { keeps: to.keeps } : {}) }));
+  const drawOld = () => underAlpha(buckets, old, () => visit(gone || oldOnTop ? null : pickId, from));
+  const drawNew = () => underAlpha(buckets, fresh, () => visit(undefined, { rung: to.rung, skip: to.skip, ...(to.keeps ? { keeps: to.keeps } : {}) }));
+  if (oldOnTop) { drawNew(); drawOld(); }
+  else { drawOld(); drawNew(); }
 }
 
 const NO_IDS: readonly string[] = [];

@@ -108,6 +108,27 @@ describe('snapshotStack', () => {
   });
 });
 
+describe('snapshotStack when a request fails', () => {
+  it('closes a bitmap another worker answered with, then throws the failure', async () => {
+    const close = vi.fn();
+    const answering: StackSurface = {
+      by: 'worker', run: { by: 'worker', ids: ['scene'] },
+      client: { snapshot: () => Promise.resolve({ width: 4, height: 4, close } as unknown as ImageBitmap) } as unknown as AnyRenderWorker,
+    };
+    const throwing: StackSurface = {
+      by: 'worker', run: { by: 'worker', ids: ['scene'] },
+      client: { snapshot: () => { throw new Error('port gone'); } } as unknown as AnyRenderWorker,
+    };
+    const rejecting: StackSurface = {
+      by: 'worker', run: { by: 'worker', ids: ['scene'] },
+      client: { snapshot: () => Promise.reject(new Error('lost')) } as unknown as AnyRenderWorker,
+    };
+    await expect(snapshotStack([throwing, answering], 4, 4)).rejects.toThrow('port gone');
+    await expect(snapshotStack([answering, rejecting], 4, 4)).rejects.toThrow('lost');
+    expect(close).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe('combinedStatus', () => {
   const failed: RenderWorkerStatus = { state: 'failed', failure: { reason: 'init', message: 'no webgl2' } };
   it('names the first failure, else starting while any starts, else running', () => {
@@ -154,6 +175,22 @@ describe('groupsFor', () => {
       expect(warn).toHaveBeenCalledTimes(1);
       groupsFor(groups, ids, () => false, new Set());
       expect(warn).toHaveBeenCalledTimes(2);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it('forgets a group once it is gone, so the set holds only the groups present', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const ids = new Set(['a']);
+      const warned = new Set<string>();
+      for (let i = 0; i < 50; i++) groupsFor([{ id: `fx${i}`, layers: ['scene'] }] as never, ids, () => false, warned);
+      expect([...warned]).toEqual(['fx49']);
+      groupsFor(undefined, ids, () => false, warned);
+      expect(warned.size).toBe(0);
+      groupsFor([{ id: 'fx49', layers: ['scene'] }] as never, ids, () => false, warned);
+      expect(warn).toHaveBeenCalledTimes(51);
     } finally {
       warn.mockRestore();
     }

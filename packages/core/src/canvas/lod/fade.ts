@@ -18,12 +18,14 @@ function faded(commands: DrawCommand[], alpha: number): DrawCommand[] {
   return alpha >= 1 ? commands : [{ kind: 'group', alpha, children: commands }];
 }
 
-/** Two paints of one node `t` of the way from `from` to `to`, each keeping what it draws over the node's children there. */
-export function crossFaded(from: DrawCommand[], to: DrawCommand[], t: number): DrawCommand[] {
+/** Two paints of one node `t` of the way from `from` to `to`, each keeping what it draws over the node's children there:
+ *  `to` over `from`, or under it where `oldOnTop` says a change turned back. */
+export function crossFaded(from: DrawCommand[], to: DrawCommand[], t: number, oldOnTop = false): DrawCommand[] {
   const { old, fresh } = fadeShares(false, false, t);
   const [a, b] = [splitOverChildren(from), splitOverChildren(to)];
-  const over = [...faded(a.over, old), ...faded(b.over, fresh)];
-  return [...faded(a.under, old), ...faded(b.under, fresh), ...(over.length > 0 ? [overChildren(over)] : [])];
+  const [under, top] = oldOnTop ? [[b, fresh], [a, old]] as const : [[a, old], [b, fresh]] as const;
+  const over = [...faded(under[0].over, under[1]), ...faded(top[0].over, top[1])];
+  return [...faded(under[0].under, under[1]), ...faded(top[0].under, top[1]), ...(over.length > 0 ? [overChildren(over)] : [])];
 }
 
 /** Put what `draw` pushes into each of `buckets` in one group at `alpha`; at nothing, it is not drawn. */

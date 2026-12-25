@@ -72,12 +72,20 @@ export interface StackMemory {
 const claims = (name: string, id: string): boolean => id === name || id.startsWith(`${name}:`);
 /** The groups with a member in `ids`. A group naming a layer a worker paints is warned about once
  *  per id in `warned`, the stack's own: its effects cannot reach the worker's canvas, so they
- *  apply to its page-painted members only. */
+ *  apply to its page-painted members only. `warned` keeps only the groups present, so a group
+ *  removed and added again warns again. */
 export function groupsFor(
   groups: readonly LayerGroup[] | undefined, ids: ReadonlySet<string>, paints: (id: string) => boolean,
   warned: Set<string>,
 ): LayerGroup[] | undefined {
-  if (!groups) return undefined;
+  if (!groups) {
+    warned.clear();
+    return undefined;
+  }
+  if (warned.size > 0) {
+    const present = new Set(groups.map((g) => g.id));
+    for (const id of warned) if (!present.has(id)) warned.delete(id);
+  }
   const out: LayerGroup[] = [];
   for (const g of groups) {
     if (g.layers.some((name) => paints(name) || name === 'scene') && !warned.has(g.id)) {
@@ -184,9 +192,13 @@ export async function sampleStack(
 export async function snapshotStack(
   surfaces: readonly StackSurface[], width: number, height: number,
 ): Promise<ImageBitmap | null> {
-  const layers = await Promise.all(surfaces.map((s) =>
-    s.by === 'worker' ? (s.client?.snapshot() ?? Promise.resolve(null)) : Promise.resolve(s.canvas)));
+  // Every request settles before anything is read, so a bitmap that lands beside a failed request is still closed.
+  const settled = await Promise.allSettled(surfaces.map(async (s) =>
+    s.by === 'worker' ? ((await s.client?.snapshot()) ?? null) : s.canvas));
+  const layers = settled.map((r) => (r.status === 'fulfilled' ? r.value : null));
   try {
+    const failure = settled.find((r): r is PromiseRejectedResult => r.status === 'rejected');
+    if (failure) throw failure.reason;
     if (layers.some((l) => l === null)) return null;
     const sized = layers.find((l) => l !== null && l.width > 0);
     if (!sized) return null;
