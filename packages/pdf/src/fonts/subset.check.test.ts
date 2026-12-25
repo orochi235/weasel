@@ -33,7 +33,7 @@ describe('checkTrueType', () => {
   });
 
   it('refuses a composite naming a glyph the face lacks', () => {
-    expect(() => checkTrueType(tinySfnt([new Uint8Array(0), composite(0)]))).not.toThrow();
+    expect(() => checkTrueType(tinySfnt([new Uint8Array(0), dot, composite(0)]))).not.toThrow();
     expect(() => checkTrueType(tinySfnt([new Uint8Array(0), glyphOf(0xffff, ...HEADER, 0, 2, 0)]))).toThrow(
       'composite glyph names glyph 2, past its last glyph 1',
     );
@@ -73,5 +73,15 @@ describe('checkTrueType', () => {
     // tinySfnt writes a tag's first four characters, so this is a second "loca" record, after the first.
     const sfnt = tinySfnt([new Uint8Array(0), dot], 2, { 'loca\u0000': new Uint8Array(12) });
     expect(() => checkTrueType(sfnt)).toThrow('lists its "loca" table twice');
+  });
+
+  it('refuses composites built from themselves, directly or through each other', () => {
+    /** A composite of glyph `gid` alone. */
+    const of = (gid: number) => glyphOf(0xffff, ...HEADER, 0, gid, 0);
+    expect(() => checkTrueType(tinySfnt([new Uint8Array(0), of(1)]))).toThrow('pdf: a TrueType face\'s composite glyph 1 is built from itself');
+    expect(() => checkTrueType(tinySfnt([new Uint8Array(0), of(2), of(1)]))).toThrow(/composite glyph [12] is built from itself/);
+    expect(() => checkTrueType(tinySfnt([new Uint8Array(0), of(2), of(3), of(1)]))).toThrow(/is built from itself/);
+    // Two composites sharing a component, and one built from another, are no cycle.
+    expect(() => checkTrueType(tinySfnt([new Uint8Array(0), dot, of(1), of(1), of(2)]))).not.toThrow();
   });
 });

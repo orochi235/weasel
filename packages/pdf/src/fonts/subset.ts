@@ -122,7 +122,7 @@ export function glyphCount(sfnt: ArrayBuffer): number {
  * Throws, with a `pdf:` message, unless `sfnt` is a TrueType face `subsetTrueType` can read whole: every
  * table it keeps inside the file (with `whole`, every table, for a face embedded unsubset), the sizing fields in range, every glyph inside `glyf`, every metric inside
  * `hmtx`, every glyph's points, components, and instructions inside its record, and every component
- * one of the face's glyphs.
+ * one of the face's glyphs, none of them built from itself.
  */
 export function checkTrueType(sfnt: ArrayBuffer, whole = false): void {
   const t = readTables(sfnt, whole);
@@ -147,11 +147,43 @@ export function checkTrueType(sfnt: ArrayBuffer, whole = false): void {
     if (start > end || end > glyf.byteLength) throw bad('glyph runs outside its "glyf" table');
   }
   const reader = readerOf(sfnt);
+  const parts: number[][] = [];
   for (let gid = 0; gid < numGlyphs; gid++) {
-    for (const part of componentsOf(reader, gid)) {
+    parts.push(componentsOf(reader, gid));
+    for (const part of parts[gid]!) {
       if (part >= numGlyphs) throw bad(`composite glyph names glyph ${part}, past its last glyph ${numGlyphs - 1}`);
     }
   }
+  const cycle = cycleIn(parts);
+  if (cycle !== null) throw bad(`composite glyph ${cycle} is built from itself`);
+}
+
+/** A glyph that reaches itself through the components `parts` lists for each glyph, or null when none does. */
+function cycleIn(parts: readonly (readonly number[])[]): number | null {
+  // 0 unvisited, 1 on the current path, 2 done.
+  const state = new Uint8Array(parts.length);
+  for (let root = 0; root < parts.length; root++) {
+    if (state[root] !== 0) continue;
+    const stack: [number, number][] = [[root, 0]];
+    state[root] = 1;
+    while (stack.length > 0) {
+      const top = stack[stack.length - 1]!;
+      const [gid, next] = top;
+      if (next === parts[gid]!.length) {
+        state[gid] = 2;
+        stack.pop();
+        continue;
+      }
+      top[1]++;
+      const part = parts[gid]![next]!;
+      if (state[part] === 1) return part;
+      if (state[part] === 0) {
+        state[part] = 1;
+        stack.push([part, 0]);
+      }
+    }
+  }
+  return null;
 }
 
 /** The font package's reader of `sfnt`'s glyph records, which every check of a record goes through. */
