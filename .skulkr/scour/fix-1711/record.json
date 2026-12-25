@@ -1,0 +1,333 @@
+{
+ "run": 1711,
+ "areas": [
+  {
+   "area": "apps.guide-stoat.src.steps.32-editor_3",
+   "ledgerCommit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "cfd7fd2b18b761cbb8d83ec30fe0ba173b9bfa27",
+     "defects": [
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/32-editor/edits.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": true,
+       "files": [
+        "apps/guide-stoat/src/steps/32-editor/toolbars.tsx"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/32-editor/toolbars.tsx"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/32-editor/edits.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": true,
+       "files": [
+        "apps/guide-stoat/src/steps/32-editor/edits.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/32-editor/edits.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": true,
+       "files": [
+        "apps/guide-stoat/src/steps/32-editor/commands.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": true,
+       "files": [
+        "apps/guide-stoat/src/steps/32-editor/link.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "- [D1] Add box counts boxes other commands made (scour): fixed 39558835bc. The other copies of this code (Chapters 23, 26 to 28, 30, 31, 35, 47) are fixed in 8b189ae3dd.",
+       "sha": "39558835bc"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "- [D4] Start's color slider stays active after Start is deleted (scour): fixed 23e4a42d54. The slider copies in Chapters 30, 31, 35, 36, and 47 are fixed in e114bcb6cc.",
+       "sha": "23e4a42d54"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "- [D12] slider shows blue for an off-palette fill (scour): fixed 23e4a42d54",
+       "sha": "23e4a42d54"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "- [D8] slider sends edits while Start is locked (scour): fixed 23e4a42d54",
+       "sha": "23e4a42d54"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "- [D5] canceling a color drag replaces the gradient with blue (scour): fixed 23e4a42d54",
+       "sha": "23e4a42d54"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "- [D9] a canceled drag leaves its history entry open (scour): fixed 23e4a42d54",
+       "sha": "23e4a42d54"
+      },
+      {
+       "id": "D2",
+       "verdict": "not a defect",
+       "line": "- [D2] an older Open overwrites the document chosen last (scour): not a defect (no longer applies). 9dce4f17f5 already added the latest-request guard to Chapter 32, with tests for all three scenarios. Chapters 30, 31, 35, and 47 still lacked it and are fixed in c744dce880, with no new tests there.",
+       "sha": null
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "- [D3] partly overlapping boxes reverse the arrow (scour): fixed ba89f0cba6. The `link.ts` copies in Chapters 26 to 28, 30, 31, and 35 are fixed in 62b32720bc.",
+       "sha": "ba89f0cba6"
+      }
+     ],
+     "commits": 16,
+     "branch": "scour1711-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 68,
+      "testFiles": {
+       "failed": 0,
+       "passed": 47,
+       "total": 47
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.2208959999999998,
+     "minutes": 4.629426666666666
+    }
+   ]
+  },
+  {
+   "area": "apps.guide-stoat.src.steps.21-surfaces",
+   "ledgerCommit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "cfd7fd2b18b761cbb8d83ec30fe0ba173b9bfa27",
+     "defects": [
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/21-surfaces/Stoat.tsx",
+        "apps/guide-stoat/src/steps/21-surfaces/Stoat.css"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/21-surfaces/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/21-surfaces/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/21-surfaces/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/21-surfaces/edits.ts",
+        "apps/guide-stoat/src/steps/21-surfaces/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/21-surfaces/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/21-surfaces/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/21-surfaces/connect.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/21-surfaces/connect.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/21-surfaces/BoxInsert.tsx"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/21-surfaces/centers.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/21-surfaces/drawBox.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "- [D13] an allowed panel width clips the overview (scour): fixed e68bbaecbe",
+       "sha": "e68bbaecbe"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- [D16] workspace and panels overflow narrow frames (scour): fixed e68bbaecbe",
+       "sha": "e68bbaecbe"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "- [D2] slider usable after Start is deleted (scour): fixed 8b1d11a8fc",
+       "sha": "8b1d11a8fc"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "- [D3] slider announces a fill Start does not have (scour): fixed 8b1d11a8fc",
+       "sha": "8b1d11a8fc"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "- [D5] slider writes through the lock (scour): fixed 8b1d11a8fc",
+       "sha": "8b1d11a8fc"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "- [D6] canceling a color drag replaces the gradient (scour): fixed 8b1d11a8fc",
+       "sha": "8b1d11a8fc"
+      },
+      {
+       "id": "D1",
+       "verdict": "not a defect",
+       "line": "- [D1] an Overview resize skips the minimum size (scour): not a defect (no longer applies). c5cb8879ae already passes `DRAG_OPTIONS` to the Overview. I added a browser test for it in 7dacd20f03, not yet run.",
+       "sha": null
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "- [D12] snapping moves a valid drop off its target (scour): fixed 4c77fe959b",
+       "sha": "4c77fe959b"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "- [D10] a modified click on a connection handle is dropped (scour): fixed 7dacd20f03",
+       "sha": "7dacd20f03"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- [D14] the box tool inserts at the root inside an entered group (scour): fixed a90623dc66. It also refuses a box on a locked layer, as step 18 does.",
+       "sha": "a90623dc66"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "- [D7] connection snapping targets hidden boxes (scour): fixed 3bdd7c9d8b. Hidden and locked boxes were already left out; it now asks the drop's own pick, which also leaves out a center another box covers.",
+       "sha": "3bdd7c9d8b"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "- [D9] rounded boxes picked in their unpainted corners (scour): fixed da32c8847a",
+       "sha": "da32c8847a"
+      }
+     ],
+     "commits": 16,
+     "branch": "scour1711-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 68,
+      "testFiles": {
+       "failed": 0,
+       "passed": 47,
+       "total": 47
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.8313439999999996,
+     "minutes": 6.94414
+    }
+   ]
+  }
+ ],
+ "commit": "cfd7fd2b18b761cbb8d83ec30fe0ba173b9bfa27",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-25T00:11:36.255Z"
+}
