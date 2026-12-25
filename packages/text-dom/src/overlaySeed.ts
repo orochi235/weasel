@@ -12,6 +12,7 @@
 
 import { isHardLineBreak, type StyledRun } from '@weasel-js/text';
 import { appendOverlayText, sourceText, writeRuns, type OverlayRunBase } from './domRuns';
+import { appendHung, hungSpans } from './overlayHang';
 import { createHolderRecord, recordHolder, type ExpectedInput } from './overlayHolder';
 
 const endsInBreak = (text: string): boolean =>
@@ -55,7 +56,9 @@ export function seedOverlay(
     overlay.replaceChildren();
     // Not `innerText`, which turns each newline into a `<br>` the caret
     // walkers cannot count and U+2028 into a space.
-    appendOverlayText(overlay, text);
+    appendHung(overlay, text, 0, hungSpans(text), (into, stretch, at) => {
+      appendOverlayText(into, stretch, text.charCodeAt(at + stretch.length));
+    });
   }
   record.set(sourceText(overlay), false);
   return {
