@@ -10,7 +10,8 @@ const repoRoot = resolve(here, '../../..');
 // WeaselDraw's e2e suite, `npm run test:e2e:draw`. Not part of `npm test`; ci.yml
 // runs it after the build, and so `test:fleet:postbuild` does. `DRAW_E2E_URL` aims it
 // at a draw server already running, such as one `npm run dev:fleet` serves.
-const remote = process.env.DRAW_E2E_URL;
+// An empty value means no remote, as unset does, so a cleared variable starts a local server.
+const remote = process.env.DRAW_E2E_URL || undefined;
 const port = remote ? 0 : await pickSuitePort('DRAW_E2E_PORT');
 
 export default defineConfig({
