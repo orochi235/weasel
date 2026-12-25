@@ -42,7 +42,8 @@ export interface ClockSpec {
   mix?: (transport: Transport) => ClockedMix;
   /** ms back from `elapsed` that a clock with a `mix` can seek, which bounds
    *  the history it keeps; a seek further back lands on the earliest time
-   *  kept, though a `reset` still starts the run over. Default: the run's
+   *  kept, though a `reset` still starts the run over, and a new `duration`, `loop`, declaration or override that
+   *  ends the run before the earliest time kept makes the mix again, so what was cued on it is gone. Default: the run's
    *  length when it ends, else two passes, else one minute; `Infinity` keeps
    *  it all. Ignored without a `mix`, which seeks anywhere. */
   keep?: number;
@@ -71,7 +72,8 @@ export interface Clock {
    *  fractional `loop` leaves (0.5 for `loop: 2.5`); `ended` says the run is over. 0 with no duration. */
   readonly phase: number;
   /** ms per pass; `Infinity` for a run that never ends. A write keeps `pass`
-   *  and `phase`, so the playhead holds its place in the content. */
+   *  and `phase`, so the playhead holds its place in the content. One that ends the run before the earliest time a
+   *  `mix`'s history keeps makes the mix again (see `ClockHandle.mix`). */
   duration: number;
   /** The time `elapsed` 0 is shown as; display only. */
   readonly origin: number;
@@ -87,7 +89,8 @@ export interface Clock {
    *  at once and replaces any ramp. */
   rate: number;
   /** Passes, as `ClockSpec.loop`. A write that shortens the run past `elapsed`
-   *  keeps the time within the pass, in the last pass left. */
+   *  keeps the time within the pass, in the last pass left; one that ends the run before the earliest time a `mix`'s
+   *  history keeps makes the mix again (see `ClockHandle.mix`). */
   loop: boolean | number;
   /** A `ramp` is moving `rate`, which stays where it stood until the next sync. */
   readonly ramping: boolean;
@@ -150,7 +153,9 @@ export interface RunToOptions {
 export interface ClockHandle {
   clock: Clock;
   /** The mix `ClockSpec.mix` made, playing on `clock`. A `reset` or `restart` makes another where the history kept no
-   *  longer reaches back to where it starts; `clock.subscribe` hears either. */
+   *  longer reaches back to where it starts, and so does a new `duration`, `loop`, declaration or override whose run
+   *  ends before the earliest time kept, so the clock stands inside the run; what was cued on the old mix since it
+   *  opened is gone. `clock.subscribe` hears each. */
   readonly mix: ClockedMix | null;
   /** `ClockSpec.step` as the clock opened with it: the default `runTo` steps by. Read-only, since the step belongs to
    *  the opening declaration and `declare` does not take it up; a new step is a new clock. */
@@ -168,7 +173,8 @@ export interface ClockHandle {
    *  for a run that never ends, `Infinity`. */
   runTo(elapsed: number, options?: RunToOptions): void;
   /** Takes up `spec`'s `duration`, `origin` and `speed`, its `rate` as the one `reset` opens at, and its `loop` when
-   *  that differs from the last declaration's. Keeps the pass and the time
+   *  that differs from the last declaration's. A run that now ends before the earliest time a `mix`'s history keeps
+   *  makes the mix again (see `mix`). Keeps the pass and the time
    *  shown within it (`origin` plus ms into the pass), clamped to the new pass
    *  and run; a run that was or becomes endless keeps its time, clamped, as
    *  assigning `duration` does (on a seekable clock, `elapsed` moves by any

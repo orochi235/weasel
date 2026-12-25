@@ -25,6 +25,11 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   declaration's step that `runTo` defaults from too, since `declare` does not take a step up and labkit treats a
   changed step as a new clock. A live writable setting that `runTo` read was the alternative (clock D21).
 
+- 2026-12-25 (the ruling's direction, scour fix 1787): a new `duration`, `loop`, declaration or override that ends a
+  clock's run before the earliest time its mix's history keeps makes the mix again on a fresh transport, placed inside
+  the new run with the rate and any ramp carried over, as `reset` already did; what was cued on the old mix is lost.
+  Landing on the earliest time kept, past the new run's end, was what it did (clock D24).
+
 ## Audit scour fix 1781 (2026-12-25): TokenPanel
 
 - 2026-12-25 (the ruling's direction, scour fix 1781): refitting a `TokenPanel` scale to factors when neither its base

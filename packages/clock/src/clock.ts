@@ -117,7 +117,9 @@ function createClockView(run: Run, hub: Hub, seekable: boolean, speeds: readonly
       const { pass, into } = passOf(run);
       run.loop = next;
       run.span = run.duration * passesOf(run.loop);
-      if (!run.seekable) run.elapsed = clamp(run, run.elapsed);
+      const to = clamp(run, run.elapsed);
+      run.refit();
+      if (!run.seekable) run.elapsed = to;
       else if (Number.isFinite(run.duration)) placeIn(run, pass, into);
       change(run, hub);
       hub.subs.emit();
@@ -202,6 +204,14 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
   if (spec.keep !== undefined) checkKeep(spec.keep);
   const { t, mix: made } = openTransport(spec, keepFor(spec, duration * passesOf(loop), duration));
   let mix = made;
+  /** Makes the mix again on a transport of its own, standing at 0 as it first opened, for the run as it now is. Told
+   *  the host's time, so the next sync counts from the one before this. */
+  const remake = (): void => {
+    const opened = openTransport(spec, keepFor(spec, run.span, run.duration));
+    if (!Number.isNaN(run.last)) opened.t.sync(run.last);
+    run.t = opened.t;
+    mix = opened.mix;
+  };
   const run: Run = {
     duration,
     loop,
@@ -227,6 +237,14 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
     wakeFired: false,
     seekable,
     t,
+    refit() {
+      // While the history still reaches inside the new run, a place before it lands on the earliest time kept.
+      if (!mix || !(run.t.horizon > run.span)) return;
+      const { rate, ramping } = run.t;
+      remake();
+      run.t.ramp(rate, 0);
+      if (ramping) run.t.ramp(ramping.to, ramping.left);
+    },
   };
   // The end of the declared run, where a run made endless since (a loop toggle, a duration write, an override)
   // opens at `'end'`; `declare` refuses a declaration that has none.
@@ -258,13 +276,7 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
   /** Starts a run over at `at`, the opening rate with it. Where a mix's history no longer reaches `at`, the mix is
    *  made again on a transport of its own, standing at 0 as it first opened. */
   const startOver = (at: number): void => {
-    if (mix && at < run.t.horizon) {
-      const opened = openTransport(spec, keepFor(spec, run.span, run.duration));
-      // Told the host's time, so the next sync counts from the one before this.
-      if (!Number.isNaN(run.last)) opened.t.sync(run.last);
-      run.t = opened.t;
-      mix = opened.mix;
-    }
+    if (mix && at < run.t.horizon) remake();
     run.elapsed = at;
     // An end on a pass line of a run made endless is that pass's end, not the next one's start.
     run.edge = spec.start === 'end' && at > 0;
