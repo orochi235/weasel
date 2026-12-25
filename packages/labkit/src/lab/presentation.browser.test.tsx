@@ -292,3 +292,45 @@ test('entering refits the view to the presented box, and leaving gives the tile 
   await act(async () => presentation?.exit());
   expect(focused()?.view).toEqual(tileView);
 });
+
+test('a lab that starts presenting gets its sidebar and aside once it leaves, and keeps its canvases after', async () => {
+  const errors: string[] = [];
+  const onError = (e: ErrorEvent) => errors.push(e.message);
+  window.addEventListener('error', onError);
+  try {
+    const { container } = renderWithIcons(
+      <div className="lk-present-frame">
+        <Lab
+          instruments={[Painted]}
+          present
+          labChrome={[
+            { id: 'tools', region: 'sidebar', item: { title: 'Tools', body: <p>side</p> } },
+            { id: 'notes', region: 'aside', item: { title: 'Notes', body: <p>jot</p> } },
+          ]}
+        >
+          <Capture />
+        </Lab>
+      </div>,
+    );
+    const canvases = () => [...container.querySelectorAll('.lk-canvas-stack__canvas')];
+    await expect.poll(() => canvases().length).toBe(1);
+    expect(container.querySelector('.lk-lab__sidebar')).toBeNull();
+
+    await act(async () => presentation?.exit());
+    await expect.poll(() => hasBox(container.querySelector('.lk-lab__sidebar'))).toBe(true);
+    await expect.poll(() => hasBox(container.querySelector('.lk-lab__aside'))).toBe(true);
+    expect(container.textContent).toContain('side');
+    expect(container.textContent).toContain('jot');
+    await expect.poll(() => canvases().length).toBe(1);
+    const before = canvases();
+
+    await act(async () => presentation?.enter());
+    await act(async () => presentation?.exit());
+    expect(canvases()).toEqual(before);
+    expect(hasBox(container.querySelector('.lk-lab__sidebar'))).toBe(true);
+    for (let i = 0; i < 3; i++) await act(() => new Promise((r) => requestAnimationFrame(r)));
+    expect(errors.filter((m) => /ResizeObserver/.test(m))).toEqual([]);
+  } finally {
+    window.removeEventListener('error', onError);
+  }
+});
