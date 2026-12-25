@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Fill, Paint } from '@weasel-js/core';
+import { transformPath, type Fill, type Paint } from '@weasel-js/core';
 import type { PoseLinear } from '@weasel-js/geom';
 import { parseSvg } from './parse';
 import { serializeSvg } from './serialize';
@@ -47,5 +47,50 @@ describe.each(BACKGROUNDS)('a %s background under a skewed pose', (_kind, paint)
     expect(draft!.pose.transform).toEqual(POSE.transform);
     expect(data.border!.width).toBeCloseTo(3, 5);
     expectPaint((data.background as Fill).paint!, paint);
+  });
+});
+
+// A turn baked into the box's path, from an ancestor's transform or the frame's own, is taken back too.
+const FLAT = { x: 10, y: 20, width: 100, height: 40 };
+/** A turn by `a` about the flat box's center, (60, 40). */
+const turn = (a: number): [number, number, number, number, number, number] => {
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  return [c, s, -s, c, 60 - c * 60 + s * 40, 40 - s * 60 - c * 40];
+};
+const PAINTS: [string, Paint][] = [['solid', { color: '#336699' }], ...BACKGROUNDS];
+
+describe.each(PAINTS)('a %s background on a turned text frame', (_kind, paint) => {
+  describe.each([['a quarter turn', Math.PI / 2], ['an oblique turn', Math.PI / 6]])('at %s', (_angle, a) => {
+    it.each(['an ancestor', 'the frame'])('comes back in its own box with the turn on %s', (on) => {
+      const frame = svgLeafFromKit({ text: 'hi', background: { paint } }, FLAT) as SvgGroupNode;
+      const node: SvgGroupNode = on === 'the frame' ? { ...frame, transform: turn(a) } : { kind: 'group', transform: turn(a), children: [frame] };
+      const drafts = svgNodesToKitDrafts(parseSvg(serializeSvg([node])), String);
+      const leaf = drafts.find((d) => (d.data as SvgKitLeafData).text === 'hi')!;
+      expect(leaf.pose.rotation).toBeCloseTo(a, 5);
+      expect(leaf.pose.width).toBeCloseTo(100, 3);
+      expect(leaf.pose.height).toBeCloseTo(40, 3);
+      expect(leaf.pose.x).toBeCloseTo(10, 3);
+      expect(leaf.pose.y).toBeCloseTo(20, 3);
+      if ('kind' in paint) expectPaint((leaf.data as SvgKitLeafData & { background: Fill }).background.paint!, paint);
+    });
+  });
+});
+
+describe.each(PAINTS)('a %s background on a group box whose pose turns', (_kind, paint) => {
+  it.each([Math.PI / 2, Math.PI / 6])('comes back in its own box at a turn of %s', (a) => {
+    const box = groupBoxLeaf({ background: { paint }, border: { paint: { color: '#000000' }, width: 3 } }, FLAT)!;
+    const baked = { ...box, path: transformPath(box.path, turn(a)) };
+    const content: SvgGroupNode = { kind: 'group', children: [{ kind: 'path', path: baked.path, fill: { kind: 'none' } }] };
+    const group: SvgGroupNode = {
+      kind: 'group', groupBox: true, children: [baked, content],
+      meta: { [SCENE_META_PREFIX]: { attrs: { box: '10 20 100 40', 'box-turn': String(a) } } },
+    };
+    const [draft] = svgNodesToKitDrafts(parseSvg(serializeSvg([group], { namespaces: { [SCENE_META_PREFIX]: 'urn:weasel-js:scene' } })), String);
+    const data = draft!.data as SvgKitLeafData;
+    expect(draft!.pose.rotation).toBeCloseTo(a, 5);
+    expect(data.border!.width).toBeCloseTo(3, 5);
+    if ('kind' in paint) expectPaint((data.background as Fill).paint!, paint);
+    else expect((data.background as Fill).paint).toMatchObject({ color: '#336699' });
   });
 });
