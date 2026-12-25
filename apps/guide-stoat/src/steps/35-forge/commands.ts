@@ -4,7 +4,7 @@ import { useNewCommand, useOpenCommand, useSaveCommand, type DocPages } from '@w
 import { icon } from '../../icons.gen';
 import type { StoatLayer, StoatData } from '../27-clipboard/model';
 import { loadFirstDocument } from './document';
-import { recolor } from '../30-kit/edits';
+import { canRecolor, recolor } from '../30-kit/edits';
 import { dropOpens, openFromFile, saveToFile } from '../32-editor/file';
 
 /** How far the zoom commands may zoom: 25% to 400%. */
@@ -65,7 +65,7 @@ export function useCommands({ scene, onView, canvasSize, pages, group, report, o
     if (pages.shown) pages.goTo(pages.shown.id);
   }, { icon: icon('ui:fit') });
   useCommand('stoat.actualSize', '100%', () => onView(HOME_VIEW), { icon: icon('ui:reset') });
-  useCommand('stoat.recolor', 'Recolor', () => recolor(scene));
+  useCommand('stoat.recolor', 'Recolor', () => recolor(scene), { enabled: () => canRecolor(scene) });
   // One write to the group's pose moves or turns everything in it. Ungrouping it removes the group and locking it
   // freezes it, and these refuse.
   const canPoseGroup = () => {

@@ -28,7 +28,7 @@ import { BoxColorSlider } from '../20-schemas/BoxColorSlider';
 import { useCommands, useOpeningFit } from './commands';
 import { GROUP_BORDER } from '../20-schemas/drawBox';
 import type { StoatData, StoatLayer } from '../18-picking/model';
-import { ROW_SLOTS, addBox, addedBoxesOf } from '../20-schemas/edits';
+import { addBox, canAddBox } from '../20-schemas/edits';
 import { DispatchLog } from '../14-drags/DispatchLog';
 import { GridField } from './GridField';
 import { HistoryPanel } from '../07-history/HistoryPanel';
@@ -167,7 +167,7 @@ function StoatEditor() {
     // B adds a box, between gestures only, so a key pressed mid-drag cannot change what the drag is moving.
     defaultBinding: [{ spec: { ...key('B'), phase: BETWEEN_GESTURES }, opts: { id: 'stoat.addBox.key' } }],
     invoker: { timing: 'immediate', run: () => addBox(scene) },
-    enabled: () => addedBoxesOf(scene).length < ROW_SLOTS || 'The row is full',
+    enabled: () => canAddBox(scene),
   }), [scene]);
   useAction(addBoxAction);
   // The app owns the current color. Publishing it as a dep lets an action read it by name, fresh on each run.

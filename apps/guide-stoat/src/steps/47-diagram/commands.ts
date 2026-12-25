@@ -6,7 +6,7 @@ import type { StoatLayer, StoatData } from './model';
 import { autoLayout } from './autoLayout';
 import { addChart } from './chart';
 import { loadFirstDocument } from './document';
-import { recolor } from './edits';
+import { canRecolor, recolor } from './edits';
 import { exportBoxes, type StoatFormat } from './exporting';
 import { dropOpens, openFromFile, saveToFile } from './file';
 import { loadLargeDocument } from './large';
@@ -99,7 +99,7 @@ export function useCommands({ scene, onView, pages, group, report, onDocument }:
     if (pages.shown) pages.goTo(pages.shown.id);
   }, { icon: icon('ui:fit') });
   useCommand('stoat.actualSize', '100%', () => onView(HOME_VIEW), { icon: icon('ui:reset') });
-  useCommand('stoat.recolor', 'Recolor', () => recolor(scene));
+  useCommand('stoat.recolor', 'Recolor', () => recolor(scene), { enabled: () => canRecolor(scene) });
   // One write to the group's pose moves or turns everything in it. Ungrouping it removes the group and locking it
   // freezes it, and these refuse.
   const canPoseGroup = () => {

@@ -6,7 +6,7 @@ import {
 import { icon } from '../../icons.gen';
 import type { StoatLayer, StoatData } from './model';
 import { PAGE_SIZE } from './document';
-import { recolor } from './edits';
+import { canRecolor, recolor } from './edits';
 import { openFromFile, saveToFile } from './file';
 import { shownPage, viewForPage } from '../25-followers/pages';
 import { CANVAS } from '../03-view/page';
@@ -92,6 +92,7 @@ function commandsOf({ scene, canvas, pages, group, report }: CommandsOf): Action
     defineAction({
       id: 'stoat.recolor', label: 'Recolor',
       invoker: { timing: 'immediate', run: () => recolor(scene) },
+      enabled: () => canRecolor(scene),
     }),
     defineAction({
       id: 'stoat.moveGroup', label: 'Move group',

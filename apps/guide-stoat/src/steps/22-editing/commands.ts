@@ -5,7 +5,7 @@ import {
 } from '@weasel-js/core';
 import { icon } from '../../icons.gen';
 import type { StoatLayer, StoatData } from '../18-picking/model';
-import { recolor } from '../19-snapping/edits';
+import { canRecolor, recolor } from '../19-snapping/edits';
 import { openFromFile, saveToFile } from '../19-snapping/file';
 import { CANVAS, PAGE } from '../03-view/page';
 
@@ -70,6 +70,7 @@ function commandsOf({ scene, canvas, group, report }: CommandsOf): Action[] {
     defineAction({
       id: 'stoat.recolor', label: 'Recolor',
       invoker: { timing: 'immediate', run: () => recolor(scene) },
+      enabled: () => canRecolor(scene),
     }),
     defineAction({
       id: 'stoat.moveGroup', label: 'Move group',
