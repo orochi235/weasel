@@ -28,20 +28,18 @@ Every changed test, the browser files that had never run, lint, and typecheck pa
 
 **The runs**, all detached, logs and `.exit` files in `/private/tmp/claude-501/s/227351667902/scratchpad/`:
 
-- The full run on c8b9609c20: `full-postbuild` passed every step. `full-suite`: jsdom and gate finished with 3 failures in 33,951, all fixed in
-  d2a03d2b72 (two test files watched the call 1735 replaced; both pass alone). Its browser half was still going on keiei; `full-suite.exit` will read
-  nonzero because of those three, so judge it by the log's `^fleet-fail` lines and the browser summary.
-- It failed one check besides: `check:property-awaits`, on `targetRect.pbt.test.ts`, awaited in 9c67773474; that property runs for the first time in `hand2b-pbt.log`.
-- `confirm3`: the batch tip 9c67773474, `--since c8b9609c20`, since only those three test files differ. `confirm` and `confirm2` were stopped; ignore them. `hand2b-pbt.log` is the batch's property tests, which ordinary runs skip.
+- The full run on c8b9609c20 is finished: post-build passed; browser passed (546 files); 4 failures in 37,877 tests, all fixed in d2a03d2b72 and 9c67773474,
+  three test files in all. Each passes alone, `check:property-awaits` passes, and so do the batch's four property test files, which ordinary runs skip.
+- `confirm3`, launched 2026-12-25 ~00:33, is the only thing outstanding: the batch tip 9c67773474, those three files plus the gate. Ignore `confirm` and `confirm2`.
+  Launch such a run with `HEAD` from the batch worktree, never a sha: given a sha the runner sees no branch and selects every test.
 
 **Next:**
 
-1. `confirm3.exit` is 0, `hand2b-pbt.log` passed, and `full-suite.log` has no `fleet-fail` past those four and no "this run is void": land it. Otherwise fix each failure on the
-   batch branch, see it pass alone, and confirm the new tip the same way.
+1. `confirm3.exit` is 0 and its log's `fleet-tree:` line matches 9c67773474: land it. If it never finished, relaunch it: `npm run test:fleet -- HEAD --since c8b9609c20`.
 2. Land from the main checkout: `git merge batch/2026-12-24-hand2b`. Handoff and ruling notes `main` gained since need no rerun.
-3. Ledgers, which also clear the seven finished runs off skulkr's dashboard: `node /private/tmp/claude-501/s/227351667902/scratchpad/record4.mjs <backup dir>`
-   previews the seven runs, and `--write` saves; then `skulkr scour land --hand --dry --tenant weasel`, compare its list with the seven, and run
-   it without `--dry`. A guided run that never ran `--land` has empty batches in its record, so `--hand` skips it silently unless the script ran first.
+3. Ledgers, which also clear the seven finished runs off skulkr's dashboard: `node /private/tmp/claude-501/s/227351667902/scratchpad/record4.mjs
+   /private/tmp/claude-501/s/227351667902/scratchpad/ledger-bak --write` (previewed: seven runs, 64 defects, all fixed; nothing saved yet); then
+   `skulkr scour land --hand --dry --tenant weasel`, compare its list with the seven, and run it without `--dry`. `--hand` silently skips a run the script has not recorded.
 4. Push `main`; Mike has said yes. Settle kouhai t-1481. Then remove both `batch-2026-12-24-hand2*` worktrees and branches.
 
 **The next batch**, green and waiting: 1739 (26e296e807; a `major` changeset; conflicts with `main` in `packages/labkit/src/canvas/measuredBox.ts`) and 1741
