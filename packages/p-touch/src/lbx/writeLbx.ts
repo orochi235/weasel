@@ -76,6 +76,13 @@ function readsBackdrop(cmd: DrawCommand): boolean {
   return cmd.children.some(readsBackdrop);
 }
 
+/** Whether `cmd`, under `alpha`, paints nothing: no opacity is left, and no composite reading the backdrop (some clear
+ *  it) or color matrix (whose bias can add alpha) can still change the label. A carrier is judged where it is placed. */
+function drawsNothing(cmd: DrawCommand, alpha: number): boolean {
+  if (cmd.kind !== 'group') return alpha <= 0;
+  return alpha * (cmd.alpha ?? 1) <= 0 && !readsBackdrop(cmd) && !cmd.colorMatrix && !carriedObjects(cmd);
+}
+
 function hasCarrier(commands: readonly DrawCommand[]): boolean {
   return commands.some((c) => carriedObjects(c) !== undefined || (c.kind === 'group' && hasCarrier(c.children)));
 }
@@ -149,6 +156,7 @@ function collect(
     out.push({ raster: at, source: cmd });
   };
   for (const cmd of commands) {
+    if (drawsNothing(cmd, state.alpha)) continue;
     const carried = carriedObjects(cmd);
     if (carried) {
       // A transform collapsed to a line hides them, as it hides the paint under a clip `placed` drops.

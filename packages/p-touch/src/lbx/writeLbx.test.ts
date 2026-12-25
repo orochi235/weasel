@@ -119,6 +119,28 @@ describe('lbxConfig', () => {
     expect((await lbxConfig(page([erase, black]), { rasterize })).skipped).toEqual([]);
   });
 
+  it('leaves out paint no opacity reaches, without reporting it, and keeps a shape whose other half paints', async () => {
+    const solid = { paint: { color: '#000' } };
+    const hidden = await lbxConfig(page([{ kind: 'group', alpha: 0, children: [rect(0, 0, 5, 5, { fill: solid })] }]));
+    expect(hidden).toEqual({ config: expect.objectContaining({ objects: [] }), skipped: [] });
+    const clear = { paint: { color: '#000', opacity: 0 } };
+    const line: DrawCommand = { kind: 'path', path: new PathBuilder().moveTo(0, 10).lineTo(20, 10).build(), stroke: { ...clear, width: 1 } };
+    const ghost = text([run('a', { fill: { paint: { color: 'transparent' } } })]);
+    const none = await lbxConfig(page([line, ghost, rect(0, 0, 5, 5, { fill: clear })]));
+    expect(none.skipped).toEqual([]);
+    expect(none.config.objects).toEqual([]);
+    const outlined = await lbxConfig(page([rect(10, 5, 40, 20, { fill: clear, stroke: { paint: { color: '#000' }, width: 2 } })]));
+    expect(outlined.skipped).toEqual([]);
+    expect(outlined.config.objects).toMatchObject([{ type: 'rect', brush: { style: 'NULL' }, pen: { style: 'INSIDEFRAME' } }]);
+    const unfilled = await lbxConfig(page([rect(10, 5, 40, 20, { fill: solid, stroke: { ...clear, width: 2 } })]));
+    expect(unfilled.config.objects).toMatchObject([{ type: 'rect', brush: { style: 'SOLID' }, pen: { style: 'NULL' } }]);
+  });
+
+  it('still rasterizes a hidden group whose composite reads the backdrop, which can clear it', async () => {
+    const copy: DrawCommand = { kind: 'group', alpha: 0, composite: 'copy', children: [rect(0, 0, 5, 5, { fill: { paint: { color: '#000' } } })] };
+    expect((await lbxConfig(page([copy]))).skipped).toEqual([{ kind: 'group', detail: 'no rasterize hook for what .lbx cannot draw' }]);
+  });
+
   it('reports a skipped group by its own kind, not its only child\'s', async () => {
     const blurred: DrawCommand = { kind: 'group', isolate: true, children: [rect(0, 0, 5, 5, { fill: { paint: { color: '#000' } } })] };
     expect((await lbxConfig(page([blurred]))).skipped).toEqual([{ kind: 'group', detail: 'no rasterize hook for what .lbx cannot draw' }]);

@@ -113,14 +113,16 @@ export function inkBox(object: LabelObject): { x0: number; y0: number; x1: numbe
   return { x0, y0, x1, y1 };
 }
 
-/** An open polyline stroked in a solid color, unfilled, as a `draw:poly`. */
-export function lineObject(cmd: PathDrawCommand, state: DrawState): LineObject | undefined {
+/** An open polyline stroked in a solid color, unfilled, as a `draw:poly`. `[]` draws nothing. */
+export function lineObject(cmd: PathDrawCommand, state: DrawState): LineObject | [] | undefined {
   if (cmd.path.kind !== 'polygon' || cmd.vertexColors || cmd.fill?.paint !== undefined) return undefined;
   const map = axisMap(state.transform);
   const scale = map && uniformScale(map);
   if (!map || scale === undefined) return undefined;
   const local = polylinePoints(cmd.path);
   const stroke = plainStroke(cmd.stroke, state.alpha, scale);
+  // No pen and no heads of their own: nothing paints.
+  if (local && stroke === null && !(cmd.stroke && hasMarker(cmd.stroke))) return [];
   if (!local || !stroke || stroke.align !== 'center' || stroke.cap === 'square') return undefined;
   const points = local.map((p) => {
     const [x, y] = mat3.transformPoint(state.transform, p.x, p.y);
@@ -157,7 +159,7 @@ const V_ALIGN: Record<string, VerticalAlignment> = { top: 'TOP', center: 'CENTER
  * Text in one face, size and solid color, laid in a box of known size, as a `text:text`. P-touch
  * sets it again with its own copy of the face, so the lines can break where the canvas did not.
  */
-export function textObject(cmd: TextDrawCommand, state: DrawState): TextObject | undefined {
+export function textObject(cmd: TextDrawCommand, state: DrawState): TextObject | [] | undefined {
   const map = axisMap(state.transform);
   const scale = map && uniformScale(map);
   const boxWidth = cmd.width ?? cmd.maxWidth;
@@ -166,6 +168,8 @@ export function textObject(cmd: TextDrawCommand, state: DrawState): TextObject |
   if (Number.isFinite(cmd.maxWidth) && cmd.maxWidth !== boxWidth) return undefined;
   if (cmd.runs.length === 0) return undefined;
   const [first] = cmd.runs;
+  // A text box has one color; a run with no fill paints nothing, so a box of only those is no object at all.
+  if (cmd.runs.every((run) => fillColor(run.fill, state.alpha) === null && lossesOf(RUN, run).length === 0)) return [];
   let color: string | undefined;
   for (const run of cmd.runs) {
     if (run.fontFamily !== first!.fontFamily || run.fontSize !== first!.fontSize) return undefined;
