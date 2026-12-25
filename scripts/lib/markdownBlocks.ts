@@ -25,7 +25,10 @@ const md = new Marked({
 
 /** The text a run of inline tokens reads as, markup dropped. */
 function plainText(tokens: readonly Token[]): string {
-  return tokens.map((token) => ('tokens' in token && token.tokens ? plainText(token.tokens) : 'text' in token ? token.text : '')).join('');
+  return tokens.map((token) => {
+    if ('tokens' in token && token.tokens) return plainText(token.tokens);
+    return 'text' in token ? String(token.text) : '';
+  }).join('');
 }
 
 /**
@@ -57,7 +60,7 @@ export function blocksOf(markdown: string, headingShift = 0, addresses?: Documen
   for (const token of tokens) {
     if (token.type !== 'heading') continue;
     token.depth = Math.min(6, token.depth + headingShift);
-    if (addresses?.headingId) (token as IdentifiedHeading).id = addresses.headingId(slug(plainText(token.tokens)));
+    if (addresses?.headingId) (token as IdentifiedHeading).id = addresses.headingId(slug(plainText(token.tokens ?? [])));
   }
   if (addresses) {
     md.walkTokens(tokens, (token) => {

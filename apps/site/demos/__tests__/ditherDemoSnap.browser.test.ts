@@ -10,12 +10,12 @@ const barcode = INITIAL_NODES.find((n) => n.data.mark === 'barcode')!;
 const middle = barcode.pose.y + barcode.pose.height / 2;
 const barModules = BARS.filter((_, i) => i % 2 === 0);
 
-/** The ink runs' lengths along the row through the bars' middle, from just left of them. */
-function barRuns(image: ExportImage, pitch: number): number[] {
+/** The ink runs' lengths along the row through the bars' middle, from just left of them to `end` points. */
+function barRuns(image: ExportImage, pitch: number, end = Infinity): number[] {
   const row = Math.floor(middle / pitch);
   const runs: number[] = [];
   let run = 0;
-  for (let x = Math.floor((barcode.pose.x - 4) / pitch); x < image.width; x++) {
+  for (let x = Math.floor((barcode.pose.x - 4) / pitch); x < Math.min(image.width, end / pitch); x++) {
     if (image.data[(row * image.width + x) * 4]! < 128) run++;
     else if (run > 0) { runs.push(run); run = 0; }
   }
@@ -66,6 +66,8 @@ describe('the dither export with marks kept crisp by layer', () => {
       }
     }
     expect(inked).toEqual([]);
-    expect(barRuns(high, grid.pitch)).toEqual(barRuns(plain, grid.pitch));
+    // Out to the right quiet zone's end: the paper past it is art, which the dither may ink at this threshold.
+    const end = bars.x + bars.width + QUIET;
+    expect(barRuns(high, grid.pitch, end)).toEqual(barRuns(plain, grid.pitch, end));
   });
 });
