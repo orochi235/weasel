@@ -430,7 +430,8 @@ describe('TrialHost', () => {
     const kept: { style?: (css: string) => void } = {};
     const setup: FrameSetup = {
       applyGlobals: (globals, target) => {
-        target.style(`${target.scope} { --fg-t-${String(globals.mode)}: 1px; }`);
+        // jsdom keeps no custom property declared in a sheet, so each var is named by a use of it.
+        target.style(`${target.scope} { color: var(--fg-t-${String(globals.mode)}); }`);
         kept.style = (css) => target.style(css);
       },
     };
@@ -457,7 +458,7 @@ describe('TrialHost', () => {
     expect(names()).not.toContain('--fg-t-light');
 
     // A setup that keeps its target and styles it again with no globals change, as one following the OS scheme does.
-    act(() => kept.style!(`[data-fg-host] { --fg-t-later: 1px; }`));
+    act(() => kept.style!(`[data-fg-host] { color: var(--fg-t-later); }`));
     await act(async () => {});
     expect(names()).toContain('--fg-t-later');
   });
