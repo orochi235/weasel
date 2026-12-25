@@ -1,6 +1,9 @@
 /** What every Mermaid diagram starts with: front matter, then a header naming its kind. */
 import { yamlValue } from './scalar';
 
+/** A Mermaid file's text as every reader reads it: one leading byte order mark dropped, line ends as `\n`. */
+export const sourceText = (text: string): string => text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+
 /** A `---` block before the diagram: its `title`, the rest of its lines, and how many characters and lines it takes. */
 export interface FrontMatter {
   title?: string;
@@ -31,7 +34,7 @@ export function frontMatter(text: string): FrontMatter {
 
 /** The first statement's line, its first word, and its line number, read before lexing so another diagram kind's syntax is never lexed. */
 export function headerWord(text: string): { word: string; text: string; line: number } | null {
-  const source = text.replace(/\r\n?/g, '\n');
+  const source = sourceText(text);
   const lines = source.split('\n');
   let k = frontMatter(source).lines;
   let directive = false;

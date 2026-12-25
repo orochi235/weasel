@@ -6,7 +6,7 @@
  */
 import type { Warnings } from '@weasel-js/registry';
 import { lineError } from '../../lineError';
-import { frontMatter } from './header';
+import { frontMatter, sourceText } from './header';
 
 /** One statement, trimmed. */
 export interface Statement {
@@ -37,7 +37,7 @@ const widthOf = (lead: string): number => [...lead].reduce((n, c) => n + (c === 
 /** Splits `text` into statements. Throws, naming the line, on an `accDescr { … }` or a `%%{ … }%%` never closed, or a
  *  diagram with no header. */
 export function statementsOf(text: string): MermaidSource {
-  const source = text.replace(/\r\n?/g, '\n');
+  const source = sourceText(text);
   const front = frontMatter(source);
   const raw = source.slice(front.length).split('\n');
   const out: Statement[] = [];
