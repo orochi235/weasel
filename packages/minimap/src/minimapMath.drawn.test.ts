@@ -83,16 +83,18 @@ describe('a fit of a turned derived path', () => {
     expect(f.live).toEqual(f.world(45, -45, 10, 100));
   });
 
-  it('turns the path by the container it is drawn in', () => {
+  it('turns the path by its own turn alone inside a turned container, as painting draws it', () => {
+    // A derived path is laid out in world, its containers' turns already in it: only the mark's own turn applies.
     const scene = createScene<Record<string, unknown>, 'main', Pose>({ systemLayers: [{ id: 'main' }] });
-    const a = scene.add({ kind: 'mark', layer: 'main', pose: { x: 92, y: 10, width: 2, height: 2 }, data: {} });
+    const a = scene.add({ kind: 'mark', layer: 'main', pose: { x: 139, y: 0, width: 2, height: 2 }, data: {} });
     const box = scene.add({ kind: 'group', layer: 'main', pose: { x: 0, y: 0, width: 100, height: 100, rotation: Math.PI / 2 }, data: {} });
     scene.add({
-      kind: 'mark', layer: 'main', parent: box, pose: { x: 0, y: 0, width: 100, height: 10 }, data: {},
+      kind: 'mark', layer: 'main', parent: box, pose: { x: 0, y: 0, width: 100, height: 10, rotation: Math.PI / 2 }, data: {},
       dependsOn: [a], derivePath: across,
     });
     const f = fits(scene, { width: 100, height: 200 });
-    // The container's quarter turn about (50, 50) takes the 100 × 10 strip along its left edge to x 90–100.
-    expect(f.scene).toEqual(f.world(90, 0, 10, 100));
+    // The mark is painted centered on (95, 50), its own quarter turn about there carrying the strip's center (50, 5)
+    // to (140, 5), upright 10 wide and 100 tall.
+    expect(f.scene).toEqual(f.world(135, -45, 10, 100));
   });
 });
