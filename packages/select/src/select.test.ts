@@ -147,3 +147,15 @@ describe('select keeps each id once', () => {
     expect(select(state, 'c', 'range', { order: ['a', 'b', 'a', 'c'] }).ids).toEqual(['a', 'b', 'c']);
   });
 });
+
+describe('an id is never null or undefined', () => {
+  it('refuses either as an id type, since a null anchor means there is none', () => {
+    // @ts-expect-error null is never an id: it would read as a missing anchor
+    const nullable: Selection<string | null> = { ids: [null], anchor: null };
+    expect(nullable.ids).toEqual([null]);
+    // @ts-expect-error undefined is never an id
+    expect(select({ ids: [], anchor: null }, undefined, 'replace').ids).toEqual([undefined]);
+    // @ts-expect-error nor in an order a range walks
+    expect(rangeOf([null, 'work', 'home'], null, 'home')).toHaveLength(3);
+  });
+});

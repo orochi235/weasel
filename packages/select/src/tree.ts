@@ -1,10 +1,11 @@
-/** A tree as a selection reads it: each id's parent, or `null` (or `undefined`) at a root. */
-export type ParentOf<K> = (id: K) => K | null | undefined;
+/** A tree as a selection reads it: each id's parent, or `null` (or `undefined`) at a root. An id is
+ *  anything but `null` or `undefined`: those two only ever say there is no parent. */
+export type ParentOf<K extends NonNullable<unknown>> = (id: K) => K | null | undefined;
 
 /** The selected id that holds `id`: `id` itself when it is selected, else its nearest selected
  *  ancestor, else `null`. A node is selected whenever something holds it. Throws a `RangeError`
  *  when `parentOf` leads back to an id the walk already passed before it meets a selected one. */
-export function holderOf<K>(selected: ReadonlySet<K>, id: K, parentOf: ParentOf<K>): K | null {
+export function holderOf<K extends NonNullable<unknown>>(selected: ReadonlySet<K>, id: K, parentOf: ParentOf<K>): K | null {
   const seen = new Set<K>();
   for (let at: K | null | undefined = id; at != null; at = parentOf(at)) {
     if (selected.has(at)) return at;
@@ -17,7 +18,7 @@ export function holderOf<K>(selected: ReadonlySet<K>, id: K, parentOf: ParentOf<
 /** `ids` less every id an ancestor in `ids` already holds, in their order: what a selection over
  *  a tree keeps explicitly. Returns `ids` itself when none is dropped. Throws a `RangeError` when
  *  `parentOf` leads an id's ancestry back to a node the walk already passed, selected or not. */
-export function outermost<K>(ids: readonly K[], parentOf: ParentOf<K>): readonly K[] {
+export function outermost<K extends NonNullable<unknown>>(ids: readonly K[], parentOf: ParentOf<K>): readonly K[] {
   if (ids.length < 2) return ids;
   const selected = new Set(ids);
   // Each node walked to a root: whether it or an ancestor of it is selected. Shared ancestry is walked once.

@@ -5003,6 +5003,12 @@ Calls the lanes made without a ruling:
   `holderOf` stops at the first selected id it meets, so a cycle beyond it goes unseen; `outermost` walks every listed
   id's ancestry to its root on its own (2026-12-24, scour fix 1728), so a cycle through selected ids throws there too
   rather than dropping each of them as held by another.
+- 2026-12-24 (the ruling's direction, scour fix 1728): an id is never `null` or `undefined`. `Selection`,
+  `SelectContext`, `select`, `rangeOf`, `ParentOf`, `holderOf` and `outermost` constrain `K extends
+  NonNullable<unknown>`, so an id type that would collide with "no anchor", "no parent" or "nothing holds it" is a
+  compile error rather than a silent wrong answer. A tagged anchor (`{ id: K } | null`) and a tagged holder result were
+  the alternative; they would keep nullable ids at the cost of every reader unwrapping one, and `ParentOf` would
+  still need a sentinel. `SelectionStore` stays unconstrained: it holds ids and gives none of them a meaning.
 
 ## Audit scour fix twenty-one (2026-11-28): scale
 

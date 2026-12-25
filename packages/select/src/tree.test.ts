@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { holderOf, outermost } from './tree';
+import { holderOf, outermost, type ParentOf } from './tree';
 
 // g ─ a ─ a1
 //   └ b
@@ -60,5 +60,17 @@ describe('outermost over shared ancestry', () => {
     const chain = (id: string) => { calls++; const i = Number(id.slice(1)); return i > 0 ? `n${i - 1}` : null; };
     expect(outermost([...ids].reverse(), chain)).toEqual(['n0']);
     expect(calls).toBeLessThanOrEqual(2 * ids.length);
+  });
+});
+
+describe('an id in a tree is never null or undefined', () => {
+  it('refuses either as an id type, since both mean a root has no parent', () => {
+    // @ts-expect-error undefined is never an id, so it cannot be a selected root
+    expect(holderOf(new Set([undefined]), undefined, () => null)).toBeNull();
+    // @ts-expect-error nor can null
+    const nullable: ParentOf<string | null> = () => null;
+    expect(nullable('a')).toBeNull();
+    // @ts-expect-error nor in outermost
+    expect(outermost([null, 'a'], () => undefined)).toEqual([null, 'a']);
   });
 });
