@@ -1,3 +1,4 @@
+import { useLatest } from '@weasel-js/core';
 import {
   isPrefLeaf,
   isPrefSection,
@@ -7,7 +8,16 @@ import {
   prefReader,
   prefSchemaHolding,
 } from '@weasel-js/prefs';
-import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import {
+  createContext,
+  createElement,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useInsertionEffect,
+  useMemo,
+  useState,
+} from 'react';
 import { schemaLeafAt } from './leaves';
 import { configSegments, configValueAt, isRecord, ownAt, setOwn, withConfigValueAt } from './path';
 import type { ResolvedConfig } from './types';
@@ -21,6 +31,9 @@ import type { ResolvedConfig } from './types';
  */
 export interface LabOver {
   values: Readonly<Record<string, unknown>>;
+  /** Writes one value. `values` must hold the outcome by the commit this call's update lands in, as a React state
+   *  setter's does, whether it took the value, changed it or refused it: from that commit on, the lab reads
+   *  `values` as the truth. A store that lands later reads as its old value until it does. */
   set: (path: string, value: unknown) => void;
 }
 
@@ -36,6 +49,77 @@ export interface OverAccess {
 
 /** The surrounding lab's `over`. Null outside a lab. */
 export const LabOverContext = createContext<LabOver | null>(null);
+
+/** The values a lab's `over` holds as its writes leave them: those no commit has carried yet over its `values`. */
+export interface PendingOver {
+  /** The lab's committed values with every write made through it since, in the order made, over them. */
+  values: () => Readonly<Record<string, unknown>>;
+}
+
+/** The surrounding lab's {@link PendingOver}. Null outside a lab. */
+export const PendingOverContext = createContext<PendingOver | null>(null);
+
+interface PendingWrite {
+  path: string;
+  value: unknown;
+  /** Its place in the order of the lab's writes. */
+  n: number;
+}
+
+function createPendingOver(initial: Readonly<Record<string, unknown>>) {
+  let committed = initial;
+  let writes: PendingWrite[] = [];
+  let next = 0;
+  return {
+    values: (): Readonly<Record<string, unknown>> =>
+      writes.reduce<Readonly<Record<string, unknown>>>(
+        (v, w) => withConfigValueAt(v, w.path, w.value),
+        committed,
+      ),
+    /** Holds a write; answers its number. */
+    add(path: string, value: unknown): number {
+      next += 1;
+      writes.push({ path, value, n: next });
+      return next;
+    },
+    /** A commit carrying `values`, and every write numbered up to `upTo`. */
+    commit(values: Readonly<Record<string, unknown>>, upTo: number): void {
+      committed = values;
+      if (writes.some((w) => w.n <= upTo)) writes = writes.filter((w) => w.n > upTo);
+    },
+  };
+}
+
+/**
+ * Provides `over` to a lab with one record of the writes made through it that no commit has carried yet, which
+ * every trial reads and writes through: a write is seen at once by every trial, a second write in the same event
+ * included. Each write calls `over.set` and, in the same event, numbers itself in the provider's state, so React
+ * commits the two together; once that commit lands, `over.values` is the truth for every write up to it, whether it
+ * took the write, wrote something else over it, or refused it.
+ */
+export function LabOverProvider({ over, children }: { over: LabOver; children: ReactNode }) {
+  const [pending] = useState(() => createPendingOver(over.values));
+  const [written, setWritten] = useState(0);
+  const latest = useLatest(over);
+  // Ahead of every layout effect, so nothing reads a write the commit has already settled.
+  const { values } = over;
+  useInsertionEffect(() => pending.commit(values, written), [pending, values, written]);
+  const set = useCallback(
+    (path: string, value: unknown) => {
+      const n = pending.add(path, value);
+      latest.current.set(path, value);
+      setWritten(n);
+    },
+    [pending, latest],
+  );
+  const wrapped = useMemo<LabOver>(() => ({ values, set }), [values, set]);
+  const reads = useMemo<PendingOver>(() => ({ values: pending.values }), [pending]);
+  return createElement(
+    LabOverContext.Provider,
+    { value: wrapped },
+    createElement(PendingOverContext.Provider, { value: reads }, children),
+  );
+}
 
 const NO_VALUES: Readonly<Record<string, unknown>> = {};
 

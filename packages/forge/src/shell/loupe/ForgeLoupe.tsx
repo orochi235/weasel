@@ -83,7 +83,7 @@ export function ForgeLoupe({ declarations, modeGlobal }: ForgeLoupeProps) {
     const trialId = trialAt(at.reticle)?.trialId;
     const name = trials.find((t) => t.id === trialId)?.instrumentName;
     const schema = instruments.find((i) => i.name === name)?.config ?? null;
-    const pixels = showsPixels(settingsOf(scene, lensId), sourcesRef.current);
+    const pixels = showsPixels(settingsOf(scene, lensId), sourcesRef.current, { lensId, reticle: at.reticle });
     const choices = compareChoices(declarations, schema, trialId ? storyGlobals.get(trialId) : undefined);
     setMenu((last) => ({ seq: (last?.seq ?? 0) + 1, client: at.body, lensId, pixels, choices }));
   });

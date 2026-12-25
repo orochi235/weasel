@@ -75,6 +75,111 @@ describe("useVisibleRaf phase: 'update'", () => {
     expect(seen).toEqual([1]);
   });
 
+  it('runs a paint it asked for in the same frame when it throws after asking', () => {
+    const clock = makeClock();
+    const seen: number[] = [];
+    const paint = { current: null as VisibleRaf | null };
+    const update = { current: null as VisibleRaf | null };
+    let value = 0;
+    render(
+      <>
+        <Loop handle={paint} frame={() => { seen.push(value); }} options={clock} />
+        <Loop
+          handle={update}
+          frame={() => { value++; paint.current!.request(); throw new Error('after asking'); }}
+          options={{ ...clock, phase: 'update' }}
+        />
+      </>,
+    );
+    act(() => { update.current!.request(); });
+    act(() => { expect(() => clock.flush()).toThrow('after asking'); });
+    expect(seen).toEqual([1]);
+  });
+
+  it('leaves an update another update asks for during its frame to the next frame, paint or no paint', () => {
+    const clock = makeClock();
+    const paint = { current: null as VisibleRaf | null };
+    const first = { current: null as VisibleRaf | null };
+    const second = { current: null as VisibleRaf | null };
+    const seen: string[] = [];
+    let asked = false;
+    render(
+      <>
+        <Loop
+          handle={first}
+          frame={() => {
+            seen.push('first');
+            if (!asked) { asked = true; second.current!.request(); }
+            paint.current!.request();
+          }}
+          options={{ ...clock, phase: 'update' }}
+        />
+        <Loop handle={paint} frame={() => { seen.push('paint'); }} options={clock} />
+        <Loop handle={second} frame={() => { seen.push('second'); }} options={{ ...clock, phase: 'update' }} />
+      </>,
+    );
+    act(() => { first.current!.request(); paint.current!.request(); });
+    act(() => { clock.flush(); });
+    expect(seen).toEqual(['first', 'paint']);
+    seen.length = 0;
+    act(() => { clock.flush(); });
+    expect(seen).toEqual(['second']);
+  });
+
+  it('leaves an update a paint asks for to the next frame, ahead of every paint there', () => {
+    const clock = makeClock();
+    const a = { current: null as VisibleRaf | null };
+    const b = { current: null as VisibleRaf | null };
+    const update = { current: null as VisibleRaf | null };
+    const seen: string[] = [];
+    let frames = 0;
+    render(
+      <>
+        <Loop
+          handle={a}
+          frame={(_t, loop) => {
+            seen.push('a');
+            if (frames++ === 0) { loop.request(); update.current!.request(); }
+          }}
+          options={clock}
+        />
+        <Loop handle={update} frame={() => { seen.push('update'); }} options={{ ...clock, phase: 'update' }} />
+        <Loop handle={b} frame={(_t, loop) => { seen.push('b'); if (frames === 1) loop.request(); }} options={clock} />
+      </>,
+    );
+    act(() => { a.current!.request(); b.current!.request(); });
+    act(() => { clock.flush(); });
+    expect(seen).toEqual(['a', 'b']);
+    seen.length = 0;
+    act(() => { clock.flush(); });
+    expect(seen).toEqual(['update', 'a', 'b']);
+  });
+
+  // The replacement is a paint asked for from inside an update's frame, so it runs right after that update, in the frame
+  // the update wrote; the paint whose frame ran the update leaves it alone rather than consuming it.
+  it('runs a paint an update canceled and asked for again from inside the paint\'s own frame once, as the replacement', () => {
+    const clock = makeClock();
+    const paint = { current: null as VisibleRaf | null };
+    const update = { current: null as VisibleRaf | null };
+    const painted: number[] = [];
+    render(
+      <>
+        <Loop handle={paint} frame={(t) => { painted.push(t); }} options={clock} />
+        <Loop
+          handle={update}
+          frame={() => { paint.current!.cancel(); paint.current!.request(); }}
+          options={{ ...clock, phase: 'update' }}
+        />
+      </>,
+    );
+    act(() => { paint.current!.request(); update.current!.request(); });
+    act(() => { clock.flush(); });
+    expect(painted).toEqual([16]);
+    act(() => { clock.flush(); });
+    act(() => { clock.flush(); });
+    expect(painted).toEqual([16]);
+  });
+
   it('leaves loops on another clock alone', () => {
     const paintClock = makeClock();
     const updateClock = makeClock();

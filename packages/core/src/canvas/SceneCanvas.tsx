@@ -74,7 +74,9 @@ function SceneCanvasInner<TData, TLayer extends string, TPose>(
   ref: React.ForwardedRef<SceneCanvasApi>,
 ) {
   const { selectTool: selectToolOpts, selectable = true, viewport, modes } = props;
-  const debugOverride = useDebugOverride(props.debug), { debug } = debugOverride;
+  const debugOverride = useDebugOverride(props.debug);
+  // An override over `false` or the URL is plain `DebugFlags`, which has no `slops` and so reads as it off.
+  const debug: SceneCanvasProps<TData, TLayer, TPose>['debug'] = debugOverride.debug;
   const descriptor = (props.poseDescriptor ?? AUTO_POSE_DESCRIPTOR) as PoseDescriptor<TPose>;
   const deviceProfile = useDeviceProfile();
   const scene = useBakedScene(props.scene, props.composition);

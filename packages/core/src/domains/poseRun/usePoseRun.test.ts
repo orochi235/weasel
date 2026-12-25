@@ -122,6 +122,22 @@ describe('usePoseRun', () => {
     expect(onCommit).toHaveBeenCalledWith(0);
   });
 
+  it('stops showing a node locked mid-run on the next frame, and does not commit it', () => {
+    const pinnedSeen: number[] = [];
+    const s = setup((ctx) => { pinnedSeen.push(ctx.pinned.size); return marching(s.a, 100)(ctx); });
+    act(() => { s.run().start(); });
+    act(() => { s.clock.frames(2); });
+    expect(s.drawnAt(s.a)).toEqual(box(20, 0));
+    act(() => { s.scene.setLayerLocked('main', true); });
+    act(() => { s.clock.frame(); });
+    expect(s.drawnAt(s.a)).toEqual(box(0, 0));
+    // A lock is not a pin: the producer is not told the node is held.
+    expect(pinnedSeen).toEqual([0, 0, 0]);
+    act(() => { s.run().stop(); });
+    expect(s.scene.get(s.a)!.pose).toEqual(box(0, 0));
+    expect(s.onCommit).toHaveBeenCalledWith(0);
+  });
+
   it('writes nothing when it is canceled', () => {
     const { a, clock, run, scene, drawnAt } = setup((ctx) => marching(a, 100)(ctx));
     act(() => { run().start(); });
@@ -319,4 +335,116 @@ describe('usePoseRun — abandoned renders', () => {
     expect(s.drawnAt(s.a)).toEqual(box(0, 0));
     expect(s.onCommit).not.toHaveBeenCalled();
   });
+});
+
+describe('usePoseRun — a run ended from inside its own frame', () => {
+  type Reentry = 'cancel' | 'stop' | 'restart';
+  /** A run whose step, or the poses it returns, ends the run on frame `at`. */
+  function reentrant(how: Reentry, from: 'step' | 'poses', at = 1) {
+    const frames: number[] = [];
+    let reentered = false;
+    const s = setup(({ frame }) => {
+      frames.push(frame);
+      const reenter = (): void => {
+        if (reentered || frame !== at) return;
+        reentered = true;
+        if (how === 'cancel') s.run().cancel();
+        else if (how === 'stop') s.run().stop();
+        else { s.run().cancel(); s.run().start(); }
+      };
+      if (from === 'step') reenter();
+      function* poses() {
+        if (from === 'poses') reenter();
+        yield [s.a, box(frame === at ? 999 : (frame + 1) * 10, 0)] as const;
+      }
+      return { poses: poses(), done: false };
+    });
+    return { ...s, frames };
+  }
+
+  for (const from of ['step', 'poses'] as const) {
+    it(`discards the frame when canceled from ${from}`, () => {
+      const s = reentrant('cancel', from);
+      act(() => { s.run().start(); });
+      act(() => { s.clock.frames(2); });
+      expect(s.run().isRunning()).toBe(false);
+      expect(s.clock.pending()).toBe(0);
+      expect(s.scene.overrides.ids()).toEqual([]);
+      expect(s.drawnAt(s.a)).toEqual(box(0, 0));
+      expect(s.onCommit).not.toHaveBeenCalled();
+    });
+
+    it(`commits the frame already shown when stopped from ${from}`, () => {
+      const s = reentrant('stop', from);
+      act(() => { s.run().start(); });
+      act(() => { s.clock.frames(2); });
+      expect(s.run().isRunning()).toBe(false);
+      expect(s.clock.pending()).toBe(0);
+      expect(s.scene.overrides.ids()).toEqual([]);
+      expect(s.scene.get(s.a)!.pose).toEqual(box(10, 0));
+      expect(s.onCommit).toHaveBeenCalledTimes(1);
+      expect(s.onCommit).toHaveBeenCalledWith(1);
+    });
+
+    it(`starts the new run clean when canceled and started from ${from}`, () => {
+      const s = reentrant('restart', from);
+      act(() => { s.run().start(); });
+      act(() => { s.clock.frame(); });
+      act(() => { s.clock.frame(); });
+      // The old run's last frame was neither shown nor counted against the new one.
+      expect(s.run().isRunning()).toBe(true);
+      expect(s.drawnAt(s.a)).toEqual(box(0, 0));
+      act(() => { s.clock.frame(); });
+      expect(s.frames).toEqual([0, 1, 0]);
+      expect(s.drawnAt(s.a)).toEqual(box(10, 0));
+      expect(s.clock.pending()).toBe(1);
+    });
+  }
+});
+
+describe('usePoseRun — a later run on another scene', () => {
+  function sceneWith() {
+    const scene = createScene<object, 'main', RectPose>({ systemLayers: LAYERS });
+    const a = scene.add({ kind: 'mark', layer: 'main', pose: box(0, 0), data: {} });
+    return { scene, a };
+  }
+
+  function switching(end: 'cancel' | 'stop' | 'fresh') {
+    const A = sceneWith();
+    const B = sceneWith();
+    const clock = makeClock();
+    const onCommit = vi.fn();
+    const commitWith = vi.fn();
+    const { result, rerender } = renderHook(({ which }: { which: typeof A }) => usePoseRun<RectPose>({
+      scene: which.scene,
+      step: marching(which.a, 100),
+      onCommit,
+      commitWith,
+      requestFrame: clock.requestFrame,
+      cancelFrame: clock.cancelFrame,
+    }), { initialProps: { which: end === 'fresh' ? B : A } });
+    if (end !== 'fresh') {
+      act(() => { result.current.start(); });
+      act(() => { clock.frame(); });
+      act(() => { if (end === 'cancel') result.current.cancel(); else result.current.stop(); });
+      onCommit.mockClear();
+      commitWith.mockClear();
+      rerender({ which: B });
+    }
+    act(() => { result.current.start(); });
+    act(() => { result.current.stop(); });
+    return { onCommit, commitWith, A, B };
+  }
+
+  for (const end of ['cancel', 'stop'] as const) {
+    it(`commits as a fresh mount would after a ${end} on the old scene`, () => {
+      const fresh = switching('fresh');
+      const s = switching(end);
+      expect(fresh.commitWith.mock.calls).toEqual([[false]]);
+      expect(fresh.onCommit.mock.calls).toEqual([[0]]);
+      expect(s.commitWith.mock.calls).toEqual(fresh.commitWith.mock.calls);
+      expect(s.onCommit.mock.calls).toEqual(fresh.onCommit.mock.calls);
+      expect(s.A.scene.overrides.ids()).toEqual([]);
+    });
+  }
 });

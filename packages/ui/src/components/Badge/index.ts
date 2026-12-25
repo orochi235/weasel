@@ -1,6 +1,6 @@
 export { Badge } from './Badge';
 export type { BadgeBaseProps, BadgeDomProps, BadgeOwnProps, BadgeProps, BadgeShapeProps } from './Badge';
-export type { BadgeCorner, BadgeShape, BadgeVariant, BadgeSize } from './types';
+export type { BadgeCorner, BadgeInsets, BadgeShape, BadgeVariant, BadgeSize } from './types';
 export { BADGE_VARIANT_ICONS } from './variantIcons';
 export {
   BADGE_BASES, BADGE_EFFECTS, BADGE_SHAPES, badgeBaseDefaults, badgeEffectDefaults, badgeEffectZone,

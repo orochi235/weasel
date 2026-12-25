@@ -181,4 +181,39 @@ describe('package root export', () => {
     expect(PkgRoot.EDGE_PROFILES).toBeDefined();
     expect(typeof PkgRoot.EDGE_PROFILES.chevron).toBe('function');
   });
+
+  describe('a segment on a base of its own reports the end edge it draws', () => {
+    /** The second segment's fill, after `first`. */
+    const after = (first: ReactNode) => {
+      const { container, unmount } = render(<Powerline variant="solid">{first}<Badge>b</Badge></Powerline>);
+      const d = container.querySelectorAll('.badge-fill')[1]?.getAttribute('d');
+      unmount();
+      return d;
+    };
+    const afterChevron = () => fills(['chevron', undefined])[1];
+    const afterFlat = () => fills([undefined, undefined])[1];
+
+    it("reports a powerline base's own right edge, though it sets no endCap", () => {
+      expect(after(<Badge variant="solid" base="powerline" baseParams={{ rightEdge: 'chevron' }}>a</Badge>)).toBe(afterChevron());
+    });
+
+    it("reports a powerline base's right edge over its endCap", () => {
+      expect(after(<Badge variant="solid" base="powerline" baseParams={{ rightEdge: 'chevron' }} endCap="slant">a</Badge>)).toBe(afterChevron());
+    });
+
+    it('draws and reports the endCap of a powerline base whose params set no right edge', () => {
+      expect(after(<Badge variant="solid" base="powerline" endCap="chevron">a</Badge>)).toBe(afterChevron());
+      const { container: drawn } = render(<Badge variant="solid" base="powerline" endCap="chevron">a</Badge>);
+      const { container: hand } = render(<Badge variant="solid" base="powerline" baseParams={{ rightEdge: 'chevron' }}>a</Badge>);
+      expect(drawn.querySelector('.badge-fill')?.getAttribute('d')).toBe(hand.querySelector('.badge-fill')?.getAttribute('d'));
+    });
+
+    it('reports a flat end for any other base, whatever its endCap', () => {
+      expect(after(<Badge variant="solid" base="rounded-rect" endCap="chevron">a</Badge>)).toBe(afterFlat());
+    });
+
+    it('treats a base the registry does not hold as none, taking the powerline base and its endCap', () => {
+      expect(after(<Badge variant="solid" base={'bogus' as never} endCap="chevron">a</Badge>)).toBe(afterChevron());
+    });
+  });
 });

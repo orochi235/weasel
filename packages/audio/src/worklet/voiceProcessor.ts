@@ -5,7 +5,7 @@
  */
 import type { FromProcessor, ToProcessor, VoiceProcessorOptions } from './protocol';
 import { VOICE_PROCESSOR } from './protocol';
-import { createVoiceMixer, type VoiceMixer } from './voiceMixer';
+import { createVoiceMixer, endedMessage, type VoiceMixer } from './voiceMixer';
 
 declare const sampleRate: number;
 declare const currentFrame: number;
@@ -32,7 +32,7 @@ class VoiceProcessor extends AudioWorkletProcessor {
     if (this.disposed) return false;
     const [left, right] = outputs[0];
     for (const id of this.mixer.render(left, right ?? new Float32Array(left.length), currentFrame)) {
-      this.port.postMessage({ kind: 'ended', id } satisfies FromProcessor);
+      this.port.postMessage(endedMessage(this.mixer, id));
     }
     // After the ends, so the engine counts what is left.
     for (const id of this.mixer.over) this.port.postMessage({ kind: 'over', id } satisfies FromProcessor);

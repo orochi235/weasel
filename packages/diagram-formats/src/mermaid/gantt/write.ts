@@ -38,7 +38,7 @@ function writableFormat(data: GanttData, warnings: Warnings): GanttData {
     return t === null ? [] : [{ date, t }];
   });
   const lossy = read.some(({ date }) => ITEM_BREAK.test(date))
-    || tasks.some((t) => t.end.kind === 'duration' && parseGanttEnd(formatGanttEnd(t.end), format).kind !== 'duration');
+    || tasks.some((t) => t.end.kind === 'duration' && parseGanttEnd(formatGanttEnd(t.end, format), format).kind !== 'duration');
   if (!lossy) return data;
   const years = read.map(({ t }) => new Date(t).getUTCFullYear());
   const to = years.some((y) => y < 0 || y > 9999) ? 'x'
@@ -100,10 +100,11 @@ function writableIds(data: GanttData, warnings: Warnings): GanttData {
   }
 }
 
-/** A task's items after the colon, a task starting where the one before it ends written `after` that one's id. */
-function taskItems(task: GanttTask, before: GanttTask | undefined): string[] {
+/** A task's items after the colon, a task starting where the one before it ends written `after` that one's id, a
+ *  duration spelled so it does not read as a date in `format`. */
+function taskItems(task: GanttTask, before: GanttTask | undefined, format: string | undefined): string[] {
   const items: string[] = [...(task.tags ?? [])];
-  const end = formatGanttEnd(task.end);
+  const end = formatGanttEnd(task.end, format);
   if (task.start.kind !== 'previous') return [...items, ...(task.id !== undefined ? [task.id] : []), formatGanttStart(task.start), end];
   if (task.id === undefined) return [...items, end];
   return [...items, task.id, `after ${before!.id!}`, end];
@@ -191,8 +192,8 @@ export function writeMermaidGantt(page: PlotPage): ExportResult {
       warnings.add('Mermaid holds no unnamed section after the first; its tasks were written into the section before it.');
     }
     for (const task of section.tasks) {
-      const items = ` :${taskItems(task, before).join(', ')}`;
-      lines.push(`${named ? '    ' : '  '}${lineOpening(text(task.name).trim(), STATEMENTS, items)}${items}`);
+      const items = ` :${taskItems(task, before, data.dateFormat?.trim() || undefined).join(', ')}`;
+      lines.push(`${named ? '    ' : '  '}${lineOpening(text(task.name), STATEMENTS, items)}${items}`);
       before = task;
     }
   });

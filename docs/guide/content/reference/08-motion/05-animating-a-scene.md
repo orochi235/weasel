@@ -290,9 +290,13 @@ picture, not a delta, and an id it omits stops being published. The frame is pub
 | `cancel()` | Drops the overrides and writes nothing, as a canceled drag. |
 | `isRunning()` | |
 
-- **The commit** is `scene.batch(label, …)` of `setPose` for each published node, skipping one that is gone,
-  locked, or pinned by then.
+- **One rule picks the nodes a run writes**, for each frame and again at the commit: the node exists, is not locked,
+  and is not pinned. A node locked mid-run leaves the next frame and is drawn at its saved pose, and one locked after
+  the last frame is not committed. `pinned` still names only nodes another gesture moves, not locked ones.
+- **The commit** is `scene.batch(label, …)` of `setPose` for each published node that rule still allows.
 - **A `step` that throws** (or a lazy `poses` that throws) ends the run as `cancel` does, and the error goes on.
+- **A run ended from inside its own frame**, by `step` or its lazy `poses` calling `stop`, `cancel`, or `cancel` then
+  `start`, discards that frame: it is neither shown nor counted against a run started in its place.
 - **Unmounting** abandons the run without writing.
 
 ## The camera
@@ -356,11 +360,11 @@ rather than the scene: nothing is recorded and the node's data is untouched. `<S
 call with the same `lens.key`. Its committed value is the field in the stored data, written with `scene.update`
 inside `scene.untracked`; the value on screen reaches painting and picking as an override's `data` function. It
 answers `undefined` for a node not in the scene, and throws, as `createTarget` does, for a field with no axes unless
-`axes` maps it. It reads no pose, so a scene of any pose takes it.
+`axes`, or else the lens's own `axes`, maps it. It reads no pose, so a scene of any pose takes it.
 
 | Name | Shape |
 |---|---|
-| `DataLens<TData, T>` | `{ key, get(data), with(data, value) }`: `with` answers new data and leaves its argument alone. Two lenses with one `key` are one field. |
+| `DataLens<TData, T>` | `{ key, get(data), with(data, value), axes?(like) }`: `with` answers new data and leaves its argument alone. Two lenses with one `key` are one field. `axes`, optional, maps a field that is not plain numbers, given the value it starts from. |
 | `DataTargetScene<TData>` | `overrides`, `get(id)`, `update(id, { data })`, `untracked(fn)`. A `Scene` is one. |
 | `showDataField(scene, id, lens, value)` | Shows a field at `value`. Call `overrides.commit()` once the frame's fields are set. |
 | `restDataField(scene, id, key)` | Stops showing it; answers whether it was shown. |

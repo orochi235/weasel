@@ -13,6 +13,8 @@ export interface Typing {
   asked: string | null;
   /** The text a pause committed and the caller has answered, while nothing has been typed since. */
   kept?: string | null;
+  /** The field stood for mixed values when this typing began. */
+  mixed: boolean;
 }
 
 const sameNumber = (a: number, b: number): boolean => a === b || (Number.isNaN(a) && Number.isNaN(b));
@@ -22,20 +24,41 @@ const sameNumber = (a: number, b: number): boolean => a === b || (Number.isNaN(a
  * `typing` is as the last event left it, and `draft` only what this render draws: a second wheel notch, or a blur on
  * the heels of a settle, comes before the render that would show the typing ended.
  */
-export function useTypedDraft({ value, reads, disabled, callbacks }: {
+export function useTypedDraft({ value, reads, disabled, mixed = false, callbacks }: {
   value: number;
   reads: (typed: string) => number;
   disabled: boolean;
+  /** The field stands for several values. */
+  mixed?: boolean;
   callbacks: { onChange: (value: number) => void; onInput?: (value: number) => void; onCancel?: () => void };
 }) {
   const [draft, setDraft] = useState<string | null>(null);
   const typing = useRef<Typing | null>(null);
+  // Typing begun for one value has nothing to say to the mixed selection that replaces it: a field turning mixed under
+  // it drops the draft and ends its edit under a new owner, so the edit reports to the callbacks it began with. Typing
+  // begun mixed goes on, as its own preview can clear mixed and a clamp can set it again.
+  const [draftMixed, setDraftMixed] = useState(false);
+  const [wasMixed, setWasMixed] = useState(mixed);
+  const [owner, setOwner] = useState(0);
+  if (mixed !== wasMixed) {
+    setWasMixed(mixed);
+    if (mixed && draft !== null && !draftMixed) {
+      setDraft(null);
+      setOwner((n) => n + 1);
+    }
+  }
   const [, answer] = useReducer((n: number) => n + 1, 0);
   // The value the last render reconciled the typing with, and whether a preview has gone out since: a change of
   // `value` in the render after one is the caller answering it, echoed or rounded, not another writer.
   const seen = useRef(value);
   const previewed = useRef(false);
-  const { edits } = useControlEdits<number>(value, callbacks, { refuses: disabled });
+  const { edits } = useControlEdits<number>(value, callbacks, { refuses: disabled, owner });
+  const ended = useRef(owner);
+  useLayoutEffect(() => {
+    if (ended.current === owner) return;
+    ended.current = owner;
+    typing.current = null;
+  });
 
   // A field that comes to refuse input drops the text being typed, as its edit is canceled.
   if (disabled && draft !== null) setDraft(null);
@@ -48,7 +71,7 @@ export function useTypedDraft({ value, reads, disabled, callbacks }: {
   const begin = (ahead = false): Edit<number> | null => edits.begin(undefined, { mixed: ahead || Number.isNaN(value), same: sameNumber });
   /** Ends the typing, handing back what it was: with none under way, a change is from `at`. */
   const take = (at = value): Omit<Typing, 'text'> & { text: string | null } => {
-    const was = typing.current ?? { text: null, at, edit: null, asked: null };
+    const was = typing.current ?? { text: null, at, edit: null, asked: null, mixed };
     typing.current = null;
     setDraft(null);
     return was;
@@ -79,7 +102,7 @@ export function useTypedDraft({ value, reads, disabled, callbacks }: {
     if (typed === null) return;
     if (typed.asked !== null) {
       const { text, asked, at } = typed;
-      typing.current = { text, at: value, edit: null, asked: null, kept: text === asked ? text : null };
+      typing.current = { text, at: value, edit: null, asked: null, kept: text === asked ? text : null, mixed: typed.mixed };
       if (text !== asked) preview(typing.current);
       else if (!sameNumber(at, value)) take();
       return;
@@ -91,11 +114,15 @@ export function useTypedDraft({ value, reads, disabled, callbacks }: {
 
   return {
     draft, typing, take, commit,
+    /** Changes when a field turning mixed ends the typing. */
+    owner,
     type(text: string): void {
       const was = typing.current;
       // Typing that outlives its edit, as a hold ended it, starts over.
-      typing.current = was === null || was.edit?.open === false ? { text, at: value, edit: null, asked: null } : { ...was, text };
+      const fresh = was === null || was.edit?.open === false;
+      typing.current = fresh ? { text, at: value, edit: null, asked: null, mixed } : { ...was, text };
       setDraft(text);
+      if (fresh) setDraftMixed(mixed);
       // Text typed before the caller has answered a pause's commit previews once it has.
       if (typing.current.asked === null) preview(typing.current);
     },
@@ -103,7 +130,7 @@ export function useTypedDraft({ value, reads, disabled, callbacks }: {
     pause(n: number): void {
       const was = typing.current;
       if (was === null || (!was.edit?.open && n === was.at)) return;
-      typing.current = { text: was.text, at: n, edit: null, asked: was.text };
+      typing.current = { text: was.text, at: n, edit: null, asked: was.text, mixed: was.mixed };
       commit(was, n);
       // A caller that refuses the change may not render.
       answer();

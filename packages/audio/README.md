@@ -225,7 +225,9 @@ pool, `cancelKey`, `onDone`, `onDrop`, position and pan. What does not carry ove
   has one playhead, so streaming an element that is already playing stops the
   earlier voice.
 - **Cross-origin media needs CORS.** Pass `crossOrigin: 'anonymous'` for a URL
-  on another origin, or the graph receives silence.
+  on another origin, or the graph receives silence. An element of your own takes
+  it from you, set before its `src`: `stream` refuses `crossOrigin` with one,
+  since setting it on a loaded element restarts its load.
 
 A stream counts toward its bus's voice limit and can be stolen, so give music a
 bus of its own.

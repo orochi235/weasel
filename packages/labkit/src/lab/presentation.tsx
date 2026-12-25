@@ -11,10 +11,12 @@ import {
 } from 'react';
 import { useStore } from 'zustand/react';
 import { TrialRootContext } from '../clock/contexts';
-import { declaredClock } from '../clock/trialClock';
+import { trialClockDeclarations } from '../clock/trialDeclarations';
 import type { LabStore } from '../state/store';
 import { useSurfaceOptional } from '../surface/useSurfaceTile';
 import { bareOf } from './bare';
+import { labBodyOf } from './labBody';
+import { TRIAL_ATTR } from './owningTrial';
 import { type PresentationMessageOptions, usePresentationMessages } from './presentationMessages';
 import { type Still, stillOf, useStill } from './still';
 
@@ -105,10 +107,12 @@ const NO_OPTIONS: PresentationMessageOptions = {};
 
 /** A lab's presentation mode, for its context: started at mount when `start`
  *  says so, presenting the focused trial while active. A still shows no play
- *  controls and answers no messages. */
+ *  controls and answers no messages. `focusedNow` reads the focused trial when
+ *  called, for an `enter` made in the same handler as the change that focused it. */
 export function useLabPresentation(
   start: PresentationStart,
   focusedTrialId: string | null,
+  focusedNow: () => string | null,
   labBody: HTMLElement | null,
   clocks: ClockRegistry,
   store: LabStore,
@@ -126,17 +130,27 @@ export function useLabPresentation(
     start.presenting ? 'mount' : null,
   );
   const presenting = presentedBy !== null;
-  const still = useStill(start.still, clocks, labBody);
+
   const framed = useFramed(labBody);
-  const clocked = useStore(store, (s) => {
+  // A trial whose instrument the lab lacks never mounts a clock setup, and declares nothing to wait for.
+  const playable = useStore(store, (s) => {
     const record = s.trials.find((t) => t.id === focusedTrialId);
-    const instrument = record && s.instruments?.find((i) => i.name === record.instrumentName);
-    if (!record || !instrument) return false;
-    // A function is asked under the trial's config: one resolving to no clock never registers one to wait for.
-    return (
-      instrument.clock === 'lab' || declaredClock(instrument, record.config, record.id) !== null
-    );
+    return !!record && !!s.instruments?.some((i) => i.name === record.instrumentName);
   });
+  const declarations = trialClockDeclarations(store);
+  const declares = useSyncExternalStore(
+    declarations.subscribe,
+    () => {
+      if (focusedTrialId === null) return false;
+      // A trial not mounted yet has not said: it may yet declare a clock, so a host waits for it rather than hearing
+      // `clock: false`. One resolving to no clock under its config declares none, and is not waited for.
+      return declarations.get(focusedTrialId)?.kind !== 'none';
+    },
+    () => true,
+  );
+  const clocked = playable && declares;
+  // A trial whose instrument the lab lacks shows no body to wait for.
+  const still = useStill(start.still, clocks, labBody, store, playable ? focusedTrialId : null);
   usePresentationMessages(
     presenting && !start.still && options.messages !== false,
     labBody?.ownerDocument.defaultView ?? null,
@@ -150,7 +164,7 @@ export function useLabPresentation(
     () => ({
       active: presenting,
       enter: () => {
-        if (focusedTrialId !== null) setPresentedBy((by) => by ?? 'enter');
+        if (focusedNow() !== null) setPresentedBy((by) => by ?? 'enter');
       },
       exit: () => setPresentedBy(null),
       trialId: presenting ? focusedTrialId : null,
@@ -165,6 +179,7 @@ export function useLabPresentation(
       presenting,
       presentedBy,
       focusedTrialId,
+      focusedNow,
       minWidth,
       formatRate,
       still,
@@ -231,7 +246,40 @@ export function usePresentedTrial(trialId: string): {
     surface.scope(el);
     return () => surface.scope(null);
   }, [presented, el, surface]);
+  // Every commit: a tile the grid re-creates around the trial comes back unmarked.
+  useLayoutEffect(() => (presented && el ? markPresentedPath(el) : undefined));
   return { presented, ref };
+}
+
+const PATH_ATTR = 'data-lk-present-path';
+const PRESENTING_ATTR = 'data-lk-presenting';
+
+/**
+ * Marks the path presentation styles keep, for the presented trial `trial`: its lab's body, every element from that
+ * body down to the trial, and every element from the trial down to its own stage. Selectors alone cannot say "this
+ * lab's presented trial" once a trial's stage holds a lab of its own. Returns the unmarking.
+ */
+export function markPresentedPath(trial: HTMLElement): () => void {
+  const body = trial.parentElement ? labBodyOf(trial.parentElement) : null;
+  const stage = [...trial.querySelectorAll<HTMLElement>('.lk-trial__stage')].find(
+    (s) => s.parentElement?.closest(`[${TRIAL_ATTR}]`) === trial,
+  );
+  const marked: HTMLElement[] = [];
+  const mark = (from: HTMLElement | null | undefined, to: HTMLElement): void => {
+    for (let at = from; at && at !== to; at = at.parentElement) {
+      at.setAttribute(PATH_ATTR, '');
+      marked.push(at);
+    }
+  };
+  if (body) {
+    mark(trial.parentElement, body);
+    body.setAttribute(PRESENTING_ATTR, '');
+  }
+  if (stage) mark(stage.parentElement, trial);
+  return () => {
+    for (const at of marked) at.removeAttribute(PATH_ATTR);
+    body?.removeAttribute(PRESENTING_ATTR);
+  };
 }
 
 /** Whether the page's URL asks for presentation with `?present`. */

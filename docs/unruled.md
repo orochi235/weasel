@@ -9,6 +9,102 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1781 (2026-12-25): TokenPanel
+
+- 2026-12-25 (the ruling's direction, scour fix 1781): refitting a `TokenPanel` scale to factors when neither its base
+  nor any step is positive takes the size of the first step that is not zero as the base, with signed factors, so
+  -0.03em, -0.02em and -0.01em keep their amounts; steps all zero take base 1 and factors of 0. Every factor 1 on the
+  old base, which collapsed the steps to one amount, was what it did.
+
+- 2026-12-25 (the ruling's direction, scour fix 1781): a `TokenPanel` refit to a ratio or a step keeps the parameter
+  rounded to four places only where every step it regenerates reads as the exact fit's does, and otherwise keeps the
+  exact one, cleaned to twelve significant digits so a quotient's rounding error is not carried. A ratio or step that
+  held four places, as the factors rule's did, was the alternative.
+
+- 2026-12-25 (the ruling's direction, scour fix 1781): a `TokenPanel` slider's factor edit writes the factor that
+  regenerates the grid amount the pointer or key chose, rounded to four places only where that regenerates the same
+  amount, and otherwise exact; arrow keys step by the grid's finest amount alone. Whether a drag edits the factor or
+  overrides the step is settled when it begins, and a host replacing the rule mid-drag so no factor applies ends the
+  edit with `onCancel`. A factor rounded to four places, with a drag falling back to an override where it rounded to
+  nothing, was what it did.
+
+- 2026-12-25 (the ruling's direction, scour fix 1781): `TokenPanel`'s `onScaleInput` is `(group, scale, steps?)`. When a
+  drag puts the rule back where it began, on a cancel or a drag back to its start, `steps` carries each generated step's
+  state from the drag's start, to apply in the same preview, and `onInput` is no longer sent that list: each callback
+  hears only its own part. Breaking for a host that relied on `onInput` to put its steps back. Requiring `onInput` beside
+  `onScaleInput`, or restoring through `onChange`, were the alternatives.
+## Audit scour fix 1780 (2026-12-25): Button
+
+- 2026-12-25 (the ruling's direction, scour fix 1780): `leadingIcon`, `trailingIcon` and `fullWidth` moved off
+  `ButtonBase` onto `ButtonRegular`, and are `?: never` on `ButtonIconOnly`, so an icon-only button given them no
+  longer types; it stays square with its one icon. `CycleButtonProps`, always icon-only, stops offering `fullWidth`.
+  Drawing them on an icon-only button was the alternative; the square one-icon face is deliberate.
+- 2026-12-25 (the ruling's direction, scour fix 1780): `domButton.measure` throws, naming the property, when
+  `state.style` sizes the button (width, height and their min/max and logical forms, padding, border widths and
+  styles, font properties, line height, letter and word spacing, `text-transform`, gap, `display`, `box-sizing`,
+  `writing-mode`, and `--btn-height`, `--btn-padx`, `--btn-fontsize`, `--btn-fontweight`), rather than measuring a box
+  the button never draws. A `--wzl-*` token in the style overlays `env.token`. `text-transform` is past the ruling's
+  list, on its rule: it changes the label's width.
+- 2026-12-25 (the ruling's direction, scour fix 1780): `ButtonFace` takes optional `runs` (`LabelRun`: text, a list
+  of `FontWeightStep`s from the button's weight, `italic`) and `labelWidth`. `buttonFaceOf` fills `runs` from `b` and
+  `strong` (`bolder`), `i` and `em` (italic), and inline `fontWeight` and `fontStyle`, only when the label is read by
+  its text content; `measureButton` sums the runs, whitespace collapsed across the joined text. `DomButtonState`
+  takes `labelWidth(label)` for a font a class sets. `HudButtonState` omits both, since the HUD draws one font.
+## Audit scour fix 1783 (2026-12-25): react testing helpers and settings
+
+- 2026-12-25 (the ruling's direction, scour fix 1783): the leak probe watches more windows than the ambient one only
+  when the test names them: `installLeakProbe({ windows })` at install, or `probe.watch(win)` for one opened later,
+  both undone by `restore`. It does not patch `window.open` or search for frames. Timers and frames are kept per
+  window, and a target is told by shape rather than `instanceof`, so a frame's window, document and nodes count.
+
+- 2026-12-25 (the ruling's direction, scour fix 1783): `KitSettingPath` gives no path for a settings key holding a dot,
+  at any depth, rather than making dotted keys readable: `{ 'a.b': 1, a: { b: 2 } }` gives two leaves one path, so no
+  lookup could answer both. The same call forge made for its URL params on 2026-11-10.
+
+- 2026-12-25 (the ruling's direction, scour fix 1783): an update-phase `useVisibleRaf` loop asked for after a frame on
+  its clock has begun runs in the next frame, not early from a paint later in this one. Only the first paint on a clock
+  at a frame's time runs the updates due, and an update asked for from inside any frame callback on its clock is left
+  out of that frame's drains, whether a paint follows or not.
+
+## Audit scour fix 1774 (2026-12-25): labkit lens routing
+
+- 2026-12-25 (the ruling's direction, scour fix 1774): a routed lens source no longer guesses the document a slotless
+  point is in from its first registered region. `LensSource.sample` takes the point's document as a third argument,
+  `LensSampler` and `LensSourceRequest` carry an optional `doc`, and `LoupeSampler` and `sampleOf` pass one on; the
+  eyedropper, the Lite loupe and the Difference view supply it. With none given and no cell attached, a routed source
+  hit-tests the page's own document.
+
+- 2026-12-25 (the ruling's direction, scour fix 1774): `LensSource.status` takes an optional `at: LensSampler`, and
+  a routed source answers for the delegate it would hand that lens to, with the innermost region's refusal or
+  `noRegionOffers(kind)` where none answers. `sourceStatus`, `captureStatus`, `readoutStatus`, `resolveSource`,
+  `shownSource`, `useLensResolution` and `useShownSource` pass it on. A new optional `producesAt(at)` says what a
+  source makes for one lens; a routed Revision or Reference source answers for its delegate, so a DOM delegate gets
+  one cell and no capture. A routed Live source stays `produces: 'dom'` with no capture. Region routing walks out past a
+  source whose `status()` is not `true`, and re-places attached cells when an offered source's status changes.
+
+- 2026-12-25 (the ruling's direction, scour fix 1774): `LensRegionProps` is a union in which `render` and `sceneView`
+  exclude each other (`?: never` on the other arm), so passing both no longer types; `source` stays allowed beside
+  either. No precedence between the two was picked, and both are never drawn.
+## Audit scour fix 1775 (2026-12-25): momentum's bounds
+
+- 2026-12-25 (the ruling's direction, scour fix 1775): a flick released with its corner outside `MomentumOptions.bounds`
+  starts with the corner on the nearest edge, on both coast paths and under both boundary policies. A velocity
+  component heading back in is kept and coasts in from there; one heading out has met that edge, so under 'stop' the
+  node rests there at once and under 'continue' that axis stays on it. Stopping an inward flick at once under 'stop'
+  was the alternative; it would hold a node outside the area the bounds promise.
+## Audit scour fix 1777 (2026-12-25): diagram layout and labels
+
+- 2026-12-25 (the ruling's direction, scour fix 1777): `LayoutOptions.pin` is `readonly string[] | ReadonlySet<string>`,
+  no longer any `Iterable`, since one layout reads it many times (each pass, each re-plan of an action or a live run
+  holding the options) and an iterator is empty from its second read on. Breaking for a caller passing an iterator;
+  `withPinSet` is gone. Caching the pins by identity was the alternative; a caller may mutate its set between runs.
+- 2026-12-25 (the ruling's direction, scour fix 1777): label placement compares candidates in the README's order,
+  area over shapes, then area over other labels, then connectors covered, with distance only breaking a tie, rather
+  than summing them with distance added. A label now travels as far as it must to stop covering a connector.
+- 2026-12-25 (the ruling's direction, scour fix 1777): a label at `start` or `end` with an `inset` slides and flips
+  from where it stands, the inset plus half its extent along the route in from the end, so its flip mirrors it across
+  the line. `LabelSpot` gains no `inset`, and `labelCenter` still ignores `inset` once `placed` is set.
+
 ## Audit scour fix 1747 (2026-12-25): effect symbols and the runner
 
 - 2026-12-25 (the ruling's direction, scour fix 1747): `many` moved off `EffectPort` onto a new `EffectInputPort`,
@@ -91,6 +187,38 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-25 (the fixer's call, scour fix 1762): the lab switcher ranks a page by the length of the match first and
   by exact spelling over an `/index` alias second, so at `/lab/index` a page listed as `/index` still beats one listed
   as `/lab/`. Ranking the spelling first was the alternative.
+## Audit scour fix 1769 (2026-12-25): audio score and voices
+
+- 2026-12-25 (the ruling's direction, scour fix 1769): `resolveScoreMood` caps `layers` at 4 (`SCORE_LAYERS`), the
+  layers `scoreBar` has, keeping the `1 + round(4 * tension)` curve below it, so no note any mood plays changes.
+  Rescaling to `3 * tension` was the alternative, and would drop the urgency cue from 4 layers to 3.
+
+- 2026-12-25 (the ruling's direction, scour fix 1769): audio's `SCORE_CUES` and `SCORE_MODES` are frozen to the
+  bottom and typed readonly (`ScoreCue`'s fields and its `mood`), since `readScoreCue` and `scoreChord` read them live
+  and an edit changed every score. A private second copy for the engine to read was the alternative, and would let
+  the published cues and the ones in use disagree.
+
+- 2026-12-25 (the ruling's direction, scour fix 1769): audio's noise loops are periodic at the source rather than
+  detrended: white takes no join correction, and pink and brown filter one period of white input after settling the
+  filter's state on that same period, so the last sample leads into the first as any other does. Subtracting a ramp
+  across the loop was the old way, and added a low-frequency component to every sample.
+
+- 2026-12-25 (the ruling's direction, scour fix 1769): audio's `stream` takes `crossOrigin` only with a URL
+  (`StreamUrlOptions`; `StreamOptions.crossOrigin` is `undefined`), and throws a `TypeError` before launching when an
+  element comes with it, leaving the element's earlier stream playing. Setting it on the caller's element was the
+  alternative, and restarts a loaded element's load, losing its playhead.
+
+- 2026-12-25 (the ruling's direction, scour fix 1769): a `setGain` ramp on a voice still waiting to start runs on
+  the audio clock from the call, on nodes as on the worklet: the voice keeps the ramp, and the chain made when the
+  scheduler reaches it starts at the level the ramp has reached and ramps on to the same end. Dropping the ramp and
+  starting at the target, as queued node voices did, was the alternative, and made the result depend on lookahead
+  timing the caller cannot see.
+
+- 2026-12-25 (the ruling's direction, scour fix 1769): a voice worklet bus whose processor raises
+  `processorerror` warns once, is taken apart (out of the bus map, its slot watch cleared, its node disconnected),
+  and settles what it had booked: a voice already due ends with `onDone`, one still waiting drops as `'failed'`.
+  Later synth voices on that bus play on nodes, following the 2026-10-18 call that synth voices play on nodes where
+  the processor cannot run; rebuilding a processor that may fail every time was the alternative.
 
 ## Audit scour fix 1725 (2026-12-24): group entry and the select presets
 
@@ -1970,6 +2098,17 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 
 ## Diagram, audio, and labkit
 
+- 2026-12-25 (the ruling's direction, scour fix 1769): an audio voice holds its bus for an interval, from its
+  start to the least of three deadlines kept apart: its own end (where it plays out, or its release does), its
+  fade's end, and a steal's cut naming its thief. One function (`settle` in `voiceSlots.ts`) writes that end to the
+  source and to the processor's hold. A steal is decided by who sounds at the incoming voice's start, by the rule the
+  processor's guard uses (`makeRoom`, now shared), so a voice with no length takes no one's place, and a booked voice
+  that will have ended is not cut. Steals stay revocable until their time: every one still to come is decided again,
+  in start order, when a voice is seated or freed or an end moves, and a withdrawn cut moves a node's stop to
+  `Number.MAX_SAFE_INTEGER` seconds (a source takes no `stop(Infinity)`) and sends the processor a `cut` with `at`
+  null. A worklet voice's end comes from its duration and release at the call, and moves on a release. So two voices
+  booked in turn on a one-voice bus each play until the next starts, where the second used to discard the first.
+
 - Ruled 2026-12-22 (fixer's call): after routing and nudging, an avoid commit rechecks peer labels
   against the final routes and tries up to three repair passes. It keeps the earliest arrangement with
   the fewest crossings and keeps a found route if a retry fails. If spreading a repaired channel
@@ -2178,6 +2317,10 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   report can be bar 1 or more), and `cueBar` counts the skipped bars. A bar whose first steps were skipped is
   reported, and written from its mood, at the first step it books, with that step's time; the steps of it already
   booked play the bar before's notes. The pattern player's `onStep` gets that count as a third argument.
+- 2026-12-25 (the ruling's direction, scour fix 1769): a score bar first reached past its step 0 (a stall, or a
+  start time in the past, bar 0 included) is written from the step it resumed on: a note begun earlier and held past
+  that step sounds from it with the rest of its length, and one already over stays skipped. The pattern player still
+  skips the steps it missed; only the score moves held notes.
 - 2026-11-11 (second property pass, my call): `impulseResponse` refuses a `decayDb` below -770, where the rising
   tail ends past float32's range, as well as one that is not finite, and a `channels` that is not a whole number
   above 0.
@@ -5568,7 +5711,8 @@ Calls the lanes made without a ruling:
   since editing a name in place starts from the text drawn.
 - 2026-12-05 (the fixer's call): a gantt task's name that fits neither inside its bar nor beside it on either side is
   drawn right-aligned to the timeline's right edge, over its bar, where it used to hang left of the bar into the section
-  names or off the chart. A name wider than the whole timeline starts at its left edge and runs past its right.
+  names or off the chart. A name wider than the whole timeline is set smaller until it fits the timeline, and written
+  whole, as a chart title is (scour fix 1768, plot.gantt D41); it used to start at the left edge and run past the right.
 
 ## Audit scour fix 231 (2026-12-05): text runs
 
@@ -7419,9 +7563,10 @@ Calls the lanes made without a ruling:
   long as its row is drawn, once the token has had it. A free-text weight field was the alternative.
 - 2026-12-23 (the fixer's call): retyping the text a `TokenPanel` number field shows commits the amount shown, so 1.23456,
   shown as 1.2346, becomes 1.2346. A field focused and left untouched still commits nothing.
-- 2026-12-23 (the fixer's call): while focus is in a `TokenPanel` group's rows, or its swatch family, each of the group's
-  tokens stays in the section and the arrangement it was drawn in, whatever its value or type now says, until focus leaves
-  them. A window that loses focus does not end this.
+- 2026-12-23 (the fixer's call): while focus is in a `TokenPanel` group's rows, its swatch family, or (since 2026-12-25,
+  scour fix 1781) its scale, each of the group's tokens stays in the section and the arrangement it was drawn in,
+  whatever its value or type now says, and a family or scale stays one however few of its tokens are left, until focus
+  leaves them. A scale still lets go of a step that is no amount. A window that loses focus does not end this.
 - 2026-12-23 (the fixer's call): `TokenPanel`'s `onChange` and `onInput` take a list of `{ name, value }` changes, one call
   per edit, rather than a call per token. A second, optional callback for group resets was the alternative, and would have
   left the per-token path losing resets in a host that writes from its rendered state.
@@ -8576,3 +8721,158 @@ Calls the lanes made without a ruling:
   overrides leave out the nodes the sample's `alpha` names (the ones a gesture is ghosting) and every proposed node, so
   those read their stored pose, path, data and alpha; an animated pose or a rig stays as the last frame painted it.
   Clearing and restoring `scene.overrides` was the alternative; it notifies and stales tiles (core.canvas.renderWorker D23).
+
+## Audit scour fix 1764 (2026-12-25): canvas reach, views and paint
+
+- 2026-12-25 (the ruling's direction, scour fix 1764): `useElementSize` says whether it measured an element
+  (`ElementSize.measured`), and a filling canvas reports a measured `0` to `onResize` like any other size, a collapse
+  to `0` and the reopening after it included. One whose box is `0` at mount reports `{ width: 0, … }` at mount, which
+  the contract ("every size the surface takes, once at mount") says; it used to wait for a nonzero measurement.
+  Treating a measured `0` as unmeasured was the alternative (core.canvas.part4 D27).
+- 2026-12-25 (the ruling's direction, scour fix 1764): a camera reclamps after any commit whose size or `viewBounds`
+  numbers differ from those it last clamped for, a plain rect compared by its numbers, so new bounds at a fixed size
+  hold the view as a resize does. Function bounds (`'content'`) are left alone. A derived (thunk) camera is clamped
+  too: the clamped view for the current frame goes to `onViewChange` once per change of size or bounds, and with no
+  `onViewChange` nothing happens. Excluding derived cameras, as before, was the alternative (core.canvas.part4 D45,
+  D35).
+- 2026-12-25 (the ruling's direction, scour fix 1764): `ViewMarkerHost` gains a required `canSetAim(id)`, a
+  breaking change to an exported type, taken under "Correctness comes first" because without it a marker on a
+  read-only view captured drags that could not move it. The registry answers it from each view's registration (a
+  controlled or derived camera with no `onViewChange`, or a held aim with no `onAimChange`, is false) and from the
+  surface handle's `canSetView` for the root, read live; both `setAim` paths and `grabViewMarker` use it. To tell,
+  `useCanvasView` takes the glide's interrupt as a separate `onWrite` tap instead of a wrapped `onViewChange`
+  (core.canvas.part4 D39, D30).
+- 2026-12-25 (the ruling's direction, scour fix 1764): an id read (`readIds`, `readIdsSync`, `pickAt`) of a tiled
+  frame whose commands are not built yet, made while a content redraw is pending, paints that frame in place first
+  and reads it, so it answers for the pixels on the canvas; one that cannot paint now (hidden, context lost, or read
+  from inside a paint) answers `null`. Commands already built are the painted frame's own and are read without
+  painting. The frame loop tracks a paint's own follow-up frames (`repaint`: tiles baking or fading, a snapped view)
+  apart from content requests, so hover reads do not force a paint each. The worker drops `painting.last` when a
+  paint throws (core.canvas.part4 D25).
+
+## Audit scour fix 1768 (2026-12-25): plot's marks, packet, pie, journey and gantt
+
+- 2026-12-25 (the ruling's direction, scour fix 1768): `insertPacketField` moves the fields after the insertion point
+  by the new field's width, or further only where a field given to it starts in the gap and would still overlap them,
+  so a gap after the insertion point is kept and removing the field gives the packet back. Insertion used to fill the
+  gap, which the removal it pairs with does not reopen (plot.marks D30, D22).
+- 2026-12-25 (the ruling's direction, scour fix 1768): a packet field's label too wide or tall for the piece it is drawn
+  in is set smaller until it fits, and written whole, never cut, as a chart title is; one that would come out under
+  1 px is not drawn, and the table still edits it (plot.marks D26).
+- 2026-12-25 (the ruling's direction, scour fix 1768): `lineMark` and `areaMark` keep plain arrays for their points
+  and throw, naming the mark's key, on none; their docs say "At least one". A nonempty tuple type was the
+  alternative, and it would make every caller cast an array it built or clipped (plot.marks D33).
+- 2026-12-25 (the ruling's direction, scour fix 1768): an axis label that no range inside the chart's bounds keeps on
+  the chart is not written: where even one of a gantt's or an xychart's axis labels cannot be, none is, its tick and
+  grid line stay, and the range is left uninset rather than pushed past the chart for it. A gantt tries each tick count
+  for one whose labels fit before settling for none (plot.gantt D50).
+- 2026-12-25 (the fixer's call, scour fix 1768): a gantt duration's fraction of a month is that share of the way from
+  the whole months before it to the next whole month on the calendar, where it used to be 30 days a month, so from
+  January 31 `0.99M` ended after `1M`'s February 28 (plot.gantt D49).
+- 2026-12-25 (the ruling's direction, scour fix 1768): a gantt's `dateFormat` is not changed to one that cannot write
+  a date the chart holds as the same instant (an excluded date, the same day): `setGanttDateFormat` returns the chart
+  as it was where the new format drops a time, does not read a date's year (`YY`, `MM-DD`), or writes a date as text
+  that reads as another (`YYYYMD`). Applying the change and moving the tasks, or leaving dates that no longer read, were
+  the alternatives; dates that did not read before still stay as typed and do not block it (plot.gantt D38).
+- 2026-12-25 (the ruling's direction, scour fix 1768): a gantt duration whose plain text reads as a date in the chart's
+  `dateFormat` (`2027d` under `YYYY[d]`) is written in a spelling that does not, the same amount with a decimal point
+  (`2027.0d`) or a leading zero, by the End column and the Mermaid writer alike, since text that reads in the format is
+  a date first. A format that reads every spelling as a date (`X[d]`) keeps the plain text (plot.gantt D39).
+- 2026-12-25 (the ruling's direction, scour fix 1768): where a plot mark's own point and box handles both take a
+  press, the one whose `at` is nearer it in the plot's coordinates does, and the box also takes the part of the
+  point's reach nearer its `at`. So a gantt bar however narrow on screen moves from its left side and resizes from its
+  right, where the end's reach used to cover the whole bar; a point handle of another mark still wins over a box
+  (plot.gantt D40).
+
+## Audit scour fix 1776 (2026-12-25): viewports
+
+- 2026-12-25 (the ruling's direction, scour fix 1776): `CreateViewportLayerOptions` became a type alias that requires
+  `data` unless the outer data type is assignable to the source layers' (`[TData] extends [TSource]`), so
+  `createViewportLayer<Outer, Inner>` without a mapper no longer types. A breaking type change; the runtime is as it
+  was. A call that names no outer type and draws typed layers infers the outer data as `unknown` and now needs `data`
+  or an outer type (core.domains.viewports D9).
+- 2026-12-25 (the ruling's direction, scour fix 1776): a rect aim is the axis-aligned box a 2D view shows. `AimRect`
+  is now a plain `Rect` plus `flip`, and a rect handed in with a `rotation` or `transform` (`AimRectInput`, taken by
+  `rectAim`, `viewForAim` and an aim-held `<CanvasView>`'s `aim`) is boxed once by `toAimRect`, so the marker's
+  outline, the exact and contain cameras, a marker pan and a carried camera move all measure that box. Drawing the
+  turned corners in the outline was the alternative; it would outline something the view does not show
+  (core.domains.viewports D13).
+- 2026-12-25 (the ruling's direction, scour fix 1776): a presentation step goes on from the page whose fit, under the
+  presentation's `fit` options, is the camera's view already (its glide target first), and only where no page's is
+  does overlap pick the page in view. Nothing is remembered on the camera. A view `viewBounds` clamps after a step is
+  not that fit, so it falls back to overlap; the camera has no clamp to compare the fit through
+  (core.domains.viewports D3).
+## Audit scour fix 1773 (2026-12-25): labkit trial hooks
+
+- 2026-12-25 (the ruling's direction, scour fix 1773): `TrialHistorySource` and the trial's `Steps` gain optional
+  `undoId` / `redoId`, naming the step on top of each stack apart from its stamp. Snapshots, `sceneTrialHistory` and
+  `trialHistoryOf` answer them with entry ids; the trial tells a new step from an undo or a redo by name where a
+  source gives one, and by stamp where it does not, so two steps of a source without them in one millisecond still
+  cannot be told apart.
+- 2026-12-25 (the ruling's direction, scour fix 1773): a lab keeps one record of the writes made through its `over`
+  that no commit has carried yet, which every trial reads and writes through, and drops every write up to a commit
+  once it lands, whatever `values` then holds. So `LabOver.set` must have updated `values` by the commit its call's
+  update lands in, as a React state setter does; a store that lands later reads as its old value until it does.
+## Audit scour fix 1778 (2026-12-25): ui components
+
+- 2026-12-25 (the fixer's call, scour fix 1778): a `ShortcutSheet` search's chords take a shortcut's strokes in the
+  order they are pressed, except a chord of modifiers alone (`Ctrl`), which may fit any stroke from the segment's
+  start on, as a key held through some stroke rather than a step. The ruling asked for order with `Ctrl L` still
+  finding Alt+L then Ctrl+2, which strict order cannot give, since Ctrl is pressed only in the later stroke; `R G`
+  still does not find G then R (ui.components.part7 D89).
+- 2026-12-25 (the ruling's direction, scour fix 1778): a recent-colors store's `limit` bounds what its `get` answers,
+  not what storage keeps. A write keeps the larger of its own limit and the length of the list already stored, so a
+  compact picker sharing a key with a 12-color one never shortens the larger one's history, and the stored list never
+  outgrows the largest limit asked of it; `clear` still empties it. A write builds on a fresh read of storage and is
+  skipped only when storage already holds that list (ui.components.part7 D99, D83, D93).
+- 2026-12-25 (the ruling's direction, scour fix 1778): a `ReorderHandle` sets `aria-keyshortcuts` only when it is not
+  disabled, held with a reason included, and either has `onNudge` or is told by the new `ancestorNudges` prop that an
+  ancestor moves the item on those keys, as ListEditor's and EffectList's rows do. This reapplies 39db1d7d29
+  (2026-12-10), reverted only for adding a prop to a published type (ui.components.part7 D86).
+- 2026-12-25 (the ruling's direction, scour fix 1778): `SidebarPanel` takes an optional `aria-label` that names its
+  fold button, as docs/conventions.md has a component take its accessible name, since a `ReactNode` title cannot be
+  checked for text before it renders. Unset, the title's content names it, or "Contents" for an empty title
+  (ui.components.part7 D104).
+- 2026-12-25 (the ruling's direction, scour fix 1778): `SequenceProps`' `caption` and `layout` belong to the list arm
+  only; the grid arm (`across` given) types them `undefined`, so a grid refuses options it used to drop silently.
+  A breaking change to a public type, made because it fixes a concrete wrong behavior (ui.components.part7 D95).
+- 2026-12-25 (the ruling's direction, scour fix 1778): a `Sweep` takes an optional `key(value)` naming a step's
+  identity apart from how it reads; `Sequence` keys rows and columns by it when given, and otherwise as before, an
+  object step by its label. Keying objects by identity was not taken, since a sweep built inline makes new objects
+  every render and would remount every cell (14e29961df). `valuesSweep` takes it as a third argument, and
+  `sweepUntil` passes the inner sweep's through (ui.components.part7 D105).
+- 2026-12-25 (the fixer's call, scour fix 1778): under forced colors an invalid checkbox, checked or not, draws a 2px
+  CanvasText border, since no system color means error and the unchecked box's danger color is remapped too. Its
+  focus outline moves 2px out to stay apart from it. The property rows share the sheet and look the same
+  (ui.components.part1_2 D34, D40).
+- 2026-12-25 (the ruling's direction, scour fix 1778): a held `Checkbox` (read-only, disabled with a reason, or held
+  by an enclosing `Disabled` or `ReadOnly` scope) drops native `required`, so it never blocks a submit with an error
+  the user cannot clear, as a natively disabled box already does not; `aria-required` stays, so it is still announced
+  as required. Released, it blocks again (ui.components.part1_2 D28).
+## Audit scour fix 1779 (2026-12-25): NumberField and UnitField
+
+- 2026-12-25 (the ruling's direction, scour fix 1779): a `UnitField` given both `label` and `aria-label` is named by
+  the `aria-label`, input and steppers alike; its visible label keeps `htmlFor`, so a click on it still focuses the
+  input, and an `aria-labelledby` still outranks both (NumberField_1 D38).
+- 2026-12-25 (the ruling's direction, scour fix 1779): a form reset returns a `NumberField` to its `defaultValue`, or
+  for a controlled field to the caller's value at mount, even when it mounted mixed; it never resets to the NaN mixed
+  shows. The wrapper hands that baseline to React Aria as `defaultValue` beside its controlled value, which
+  `useNumberFieldState` prefers as its reset value (NumberField_1 D32).
+- 2026-12-25 (the ruling's direction, scour fix 1779): a `UnitField` that turns mixed under typing begun while it was
+  not mixed drops the draft and shows Mixed; the typing's edit ends under a new owner, so it reports to the callbacks
+  it began with, and its pending idle settle stops. Typing begun mixed goes on through any later change to `mixed`,
+  since its own preview can clear mixed and a clamp can set it again (NumberField_1 D37).
+
+## Audit scour fix 1779 (2026-12-25): SegmentedBar sweeps
+
+- 2026-12-25 (the ruling's direction, scour fix 1779): a curved `SegmentedBar` offers a press to its sweep and then
+  to the row's scroll, in one list on the row's root, so a press the sweep declines (its `sweep` function says no,
+  the segment is disabled, the bar is held) scrolls the row; and a bar marks itself `data-sweeps` (touch-action none)
+  only while some segment can be swept now. `useRunRow` and `useRunScroll` take `drags` for this (Segmented D24, D31).
+- 2026-12-25 (the ruling's direction, scour fix 1779): a form sees what blur would commit. A `UnitField`'s hidden
+  input and its required check read one number, the one its text would settle to (else its value), with text that
+  cannot be read missing; and a submit of the field's form settles the typing inside `flushSync`, from a capture
+  listener on the input's root, before the form's own handlers and before the browser builds what it sends, so a
+  caller's rounding and an update still pending from `onBlur` reach the form. A required field showing `12` it has not
+  committed now submits 12 rather than blocking. `NumberField` commits its text the same way on submit
+  (NumberField_1 D23, D29).

@@ -87,12 +87,14 @@ export interface SliderAtShape extends TrackMap {
 }
 
 /** The value a pointer at track fraction `f` picks: a stop within reach of the pointer, else the track's value
- *  there on the step grid, pulled onto a stop within reach of that; either held inside `min` to `max`. */
+ *  there on the step grid, pulled onto a stop within reach of that; either held inside `min` to `max`. Stops outside
+ *  `min` to `max` are left out first, so a strict pick with none inside falls back to the step grid. */
 export function sliderAt(f: number, shape: SliderAtShape): number {
-  const stops = shape.stops ?? [];
+  const { min, max } = shape;
+  // Only a stop the pointer may pick has a say: one outside `min` to `max` would be clamped to a value no stop names.
+  const stops = (shape.stops ?? []).filter((stop) => stop >= min && stop <= max);
   const v = shape.toValue(f);
   if (shape.strict && stops.length > 0) return attract(v, stops, Infinity, shape.toFraction);
-  const { min, max } = shape;
   const pulls = stops.length > 0 && !shape.free;
   // Measured from the pointer first: rounding to the step can carry a value away from the stop the pointer is on.
   const under = pulls ? attract(v, stops, shape.pull ?? 0, shape.toFraction) : v;
@@ -202,7 +204,8 @@ export interface SliderKeyShape {
   min: number;
   max: number;
   step?: number;
-  /** Usable stops, ascending. With any, a keystroke moves by whole stops rather than by value. */
+  /** Usable stops, ascending. With any, a keystroke moves by whole stops rather than by value, counting only those
+   *  inside the thumb's bounds (and between its neighbors, when ordered); with none that way the thumb stays put. */
   stops?: readonly number[];
   /** The thumb rests only on a stop: a key takes it to one it can reach ({@link reachableStops}), or leaves it where it
    *  is. With no stops, the step grid decides. */
@@ -248,8 +251,14 @@ export function sliderKey(key: string, shift: boolean, shape: SliderKeyShape): n
   if (move === 'home') v = lo;
   else if (move === 'end') v = hi;
   else if (shape.keyStep) v = shape.keyStep(move);
-  else if (stops.length > 0) v = stepStops(stops, from, move > 0 ? 1 : -1, Math.abs(move));
-  else {
+  else if (stops.length > 0) {
+    // Only the stops the thumb can reach are counted, so the move never lands between stops or behind the thumb: with
+    // none ahead, it stays put.
+    const [inLo, inHi] = shape.ordered
+      ? [clampOrdered(-Infinity, thumbs, index, lo, hi, step), clampOrdered(Infinity, thumbs, index, lo, hi, step)]
+      : [lo, hi];
+    v = stepStops(stops.filter((stop) => stop >= inLo && stop <= inHi), from, move > 0 ? 1 : -1, Math.abs(move));
+  } else {
     const range = shape.range ?? [min, max];
     const stepSize = defaultStep(step, range[0], range[1]);
     const delta = move * stepSize;
@@ -260,9 +269,5 @@ export function sliderKey(key: string, shift: boolean, shape: SliderKeyShape): n
     else v = crossed > range[0] && crossed < range[1] ? snapToStep(crossed, step, range[0]) : crossed;
   }
   v = clamp(v, lo, hi);
-  if (!shape.ordered) return v;
-  const held = clampOrdered(v, thumbs, index, lo, hi, step);
-  if (typeof move !== 'number' || shape.keyStep || stops.length === 0 || held === v) return held;
-  const [inLo, inHi] = [clampOrdered(-Infinity, thumbs, index, lo, hi, step), clampOrdered(Infinity, thumbs, index, lo, hi, step)];
-  return attract(held, stops.filter(stop => stop >= inLo && stop <= inHi), Infinity);
+  return shape.ordered ? clampOrdered(v, thumbs, index, lo, hi, step) : v;
 }

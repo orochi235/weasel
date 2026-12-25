@@ -21,11 +21,13 @@ export const RESET_ROUTE_ACTION_ID = 'diagram.resetRoute';
 
 const NO_MODIFIERS = { alt: false, shift: false, meta: false, ctrl: false };
 
-/** The waypoints left once `handle` is double-clicked away; null where it removes nothing. */
+/** The waypoints left once `handle` is double-clicked away; null where it removes nothing, as for a stop the router
+ *  made rather than the author, which comes straight back. */
 function removalOf(route: EdgeRouteState, handle: RouteHandle): Vec2[] | null {
-  if (handle.kind === 'vertex') return removeWaypoint(route.stops, handle.index);
+  if (handle.kind === 'vertex') return route.authored ? removeWaypoint(route.stops, handle.index) : null;
   if (handle.kind === 'segment') {
-    return route.router === avoid ? unpinSegment(route.drawn, route.stops, handle.index) : removeSegment(route.drawn, handle.index);
+    if (route.router !== avoid) return removeSegment(route.drawn, handle.index);
+    return route.authored ? unpinSegment(route.drawn, route.stops, handle.index) : null;
   }
   return null;
 }

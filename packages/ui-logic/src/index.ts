@@ -10,7 +10,7 @@ export type { Constraints, FontSpec, InlineDirection, TextExtent, MeasureEnv, Me
 export { controlSizeBelow, resolveControlSize } from './controlSize';
 export type { ControlSize } from './controlSize';
 export { buttonParts, buttonMetrics, measureButton, BUTTON_SPINNER_SIZE } from './button';
-export type { ButtonFace, ButtonPart, ButtonMetrics, ButtonLayout, ButtonSize } from './button';
+export type { ButtonFace, ButtonPart, ButtonMetrics, ButtonLayout, ButtonSize, FontWeightStep, LabelRun } from './button';
 export { listMode, LIST_ROLES, ROW_GAP, rowListMetrics, measureRowList, rowAtY, rowListAlong, rowSpansOf } from './rowList';
 export type {
   ListMode, ListModeInput, RowFace, RowListFace, RowListCutsFace, RowListMetrics, RowBox, RowListLayout,

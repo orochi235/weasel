@@ -4,7 +4,7 @@ import {
   type DataEdge, type DataLane, type DataNode, type DiagramTheme, type NodeStyle, type Row, type RowTextStyle,
 } from '@weasel-js/diagram';
 import { ROLE_KEY } from './cells';
-import { rowLines } from '../rowLines';
+import { drawnRows, rowLines } from '../rowLines';
 import { SHAPES, STADIUM_ARC, markerStyle } from './mapping';
 import type { Warn } from './readStyle';
 import { writeStyle, type StylePart } from './style';
@@ -77,7 +77,7 @@ const VERTICAL: Readonly<Record<string, string>> = { top: 'top', center: 'middle
 export function nodeStyle(node: DataNode, theme: DiagramTheme, warn: Warn): string {
   return writeStyle([
     ...outlineParts(node, warn), ['whiteSpace', 'wrap'],
-    ...colorParts(dataNodeStyle(node, theme), true), ...fontParts(node.rows, warn),
+    ...colorParts(dataNodeStyle(node, theme), true), ...fontParts(node.rows === undefined ? undefined : drawnRows(node), warn),
     ['verticalAlign', node.verticalAlign === undefined ? undefined : VERTICAL[node.verticalAlign]],
   ]);
 }
@@ -110,6 +110,12 @@ function markerParts(end: 'start' | 'end', marker: Parameters<typeof markerStyle
   return [[`${end}Arrow`, style[0]], [`${end}Fill`, style[0] === 'none' ? undefined : style[1]]];
 }
 
+/** The color every label of an edge is drawn in under `theme`, the one between its ends and those at them alike. */
+export function edgeLabelColor(edge: DataEdge, theme: DiagramTheme): string | undefined {
+  const style = dataEdgeStyle(edge, theme);
+  return colorValue(style.label ?? style.stroke);
+}
+
 /** An edge's style, less its ports: its router, its stroke and label color under `theme`, and its markers. */
 export function edgeStyle(edge: DataEdge, theme: DiagramTheme, warn: Warn): StylePart[] {
   const style = dataEdgeStyle(edge, theme);
@@ -119,7 +125,7 @@ export function edgeStyle(edge: DataEdge, theme: DiagramTheme, warn: Warn): Styl
     ['edgeStyle', router === 'orthogonal' || router === 'avoid' ? 'orthogonalEdgeStyle' : 'none'],
     ['curved', router === 'bezier' ? 1 : undefined], ['rounded', 0], ['html', 0],
     ['strokeColor', colorValue(style.stroke)], ['strokeWidth', style.width ?? EDGE_STROKE_WIDTH], ...dashParts(style.dash),
-    ['fontColor', colorValue(style.label ?? style.stroke)],
+    ['fontColor', edgeLabelColor(edge, theme)],
     ...markerParts('start', style.markerStart ?? null, warn),
     ...markerParts('end', style.markerEnd === undefined ? 'arrow' : style.markerEnd, warn),
   ];

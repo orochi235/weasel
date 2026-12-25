@@ -25,11 +25,12 @@ export const Column: Story = {
   },
 };
 
-/** Switches in a row that wraps, one disabled and one mixed. */
+/** Switches in a row that wraps, one disabled and one mixed until it is set. */
 export const SwitchRow: Story = {
   args: { 'aria-label': 'Tools' },
   render: ({ 'aria-label': ariaLabel }) => {
     const [value, setValue] = useState<string[]>(['select', 'pen']);
+    const [mixed, setMixed] = useState<string[]>(['text']);
     const items: CheckboxGroupItem[] = ['select', 'pen', 'shapes', 'text', 'measure'].map((name) => ({
       value: name,
       label: name,
@@ -37,7 +38,8 @@ export const SwitchRow: Story = {
     }));
     return (
       <CheckboxGroup aria-label={ariaLabel} control="switch" orientation="horizontal" sweep
-        items={items} value={value} mixedValues={['text']} onChange={setValue} />
+        items={items} value={value} mixedValues={mixed}
+        onChange={(next) => { setValue(next); setMixed((was) => was.filter((v) => !next.includes(v))); }} />
     );
   },
 };

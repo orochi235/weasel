@@ -26,7 +26,7 @@ export function sourcesHiddenBy<TData, TLayer extends string, TPose>(
  * The sources a removal of `ids` takes with it: those that a path effect with
  * `hideSources` in the removal hid, and that nothing staying still derives
  * from. A source another effect still reads stays, and so does one shown
- * again since or named in `keep`. Transitive, so an effect's hidden effect
+ * again since or holding a node named in `keep`, itself or a member. Transitive, so an effect's hidden effect
  * takes its own too.
  */
 export function hiddenSourcesTakenWith<TData, TLayer extends string, TPose>(
@@ -47,6 +47,8 @@ export function hiddenSourcesTakenWith<TData, TLayer extends string, TPose>(
       for (const source of sourcesHiddenBy(scene, id)) {
         if (going.has(source) || keep.has(source) || scene.get(source)?.hidden !== true) continue;
         const closure = scene.removalClosure([source]);
+        // Taken whole or not at all: a kept member keeps the source it is in.
+        if (closure.some((n) => keep.has(n))) continue;
         if (!closure.every((n) => going.has(n) || within(n, source))) continue;
         for (const n of closure) going.add(n);
         taken.push(source);

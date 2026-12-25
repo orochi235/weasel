@@ -14,7 +14,7 @@ export type MinimapMarker = Omit<ViewMarkerProps, 'target'>;
 /** A marker on a `<MinimapCanvas>`, which has no views of its own to name, so its source is an aim by value. */
 export type DetachedMinimapMarker = Omit<MinimapMarker, 'source'> & { source: AimSource };
 
-const NO_VIEWS: ViewMarkerHost = { aimOf: () => null, setAim: () => false };
+const NO_VIEWS: ViewMarkerHost = { aimOf: () => null, setAim: () => false, canSetAim: () => false };
 /** A detached minimap's own frame: not `null`, which would read as a root view a source could name. */
 const DETACHED = 'minimap';
 

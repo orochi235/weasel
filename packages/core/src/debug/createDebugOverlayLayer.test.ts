@@ -52,6 +52,63 @@ describe('createDebugOverlayLayer', () => {
     expect(r.x).toBeGreaterThan(800);
   });
 
+  describe('with every feature on, on a 240 px canvas and a 40-character layer id', () => {
+    const id = 'a-layer-whose-id-runs-to-forty-chars-xyz';
+    const dims = { width: 240, height: 300, dpr: 1 };
+    const all = { hitboxes: true, handles: true, bounds: true, origins: true, snap: true, layers: true, ids: true, fps: true, viewport: true };
+    /** Each text panel as its box and its rows, in the order emitted. */
+    const panels = (cmds: readonly DrawCommand[]) => {
+      const out: { box: { x: number; y: number; width: number; height: number }; rows: string[] }[] = [];
+      for (const c of cmds) {
+        if (c.kind === 'path' && c.path.kind === 'rect' && c.fill) out.push({ box: c.path, rows: [] });
+        else if (c.kind === 'text' && out.length) out[out.length - 1]!.rows.push(c.runs.map((r) => r.text).join(''));
+      }
+      return out.filter((p) => p.rows.length > 0);
+    };
+    const meet = (a: { x: number; y: number; width: number; height: number }, b: typeof a) =>
+      a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+    const draw = () => {
+      const sink = createDebugSink(all);
+      const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+      sink.beginFrame({ width: 240, height: 300 });
+      sink.recordLayer(id, id, 'world', 0);
+      sink.recordViewport('pan', view, { x: -5, y: 0, scale: { x: 1, y: 1 } });
+      sink.recordFrame({ paintMs: 1, drawCalls: 2, layers: [{ id, drawCalls: 2, ms: 1 }] });
+      return panels(buildDebugOverlayCommands(sink.snapshot(), all, view, dims, [0, 16]));
+    };
+
+    it('keeps every panel inside the left margin, a long row keeping its start and losing its tail', () => {
+      const ps = draw();
+      for (const p of ps) {
+        expect(p.box.x).toBeGreaterThanOrEqual(8);
+        expect(p.box.x + p.box.width).toBeLessThanOrEqual(240 - 8 + 0.001);
+      }
+      const layers = ps.find((p) => p.rows[0]!.startsWith('[0] '))!;
+      expect(layers.rows[0]).toMatch(/^\[0\] a-layer-whose/);
+      expect(layers.rows[0]!.endsWith('…')).toBe(true);
+    });
+
+    it('puts the layer list below the frame panel rather than under it, and covers none of the readout', () => {
+      const ps = draw();
+      const layers = ps.find((p) => p.rows[0]!.startsWith('[0] '))!;
+      const frame = ps.find((p) => p.rows[0]!.startsWith('fps'))!;
+      const readout = ps.find((p) => p.rows[0]!.startsWith('pan'))!;
+      expect(meet(layers.box, frame.box)).toBe(false);
+      expect(layers.box.y).toBeGreaterThanOrEqual(frame.box.y + frame.box.height);
+      expect(ps[ps.length - 1]).toBe(readout);
+      expect(readout.box.y + readout.box.height).toBeLessThanOrEqual(300 - 8 + 0.001);
+    });
+  });
+
+  it('keeps the layer list beside the frame panel on a canvas wide enough for both', () => {
+    const sink = createDebugSink({ layers: true, fps: true });
+    sink.recordLayer('grid', 'Grid', 'world', 0);
+    const cmds = buildDebugOverlayCommands(sink.snapshot(), { layers: true, fps: true }, VIEW, DIMS, [0, 16]);
+    const boxes = cmds.filter((c): c is PathDrawCommand => c.kind === 'path' && c.path.kind === 'rect' && !!c.fill)
+      .map((c) => c.path as { y: number });
+    expect(boxes.map((b) => b.y)).toEqual([8, 8]);
+  });
+
   it('applies per-feature stroke overrides, defaulting the rest', () => {
     const sink = createDebugSink({ hitboxes: true, bounds: true });
     sink.recordHitbox('a', 'body', { kind: 'rect', x: 0, y: 0, width: 10, height: 10 });
@@ -91,6 +148,31 @@ describe('createDebugOverlayLayer', () => {
     const coords = Array.from((trail.path as { coords: Float32Array }).coords);
     expect(coords).toEqual([50, 50, 150, 90]);
     expect(texts(tree).some((t) => t.includes('+100.0') && t.includes('+40.0'))).toBe(true);
+  });
+
+  it('keeps the outline of the viewport a pan started from after the canvas shrinks', () => {
+    const sink = createDebugSink({ viewport: true });
+    const layer = createDebugOverlayLayer({ sink, config: { viewport: true } });
+    const from = { x: 0, y: 0, scale: { x: 2, y: 2 } };
+    const to = { x: -50, y: 0, scale: { x: 2, y: 2 } };
+    sink.beginFrame({ width: 800, height: 600 });
+    sink.recordViewport('pan', from, to);
+    sink.beginFrame({ width: 400, height: 600 });
+    const outline = layer.draw(null, to, { width: 400, height: 600, dpr: 1 })[0] as PathDrawCommand;
+    expect(outline.path).toMatchObject({ kind: 'rect', x: 100, y: 0, width: 800, height: 600 });
+  });
+
+  it('keeps the size a drag started at when the canvas is resized in the middle of it', () => {
+    const sink = createDebugSink({ viewport: true });
+    const from = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+    sink.beginFrame({ width: 800, height: 600 });
+    sink.recordViewport('pan', from, { x: -10, y: 0, scale: { x: 1, y: 1 } });
+    sink.beginFrame({ width: 400, height: 300 });
+    sink.recordViewport('pan', from, { x: -20, y: 0, scale: { x: 1, y: 1 } });
+    expect(sink.snapshot().viewport!.size).toEqual({ width: 800, height: 600 });
+    // The next gesture starts from another view, at the canvas's size then.
+    sink.recordViewport('zoom', { x: -20, y: 0, scale: { x: 1, y: 1 } }, { x: -20, y: 0, scale: { x: 2, y: 2 } });
+    expect(sink.snapshot().viewport!.size).toEqual({ width: 400, height: 300 });
   });
 
   it('reads a zoom as a factor and the scale it moved between', () => {
@@ -181,20 +263,31 @@ describe('the ids feature', () => {
 });
 
 describe('the overlay text face', () => {
-  it('is served in an app that registered no fonts, for id labels and panels alike', () => {
+  it('is served in an app that registered no fonts while a stack shows it, for id labels and panels alike', () => {
     const sink = createDebugSink({ ids: true, layers: true });
     sink.recordBounds('a', { x: 0, y: 0, width: 10, height: 10 });
     sink.recordLayer('scene', 'Scene', 'world', 0);
-    const snapshot = sink.snapshot();
     const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
     for (const config of [{ ids: true }, { layers: true }]) {
       unregisterCanvasFont(DEBUG_FONT);
-      const families = buildDebugOverlayCommands(snapshot, config, view, { width: 100, height: 100 })
+      const layer = createDebugOverlayLayer({ sink, config });
+      const unsubscribe = layer.subscribe!(() => {});
+      const families = layer.draw(null, view, { width: 100, height: 100, dpr: 1 })
         .filter((c): c is TextDrawCommand => c.kind === 'text')
         .flatMap((c) => c.runs.map((r) => r.fontFamily));
       expect(families.length).toBeGreaterThan(0);
       for (const family of families) expect(isCanvasFont(family)).toBe(true);
+      unsubscribe();
+      expect(isCanvasFont(DEBUG_FONT)).toBe(false);
     }
+  });
+
+  it('registers no font by building commands', () => {
+    unregisterCanvasFont(DEBUG_FONT);
+    const sink = createDebugSink({ layers: true });
+    sink.recordLayer('scene', 'Scene', 'world', 0);
+    buildDebugOverlayCommands(sink.snapshot(), { layers: true }, VIEW, DIMS);
+    expect(isCanvasFont(DEBUG_FONT)).toBe(false);
   });
 });
 
@@ -215,15 +308,67 @@ describe('the frame-rate readout', () => {
 
   const fpsLine = (cmds: DrawCommand[]) => (cmds.find((c) => c.kind === 'text') as TextDrawCommand).runs[0]!.text;
 
+  /** A sink and its layer, painted as a canvas paints them: the sink's frame opened, the layer drawn, the frame closed. */
+  const painted = () => {
+    const sink = createDebugSink({ fps: true });
+    const layer = createDebugOverlayLayer({ sink, config: { fps: true } });
+    return (): DrawCommand[] => {
+      sink.beginFrame();
+      const cmds = layer.draw(null, VIEW, DIMS);
+      sink.endFrame!();
+      return cmds;
+    };
+  };
+
   it('reads the current cadence after an idle spell, not one averaged across it', () => {
     let now = 0;
     vi.spyOn(performance, 'now').mockImplementation(() => now);
-    const layer = createDebugOverlayLayer({ sink: createDebugSink({ fps: true }), config: { fps: true } });
-    for (let i = 0; i < 30; i++) { now = i * 16; layer.draw(null, VIEW, DIMS); }
+    const paint = painted();
+    for (let i = 0; i < 30; i++) { now = i * 16; paint(); }
     now += 10_000;
     let cmds: DrawCommand[] = [];
-    for (let i = 0; i < 10; i++) { now += 16; cmds = layer.draw(null, VIEW, DIMS); }
+    for (let i = 0; i < 10; i++) { now += 16; cmds = paint(); }
     expect(fpsLine(cmds)).toMatch(/fps\s+62\.50/);
+  });
+
+  it('shows the rate and interval of a canvas repainting once every two seconds', () => {
+    let now = 0;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    const paint = painted();
+    let cmds: DrawCommand[] = [];
+    for (let i = 0; i < 4; i++) { now = i * 2000; cmds = paint(); }
+    const lines = texts(cmds);
+    expect(lines[0]).toMatch(/^fps +0\.50/);
+    expect(lines[1]).toMatch(/^frame +2000\.00 ms/);
+  });
+
+  it('counts paints the sink saw open, not draws of the layer outside one', () => {
+    let now = 0;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    const sink = createDebugSink({ fps: true });
+    const layer = createDebugOverlayLayer({ sink, config: { fps: true } });
+    for (let i = 0; i < 5; i++) {
+      now = i * 20;
+      sink.beginFrame();
+      layer.draw(null, VIEW, DIMS);
+      sink.endFrame!();
+      // An id read replaying the frame between paints.
+      now += 5;
+      layer.draw(null, VIEW, DIMS);
+    }
+    now = 100;
+    sink.beginFrame();
+    expect(fpsLine(layer.draw(null, VIEW, DIMS))).toMatch(/fps\s+50\.00/);
+  });
+
+  it("counts its own draws for a host whose snapshot counts no paints", () => {
+    let now = 0;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    const { paints: _paints, ...snapshot } = createDebugSink({ fps: true }).snapshot();
+    const layer = createDebugOverlayLayer({ sink: { snapshot: () => snapshot }, config: { fps: true } });
+    let cmds: DrawCommand[] = [];
+    for (let i = 0; i < 4; i++) { now = i * 25; cmds = layer.draw(null, VIEW, DIMS); }
+    expect(fpsLine(cmds)).toMatch(/fps\s+40\.00/);
   });
 });
 

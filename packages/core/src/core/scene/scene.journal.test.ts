@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { createEditingSession } from './editingSession';
 import { createScene } from './scene';
 import { asNodeId } from './types';
 import { createSetPoseOp } from 'core/ops/setPose';
@@ -35,6 +36,48 @@ describe('Scene — openJournals', () => {
     other.cancel();
     expect(scene.history.openJournals()).toEqual([]);
     expect(() => scene.loadState(saved)).not.toThrow();
+  });
+});
+
+describe('Scene — resuming a journal opened under an accessor journal', () => {
+  it('resumes one opened inside a journal of a separate history, and edits land in it again', () => {
+    const { scene, move, x } = makeScene();
+    const other = createHistory(undefined).beginJournal({ label: 'mode' });
+    scene.setActiveJournalAccessor(() => (other.isActive() ? other : null));
+    const child = scene.history.beginJournal({ label: 'session' });
+    child.suspend();
+    expect(() => scene.history.resumeJournal(child)).not.toThrow();
+    expect(child.isActive()).toBe(true);
+    move(0, 5);
+    expect(x()).toBe(5);
+    expect(child.entries().undo).toHaveLength(1);
+    child.commit();
+    expect(other.entries().undo).toHaveLength(1);
+  });
+
+  it('resumes one an editing session opened and suspended', () => {
+    const { scene } = makeScene();
+    const other = createHistory(undefined).beginJournal({ label: 'mode' });
+    scene.setActiveJournalAccessor(() => (other.isActive() ? other : null));
+    const session = createEditingSession(scene);
+    const child = session.history.beginJournal({ label: 'session' });
+    child.suspend();
+    session.history.resumeJournal(child);
+    expect(child.isActive()).toBe(true);
+    const grandchild = child.beginJournal({ label: 'inner' });
+    grandchild.suspend();
+    child.resumeJournal(grandchild);
+    expect(grandchild.isActive()).toBe(true);
+  });
+
+  it('still resumes one whose parent was opened on scene.history', () => {
+    const { scene } = makeScene();
+    const outer = scene.history.beginJournal({ label: 'mode' });
+    scene.setActiveJournalAccessor(() => (outer.isActive() ? outer : null));
+    const child = scene.history.beginJournal({ label: 'session' });
+    child.suspend();
+    scene.history.resumeJournal(child);
+    expect(child.isActive()).toBe(true);
   });
 });
 

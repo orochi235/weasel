@@ -23,9 +23,12 @@ function isLabelable(el: Element): boolean {
   return el.localName.includes('-') && (el.constructor as { formAssociated?: unknown }).formAssociated === true;
 }
 
-/** The element of the id `target` in the tree `from` is in. */
-export const targetOf = (from: Element, target: string): HTMLElement | null =>
-  (from.getRootNode() as Document | ShadowRoot).getElementById(target);
+/** The element of the id `target` in the tree `from` is in: its document or shadow root, or a detached subtree. */
+export function targetOf(from: Element, target: string): HTMLElement | null {
+  const root = from.getRootNode();
+  if ('getElementById' in root) return (root as Document | ShadowRoot | DocumentFragment).getElementById(target);
+  return (root as Element).querySelector<HTMLElement>(`[id="${target.replace(/["\\]/g, '\\$&')}"]`);
+}
 
 /** A field's {@link LabelTarget}, `fallback` the id it hands its control. */
 export function useLabelTarget(fallback: string): LabelTarget {

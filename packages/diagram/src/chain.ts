@@ -18,7 +18,6 @@ import {
   axesFor,
   extent,
   placeSlots,
-  withPinSet,
   type LayoutAxes,
   type LayoutFn,
   type LayoutOptions,
@@ -91,8 +90,7 @@ export const chain: LayoutFn = Object.assign(
   { plan: chainPlan },
 );
 
-function chainPlan(graph: Graph, options: LayoutOptions = {}): LayoutPlan {
-  const opts = withPinSet(options);
+function chainPlan(graph: Graph, opts: LayoutOptions = {}): LayoutPlan {
   const axes = axesFor(opts.direction);
   const nodeGap = opts.nodeGap ?? DEFAULT_NODE_GAP;
   const rankGap = opts.rankGap ?? DEFAULT_RANK_GAP;

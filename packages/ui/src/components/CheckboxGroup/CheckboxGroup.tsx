@@ -1,5 +1,5 @@
 import { useRef, type ReactElement, type ReactNode } from 'react';
-import { createSelectionModel, soloFrom, type MultipleSelection } from '@weasel-js/ui-input';
+import { createSelectionModel, refilling, soloFrom, type MultipleSelection } from '@weasel-js/ui-input';
 import { SegmentSweeper, SWEEP_INDEX_ATTR, useSweepGuard } from '../Segmented/segmentSweep';
 import type { SegmentedSweepProps } from '../Segmented/SegmentedBar';
 import { Checkbox } from '../Checkbox/Checkbox';
@@ -48,12 +48,15 @@ export function CheckboxGroup<V extends string | number = string>(props: Checkbo
   const held = useButtonAccess({ ...props, holdsValue: true }).state !== 'enabled';
   const usable = (i: number): boolean => !held && items[i] !== undefined && !items[i].disabled;
   const values = items.map((it) => it.value);
-  const model = createSelectionModel<V>({ ...props, mode: 'multiple' }, values);
+  const plain = createSelectionModel<V>({ ...props, mode: 'multiple' }, values);
+  const model = props.refill ? refilling(plain, items.length, usable) : plain;
   const guard = useSweepGuard();
   const root = useRef<HTMLDivElement>(null);
   const Box = control === 'switch' ? Switch : Checkbox;
+  // The click a box's change comes from, which the guard reads to tell a pointer's click from a key's.
+  const click = useRef({ detail: 0 });
   const change = (i: number, keys: ToggleModifiers): void => {
-    if (!usable(i) || guard.sweeping()) return;
+    if (!usable(i) || guard.sweeping(click.current)) return;
     if (keys.alt) soloFrom(model, i, items.length, usable);
     else model.press(i);
   };
@@ -64,7 +67,7 @@ export function CheckboxGroup<V extends string | number = string>(props: Checkbo
       <FieldScope value={null}>{items.map((item, i) => {
         const state = model.stateOf(i);
         return (
-          <div key={elementKeyFor(item.value)} className={s.item} {...(props.sweep ? { [SWEEP_INDEX_ATTR]: i } : {})}>
+          <div key={elementKeyFor(item.value)} className={s.item} {...(props.sweep ? { [SWEEP_INDEX_ATTR]: i } : {})} onClickCapture={(e) => { click.current = { detail: e.detail }; }}>
             <Box
               isSelected={state === 'on'}
               indeterminate={state === 'mixed'}
@@ -80,11 +83,11 @@ export function CheckboxGroup<V extends string | number = string>(props: Checkbo
       })}</FieldScope>
     </div>
   );
-  if (!props.sweep) return holdScope(props, set);
+  // One tree whether or not the set sweeps, so turning `sweep` on or off keeps its focus.
   return (
     <>
       {holdScope(props, set)}
-      <SegmentSweeper rootRef={root} values={values} sweepable={usable} model={model} sweep={props.sweep} swept={guard.swept} />
+      {props.sweep && <SegmentSweeper rootRef={root} values={values} sweepable={usable} model={model} sweep={props.sweep} refill={props.refill} edit={props.sweepEdit} swept={guard.swept} />}
     </>
   );
 }

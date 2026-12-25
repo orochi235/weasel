@@ -36,6 +36,12 @@ export interface TrialHistorySource {
   undoStamp?(): number | undefined;
   /** When the step `redo` would make again was first recorded. */
   redoStamp?(): number | undefined;
+  /** What names the step `undo` would take back, apart from when it was recorded: an entry id. A step folded into
+   *  keeps its name. With this and `redoId`, the trial tells a new step from an undo or a redo by name; without,
+   *  by stamp alone, so two of its steps recorded in one millisecond cannot be told apart. */
+  undoId?(): string | number | undefined;
+  /** What names the step `redo` would make again. */
+  redoId?(): string | number | undefined;
   /** Drop every step `redo` could make again, keeping the undo steps: the
    *  trial calls it when a change lands on its marks. Without it, and without
    *  `undoStamp`, a new change on either side leaves the other's redo in
@@ -43,9 +49,13 @@ export interface TrialHistorySource {
   dropRedo?(): void;
   /** Drop every step, both ways: the trial calls it when it starts its undo
    *  afresh, on Reset or a snapshot loaded over it. Without it, the settings
-   *  entries the trial recorded here stay on the stack and write nothing. */
+   *  entries the trial recorded here stay on the stack and write nothing, and
+   *  the trial saves none of this history until a saved one is restored into
+   *  it, so it starts empty on the next load. */
   clear?(): void;
-  /** Called whenever `canUndo` or `canRedo` may have changed. */
+  /** Called whenever `canUndo` or `canRedo` may have changed. A history with
+   *  `serialize` must also call it on each step, a second one that changes
+   *  neither included, or the trial does not save that step. */
   subscribe(listener: () => void): () => void;
   /** Take an entry the trial records itself — a settings change — onto this
    *  stack, already applied, so one undo order covers both. */
@@ -118,6 +128,12 @@ export function useTrialHistory(source: TrialHistorySource | null): void {
     },
     get redoStamp() {
       return latest.current?.redoStamp?.bind(latest.current);
+    },
+    get undoId() {
+      return latest.current?.undoId?.bind(latest.current);
+    },
+    get redoId() {
+      return latest.current?.redoId?.bind(latest.current);
     },
     get dropRedo() {
       return latest.current?.dropRedo?.bind(latest.current);

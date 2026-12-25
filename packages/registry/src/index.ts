@@ -36,6 +36,7 @@ export { codePointFloor, isOneChar } from './codePoint';
 export { matchQuery, hasTag, foldText } from './match';
 export type { Findable, QueryMatch } from './match';
 export { escapeAttr, escapeText, holdsNonXmlChar } from './xmlEscape';
+export { xmlParseError } from './xmlParseError';
 export { GRADES, type Grade } from './grade';
 export { cssString, cssUnescape } from './cssString';
 export {

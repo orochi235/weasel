@@ -1,16 +1,17 @@
-import { useLayoutEffect, useState, type RefObject } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { borderBoxOf, watchResize } from '@weasel-js/react';
 
 /**
- * Live CSS-pixel size of the SVG `ref`'s element belongs to; an outermost `<svg>` is its own.
+ * Live CSS-pixel size of the SVG `el` belongs to; an outermost `<svg>` is its own. Pass the element itself, held in
+ * state through a callback ref, so a remounted SVG is watched in place of the one it replaced.
  * `when` both gates the measurement and re-measures whenever its identity changes.
  */
-export function useSvgBox(ref: RefObject<SVGElement | null>, when: unknown = true): { width: number; height: number } {
+export function useSvgBox(el: SVGElement | null, when: unknown = true): { width: number; height: number } {
   const [box, setBox] = useState({ width: 100, height: 100 });
 
   useLayoutEffect(() => {
-    const el = when ? ref.current : null;
-    const svg = el?.ownerSVGElement ?? el;
+    const at = when ? el : null;
+    const svg = at?.ownerSVGElement ?? at;
     if (!svg) return;
     const set = (w: number, h: number) => {
       if (w > 0 && h > 0) setBox((was) => (was.width === w && was.height === h ? was : { width: w, height: h }));
@@ -23,7 +24,7 @@ export function useSvgBox(ref: RefObject<SVGElement | null>, when: unknown = tru
       const size = borderBoxOf(entry);
       set(size.width, size.height);
     });
-  }, [ref, when]);
+  }, [el, when]);
 
   return box;
 }

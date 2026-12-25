@@ -12,7 +12,8 @@ export interface ScaleBarOptions {
   /** The unit scopes of the frame the bar measures, outermost first: what
    *  `sceneSharedUnitScopes` returns for the nodes it is read beside. */
   scopes: readonly UnitScope[];
-  /** The longest the bar may be, in screen pixels. Default 140. */
+  /** The longest the bar should be, in screen pixels. Default 140. When none of the lengths fits, the shortest is
+   *  drawn and runs past it. */
   maxPx?: number;
   /** The lengths it chooses among, in the innermost scope's units; at least one, or it throws a `RangeError`.
    *  Default: 1, 2, and 5 of every decade of the scope's forward units with no offset.

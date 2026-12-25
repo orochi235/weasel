@@ -106,6 +106,23 @@ function collapseRungs(px: number): Resolved {
   ], undefined, undefined);
 }
 
+/**
+ * Every rung `node` can show in some view, as {@link createLodWalk} picks among them: its own `lod`'s (a name neither
+ * its painter's ladder nor the built-ins know shows `full`), else its painter's ladder's, else for a group `full`,
+ * `box` and `none`, which a view's `collapseBelowPx` gives it. Null for a node that only ever draws in full.
+ */
+export function rungsNodeCanShow(node: LadderNode, shapes: NodeShapes | undefined): readonly string[] | null {
+  if (node.lod === undefined && node.kind !== 'group' && !anyLadderIn(shapes)) return null;
+  const ladder = anyLadderIn(shapes) ? findNodeShape(node as never, shapes)?.ladder as Ladder | undefined : undefined;
+  if (node.lod !== undefined) {
+    return node.lod.map(({ as }) => (ladder?.rungs.some((r) => r.id === as) || getOwn(BUILT_IN, as) !== undefined ? as : 'full'));
+  }
+  if (ladder !== undefined) return ladder.rungs.map((r) => r.id);
+  return node.kind === 'group' ? GROUP_RUNGS : null;
+}
+
+const GROUP_RUNGS = ['full', 'box', 'none'] as const;
+
 /** The longest side of `pose`'s box in world units, or `Infinity` for a pose with none. */
 export function poseSizeOf(pose: unknown): number {
   if (isRectPose(pose)) return Math.max(Math.abs(pose.width), Math.abs(pose.height));

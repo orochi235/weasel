@@ -3,7 +3,8 @@ import type { Dims } from 'core/layers/dims';
 import { normalizeView, type View } from 'core/viewport/view';
 import { ZOOM_FLOOR } from 'core/viewport/zoomBounds';
 import { viewportWorldRect } from 'core/viewport/viewportWorldRect';
-import { viewScreenToWorld, viewWorldToScreen } from '@weasel-js/geom';
+import { viewScreenToWorld, viewWorldToScreen, type Rect } from '@weasel-js/geom';
+import { axisAlignedBounds } from 'core/geometry/unionBounds';
 
 /** A point in a view's world. A 2D world is the plane z = 0, so `z` is absent there. */
 export interface AimPoint {
@@ -42,10 +43,23 @@ export interface ViewAim<TExtent = unknown> {
 }
 
 /**
- * A world rect a 2D view shows, always of positive size, and the axes its camera runs flipped on
- * (`y: true` for y-up). `flip` absent, or an axis absent from it, is unflipped.
+ * A world rect a 2D view shows: axis-aligned, as a 2D view has no rotation, always of positive size, and the axes
+ * its camera runs flipped on (`y: true` for y-up). `flip` absent, or an axis absent from it, is unflipped.
  */
-export type AimRect = Bounds & { readonly flip?: { readonly x?: boolean; readonly y?: boolean } };
+export type AimRect = Rect & { readonly flip?: { readonly x?: boolean; readonly y?: boolean } };
+
+/**
+ * A rect handed in as an aim. One carrying a `rotation` or `transform` (a node's turned pose, say) is taken as the
+ * axis-aligned box it is drawn in, which is what a view fitted to it shows; see {@link toAimRect}.
+ */
+export type AimRectInput = Bounds & Pick<AimRect, 'flip'>;
+
+/** `rect` as the aim rect a view shows: the axis-aligned, positive box it is drawn in, keeping its flip. The one
+ *  reading of a framed rect, so a marker's outline, a fitted camera and a pan all measure the same box. */
+export function toAimRect(rect: AimRectInput): AimRect {
+  const { x, y, width, height } = axisAlignedBounds(rect);
+  return rect.flip ? { x, y, width, height, flip: rect.flip } : { x, y, width, height };
+}
 
 /** Core's 2D aim: a world rect a view shows. */
 export type RectAim = ViewAim<AimRect> & { readonly kind: 'rect' };
@@ -58,8 +72,9 @@ export function aimRectOf(view: View, size: { width: number; height: number }): 
   return x || y ? { ...rect, flip: { x, y } } : rect;
 }
 
-/** The aim of view `viewId` (`null`: a surface's root) showing world rect `rect`. */
-export function rectAim(viewId: string | null, rect: AimRect): RectAim {
+/** The aim of view `viewId` (`null`: a surface's root) showing world rect `rect`, read by {@link toAimRect}. */
+export function rectAim(viewId: string | null, framed: AimRectInput): RectAim {
+  const rect = toAimRect(framed);
   return {
     viewId,
     kind: 'rect',
@@ -107,11 +122,12 @@ export function aimSpace2d(viewId: string | null, view: View, size: Dims): AimSp
 const UNUSED_CURRENT: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 
 /**
- * The camera that shows `rect` in a frame of `size`, flipped on the axes `rect.flip` names: `'exact'` per
+ * The camera that shows `framed` (read by {@link toAimRect}) in a frame of `size`, flipped on the axes its `flip` names: `'exact'` per
  * axis (the inverse of {@link aimRectOf}), `'contain'` uniform and centered. Not clamped to a zoom range,
  * and finite for an empty rect or frame. Normalized.
  */
-export function viewForAim(rect: AimRect, size: Dims, fit: 'exact' | 'contain'): View {
+export function viewForAim(framed: AimRectInput, size: Dims, fit: 'exact' | 'contain'): View {
+  const rect = toAimRect(framed);
   const upright = rect.width > 0 && rect.height > 0 && size.width > 0 && size.height > 0
     ? normalizeView(fitViewToBounds(rect, size, UNUSED_CURRENT, {
       mode: fit === 'exact' ? 'stretch' : 'contain', padding: 0, minScale: 0, maxScale: Infinity,

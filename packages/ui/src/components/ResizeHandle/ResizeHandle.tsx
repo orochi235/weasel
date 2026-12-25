@@ -97,17 +97,29 @@ export function ResizeHandle(props: ResizeHandleProps) {
       write: (_, size) => clamp(size, latest.current.min, latest.current.max),
     });
     if (!edit) return null;
-    const axisOf = (at: { x: number; y: number }) =>
-      ((latest.current.orientation ?? 'vertical') === 'vertical' ? at.x : at.y);
-    const origin = axisOf(press.at);
+    // Measured from the press rather than the last move: adding up moves drifts once the pointer leaves the range.
+    // An orientation that changes mid-drag rebases both, to the last pointer and the size last sent, so the pane
+    // keeps its size at the switch and follows the new axis from there.
+    let axis = latest.current.orientation ?? 'vertical';
+    let origin = press.at;
+    let base = edit.from;
+    let last = press.at;
+    let sent = edit.from;
     // preventDefault cancels the press's own focus change, so the handle takes focus itself.
     press.event.preventDefault();
     root.current?.focus({ preventScroll: true });
     return editRun(edit, (at) => {
       const p = latest.current;
-      // Measured from the press rather than the last move: adding up moves drifts once the pointer leaves the range.
-      const delta = axisOf(at) - origin;
-      return delta === 0 ? edit.from : settle(edit.from + (p.invert ? -delta : delta), p.min, p.max, p.step ?? 1);
+      const now = p.orientation ?? 'vertical';
+      if (now !== axis) {
+        axis = now;
+        origin = last;
+        base = sent;
+      }
+      last = at;
+      const delta = axis === 'vertical' ? at.x - origin.x : at.y - origin.y;
+      sent = delta === 0 ? base : settle(base + (p.invert ? -delta : delta), p.min, p.max, p.step ?? 1);
+      return sent;
     });
   } }]);
   useControlDrags(root, drags);

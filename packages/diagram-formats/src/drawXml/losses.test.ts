@@ -37,6 +37,14 @@ describe('what draw-style XML lost without a word', () => {
     expect((await read(page(cell('g', 'group;fontColor=#ff0000;') + cell('a', '').replace('parent="1"', 'parent="g"')))).warnings).toEqual([]);
   });
 
+  it('says nothing of text settings on an HTML cell whose markup shows no text', async () => {
+    const empty = '&lt;div&gt;&lt;br&gt;&lt;/div&gt;';
+    const page = `<mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/><mxCell id="a" value="${empty}" style="html=1;align=left;fontStyle=4;" vertex="1" parent="1"><mxGeometry width="40" height="20" as="geometry"/></mxCell></root></mxGraphModel>`;
+    const { data, warnings } = await read(page);
+    expect(warnings).toEqual([]);
+    expect(data.nodes[0]!.lines ?? []).toEqual([]);
+  });
+
   it('says nothing of a box behind text in the color of the shape it is on', async () => {
     const warningsOf = async (style: string) => (await read(`<mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/><mxCell id="a" value="A" style="${style}" vertex="1" parent="1"><mxGeometry width="40" height="20" as="geometry"/></mxCell></root></mxGraphModel>`)).warnings;
     expect(await warningsOf('labelBackgroundColor=white;')).toEqual([]);

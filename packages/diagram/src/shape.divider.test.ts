@@ -49,3 +49,24 @@ describe('a body with divider rows', () => {
     expect(diagramShape().paint({ ...spec, data } as never, spec.pose as never)).toHaveLength(1);
   });
 });
+
+describe('a container header\'s divider', () => {
+  const pool = (side: 'top' | 'left') => ({
+    id: 'p', kind: 'mark' as const,
+    data: { diagram: { outline: 'rect', container: { role: 'pool', header: { side, size: 50 } } }, stroke: { paint: { kind: 'solid', color: '#000' }, width: 1 } },
+  });
+  const divider = (side: 'top' | 'left', pose: { x: number; y: number; width: number; height: number }) =>
+    (diagramShape().paint(pool(side) as never, pose as never) as Cmd[])[1]!.path;
+
+  it('runs down the right edge of a side header, even shrunk to the header\'s width', () => {
+    const wide = { x: 0, y: 0, width: 300, height: 100 };
+    expect(divider('left', wide)).toEqual(polylineFromPoints([{ x: 50, y: 0 }, { x: 50, y: 100 }]));
+    const narrow = { x: 0, y: 0, width: 40, height: 100 };
+    expect(divider('left', narrow)).toEqual(polylineFromPoints([{ x: 40, y: 0 }, { x: 40, y: 100 }]));
+  });
+
+  it('runs across the bottom of a top header, even shrunk to the header\'s height', () => {
+    expect(divider('top', { x: 0, y: 0, width: 300, height: 30 })).toEqual(polylineFromPoints([{ x: 0, y: 30 }, { x: 300, y: 30 }]));
+  });
+});
+

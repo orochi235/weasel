@@ -44,6 +44,7 @@ describe("a trial chrome's sources keep their identity across a render that chan
       trialId: 't',
       record,
       cameraKind: 'canvas',
+      drawn: record.view,
       lab: { savedSnapshots: [] } as unknown as LabCommands,
       store,
       title: 'Counter',

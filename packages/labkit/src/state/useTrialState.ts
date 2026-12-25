@@ -27,8 +27,10 @@ export function useTrialState<TS = unknown, TC = unknown>(): TrialStateHandle<TS
   const updateTrialState = useStore(ctx.store, (s) => s.updateTrialState);
   const updateTrialConfig = useStore(ctx.store, (s) => s.updateTrialConfig);
   // The store's own copy, not `useConfigSchema`: that reads `LabContext`, and
-  // this hook only has the store's.
+  // this hook only has the store's. The accessor never changes, so the list it
+  // is swapped with is what re-renders on a new definition that keeps the record.
   const instrumentHooks = useStore(ctx.store, (s) => s.instrumentHooks);
+  useStore(ctx.store, (s) => s.instruments);
   const { configSchemas, answers } = instrumentHooks();
   const schema = useAskedSchema(
     ownAt(configSchemas, record.instrumentName),

@@ -1,5 +1,5 @@
 /** Edits to a gantt, as plain data in and out. Instants are milliseconds since the epoch, in UTC. */
-import { exactGanttDate, nextGanttDate, parseGanttDate } from './dates';
+import { exactGanttDate, firstGanttDateFrom, parseGanttDate } from './dates';
 import { dateFormatOf, excludedDays, ganttDurationBetween, scheduleGantt } from './schedule';
 import type { GanttData, GanttEnd, GanttTask } from './types';
 
@@ -28,12 +28,15 @@ export function setGanttStartDay(data: GanttData, section: number, task: number,
   return withTask(data, section, task, { ...target, start: { kind: 'date', date } });
 }
 
-/** A date end at `t` as written in `format`, moved on to the first date the format writes not before `start` where the
- *  format is too coarse to write `start` itself; `null` as {@link exactGanttDate} gives it. */
+/** A date end at `t`, not before `start`, as written in `format`. An end held to the start, or one whose text reads back
+ *  before it (a format too coarse to write `start`, or a date held to the format's years), is the first date the format
+ *  writes not before `start`; `null` where there is none, or where an end past the start does not write as itself. */
 function endDateAt(t: number, start: number, format: string): string | null {
+  if (t <= start) return firstGanttDateFrom(start, format);
   const date = exactGanttDate(t, format);
-  const back = date === null ? null : parseGanttDate(date, format);
-  return back !== null && back < start ? exactGanttDate(nextGanttDate(back, format), format) : date;
+  if (date === null) return null;
+  const back = parseGanttDate(date, format);
+  return back !== null && back >= start ? date : firstGanttDateFrom(start, format);
 }
 
 /**

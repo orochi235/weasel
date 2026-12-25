@@ -4,6 +4,7 @@ import { PLOT_THEME } from '../theme';
 import {
   insertJourneySection, insertJourneyTask, moveJourneySection, moveJourneyTask, removeJourneySection, removeJourneyTask, setJourneyActors,
 } from './structure';
+import { journeySchema } from './schema';
 import type { JourneyData } from './types';
 
 const measure = (text: string) => ({ width: text.length * 7, height: 14 });
@@ -34,5 +35,13 @@ describe('journey structure', () => {
     expect(setJourneyActors(d, 0, 1, ['Me'])).toBe(d);
     expect(() => setJourneyActors(d, 1, 0, [])).toThrow(/no step 0/);
     compiles(d);
+  });
+
+  it('clears a step\'s actors from the table with an unset value, as with an empty one', () => {
+    const d: JourneyData = { kind: 'journey', sections: [{ name: 'A', tasks: [{ name: 'a', score: 1, actors: ['Me', 'Cat'] }] }] };
+    const actors = journeySchema.tables[0]!.children![0]!.columns(d, [0]).find((c) => c.key === 'actors')!;
+    expect(actors.optional).toBe(true);
+    expect(actors.set(d, [0], 0, undefined).sections[0]!.tasks[0]!.actors).toEqual([]);
+    expect(actors.set(d, [0], 0, '').sections[0]!.tasks[0]!.actors).toEqual([]);
   });
 });

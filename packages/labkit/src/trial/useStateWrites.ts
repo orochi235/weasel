@@ -37,14 +37,20 @@ export function useStateWrites({
 
   const setState = useCallback<StateWrite>(
     (next) => {
+      const before = stored();
+      if (!before) return;
+      const value = typeof next === 'function' ? next(before.state) : next;
+      const changes = !Object.is(value, before.state);
+      // A write that changes nothing makes no step, but still settles the drafts it ends: a canceled drag can
+      // end on the state already stored.
       const settles = continuing(STATE_PATH) !== null;
-      if (!settles) snapshot('state.change');
-      updateTrialState(trialId, next);
+      if (changes && !settles) snapshot('state.change');
+      if (changes) updateTrialState(trialId, () => value);
       if (!settles) return;
       takeBackIfUnchanged();
       lastWriteRef.current = null;
     },
-    [continuing, snapshot, updateTrialState, trialId, takeBackIfUnchanged, lastWriteRef],
+    [stored, continuing, snapshot, updateTrialState, trialId, takeBackIfUnchanged, lastWriteRef],
   );
 
   const draftState = useCallback<StateWrite>(

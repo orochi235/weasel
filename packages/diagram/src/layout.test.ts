@@ -104,6 +104,15 @@ describe('tree', () => {
     expect(depth.get('shared')).toBe(1);
   });
 
+  it('gives a node to the parent a depth-first walk reaches it from first, below an earlier sibling', () => {
+    // R -> A, R -> B, A -> B, A first: the walk reaches B through A.
+    const graph = graphOf({ r: [0, 0], a: [0, 200], b: [300, 200] }, [['r', 'a'], ['r', 'b'], ['a', 'b']]);
+    const { children, depth } = forestOf(graph, 0);
+    expect(children.get('r')!.map((n) => n.id)).toEqual(['a']);
+    expect(children.get('a')!.map((n) => n.id)).toEqual(['b']);
+    expect(depth.get('b')).toBe(2);
+  });
+
   it('places a node nothing points at and nothing reaches', () => {
     const result = tree(graphOf(
       { a: [0, 0], b: [200, 0], lonely: [900, 900] },

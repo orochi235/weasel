@@ -20,10 +20,10 @@ export interface AlongBounds {
   max: number;
 }
 
-/** The range inside `bounds`, inset so the labels nearest either end stay within `min` and `max`: the widest it can be,
- *  and at least 1 long. */
+/** The range inside `bounds`, inset so the labels nearest either end stay within `min` and `max` where they can: the
+ *  widest it can be, at least 1 long, and never past `from`..`to` unless that is shorter. */
 export function insetRange(labels: readonly AlongLabel[], { from, to, min, max }: AlongBounds): { left: number; right: number } {
-  if (labels.length === 0) return { left: from, right: Math.max(from + 1, to) };
+  if (labels.length === 0 || !(to > from)) return { left: from, right: Math.max(from + 1, to) };
   let first = labels[0]!;
   let last = first;
   for (const l of labels) {
@@ -42,8 +42,22 @@ export function insetRange(labels: readonly AlongLabel[], { from, to, min, max }
     left = lo - first.at * span;
     right = left + span;
   }
-  left = Math.max(from, left);
-  return { left, right: Math.max(left + 1, Math.min(to, right)) };
+  left = Math.min(Math.max(from, left), to);
+  right = Math.min(Math.max(left, right), to);
+  if (right - left < 1) {
+    right = Math.min(to, left + 1);
+    left = Math.max(from, right - 1);
+  }
+  return { left, right };
+}
+
+/** Whether each of `labels`, centered on its tick along `left`..`right`, lies within `min`..`max`. */
+function withinBounds(labels: readonly AlongLabel[], left: number, right: number, { min, max }: AlongBounds): boolean {
+  const slack = 1e-6;
+  return labels.every((l) => {
+    const at = lerp(left, right, l.at);
+    return at - l.extent / 2 >= min - slack && at + l.extent / 2 <= max + slack;
+  });
 }
 
 /** How many times the room they have neighboring labels along `left`..`right` need to stand apart, at worst: at most
@@ -61,8 +75,10 @@ export function crowding(labels: readonly AlongLabel[], left: number, right: num
 }
 
 /** Which of `labels` to write, every `stride`th from the first with the least stride that parts them, and the range
- *  inside `bounds` that keeps the written ones at either end within it. With no `bounds`, each label's `at` is where
- *  it stands and the range is left as it is, reported as 0..1. */
+ *  inside `bounds` that keeps the written ones at either end within it. With `bounds`, a label no range inside
+ *  `from`..`to` keeps within `min`..`max` is not written: where even one cannot be, none is, and the range is
+ *  `from`..`to` uninset. With no `bounds`, each label's `at` is where it stands and the range is left as it is,
+ *  reported as 0..1. */
 export function fitLabels(labels: readonly AlongLabel[], bounds?: AlongBounds): { kept: number[]; left: number; right: number } {
   for (let stride = 1; ; ) {
     const kept: number[] = [];
@@ -70,8 +86,11 @@ export function fitLabels(labels: readonly AlongLabel[], bounds?: AlongBounds): 
     const written = kept.map((i) => labels[i]!);
     const { left, right } = bounds ? insetRange(written, bounds) : { left: 0, right: 1 };
     const crowded = crowding(written, left, right);
-    if (crowded <= 1 || kept.length <= 1) return { kept, left, right };
+    const inside = bounds === undefined || withinBounds(written, left, right, bounds);
+    if ((crowded <= 1 && inside) || kept.length <= 1) {
+      return inside || bounds === undefined ? { kept, left, right } : { kept: [], ...insetRange([], bounds) };
+    }
     // Spaced evenly, the stride that parts them is about this many times the one tried.
-    stride = Math.max(stride + 1, Math.min(labels.length, Math.floor(stride * crowded)));
+    stride = Math.max(stride + 1, Math.min(labels.length, Math.floor(stride * Math.max(1, crowded))));
   }
 }

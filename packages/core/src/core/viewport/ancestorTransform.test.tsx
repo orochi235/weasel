@@ -32,7 +32,7 @@ describe('a canvas under an ancestor scale of 0.5', () => {
   it("measures its layout size, which its view and buffer are sized in", () => {
     const ref = { current: shownAt(document.createElement('div'), 0.5) };
     const { result } = renderHook(() => useElementSize(ref));
-    expect(result.current).toEqual({ width: 800, height: 600 });
+    expect(result.current).toEqual({ width: 800, height: 600, measured: true });
   });
 
   it('maps a client point to the world point drawn under it', () => {

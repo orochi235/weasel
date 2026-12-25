@@ -11,7 +11,7 @@ import { sameList } from '@weasel-js/registry';
 
 export type { Dims, DrawDims, LayerDims, LayerTiles, LayerEffects, LayerGroup, LayerRetainPolicy, RenderLayer };
 export { DEFAULT_LAYER_RETAIN };
-export { subscribeToSources, type RedrawSource } from './redrawSource';
+export { subscribeToSources, liveSources, type LiveSources, type MaybeRedrawSource, type RedrawSource } from './redrawSource';
 export { isLayerVisible, isLayerPainted, paintedLayers } from './layerVisibility';
 import { paintedLayers } from './layerVisibility';
 
@@ -179,7 +179,7 @@ function drawTiledLayer<TData>(
       threw = true;
       onLayerError({ layerId: layer.id, error });
     });
-    if (effects || threw || inner === null || (plane && !viewToMat3(inner).every(Number.isFinite))) {
+    if (effects || threw || inner === null || (plane && !viewToMat3(inner).every(Number.isFinite)) || options.live?.call(options, data)) {
       return drawLayerOnce(layer, data, view, dims, undefined, onLayerError, false, { effects });
     }
     const at: LayerDims = plane ? { ...dims, inPlane: true } : dims;

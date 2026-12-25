@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createScene } from './scene';
 import { asNodeId } from './types';
+import { SnapshotShapeError } from './snapshotShape';
 
 const POSE = { x: 0, y: 0, width: 10, height: 10 };
 
@@ -12,6 +13,14 @@ function makeScene() {
 }
 
 describe('Scene — loadState', () => {
+  it.each([null, undefined, 'a', {}])('refuses a snapshot whose systemLayers is %j as malformed, keeping the document', (systemLayers) => {
+    const { scene, add } = makeScene();
+    add('a');
+    const json = { ...scene.toJSON(), systemLayers } as unknown as ReturnType<typeof scene.toJSON>;
+    expect(() => scene.loadState(json)).toThrow(SnapshotShapeError);
+    expect(scene.get(asNodeId('a'))).toBeDefined();
+  });
+
   it('refuses inside untracked, and leaves batches grouping edits afterward', () => {
     const { scene, add } = makeScene();
     add('a');
@@ -84,5 +93,33 @@ describe('Scene — loadState', () => {
     expect(() => scene.loadState(bad)).toThrow(/missing/);
     expect(scene.toJSON()).toEqual(good);
     expect(scene.history.undoDepth()).toBe(2);
+  });
+
+  it('clears history once the loaded document is built, so a history listener edits that document', () => {
+    const { scene, add } = makeScene();
+    add('a');
+    add('b');
+    const json = scene.toJSON();
+    scene.remove(asNodeId('b'));
+    const seen: boolean[] = [];
+    let armed = true;
+    scene.history.subscribe(() => {
+      if (!armed) return;
+      armed = false;
+      seen.push(scene.get(asNodeId('b')) !== undefined);
+      if (scene.get(asNodeId('b')) === undefined) add('b');
+      add('extra');
+    });
+    let notified = 0;
+    scene.subscribe(() => { notified++; });
+
+    expect(() => scene.loadState(json)).not.toThrow();
+    expect(seen).toEqual([true]);
+    expect(scene.get(asNodeId('extra'))).toBeDefined();
+    expect(scene.history.undoDepth()).toBe(1);
+    expect(notified).toBe(1);
+    scene.undo();
+    expect(scene.get(asNodeId('extra'))).toBeUndefined();
+    expect(scene.get(asNodeId('b'))).toBeDefined();
   });
 });

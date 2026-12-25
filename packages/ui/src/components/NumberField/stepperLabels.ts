@@ -1,3 +1,5 @@
+import type { NativeLabel } from '../../useNativeLabel';
+
 /** A stepper's accessible name, given the name of the field it steps. */
 export type StepperLabel = (a: { fieldLabel: string }) => string;
 
@@ -53,6 +55,14 @@ const LABELS: Readonly<Record<string, StepperLabels>> = {
 export type SteppedField =
   | { labelledBy: string; fieldLabel?: undefined }
   | { labelledBy?: undefined; fieldLabel: string };
+
+/** Whom a field's steppers name, given what names its input: `aria-labelledby`, else `aria-label`, else its labels. */
+export function steppedField(labelledBy: string | undefined, ariaLabel: string | undefined, native: NativeLabel | null): SteppedField {
+  if (labelledBy) return { labelledBy };
+  if (ariaLabel) return { fieldLabel: ariaLabel };
+  if (native?.labelledBy) return { labelledBy: native.labelledBy };
+  return { fieldLabel: native?.text ?? '' };
+}
 
 /** The attributes naming stepper `id` by `label` and its field, in the order `label` puts them: German has the
  *  field's name first. */

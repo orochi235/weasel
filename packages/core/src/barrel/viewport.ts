@@ -93,7 +93,7 @@ export {
 } from '@weasel-js/routing';
 export { useVelocityTracker } from '../core/viewport/useVelocityTracker';
 export { createVelocityTracker } from '../core/viewport/createVelocityTracker';
-export type { VelocityTracker } from '../core/viewport/createVelocityTracker';
+export type { VelocityTracker, VelocityTrackerOptions } from '../core/viewport/createVelocityTracker';
 export { useDecayLoop } from '../core/viewport/useDecayLoop';
 export type { DecayLoopOptions, PanBounds, InertiaOptions } from '../core/viewport/useDecayLoop';
 export { interpolateView } from '../core/viewport/interpolateView';
@@ -113,7 +113,7 @@ export {
   createViewMarkerLayer, grabViewMarker, VIEW_MARKER_DEFAULT_STYLE, VIEW_MARKER_HIT_SLOP_PX,
 } from '../domains/viewports/viewMarker';
 export type {
-  ViewMarkerProps, ViewMarkerStyle, ViewMarkerHost, AimSource, ViewMarkerGrab,
+  ViewMarkerProps, ViewMarkerStyle, ViewMarkerHost, AimSource, ViewMarkerGrab, ViewMarkerLayer,
 } from '../domains/viewports/viewMarker';
 export {
   VIEW_MARKER_DRAG, createViewMarkerDragAction, createViewMarkerContribution, isViewMarkerHit, viewMarkerAffordance,

@@ -1,5 +1,5 @@
 import { Profiler } from 'react';
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { act, render } from '@testing-library/react';
 import type { Scene } from '@weasel-js/core';
 import { CustomShaderDemo } from '../CustomShaderDemo';
@@ -19,7 +19,16 @@ vi.mock('@weasel-js/core', async (importOriginal) => {
 });
 
 describe('CustomShaderDemo', () => {
-  afterEach(() => { vi.unstubAllGlobals(); });
+  // jsdom lays nothing out: each canvas measures its panel's size.
+  beforeEach(() => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockImplementation(
+      () => ({ x: 0, y: 0, left: 0, top: 0, right: 240, bottom: 240, width: 240, height: 240, toJSON() {} }) as DOMRect,
+    );
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
 
   it('mounts without throwing', () => {
     const { container } = render(<CustomShaderDemo />);

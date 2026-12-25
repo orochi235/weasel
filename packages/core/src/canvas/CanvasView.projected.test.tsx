@@ -50,7 +50,7 @@ function mount(options: { brought?: { nodeAtPoint: NodeAtPointDep } } = {}) {
         dims: () => ({ width: 300, height: 200 }),
         layers: () => [],
         requestRedraw: () => {},
-        hitTestExtras: () => null,
+        pressIn: () => null, pressAt: () => null,
         claimsAbove: () => false, painted: (layers) => layers,
         clientToWorld: (x, y) => [(x - LEFT) / 2, (y - TOP) / 2],
         chromeState: () => ({

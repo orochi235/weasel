@@ -40,6 +40,29 @@ describe('useRestoredHistory', () => {
     expect(store.getState().trials[0]?.history?.canUndo()).toBe(true);
   });
 
+  it('restores one saved history into each of two labs that read it', () => {
+    const first = storeReadWithHistory();
+    const saved = first.getState().trials[0]?.undo;
+    const second = createLabStore({ instruments: [counter] });
+    second.getState().addTrial({
+      id: 't',
+      instrumentName: 'Counter',
+      config: {},
+      state: { n: 0 },
+      view: null,
+    });
+    second.setState((s) => ({ trials: s.trials.map((t) => ({ ...t, undo: saved })) }));
+    for (const store of [first, second]) {
+      const rebuild = (name: string, args: unknown) =>
+        name === TRIAL_EDIT_OP ? trialEditOp(args as TrialEditArgs, store, 't') : null;
+      renderHook(() =>
+        useRestoredHistory({ store, trialId: 't', enabled: true, maxDepth: 50, rebuild }),
+      );
+    }
+    expect(first.getState().trials[0]?.history?.canUndo()).toBe(true);
+    expect(second.getState().trials[0]?.history?.canUndo()).toBe(true);
+  });
+
   it('leaves the trial running with no history where a saved step cannot be decoded', () => {
     const store = storeReadWithHistory({
       ...counter,

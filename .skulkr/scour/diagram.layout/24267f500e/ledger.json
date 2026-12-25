@@ -2,6 +2,9 @@
  "area": "diagram.layout",
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
+  "packages/diagram/src/labelTrait.ts",
+  "packages/diagram/src/labels/fit.ts",
+  "packages/diagram/src/labels/install.ts",
   "packages/diagram/src/labels/labels.bench.ts",
   "packages/diagram/src/labels/place.ts",
   "packages/diagram/src/labels/specLabels.ts",
@@ -31,6 +34,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "8ae91537ceade8d22f17bf42201d4db12559feae",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4474484,
+   "minutes": 2.1616999999999997,
+   "at": "2026-12-24T00:50:20.069Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 19
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3339997,
+   "minutes": 1.4517666666666666,
+   "at": "2026-12-24T00:51:56.867Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4079643,
+   "minutes": 1.7029666666666665,
+   "at": "2026-12-24T00:53:43.604Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.40835449999999995,
+   "minutes": 1.88315,
+   "at": "2026-12-24T00:55:44.608Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3750075,
+   "minutes": 1.65375,
+   "at": "2026-12-24T00:57:28.191Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 17
   }
  ],
  "defects": [
@@ -99,6 +157,640 @@
      1
     ]
    }
+  },
+  {
+   "id": "D4",
+   "claim": "Deleting a label leaves the labels it displaced at their detours",
+   "where": "packages/diagram/src/labels/install.ts:159 (movingOf)",
+   "severity": "medium",
+   "scenario": "Two labels prefer the same box and placement shifts the second. Delete the first label alone. The removed label has no entry in the retained shape or route maps and is absent from the current label boxes, so the second never gets a chance to return to its now-clear preference.",
+   "size": "function",
+   "cause": "previous label boxes are not retained",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A fixed label can change the cached obstacles without invalidating placement",
+   "where": "packages/diagram/src/labels/specLabels.ts:50 (keyOf)",
+   "severity": "medium",
+   "scenario": "Pass specs containing a label with dodge false and a saved placed station, then change only that station while keeping dodge false. The fixed label renders at the new station, but the cached placement for neighboring labels still assumes its old box.",
+   "size": "line",
+   "cause": "cache omits placed even for fixed labels",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Live placement reads hop curves as a scrambled polyline",
+   "where": "packages/diagram/src/labels/install.ts:60 (runsOf)",
+   "severity": "medium",
+   "scenario": "Enable connector hops and edit near a label on a route with a hop followed by a straight leg. The curve command consumes extra coordinate pairs, but the reader takes one pair per command, so it uses control points as vertices and can omit the final leg. Dodge decisions and placed fractions then use a different route from the one the label renders on.",
+   "fix": [
+    "packages/diagram/src/labels/place.ts"
+   ],
+   "size": "function",
+   "cause": "command index used as coordinate-pair index",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Live label fitting can issue a pose write for a locked label",
+   "where": "packages/diagram/src/labels/fit.ts:42 (labelFitOps)",
+   "severity": "medium",
+   "scenario": "An edit batch changes label text and locks the label or its layer before the pass runs. The pass schedules a locked pose write and uses the proposed size for neighboring labels. The direct connector fit path skips the locked label and uses its existing size.",
+   "size": "line",
+   "cause": "missing lock check before staging fit",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A child explicitly placed at its current world position rides a moved parent",
+   "where": "packages/diagram/src/layoutAction.ts:153 (layoutPoses)",
+   "severity": "medium",
+   "scenario": "Call applyLayout with a framed group moving 100 units right and its child explicitly targeted at the child's current world top-left. With zero document delta the child is skipped, so it rides the group instead of landing at the supplied world position.",
+   "size": "function",
+   "cause": "no-op check ignores the decided parent frame",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A filtered parent move leaves its child's pose rebased into the wrong frame",
+   "where": "packages/diagram/src/layoutAction.ts:87 (layoutWrites)",
+   "severity": "medium",
+   "scenario": "Apply a result that names a locked group and an independently unlocked child, for example when the group is on a locked layer and the child on an unlocked layer. The child's target is converted using the group's proposed location, then the group write is filtered away. The child's committed world position misses its target by the discarded group delta.",
+   "size": "function",
+   "cause": "filtering locks after local-pose conversion",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A one-shot pin iterable is consumed before later settlement passes",
+   "where": "packages/diagram/src/layout.ts:249 (untilSettled)",
+   "severity": "medium",
+   "scenario": "Call untilSettled with a layout that calls pinnedSet and with pin supplied by a Set's values iterator. If pass one moves anything, pass two reads an exhausted iterator and can place the pinned node.",
+   "size": "function",
+   "cause": "scanning the same Iterable on every pass",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A rejected synchronous planner bypasses onError",
+   "where": "packages/diagram/src/live.ts:204 (build)",
+   "severity": "medium",
+   "scenario": "A planner computing immediately throws while validating an unsupported graph. Calling start propagates the exception and never calls the supplied onError. The identical failure from an asynchronous planner goes to onError.",
+   "size": "function",
+   "cause": "error handling covers promise rejection only",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "An asynchronous result can move a participant pinned while planning",
+   "where": "packages/diagram/src/livePlan.ts:32 (sameGraph)",
+   "severity": "medium",
+   "scenario": "Start an async plan for a movable node, then set its diagram trait to pinned while it stays in the same box. Topology and bounds still compare equal, so the old moves ease and commit despite the pin.",
+   "size": "function",
+   "cause": "planner validity ignores node pins",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A pending planner can start against a replacement scene",
+   "where": "packages/diagram/src/live.ts:209 (build)",
+   "severity": "medium",
+   "scenario": "Start an async layout and replace the scene prop with a different scene loaded from the same saved diagram before it resolves. Equal ids and bounds pass sameGraph, install reads the replacement scene from optsRef, and the previous scene's request starts moving the replacement document.",
+   "size": "function",
+   "cause": "request validity omits scene identity",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Replacing a connector under a new id leaves a live run targeting the old id",
+   "where": "packages/diagram/src/livePlan.ts:18 (shapeOf)",
+   "severity": "medium",
+   "scenario": "In one scene edit replace a connector with another connector between the same two nodes during a run. The topology signature stays equal, so the run never reheats and its route plan still names the removed connector.",
+   "size": "line",
+   "cause": "graph change signature omits edge identity",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Route previews use nested endpoints' local poses as world poses",
+   "where": "packages/diagram/src/liveRoutes.ts:164 (frameDeps)",
+   "severity": "medium",
+   "scenario": "Ease a route while its endpoint moves inside a translated group. layoutPoses returns a pose rebased into that group. The route derives directly from that local pose, so its preview endpoint misses the drawn node by the group's translation until commit.",
+   "fix": [
+    "packages/diagram/src/live.ts",
+    "packages/diagram/src/liveRoutes.ts"
+   ],
+   "size": "function",
+   "cause": "local preview pose passed to world-space routing",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Resampling waypoint lists drops bends during route transitions",
+   "where": "packages/diagram/src/liveRoutes.ts:60 (respread)",
+   "severity": "medium",
+   "scenario": "Ease a route with five old waypoints toward a new route with three unevenly spaced waypoints forming a sharp bend. Resampling the three to five evenly spaced points need not retain the middle bend. The final preview cuts that corner and snaps to the original three-waypoint geometry on commit. The same loss can occur at the beginning when the old list is shorter.",
+   "size": "function",
+   "cause": "arc-length resampling discards original vertices",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Live layouts show locked participants moving before they snap back",
+   "where": "packages/diagram/src/live.ts:174 (step)",
+   "severity": "medium",
+   "scenario": "Run an eased layout on a graph that contains a shape on a locked layer. The step emits its preview pose because active overrides are the only pins consulted here. Core skips its pose at commit, so it snaps back while routes can still commit for the displaced layout.",
+   "size": "function",
+   "cause": "lock enforced at commit but omitted from live planning and previews",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A declared force pin keeps its last temporary drag position in the simulation",
+   "where": "packages/diagram/src/liveProducers.ts:94 (forceProducer)",
+   "severity": "medium",
+   "scenario": "Drag a participant that is pinned for layout, then cancel the drag during the live run. While held, the simulation overwrites its fixed coordinates. After release it leaves those coordinates intact because the participant is statically pinned, so neighbors keep reacting to the canceled drag position while the pinned node is drawn at its original position.",
+   "size": "function",
+   "cause": "temporary fixed coordinates overwrite the static pin",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A same-station side flip drops an endpoint label's inset",
+   "where": "packages/diagram/src/labels/place.ts:137 (candidatesOf)",
+   "severity": "medium",
+   "scenario": "On a horizontal connector, an inset start label is covered above the edge and has clear space just below at the same along-route position. Its opposite-side candidate is centered at the endpoint because it uses fraction zero and omits the inset. That can cover the source node, causing a longer slide or leaving the label at its obstructed preference.",
+   "fix": [
+    "packages/diagram/src/labelTrait.ts",
+    "packages/diagram/src/labels/station.ts"
+   ],
+   "size": "design",
+   "cause": "placed spots cannot retain endpoint inset",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Changing a label's text can leave a neighbor stranded after the label shrinks",
+   "where": "packages/diagram/src/labels/install.ts:159 (movingOf)",
+   "severity": "medium",
+   "scenario": "A wide fixed label forces a neighboring label off its preference. Shorten the fixed label so its new box clears that preference. The dependency check sees only the new box and never reconsiders the displaced neighbor, even though the text edit uncovered its preferred spot.",
+   "size": "function",
+   "cause": "affected-label search uses resized boxes only",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A vertical connector can lose both adjacent placement candidates",
+   "where": "packages/diagram/src/labels/place.ts:141 (candidatesOf)",
+   "severity": "medium",
+   "scenario": "Place a wide single-line label near the middle of a vertical connector. A shape covers its preferred box, but there is room to slide by the label's height. If the width exceeds the distance to either endpoint, both slide candidates are discarded and the placer leaves the covered position or only tries a side flip.",
+   "size": "function",
+   "cause": "station spacing always uses horizontal extent",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A pending result survives an edit to routing geometry with unchanged node boxes",
+   "where": "packages/diagram/src/livePlan.ts:32 (sameGraph)",
+   "severity": "medium",
+   "scenario": "While a planner is working, change the position of a named port in a node's port definitions without changing the port id or node box. The result passes validation and writes waypoints aimed at the old port geometry.",
+   "size": "function",
+   "cause": "planner validity compares port names but omits port geometry",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Removing an eased route with a missing dependency interpolates against undefined",
+   "where": "packages/diagram/src/liveRoutes.ts:142 (easedPaths)",
+   "severity": "medium",
+   "scenario": "Draw a removal easing with old waypoints at intermediate progress after an endpoint has disappeared. With graph reheating disabled, the easing can remain active. The missing dependency selects an empty target, then interpolation indexes it once per old waypoint and throws.",
+   "size": "line",
+   "cause": "missing-end fallback supplies too few points",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Removing a shape's diagram trait leaves its old obstacle in label placement decisions",
+   "where": "packages/diagram/src/labels/install.ts:129 (changesOf)",
+   "severity": "medium",
+   "scenario": "An overlapping shape pushes an edge label off its preferred station. Update the shape's data to remove the diagram trait while leaving the mark in the scene. The changed id is absent from the current shapes and is not a removal, so the old obstacle box never triggers reconsideration of the label.",
+   "size": "function",
+   "cause": "previous boxes only checked for current or deleted shapes",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Solid frame reads invoke the reader with two different receivers",
+   "where": "packages/diagram/src/layoutFrame.ts:55 (createSolidFrame)",
+   "severity": "medium",
+   "scenario": "Use a SolidReader class with box3 reading a private field or an instance scale. frame.box invokes the method on the reader, but frame.box3 invokes the original function on the returned frame. Reading 3D bounds throws or produces incorrect values for the same pose.",
+   "size": "line",
+   "cause": "box3 method copied without its receiver",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Carrying a moving envelope republishes a descendant held by another gesture",
+   "where": "packages/diagram/src/layoutAction.ts:159 (layoutPoses)",
+   "severity": "medium",
+   "scenario": "In a live layout, drag a descendant whose pose is stored outside the moving envelope's frame. The live step removes its id from the layout result, but layoutPoses adds it back with a carry pose computed from the document. The frame now publishes a pose for a node the other gesture owns.",
+   "size": "line",
+   "cause": "carry traversal ignores the supplied fixed predicate",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Label placement misses obstacles moved through an ancestor",
+   "where": "packages/diagram/src/labels/install.ts:128 (changesOf)",
+   "severity": "medium",
+   "scenario": "Translate a group frame so its diagram shape child covers an unrelated connector label, with the child retaining its stored local pose. Placement reads the child's new document box, but only the group ID changed and the child is ignored → the label keeps its covered station.",
+   "size": "function",
+   "cause": "world-space invalidation uses only directly changed IDs",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A clear station can lose to a station covering another connector",
+   "where": "packages/diagram/src/labels/place.ts:176 (settle)",
+   "severity": "medium",
+   "scenario": "A 40-unit-wide label with offset 9 covers one other connector at its preference. Put the same crossing through both offset choices there, with the next tried station clear 48 units away. Staying scores 10 while moving costs at least 48 → placement covers the other route despite trying a clear spot.",
+   "size": "function",
+   "cause": "travel distance can outweigh avoiding a collision",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A drag can grab a label through a locked label drawn over it",
+   "where": "packages/diagram/src/labelDragLayer.ts:140 (draggableAt)",
+   "severity": "medium",
+   "scenario": "Two edge label boxes overlap and the top label or its edge is locked. A press in the overlap can pick up the underlying editable label because the layer filters the locked label out before arbitration, even though shownLabelAt resolves the visible label and marks it uneditable.",
+   "size": "function",
+   "cause": "editability filtered before resolving visual overlap",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.labels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D13",
+    "sightings": [
+     5,
+     7
+    ]
+   },
+   "movedTo": {
+    "area": "diagram.labels",
+    "id": "D19"
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Nested edge labels put their drag hitboxes in the parent frame",
+   "where": "packages/diagram/src/labelDragLayer.ts:103 (shownLabels)",
+   "severity": "medium",
+   "scenario": "Put a label node in a translated scene group and give it one edge dependency and labelDerivePose. The dependency is rebased for the label derivation, so documentPose gives the label's position in its parent frame. The layer registers that rect as a world-space region with no target transform. The cursor misses the displayed label and can pick it from the untransformed position.",
+   "size": "function",
+   "cause": "parent-local pose used as world coordinates",
+   "confidence": "sure",
+   "fix": [
+    "packages/diagram/src/moveLabelAction.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.labels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D17",
+    "sightings": [
+     6,
+     7
+    ]
+   },
+   "movedTo": {
+    "area": "diagram.labels",
+    "id": "D20"
+   }
   }
  ],
  "target": 2600,
@@ -117,8 +809,28 @@
     "at": "2026-11-25T21:16:34.305Z",
     "findings": 3
    }
-  ]
+  ],
+  "lines": 4509
  },
  "lines": 2363,
- "firstArea": "diagram.part3_1"
+ "firstArea": "diagram.part3_1",
+ "reviewAt": "6846533cbbb2e5a6c2df5d083e033012d5d2f44a",
+ "fixMoves": [
+  {
+   "run": 616,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "74417117f7043483fc5f8f701bbf407e8e5d6faf",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "74417117f7043483fc5f8f701bbf407e8e5d6faf",
+   "to": "6846533cbbb2e5a6c2df5d083e033012d5d2f44a",
+   "kept": 0.973,
+   "gained": 3
+  }
+ ]
 }

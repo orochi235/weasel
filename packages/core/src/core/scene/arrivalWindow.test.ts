@@ -103,7 +103,8 @@ describe('arrival window', () => {
       scene.applyBatch([createReparentOp({ id: 'b', fromParentId: null, toParentId: 'box' })], 'Move b', adapter);
     });
     scene.applyBatch([createReparentOp({ id: 'a', fromParentId: null, toParentId: 'box' })], 'Move a', adapter);
-    expect(reflowed).toEqual([['b'], ['a']]);
+    // Each edit's own report, and each before the subscribers that nest the next edit hear of it.
+    expect(reflowed).toEqual([['a'], ['b']]);
   });
 
   it('forgets a container a caught inner op batch touched before it threw', () => {

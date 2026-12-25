@@ -152,6 +152,27 @@ describe('auto paths', () => {
     expect([...result.current.auto]).toEqual(['gap']);
   });
 
+  it('reads the answers of a definition swapped in over an unchanged record', () => {
+    const { store, wrapper } = makeAutoWrapper('w1');
+    act(() => store.getState().updateTrialConfig('w1', 'gap', AUTO));
+    const { result } = renderHook(
+      () => useTrialState<{ count: number }, { width: number; gap: number }>(),
+      { wrapper },
+    );
+    expect(result.current.config.gap).toBe(18);
+    const record = store.getState().trials[0];
+    const halved = defineInstrument({
+      ...autoInstrument,
+      config: f.schema({
+        width: f.number(432),
+        gap: f.number(12).auto((c) => (c.width as number) / 12),
+      }),
+    });
+    act(() => store.getState().setInstruments([halved as Instrument]));
+    expect(store.getState().trials[0]?.config).toEqual(record?.config);
+    expect(result.current.config.gap).toBe(36);
+  });
+
   it('leaves a pinned config untouched', () => {
     const { wrapper } = makeAutoWrapper('w1');
     const { result } = renderHook(

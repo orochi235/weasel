@@ -1,7 +1,7 @@
 import type { Op } from 'core/ops/types';
-import type { MoveBehavior, GestureContext } from 'interactions/gestures/types';
+import type { MoveBehavior, MoveEnd, MovedNode, GestureContext } from 'interactions/gestures/types';
 import { scratchKey, getScratch, setScratch } from '@weasel-js/routing';
-import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
+import { translatePoseViaDescriptor, type PoseDescriptor } from 'core/geometry/poseDescriptor';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import type { Target } from '@weasel-js/animator';
 import type { Animator } from '@weasel-js/animator';
@@ -9,6 +9,7 @@ import type { Coast, CoastArgs } from './coast';
 import { coastByWrite } from './coastByWrite';
 import { coastOnTargets } from './coastOnTargets';
 import type { Rect } from '@weasel-js/geom';
+import { createVelocityTracker, type VelocityTracker } from 'core/viewport/createVelocityTracker';
 
 /** Options for the `momentum` move behavior. */
 export interface MomentumOptions {
@@ -20,39 +21,51 @@ export interface MomentumOptions {
    */
   friction?: number;
   threshold?: number;    // default 200 world units/sec; the slowest release that coasts
-  /** Sample window in ms for velocity computation. Default 80ms. */
+  /** How far back, in ms, the release velocity is averaged. Default 80ms; anything not a positive
+   *  finite number is refused. A pointer at rest for longer than this before the release throws nothing. */
   velocitySampleMs?: number;
   /** Optional clock override for tests. Defaults to `Date.now`. */
   now?: () => number;
   /**
-   * Optional bounds for the object's top-left corner (in world units): each
-   * tick's new position is clamped so the object's `(x, y)` stays inside the
-   * rect. Object size is ignored, so to keep an object fully inside, shrink
-   * the rect by the object's width and height.
+   * Optional bounds for the object's top-left corner (in world units): the
+   * coast keeps the object's `(x, y)` inside the rect. Object size is ignored,
+   * so to keep an object fully inside, shrink the rect by the object's width
+   * and height. A release with the corner outside puts it on the nearest edge
+   * first: a velocity component heading back in coasts in from there, and one
+   * heading out has met that edge.
    */
   bounds?: Rect;
   /**
-   * Boundary policy when the clamped position hits an edge. 'stop' settles at
-   * the edge at once. 'continue' keeps decaying, so the object drifts along
-   * the edge. Default 'stop'.
+   * What happens where the corner's path first crosses an edge going out, a
+   * point that does not depend on the frame rate. 'stop' settles there, on both
+   * axes, at once. 'continue' stops only the axis that met the edge, and the
+   * other keeps its position and speed, so the object drifts along the edge.
+   * Default 'stop'.
    */
   boundary?: 'stop' | 'continue';
   /** How to translate poses. Default `AUTO_POSE_DESCRIPTOR`. */
   poseDescriptor?: PoseDescriptor<unknown>;
 }
 
-interface PointerSample {
-  t: number;       // ms timestamp
+/** The drag's velocity so far, and where the pointer last was, to turn its next position into a delta. */
+interface Throw {
+  tracker: VelocityTracker;
   x: number;
   y: number;
 }
 
-const SAMPLES = scratchKey<PointerSample[]>('momentum.samples');
+const THROW = scratchKey<Throw>('momentum.throw');
 
 /**
  * Move behavior that keeps a dragged node coasting after the pointer is
  * released, at the velocity it was traveling, until friction brings it to
  * rest. A release slower than `threshold` does not coast at all.
+ *
+ * The flick carries what the drag carried, along the direction it was thrown:
+ * a node in a turned frame coasts the way the pointer went, the descendants
+ * that follow a dragged root (an envelope's members) take its travel and stop
+ * with it at the bounds, and a node a moving frame carries is left to that
+ * frame. The move says which nodes those are through `MoveEnd.moved`.
  *
  * The whole flick, coast included, records as one undoable transform, written
  * once it comes to rest. Over an adapter with `poseTarget`, which a
@@ -72,39 +85,57 @@ export function momentum<TPose>(opts: MomentumOptions): MoveBehavior<TPose> {
   }
   const threshold = opts.threshold ?? 200;
   const sampleMs = opts.velocitySampleMs ?? 80;
+  if (!(sampleMs > 0 && Number.isFinite(sampleMs))) {
+    throw new RangeError(`momentum: velocitySampleMs is a positive number of ms, not ${sampleMs}`);
+  }
   const now = opts.now ?? (() => Date.now());
   const d = (opts.poseDescriptor ?? AUTO_POSE_DESCRIPTOR) as PoseDescriptor<TPose>;
 
+  /** Starts measuring the drag's velocity from where the pointer is now. */
+  const startThrow = (ctx: GestureContext<TPose>): void => {
+    const tracker = createVelocityTracker({ windowMs: sampleMs });
+    const { worldX: x, worldY: y } = ctx.pointer;
+    tracker.record(0, 0, now());
+    setScratch(ctx.scratch, THROW, { tracker, x, y });
+  };
   const recordSample = (ctx: GestureContext<TPose>): void => {
-    let samples = getScratch(ctx.scratch, SAMPLES);
-    if (!samples) {
-      samples = [];
-      setScratch(ctx.scratch, SAMPLES, samples);
+    const thrown = getScratch(ctx.scratch, THROW);
+    if (!thrown) {
+      startThrow(ctx);
+      return;
     }
-    samples.push({
-      t: now(),
-      x: ctx.pointer.worldX,
-      y: ctx.pointer.worldY,
-    });
-    // Trim anything older than 4× the sample window — bounded memory.
-    const cutoff = now() - sampleMs * 4;
-    while (samples.length > 1 && samples[0].t < cutoff) samples.shift();
+    const { worldX: x, worldY: y } = ctx.pointer;
+    thrown.tracker.record(x - thrown.x, y - thrown.y, now());
+    thrown.x = x;
+    thrown.y = y;
   };
 
   const coasts = new Set<Coast>();
 
-  /** Every dragged node's pose target, or null where the adapter has none for one of them. */
-  const targetsOf = (ctx: GestureContext<TPose>): Map<string, Target<TPose>> | null => {
+  /** Every carried node's pose target, or null where the adapter has none for one of them. */
+  const targetsOf = (ctx: GestureContext<TPose>, moved: ReadonlyMap<string, MovedNode<TPose>>): Map<string, Target<TPose>> | null => {
     const { adapter } = ctx;
     if (!adapter.poseTarget) return null;
     const targets = new Map<string, Target<TPose>>();
-    for (const id of ctx.draggedIds) {
-      if (!ctx.current.has(id)) continue;
+    for (const id of moved.keys()) {
       const target = adapter.getNode(id) && adapter.poseTarget(id, d);
       if (!target) return null;
       targets.set(id, target);
     }
     return targets;
+  };
+  /** What the move says it carries, or, from an action that does not say, each dragged node with a
+   *  release pose as a root of its own, stored as it stands in world. */
+  const movedOf = (ctx: GestureContext<TPose>, end: MoveEnd): ReadonlyMap<string, MovedNode<TPose>> => {
+    if (end.moved) return end.moved as ReadonlyMap<string, MovedNode<TPose>>;
+    const moved = new Map<string, MovedNode<TPose>>();
+    for (const id of ctx.draggedIds) {
+      const release = ctx.current.get(id);
+      if (release === undefined) continue;
+      const stored = (dx: number, dy: number): TPose => translatePoseViaDescriptor(release, dx, dy, d);
+      moved.set(id, { root: id, origin: ctx.origin.get(id) ?? release, stored, world: stored });
+    }
+    return moved;
   };
 
   return {
@@ -112,37 +143,29 @@ export function momentum<TPose>(opts: MomentumOptions): MoveBehavior<TPose> {
       for (const coast of [...coasts]) {
         if (ctx.draggedIds.some((id) => coast.carries(id))) coast.stop();
       }
-      setScratch(ctx.scratch, SAMPLES, []);
-      recordSample(ctx);
+      startThrow(ctx);
     },
     onMove(ctx) {
       recordSample(ctx);
     },
     onEnd(ctx, end): Op[] | null | void {
       if (end.answered) return undefined;
-      const samples = getScratch(ctx.scratch, SAMPLES) ?? [];
-      if (samples.length < 2) return undefined;
-      const last = samples[samples.length - 1];
-      // A pointer that came to rest before the release throws nothing.
-      if (now() - last.t > sampleMs) return undefined;
-      // Find the oldest sample within `sampleMs` of `last`.
-      const cutoff = last.t - sampleMs;
-      let first = samples[0];
-      for (const s of samples) {
-        if (s.t >= cutoff) { first = s; break; }
-      }
-      const dt = (last.t - first.t) / 1000;
-      if (dt <= 0) return undefined;
-      const vx = (last.x - first.x) / dt;
-      const vy = (last.y - first.y) / dt;
-      if (Math.hypot(vx, vy) < threshold) return undefined;
+      const thrown = getScratch(ctx.scratch, THROW);
+      if (!thrown) return undefined;
+      // Measured up to the release, so a pointer that came to rest before it throws nothing.
+      const perMs = thrown.tracker.getVelocity(now());
+      const vx = perMs.vx * 1000;
+      const vy = perMs.vy * 1000;
+      const speed = Math.hypot(vx, vy);
+      if (!(speed > 0 && speed >= threshold)) return undefined;
 
-      if (!ctx.draggedIds.some((id) => ctx.current.has(id))) return undefined;
+      const moved = movedOf(ctx, end);
+      if (moved.size === 0) return undefined;
       const args: CoastArgs<TPose> = {
-        animator: opts.animator, ctx, vx, vy, friction, d, coasts,
+        animator: opts.animator, ctx, vx, vy, friction, d, coasts, moved,
         bounds: opts.bounds, boundary: opts.boundary ?? 'stop',
       };
-      const targets = targetsOf(ctx);
+      const targets = targetsOf(ctx, moved);
       if (targets) coastOnTargets(args, targets);
       else coastByWrite(args);
       // The coast commits the flick itself, so the move action's own commit is suppressed.

@@ -9,7 +9,7 @@ import type { Dims } from 'core/layers/render';
 import { IDENTITY_VIEW, normalizeView, type View } from 'core/viewport/view';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { viewportWorldRect } from 'core/viewport/viewportWorldRect';
-import { aimRectOf, isRectAim, rectAim, viewForAim, type AimRect, type ViewAim } from 'domains/viewports/aim';
+import { aimRectOf, isRectAim, rectAim, toAimRect, viewForAim, type AimRect, type ViewAim } from 'domains/viewports/aim';
 import { useCanvasView, type CanvasViewState } from './useCanvasView';
 import type { CanvasViewProps, ViewRect } from './canvasViewProps';
 import type { useViewNesting } from './useViewNesting';
@@ -42,6 +42,7 @@ export function useViewAim(args: {
   held: 'camera' | 'aim';
   aim(): ViewAim;
   setAim(aim: ViewAim): boolean;
+  canSetAim(): boolean;
   /** The camera for a frame the caller names. A derived camera is asked for that frame; any other is
    *  the same whatever the surface is doing. */
   cameraAt(outer: View, dims: Dims): View;
@@ -51,10 +52,11 @@ export function useViewAim(args: {
   const held = aimProp !== undefined ? 'aim' : 'camera';
   const live = useLatest({ view, onViewChange, aimProp, onAimChange });
 
-  /** The rect an aim-held view holds, for a surface frame. */
+  /** The rect an aim-held view holds, for a surface frame: a framed one as the axis-aligned box it is drawn in. */
   const heldAt = useCallback((outer: View, dims: Dims): AimRect | undefined => {
     const a = live.current.aimProp;
-    return typeof a === 'function' ? derivedAt(a, outer, dims) : a;
+    const rect = typeof a === 'function' ? derivedAt(a, outer, dims) : a;
+    return rect === undefined ? undefined : toAimRect(rect);
   }, [live, derivedAt]);
 
   /** The camera derived for a surface frame, or `undefined` for a camera the view keeps. */
@@ -92,7 +94,7 @@ export function useViewAim(args: {
     controlledBy: held === 'aim' ? 'aim' : 'view',
   });
   const { getView, setViewFromInput, reclamp } = state;
-  // A commit can leave the view's rect another size, which no write reports.
+  // A commit can leave the view's rect another size, or its bounds elsewhere, which no write reports.
   useEffect(() => { reclamp(); });
 
   const aim = useCallback((): ViewAim => {
@@ -100,22 +102,23 @@ export function useViewAim(args: {
     return rectAim(id, rect ?? aimRectOf(getView(), rectNow()));
   }, [id, heldAt, surfaceFrame, getView, rectNow]);
 
-  const setAim = useCallback((next: ViewAim): boolean => {
-    if (!isRectAim(next)) return false;
+  const canSetAim = useCallback((): boolean => {
     const { view: v, onViewChange: onView, aimProp: a, onAimChange: report } = live.current;
-    if (a === undefined) {
-      if (v !== undefined && !onView) return false;
-      setViewFromInput(viewForAim(next.extent, rectNow(), 'exact'));
-      return true;
-    }
-    report?.(next.extent);
-    return report !== undefined;
-  }, [live, setViewFromInput, rectNow]);
+    return a === undefined ? v === undefined || onView !== undefined : report !== undefined;
+  }, [live]);
+
+  const setAim = useCallback((next: ViewAim): boolean => {
+    if (!isRectAim(next) || !canSetAim()) return false;
+    const { aimProp: a, onAimChange: report } = live.current;
+    if (a === undefined) setViewFromInput(viewForAim(next.extent, rectNow(), 'exact'));
+    else report?.(next.extent);
+    return true;
+  }, [live, canSetAim, setViewFromInput, rectNow]);
 
   const cameraAt = useCallback(
     (outer: View, dims: Dims): View => derivedCamera(outer, dims) ?? getView(),
     [derivedCamera, getView],
   );
 
-  return { ...state, held, aim, setAim, cameraAt };
+  return { ...state, held, aim, setAim, canSetAim, cameraAt };
 }

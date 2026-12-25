@@ -27,6 +27,7 @@ import { rectToPlane, toPlane, type PlaneMap } from 'core/viewport/parallax';
 import type { PickingView } from 'interactions/actions/depSchema';
 import { findShapeInk, findShapeSilhouette, findShapeOverflow, type NodeShapes } from 'canvas/NodeShape';
 import { unionBounds } from 'core/geometry/unionBounds';
+import { gateSnapshot } from '../sceneLayerPaint';
 import {
   polygonRegion,
   poseOutline,
@@ -61,7 +62,7 @@ export function regionPickOptions(
   const camera = view?.get?.();
   return {
     ...(alphaOf ? { alphaOf } : {}),
-    ...(view?.layerIsPainted ? { layerIsPainted: (layer: string) => view.layerIsPainted!(layer) } : {}),
+    ...(view?.layerIsPainted ? { layerIsPainted: gateSnapshot((layer: string) => view.layerIsPainted!(layer)) } : {}),
     ...(view?.layerRanks ? { layerRanks: () => view.layerRanks!() } : {}),
     ...(camera ? { camera } : {}),
     ...(lod ? { lod } : {}),

@@ -23,6 +23,28 @@ describe('claimAttribute', () => {
     }
   });
 
+  it('shares one claim stack between spellings of an HTML attribute that differ only in case', () => {
+    const el = document.createElement('div');
+    const upper = claimAttribute(el, 'INERT', '');
+    const lower = claimAttribute(el, 'inert', '');
+    upper.release();
+    expect(el.hasAttribute('inert')).toBe(true);
+    lower.release();
+    expect(el.hasAttribute('inert')).toBe(false);
+  });
+
+  it('keeps case-distinct names apart where the document does not fold them', () => {
+    const doc = document.implementation.createDocument('http://www.w3.org/2000/svg', 'svg');
+    const el = doc.documentElement;
+    const a = claimAttribute(el, 'viewBox', '0 0 1 1');
+    const b = claimAttribute(el, 'viewbox', 'x');
+    b.release();
+    expect(el.getAttribute('viewBox')).toBe('0 0 1 1');
+    expect(el.getAttribute('viewbox')).toBeNull();
+    a.release();
+    expect(el.getAttribute('viewBox')).toBeNull();
+  });
+
   it('keeps the newest shown while an older claim changes or leaves', () => {
     const { el, read } = element();
     const a = claimAttribute(el, NAME, 'a');

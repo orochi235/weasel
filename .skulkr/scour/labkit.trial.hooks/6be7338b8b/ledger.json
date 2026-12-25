@@ -2,10 +2,14 @@
  "area": "labkit.trial.hooks",
  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
  "files": [
+  "packages/labkit/src/trial/useConfigWrites.ts",
   "packages/labkit/src/trial/useKeptMarks.ts",
   "packages/labkit/src/trial/useOrbitView.tsx",
+  "packages/labkit/src/trial/useOverWrites.ts",
   "packages/labkit/src/trial/useRestoredHistory.ts",
   "packages/labkit/src/trial/useRuntimeSections.tsx",
+  "packages/labkit/src/trial/useStateWrites.ts",
+  "packages/labkit/src/trial/useTargetCanvas.ts",
   "packages/labkit/src/trial/useTrialBody.tsx",
   "packages/labkit/src/trial/useTrialCamera.tsx",
   "packages/labkit/src/trial/useTrialChromeContext.ts",
@@ -13,6 +17,7 @@
   "packages/labkit/src/trial/useTrialConfig.ts",
   "packages/labkit/src/trial/useTrialContributions.ts",
   "packages/labkit/src/trial/useTrialDragDrop.tsx",
+  "packages/labkit/src/trial/useTrialDrawing.ts",
   "packages/labkit/src/trial/useTrialEdits.ts",
   "packages/labkit/src/trial/useTrialJob.ts",
   "packages/labkit/src/trial/useTrialLayerStack.tsx",
@@ -96,6 +101,61 @@
    "at": "2026-12-05T19:11:04.686Z",
    "matcher": "gpt-6.2-sol",
    "findings": 15
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5853997,
+   "minutes": 2.69405,
+   "at": "2026-12-24T00:46:15.816Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4528413,
+   "minutes": 2.1912833333333332,
+   "at": "2026-12-24T00:48:35.396Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4580648,
+   "minutes": 2.067616666666667,
+   "at": "2026-12-24T00:50:49.532Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3576199,
+   "minutes": 1.626,
+   "at": "2026-12-24T00:52:37.843Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4496327,
+   "minutes": 2.13415,
+   "at": "2026-12-24T00:54:51.346Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -708,18 +768,22 @@
    "severity": "medium",
    "scenario": "Undo a state edit, then drag a settings slider away from its current value and back before release. The hook records the first draft immediately, retiring the preexisting redo. Its takeback later removes the now-redundant slider step but cannot recover the old redo, even though the slider gesture ends where it began.",
    "fix": [
-    "packages/labkit/src/trial/useTrialSnapshot.ts"
+    "packages/labkit/src/trial/useTrialSnapshot.ts",
+    "packages/labkit/src/trial/useStateWrites.ts",
+    "packages/labkit/src/trial/useConfigWrites.ts"
    ],
    "size": "design",
    "cause": "provisional gesture immediately retires existing redo",
    "confidence": "sure",
    "firstOccasion": 6,
    "sightings": [
-    6
+    6,
+    7
    ],
    "sources": {
     "codex": [
-     6
+     6,
+     7
     ]
    }
   },
@@ -744,6 +808,436 @@
      6
     ]
    }
+  },
+  {
+   "id": "D29",
+   "claim": "A shared setting drag can split into multiple undo steps",
+   "where": "packages/labkit/src/trial/useConfigWrites.ts:91 (useOverWrite)",
+   "severity": "medium",
+   "scenario": "An instrument mounts a batching history and a slider writes a shared preference with draftConfig. The draft records inside the batch and captures the old history version. Closing the batch publishes the undo step. The next draft sees a different version and records a second step, so one drag takes multiple undos.",
+   "size": "function",
+   "cause": "shared writes omit the post-batch gesture version refresh",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Shared setting writes skip the instrument's config-change callback",
+   "where": "packages/labkit/src/trial/useConfigWrites.ts:138 (useConfigWrites)",
+   "severity": "medium",
+   "scenario": "An instrument draws a slider over a shared preference and uses onConfigChange to update its derived state. Moving the slider updates the shared value and notifies useTrialConfigChange handlers, but never calls onConfigChange. A trial-owned slider does call it through the same setConfig API.",
+   "size": "function",
+   "cause": "shared write returns before the instrument callback",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A replacement instrument inherits the previous instrument's missing-camera warning",
+   "where": "packages/labkit/src/trial/useOrbitView.tsx:96 (TrialOrbitProvider)",
+   "severity": "low",
+   "scenario": "Replace an undeclared-orbit instrument whose raw WebGL renderer was detected with an undeclared-orbit replacement that draws only 2D and has the same render hook shape. The trial stays mounted and the title bar still marks it as missing a camera, because found applies to the provider rather than the instrument that drew the renderer.",
+   "size": "function",
+   "cause": "renderer detection state outlives its instrument",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Shared setting reads can retain a superseded write after the values commit",
+   "where": "packages/labkit/src/trial/useOverWrites.ts:44 (useOverWrites)",
+   "severity": "medium",
+   "scenario": "Within a batched event, a trial drafts a shared size from 10 to 20, then the app's preference setter restores 10 before React commits. The panel and ctx.over.read see 10. The trial's write hook keeps answering 20 because the committed value still equals its original base. Trying to draft 20 again is suppressed as unchanged, and undo can capture 20 as a redo value even though the app holds 10.",
+   "fix": [
+    "packages/labkit/src/config/over.ts"
+   ],
+   "size": "design",
+   "cause": "pending write acknowledgement inferred from value inequality",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "WebGPU camera detection loses render-pass attachments supplied by an iterator",
+   "where": "packages/labkit/src/trial/watch3d.ts:230 (installGpuDepthWatch)",
+   "severity": "low",
+   "scenario": "A raw WebGPU instrument yields a canvas texture attachment from a generator used as GPURenderPassDescriptor.colorAttachments. WebGPU consumes the iterable when beginRenderPass runs. The development wrapper iterates it again afterward, finds no canvas, and misses the depth-tested view.",
+   "size": "function",
+   "cause": "render-pass color attachments read after the native call consumed them",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Settling an interrupted config draft also closes the new gesture",
+   "where": "packages/labkit/src/trial/writeGesture.ts:36 (settledGesture)",
+   "severity": "low",
+   "scenario": "Draft a slider, then make a mark edit while it is open. SetConfig on the slider now starts a separate step because the history version changed. SettledGesture clears that new gesture based on the old draft still having the same path. A further SetConfig to the same path within 500 ms starts yet another undo step, although the two uninterrupted ordinary writes should group.",
+   "size": "line",
+   "cause": "settlement compares paths without checking gesture identity",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "The zoom controls and an orbit instrument disagree after its distance limit changes",
+   "where": "packages/labkit/src/trial/useTrialChromeContext.ts:147 (useTrialChromeContext)",
+   "severity": "medium",
+   "scenario": "Keep an orbit view at distance 20 while replacing its instrument definition with one whose maximum distance is 10 and whose home is 5. UseTrialCamera clamps the camera it draws and reports 50% magnification. The chrome passes the retained raw distance 20 to orbitZoomView.zoomOf, which deliberately reads it without distance limits and displays 25%. The readouts agree only after a view write replaces the retained distance.",
+   "fix": [
+    "packages/labkit/src/trial/useTrialCamera.tsx",
+    "packages/labkit/src/canvas/orbitZoom.ts"
+   ],
+   "size": "function",
+   "cause": "zoom reads the stored distance while rendering uses the clamped distance",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Leaving presentation can undo a camera reset",
+   "where": "packages/labkit/src/trial/useViewPlacement.ts:96 (useViewPlacement)",
+   "severity": "medium",
+   "scenario": "Pan a stage away from its fitted view, present it, then invoke Reset. Reset places the stage at home in the presentation viewport. On leaving presentation, the saved tile view restores the old pan, so Reset has no lasting effect on the tile's camera.",
+   "fix": [
+    "packages/labkit/src/trial/useTrialCamera.tsx"
+   ],
+   "size": "design",
+   "cause": "saved tile view survives a trial restart",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A canvas can spend its only depth report on a trial with no watcher",
+   "where": "packages/labkit/src/trial/watch3d.ts:79 (depthFound)",
+   "severity": "low",
+   "scenario": "A raw WebGPU canvas sets a depth-testing pipeline inside an orbit-equipped trial while another trial has installed the development watch. Finding the equipped trial marks the canvas as reported even though no watcher hears it. Move that same canvas into a trial with an undeclared orbit, continuing to set the depth pipeline each pass. The missing-camera warning never appears.",
+   "size": "function",
+   "cause": "detection deduplicated globally by canvas before confirming delivery",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Returning to a storage while a replacement is loading can reopen stale marks",
+   "where": "packages/labkit/src/trial/useKeptMarks.ts:22 (useKeptMarks)",
+   "severity": "medium",
+   "scenario": "Load marks from storage A, edit them, then switch the instrument to storage B. The loading boundary unmounts the runtime and flushes the edited marks to A. Switch back to A before B's load finishes. The hook still holds A's original load result and mounts it immediately, dropping the flushed edits from the live trial.",
+   "size": "function",
+   "cause": "cached load retained while another storage owns the trial",
+   "confidence": "sure",
+   "recurs": "D10",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A removed tool can remain selected after an instrument update",
+   "where": "packages/labkit/src/trial/useTrialTool.ts:28 (useTrialTool)",
+   "severity": "medium",
+   "scenario": "Select an instrument's pen, then replace that instrument with a compatible version whose tools list has only Select. The stored pen id wins over the replacement's declared initial tool, leaving the chrome with no selected tool while the render context reports a tool the instrument no longer offers.",
+   "size": "function",
+   "cause": "stored tool id accepted without checking the current tool list",
+   "confidence": "sure",
+   "recurs": "D25",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Two trials writing the same preference in one event capture the same starting value",
+   "where": "packages/labkit/src/trial/useOverWrites.ts:38 (useOverWrites)",
+   "severity": "medium",
+   "scenario": "A lab action calls setConfig on two trials over the same shared numeric preference, setting it first to 20 and then to 30 while it was 10. Before React commits, the first write is only pending in its own hook. The second trial snapshots 10, so undoing just its write goes straight to 10 instead of restoring 20.",
+   "fix": [
+    "packages/labkit/src/config/over.ts"
+   ],
+   "size": "design",
+   "cause": "optimistic shared values are tracked separately per trial",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Returning a shared preference drag to its original value leaves an empty undo step",
+   "where": "packages/labkit/src/trial/useConfigWrites.ts:91 (useOverWrite)",
+   "severity": "low",
+   "scenario": "On a trial with snapshot undo, drag a shared slider from 10 to 20 and settle it back at 10 without a config-change handler. The history retains a step whose undo writes 10 over 10. The equivalent trial-local drag takes back its empty step.",
+   "fix": [
+    "packages/labkit/src/trial/useWriteGestures.ts",
+    "packages/labkit/src/trial/writeGesture.ts"
+   ],
+   "size": "design",
+   "cause": "the gesture only tracks trial-record equality for snapshot entries",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A canvas already reported in one trial cannot be detected after moving to another trial",
+   "where": "packages/labkit/src/trial/watch3d.ts:73 (depthFound)",
+   "severity": "low",
+   "scenario": "A WebGL renderer first enables depth testing in a trial with a declared orbit. Move its existing canvas to an undeclared trial and enable depth testing there again. The first lookup marked the canvas as seen even though that trial had no watcher, so the new trial never warns or shows its missing-camera mark.",
+   "size": "function",
+   "cause": "deduplication follows the canvas across trial ownership changes",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A new edit with the same history stamp leaves mark redo available",
+   "where": "packages/labkit/src/trial/useTrialUndo.ts:50 (isNewChange)",
+   "severity": "low",
+   "scenario": "An instrument implements the documented history stamp with Date.now(). In one event, it records a scene edit, undoes a mark, then records another scene edit before the clock ticks. The latest scene stamp matches the previous one, so the newer edit leaves mark redo available even though a new edit should invalidate it.",
+   "fix": [
+    "packages/labkit/src/trial/trialHistory.ts"
+   ],
+   "size": "design",
+   "cause": "top-entry timestamps double as change identities",
+   "confidence": "sure",
+   "recurs": "D24",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A shared config setter that keeps the old value leaves a false pending value",
+   "where": "packages/labkit/src/trial/useOverWrites.ts:47 (useOverWrites)",
+   "severity": "medium",
+   "scenario": "An app supplies Lab over with a setter that clamps a preference to its supported range. The committed value is already the maximum, 100, and the instrument requests 110. The app keeps 100. The hook continues reading 110 because the committed value never differs from its pending base. Its change handlers see 110 and a later undo entry can use 110 as the old value.",
+   "fix": [
+    "packages/labkit/src/config/over.ts"
+   ],
+   "size": "design",
+   "cause": "void setter provides no acknowledgement of the accepted value",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Reattaching a saved trial history to an independent lab can leave it empty",
+   "where": "packages/labkit/src/trial/useRestoredHistory.ts:58 (useRestoredHistory)",
+   "severity": "low",
+   "scenario": "Mount two independent labs using the same in-memory saved data object, so their records reference the same saved trial history object. The first effect adds that object to the module-wide WeakSet. The second trial skips restoration even though its record has no live history. Each lab should restore its own stack.",
+   "size": "function",
+   "cause": "restoration deduplicated globally by payload identity",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "An identity state updater creates an undo entry and clears redo",
+   "where": "packages/labkit/src/trial/useStateWrites.ts:40 (setState)",
+   "severity": "medium",
+   "scenario": "After Undo, an instrument calls setState(prev => prev) when a conditional UI action has nothing to change, such as removing an already absent selection. The store correctly keeps the original state, but setState has already captured a snapshot and invalidated Redo. The identical updater sent through draftState creates no entry.",
+   "size": "function",
+   "cause": "snapshot taken before checking the updater result",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A replaced job can still fold results into the replacement instrument's state",
+   "where": "packages/labkit/src/trial/useTrialJob.ts:26 (useTrialJob)",
+   "severity": "medium",
+   "scenario": "Swap an instrument while its async job is awaiting an item, with both instrument renderers using the same hook order. The replacement commits with a new capability and epoch, but those only cancel the old token in useJob's passive effect. If the queued item resolves between commit and that effect, the old fold still passes its token check and writes into the trial now owned by the new instrument.",
+   "fix": [
+    "packages/labkit/src/job/useJob.ts"
+   ],
+   "size": "function",
+   "cause": "capability change invalidates the old token in a passive effect",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "lines": 2377,
@@ -757,7 +1251,34 @@
    "from": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
    "to": "d289674cd169248ce3cc45db766ca68d64157a1b",
    "changed": true
+  },
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "59631160591e3cc6c5d74967a716605b0c38f9f4",
+   "to": "72f6dfe46e5b634df4d83546812e460e33d26808",
+   "changed": false
   }
  ],
- "reviewAt": "d289674cd169248ce3cc45db766ca68d64157a1b"
+ "reviewAt": "4c18fb57d6ccdd0338f4e2d45f1ce8694c998ae3",
+ "fixMoves": [
+  {
+   "run": 509,
+   "after": 6,
+   "from": "d289674cd169248ce3cc45db766ca68d64157a1b",
+   "to": "59631160591e3cc6c5d74967a716605b0c38f9f4",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "72f6dfe46e5b634df4d83546812e460e33d26808",
+   "to": "4c18fb57d6ccdd0338f4e2d45f1ce8694c998ae3",
+   "kept": 0.927,
+   "gained": 5
+  }
+ ]
 }

@@ -115,3 +115,85 @@ describe.each(['apply', 'applyOps', 'journal'] as const)('scene.history ops appl
     expect(stack.canUndo()).toBe(false);
   });
 });
+
+describe('recordEntry inside scene.untracked', () => {
+  it('is refused on the facade, in a batch or not, recording nothing', () => {
+    const { scene, applied } = setup();
+    expect(() => scene.untracked(() => scene.history.recordEntry([applied(1)], 'Move'))).toThrow(/untracked/);
+    expect(() => scene.batch('Edit', () => scene.untracked(() => scene.history.recordEntry([applied(2)], 'Move'))))
+      .toThrow(/untracked/);
+    expect(scene.history.undoDepth()).toBe(0);
+  });
+
+  it('is refused on a journal, in a batch or not, recording nothing', () => {
+    const { scene, applied } = setup();
+    const journal = scene.history.beginJournal({ label: 'Mode' });
+    expect(() => scene.untracked(() => journal.recordEntry([applied(1)], 'Move'))).toThrow(/untracked/);
+    expect(() => scene.batch('Edit', () => scene.untracked(() => journal.recordEntry([applied(2)], 'Move'))))
+      .toThrow(/untracked/);
+    expect(journal.entries().undo).toHaveLength(0);
+    expect(scene.history.undoDepth()).toBe(0);
+  });
+});
+
+describe('stepping a stack or a journal inside scene.batch', () => {
+  it('takes back a journal applyOps with the batch that throws, pose and entry alone', () => {
+    const { scene, pose, x } = setup();
+    const journal = scene.history.beginJournal({ label: 'session' });
+    expect(() => scene.batch('Edit', () => {
+      journal.applyOps([pose(5)], 'Nudge');
+      throw new Error('refused');
+    })).toThrow('refused');
+    expect(x()).toBe(0);
+    expect(journal.entries().undo).toHaveLength(0);
+  });
+
+  it('refuses to cancel a journal, leaving the batch to record what the document holds', () => {
+    const { scene, id, x } = setup();
+    const journal = scene.history.beginJournal({ label: 'session' });
+    scene.setPose(id, { ...POSE, x: 1 });
+    scene.batch('Edit', () => {
+      scene.setPose(id, { ...POSE, x: 2 });
+      expect(() => journal.cancel()).toThrow(/batch/);
+      expect(() => journal.commit()).toThrow(/batch/);
+      expect(() => journal.suspend()).toThrow(/batch/);
+      expect(() => journal.undo()).toThrow(/batch/);
+      expect(() => journal.redo()).toThrow(/batch/);
+      expect(() => journal.beginJournal({ label: 'inner' })).toThrow(/batch/);
+    });
+    expect(x()).toBe(2);
+    expect(journal.isActive()).toBe(true);
+    journal.undo();
+    expect(x()).toBe(1);
+  });
+
+  it('refuses to open or resume a journal, so a cancel later takes back only what it opened over', () => {
+    const { scene, id, x } = setup();
+    const suspended = scene.history.beginJournal({ label: 'earlier' });
+    suspended.suspend();
+    scene.batch('Edit', () => {
+      scene.setPose(id, { ...POSE, x: 3 });
+      expect(() => scene.history.beginJournal({ label: 'session' })).toThrow(/batch/);
+      expect(() => scene.history.resumeJournal(suspended)).toThrow(/batch/);
+    });
+    expect(scene.history.undoDepth()).toBe(1);
+    expect(x()).toBe(3);
+  });
+
+  it('refuses undo, redo and a history jump, through the scene and through history, untracked too', () => {
+    const { scene, id } = setup();
+    scene.setPose(id, { ...POSE, x: 1 });
+    scene.setPose(id, { ...POSE, x: 2 });
+    scene.undo();
+    const depth = scene.history.undoDepth();
+    scene.batch('Edit', () => {
+      for (const step of [
+        () => scene.undo(), () => scene.redo(), () => scene.jumpToHistoryIndex(0),
+        () => scene.history.undo(), () => scene.history.redo(), () => scene.history.goto(0),
+        () => scene.untracked(() => scene.undo()),
+      ]) expect(step).toThrow(/batch/);
+      scene.setPose(id, { ...POSE, x: 7 });
+    });
+    expect(scene.history.undoDepth()).toBe(depth + 1);
+  });
+});

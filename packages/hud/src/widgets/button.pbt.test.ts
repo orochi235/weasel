@@ -42,7 +42,7 @@ function step(m: Model, c: Cmd): { events: ButtonEvent[]; stale: boolean } {
   switch (c.t) {
     case 'down': m.held = true; m.down = true; break;
     case 'move': m.held = m.down && inside(m, c.x, c.y); break;
-    case 'up': if (m.held && inside(m, c.x, c.y)) events.push('press'); m.held = false; m.down = false; break;
+    case 'up': if (m.down && inside(m, c.x, c.y)) events.push('press'); m.held = false; m.down = false; break;
     case 'cancel': m.held = false; m.down = false; break;
     case 'hovermove': m.hovered = true; break;
     case 'hoverleave': m.hovered = false; break;

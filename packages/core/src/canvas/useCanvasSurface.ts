@@ -50,8 +50,8 @@ export function useCanvasSurface(
   const lease = useCanvasRenderer(options.backend);
   const again = useRef(() => {});
   const loop = useFrameLoop(() => paint(lease, again.current), options);
-  const { requestRedraw } = loop;
-  useInsertionEffect(() => { again.current = requestRedraw; }, [requestRedraw]);
+  const { requestRedraw, repaint } = loop;
+  useInsertionEffect(() => { again.current = repaint; }, [repaint]);
   useRedrawOnRestore(lease, requestRedraw);
   useRedrawOnDensityChange(requestRedraw, options.dpr);
   useLateContentRedraw(requestRedraw);

@@ -18,12 +18,17 @@ export interface VoiceMixer {
   render(left: Float32Array, right: Float32Array, frame: number): readonly number[];
   /** Voices the last block started past the limit: see `VoiceGuard.over`. */
   readonly over: readonly number[];
+  /** Those of the last block's ended voices that were cut before their first sample. Reused by the next call. */
+  readonly unheard: readonly number[];
   /** Voices started or waiting to start. */
   size(): number;
 }
 
 interface Voice extends GuardedVoice {
   readonly kernel: VoiceKernel;
+  /** Its explicit stop, and the engine's cut: kept apart, so neither undoes the other. */
+  halt: number;
+  cut: number;
   pan: number;
   from: number;
   rampStart: number;
@@ -46,12 +51,14 @@ export function createVoiceMixer(
   const voices: Voice[] = [];
   const guard = createVoiceGuard(limit, steal);
   const ended: number[] = [];
+  const unheard: number[] = [];
   let scratch = new Float32Array(128);
   const frameOf = (seconds: number): number => Math.round(seconds * sampleRate);
 
   const add = (id: number, kernel: VoiceKernel, at: number, level: number, pan: number): void => {
     const voice: Voice = {
-      id, kernel, at, start: frameOf(at), stop: Infinity, begin: -1, order: 0, releasing: false, pan,
+      id, kernel, at, start: frameOf(at), stop: Infinity, taken: Infinity, halt: Infinity, cut: Infinity,
+      begin: -1, order: 0, releasing: false, pan,
       from: level, to: level, rampStart: 0, rampEnd: 0,
     };
     byId.set(id, voice);
@@ -97,13 +104,17 @@ export function createVoiceMixer(
       } else if (event.kind === 'release') {
         v.releasing = true;
         v.kernel.release();
+      } else if (event.kind === 'stop') {
+        v.halt = Math.max(frame, frameOf(event.at));
+        v.stop = Math.min(v.halt, v.cut, v.taken);
       } else {
         const thief = event.by === undefined ? undefined : byId.get(event.by);
         // Begun, or begun and already over: the guard has made its room.
-        if (event.by !== undefined && (!thief || thief.begin >= 0)) return { kind: 'kept', id: v.id };
-        const at = Math.max(frame, frameOf(event.at));
-        // A steal never puts off the end of a fade.
-        v.stop = event.by === undefined ? at : Math.min(v.stop, at);
+        if (event.at !== null && event.by !== undefined && (!thief || thief.begin >= 0)) {
+          return { kind: 'kept', id: v.id };
+        }
+        v.cut = event.at === null ? Infinity : Math.max(frame, frameOf(event.at));
+        v.stop = Math.min(v.halt, v.cut, v.taken);
       }
       return undefined;
     },
@@ -112,6 +123,7 @@ export function createVoiceMixer(
       const n = left.length;
       if (scratch.length < n) scratch = new Float32Array(n);
       if (ended.length > 0) ended.length = 0;
+      if (unheard.length > 0) unheard.length = 0;
       guard.begin(voices, frame, n);
       let kept = 0;
       for (const v of voices) {
@@ -134,6 +146,8 @@ export function createVoiceMixer(
         if (!alive || v.stop <= frame + n) {
           byId.delete(v.id);
           ended.push(v.id);
+          // Stopped on or before the frame it was to begin on: a steal on its first frame, or a stop before it.
+          if (v.stop <= (v.begin >= 0 ? v.begin : v.start)) unheard.push(v.id);
         } else {
           voices[kept] = v;
           kept += 1;
@@ -144,6 +158,12 @@ export function createVoiceMixer(
     },
 
     over: guard.over,
+    unheard,
     size: () => voices.length,
   };
+}
+
+/** What the processor posts for voice `id`, which the last `render` of `mixer` ended. */
+export function endedMessage(mixer: VoiceMixer, id: number): FromProcessor {
+  return mixer.unheard.includes(id) ? { kind: 'ended', id, unheard: true } : { kind: 'ended', id };
 }

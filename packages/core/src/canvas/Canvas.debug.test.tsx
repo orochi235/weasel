@@ -52,6 +52,26 @@ describe('<Canvas> debug overlay', () => {
     expect(fpsLine()).toMatch(/\d/);
   });
 
+  it('paints the overlay over an opaque registered screen-space layer, and the cursor over both', async () => {
+    const render_ = vi.spyOn(WeaselRenderer.prototype, 'render');
+    const ref = createRef<CanvasExtensionApi>();
+    render(<Canvas ref={ref} width={100} height={100} layers={{}} debug={{ fps: true }} />);
+    const cover: RenderLayer<unknown> = {
+      id: 'cover', label: 'cover', space: 'screen',
+      draw: () => [{
+        kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 100, height: 100 },
+        fill: { paint: { kind: 'solid', color: '#123456' } },
+      }],
+    };
+    await act(async () => { ref.current!.registerLayer(cover); });
+    ref.current!.requestRedraw();
+    await act(waitForFrame);
+    const strings = stringsIn(render_.mock.calls[render_.mock.calls.length - 1]![0]);
+    const cover_ = strings.indexOf('#123456');
+    expect(cover_).toBeGreaterThanOrEqual(0);
+    expect(strings.findIndex((s) => s.startsWith('fps'))).toBeGreaterThan(cover_);
+  });
+
   it('records each painted layer, bottom first, and not the overlay itself', async () => {
     const sinkRef = { current: null as CanvasDebugSink | null };
     render(

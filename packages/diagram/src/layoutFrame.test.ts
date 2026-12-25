@@ -6,7 +6,7 @@ import { edgeRouter } from './edge';
 import { buildGraph } from './graph';
 import { layered } from './layered';
 import { layoutDiagram } from './layoutAction';
-import type { LayoutFrame } from './layoutFrame';
+import { createSolidFrame, type LayoutFrame, type SolidReader } from './layoutFrame';
 import { sceneParticipants } from './portLayer';
 import { portsOf } from './ports';
 
@@ -122,5 +122,21 @@ describe('a diagram on a frame of its own', () => {
     const a = SOLIDS['a']!;
     const node = { id: 'a', kind: 'mark' as const, data: { diagram: {} } };
     expect(portsOf(node, a, { poseDescriptor: screen })).toEqual(portsOf(node, screen.getBounds(a)));
+  });
+});
+
+describe('createSolidFrame', () => {
+  it('reads a solid through a reader class on every path, box3 included', () => {
+    type Solid = { at: number };
+    class Reader implements SolidReader<Solid> {
+      readonly #size = 10;
+      box3(pose: Solid) {
+        return { min: { x: pose.at, y: 0, z: 0 }, max: { x: pose.at + this.#size, y: this.#size, z: this.#size } };
+      }
+      fromBox3(box: { min: { x: number } }) { return { at: box.min.x }; }
+    }
+    const frame = createSolidFrame(new Reader());
+    expect(frame.box3!({ at: 5 })).toEqual({ min: { x: 5, y: 0, z: 0 }, max: { x: 15, y: 10, z: 10 } });
+    expect(frame.box({ at: 5 })).toEqual({ x: 5, y: 0, width: 10, height: 10 });
   });
 });

@@ -38,6 +38,11 @@ export function setDepClipReader(read: DepClip): void {
   clipOf = read;
 }
 
+/** @internal The clip `dep` shows its children through, as a group operand is cut to it; `null` for none. */
+export function depClipOf(dep: DerivedDep<unknown>): Path | null {
+  return clipOf(dep);
+}
+
 /**
  * `dep`'s outline as one operand: a group's is the union of everything shown inside it, cut to its own clip.
  * A group whose clip shows none of it is an operand with an empty region; `null` is for one with no outline.

@@ -276,9 +276,11 @@ meets; that is how an edge's `endLabels` sit.
 After any edit, a label that would sit on a shape, on another label, or across
 another connector slides along its own connector, or flips to the other side of
 it, to the nearest clear spot. It tries its preferred station first, then up to
-four stations either way, a label width and 8 apart, each on both sides of the
-line, and keeps the cheapest: area over shapes counts most, then area over
-other labels, then connectors it covers, then how far it moved. Labels move in
+four stations either way, each its own length along the connector and 8 more
+apart, each on both sides of the line, and keeps the best: area over shapes
+counts most, then area over other labels, then connectors it covers, and how
+far it moved only breaks a tie. A label inset from an end flips straight
+across the line from where it stands. Labels move in
 id order, each an obstacle for the next, so the answer is always the same.
 
 The station placement chose is stored on the trait as `placed` (`at`, a
@@ -925,8 +927,9 @@ since survive it. Editing reports rather than writes —
 ```
 
 — `onMove` turns on dragging and hears every node a drag or a layout run
-moved, and, as its second argument, every edge whose route a layout run
-or ports rewrote (`{ id, waypoints, ports }`, `id` being `edgeIdOf` of the
+moved, and, as its second argument, every edge whose route or ports a layout
+run rewrote, or whose waypoints a move carried with both its ends
+(`{ id, waypoints, ports, authored? }`, `id` being `edgeIdOf` of the
 data edge, `ports` the ends whose port the run picked);
 `onConnect` makes ports grabbable and hears the edge a connect describes.
 Store a move as the node's `at`, with `pinned: true` unless the scene uses
@@ -934,7 +937,9 @@ Store a move as the node's `at`, with `pinned: true` unless the scene uses
 as the edge's `routed` and its `ports` as `routedPorts`, which `edgeIdOf` does
 not read: it is drawn until layout runs again, and stays
 layout's to replace, its label keeping the room layout leaves it. `waypoints`
-would make it yours, which layout never moves. A run that only rewrote routes
+would make it yours, which layout never moves. A route marked `authored` is
+already yours, its waypoints carried by a move: store it as `waypoints` and
+clear `routed`. `applyDiagramEdit` stores both kinds. A run that only rewrote routes
 calls `onMove` with no moves.
 `onMove` hears only what changes after the view is built. Where the build's own
 layout put things, `diagramLayoutOf(specs)` reads off the specs, in the same
@@ -942,7 +947,9 @@ shape (`{ moves, routes, containers }`): every node not pinned, every edge whose
 or ports layout wrote, and a `box` edit for every container and pool not pinned
 whose box is its own. Store them the same way and the next `diagramScene`
 leaves those nodes where they stand and lays out only the new ones, which keeps
-a diagram still while its data is edited.
+a diagram still while its data is edited. Specs built with a `composition`
+other than the default are read with the same one:
+`diagramLayoutOf(specs, { composition })`.
 `onResize` gives a selected node resize handles (`diagramResizable`, so none on
 an edge, an edge label, a lane, or a cluster's box). The box resizes live under
 the drag; on release the view reports `{ id, x, y, width, height }` for each

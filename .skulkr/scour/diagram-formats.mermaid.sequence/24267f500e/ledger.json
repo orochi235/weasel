@@ -3,10 +3,12 @@
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
   "packages/diagram-formats/src/mermaid/sankey/write.ts",
+  "packages/diagram-formats/src/mermaid/sequence/coverage.ts",
   "packages/diagram-formats/src/mermaid/sequence/parse.ts",
   "packages/diagram-formats/src/mermaid/sequence/read.ts",
   "packages/diagram-formats/src/mermaid/sequence/syntax.ts",
   "packages/diagram-formats/src/mermaid/sequence/write.ts",
+  "packages/diagram-formats/src/mermaid/state/coverage.ts",
   "packages/diagram-formats/src/mermaid/state/parse.ts",
   "packages/diagram-formats/src/mermaid/state/read.ts",
   "packages/diagram-formats/src/mermaid/state/write.ts",
@@ -28,6 +30,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "f93b57052d15f2a0fa558948cf98622d4121b6c0",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3303566,
+   "minutes": 1.1376666666666668,
+   "at": "2026-12-24T07:32:14.462Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3981623,
+   "minutes": 1.73425,
+   "at": "2026-12-24T07:33:59.749Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.31540840000000003,
+   "minutes": 1.1566333333333332,
+   "at": "2026-12-24T07:35:10.504Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3705745,
+   "minutes": 1.4690833333333333,
+   "at": "2026-12-24T07:36:39.729Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3945536,
+   "minutes": 1.6058166666666667,
+   "at": "2026-12-24T07:38:17.786Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
   }
  ],
  "defects": [
@@ -50,6 +107,570 @@
      1
     ]
    }
+  },
+  {
+   "id": "D2",
+   "claim": "Messages from a participant named title become page titles",
+   "where": "packages/diagram-formats/src/mermaid/sequence/parse.ts:88 (readStatement)",
+   "severity": "medium",
+   "scenario": "`participant title as Title service` followed by `title->>API: Update` replaces the page title with the arrow and label and drops the message. Participants named link, links, properties, or details likewise lose outgoing messages to the menu recognizer.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/sequence/parse.ts"
+   ],
+   "size": "function",
+   "cause": "command recognition treats arrow punctuation as a keyword separator",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The word \"as\" inside a metadata alias breaks participant import",
+   "where": "packages/diagram-formats/src/mermaid/sequence/parse.ts:59 (declaration)",
+   "severity": "medium",
+   "scenario": "`participant A@{ \"type\": \"database\", \"alias\": \"Storage as a Service\" }` is split at the alias's “as”. The resulting incomplete metadata is passed to ID validation and throws instead of declaring the database.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/sequence/parse.ts"
+   ],
+   "size": "function",
+   "cause": "alias separator matched inside metadata",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Transparent regions pick up the theme fill on import",
+   "where": "packages/diagram-formats/src/mermaid/sequence/read.ts:23 (colorAndLabel)",
+   "severity": "medium",
+   "scenario": "A region authored with fill `transparent` exports as `rect transparent`. On import its fill override disappears and rendering uses the theme's container fill.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/sequence/read.ts",
+    "packages/diagram-formats/src/mermaid/sequence/write.ts"
+   ],
+   "size": "function",
+   "cause": "the transparent placeholder also consumes explicit transparent fills",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Export moves nested state notes out of their composite",
+   "where": "packages/diagram-formats/src/mermaid/state/write.ts:154 (StateWriter.noteLines)",
+   "severity": "medium",
+   "scenario": "A graph with a note and its attached state both in a composite exports the note at the top level. Import leaves the note outside the composite, losing the original membership.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/state/write.ts",
+    "packages/diagram-formats/src/mermaid/state/read.ts"
+   ],
+   "size": "function",
+   "cause": "notes bypass scope traversal and the importer never records note membership",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Note connectors can turn a fork into a join on export",
+   "where": "packages/diagram-formats/src/mermaid/state/write.ts:53 (StateWriter.node)",
+   "severity": "medium",
+   "scenario": "Import a fork with one incoming transition, two outgoing transitions, and a note attached to the fork. The reader adds a note-to-fork edge. The writer counts two incoming edges and exports a join even though only one incoming transition is emitted.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/state/write.ts"
+   ],
+   "size": "line",
+   "cause": "fork classification counts edges the writer omits from transitions",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A blank title statement erases the XY chart title stored in front matter",
+   "where": "packages/diagram-formats/src/mermaid/xychart/read.ts:22 (readMermaidXychart)",
+   "severity": "low",
+   "scenario": "A chart with front matter titled “Sales” and a body line `title \"\"` gets a page named Sales through readPageName, but has no chart title and exports without Sales. The nonempty fallback should name both, as on timeline import.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/xychart/read.ts"
+   ],
+   "size": "line",
+   "cause": "body title overwrites the fallback before plot data is built",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "XY import warns that visible values are omitted",
+   "where": "packages/diagram-formats/src/mermaid/xychart/read.ts:38 (readMermaidXychart)",
+   "severity": "low",
+   "scenario": "Import `x-axis [Jan, Feb]` and `bar [10, 20, 30]`. The warning says the third value is not drawn, but the compiler adds a category labeled 3 and draws it.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/xychart/read.ts"
+   ],
+   "size": "line",
+   "cause": "importer warning assumes explicit categories limit the number of bands",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Timeline period labels can become accessibility blocks on import",
+   "where": "packages/diagram-formats/src/mermaid/timeline/write.ts:32 (writeMermaidTimeline)",
+   "severity": "low",
+   "scenario": "A period labeled `accDescr {draft` with an event exports a line opening with that text. Import consumes it as an accessibility block and throws if no closing brace follows.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/timeline/write.ts"
+   ],
+   "size": "line",
+   "cause": "brace-based accessibility syntax can survive period label escaping",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Sender activation moves to after the message on export",
+   "where": "packages/diagram-formats/src/mermaid/sequence/write.ts:142 (SequenceWriter.steps)",
+   "severity": "medium",
+   "scenario": "Set a message's activation to `from` through setMessageActivation. The source diagram opens the sender's activation at the message line and routes from its edge. The export emits `activate` after the message, so the reimported bar begins at a later row and the message routes from the inactive lifeline.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/sequence/write.ts",
+    "packages/diagram-formats/src/mermaid/sequence/coverage.ts"
+   ],
+   "size": "function",
+   "cause": "standalone activation is treated as equivalent to a message flag",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Sequence header can consume a statement on the same line",
+   "where": "packages/diagram-formats/src/mermaid/sequence/parse.ts:153 (parseSequence)",
+   "severity": "medium",
+   "scenario": "Reading `sequenceDiagram; A->>B: Ready` returns an empty sequence. The header branch silently discards everything following the keyword.",
+   "size": "function",
+   "cause": "header recognition ignores trailing content",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Notes declared inside composite states become top-level nodes on import",
+   "where": "packages/diagram-formats/src/mermaid/state/read.ts:127 (StateReader.note)",
+   "severity": "medium",
+   "scenario": "In `state Run {`, declare `A` and `note right of A : Retry here` before the closing brace. The note's edge points to the nested state, but only A is placed in Run's membership, so the note lays out outside the composite.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/state/write.ts"
+   ],
+   "size": "function",
+   "cause": "note placement ignores the enclosing scope",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "An alias declaration for a composite state is discarded on import",
+   "where": "packages/diagram-formats/src/mermaid/state/read.ts:78 (StateReader.walk)",
+   "severity": "medium",
+   "scenario": "`state \"Order processing\" as Run` followed by a separate `state Run {` block yields a container labeled `Run`. The alias is assigned to a temporary draft that is discarded because Run was identified as a composite.",
+   "size": "function",
+   "cause": "composite aliases are routed through node drafts",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A value-axis bound set in the chart editor is discarded on XY chart export",
+   "where": "packages/diagram-formats/src/mermaid/xychart/write.ts:27 (yAxisLine)",
+   "severity": "medium",
+   "scenario": "Set the y-axis minimum to 50 through the chart editor for a series near 100 and leave its maximum automatic. The writer drops the minimum, even though it could preserve the displayed range by pairing 50 with the chart's resolved maximum. Importing the exported chart can show a different baseline and scale.",
+   "size": "function",
+   "cause": "partial bounds are treated as wholly unrepresentable",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "An unclosed quote in an XY chart category list becomes a category name",
+   "where": "packages/diagram-formats/src/mermaid/xychart/parse.ts:39 (listItems)",
+   "severity": "low",
+   "scenario": "Read `x-axis [Jan, \"February, March]` and a three-value series. The scanner returns two categories, including the opening quote and comma in the second label, and the third value falls beyond the last category. The unclosed string should be reported at the axis line.",
+   "size": "function",
+   "cause": "end-of-list handling ignores quote state",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Sequence arrows silently turn synchronous open heads into asynchronous messages",
+   "where": "packages/diagram-formats/src/mermaid/sequence/coverage.ts:34 (SEQUENCE_COVERAGE)",
+   "severity": "medium",
+   "scenario": "A message with head open and async false is written as -) or --) and imported with async true. Export reports no loss even though the flag cannot be preserved.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/sequence/write.ts",
+    "packages/diagram-formats/src/mermaid/sequence/coverage.ts"
+   ],
+   "size": "line",
+   "cause": "async loss check covers only the true-to-false conversion",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Sequence export silently narrows multi-participant notes",
+   "where": "packages/diagram-formats/src/mermaid/sequence/write.ts:126 (noteOver)",
+   "severity": "low",
+   "scenario": "A note over A, B, C exports only its endpoints, and a side note with several participants exports only one. Reimport loses the other references without an export warning.",
+   "size": "line",
+   "cause": "note arity reduction bypasses loss reporting",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "State export turns unlabeled nodes into visible identifier labels",
+   "where": "packages/diagram-formats/src/mermaid/state/write.ts:57 (node)",
+   "severity": "low",
+   "scenario": "A plain state node with id idle and lines [] exports as idle. The reader supplies lines ['idle'], introducing a visible label on an intentionally unlabeled state.",
+   "size": "line",
+   "cause": "zero lines share the bare-ID encoding",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Timeline export silently trims meaningful spaces from labels and events",
+   "where": "packages/diagram-formats/src/mermaid/timeline/write.ts:32 (writeMermaidTimeline)",
+   "severity": "low",
+   "scenario": "A period labeled \"  Phase 1\" with event \"Hand-off  \" returns from a round trip without either run of spaces. The writer explicitly trims the period label and leaves the event spaces exposed to the reader's trimming.",
+   "size": "function",
+   "cause": "text at field boundaries is left unescaped",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Bare xychart titles leave Mermaid entity escapes visible",
+   "where": "packages/diagram-formats/src/mermaid/xychart/parse.ts:70 (statementOf)",
+   "severity": "low",
+   "scenario": "title Revenue #38; Costs imports with the literal #38; in the title while title \"Revenue #38; Costs\" imports with an ampersand. The bare title should decode its textual reference too.",
+   "size": "line",
+   "cause": "entity decoding is conditional on quoting",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Sequence export declares created participants in step order instead of their original column order",
+   "where": "packages/diagram-formats/src/mermaid/sequence/write.ts:106 (participants)",
+   "severity": "medium",
+   "scenario": "With participants declared in order A, B, C and a create step for B, export declares A and C first and declares B at its creation. Reimport orders the columns A, C, B. The writer's order warning filters B from both comparisons, so the move is silent.",
+   "size": "function",
+   "cause": "column-order loss check excludes the participants whose declaration moves",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Sequence box export silently discards later memberships",
+   "where": "packages/diagram-formats/src/mermaid/sequence/write.ts:80 (participants)",
+   "severity": "medium",
+   "scenario": "Boxes with members [A, B] and [B, C] export with B only in the first box. The second box still exists on reimport but loses B without any export warning.",
+   "size": "function",
+   "cause": "first-owner map silently collapses overlapping boxes",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Autonumber stop and resume statements fail to import",
+   "where": "packages/diagram-formats/src/mermaid/sequence/read.ts:135 (SequenceReader.numbering)",
+   "severity": "medium",
+   "scenario": "A sequence uses `autonumber`, sends a message, then uses `autonumber stop` before another message. The reader tries to convert `stop` to a number and throws. `autonumber resume` fails the same way. These commands should import with the existing warning for partial numbering.",
+   "size": "function",
+   "cause": "only off recognized as a control word",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A message whose sender id is hyphenated can be split at the wrong arrow",
+   "where": "packages/diagram-formats/src/mermaid/sequence/parse.ts:47 (MESSAGE)",
+   "severity": "medium",
+   "scenario": "Import `api-xray->>DB: Query`. The first match is the cross arrow `-x`, so the reader creates participants `api` and `ray->>DB` instead of recognizing the solid arrow from `api-xray` to `DB`.",
+   "size": "function",
+   "cause": "earliest arrow match accepts another arrow in the recipient",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Leading spaces in a box label can make the exported label read as a color",
+   "where": "packages/diagram-formats/src/mermaid/sequence/write.ts:99 (SequenceWriter.participants)",
+   "severity": "medium",
+   "scenario": "Export an uncolored participant box labeled `  Red Team`. The writer sees the leading spaces and omits its protective transparent color. On import the statement parser trims those spaces, then reads red as the fill and Team as the label.",
+   "size": "line",
+   "cause": "color lookahead runs before reader-equivalent trimming",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Exported state note lines can be consumed by the accessibility parser and lost",
+   "where": "packages/diagram-formats/src/mermaid/state/write.ts:169 (StateWriter.noteLines)",
+   "severity": "medium",
+   "scenario": "Export a note with rows `Deployment metadata` and `accTitle: internal label`. The second row is emitted literally. Import removes it from the note and can give the diagram the page name “internal label.” The line should remain note text.",
+   "size": "line",
+   "cause": "multiline notes escape the note terminator but not accessibility statements",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -68,8 +689,28 @@
     "at": "2026-11-25T21:16:00.618Z",
     "findings": 3
    }
-  ]
+  ],
+  "lines": 2802
  },
  "lines": 1390,
- "firstArea": "diagram-formats.mermaid.part2_2"
+ "firstArea": "diagram-formats.mermaid.part2_2",
+ "reviewAt": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "fixMoves": [
+  {
+   "run": 758,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "782bdcc73273934370e309decae47f5b85029b82",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "782bdcc73273934370e309decae47f5b85029b82",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "kept": 0.867,
+   "gained": 2
+  }
+ ]
 }

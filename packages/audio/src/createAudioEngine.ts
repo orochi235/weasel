@@ -15,12 +15,13 @@ import { createSynthStarters } from './synthStarters';
 import { createWorkletVoices } from './worklet/workletVoices';
 import { createTickTimer } from './tickTimer';
 import type {
-  AudioEngineOptions, NoiseOptions, NoteOptions, PlayOptions, StreamOptions, VoiceHandle,
+  AudioEngineOptions, NoiseOptions, NoteOptions, PlayOptions, StreamOptions, StreamUrlOptions, VoiceHandle,
 } from './types';
 import { createChainPool } from './voiceChains';
 import { createDropWarnings, type DropWarnings } from './voiceDrops';
 import { checkSteal, checkVoiceLimit, createVoicePool } from './voicePool';
 import { createVoices, type Voices } from './voices';
+import { soundingNow } from './voiceSlots';
 
 /** A sound engine: named mix buses, a per-bus voice pool, lookahead
  *  scheduling and 2D or 3D spatialization over one `AudioContext`. Times are engine
@@ -61,7 +62,10 @@ export interface AudioEngine {
    *  through a `MediaElementAudioSourceNode`, instead of decoding it whole. It
    *  is a voice on a bus like any other, with the exceptions `StreamOptions`
    *  lists. An element has one playhead, so streaming one that is already
-   *  streaming stops the earlier voice once the new one starts. */
+   *  streaming stops the earlier voice once the new one starts. `crossOrigin`
+   *  goes only with a URL: an element of your own needs it set before its `src`. */
+  stream(media: HTMLMediaElement, opts?: StreamOptions): VoiceHandle;
+  stream(url: string, opts?: StreamUrlOptions): VoiceHandle;
   stream(media: HTMLMediaElement | string, opts?: StreamOptions): VoiceHandle;
   /** Book a callback against the audio clock through the engine's lookahead
    *  scheduler; it receives its own `when` to hand on to `play` or `playNote`.
@@ -111,7 +115,7 @@ function bufferStarter(
         source.playbackRate.value = voice.rate;
         source.detune.value = voice.detune;
         // Retuned partway, it ends at neither rate's time.
-        if (!voice.fading) voice.until = Infinity;
+        voice.ends = Infinity;
       };
       voice.retune();
       // Still live when this runs, so the voice still holds its chain.
@@ -119,7 +123,7 @@ function bufferStarter(
       source.start(when / 1000);
       if (!loop) {
         const ms = (source.buffer.duration * 1000) / (voice.rate * 2 ** (voice.detune / 1200));
-        voice.until = Math.max(when, ctx.currentTime * 1000) + ms;
+        voice.ends = Math.max(when, ctx.currentTime * 1000) + ms;
       }
       return source;
     },
@@ -128,14 +132,18 @@ function bufferStarter(
 
 /** One voice pool per bus, not one global pool: the limit is per bus, and a
  *  shared pool lets a burst of one-shots on `sfx` steal the music bed. */
-function busSlots(busNames: string[], opts: AudioEngineOptions) {
+function busSlots(busNames: string[], opts: AudioEngineOptions, clock: () => number) {
   const slotsByBus = new Map<string, Slots>();
   const limit = opts.voiceLimit ?? 32;
   for (const name of busNames) {
     slotsByBus.set(name, {
       pool: createVoicePool({ limit, steal: opts.steal }),
       limit,
+      steal: opts.steal ?? 'oldest',
+      clock,
       byToken: new Map(),
+      planning: false,
+      dirty: false,
     });
   }
   const requireSlots = (bus: string): Slots => {
@@ -144,9 +152,9 @@ function busSlots(busNames: string[], opts: AudioEngineOptions) {
     return s;
   };
   const active = (bus?: string): number => {
-    if (bus !== undefined) return requireSlots(bus).pool.active();
+    if (bus !== undefined) return soundingNow(requireSlots(bus));
     let total = 0;
-    for (const s of slotsByBus.values()) total += s.pool.active();
+    for (const s of slotsByBus.values()) total += soundingNow(s);
     return total;
   };
   return { requireSlots, active };
@@ -159,17 +167,19 @@ function engineSynth(
   opts: AudioEngineOptions,
   busInput: (bus: string) => AudioNode,
   slots: (bus: string) => Slots,
-  voices: Pick<Voices, 'over' | 'kept'>,
+  voices: Pick<Voices, 'over' | 'kept' | 'fail'>,
+  defaultBus: string,
 ) {
   const random = opts.random ?? Math.random;
   const nodes = createSynthStarters(ctx, random);
   const worklet = opts.synthVoices === 'worklet' ? createWorkletVoices(ctx, {
-    busInput, random, slots, steal: opts.steal ?? 'oldest', over: voices.over, kept: voices.kept,
+    busInput, random, slots, steal: opts.steal ?? 'oldest', over: voices.over, kept: voices.kept, fail: voices.fail,
   }) : null;
-  const pick = () => (worklet?.ready() ? worklet : nodes);
+  // Per bus: a bus whose processor failed plays its synth voices on nodes.
+  const pick = (bus: string | undefined) => (worklet?.ready(bus ?? defaultBus) ? worklet : nodes);
   return {
-    note: (note: NoteOptions) => pick().note(note),
-    noise: (noise: NoiseOptions) => pick().noise(noise),
+    note: (note: NoteOptions) => pick(note.bus).note(note),
+    noise: (noise: NoiseOptions) => pick(noise.bus).noise(noise),
     loaded: worklet?.loaded,
     dispose: () => worklet?.dispose(),
   };
@@ -247,7 +257,7 @@ export function createAudioEngine(opts: AudioEngineOptions = {}): AudioEngine {
   const sounds = createSoundCache(ctx, opts.fetchFn);
   // Handles `free` let go of, so a play of one is not blamed on another engine.
   const freed = new WeakSet<SoundHandle>();
-  const { requireSlots, active } = busSlots(busNames, opts);
+  const { requireSlots, active } = busSlots(busNames, opts, () => ctx.currentTime * 1000);
   const { now, tickTimer, timers, scheduler } = engineClock(ctx, opts);
   const graph = createBusGraph(ctx, busNames, { ...timers, fadeMs: opts.insertFadeMs });
 
@@ -273,7 +283,7 @@ export function createAudioEngine(opts: AudioEngineOptions = {}): AudioEngine {
     disposed: () => disposed,
     listener: () => ({ at: listener, opts: spatialOpts }),
   });
-  const synth = engineSynth(ctx, opts, graph.input, requireSlots, voices);
+  const synth = engineSynth(ctx, opts, graph.input, requireSlots, voices, busNames[0]);
   const streams = createStreamStarters(ctx, timers);
   const patches = patchGraphs(ctx, graph.input, { ...timers, fadeMs: opts.insertFadeMs });
 
@@ -297,7 +307,8 @@ export function createAudioEngine(opts: AudioEngineOptions = {}): AudioEngine {
       voices.launch(playOpts, bufferStarter(ctx, sounds, freed, warn, sound, playOpts.loop ?? false)),
     playNote: (note) => voices.launch(note, synth.note(note)),
     playNoise: (noise) => voices.launch(noise, synth.noise(noise)),
-    stream: (media, streamOpts = {}) => restream(streams, voices.launch, media, streamOpts),
+    stream: (media: HTMLMediaElement | string, streamOpts: StreamUrlOptions = {}) =>
+      restream(streams, voices.launch, media, streamOpts),
     schedule(when, fire, key) {
       if (disposed) return;
       scheduler.schedule(when, fire, key);

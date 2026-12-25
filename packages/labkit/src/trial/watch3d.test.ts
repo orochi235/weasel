@@ -52,7 +52,8 @@ describe('watch3d', () => {
     announce(host);
     vi.runAllTimers();
     expect(after).toHaveBeenCalledOnce();
-    expect(late).not.toHaveBeenCalled();
+    // Not from the pass it joined during, but from what it finds already there when it subscribes.
+    expect(late).toHaveBeenCalledOnce();
     error.mockRestore();
   });
 

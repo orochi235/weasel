@@ -2,18 +2,19 @@ import { type ContextType, useCallback, useEffect, useMemo, useRef } from 'react
 import { useLatest } from '@weasel-js/react';
 import type { OverlayTriggerStateContext } from 'react-aria-components';
 
-/** What `Callout` wires in: the trigger state to hand its popover, the close report, and the dialog's ref. */
+type OverlayTriggerState = NonNullable<ContextType<typeof OverlayTriggerStateContext>>;
+
+/** What `Callout` wires in: the open state to hand its popover, and the dialog's ref. */
 export interface EscapeDismissal {
-  watched: ContextType<typeof OverlayTriggerStateContext>;
-  closedByEscape: () => void;
+  watched: OverlayTriggerState;
   dialogRef: (node: HTMLElement | null) => void;
 }
 
-/** Reports a callout closed by Escape through `onDismiss`. `trigger` is the `CalloutTrigger` state its popover runs
- *  on, or null when the popover holds its own. */
+/** Reports a callout closed by Escape through `onDismiss`. `trigger` is the open state its popover runs on: a
+ *  `CalloutTrigger`'s, or one the callout holds. */
 export function useEscapeDismissal(
   onDismiss: (() => void) | undefined,
-  trigger: ContextType<typeof OverlayTriggerStateContext>,
+  trigger: OverlayTriggerState,
 ): EscapeDismissal {
   // An Escape that closes the callout is a dismissal like the close button is.
   // The key alone is not the signal: RAC's overlay stack leaves the callout up
@@ -35,17 +36,16 @@ export function useEscapeDismissal(
     escaping.current = false;
     onDismissRef.current?.();
   }, [onDismissRef]);
-  // Under `CalloutTrigger` the popover closes through the trigger's state and
-  // never calls its own `onOpenChange`, so the report rides on that state.
+  // The popover closes through the state it runs on and never calls its own
+  // `onOpenChange`, so the report rides on that state.
   const watched = useMemo(
-    () =>
-      trigger && {
-        ...trigger,
-        close: () => {
-          closedByEscape();
-          trigger.close();
-        },
+    () => ({
+      ...trigger,
+      close: () => {
+        closedByEscape();
+        trigger.close();
       },
+    }),
     [trigger, closedByEscape],
   );
   const listeningTo = useRef<HTMLElement | null>(null);
@@ -54,7 +54,7 @@ export function useEscapeDismissal(
     listeningTo.current = node;
     node?.addEventListener('keydown', escapeListener.current);
   }, []);
-  return { watched, closedByEscape, dialogRef };
+  return { watched, dialogRef };
 }
 
 /** Reports a `CalloutTrigger`'s state opening or closing through `onOpenChange`, which React Aria's popover never

@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { axisMarks, axisRoom, axisTicks } from './axes';
+import { fitLabels, insetRange } from './axisLabels';
+import { compileXyChart } from './xychart/compile';
+import type { XyChartData } from './xychart/types';
 import { bandScale } from '@weasel-js/scale';
 import { linearScale } from '@weasel-js/scale';
 import { PLOT_THEME } from './theme';
@@ -107,5 +110,21 @@ describe('axisRoom', () => {
     expect(axisRoom({ scale, side: 'bottom', at: 0, title: 'Kind', theme, measure })).toBe(4 + 20);
     const title = axisMarks({ scale, side: 'bottom', at: 100, title: 'Kind', theme, measure }).find((m) => m.key === 'axis:bottom:title')!;
     expect(title.pose.y).toBe(104);
+  });
+});
+
+describe('an axis label no range keeps on the chart', () => {
+  it('is not written, and the range is left uninset', () => {
+    expect(fitLabels([{ at: 0.5, extent: 240 }], { from: 12, to: 108, min: 12, max: 108 })).toEqual({ kept: [], left: 12, right: 108 });
+    expect(insetRange([{ at: 0, extent: 240 }], { from: 12, to: 108, min: 12, max: 108 }).right).toBeLessThanOrEqual(108);
+    expect(fitLabels([{ at: 0, extent: 60 }, { at: 1, extent: 60 }], { from: 12, to: 108, min: 12, max: 108 }).kept).toEqual([0]);
+  });
+
+  it('an xychart with one very wide category name writes none of its names and keeps its plot inside', () => {
+    const data: XyChartData = { kind: 'xychart', x: { kind: 'band', categories: ['A very long category name indeed, longer than the chart'] }, series: [{ kind: 'bar', values: [3] }] };
+    const { marks, layout } = compileXyChart(data, { width: 120, height: 200 }, PLOT_THEME, measure);
+    expect(layout.plot.x + layout.plot.width).toBeLessThanOrEqual(108 + 1e-9);
+    expect(marks.filter((m) => m.key.startsWith('axis:category:label:'))).toEqual([]);
+    expect(marks.filter((m) => m.key.startsWith('axis:category:tick:')).length).toBe(1);
   });
 });

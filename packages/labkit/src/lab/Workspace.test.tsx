@@ -168,6 +168,28 @@ describe('Workspace', () => {
     expect(Number.parseFloat(a.style.width)).toBeGreaterThan(Number.parseFloat(b.style.width));
   });
 
+  test("keeps a trial whose id reads as a panel's node id apart from that panel's extent", async () => {
+    const width = (layout: Record<string, { span: { cols: number } }>) =>
+      renderSettled(
+        <Workspace ids={['lk-panel-x', 'b']} resizable viewport={VIEWPORT} layout={layout}>
+          <div>x</div>
+          <div>b</div>
+        </Workspace>,
+        { wrapper: withIcons },
+      ).then(({ container, unmount }) => {
+        const tile = (id: string) =>
+          Number.parseFloat(
+            (container.querySelector(`[data-node="lk-trial-${id}"]`) as HTMLElement).style.width,
+          );
+        const wider = tile('lk-panel-x') > tile('b');
+        unmount();
+        return wider;
+      });
+    // The panel keyed `x` keeps its extent under `lk-panel-x`; the trial under its own node id.
+    expect(await width({ 'lk-panel-x': { span: { cols: 2 } } })).toBe(false);
+    expect(await width({ 'lk-trial-lk-panel-x': { span: { cols: 2 } } })).toBe(true);
+  });
+
   test('reports the order a drop would produce instead of applying it', async () => {
     // jsdom lays nothing out, so a drop is hit-tested against each element's inline rect.
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (

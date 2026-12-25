@@ -42,7 +42,8 @@ export interface LayoutSnap<TPose> {
 }
 
 /** A container's drop region, in its local frame: the origin is the top-left
- *  of the container's world bounds. A path (a `RectPath` for a plain rect) is
+ *  of the container's upright bounds, so a turned container's region turns
+ *  with it. A path (a `RectPath` for a plain rect) is
  *  filled-region tested; a predicate is handed the local point. */
 export type DropRegion = Path | ((point: { x: number; y: number }) => boolean);
 
@@ -225,8 +226,10 @@ export interface LayoutStrategy<TPose> {
   snap: LayoutSnap<TPose>;
 
   /** Optional: whether a world-space point is inside this container, for
-   *  containers that aren't rectangular. When absent, callers fall back to an
-   *  axis-aligned bounding-box test on the container's pose. */
+   *  containers that aren't rectangular. The one hook not shown the container
+   *  upright: it receives the world pose and the world point. When absent, the
+   *  point is tested against the container's box in its own upright frame, so
+   *  a turned container holds what its drawn box covers. */
   contains?(containerPose: TPose, point: { x: number; y: number }): boolean;
 
   /** Optional: where this container takes drops. When it returns a region,

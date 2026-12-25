@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { finite, hex6, byte, runs, tally, timeoutFor } from '../../pbt.fixture';
-import { bezierPoints, inferTokenType, shownAlike, splitUnit } from './tokenTypes';
+import { bezierPoints, generatedAmounts, inferTokenType, refitScale, shownAlike, splitUnit, type TokenScale } from './tokenTypes';
 import { parsesAsColor } from '@weasel-js/paint';
 import { toHex } from './color';
 
@@ -43,6 +43,26 @@ describe('splitUnit and inferTokenType', () => {
       expect(shownAlike(a, b)).toBe(shownAlike(b, a));
       expect(shownAlike(a, a)).toBe(true);
     }), runs(RUNS));
+  }, timeoutFor(RUNS, 1));
+});
+
+describe('refitScale', () => {
+  it('refits a scale already on a ratio or a step to amounts that read the same', async () => {
+    const t = tally();
+    const decimal = (min: number, max: number, per: number) => fc.integer({ min: min * per, max: max * per }).map((n) => n / per);
+    const rule = fc.oneof(
+      decimal(0.5, 3, 1000).filter((ratio) => ratio !== 1).map((ratio) => ({ kind: 'ratio' as const, ratio })),
+      decimal(-5, 5, 10000).map((step) => ({ kind: 'step' as const, step })),
+    );
+    await fc.assert(fc.property(decimal(-100, 100, 100).filter((b) => b !== 0), rule, fc.integer({ min: 2, max: 8 }), (base, rule, n) => {
+      const scale: TokenScale = { tokens: Array.from({ length: n }, (_, i) => `--s-${i}`), base, rule };
+      const amounts = generatedAmounts(scale) as number[];
+      const refit = generatedAmounts(refitScale({ ...scale, base: 1, rule: { kind: 'factors', factors: [] } }, rule.kind, amounts));
+      refit.forEach((amount, i) => expect(shownAlike(amount!, amounts[i]!)).toBe(true));
+      t.count(rule.kind);
+    }), runs(RUNS));
+    t.atLeast('ratio', 30);
+    t.atLeast('step', 30);
   }, timeoutFor(RUNS, 1));
 });
 

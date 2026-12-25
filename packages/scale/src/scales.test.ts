@@ -209,6 +209,14 @@ describe('timeScale', () => {
     expect(s.invert(10)).toBe(jan1 + day);
   });
 
+  it('names the calendar unit its ticks step in for each count', () => {
+    const s = timeScale({ domain: [jan1, jan1 + 182 * day], range: [0, 100] });
+    expect(s.tickUnit()).toBe('month');
+    expect(s.tickUnit(1)).toBe('year');
+    expect(timeScale({ domain: [jan1, jan1 + 40 * day], range: [0, 100] }).tickUnit(5)).toBe('day');
+    expect(timeScale({ domain: [0, 0.5], range: [0, 100] }).tickUnit()).toBe('millisecond');
+  });
+
   it('ticks on whole days and labels them as dates', () => {
     const s = timeScale({ domain: [jan1, jan1 + 10 * day], range: [0, 100] });
     expect(s.ticks().map(s.format)).toEqual(['2026-01-01', '2026-01-03', '2026-01-05', '2026-01-07', '2026-01-09', '2026-01-11'].slice(0, s.ticks().length));

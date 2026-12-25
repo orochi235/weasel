@@ -11,7 +11,8 @@ export interface ScaleBarProps {
    *  root's alone for the board, or `sceneSharedUnitScopes` of the selection
    *  to read the frame the selection sits in. Default: a board measured in pixels. */
   scopes?: readonly UnitScope[];
-  /** The longest the bar may be, in screen pixels. Default 140. */
+  /** The longest the bar should be, in screen pixels. Default 140. When none of the lengths fits, the shortest is
+   *  drawn and runs past it. */
   maxPx?: number;
   /** The lengths it chooses among, in the frame's units; at least one, or it throws. Default: 1, 2 and 5
    *  of every decade of every unit its system carries. */

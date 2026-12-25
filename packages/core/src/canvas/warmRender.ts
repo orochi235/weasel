@@ -68,7 +68,7 @@ export function warmRender<TData, TLayer extends string, TPose>(
     // A kind nothing registered draws nothing whether or not this waits.
     paintKinds ??= needs.paintKinds.filter(isPaintKindKnown);
     for (const src of needs.images ?? []) getImageBitmap(src);
-    images = settleImages(opts.render);
+    images = settleImages(opts.render, [...asked, ...(needs.images ?? [])]);
   }
   const { report } = opts;
   if (!report || (!opts.render && !opts.commands)) return Promise.all([warmFonts(families), warmPaintKinds(paintKinds), images]).then(() => undefined);
@@ -85,12 +85,14 @@ export function warmRender<TData, TLayer extends string, TPose>(
   ]).then(() => reportCommandLosses(planned, asked, report));
 }
 
-/** Wait for the loads in flight, then, once a vector picture has decoded, build the render
- *  again so it asks for its raster at the size drawn, and wait for that too. */
+/** Wait for the loads of `srcs`, the pictures this render draws, then, once a vector picture has decoded, build the
+ *  render again so it asks for its raster at the size drawn, and wait for the pictures that asks for too. A load of a
+ *  picture this render does not draw is never waited for. */
 async function settleImages<TData, TLayer extends string, TPose>(
   render: RasterRenderArgs<TData, TLayer, TPose> | undefined,
+  srcs: readonly string[],
 ): Promise<void> {
-  if (await imageLoadsSettled() === 0 || !render) return;
-  planPixelRender(render);
-  await imageLoadsSettled();
+  if (await imageLoadsSettled(srcs) === 0 || !render) return;
+  const { srcs: again } = imageReadsDuring(() => planPixelRender(render));
+  await imageLoadsSettled(again);
 }

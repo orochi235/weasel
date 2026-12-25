@@ -12,6 +12,7 @@ const host: ViewMarkerHost = {
     return null;
   },
   setAim: vi.fn(() => true),
+  canSetAim: (id: string | null) => id !== 'readonly',
 };
 const view: View = { x: 0, y: 0, scale: { x: 0.25, y: 0.25 } };
 const dims = { width: 140, height: 105, dpr: 1 };
@@ -50,6 +51,38 @@ describe('createViewMarkerLayer', () => {
     expect(listeners.size).toBe(0);
   });
 
+  it('follows its source at draw when switched between two stores, and back', () => {
+    const store = () => {
+      const listeners = new Set<() => void>();
+      return {
+        listeners,
+        aim: () => rectAim(null, { x: 0, y: 0, width: 400, height: 300 }),
+        subscribe: (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; },
+        notify: () => { for (const l of [...listeners]) l(); },
+      };
+    };
+    const a = store();
+    const b = store();
+    let source: ViewMarkerProps['source'] = a;
+    const layer = createViewMarkerLayer(() => ({ id: 'm', source, target: 'pip' }), host);
+    const redraw = vi.fn();
+    const off = layer.subscribe!(redraw);
+    source = b;
+    layer.draw({}, view, dims);
+    expect(a.listeners.size).toBe(0);
+    b.notify();
+    expect(redraw).toHaveBeenCalledOnce();
+    source = 'pip';
+    layer.draw({}, view, dims);
+    expect(b.listeners.size).toBe(0);
+    source = a;
+    layer.draw({}, view, dims);
+    a.notify();
+    expect(redraw).toHaveBeenCalledTimes(2);
+    off();
+    expect(a.listeners.size + b.listeners.size).toBe(0);
+  });
+
   it('draws nothing for a source with no view, or a source that is its own target', () => {
     expect(createViewMarkerLayer(() => ({ id: 'm', source: 'gone', target: 'pip' }), host).draw({}, view, dims)).toEqual([]);
     expect(createViewMarkerLayer(() => ({ id: 'm', source: 'pip', target: 'pip' }), host).draw({}, view, dims)).toEqual([]);
@@ -83,6 +116,13 @@ describe('grabViewMarker', () => {
     expect(grabViewMarker(props, host, big, { x: 122, y: 45 })).not.toBeNull();
   });
 
+  it('measures its cover by the part inside the frame, so one mostly off the frame keeps its interior', () => {
+    // An aim spanning frame x -100..30, y 0..100 of a 100×100 frame: 30% of the frame, though 130% by its full area.
+    const offHost: ViewMarkerHost = { ...host, aimOf: () => rectAim('src', { x: -100, y: 0, width: 130, height: 100 }) };
+    const frame = aimSpace2d('pip', { x: 0, y: 0, scale: { x: 1, y: 1 } }, { width: 100, height: 100 });
+    expect(grabViewMarker({ id: 'm', source: 'src', target: 'pip' }, offHost, frame, { x: 15, y: 50 })).not.toBeNull();
+  });
+
   it('moves the source by the world distance from the press', () => {
     grabViewMarker(props, host, space, { x: 50, y: 20 })!.moveTo({ x: 240, y: 120 }); // frame (60, 30)
     expect(host.setAim).toHaveBeenLastCalledWith(null, expect.objectContaining({ extent: { x: 40, y: 40, width: 400, height: 300 } }));
@@ -101,6 +141,12 @@ describe('grabViewMarker', () => {
   it('does not grab a source with no writer, or a marker that is not interactive', () => {
     expect(grabViewMarker({ ...props, source: { aim: () => rectAim(null, R) } }, host, space, { x: 50, y: 40 })).toBeNull();
     expect(grabViewMarker({ ...props, interactive: false }, host, space, { x: 50, y: 40 })).toBeNull();
+  });
+
+  it('does not grab a view whose aim writes go nowhere, so the press falls through', () => {
+    const shown = { ...host, aimOf: (id: string | null) => rectAim(id, R) };
+    expect(grabViewMarker({ ...props, source: 'readonly' }, shown, space, { x: 50, y: 40 })).toBeNull();
+    expect(grabViewMarker({ ...props, source: 'other' }, shown, space, { x: 50, y: 40 })).not.toBeNull();
   });
 
   it('does not grab a source that names no view, or one that is its own target', () => {

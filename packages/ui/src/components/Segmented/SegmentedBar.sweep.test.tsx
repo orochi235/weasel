@@ -94,7 +94,7 @@ describe('SegmentedBar sweep', () => {
       buttons[1]!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1, button: 0, buttons: 1, clientX: 15, clientY: 5 }));
       buttons[1]!.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1, button: 0, clientX: 15, clientY: 5 }));
     });
-    fireEvent.click(buttons[1]!);
+    fireEvent.click(buttons[1]!, { detail: 1 });
     expect(seen).toEqual([['b']]);
   });
 
@@ -103,7 +103,7 @@ describe('SegmentedBar sweep', () => {
     fire('pointerdown', 5);
     fire('pointermove', 15);
     fire('pointerup', 15);
-    fireEvent.click(buttons[1]!);
+    fireEvent.click(buttons[1]!, { detail: 1 });
     expect(seen).toEqual([['a'], ['a', 'b']]);
   });
 
@@ -208,4 +208,34 @@ describe('SegmentedBar sweep', () => {
     fireEvent.click(buttons[0]!, { detail: 1 });
     expect(seen.length).toBe(before + 1);
   });
+
+  it('keeps an Escape-canceled sweep\'s click guarded through another pointer\'s press and release on the bar', async () => {
+    const { seen, fire, buttons, pressed } = setup({});
+    fire('pointerdown', 5);
+    fire('pointermove', 15);
+    const root = buttons[0]!.parentElement!;
+    act(() => {
+      root.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 2, button: 0, buttons: 1, clientX: 100, clientY: 5 }));
+      root.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 2, button: 0, clientX: 100, clientY: 5 }));
+    });
+    act(() => { buttons[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
+    expect(pressed()).toEqual(['false', 'false', 'false', 'false', 'false']);
+    await act(() => new Promise((r) => setTimeout(r, 10)));
+    const before = seen.length;
+    fire('pointerup', 5, { buttons: 0 });
+    fireEvent.click(buttons[0]!, { detail: 1 });
+    expect(seen.length).toBe(before);
+    expect(pressed()[0]).toBe('false');
+  });
+
+  it('lets a keyboard click through while a canceled sweep\'s pointer is still down', () => {
+    const { fire, buttons, pressed } = setup({});
+    fire('pointerdown', 5);
+    fire('pointermove', 15);
+    act(() => { buttons[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
+    fireEvent.click(buttons[3]!, { detail: 0 });
+    expect(pressed()[3]).toBe('true');
+    fire('pointerup', 5, { buttons: 0 });
+  });
 });
+

@@ -7,7 +7,7 @@ import type {
   OrbitCapability,
   StageCapability,
 } from '../instrument/types';
-import { DEFAULT_VIEW } from '../state/view';
+import { as3DView, DEFAULT_VIEW } from '../state/view';
 
 /** The camera an instrument declares, by kind. */
 export type InstrumentCamera =
@@ -15,6 +15,14 @@ export type InstrumentCamera =
   | { kind: 'stage'; capability: StageCapability }
   | { kind: 'orbit'; capability: OrbitCapability }
   | null;
+
+/** The view a trial draws from its instrument's camera and its stored `view`: an orbit inside the instrument's
+ *  limits, any other view as stored. What a zoom readout reads, so the zoom shown is the zoom drawn. */
+export function drawnView(instrument: Instrument, view: unknown): unknown {
+  const camera = cameraOf(instrument);
+  if (camera?.kind !== 'orbit') return view;
+  return as3DView(view, camera.capability.limits) ?? view;
+}
 
 /** Which camera `instrument` declares. `canvas` wins over `stage`, whose DOM it
  *  then lays over its layers; `orbit` combines with neither, and throws. So does

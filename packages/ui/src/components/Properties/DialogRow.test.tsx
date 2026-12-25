@@ -63,6 +63,35 @@ describe('DialogRow', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('names each trigger by its row label, text or not, and describes it by its summary', () => {
+    renderWithIcons(
+      <>
+        <DialogRow label={<strong>Include</strong>} summary="None">{() => null}</DialogRow>
+        <DialogRow label={<strong>Exclude</strong>} summary="None">{() => null}</DialogRow>
+      </>,
+    );
+    expect(screen.getByRole('button', { name: 'Edit Include' })).toHaveAccessibleDescription('None');
+    expect(screen.getByRole('button', { name: 'Edit Exclude' })).toHaveAccessibleDescription('None');
+  });
+
+  it('keeps a trigger disabled for a reason focusable, described by that reason and its summary', () => {
+    renderWithIcons(
+      <DialogRow label="Globs" summary="a, b" disabled disabledReason="Preset is locked">{() => null}</DialogRow>,
+    );
+    const trigger = screen.getByRole('button', { name: 'Edit Globs' });
+    expect(trigger).not.toBeDisabled();
+    expect(trigger).toHaveAttribute('aria-disabled', 'true');
+    expect(trigger).toHaveAccessibleDescription(expect.stringContaining('a, b'));
+    expect(trigger).toHaveAccessibleDescription(expect.stringContaining('Preset is locked'));
+    fireEvent.click(trigger);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('disables a trigger held with no reason outright', () => {
+    renderWithIcons(<DialogRow label="Globs" summary="a" disabled>{() => null}</DialogRow>);
+    expect(screen.getByRole('button', { name: 'Edit Globs' })).toBeDisabled();
+  });
+
   it('disables the controls in an open dialog once its row is disabled', () => {
     const body = () => <Button>apply</Button>;
     const { rerender } = renderWithIcons(

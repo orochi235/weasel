@@ -2,7 +2,9 @@
  "area": "core.canvas.reach",
  "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
  "files": [
+  "packages/core/src/canvas/reach/animatedPaint.ts",
   "packages/core/src/canvas/reach/boxes2d.ts",
+  "packages/core/src/canvas/reach/planeCrossings.ts",
   "packages/core/src/canvas/reach/reachBoxes.ts",
   "packages/core/src/canvas/reach/reachCopies.ts",
   "packages/core/src/canvas/reach/reachRec.ts",
@@ -24,6 +26,62 @@
    "at": "2026-12-04T04:47:24.298Z",
    "matcher": "claude-opus-5-5",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2028372,
+   "minutes": 0.296,
+   "at": "2026-12-23T22:20:10.352Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3464359,
+   "minutes": 1.6288666666666667,
+   "at": "2026-12-23T22:21:49.830Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.47121,
+   "minutes": 2.2698833333333335,
+   "at": "2026-12-23T22:24:09.868Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5508739,
+   "minutes": 2.7901499999999997,
+   "at": "2026-12-23T22:27:00.304Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4118035,
+   "minutes": 2.0450666666666666,
+   "at": "2026-12-23T22:29:05.116Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
   }
  ],
  "defects": [
@@ -150,9 +208,21 @@
    "id": "D7",
    "claim": "A tile source's damage queue grows without bound for a layer that stops reading it",
    "where": "packages/core/src/canvas/reach/tileDamage.ts:44-47 (createSceneTileSources)",
-   "severity": "",
-   "sightings": [],
-   "sources": {},
+   "severity": "low",
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   },
    "carried": {
     "area": "core.canvas.viewHooks",
     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
@@ -166,7 +236,15 @@
      9,
      10
     ]
-   }
+   },
+   "firstOccasion": 3,
+   "scenario": "Keep a scene canvas mounted while adding, drawing and deleting tiled layers with fresh IDs. Each requested layer leaves a source and queue in the factory maps after deletion. Every subsequent damage report scans those queues, and full damage can enqueue work for layers that can no longer drain it.",
+   "cause": "no removal path for per-layer queue and source entries",
+   "fix": [
+    "packages/core/src/canvas/reach/tileDamage.ts"
+   ],
+   "size": "design",
+   "confidence": "sure"
   },
   {
    "id": "D8",
@@ -200,11 +278,417 @@
      10
     ]
    }
+  },
+  {
+   "id": "D10",
+   "claim": "ensure() stores the change token before the rebuild or incremental apply completes, so if a callback throws, later ensure() calls accept a partially built or stale tree",
+   "where": "packages/core/src/canvas/reach/reachTree.ts:69 (ensure)",
+   "severity": "medium",
+   "scenario": "A pose or copy callback throws during a refresh; with no intervening scene edit, the next ensure() gets an empty change set and returns without repairing the index, so nodes stay missing from rendering or picking.",
+   "cause": "change token committed before the refresh succeeds",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/reach/reachTree.ts"
+   ],
+   "size": "line",
+   "confidence": "sure"
+  },
+  {
+   "id": "D11",
+   "claim": "Coalesced reparenting can form a temporary parent cycle in cached records, so the depth walk loops forever and hangs the refresh",
+   "where": "packages/core/src/canvas/reach/reachTree.ts:158 (Tree.apply)",
+   "severity": "high",
+   "scenario": "Root group A contains group B. Edit A, move B to the root, then move A under B before the index refreshes; apply processes A first, then enqueues B's old parent A while A and B point at each other, and the parent walk at reachBoxes.ts:35 never ends.",
+   "cause": "parent pointers updated one at a time in first-touch order while depth is read through them",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Copy bounds are computed from the pose before draw-time quantization, so a pose-dependent copy can be culled when the drawn copy is in view",
+   "where": "packages/core/src/canvas/reach/sceneVisibility.ts:173",
+   "severity": "medium",
+   "scenario": "Near the viewport edge, output-grid quantization moves a pose-dependent copy into view, but the indexed container box misses the viewport and the container is rejected.",
+   "cause": "copies computed from painted(node) rather than the drawnAt pose",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Copies of children on another parallax layer are bounded by applying the container-plane affine directly to child-plane boxes, so visible copies can be culled",
+   "where": "packages/core/src/canvas/reach/reachBoxes.ts:162",
+   "severity": "medium",
+   "scenario": "A container copies a child on a parallax layer whose plane conversion has an x-scale of two; the true copy moves twice as far as the reach box and is culled while visible.",
+   "cause": "copy affine not conjugated by the plane conversion",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/reach/sceneVisibility.ts",
+    "packages/core/src/canvas/reach/reachBoxes.ts",
+    "packages/core/src/canvas/reach/planeCrossings.ts"
+   ],
+   "size": "design",
+   "confidence": "sure"
+  },
+  {
+   "id": "D14",
+   "claim": "The tree cache key holds only the sequence of scale pairs without layer ids, so after a layer reorder and zoom a tree with boxes measured at the wrong octave per layer is reused",
+   "where": "packages/core/src/canvas/reach/sceneVisibility.ts:240 (treeFor)",
+   "severity": "medium",
+   "scenario": "Layers A and B at octaves 1 and 2 give the same key as layers B and A at octaves 1 and 2; after reordering and zooming, B draws at octave 1 with boxes measured at octave 2, and a screen-sized stroke disappears at the viewport edge.",
+   "cause": "cache key omits the layer-to-octave mapping",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/reach/sceneVisibility.ts"
+   ],
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D15",
+   "claim": "Custom paint bounds are measured with the view captured when the tree was built, so a painter that depends on the view origin is culled from stale boxes after panning within the same octave",
+   "where": "packages/core/src/canvas/reach/sceneVisibility.ts:238 (treeFor)",
+   "severity": "medium",
+   "scenario": "A custom painter keeps a decoration at a fixed offset from the viewport origin; panning within one zoom octave leaves the tree key unchanged, so its old box misses the new region and it vanishes.",
+   "cause": "tree key ignores view origin although PaintBoundsFn receives a full View",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   },
+   "size": "design",
+   "confidence": "sure",
+   "fix": [
+    "packages/core/src/canvas/reach/tileDamage.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "Tile damage always measures paint at 1/16 scale, so screen-sized strokes on tiles baked below that scale extend past the damage box and leave stale pixels in neighboring tiles",
+   "where": "packages/core/src/canvas/reach/tileDamage.ts:18",
+   "severity": "medium",
+   "scenario": "Move, edit or remove a thick screen-sized stroke while floor tiles bake below 1/16 scale; a neighboring coarse tile stays clean and retains pixels from the old stroke.",
+   "cause": "fixed damage measurement scale coarser tile levels fall below",
+   "recurs": "D1",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   },
+   "size": "design",
+   "confidence": "sure"
+  },
+  {
+   "id": "D17",
+   "claim": "Moving a child can leave its old copied pixels in tiles, because damage misses the region where its container's copy was painted before the move",
+   "where": "packages/core/src/canvas/reach/reachTree.ts:105 (reportBox)",
+   "severity": "medium",
+   "scenario": "A group uses the node argument of copiesFromPose to select a translation based on its child count. Remove one child from a two-child group with no child-derived pose. The feed names the group as a changed parent, so the reach recomputes, but damage reports only the removed child and uses the new translation even for its old box. Tiles can retain the old copies and miss the new copy of the remaining child.",
+   "fix": [
+    "packages/core/src/canvas/reach/reachCopies.ts",
+    "packages/core/src/canvas/reach/reachBoxes.ts",
+    "packages/core/src/canvas/reach/reachRec.ts"
+   ],
+   "size": "design",
+   "cause": "before damage uses live copy transforms",
+   "confidence": "sure",
+   "recurs": "D4",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Layer tags retain every overflow layer id, so the tag map grows as layers come and go",
+   "where": "packages/core/src/canvas/reach/sceneVisibility.ts:42 (createLayerTags)",
+   "severity": "low",
+   "scenario": "In a long-lived scene, repeatedly add and remove named layers. Once the distinct layer count reaches 30, every subsequent ID gets the same overflow tag but still gets a permanent map entry. The map grows with edit history even if the scene only keeps two layers.",
+   "fix": [
+    "packages/core/src/canvas/reach/sceneVisibility.ts"
+   ],
+   "size": "line",
+   "cause": "shared overflow tags still allocate per-layer entries",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "An explicitly camera-locked layer is keyed as a different plane, which disables tiles under ordinary clips",
+   "where": "packages/core/src/canvas/reach/planeCrossings.ts:23 (planeKey)",
+   "severity": "low",
+   "scenario": "Put a clipping group on a layer with no parallax options and its child on a layer configured with pan: 1 and default zoom. Both views follow the camera identically, but their plane keys differ, so crossesPlanes forces the child's layer to draw live.",
+   "fix": [
+    "packages/core/src/canvas/reach/planeCrossings.ts"
+   ],
+   "size": "function",
+   "cause": "identity parallax has separate keys for implicit and explicit configuration",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Time-dependent vertex colors are not detected as animated paint, so they freeze in already baked tiles",
+   "where": "packages/core/src/canvas/reach/animatedPaint.ts:17 (createAnimatedPaintChanges)",
+   "severity": "medium",
+   "scenario": "Install a stroke color override with ColorOverrideRegistry.set using the documented function form to vary color with its timestamp. On later canvas frames at steady zoom, the live painter resolves the function at a fresh time, but the tile damage reader returns no IDs because the function stayed registered and the registry version did not move. Existing tiles hold the earlier color.",
+   "size": "design",
+   "cause": "registry revisions stand in for the value of a time-dependent override",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/reach/tileDamage.ts",
+    "packages/animator/src/colorRegistry.ts"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "Changing a container's child list can leave stale tiles where the container paints its copies",
+   "where": "packages/core/src/canvas/reach/reachTree.ts:76 (ensure)",
+   "severity": "medium",
+   "scenario": "A container's typed copiesFromPose callback uses node.children.length to space a translated copy of its children. Add a child to the container. The touch feed lists the container in parents and the new child in ids. The tree updates the container reach but reports damage only for the child, so tiles containing the old copies of existing siblings stay stale.",
+   "fix": [
+    "packages/core/src/canvas/reach/reachCopies.ts"
+   ],
+   "size": "function",
+   "cause": "damage omits changed parents and uses live transforms for old child boxes",
+   "confidence": "sure",
+   "recurs": "D4",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Scaled copies can leave stale pixels on low-resolution tiles",
+   "where": "packages/core/src/canvas/reach/tileDamage.ts:79 (createSceneTileSources)",
+   "severity": "medium",
+   "scenario": "Paint a child with a screen-sized stroke through a copy that magnifies it by 8, then edit its paint while tiles below scale 1/16 are cached. The copied damage box transforms the coarse bounds, but the extra screen-pixel padding still comes from the uncopied stroke. At sufficiently coarse tile levels, tiles reached only by the enlarged copied stroke can remain clean.",
+   "fix": [
+    "packages/core/src/canvas/reach/reachTree.ts",
+    "packages/core/src/canvas/reach/reachCopies.ts"
+   ],
+   "size": "design",
+   "cause": "copy transforms affect the coarse box but not its screen-space growth",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A live crossing can keep deleted crossings in the index indefinitely",
+   "where": "packages/core/src/canvas/reach/planeCrossings.ts:61 (on)",
+   "severity": "low",
+   "scenario": "Keep one clipped child on a tiled layer across planes, then repeatedly add and delete other children on that layer using unique IDs. Each new crossing is appended to the set, while deletion skips ownBox and therefore check. The same layer's on call returns at the first permanent crossing, so it never visits or removes the deleted IDs after it.",
+   "fix": [
+    "packages/core/src/canvas/reach/tileDamage.ts"
+   ],
+   "size": "function",
+   "cause": "dead IDs are cleaned only during a short-circuiting query",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Subtree pruning can remove visible level-of-detail paint",
+   "where": "packages/core/src/canvas/reach/sceneVisibility.ts:183 (sceneReachSource)",
+   "severity": "medium",
+   "scenario": "In a scene with at least 512 nodes, give a mark a coarse Ladder rung that paints a badge extending past the full-detail paint bounds. At low zoom, pan until the badge overlaps the edge of the viewport but the full-detail bounds are outside it. The render walk would draw the badge and deliberately skips its exact per-node cull on this rung. The reach tree rejects the mark before rung selection.",
+   "fix": [
+    "packages/core/src/canvas/buildSceneTree.ts"
+   ],
+   "size": "design",
+   "cause": "subtree reach uses full-detail bounds for every rung",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Removing the final parallax plane can strand deleted nodes in the crossing set",
+   "where": "packages/core/src/canvas/reach/planeCrossings.ts:52 (createPlaneCrossings)",
+   "severity": "low",
+   "scenario": "Render many clipped children across two planes, remove the last parallax configuration, then delete those children. The no-plane path skips both per-node deletion and on() cleanup, while layersMoved() keeps the set. The tile source keeps the old IDs indefinitely if parallax stays disabled.",
+   "size": "function",
+   "cause": "crossing set survives the transition to no planes",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A declined rebuild leaves the old boxes accessible",
+   "where": "packages/core/src/canvas/reach/reachTree.ts:65 (Tree.ensure)",
+   "severity": "low",
+   "scenario": "Build a reach tree, remove a node, and let the change journal expire before calling ensure(false). It returns false and resets the token, but reachOf still returns the removed node's old box and stats still counts its record. The method's contract says it forgets the boxes when it declines the rebuild.",
+   "size": "line",
+   "cause": "token cleared without discarding indexed records",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
  "target": 1600,
  "lines": 1159,
- "reviewAt": "e90149c36037325cfbf4839c56a3b82451d881be",
+ "reviewAt": "0b9dadf5b449c87c30cd4663795e6cd8bfbca3e7",
  "fixMoves": [
   {
    "run": 481,
@@ -226,6 +710,22 @@
    "from": "95da8950d3b1faf038233bed7c49b058ea568e8e",
    "to": "e90149c36037325cfbf4839c56a3b82451d881be",
    "changed": false
+  },
+  {
+   "run": 764,
+   "after": 1,
+   "from": "e90149c36037325cfbf4839c56a3b82451d881be",
+   "to": "e0b017fb09d8f04a6efa24dadd5a6abe4546d3cb",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "e0b017fb09d8f04a6efa24dadd5a6abe4546d3cb",
+   "to": "0b9dadf5b449c87c30cd4663795e6cd8bfbca3e7",
+   "kept": 0.841,
+   "gained": 2
   }
  ]
 }

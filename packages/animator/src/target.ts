@@ -54,6 +54,10 @@ export interface TargetOptions<T> {
   /** Called once a frame, after every target that was shown that frame: for a table that
    *  publishes many targets at once. Targets passing the same function share one call. */
   publish?(): void;
+  /** Optional: whether something else has written the committed value since an animation on the
+   *  target last did. An animation stopping or canceled then leaves the committed value as that
+   *  writer left it, as `stop({ commit: false })` does, rather than adding its travel to it. */
+  overwritten?(): boolean;
 }
 
 /**
@@ -197,6 +201,8 @@ export interface TargetState<T = unknown> {
   owner: TargetOwner | null;
   /** True while its animations are being stopped without committing where they were. */
   discard: boolean;
+  /** As {@link TargetOptions.overwritten}: while it answers true, nothing an animation leaves is committed. */
+  readonly overwritten: (() => boolean) | undefined;
   /** How many holds stand in for its committed value. */
   held: number;
   /** Where its holds are folded, while it has any: the row of its table, or a store of its own. */
@@ -232,6 +238,12 @@ export interface TargetState<T = unknown> {
 
 const states = new WeakMap<object, TargetState>();
 
+/** Whether what an animation on `s` leaves is to be dropped rather than committed: it is being
+ *  stopped without committing, or something else has written its committed value. */
+export function discards(s: TargetState): boolean {
+  return s.discard || (s.overwritten?.() ?? false);
+}
+
 /** Whether `x` is a target `createTarget` made. */
 export function isTarget(x: unknown): x is Target<unknown> {
   return typeof x === 'object' && x !== null && states.has(x);
@@ -260,6 +272,7 @@ export function createTarget<T>(opts: TargetOptions<T>): Target<T> {
     write: null,
     owner: null,
     discard: false,
+    overwritten: opts.overwritten,
     held: 0,
     holds: null,
     behind: [],

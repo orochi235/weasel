@@ -111,10 +111,11 @@ export interface DiagramViewProps {
    *  see it. */
   overlays?: readonly DiagramOverlay[];
   /** Set to let nodes be dragged. Reports every node a drag or a layout run
-   *  moved, and every edge whose route or ports a layout run rewrote. Store
-   *  each move as the data node's `at` with `pinned: true`, and each route as
-   *  the data edge's `routed` and `routedPorts`, or the next `diagramScene`
-   *  lays them out again. */
+   *  moved, and every edge whose route or ports a layout run rewrote or a move
+   *  carried. Store each move as the data node's `at` with `pinned: true`, and
+   *  each route as `EdgeRoute` says, the data edge's `routed` and `routedPorts`,
+   *  or its `waypoints` where the route is `authored`, or the next
+   *  `diagramScene` lays them out again (`applyDiagramEdit` does all of it). */
   onMove?: (moves: readonly NodeMove[], routes: readonly EdgeRoute[]) => void;
   /** Hears what `onMove` and `onEditContainer` hear, one gesture or layout
    *  run at a time: a container dragged with its members, or a lane resized

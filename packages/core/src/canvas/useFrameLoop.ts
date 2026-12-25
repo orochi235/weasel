@@ -19,6 +19,13 @@ export interface FrameLoop {
   /** `requestRedraw`, but painting in the caller's stack, as `syncPaint` does, whether or not it is set. Returns
    *  whether pixels landed there; when they did not, a frame is scheduled to retry. */
   paintNow(): boolean;
+  /** Another frame of the same content: what a paint still settling (tiles baking or fading, a snapped view
+   *  catching up) asks for. It schedules a frame as `requestRedraw` does but leaves {@link FrameLoop.contentPending}
+   *  alone. */
+  repaint(): void;
+  /** Whether a redraw was asked for, other than by {@link FrameLoop.repaint}, since the last paint began: what the
+   *  surface last painted may not be what it would paint now. */
+  contentPending(): boolean;
   /** Run `fn` after every landed paint, with the frame's time. Returns an
    *  unsubscribe. */
   subscribeFrame(fn: (time: number) => void): () => void;
@@ -46,6 +53,8 @@ export interface FrameLoopOptions {
  */
 export function useFrameLoop(paint: () => boolean, options: FrameLoopOptions = {}): FrameLoop {
   const dirtyRef = useRef(true);
+  /** Set by every request but `repaint`, cleared as a paint begins. */
+  const contentRef = useRef(true);
   const aliveRef = useRef(true);
   const paintingRef = useRef(false);
   const paintRef = useLatest(paint);
@@ -68,6 +77,8 @@ export function useFrameLoop(paint: () => boolean, options: FrameLoopOptions = {
     const time = Math.max(at, lastTimeRef.current);
     lastTimeRef.current = time;
     dirtyRef.current = false;
+    const content = contentRef.current;
+    contentRef.current = false;
     paintingRef.current = true;
     try {
       beforeRef.current.emit(time);
@@ -76,6 +87,7 @@ export function useFrameLoop(paint: () => boolean, options: FrameLoopOptions = {
       retriedRef.current = false;
       if (!landed) {
         dirtyRef.current = true;
+        contentRef.current ||= content;
         return false;
       }
       // Notified inside the guard: a subscriber calling `requestRedraw` under
@@ -89,6 +101,7 @@ export function useFrameLoop(paint: () => boolean, options: FrameLoopOptions = {
       // unrelated happens to request a redraw. That is how a single
       // malformed node blanked a whole document until the pointer moved.
       dirtyRef.current = true;
+      contentRef.current ||= content;
       if (!retriedRef.current) {
         retriedRef.current = true;
         rearmRef.current?.();
@@ -113,8 +126,9 @@ export function useFrameLoop(paint: () => boolean, options: FrameLoopOptions = {
     rearmRef.current = () => { frame.request(); };
   });
 
-  const redraw = useCallback((inPlace: boolean): boolean => {
+  const redraw = useCallback((inPlace: boolean, content = true): boolean => {
     dirtyRef.current = true;
+    if (content) contentRef.current = true;
     // The gate suppresses the sync path too: a background tab still commits
     // React updates, and that is the one paint browser throttling does not stop.
     // A request made from inside a draw or a frame subscriber would recurse
@@ -127,6 +141,8 @@ export function useFrameLoop(paint: () => boolean, options: FrameLoopOptions = {
   }, [frame, runPaint]);
   const requestRedraw = useCallback(() => { redraw(syncRef.current); }, [redraw, syncRef]);
   const paintNow = useCallback(() => redraw(true), [redraw]);
+  const repaint = useCallback(() => { redraw(false, false); }, [redraw]);
+  const contentPending = useCallback(() => contentRef.current, []);
 
   const subscribeFrame = useCallback((fn: (time: number) => void) => subsRef.current.subscribe(fn), []);
   const subscribeBeforePaint = useCallback((fn: (time: number) => void) => beforeRef.current.subscribe(fn), []);
@@ -147,5 +163,5 @@ export function useFrameLoop(paint: () => boolean, options: FrameLoopOptions = {
     };
   }, []);
 
-  return { requestRedraw, paintNow, subscribeFrame, subscribeBeforePaint, subscribeResume };
+  return { requestRedraw, paintNow, repaint, contentPending, subscribeFrame, subscribeBeforePaint, subscribeResume };
 }

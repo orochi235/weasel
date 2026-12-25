@@ -50,6 +50,18 @@ describe('SegmentedBar each-mode sweep over items that change mid-drag', () => {
     expect(calls).toEqual(['a:true', 'c:true', 'c:false', 'a:false']);
   });
 
+  it("restores no removed segment's state onto the segment that takes its place", () => {
+    const calls: string[] = [];
+    const { utils, fire, pressEscape } = setup(calls);
+    fire('pointerdown', 5);
+    fire('pointermove', 25);
+    expect(calls).toEqual(['a:true', 'c:true']);
+    // a is gone, so b, which was on, takes its place: a's state (off) must not land on it.
+    utils.rerender(<Bar order={['b', 'c']} calls={calls} />);
+    pressEscape();
+    expect(calls).toEqual(['a:true', 'c:true', 'c:false']);
+  });
+
   it('reaches nothing more once an item is removed, and puts back what it changed', () => {
     const calls: string[] = [];
     const { utils, fire, pressEscape } = setup(calls);
@@ -61,5 +73,17 @@ describe('SegmentedBar each-mode sweep over items that change mid-drag', () => {
     expect(calls).toEqual(['a:true', 'b:false']);
     pressEscape();
     expect(calls).toEqual(['a:true', 'b:false', 'a:false', 'b:true']);
+  });
+
+  it('reaches nothing more after a reorder, even once the items move back to the order pressed', () => {
+    const calls: string[] = [];
+    const { utils, fire } = setup(calls);
+    fire('pointerdown', 5);
+    fire('pointermove', 9);
+    expect(calls).toEqual(['a:true']);
+    utils.rerender(<Bar order={['a', 'c', 'b']} calls={calls} />);
+    utils.rerender(<Bar order={['a', 'b', 'c']} calls={calls} />);
+    fire('pointermove', 25);
+    expect(calls).toEqual(['a:true']);
   });
 });

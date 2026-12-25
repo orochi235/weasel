@@ -1,8 +1,17 @@
 import { describe, expect, it, vi } from 'vitest';
-import { toHex } from './color';
+import { keepAlpha, toHex } from './color';
+
+/** The 8-bit premultiplied pixel a canvas holds for a display-p3 fill, taken as sRGB here. */
+function pixelOf(style: string): Uint8ClampedArray {
+  const p3 = /^color\(display-p3 ([\d.]+) ([\d.]+) ([\d.]+)(?: \/ ([\d.]+))?\)$/.exec(style);
+  if (!p3) return Uint8ClampedArray.of(0, 0, 0, 255);
+  const [r, g, b] = p3.slice(1, 4).map(Number) as [number, number, number];
+  const a = p3[4] === undefined ? 1 : Number(p3[4]);
+  return Uint8ClampedArray.of(...[r * a, g * a, b * a, a].map((c) => Math.round(c * 255)));
+}
 
 /** A 2D context that serializes fill styles as a browser does: `currentColor` as the detached canvas's black, and
- *  a display-p3 color in its own space, which it paints in sRGB. */
+ *  a display-p3 color in its own space, which it paints in sRGB, translucent ones premultiplied and quantized. */
 function browserContext() {
   let style = '#000000';
   return {
@@ -16,7 +25,8 @@ function browserContext() {
     },
     clearRect() {},
     fillRect() {},
-    getImageData: () => ({ data: style.startsWith('color(') ? Uint8ClampedArray.of(255, 0, 0, 255) : Uint8ClampedArray.of(0, 0, 0, 255) }),
+    getImageData: () => ({ data: pixelOf(style) }),
+    canvas: {},
   };
 }
 
@@ -32,5 +42,19 @@ describe('toHex through the browser', () => {
 
   it('converts a color the browser serializes in a space the parser cannot read, such as display-p3', () => {
     expect(toHex('color(display-p3 1 0 0)')).toBe('#ff0000');
+  });
+});
+
+describe('a translucent color through the browser', () => {
+  const faint = 'color(display-p3 1 0 0 / 0.001)';
+
+  it('keeps the channels of a color too faint for a canvas pixel to hold', () => {
+    expect(toHex(faint)).toBe('#ff0000');
+  });
+
+  it('carries a faint alpha onto a pick, as it does for a parsed rgb()', () => {
+    expect(keepAlpha('#00ff00', faint)).toBe('rgb(0 255 0 / 0.001)');
+    expect(keepAlpha('#00ff00', 'color(display-p3 1 0 0 / 0.5)')).toBe('#00ff0080');
+    expect(keepAlpha('#00ff00', 'color(display-p3 1 0 0 / 0)')).toBe('#00ff00');
   });
 });

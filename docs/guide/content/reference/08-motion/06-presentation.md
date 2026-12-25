@@ -119,18 +119,22 @@ So on a deck whose page ids are `'first'` and `'last'`, `{ to: 'first' }` goes t
 ```ts
 function stepPresentation(camera: PresentationCamera, pages: readonly PlacedPage[],
   request: PageRequest, options?: PresentationStepOptions): PlacedPage | null
-function pageShown(pages: readonly PlacedPage[], camera: PresentationCamera): PlacedPage | null
+function pageShown(pages: readonly PlacedPage[], camera: PresentationCamera,
+  fit?: FitViewToBoundsOptions): PlacedPage | null
 ```
 
 `stepPresentation` moves `camera` to the page `request` names, fitted whole, and returns that page. It returns
 `null` and moves nothing when the viewport cannot be measured, when no page is named, or when the page has no
 extent. Both actions run it with the `view` dep as the camera.
 
-- **The page a step starts from** is `pageShown`: the page the camera shows most of (`pageInView`), read from
-  where a glide in flight is heading when the camera has `target` and one is, and from the live view otherwise.
-  A pan or a zoom between steps is stepped on from where it left the view, and a second press during a glide
-  steps on from the first press's page, even when another caller started that glide. `pageShown` is `null`
-  before the viewport can be measured or when no page shows.
+- **The page a step starts from** is `pageShown`, read from where a glide in flight is heading when the camera
+  has `target` and one is, and from the live view otherwise: the page whose fit under `options.fit` is that view
+  already, so a step goes on from the page the last one fitted even where a small page shows less of itself than
+  of its neighbors, else the page the camera shows most of (`pageInView`). A pan or a zoom between steps is
+  stepped on from where it left the view, and a second press during a glide steps on from the first press's
+  page, even when another caller started that glide. `pageShown` is `null` before the viewport can be measured
+  or when no page shows. A page `options.fit` cannot fit, one with no extent, is never a step's target, so the
+  actions stay disabled for it and the key falls through.
 - **What it writes** is `fitViewToPage(page, dims, camera.get(), options.fit)`, handed to `camera.show`. `animate`
   `true` passes `{}` (the kit's timing), an object passes itself, and `false` passes `null`, a cut.
 

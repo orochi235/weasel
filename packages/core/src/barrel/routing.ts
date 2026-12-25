@@ -217,6 +217,7 @@ export type {
   LassoSelectOverlay,
   BehaviorEnd,
   MoveEnd,
+  MovedNode,
 } from '../interactions/gestures/types';
 export type { ClipboardSnapshot, PasteCtx, PasteOmission } from '../core/adapters/types';
 

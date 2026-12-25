@@ -21,9 +21,9 @@ export interface DebugFlags {
   ids?: boolean;
   /** Frame panel in the top-left corner: repaint rate and interval, the
    *  CPU cost and GL draw-call count of the last paint, and both again per
-   *  render layer. The rate tracks the overlay's own draw callback, so it is
-   *  the canvas's repaint rate — a canvas that is not repainting shows the
-   *  last numbers, not zero. */
+   *  render layer. The rate counts the paints the sink saw open, so it is
+   *  the canvas's repaint rate, however slow — a canvas that is not
+   *  repainting shows the last numbers, not zero. */
   fps?: boolean;
   /** The last viewport change a pan or zoom made: the viewport it started
    *  from, outlined in the current view, and the world point it held fixed. */
@@ -135,6 +135,11 @@ export interface RecordedViewport {
   to: View;
   /** World point the gesture held fixed, when it had one. */
   anchor?: { x: number; y: number };
+  /** The canvas's size in CSS pixels when the gesture started from `from`, so
+   *  the outline keeps the viewport that was there after a resize. Absent from
+   *  a record made before the sink saw a paint; the overlay then uses the
+   *  canvas's current size. */
+  size?: { width: number; height: number };
 }
 
 /** What one render layer cost in a paint. */
@@ -170,13 +175,24 @@ export interface DebugSnapshot {
   /** The previous paint's cost. The overlay draws before the paint it is part
    *  of is dispatched, so this is always one paint behind. */
   frame: FrameStats | null;
+  /** `performance.now()` stamps of the recent paints the sink saw open, oldest
+   *  first, while `fps` is on: what the frame panel's rate is taken from. A
+   *  snapshot without them has the overlay layer count its own draws. */
+  paints?: readonly number[];
 }
 
 /** The sink `<Canvas>` creates: what tools record into, plus the canvas-side
  *  half — the frame stats only the painter knows — and the read the overlay
  *  draws from. */
 export interface CanvasDebugSink extends DebugSink {
+  /** Open a paint, as `DebugSink.beginFrame`, of a canvas `size` CSS pixels
+   *  big: the size a viewport record made from here is stamped with. */
+  beginFrame(size?: { width: number; height: number }): void;
   recordFrame(stats: FrameStats): void;
+  /** Close the paint `beginFrame` opened. What is recorded until the next
+   *  `beginFrame` is held for that paint to show. A sink without one keeps a
+   *  paint open from one `beginFrame` to the next. */
+  endFrame?(): void;
   snapshot(): DebugSnapshot;
 }
 

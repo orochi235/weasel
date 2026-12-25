@@ -1,6 +1,9 @@
 import { useCallback, useRef, useState } from 'react';
-import { paintedLayers, type RenderLayer } from 'core/layers/render';
+import { paintedLayers, type Dims, type RenderLayer } from 'core/layers/render';
+import type { View } from 'core/viewport/view';
+import type { LayerHit } from 'affordances/types';
 import { isVisibleFrom } from './drawEnvelope';
+import { layerAffordance } from './affordanceAt';
 import type { CanvasProps } from './canvasProps';
 import type { SurfaceHandle } from './viewRegistry';
 
@@ -11,7 +14,9 @@ export const alwaysVisible = (_id: string): boolean => true;
 export const NO_LAYER_VISIBILITY: Record<string, boolean> = {};
 
 /** Hit-test registered layers against a given frame, topmost first. */
-export type HitTestExtrasIn = SurfaceHandle['hitTestExtras'];
+export type HitTestExtrasIn = (
+  worldX: number, worldY: number, view: View, dims: Dims, data: unknown, only?: readonly RenderLayer<unknown>[],
+) => { layerId: string; hit: LayerHit } | null;
 
 export interface ExtraLayers {
   /** Registered layers, in registration order. */
@@ -25,6 +30,7 @@ export interface ExtraLayers {
    *  paints, when one is given. */
   paintedExtras(view?: RenderLayer<unknown>): RenderLayer<unknown>[];
   hitTestExtrasIn: HitTestExtrasIn;
+  pressIn: SurfaceHandle['pressIn'];
 }
 
 /** Layers attached from outside the `layers` prop (a HUD, a loupe), and
@@ -90,5 +96,22 @@ export function useExtraLayers(
     return null;
   }, [gateRef, slotLayersRef]);
 
-  return { extrasRef, extrasVersion, registerLayer, painted, paintedExtras, hitTestExtrasIn };
+  const pressIn = useCallback<SurfaceHandle['pressIn']>((worldX, worldY, view, dims, data, stack, marker) => {
+    const own = new Set([...slotLayersRef.current, ...extrasRef.current]);
+    const isVisible = isVisibleFrom(data) ?? gateRef.current.getIsVisible?.() ?? alwaysVisible;
+    for (let i = stack.length - 1; i >= 0; i--) {
+      const layer = stack[i]!;
+      const grab = marker(layer);
+      if (grab !== undefined) {
+        if (grab) return grab;
+        continue;
+      }
+      if (!layer.hitTest || !own.has(layer)) continue;
+      const hit = layer.hitTest(worldX, worldY, data, view, dims, isVisible);
+      if (hit) return layerAffordance(layer.id, hit);
+    }
+    return null;
+  }, [gateRef, slotLayersRef]);
+
+  return { extrasRef, extrasVersion, registerLayer, painted, paintedExtras, hitTestExtrasIn, pressIn };
 }

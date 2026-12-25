@@ -40,8 +40,10 @@ export interface ReachTree {
 
 /** Where a change to the tree's boxes landed: each moved box as it was and as it is, or `'all'` when
  *  the tree was built again from the whole scene, or a box that moved is unbounded. A node's box comes with its
- *  id and the source's tags for it when that box was read, so a box as it was carries the tags it had then. */
-export type ReachDamage = (box: Float64Array | 'all', id?: string, tags?: number) => void;
+ *  id and the source's tags for it when that box was read, so a box as it was carries the tags it had then.
+ *  `grow` is how many times as far as in the node's own box a margin around it reaches here, past the copies
+ *  that painted it: 4 for a copy magnifying by 4, so a screen-sized stroke reaches 4 times as many texels. */
+export type ReachDamage = (box: Float64Array | 'all', id?: string, tags?: number, grow?: number) => void;
 
 let totalBuilds = 0;
 
@@ -59,55 +61,76 @@ class Tree implements ReachTree {
     this.boxes = new ReachBoxes(source, wideAt);
   }
 
+  /** The token is held only while the records match it: it is cleared before any work and set as the last step, so
+   *  a callback that throws leaves none, and the next ensure builds from the whole scene. */
   ensure(rebuild = true): boolean {
     const changed = this.source.changesSince(this.token ?? undefined);
     if (this.token === null || changed.ids === 'unknown') {
+      this.token = null;
       if (!rebuild) {
-        this.token = null;
+        this.forget();
         return false;
       }
-      this.token = changed.token;
       if (this.builds > 0) this.damage?.('all');
       this.buildAll();
+      this.token = changed.token;
       return true;
     }
-    this.token = changed.token;
-    if (changed.ids.size === 0 && changed.parents.size === 0) return true;
-    if (this.damage) this.report(changed.ids);
+    if (changed.ids.size === 0 && changed.parents.size === 0) {
+      this.token = changed.token;
+      return true;
+    }
+    this.token = null;
+    if (this.damage) this.report(changed.ids, changed.parents);
     this.apply(changed.ids, changed.parents);
     this.boxes.drain();
-    if (this.damage) this.report(changed.ids);
+    if (this.damage) this.report(changed.ids, changed.parents);
+    this.token = changed.token;
     return true;
+  }
+
+  /** Drop every record, so nothing answers from boxes no longer kept up to date. */
+  private forget(): void {
+    this.token = null;
+    this.boxes = new ReachBoxes(this.source, this.wideAt);
+    this.source.dropped?.(null);
   }
 
   /** Report where the nodes a change names paint, run before it applies and after: a kit op names every node it
    *  moves, adds, removes or reorders, and the feed widens those to their descendants and dependents. Each own box
    *  goes with every copy the containers above paint of it, and a copying container's whole reach goes too, since
-   *  its copies move when it does. */
-  private report(ids: ReadonlySet<string>): void {
+   *  its copies move when it does. A copying container whose children changed goes whole as well: its copies may be
+   *  computed from its child list, so each untouched child's copies can move. Between the two passes each record
+   *  holds the copies it was last computed with, so the first reads where copies were and the second where they are. */
+  private report(ids: ReadonlySet<string>, parents: ReadonlySet<string | null>): void {
     const { slab } = this.boxes;
     for (const id of ids) {
       const rec = this.boxes.recs.get(id);
       if (rec === undefined) continue;
       // The reach holds children of any layer, so it is reported with no id to filter it by.
-      if (rec.copies) this.reportBox(rec.reach, slab.reachAt(rec), rec.parent, undefined, undefined);
-      this.reportBox(rec.own, slab.ownAt(rec), rec.parent, id, rec.tags);
+      if (rec.images) this.reportBox(rec.reach, slab.reachAt(rec), rec.parent, undefined, undefined, rec.growth);
+      this.reportBox(rec.own, slab.ownAt(rec), rec.parent, id, rec.tags, 1);
+    }
+    for (const p of parents) {
+      if (p === null || ids.has(p)) continue;
+      const rec = this.boxes.recs.get(p);
+      if (rec?.images) this.reportBox(rec.reach, slab.reachAt(rec), rec.parent, undefined, undefined, rec.growth);
     }
   }
 
-  private reportBox(kind: BoxKind, at: number, from: ReachRec | null, id: string | undefined, tags: number | undefined): void {
+  private reportBox(kind: BoxKind, at: number, from: ReachRec | null, id: string | undefined, tags: number | undefined, grow: number): void {
     if (kind === BOX_NONE) return;
     if (kind === BOX_ALL) {
       this.damage!('all');
       return;
     }
     const { slab } = this.boxes;
-    const boxes = copiedBoxes(this.source, slab, from, slab.data.slice(at, at + 2 * slab.dim));
+    const boxes = copiedBoxes(slab, from, slab.data.slice(at, at + 2 * slab.dim), grow);
     if (boxes === 'all') {
       this.damage!('all');
       return;
     }
-    for (const b of boxes) this.damage!(b, id, tags);
+    for (const b of boxes) this.damage!(b.box, id, tags, b.grow);
   }
 
   reachOf(id: string | null): Float64Array | 'all' | null {
@@ -120,13 +143,14 @@ class Tree implements ReachTree {
   }
 
   invalidate(): void {
-    this.token = null;
+    this.forget();
   }
 
   private buildAll(): void {
     this.builds++;
     totalBuilds++;
     this.boxes = new ReachBoxes(this.source, this.wideAt, Math.max(64, this.boxes.recs.size + 1));
+    this.source.dropped?.(null);
     this.boxes.build();
   }
 
@@ -144,19 +168,25 @@ class Tree implements ReachTree {
       const parent = source.parentOf(id);
       const rec = boxes.recs.get(id);
       if (parent === undefined) {
-        if (rec) boxes.drop(rec);
+        if (rec) {
+          boxes.drop(rec);
+          source.dropped?.(id);
+        }
         continue;
       }
       live.push(rec ?? boxes.create(id));
     }
     const joined = new Map<ReachRec, ReachRec[]>();
+    // Parents left are queued only once every pointer is set: coalesced moves set one at a time can point two
+    // records at each other for a moment, and a depth read through them then never ends.
+    const left: ReachRec[] = [];
     for (const rec of live) {
       const parent = boxes.recOf(source.parentOf(rec.id!) ?? null) ?? boxes.root;
       const joinedNow = rec.parent !== parent;
       if (joinedNow) {
         if (rec.parent) {
           rec.parent.wide?.drop(rec);
-          boxes.enqueue(rec.parent);
+          left.push(rec.parent);
         }
         rec.parent = parent;
         rec.joined = true;
@@ -169,6 +199,7 @@ class Tree implements ReachTree {
       }
       rec.ownStale = true;
     }
+    for (const rec of left) boxes.enqueue(rec);
     for (const [parent, list] of joined) this.rankJoined(parent, list);
     for (const rec of live) boxes.enqueue(rec);
   }

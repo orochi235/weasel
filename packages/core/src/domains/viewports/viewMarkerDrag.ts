@@ -22,8 +22,12 @@ export function isViewMarkerHit(hit: unknown): boolean {
   return (hit as { kind?: string } | null | undefined)?.kind?.startsWith(MARKER_KIND_PREFIX) ?? false;
 }
 
+/** The marker grab a press holds, or `null` for an affordance of another kind, or a marker's whose payload is no
+ *  grab: a host may bind this action to a drag of its own. */
 function grabIn(affordance: unknown): ViewMarkerGrab | null {
-  return (affordance as { payload?: ViewMarkerGrab } | null | undefined)?.payload ?? null;
+  if (!isViewMarkerHit(affordance)) return null;
+  const grab = (affordance as { payload?: Partial<ViewMarkerGrab> | null }).payload;
+  return typeof grab?.moveTo === 'function' ? grab as ViewMarkerGrab : null;
 }
 
 /** Drags the grabbed marker. There is nothing to commit, so a cancel ends where a release does. */

@@ -3,12 +3,12 @@
  * `bounds` and derived camera are measured against, and the layers it may
  * paint. Without a `parent` the frame is the surface's.
  */
-import { useCallback, useRef, useState, useMemo } from 'react';
+import { useCallback, useRef, useMemo } from 'react';
 import type { Dims, RenderLayer } from 'core/layers/render';
 import type { View } from 'core/viewport/view';
 import type { SelectionApi } from '@weasel-js/routing';
 import type { CanvasViewProps, ViewRect } from './canvasViewProps';
-import { createSceneLayerGate, sceneLayerRank, sceneLayerRanks, viewPaintedLayers } from './sceneLayerPaint';
+import { sceneLayerKey, sceneLayerRank, sceneLayerRanks, viewPaintedLayers } from './sceneLayerPaint';
 import type { ViewRegistration, ViewRegistry } from './viewRegistry';
 
 export const NO_RECT: ViewRect = { x: 0, y: 0, width: 0, height: 0 };
@@ -119,16 +119,20 @@ export function useViewNesting(
     return viewPaintedLayers(registry?.surface()?.layers() ?? [], live.current);
   }, [registry, live, ofParent, ofFollowed]);
 
-  const [sceneLayerGate] = useState(createSceneLayerGate);
-  /** What this view's picks, marquees and select-alls ask of a scene layer:
-   *  painted here, and in every view this one is nested in or follows. */
+  /** What this view's picks, marquees and select-alls ask of a scene layer: whether {@link drawnLayers} holds the
+   *  render layer carrying it, its own `scene:<id>` or the bundled `scene`, which is what paint draws. A surface
+   *  carrying neither paints the scene some other way, which is not this gate's to judge, so it passes, in every view
+   *  this one is nested in or follows. Answered afresh at each ask, since a `layers` selector may read state of its
+   *  own: a walk asking once per candidate takes {@link gateSnapshot} of it. */
   const layerIsPainted = useCallback((layerId: string): boolean => {
-    if (!sceneLayerGate(registry?.surface()?.layers() ?? [], live.current)(layerId)) return false;
+    const surface = registry?.surface()?.layers() ?? [];
+    const carrier = surface.find((l) => l.id === sceneLayerKey(layerId)) ?? surface.find((l) => l.id === 'scene');
+    if (carrier !== undefined) return drawnLayers().includes(carrier);
     const followed = ofFollowed((reg) => reg.layerIsPainted(layerId));
     if (followed && !followed.value) return false;
     if (live.current.parent === undefined) return true;
     return ofParent((reg) => reg.layerIsPainted(layerId))?.value ?? false;
-  }, [registry, sceneLayerGate, live, ofParent, ofFollowed]);
+  }, [registry, live, drawnLayers, ofParent, ofFollowed]);
 
   /** The order those picks rank scene layers in: this view's own. */
   const layerRanks = useCallback(

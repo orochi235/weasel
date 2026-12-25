@@ -76,4 +76,25 @@ describe('SceneCanvas aims', () => {
     act(() => { api.current!.setAim(null, rectAim(null, { x: 40, y: 40, width: 400, height: 300 })); });
     expect(onViewChange).toHaveBeenLastCalledWith({ x: 40, y: 40, scale: { x: 1, y: 1 } });
   });
+
+  it('answers false for an aim write with nowhere to go: a controlled root, or view, with no handler', () => {
+    const ref = createRef<SceneCanvasApi>();
+    const scene = createScene<D, 'main', P>({ systemLayers: [{ id: 'main' }] });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    render(
+      <SceneCanvas scene={scene} layers={{}} width={400} height={300} view={ROOT} ref={ref}>
+        <CanvasView id="fixed" bounds={{ x: 0, y: 0, width: 100, height: 100 }} view={ROOT} />
+        <CanvasView id="free" bounds={{ x: 100, y: 0, width: 100, height: 100 }} />
+      </SceneCanvas>,
+    );
+    const aim = rectAim(null, { x: 40, y: 40, width: 400, height: 300 });
+    let wrote: boolean[] = [];
+    act(() => { wrote = [ref.current!.setAim(null, aim), ref.current!.setAim('fixed', aim), ref.current!.setAim('free', aim)]; });
+    expect(wrote).toEqual([false, false, true]);
+    expect(warn).not.toHaveBeenCalled();
+    // The imperative write says the value went nowhere, not that it was forwarded.
+    act(() => { ref.current!.setView({ x: 5, y: 5, scale: { x: 1, y: 1 } }); });
+    expect(String(warn.mock.calls[0]![0])).toContain('setView ignored');
+    warn.mockRestore();
+  });
 });

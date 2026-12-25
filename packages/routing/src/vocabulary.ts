@@ -104,6 +104,8 @@ export type ViewportMoveKind = 'pan' | 'zoom';
 /**
  * Where an action reports its hit math so the debug overlay can draw it. An
  * action reaches the canvas's sink as its `debug` dep; routing never calls one.
+ * What an action records between paints is shown by the next paint, then
+ * dropped; what a paint records is shown by that paint.
  */
 export interface DebugSink {
   recordHitbox(id: string, kind: 'body' | 'handle' | 'rotation' | 'anchor', shape: HitShape): void;
@@ -119,10 +121,18 @@ export interface DebugSink {
    * replaces it.
    */
   recordViewport(kind: ViewportMoveKind, from: View, to: View, anchor?: { x: number; y: number }): void;
-  /** Clears every non-snap array. Called at the start of each Canvas render. */
+  /** Opens a paint: drops the per-paint records the previous paint showed,
+   *  keeping those made since for this one to show. Called at the start of each
+   *  Canvas paint. */
   beginFrame(): void;
   /** Clears the snap array. Called at gesture end. */
   clearSnap(): void;
+  /**
+   * Whether a node painted now would be recorded: its bounds (for bounds, ids or a highlight) or its origin. A
+   * painter that would skip drawing nodes, as a tiled layer drawing from kept tiles does, draws them live while
+   * this answers true. A sink without it is taken to want them.
+   */
+  wantsNodeRecords?(): boolean;
 }
 
 /**

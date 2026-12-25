@@ -119,7 +119,8 @@
   cursor: not-allowed;
 }
 
-.segment:hover:not(:disabled, [data-disabled]):not(.segmentSelected) {
+/* A curved well marks a selected segment with `data-state` rather than the class, and keeps its on-accent label. */
+.segment:hover:not(:disabled, [data-disabled]):not(.segmentSelected, [data-state='on']) {
   color: var(--wzl-fg);
 }
 
@@ -485,5 +486,11 @@
   .segmentMixed {
     outline: 1px dashed CanvasText;
     outline-offset: -1px;
+  }
+
+  /* Focus thickens a mixed segment's outline in Highlight and keeps it dashed, so it still reads as mixed. */
+  .segmentMixed:focus-visible {
+    outline: 2px dashed Highlight;
+    outline-offset: -2px;
   }
 }

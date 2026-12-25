@@ -18,6 +18,7 @@ function chromeOver(cameraKind: 'canvas' | null) {
     trialId: 't',
     record,
     cameraKind,
+    drawn: record.view,
     lab: { savedSnapshots: [] } as unknown as LabCommands,
     store,
     title: 'Plain',

@@ -24,6 +24,8 @@ interface PlacedCss extends AdoptedCss {
   inPlace: () => boolean;
 }
 
+const XHTML = 'http://www.w3.org/1999/xhtml';
+
 function placeCss(root: StyleRoot, css: string, styleId?: string): PlacedCss {
   const doc = 'host' in root ? root.ownerDocument : root;
   const Sheet = doc.defaultView?.CSSStyleSheet;
@@ -40,10 +42,12 @@ function placeCss(root: StyleRoot, css: string, styleId?: string): PlacedCss {
       inPlace: () => root.adoptedStyleSheets.includes(sheet),
     };
   }
-  const style = doc.createElement('style');
+  // An HTML `<style>` whatever the document: `createElement` in a parsed SVG or XML document makes no such element.
+  const style = doc.createElementNS(XHTML, 'style');
   if (styleId !== undefined) style.id = styleId;
   style.textContent = css;
-  ('host' in root ? root : doc.head).appendChild(style);
+  // A document with no `<head>` (one still being built, or an SVG document) holds it under its root element.
+  ('host' in root ? root : (doc.head ?? doc.documentElement)).appendChild(style);
   return {
     write: (next) => {
       style.textContent = next;
@@ -74,6 +78,7 @@ export function adoptCssOnce(el: Element, css: string): void {
   let rules = held.get(root);
   if (rules === undefined) held.set(root, (rules = new Map()));
   if (rules.get(css)?.inPlace()) return;
+  // Recorded only once placed, so a root that could not take it yet is tried again.
   rules.set(css, placeCss(root, css));
 }
 

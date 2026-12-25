@@ -5,7 +5,7 @@
 import { deepEqual } from '@weasel-js/registry';
 import { freshName, insertAt, moveAt, removeAt, updateAt, withOptional } from '../editing/lists';
 import { formatGanttDate, parseGanttDate } from './dates';
-import { dateFormatOf, excludesWeekdays, ganttTasks } from './schedule';
+import { DAY, dateFormatOf, excludesWeekdays, ganttTasks } from './schedule';
 import type { GanttData, GanttEnd, GanttSection, GanttStart, GanttTag, GanttTask } from './types';
 
 const TAG_ORDER: readonly GanttTag[] = ['done', 'active', 'crit', 'milestone'];
@@ -156,18 +156,25 @@ export function setGanttExcludes(data: GanttData, excludes: readonly string[]): 
 
 /** `data` writing its dates in `format`, trimmed; an empty one drops it, for the default. Every task's date and excluded
  *  date that reads in the old format is written again in the new one, so the tasks stay put; one that did not read stays
- *  as written. */
+ *  as written. `data` itself where the new format cannot write one of them as the same instant (an excluded date, the
+ *  same day): a time it drops, a year it does not read, or text it reads as another date. */
 export function setGanttDateFormat(data: GanttData, format: string | undefined): GanttData {
   const next = setGanttSetting(data, 'dateFormat', format);
   const [from, to] = [dateFormatOf(data), dateFormatOf(next)];
   if (from === to) return next;
-  const rewrite = (date: string) => {
+  let lossy = false;
+  const rewrite = (date: string, same: (a: number, b: number) => boolean = (a, b) => a === b) => {
     const t = parseGanttDate(date, from);
-    return t === null ? date : formatGanttDate(t, to);
+    if (t === null) return date;
+    const text = formatGanttDate(t, to);
+    const back = parseGanttDate(text, to);
+    if (back === null || !same(back, t)) lossy = true;
+    return text;
   };
   const start = (s: GanttStart): GanttStart => (s.kind === 'date' ? { kind: 'date', date: rewrite(s.date) } : s);
   const end = (e: GanttEnd): GanttEnd => (e.kind === 'date' ? { kind: 'date', date: rewrite(e.date) } : e);
   const sections = next.sections.map((sec) => ({ ...sec, tasks: sec.tasks.map((t) => ({ ...t, start: start(t.start), end: end(t.end) })) }));
-  const excludes = next.excludes?.map((e) => (excludesWeekdays(e) ? e : rewrite(e)));
-  return { ...next, sections, ...(excludes !== undefined ? { excludes } : {}) };
+  const sameDay = (a: number, b: number) => Math.floor(a / DAY) === Math.floor(b / DAY);
+  const excludes = next.excludes?.map((e) => (excludesWeekdays(e) ? e : rewrite(e, sameDay)));
+  return lossy ? data : { ...next, sections, ...(excludes !== undefined ? { excludes } : {}) };
 }

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useVelocityTracker } from './useVelocityTracker';
+import { createVelocityTracker } from './createVelocityTracker';
 
 describe('useVelocityTracker', () => {
   it('returns zero velocity with no samples', () => {
@@ -90,5 +91,19 @@ describe('useVelocityTracker', () => {
     result.current.record(90, 0, 90);
     result.current.record(1, 0, 101);
     expect(result.current.getVelocity(101).vx).toBeCloseTo(0.9);
+  });
+});
+
+describe('createVelocityTracker with a window of its own', () => {
+  it('averages over that window, and refuses one that is not a positive number', () => {
+    const t = createVelocityTracker({ windowMs: 40 });
+    t.record(0, 0, 0);
+    t.record(10, 0, 50);
+    t.record(10, 0, 60);
+    // Only the last 40ms count: all of the 10-unit move ending at 60, and 30/50 of the one ending at 50.
+    expect(t.getVelocity(60).vx).toBeCloseTo((10 + 10 * (30 / 50)) / 40, 9);
+    for (const windowMs of [0, -1, Number.NaN, Infinity]) {
+      expect(() => createVelocityTracker({ windowMs })).toThrow(RangeError);
+    }
   });
 });

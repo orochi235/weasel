@@ -154,15 +154,21 @@ function useAffordanceAt(inputs: AffordanceInputs, depRegistry: DepRegistry, vie
     // produce affordances of their own, and a consumer with no selection
     // chrome (a canvas that is nothing but a HUD, say) still needs those.
     return (worldPoint: { x: number; y: number }) => {
-      // Registered layers first: they draw on top of the kit's own chrome, so
-      // they get first refusal on the point. A hit becomes an `AffordanceHit`
-      // whose kind names the layer, carrying whatever the layer's hit-test
-      // resolved — which is how `@weasel-js/hud` routes a press on one of its
-      // widgets to its own action instead of the active tool.
-      const extra = canvasApiRef.current?.hitTestExtras?.(worldPoint.x, worldPoint.y);
-      if (extra) return layerAffordance(extra.layerId, extra.hit);
-      const marker = viewRegistry?.markerAt(null, worldPoint);
-      if (marker) return marker;
+      // What the frame paints gets first refusal, topmost first: slot and
+      // registered layers by their hit-tests, root markers by their grabs, in
+      // the order and under the gate the surface paints them. A layer's hit
+      // becomes an `AffordanceHit` whose kind names the layer, carrying
+      // whatever its hit-test resolved — which is how `@weasel-js/hud` routes
+      // a press on one of its widgets to its own action instead of the active
+      // tool. The kit's own selection chrome is asked last.
+      const surface = viewRegistry?.surface();
+      if (surface) {
+        const top = surface.pressAt(worldPoint.x, worldPoint.y);
+        if (top) return top;
+      } else {
+        const extra = canvasApiRef.current?.hitTestExtras?.(worldPoint.x, worldPoint.y);
+        if (extra) return layerAffordance(extra.layerId, extra.hit);
+      }
       return affordanceAt ? affordanceAt(worldPoint) : null;
     };
   }, [affordanceAt, canvasApiRef, viewRegistry]);

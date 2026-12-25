@@ -192,6 +192,17 @@ export function useJob<TS, TC, TItem>({
     setProgress((p) => ({ ...p, status: 'error', error: NEVER_BEGAN }));
   }, [shown]);
 
+  // A new epoch retires the run in flight in the commit that brings it, so nothing the run yields or folds
+  // between that commit and the passive restart below passes `live()`.
+  const retiredEpoch = useRef(epoch);
+  useLayoutEffect(() => {
+    if (Object.is(retiredEpoch.current, epoch)) return;
+    retiredEpoch.current = epoch;
+    token.current += 1;
+    abort.current?.abort();
+    abort.current = null;
+  }, [epoch]);
+
   // Re-run when the declared key changes. `auto` covers the first mount too.
   const lastKey = useRef<readonly unknown[] | null>(null);
   const lastEpoch = useRef(epoch);

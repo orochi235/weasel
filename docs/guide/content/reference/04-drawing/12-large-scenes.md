@@ -224,9 +224,12 @@ a view's choice, not the document's: nothing of it is saved. Any `RenderLayer` t
 | `fadeMs` | 160 | A new tile's crossfade over its stand-in. |
 | `bounds()` | the scene's reach, for a scene layer | Where the content lies, `[x0, y0, x1, y1]`. Absent or `null`, there is no floor, and nothing stands in for a tile until it is baked. |
 | `damage` | the scene's, for a scene layer | Where content changed (`TileDamage`). Without one, only the layer's `deps` moving stales its tiles, all of them; with neither, the layer is taken to be still. A different object than last frame's stales every tile. |
+| `live(data)` | none | Whether this frame draws the layer live in place of its tiles. `data` is what the layer's `draw` is handed. |
 
-- **Draws live instead:** a screen-space layer (with a warning), a layer with `effects`, and a parallax scene
-  layer, whose plane moves against the world tiles are kept in.
+- **Draws live instead:** a screen-space layer (with a warning), a layer with `effects`, a parallax scene
+  layer, whose plane moves against the world tiles are kept in, a frame whose `live` answers true, and a scene
+  layer while the canvas's debug sink records each node it paints (bounds, ids, origins, or a highlight), as
+  `DebugSink.wantsNodeRecords` answers. A bake records nothing into the sink.
 - **`deps` must not read the view:** their moving stales every tile. A tiled scene layer's `deps` are removed,
   since its damage keeps it.
 - **A bake is culled to its tile** whatever the slot's `cull` says, picks rungs with no `LodState`, and is drawn

@@ -1,5 +1,5 @@
 /** One node's entry in a reach tree, and the slab its two boxes live in. */
-import { BOX_NONE, type BoxKind } from './reachTypes';
+import { BOX_NONE, type BoxImage, type BoxKind } from './reachTypes';
 import type { WideChildren } from './wideChildren';
 
 export class ReachRec {
@@ -19,8 +19,12 @@ export class ReachRec {
   /** It joined its parent since it last drained, so a wide parent's index lacks it whether or not its reach moved. */
   joined = false;
   wide: WideChildren | null = null;
-  /** It paints its children again through copies, so its reach holds more than its parts' boxes. */
-  copies = false;
+  /** The copies it painted its children again in when its reach was last computed, or null for none: its reach
+   *  holds more than its parts' boxes, and damage reported before a change reads where those copies were. */
+  images: readonly BoxImage[] | null = null;
+  /** The largest factor the copies it and its descendants paint grow a margin around what they copy by: how many
+   *  times as far a screen-sized stroke reaches in its reach as in its own box. Never below 1. */
+  growth = 1;
   /** Its place among its siblings, read when its parent is wide. */
   rank = 0;
   /** The last query epoch that met it. */

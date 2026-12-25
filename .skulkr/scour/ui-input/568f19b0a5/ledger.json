@@ -2,7 +2,9 @@
  "area": "ui-input",
  "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
  "files": [
+  "packages/ui-input/src/controlEdits.ts",
   "packages/ui-input/src/createLiveSelectionModel.ts",
+  "packages/ui-input/src/cut.ts",
   "packages/ui-input/src/edgeScroll.ts",
   "packages/ui-input/src/grid.ts",
   "packages/ui-input/src/heldAt.ts",
@@ -37,6 +39,73 @@
    "at": "2026-11-27T00:16:31.669Z",
    "matcher": "claude-opus-5-5",
    "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.1458652,
+   "minutes": 0.11563333333333334,
+   "at": "2026-12-23T23:03:16.488Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3350727,
+   "minutes": 1.4882833333333334,
+   "at": "2026-12-23T23:04:51.462Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3965056,
+   "minutes": 1.9787333333333335,
+   "at": "2026-12-23T23:07:17.770Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3160334,
+   "minutes": 1.09785,
+   "at": "2026-12-23T23:08:43.613Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3272289,
+   "minutes": 1.1336000000000002,
+   "at": "2026-12-23T23:10:03.413Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.32972239999999997,
+   "minutes": 1.4153,
+   "at": "2026-12-23T23:11:30.820Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -51,11 +120,13 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    2
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     2
     ]
    }
   },
@@ -77,7 +148,485 @@
      1
     ]
    }
+  },
+  {
+   "id": "D3",
+   "claim": "Horizontal grid navigation (Left/Right/Home/End) uses the enabled array in numeric index order, so focus can move to an unexpected item when rows are supplied in another reading order",
+   "where": "packages/ui-input/src/grid.ts:170",
+   "severity": "",
+   "scenario": "A grid supplies rows in a reading order other than numeric index order; Left, Right, Home or End moves focus to an unexpected item",
+   "cause": "enabled array passed in numeric index order to the horizontal navigation routine",
+   "recurs": "D2",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Free slider motion can still bypass the step grid at a stop",
+   "where": "packages/ui-input/src/slider.ts:99 (sliderAt)",
+   "severity": "medium",
+   "scenario": "On a linear 0–100 Slider with step 10 and a magnetic stop at 25, a free drag at fraction 0.25 returns 25. With the stop bypassed, the same pointer should snap to 30. The Slider forwards its free flag from useSpan.",
+   "size": "line",
+   "cause": "unconditional exact-stop shortcut",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "packages/ui-input/src/slider.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "A bounded keyboard step can invent a value between stops",
+   "where": "packages/ui-input/src/slider.ts:225 (sliderKey)",
+   "severity": "medium",
+   "scenario": "With stops 0, 4, and 8, a thumb at 4 with bounds [0, 6] returns 6 on ArrowRight. The thumb has no reachable stop in that direction and should stay at 4. Without ordered mode the result of the bounds clamp skips the later stop check altogether.",
+   "size": "function",
+   "cause": "stops resolved before thumb bounds",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A press released inside can be lost after the last move was outside",
+   "where": "packages/ui-input/src/press.ts:28 (pressStep)",
+   "severity": "medium",
+   "scenario": "Press a HUD button, drag outside, then release inside with no intervening inside move delivered. The up event supplies inside=true but held still reflects the previous move, so the press is lost even though it started and ended on the button.",
+   "size": "line",
+   "cause": "stale move state used for release",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "packages/ui-input/src/press.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "AltGr characters cannot reach row typeahead",
+   "where": "packages/ui-input/src/list.ts:131 (rowKey)",
+   "severity": "medium",
+   "scenario": "On a layout where AltGr types @ using a Ctrl+Alt keydown, a typeahead-enabled row list with an @team label discards the printable key. The event's modifier state needs to distinguish AltGraph input from shortcuts.",
+   "size": "design",
+   "cause": "AltGraph treated as a shortcut chord",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Cancel ignores an explicit undefined replacement for a whole value",
+   "where": "packages/ui-input/src/controlEdits.ts:224 (openEdit)",
+   "severity": "medium",
+   "scenario": "An Edit<string | undefined> begins at a named option and previews another option. Calling cancel(undefined) to restore the empty option instead previews the original named option. The whole-value commit path already distinguishes an explicit undefined from an omitted argument.",
+   "size": "line",
+   "cause": "omitted argument conflated with undefined value",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "packages/ui-input/src/controlEdits.ts"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "Value-backed selection edits keep the abandoned selection after revert",
+   "where": "packages/ui-input/src/selection.ts:130 (createSelectionModel)",
+   "severity": "medium",
+   "scenario": "Start a multiple selection edit with A off, set A on, revert, then set A on again using the same edit. The owner gets A on and then A off, but the second set is suppressed because working still contains A. Single-value edits have the same problem at line 164. Per-item edits update working as they revert.",
+   "size": "function",
+   "cause": "revert reports without resetting working selection",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "An Alt-sweep can remember a segment reached while disabled",
+   "where": "packages/ui-input/src/selection.ts:263 (soloSweepFrom)",
+   "severity": "medium",
+   "scenario": "Start an Alt-sweep on A with A and B enabled. Disable B before calling reach(B), then enable it before reaching C. The disabled visit already added B to keep, so reaching C turns B on alongside A and C. B was unavailable at its only visit.",
+   "size": "line",
+   "cause": "eligibility checked after recording reach",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     7
+    ]
+   },
+   "fix": [
+    "packages/ui-input/src/selection.ts"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "Repeated Greek sigma can fail to cycle matching rows",
+   "where": "packages/ui-input/src/typeahead.ts:61 (typeaheadStep)",
+   "severity": "low",
+   "scenario": "Type σ then its uppercase form Σ and matches cycle, but type σ then final sigma ς and the buffer becomes σς. Both forms fold to σ for label matching, so the same case-insensitive search character is interpreted as two different characters by the cycle check.",
+   "size": "function",
+   "cause": "cycle detection and matching use different case folding",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui-input/src/typeahead.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "A frame walk can emit two copies of the final frame",
+   "where": "packages/ui-input/src/sweep.ts:170 (framesSweep)",
+   "severity": "low",
+   "scenario": "Walk a 16.1 ms clock with loop=3, passes='all', and every=16.1. The third interval tidies to 48.3 while the run end remains 48.300000000000004. The walk emits both, creating an extra final sample for a single frame boundary.",
+   "size": "function",
+   "cause": "sample and endpoint use different rounding",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/ui-input/src/sweep.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "Modified Space is consumed by an active typeahead search",
+   "where": "packages/ui-input/src/list.ts:129 (rowKey)",
+   "severity": "medium",
+   "scenario": "While a row search is active, press Ctrl+Space with a focused row. The list returns a held typeahead action and adds a space, consuming the shortcut. The typeahead path for every other character leaves Ctrl, Command and Alt chords alone.",
+   "fix": [
+    "packages/ui-input/src/list.ts"
+   ],
+   "size": "line",
+   "cause": "special space path bypasses chord guards",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Grid navigation returns a target when focus would stay put",
+   "where": "packages/ui-input/src/grid.ts:185 (rovingGridTarget)",
+   "severity": "low",
+   "scenario": "In a grid with only one enabled tile, press Right on that tile. The list wraps to the same tile and the grid reports its index. The grid helper documents null when the key does not move focus. Home on the first tile and End on the last tile also return their current indices.",
+   "fix": [
+    "packages/ui-input/src/grid.ts"
+   ],
+   "size": "line",
+   "cause": "handled list action treated as a focus change",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Down then Up can return to the wrong column above a stretched row",
+   "where": "packages/ui-input/src/grid.ts:143 (itemUnder)",
+   "severity": "low",
+   "scenario": "Tile seven items in four columns with a filled last row. Down from index 2 lands on index 5, whose span overlaps index 1 and index 2 equally. Up then chooses index 1. The documented tie handling promises that Down then Up comes back, which cannot hold for both incoming columns with only the current index as input.",
+   "fix": [
+    "packages/ui-input/src/grid.ts"
+   ],
+   "size": "design",
+   "cause": "vertical navigation loses the originating column",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Limiting a custom sweep can break its scrubber and labels",
+   "where": "packages/ui-input/src/sweep.ts:183 (sweepUntil)",
+   "severity": "low",
+   "scenario": "Pass a class implementing Sweep whose at and label methods read a private field holding its values or formatter. Its walk works through the wrapper, but calling at or label on the returned object throws because those methods receive the wrapper as their receiver. The limited sweep should delegate to the original instance.",
+   "fix": [
+    "packages/ui-input/src/sweep.ts"
+   ],
+   "size": "line",
+   "cause": "unbound methods copied onto wrapper",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Strict slider picking can return a stop outside its declared bounds",
+   "where": "packages/ui-input/src/slider.ts:94 (sliderAt)",
+   "severity": "medium",
+   "scenario": "Use a stop table containing 0 and 10, then narrow an otherwise linear slider's allowed range to 2–10 while keeping the table. In strict mode a pointer at 2 picks 0, below the least value the pointer is allowed to pick. The eligible stop is 10.",
+   "fix": [
+    "packages/ui-input/src/slider.ts"
+   ],
+   "size": "function",
+   "cause": "strict attraction bypasses range filtering",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Tree arrows can move a row highlight onto an excluded child",
+   "where": "packages/ui-input/src/list.ts:124 (rowKey)",
+   "severity": "medium",
+   "scenario": "Configure a tree list whose open branch has two visible children, with canStop false for the first and true for the second. Down from the branch skips the first child, but the opening arrow returns a move to it because the tree path ignores the same highlight rule.",
+   "fix": [
+    "packages/ui-input/src/tree.ts"
+   ],
+   "size": "function",
+   "cause": "tree movement lacks the row stop predicate",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Reverting a per-item sweep can restore a removed item's state onto its neighbor",
+   "where": "packages/ui-input/src/selection.ts:190 (createEachSelectionModel)",
+   "severity": "medium",
+   "scenario": "A SegmentedBar in each mode begins a live sweep with A on and B off, and the sweep leaves B off. A disappears from the items prop before cancellation, moving B to index 0. Reverting through the latest model calls B's handler with true, which is A's starting state. B should stay off.",
+   "fix": [
+    "packages/ui-input/src/createLiveSelectionModel.ts",
+    "packages/ui/src/components/Segmented/SegmentedBar.tsx"
+   ],
+   "size": "design",
+   "cause": "press-time states restored by current index",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Stepped sweeps omit an aligned decimal endpoint after subtracting a nonzero start",
+   "where": "packages/ui-input/src/sweep.ts:72 (rangeSweep)",
+   "severity": "medium",
+   "scenario": "rangeSweep({ from: 10, to: 10.1, step: 0.1 }) walks only 10 and at(1) returns 10. Subtracting the endpoints gives about 0.09999999999999964, and the quotient's cleanup tolerance is too small to account for the subtraction at the scale of the endpoints. The sweep should include the single step to 10.1.",
+   "size": "function",
+   "cause": "endpoint subtraction error measured at the quotient's scale",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "An ordered slider can move backward on a forward arrow key",
+   "where": "packages/ui-input/src/slider.ts:229 (sliderKey)",
+   "severity": "medium",
+   "scenario": "A controlled slider has thumbs at 45 and 60, step 1, and stops at 40 and 70. ArrowRight on the first thumb asks for 70, clamps it to 59, then snaps it backward to 40 because that is the only stop inside the thumb's limits. A forward step with no reachable forward stop should leave the thumb in place.",
+   "size": "function",
+   "cause": "ordered stop fallback ignores step direction",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
   }
  ],
- "lines": 1779
+ "lines": 1779,
+ "reviewAt": "7c47f7f7bbc0c933cfb795944087ec45b8bb4cac",
+ "fixMoves": [
+  {
+   "run": 762,
+   "after": 1,
+   "from": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "to": "a746021177754f604e980e5eb0ef5475f557fd8b",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "a746021177754f604e980e5eb0ef5475f557fd8b",
+   "to": "a750d5df73b496c37f81372a180e7c37eb734be3",
+   "kept": 0.849,
+   "gained": 2
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 7,
+   "from": "a750d5df73b496c37f81372a180e7c37eb734be3",
+   "to": "7c47f7f7bbc0c933cfb795944087ec45b8bb4cac",
+   "changed": true
+  }
+ ]
 }

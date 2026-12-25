@@ -182,6 +182,23 @@ describe('imperative view', () => {
     expect(seen.every((x) => x === 50)).toBe(true);
   });
 
+  it('paints new viewBounds at the same size with the view already held inside them', async () => {
+    const apiRef = { current: null as CanvasExtensionApi | null };
+    const seen: number[] = [];
+    const layer = probeLayer(() => { if (apiRef.current) seen.push(apiRef.current.getView().x); });
+    const props = { ref: apiRef, width: 100, height: 80, layers: { probe: { layer } }, defaultView: { x: 100, y: 0, scale: { x: 1, y: 1 } } };
+    const { rerender } = render(<Canvas {...props} viewBounds={{ x: 0, y: 0, width: 400, height: 80 }} />);
+    await frame();
+    expect(apiRef.current!.getView().x).toBe(100);
+
+    seen.length = 0;
+    rerender(<Canvas {...props} viewBounds={{ x: 0, y: 0, width: 150, height: 80 }} />);
+    await frame();
+    await frame();
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.every((x) => x === 50)).toBe(true);
+  });
+
   it('fires onViewChange for every imperative write', async () => {
     const onViewChange = vi.fn();
     const apiRef = { current: null as CanvasExtensionApi | null };

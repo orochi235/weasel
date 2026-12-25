@@ -140,7 +140,8 @@ function Overview({
         tabIndex={0}
       >
         {render && picture ? (
-          <div className="lk-overview__content" style={contentVars(fit, picture)}>
+          // A read-only copy: inert, so a link or button in it takes neither focus nor a press.
+          <div className="lk-overview__content" style={contentVars(fit, picture)} inert>
             {render({ size: { width: picture.width, height: picture.height } })}
           </div>
         ) : null}

@@ -5,19 +5,38 @@ import type {
   HandleKind,
   HitShape,
 } from './types';
+import type { View } from '@weasel-js/routing';
+import { stampPaint } from './frameStats';
+
+/** The records a paint shows once and the next paint drops. */
+type PerPaint = 'hitboxes' | 'handles' | 'bounds' | 'origins' | 'layers';
+const PER_PAINT: readonly PerPaint[] = ['hitboxes', 'handles', 'bounds', 'origins', 'layers'];
+
+const sameView = (a: View, b: View): boolean =>
+  a.x === b.x && a.y === b.y && a.scale.x === b.scale.x && a.scale.y === b.scale.y;
+
+const now = (): number => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
 /**
  * Build a sink that stores recorded primitives in arrays keyed by feature.
  * A `recordX` call no-ops when its flag in `config` is off, so callers can
  * record unconditionally.
  *
- * `beginFrame()` clears every per-frame array. Snap, the latest viewport
- * record, and the last frame's stats survive across frames. `snapshot()`
- * returns live references — no copy. `config.highlight` is read on each
- * call, so an owner may replace it in place.
+ * A paint runs from `beginFrame()` to `endFrame()`. What is recorded inside
+ * one is shown by it and dropped by the next `beginFrame()`. What is recorded
+ * between paints, as an action reports its hit math on input, is held for the
+ * next paint to show, the latest per id and kind, so pointer moves with no
+ * repaint cannot grow it. A sink whose owner never calls `endFrame()` keeps a
+ * paint open from one `beginFrame()` to the next.
+ *
+ * Snap, the latest viewport record, the last frame's stats, and the stamps of
+ * recent paints survive across frames while their features stay on;
+ * `beginFrame()` drops those of a feature `config` has off. `snapshot()`
+ * returns live references — no copy. `config` is read on each call, so an
+ * owner may replace `config.highlight` or change its entries in place.
  */
 export function createDebugSink(config: DebugFlags): CanvasDebugSink {
-  const snap: DebugSnapshot = {
+  const snap: DebugSnapshot & { paints: number[] } = {
     hitboxes: [],
     handles: [],
     bounds: [],
@@ -26,29 +45,44 @@ export function createDebugSink(config: DebugFlags): CanvasDebugSink {
     layers: [],
     viewport: null,
     frame: null,
+    paints: [],
   };
-  let highlightIds = config.highlight;
-  let highlighted = new Set(highlightIds ?? []);
-  const isHighlighted = (id: string): boolean => {
-    if (config.highlight !== highlightIds) highlighted = new Set(highlightIds = config.highlight);
-    return highlighted.has(id);
+  let painting = false;
+  // The canvas's size at the last paint, which a viewport record is stamped with.
+  let size: { width: number; height: number } | null = null;
+  // Per list, where the records made since the last paint closed start; null when there are none.
+  const heldFrom: Record<PerPaint, number | null> = { hitboxes: null, handles: null, bounds: null, origins: null, layers: null };
+  const isHighlighted = (id: string): boolean => config.highlight?.includes(id) ?? false;
+  /** Add `rec` to `list`. Between paints, replace a held record `same` matches rather than adding another. */
+  const add = <K extends PerPaint>(list: K, rec: DebugSnapshot[K][number], same: (held: DebugSnapshot[K][number]) => boolean): void => {
+    const arr = snap[list] as DebugSnapshot[K][number][];
+    if (!painting) {
+      const from = heldFrom[list] ??= arr.length;
+      for (let i = from; i < arr.length; i++) {
+        if (same(arr[i]!)) {
+          arr[i] = rec;
+          return;
+        }
+      }
+    }
+    arr.push(rec);
   };
   return {
     recordHitbox(id, kind, shape: HitShape) {
       if (!config.hitboxes) return;
-      snap.hitboxes.push({ id, kind, shape });
+      add('hitboxes', { id, kind, shape }, (h) => h.id === id && h.kind === kind);
     },
     recordHandle(id, position, kind: HandleKind) {
       if (!config.handles) return;
-      snap.handles.push({ id, position, kind });
+      add('handles', { id, position, kind }, (h) => h.id === id && h.kind === kind);
     },
     recordBounds(id, bounds) {
       if (!config.bounds && !config.ids && !isHighlighted(id)) return;
-      snap.bounds.push({ id, bounds });
+      add('bounds', { id, bounds }, (b) => b.id === id);
     },
     recordOrigin(id, point) {
       if (!config.origins) return;
-      snap.origins.push({ id, point });
+      add('origins', { id, point }, (o) => o.id === id);
     },
     recordSnapCandidate(point, accepted) {
       if (!config.snap) return;
@@ -56,22 +90,43 @@ export function createDebugSink(config: DebugFlags): CanvasDebugSink {
     },
     recordLayer(id, label, space, index) {
       if (!config.layers) return;
-      snap.layers.push({ id, label, space, index });
+      add('layers', { id, label, space, index }, (l) => l.id === id);
     },
     recordViewport(kind, from, to, anchor) {
       if (!config.viewport) return;
-      snap.viewport = anchor ? { kind, from, to, anchor } : { kind, from, to };
+      // A gesture's later records start from the same view; they keep the size its first one saw.
+      const prev = snap.viewport;
+      const at = prev && sameView(prev.from, from) ? prev.size : size ?? undefined;
+      snap.viewport = { kind, from, to, ...(anchor ? { anchor } : {}), ...(at ? { size: at } : {}) };
     },
     recordFrame(stats) {
       if (!config.fps) return;
       snap.frame = stats;
     },
-    beginFrame() {
-      snap.hitboxes.length = 0;
-      snap.handles.length = 0;
-      snap.bounds.length = 0;
-      snap.origins.length = 0;
-      snap.layers.length = 0;
+    beginFrame(at) {
+      if (at) size = { width: at.width, height: at.height };
+      // A feature turned off forgets what it kept, so turning it back on shows nothing stale.
+      if (!config.viewport) snap.viewport = null;
+      if (!config.snap) snap.snap.length = 0;
+      if (config.fps) stampPaint(snap.paints, now());
+      else {
+        snap.frame = null;
+        snap.paints.length = 0;
+      }
+      // Drop what the previous paint showed; keep what was recorded since, for this paint to show.
+      for (const list of PER_PAINT) {
+        const from = heldFrom[list];
+        if (from === null) snap[list].length = 0;
+        else snap[list].splice(0, from);
+        heldFrom[list] = null;
+      }
+      painting = true;
+    },
+    endFrame() {
+      painting = false;
+    },
+    wantsNodeRecords() {
+      return config.bounds === true || config.ids === true || config.origins === true || (config.highlight?.length ?? 0) > 0;
     },
     clearSnap() {
       snap.snap.length = 0;

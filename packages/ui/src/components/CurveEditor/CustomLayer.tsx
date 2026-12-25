@@ -2,7 +2,7 @@ import { useCallback, useContext, useLayoutEffect, useRef, type ReactElement } f
 import { useColorCss, useTints } from '@weasel-js/theme/react';
 import { handleHalf as themeHandleHalf, type HandleSizeToken } from '../../handles';
 import { useControlEdits } from '../../useControlEdits';
-import { LayerHostContext, type LayerEntry } from './layerHost';
+import { LayerHostContext, releaseOpened, type LayerEntry } from './layerHost';
 import { NO_MODIFIERS } from './layerCtx';
 import type { CurveLayer } from './layerTypes';
 
@@ -44,15 +44,23 @@ export function CustomLayer<S>({ layer, state, onInput, onChange, onCancel }: Cu
   const { shown, edits } = useControlEdits<S>(state, {
     onInput,
     onChange: (next) => {
-      const { edit, onCommit } = entry.current!.opened!;
+      const own = entry.current!;
+      const { edit, onCommit } = own.opened!;
+      const from = edit.from as S;
+      releaseOpened(own);
       onCommit?.();
-      onChange?.(next, edit.from as S);
+      onChange?.(next, from);
     },
-    onCancel,
+    onCancel: () => {
+      releaseOpened(entry.current!);
+      onCancel?.();
+    },
   });
   entry.current ??= { layer, state, edits, el: null } as unknown as LayerEntry;
+  const { arrived } = host;
   useLayoutEffect(() => {
     Object.assign(entry.current!, { layer, state });
+    arrived();
   });
 
   const colorCss = useColorCss();

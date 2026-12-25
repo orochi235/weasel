@@ -5,7 +5,7 @@ import type { Reader } from './lanes';
 import {
   applyOffset, bumpOffset, isUnit, rotationBlocks, clearOffset, composeOffsets, isZeroOffset, offsetUnder, scaleOffsetBy, zeroOffset,
 } from './offsetMath';
-import { readTarget, type Behind, type RowTable, type TargetAxes, type TargetOwner, type TargetState } from '../target';
+import { discards, readTarget, type Behind, type RowTable, type TargetAxes, type TargetOwner, type TargetState } from '../target';
 
 /** `value` as the target's axes, refused where it is not the target's shape or not finite. */
 export function axesFor<T>(axes: TargetAxes<T>, value: T, what: string): number[] {
@@ -75,7 +75,7 @@ function stale(s: TargetState): void {
 
 /** Adds `delta` into the committed value. */
 export function absorb<T>(s: TargetState<T>, delta: readonly number[]): void {
-  if (s.discard) return;
+  if (discards(s as never)) return;
   s.set(s.axes.from(applyOffset(s.axes, s.axes.to(s.get()), delta)));
 }
 
@@ -136,7 +136,7 @@ export function commitOffset<T>(s: TargetState<T>, own: readonly number[], left:
  *  move, where the target keeps showing it: in the committed value, or beside it while a hold
  *  stands in front of that. */
 export function keep<T>(s: TargetState<T>, delta: readonly number[]): void {
-  if (s.discard) return;
+  if (discards(s as never)) return;
   if (s.held === 0) absorb(s, delta);
   else setBeside(s as never, s.beside ? composeOffsets(s.axes, s.beside, delta) : delta.slice());
   s.row?.table.mark(s.row.index);

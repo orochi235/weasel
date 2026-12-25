@@ -8,8 +8,10 @@ export const ZONE_ID = asNodeId('lk-workspace');
 export const PANEL_KIND = 'panel';
 export const TRIAL_KIND = 'trial';
 
+const PANEL_PREFIX = 'lk-panel-';
+
 /** The node id an undocked panel's tile registers under. */
-export const panelNodeId = (key: string): string => `lk-panel-${key}`;
+export const panelNodeId = (key: string): string => `${PANEL_PREFIX}${key}`;
 
 const TRIAL_PREFIX = 'lk-trial-';
 
@@ -21,11 +23,21 @@ export const trialNodeId = (id: string): string => `${TRIAL_PREFIX}${id}`;
 export const trialIdOf = (nodeId: string): string | null =>
   nodeId.startsWith(TRIAL_PREFIX) ? nodeId.slice(TRIAL_PREFIX.length) : null;
 
-/** The key a tile's extent is kept under in a `TrialLayout`: a trial's caller id, or a panel's node id. */
-const layoutKeyOf = (nodeId: string): string => trialIdOf(nodeId) ?? nodeId;
+/** The key trial `id`'s extent is kept under in a `TrialLayout`: its caller id, unless that id begins as a node id
+ *  does (`lk-panel-`, `lk-trial-`), when it is kept under its node id, so it never shares a key with a panel. */
+export const trialLayoutKey = (id: string): string =>
+  id.startsWith(PANEL_PREFIX) || id.startsWith(TRIAL_PREFIX) ? trialNodeId(id) : id;
 
-/** A tile's persisted extent, keyed by the id its caller gave it (a panel's by its node id). Grid resizes
- *  write `span`; `size` is here because a strategy swap would write that. */
+/** The key a tile's extent is kept under in a `TrialLayout`: a trial's as {@link trialLayoutKey} says, a panel's
+ *  node id. */
+const layoutKeyOf = (nodeId: string): string => {
+  const trial = trialIdOf(nodeId);
+  return trial === null ? nodeId : trialLayoutKey(trial);
+};
+
+/** A tile's persisted extent: a trial's keyed by the id its caller gave it, or by its node id where that id begins
+ *  `lk-panel-` or `lk-trial-`; a panel's by its node id. Grid resizes write `span`; `size` is here because a strategy
+ *  swap would write that. */
 export type TrialLayout = Record<
   string,
   { size?: { w?: number; h?: number }; span?: { cols?: number; rows?: number } }

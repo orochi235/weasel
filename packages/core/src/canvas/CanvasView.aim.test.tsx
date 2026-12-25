@@ -34,7 +34,7 @@ function Surface({ outer, redraw, onReady }: {
       dims: () => ({ width: 300, height: 200 }),
       layers: () => [],
       requestRedraw: redraw,
-      hitTestExtras: () => null,
+      pressIn: () => null, pressAt: () => null,
       claimsAbove: () => false, painted: (layers) => layers,
       clientToWorld: (x, y) => [x, y],
       chromeState: () => ({
@@ -98,6 +98,24 @@ describe('<CanvasView aim>', () => {
     const h = mount({ aim: { x: 10, y: 20, width: 50, height: 50 }, onAimChange });
     act(() => h.camera.current!.setView({ x: -15, y: 20, scale: { x: 4, y: 4 } }));
     expect(onAimChange).toHaveBeenLastCalledWith({ x: -2.5, y: 20, width: 25, height: 25 });
+  });
+
+  it('holds a turned rect as the box it is drawn in, and carries that box with a camera move', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const onAimChange = vi.fn();
+    // 50×100 turned a quarter about (35, 70): drawn in the box x -15..85, y 45..95, which fits the panel exactly.
+    const h = mount({ aim: { x: 10, y: 20, width: 50, height: 100, rotation: Math.PI / 2 }, onAimChange });
+    const view = h.camera.current!.getView();
+    expect(view.x).toBeCloseTo(-15, 9);
+    expect(view.y).toBeCloseTo(45, 9);
+    expect(view.scale.x).toBeCloseTo(2, 9);
+    act(() => h.camera.current!.setView({ x: 0, y: 45, scale: { x: 2, y: 2 } }));
+    const carried = onAimChange.mock.lastCall![0];
+    expect(carried.x).toBeCloseTo(0, 9);
+    expect(carried.y).toBeCloseTo(45, 9);
+    expect(carried.width).toBeCloseTo(100, 9);
+    expect(carried.height).toBeCloseTo(50, 9);
+    expect(carried).not.toHaveProperty('rotation');
   });
 
   it('reports a written aim through onAimChange', () => {

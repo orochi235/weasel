@@ -1,5 +1,5 @@
-import { render, screen, waitFor } from '@testing-library/react';
-import { Component, type ReactNode } from 'react';
+import { act, render, screen, waitFor } from '@testing-library/react';
+import { Activity, Component, type ReactNode, StrictMode } from 'react';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { useOpenOnce } from './useOpenOnce';
@@ -41,6 +41,58 @@ describe('useOpenOnce', () => {
   it('opens once it mounts', async () => {
     const open = vi.fn(async () => ({ close() {} }));
     render(<Opens open={open} />);
+    await waitFor(() => expect(screen.getByText('open')).toBeInTheDocument());
+    expect(open).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens afresh when shown again after hiding long enough to close', async () => {
+    const opened: { closed: boolean }[] = [];
+    const open = vi.fn(async () => {
+      const it = {
+        closed: false,
+        close() {
+          it.closed = true;
+        },
+      };
+      opened.push(it);
+      return it;
+    });
+    function Shows() {
+      const got = useOpenOnce(open);
+      return <p>{got ? (got.closed ? 'closed' : 'open') : 'waiting'}</p>;
+    }
+    const view = render(
+      <Activity mode="visible">
+        <Shows />
+      </Activity>,
+    );
+    await waitFor(() => expect(screen.getByText('open')).toBeInTheDocument());
+    view.rerender(
+      <Activity mode="hidden">
+        <Shows />
+      </Activity>,
+    );
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(opened[0]?.closed).toBe(true);
+    view.rerender(
+      <Activity mode="visible">
+        <Shows />
+      </Activity>,
+    );
+    await waitFor(() => expect(screen.getByText('open')).toBeInTheDocument());
+    expect(open).toHaveBeenCalledTimes(2);
+    expect(opened[1]?.closed).toBe(false);
+  });
+
+  it('opens once under StrictMode', async () => {
+    const open = vi.fn(async () => ({ close() {} }));
+    render(
+      <StrictMode>
+        <Opens open={open} />
+      </StrictMode>,
+    );
     await waitFor(() => expect(screen.getByText('open')).toBeInTheDocument());
     expect(open).toHaveBeenCalledTimes(1);
   });

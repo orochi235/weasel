@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { cssPx, observeLaidOut } from '@weasel-js/react';
-import { watchStyled } from '../Along/useItemLengths';
+import { watchStyled } from '../../watchStyled';
 import { swatchesIn } from './SwatchButton';
 
 /** What the rings are spaced by: a swatch's size across and the gap between two along a ring, read off the first

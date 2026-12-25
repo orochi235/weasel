@@ -1,12 +1,11 @@
 import { type CSSProperties, memo, useCallback, useMemo, useState } from 'react';
-import { getOwn } from '@weasel-js/registry';
 import { Focusable } from '../Tooltip/Focusable';
 import { DisclosureRow } from '../Disclosure';
 import { holdScope, useControlAccess, type HoldProps } from '../Disabled';
 import { Unheld } from '../Disabled/Disabled';
 import { useHeldCallbacks } from '../Disabled/heldCallbacks';
 import { Tooltip, TooltipTrigger } from '../Tooltip';
-import { type ItemKind, itemsOf, resetTokens, rowRuns } from './items';
+import { type Item, type ItemKind, itemsOf, resetTokens, rowRuns } from './items';
 import { familyStepName, Reset, shortName, stepLabels, tipOf } from './parts';
 import { Scale } from './Scale';
 import type { ScaleDragCallbacks } from './useScaleEdits';
@@ -17,6 +16,7 @@ import {
   type OnTokenChange as OnChange,
   TOKEN_CATEGORIES,
   type TokenCategory,
+  type TokenChange,
   type TokenEntry,
   type TokenScale,
   tokenCategory,
@@ -45,8 +45,11 @@ export interface TokenPanelProps extends HoldProps {
    */
   onInput?: OnChange;
   /** A scale's rule to preview while its slider is dragged, as `onInput` is for a step. Each is told of its own part of a
-   *  drag, and without this one the slider draws a rule's drag itself. */
-  onScaleInput?: (group: string, scale: TokenScale) => void;
+   *  drag, and without this one the slider draws a rule's drag itself. When the rule is back where the drag began, on a
+   *  cancel or a drag back to its start, `steps` holds each generated step's state from the drag's start (its override,
+   *  or null for none), to apply with the rule in the same preview: a host that regenerates steps as overrides puts
+   *  them back this way. */
+  onScaleInput?: (group: string, scale: TokenScale, steps?: readonly TokenChange[]) => void;
   /** A scale slider's edit ended with nothing to keep, after its previews are put back. */
   onCancel?: () => void;
   /** Files a token under a section. Defaults to `tokenCategory`. */
@@ -174,6 +177,17 @@ function Family({
   );
 }
 
+/** `picked` less each swatch whose family `items` no longer draws, or no longer draws it in: the same map where none goes. */
+function livePicks(picked: ReadonlyMap<string, string>, items: readonly Item[]): ReadonlyMap<string, string> {
+  const live = new Map<string, string>();
+  for (const item of items) {
+    if (item.kind !== 'family') continue;
+    const name = picked.get(item.group);
+    if (name !== undefined && item.tokens.some((t) => t.name === name)) live.set(item.group, name);
+  }
+  return live.size === picked.size ? picked : live;
+}
+
 function Section({
   id,
   title,
@@ -208,6 +222,9 @@ function Section({
   const items = useMemo(() => itemsOf(tokens, familySize, scales, kept), [tokens, familySize, scales, kept]);
   const runs = useMemo(() => rowRuns(items, prefix), [items, prefix]);
   const [picked, setPicked] = useState<ReadonlyMap<string, string>>(new Map());
+  // Kept across folds, but only for families still drawn, so a family that comes back under a reused name opens closed.
+  const live = livePicks(picked, items);
+  if (live !== picked) setPicked(live);
   const pick = useCallback((group: string, name: string | null) => {
     setPicked((was) => {
       const next = new Map(was);
@@ -242,7 +259,7 @@ function Section({
                 group={item.group}
                 tokens={item.tokens}
                 panelTokens={byGroup.get(item.group) ?? item.tokens}
-                generator={scales && getOwn(scales, item.group)}
+                generator={item.generator}
                 prefix={prefix}
                 onChange={onChange}
                 onScaleChange={onScaleChange}

@@ -49,8 +49,12 @@ export interface LayeredCurveEditorProps extends HoldProps {
   yTicks?: TickSettings | false | null;
 
   /** Built-in undo/redo via Cmd/Ctrl+Z (Shift+Z or Y for redo) on the
-   *  focused SVG. Snapshots every layer's state on each commit, keeping
-   *  the last 100. An undo or redo is an edit to each layer whose state it
+   *  focused SVG, keeping the last 100 steps. An edit becomes a step once
+   *  its consumer takes it, its layer's state arriving changed; one the
+   *  consumer declines is no step and leaves what is left to redo. A step
+   *  holds the layers the edit changed, the edited one and any its consumer
+   *  updated along with it, so undoing it leaves later changes to other
+   *  layers alone. An undo or redo is an edit to each layer whose state it
    *  changes, reported as one. Default `true`; turn it off when the consumer
    *  keeps its own undo or builds ops from `onChange`, or each step is
    *  recorded twice. */
@@ -63,6 +67,8 @@ export interface LayeredCurveEditorProps extends HoldProps {
   /** Accessible name for the plot, which is exposed as a group so the
    *  focusable marks layers render inside it stay reachable. */
   'aria-label'?: string;
+  /** The ids of the elements naming the plot, in place of `aria-label`. */
+  'aria-labelledby'?: string;
   className?: string;
   style?: CSSProperties;
 }
@@ -110,16 +116,22 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
     return view ? watchMenuKeys(view) : undefined;
   }, []);
 
-  const { snapshot, record, undo, redo } = useLayerHistory(layers);
+  const { snapshot, record, begin, arrived, undo, redo } = useLayerHistory(layers);
 
   // A held editor's consumer declines what a layer reports, so its edits are no undo steps: one would drop the redo branch.
   const records = historyEnabled && !hold.refuses;
 
-  const recordLatest = useLatest((before: LayerSnapshot) => { if (records) record(before); });
+  const recordLatest = useLatest((before: LayerSnapshot, entry: LayerEntry) => { if (records) record(before, entry); });
 
-  /** Opens a layer's edit as one undo step back to `before`, recorded if it commits. */
+  /** Opens a layer's edit as one undo step back to `before`, recorded if it commits and its consumer takes it. */
   const opening = useCallback((before: LayerSnapshot) => (entry: LayerEntry) =>
-    openLayer(entry, () => recordLatest.current(before)), [recordLatest]);
+    openLayer(entry, () => recordLatest.current(before, entry)), [recordLatest]);
+
+  /** The layers' states as a new press, key, or menu begins, which settles what the last edit's consumer answered. */
+  const beginning = useCallback((): LayerSnapshot => {
+    begin();
+    return snapshot();
+  }, [begin, snapshot]);
 
   const { start, busy, cancel, activeEntry } = useLayerGesture({
     toModel: (e) => plotRef.current?.clientToModel(e) ?? null,
@@ -134,7 +146,7 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
     plotRef,
     // A second touch mid-gesture is ignored.
     refused: () => busy() || (hold.refuses && !presses),
-    layers, snapshot, ctxFor: makeCtx, opening, start,
+    layers, snapshot: beginning, ctxFor: makeCtx, opening, start,
   });
 
   const onSvgKeyDown = useCallback((e: ReactKeyboardEvent<SVGSVGElement>) => {
@@ -154,9 +166,10 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
     }
     // A layer prevents default on the native event, which the synthetic
     // event's `isDefaultPrevented` does not observe.
+    begin();
     dispatchKey(layers(), e.nativeEvent, makeCtx(readModifiers(e)), (entry, made) =>
       opening(new Map([...snapshot(), ...made]))(entry));
-  }, [busy, historyEnabled, hold.refuses, undo, redo, makeCtx, snapshot, opening, layers]);
+  }, [busy, historyEnabled, hold.refuses, undo, redo, makeCtx, begin, snapshot, opening, layers]);
 
   const onSvgContextMenu = useCallback((
     e: ReactMouseEvent<SVGSVGElement>,
@@ -167,12 +180,15 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
     if (e.nativeEvent.defaultPrevented) return;
     const at = menuPoint(e, coords, plotRef.current);
     if (!at) return;
-    const before = snapshot();
+    const before = beginning();
     dispatchContextMenu(layers(), at, e.nativeEvent, makeCtx(readModifiers(e)), opening(before));
-  }, [busy, cancel, makeCtx, snapshot, opening, layers]);
+  }, [busy, cancel, makeCtx, beginning, opening, layers]);
 
   // ── render ─────────────────────────────────────────────────────────
-  const host = useMemo<LayerHost>(() => ({ register, base: renderCtxBase, active: activeEntry }), [register, renderCtxBase, activeEntry]);
+  const host = useMemo<LayerHost>(
+    () => ({ register, base: renderCtxBase, active: activeEntry, arrived }),
+    [register, renderCtxBase, activeEntry, arrived],
+  );
 
   const cls = [s.root, className].filter(Boolean).join(' ');
 
@@ -192,6 +208,7 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
       tabIndex={hold.tabIndex(0)}
       role="group"
       aria-label={props['aria-label']}
+      aria-labelledby={props['aria-labelledby']}
       aria-disabled={hold.focus['aria-disabled']}
       aria-describedby={hold.focus['aria-describedby']}
       data-held={hold.held}

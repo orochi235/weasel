@@ -91,6 +91,8 @@ export interface TrialChromeSources
   record: TrialRecord;
   /** The kind of camera the trial's instrument declares, `null` for none. */
   cameraKind: CameraKind;
+  /** The view the trial draws, as `drawnView` answers it from the instrument and `record.view`: what its zoom reads. */
+  drawn: unknown;
   lab: LabCommands;
   store: LabStore;
   undoBindings: UndoBindings | undefined;
@@ -106,6 +108,7 @@ export function useTrialChromeContext({
   trialId,
   record,
   cameraKind,
+  drawn,
   lab,
   store,
   title,
@@ -150,7 +153,7 @@ export function useTrialChromeContext({
       title,
       setTitle: (next) => writes.setTrialTitle(trialId, next),
       isLastTrial,
-      zoom: camera ? camera.zoomOf(record.view) : (view2d?.zoom ?? null),
+      zoom: camera ? camera.zoomOf(drawn) : (view2d?.zoom ?? null),
       setZoom,
       ...(zoomRange ? { zoomRange } : {}),
       zoomIsWorldScale: camera?.zoomIsWorldScale !== false,
@@ -183,6 +186,7 @@ export function useTrialChromeContext({
     trialId,
     record,
     cameraKind,
+    drawn,
     lab,
     title,
     isLastTrial,

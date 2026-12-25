@@ -141,7 +141,9 @@ export type SceneCanvasAdapter<TData, TLayer extends string, TPose> =
       /** Lock or unlock a node — what a `setLocked` op writes through. */
       setLocked(id: string, locked: boolean): void;
       getRemovalClosure(ids: readonly string[]): string[];
-      applyOps(ops: Op[], label?: string): void;
+      /** Apply `ops`, as one undo entry with `label`. The scene-backed adapter answers false where the scene refused
+       *  the batch (`Scene.applyBatch`), and true otherwise. */
+      applyOps(ops: Op[], label?: string): void | boolean;
       snapshotSelection(ids: string[]): ClipboardSnapshot;
       commitPaste(
         clipboard: ClipboardSnapshot,
@@ -228,11 +230,9 @@ export function sceneToAdapter<TData, TLayer extends string, TPose>(
     // With a label the ops are one batch checkpoint; without one each op
     // lands in a scene method, which records it as a bare call does.
     applyOps(ops: Op[], label?: string) {
-      if (label !== undefined) {
-        scene.applyBatch(ops, label, this);
-      } else {
-        applyOpsTo(this, ops);
-      }
+      if (label !== undefined) return scene.applyBatch(ops, label, this);
+      applyOpsTo(this, ops);
+      return true;
     },
     getSelection,
     setSelection,

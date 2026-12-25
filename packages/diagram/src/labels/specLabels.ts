@@ -50,8 +50,12 @@ function inputOf(specs: readonly DiagramSpec[], composition: PoseComposition<Rec
 const keyOf = (input: PlaceLabelsInput): string => JSON.stringify([
   input.shapes.map((s) => [s.id, s.box.x, s.box.y, s.box.width, s.box.height]),
   input.routes.map((r) => [r.id, [r.points, ...(r.more ?? [])].map((run) => run.flatMap((p) => [p.x, p.y]))]),
-  // Every field of the trait but `placed`, which placement writes and never reads for a moving label.
-  input.labels.map(({ id, edge, placement: { placed: _p, ...preferred }, size }) => [id, edge, preferred, size.width, size.height]),
+  // Every field of the trait but a moving label's `placed`, which placement writes and never reads. A fixed
+  // label (`dodge: false`) stands at its `placed`, so there it is part of what placement reads.
+  input.labels.map(({ id, edge, placement, size }) => {
+    const { placed: _p, ...preferred } = placement;
+    return [id, edge, placement.dodge === false ? placement : preferred, size.width, size.height];
+  }),
 ]);
 
 /** How {@link createSpecLabelPlacer} places: placement's own options, and the composition the specs' poses are stored

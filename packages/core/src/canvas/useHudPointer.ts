@@ -9,8 +9,9 @@ import type { View } from 'core/viewport/view';
 import { clientToWorld } from 'core/viewport/clientToWorld';
 import { useElementEffect } from '../input/useElementEffect';
 
-/** Where the pointer is, for a HUD; `world` is null while there is no canvas or view to convert through, or a transform
- *  flattens the canvas. */
+/** Where the pointer is, for a HUD; `world` is null while there is no canvas or view to convert through, a transform
+ *  flattens the canvas, or a `clientToWorld` override maps nothing at the point. `inCanvas` is whether the point is in
+ *  the canvas's layout box, whether or not it has a world point. */
 export interface HudPointer {
   client: { x: number; y: number };
   world: { x: number; y: number } | null;
@@ -79,10 +80,10 @@ function pointerAt(
   const box = contentBoxOf(canvas);
   const local = clientToCanvasRect(box, client.x, client.y);
   const world = toWorld ? toWorld(client.x, client.y) : clientToWorld(client.x, client.y, box, view);
-  if (!local || !world) return { client, world: null, inCanvas: false };
+  if (!local) return { client, world: null, inCanvas: false };
   const [lx, ly] = local;
   const inCanvas = lx >= 0 && lx <= box.width && ly >= 0 && ly <= box.height;
-  return { client, world: { x: world[0], y: world[1] }, inCanvas };
+  return { client, world: world ? { x: world[0], y: world[1] } : null, inCanvas };
 }
 
 function samePointer(a: HudPointer, b: HudPointer): boolean {

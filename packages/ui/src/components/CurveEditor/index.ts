@@ -23,6 +23,7 @@ export {
   applyKeyframeDrag,
   type KeyframeDrag,
   type KeyframeDragResult,
+  type KeyframeDragTarget,
   type KeyframeLayerOptions,
   type KeyframeLayerState,
 } from './createKeyframeLayer';

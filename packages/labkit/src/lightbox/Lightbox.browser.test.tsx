@@ -2,9 +2,9 @@ import '@weasel-js/theme/tokens.css';
 import '../styles.less';
 import './Lightbox.browser.test.less';
 import { cleanup } from '@testing-library/react';
-import { Workspace } from '@weasel-js/labkit';
+import { Lightbox, LightboxLayers, Workspace } from '@weasel-js/labkit';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { afterEach, expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
@@ -111,4 +111,49 @@ test('Escape closes it and focus returns to the expand button that opened it', a
   await userEvent.keyboard('{Escape}');
   expect(box.matches(':popover-open')).toBe(false);
   expect(document.activeElement).toBe(expand);
+});
+
+/** Content that asks for focus the way the browser reads it: an `autofocus` attribute, which a popover honors when shown. */
+function AutofocusInput() {
+  return <input aria-label="auto" ref={(el) => el?.setAttribute('autofocus', '')} />;
+}
+
+test('focus returns to an opener outside the box, past content that autofocuses', async () => {
+  function View() {
+    const [open, setOpen] = useState(false);
+    return (
+      <>
+        <button type="button" onClick={() => setOpen(true)}>
+          opener
+        </button>
+        <Lightbox expanded={open} onExpandedChange={setOpen}>
+          <AutofocusInput />
+        </Lightbox>
+      </>
+    );
+  }
+  const { getByRole } = renderWithIcons(<View />);
+  const opener = getByRole('button', { name: 'opener' });
+  await userEvent.click(opener);
+  const box = document.querySelector('.lk-lightbox') as HTMLElement;
+  expect(box.matches(':popover-open')).toBe(true);
+  await userEvent.keyboard('{Escape}');
+  expect(box.matches(':popover-open')).toBe(false);
+  expect(document.activeElement).toBe(opener);
+});
+
+test('focus stays on an input inside while the layers change', async () => {
+  const view = (n: number) => (
+    <LightboxLayers below={[]} above={Array.from({ length: n }, () => null)}>
+      <Lightbox expanded onExpandedChange={() => {}}>
+        <input aria-label="inside" />
+      </Lightbox>
+    </LightboxLayers>
+  );
+  const { getByLabelText, rerender } = renderWithIcons(view(0));
+  const inside = getByLabelText('inside');
+  inside.focus();
+  expect(document.activeElement).toBe(inside);
+  rerender(view(1));
+  expect(document.activeElement).toBe(inside);
 });

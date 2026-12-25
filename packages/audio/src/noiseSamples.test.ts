@@ -30,3 +30,30 @@ describe('brown noiseSamples', () => {
     expect(db).toBeGreaterThan(9);
   });
 });
+
+describe('noiseSamples loops', () => {
+  it('leave white noise flat down to its lowest bins', () => {
+    const x = noiseSamples('white', 4800);
+    // 10 Hz bins: the lowest twenty against a mid band. A ramp across the loop would pile up at the bottom.
+    const low = bandPower(x, 10, 200);
+    const mid = bandPower(x, 4000, 8000);
+    expect(low / mid).toBeLessThan(2);
+  });
+
+  it('settle on a period as short as one sample', () => {
+    for (const color of ['pink', 'brown'] as const) {
+      for (const length of [1, 2, 7]) expect(noiseSamples(color, length).every(Number.isFinite)).toBe(true);
+    }
+  });
+
+  it('step across the join no further than they step inside the loop, for pink and brown', () => {
+    for (const color of ['pink', 'brown'] as const) {
+      for (const length of [4800, 96000]) {
+        const x = noiseSamples(color, length);
+        let largest = 0;
+        for (let i = 1; i < length; i += 1) largest = Math.max(largest, Math.abs(x[i] - x[i - 1]));
+        expect(Math.abs(x[0] - x[length - 1]), `${color} ${length}`).toBeLessThanOrEqual(largest + 1e-6);
+      }
+    }
+  });
+});

@@ -128,9 +128,55 @@ describe('a press on a short gantt bar', () => {
     const layer = createPlotHandleLayer(scene as never) as unknown as {
       hitTest(x: number, y: number, state: unknown, view: unknown, dims: unknown): { initialScratch?: unknown } | null;
     };
-    const press = { x: end.at.x - 3, y: end.at.y };
+    const press = { x: end.at.x - 1, y: end.at.y };
     const hit = layer.hitTest(press.x, press.y, {}, { x: 0, y: 0, scale: { x: 1, y: 1 } }, { width: 400, height: 300, dpr: 1 });
     expect(hit?.initialScratch).toMatchObject({ markId: end.markId, part: 'end' });
+  });
+});
+
+describe('a press on a narrow gantt bar', () => {
+  const data: GanttData = { kind: 'gantt', sections: [{ tasks: [
+    { name: 'long', start: { kind: 'date', date: '2024-01-01' }, end: { kind: 'duration', amount: 60, unit: 'd' } },
+    { name: 'two', start: { kind: 'date', date: '2024-01-10' }, end: { kind: 'duration', amount: 8, unit: 'h' } },
+    { name: 'five', start: { kind: 'date', date: '2024-01-20' }, end: { kind: 'duration', amount: 21, unit: 'h' } },
+    { name: 'forty', start: { kind: 'date', date: '2024-02-01' }, end: { kind: 'duration', amount: 7, unit: 'd' } },
+  ] }] };
+  const scene = createScene<PlotSceneData, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+  for (const spec of plotSpecs(data, { id: 'p', box: { x: 0, y: 0, width: 400, height: 300 }, measure })) scene.add(spec as PlotSpec);
+  const handles = [...plotHandles(scene as never)];
+  const bar = (k: number) => {
+    const move = handles.find((h) => h.part === 'move' && h.markId.endsWith(`:${k}`))!;
+    return { id: move.markId, box: move.box!, y: move.at.y };
+  };
+  const pressed = (x: number, y: number, scale = 1) =>
+    createPlotHandleAffordance(scene as never).regionsAt!({} as never, x, y, { x: 0, y: 0, scale: { x: scale, y: scale } } as never).map((r) => r.id);
+
+  it('hands each part to the press nearer its handle, on bars 2, 5, and 40 px wide', () => {
+    for (const [k, wide] of [[1, 2], [2, 5], [3, 40]] as const) {
+      const { id, box, y } = bar(k);
+      expect(Math.abs(box.width - wide)).toBeLessThan(wide / 10 + 0.5);
+      expect(pressed(box.x + box.width / 4, y)).toEqual([`${id}#move`]);
+      expect(pressed(box.x + (box.width * 3) / 4, y)).toEqual([box.width > 12 ? `${id}#move` : `${id}#end`]);
+      expect(pressed(box.x + box.width - Math.min(1, box.width / 8), y)).toEqual([`${id}#end`]);
+    }
+  });
+
+  it('takes a move from just left of a bar too narrow to press inside', () => {
+    const { id, box, y } = bar(1);
+    expect(pressed(box.x - 2, y)).toEqual([`${id}#move`]);
+    expect(pressed(box.x + box.width + 2, y)).toEqual([`${id}#end`]);
+    const layer = createPlotHandleLayer(scene as never) as unknown as {
+      hitTest(x: number, y: number, state: unknown, view: unknown, dims: unknown): { initialScratch?: unknown } | null;
+    };
+    const hit = layer.hitTest(box.x - 2, y, {}, { x: 0, y: 0, scale: { x: 1, y: 1 } }, { width: 400, height: 300, dpr: 1 });
+    expect(hit?.initialScratch).toMatchObject({ markId: id, part: 'move' });
+  });
+
+  it('keeps both parts of a wide bar reachable once zoom narrows it', () => {
+    const { id, box, y } = bar(3);
+    // At a tenth, the 40 px bar is 4 px on screen and the end's reach 60 px of the plot.
+    expect(pressed(box.x + box.width / 4, y, 0.1)).toEqual([`${id}#move`]);
+    expect(pressed(box.x + (box.width * 3) / 4, y, 0.1)).toEqual([`${id}#end`]);
   });
 });
 

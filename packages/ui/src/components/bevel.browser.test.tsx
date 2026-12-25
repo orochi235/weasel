@@ -6,6 +6,7 @@ import { Button } from '@weasel-js/ui/components/Button';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { Dialog } from '@weasel-js/ui/components/Dialog';
 import { Input } from '@weasel-js/ui/components/Input';
+import { NumberField, UnitField } from '@weasel-js/ui/components/NumberField';
 import { Radio, RadioGroup } from '@weasel-js/ui/components/RadioGroup';
 import { Switch } from '@weasel-js/ui/components/Switch';
 import { PropertyPanel } from '@weasel-js/ui/components/Properties';
@@ -149,6 +150,18 @@ describe('a field frame', () => {
     screen.getByRole('textbox', { name: 'Name' }).focus();
     // The frame eases its shadow in, so the first read is mid-way.
     await expect.poll(() => css(frameOf('Name')).boxShadow).toBe(BLUE_SHADOW);
+  });
+
+  test('draws no bevel around a ghost number field at rest', () => {
+    render(
+      <Scope vars={{ '--wzl-bevel-sunken': RED }}>
+        <NumberField aria-label="Width" ghost hideSteppers defaultValue={1} />
+        <UnitField aria-label="Height" ghost value={1} onChange={() => {}} />
+      </Scope>,
+    );
+    for (const name of ['Width', 'Height']) {
+      expect(css(screen.getByLabelText(name).parentElement!).boxShadow).toBe('none');
+    }
   });
 });
 

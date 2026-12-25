@@ -6,7 +6,7 @@ import { CHART_PAD as PAD, chartTitle } from '../chartTitle';
 import { appendMarks } from '../marks/append';
 import { spanMark } from '../marks/boxes';
 import { areaMark, ruleMark } from '../marks/paths';
-import { boldFont, textMark } from '../marks/text';
+import { boldFont, fittedFont, textMark } from '../marks/text';
 import type { PlotMark } from '../marks/types';
 import type { PlotMeasure } from '../measure';
 import type { TimeScale } from '@weasel-js/scale';
@@ -51,13 +51,14 @@ export function compileGantt(
   const { marks, top } = chartTitle(data.title, size.width, theme, measure);
   const schedule = scheduleGantt(data);
   const domain: readonly [number, number] = hold?.domain ?? schedule.domain;
-  const names = data.sections.map((s) => s.name ?? '');
+  // Only a section with rows draws its name.
+  const names = data.sections.filter((s) => s.tasks.length > 0).map((s) => s.name ?? '');
   // The section names take at most half the width, so the timeline keeps the rest; a wider name runs over its rows.
   const headings = names.some((n) => n !== '') ? maxOf(names, (n) => measure(n, boldFont(theme.font)).width) + 2 * GAP : 0;
   const sectionWidth = Math.min(headings, Math.max(0, (size.width - 2 * PAD) / 2));
   const bounds = { from: PAD + sectionWidth, to: size.width - PAD, min: PAD, max: size.width - PAD };
-  const { left, right, axis: axisScale, tickGap } = fitGanttAxis(domain, data.axisFormat, bounds, theme, measure);
-  const axis = { theme, measure, side: 'bottom' as const };
+  const { left, right, axis: axisScale, labeled, tickUnit } = fitGanttAxis(domain, data.axisFormat, bounds, theme, measure);
+  const axis = { theme, measure, side: 'bottom' as const, labeled };
   const room = axisRoom({ ...axis, scale: axisScale, at: 0 });
   const rows = data.sections.reduce((n, s) => n + s.tasks.length, 0);
   const avail = Math.max(1, size.height - PAD - room - top);
@@ -66,7 +67,7 @@ export function compileGantt(
   const time = ganttTimeScale(domain, [left, right], data.axisFormat);
   const layout: GanttLayout = {
     plot: { x: left, y: top, width: right - left, height: bottom - top },
-    time, schedule, snap: ganttSnapFor(dateFormatOf(data), tickGap),
+    time, schedule, snap: ganttSnapFor(dateFormatOf(data), tickUnit),
   };
   let row = 0;
   data.sections.forEach((section, s) => {
@@ -116,9 +117,11 @@ function taskMarks(data: GanttData, layout: GanttLayout, rowHeight: number, them
     } else {
       marks.push(spanMark({ key, x0, x1, y: cy - barHeight / 2, height: barHeight, ...fill, datum }));
     }
-    const { x, anchor } = labelPlace(measure(task.name, theme.font).width, x0, x1, !task.tags?.includes('milestone'), plot);
+    // A name wider than the whole timeline is set smaller until it fits, and written whole.
+    const font = fittedFont(task.name, plot.width, theme.font, measure);
+    const { x, anchor } = labelPlace(measure(task.name, font).width, x0, x1, !task.tags?.includes('milestone'), plot);
     labels.push(textMark({
-      key: `${key}:label`, text: task.name, x, y: cy, anchor, font: theme.font, color: theme.text, measure,
+      key: `${key}:label`, text: task.name, x, y: cy, anchor, font, color: theme.text, measure,
       datum: { edit: 'task', section: s, task: t },
     }));
   }));
@@ -126,7 +129,8 @@ function taskMarks(data: GanttData, layout: GanttLayout, rowHeight: number, them
 }
 
 /** Where a task's name of `width` stands by its bar from `x0` to `x1`: inside it where it fits, else right of it, else
- *  left of it, and failing all three as near right of it as keeps it inside the plot, over the bar. */
+ *  left of it, and failing all three as near right of it as keeps it inside the plot, over the bar; one no wider than
+ *  the plot stays inside it. */
 function labelPlace(
   width: number, x0: number, x1: number, bar: boolean, plot: Rect,
 ): { x: number; anchor: 'start' | 'middle' | 'end' } {

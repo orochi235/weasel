@@ -72,7 +72,7 @@ describe('GestureReason', () => {
     } as unknown as ViewRegistration;
     function Register() {
       const registry = useOptionalViewRegistry()!;
-      useEffect(() => registry.register(reg), [registry]);
+      useEffect(() => registry.register(reg, reg), [registry]);
       return null;
     }
     const { queryByRole } = render(
@@ -127,7 +127,7 @@ describe('GestureReason at the pointer, before it moves', () => {
     } as unknown as ViewRegistration;
     function Register() {
       const registry = useOptionalViewRegistry()!;
-      useEffect(() => registry.register(reg), [registry]);
+      useEffect(() => registry.register(reg, reg), [registry]);
       return null;
     }
     const { queryByRole } = render(

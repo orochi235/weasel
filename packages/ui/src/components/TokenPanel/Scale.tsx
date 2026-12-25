@@ -6,6 +6,7 @@ import { amountGrid } from './amountGrid';
 import { resetTokens } from './items';
 import { Reset, shortName, stepLabels, tipOf } from './parts';
 import { ScaleSlider } from './ScaleSlider';
+import { groupMark } from './useStillSections';
 import type { ScaleDragCallbacks } from './useScaleEdits';
 import s from './TokenPanel.module.css';
 import {
@@ -105,7 +106,7 @@ export function Scale({
   const grid = steps.every((n) => n > 0) ? amountGrid(steps) : null;
   const overridden = resetTokens('scale', tokens, panelTokens, generator);
   return (
-    <div className={s.scale} role="group" aria-label={group}>
+    <div className={s.scale} role="group" aria-label={group} {...groupMark(group)}>
       <span className={s.name} title={group}>
         {shortName(group, prefix)}
         {unit ? <span className={s.unit}> {unit}</span> : null}

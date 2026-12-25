@@ -11,7 +11,7 @@
  * and hands it to `step` as pinned so the producer can hold its neighbors
  * against it.
  */
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useLatest, useVisibleRaf, type VisibleRaf } from '@weasel-js/react';
 import type { NodeId, PoseHold, Scene } from '../../core/scene/types';
 
@@ -64,10 +64,18 @@ export interface PoseRun {
   isRunning(): boolean;
 }
 
-/** `step(ctx)`'s poses, read into `into`; `onThrow` runs before a throw from either goes on. */
+/** Whether a run may write `id`'s pose: the one rule for the frame it shows
+ *  and the commit it makes, so a node locked mid-run stops moving at once
+ *  rather than snapping back when the run lands. */
+function mayWrite<TPose>(scene: Scene<unknown, string, TPose>, id: NodeId, pinned: ReadonlyMap<NodeId, unknown>): boolean {
+  return scene.get(id) !== undefined && !scene.isLocked(id) && !pinned.has(id);
+}
+
+/** `step(ctx)`'s writable poses, read into `into`; `onThrow` runs before a throw from either goes on. */
 function stepOrElse<TPose>(
   step: UsePoseRunOptions<TPose>['step'],
   ctx: PoseRunCtx<TPose>,
+  scene: Scene<unknown, string, TPose>,
   into: Map<NodeId, TPose>,
   onThrow: () => void,
 ): boolean {
@@ -76,13 +84,38 @@ function stepOrElse<TPose>(
     into.clear();
     // `poses` may be lazy, so a generator's own throw arrives here rather than from `step`.
     for (const [id, pose] of poses) {
-      if (!ctx.pinned.has(id)) into.set(id, pose);
+      if (mayWrite(scene, id, ctx.pinned)) into.set(id, pose);
     }
     return done;
   } catch (err) {
     onThrow();
     throw err;
   }
+}
+
+const NONE_PINNED: ReadonlyMap<NodeId, unknown> = new Map();
+
+/** A hold, and the scene it was taken from. */
+interface Held<TPose> { scene: Scene<unknown, string, TPose>; hold: PoseHold<TPose> }
+
+/** One run, from `start` to whatever ends it. A tick or a hold belongs to
+ *  the record it was made for, so nothing of an ended run reaches the next. */
+interface Run<TPose> {
+  /** The hold the run publishes through, and the scene it was taken from. */
+  held: Held<TPose> | null;
+  /** The last published frame's poses. */
+  previews: Map<NodeId, TPose>;
+  /** Where the next frame is read, swapped into `previews` once published. */
+  next: Map<NodeId, TPose>;
+  frame: number;
+}
+
+/** Let go of everything `run` holds. Safe to call more than once. */
+function release<TPose>(run: Run<TPose>): void {
+  run.held?.hold.drop();
+  run.held = null;
+  run.previews.clear();
+  run.next.clear();
 }
 
 /**
@@ -93,46 +126,43 @@ function stepOrElse<TPose>(
 export function usePoseRun<TPose>(opts: UsePoseRunOptions<TPose>): PoseRun {
   const optsRef = useLatest(opts);
 
-  /** This frame's poses. */
-  const previews = useRef(new Map<NodeId, TPose>());
-  /** The hold the run publishes through, and the scene it was taken from. */
-  const held = useRef<{ scene: Scene<unknown, string, TPose>; hold: PoseHold<TPose> } | null>(null);
-  const running = useRef(false);
-  const frame = useRef(0);
+  /** The run in progress, null when idle. */
+  const current = useRef<Run<TPose> | null>(null);
   const mounted = useRef(true);
 
-  /** The hold on the scene the options name now. A run handed a different
-   *  scene mid-flight lets go of the old one's nodes. */
-  const holdNow = useCallback((): PoseHold<TPose> => {
+  /** `run`'s hold on the scene the options name now. A run handed a
+   *  different scene mid-flight lets go of the old one's nodes. */
+  const holdNow = (run: Run<TPose>): Held<TPose> => {
     const { scene } = optsRef.current;
-    if (held.current?.scene !== scene) {
-      if (held.current) previews.current.clear();
-      held.current?.hold.drop();
-      held.current = { scene, hold: scene.overrides.hold() };
+    if (run.held?.scene !== scene) {
+      release(run);
+      run.held = { scene, hold: scene.overrides.hold() };
     }
-    return held.current.hold;
-  }, [optsRef]);
+    return run.held;
+  };
 
-  const release = useCallback((): void => {
-    held.current?.hold.drop();
-    previews.current.clear();
-  }, []);
+  /** End `run` if it is still the current one: no more frames are asked for it. */
+  const halt = (run: Run<TPose>, loop: VisibleRaf): void => {
+    if (current.current !== run) return;
+    current.current = null;
+    loop.cancel();
+  };
 
-  const commit = (finished: boolean): void => {
+  const commit = (run: Run<TPose>, finished: boolean): void => {
     const scene = optsRef.current.scene;
-    if (held.current && held.current.scene !== scene) {
-      release();
+    if (run.held && run.held.scene !== scene) {
+      release(run);
       return;
     }
     const also = optsRef.current.commitWith;
     let moved = 0;
     try {
-      if (previews.current.size > 0 || also !== undefined) {
-        // A gesture may have taken a node since the last frame filtered its pins.
-        const pinned = held.current?.scene === scene ? held.current.hold.others() : null;
+      if (run.previews.size > 0 || also !== undefined) {
+        // A gesture may have taken a node, or a lock landed, since the last frame.
+        const pinned = run.held?.hold.others() ?? NONE_PINNED;
         scene.batch(optsRef.current.label ?? 'Layout', () => {
-          for (const [id, pose] of previews.current) {
-            if (scene.get(id) === undefined || scene.isLocked(id) || pinned?.has(id)) continue;
+          for (const [id, pose] of run.previews) {
+            if (!mayWrite(scene, id, pinned)) continue;
             scene.setPose(id, pose);
             moved++;
           }
@@ -140,27 +170,28 @@ export function usePoseRun<TPose>(opts: UsePoseRunOptions<TPose>): PoseRun {
         });
       }
     } finally {
-      release();
+      release(run);
     }
     optsRef.current.onCommit?.(moved);
   };
 
-  const halt = (loop: VisibleRaf): void => {
-    running.current = false;
-    loop.cancel();
-  };
-
   const tick = (loop: VisibleRaf): void => {
-    if (!mounted.current || !running.current) return;
-    const hold = holdNow();
+    const run = current.current;
+    if (!mounted.current || run === null) return;
+    const { scene, hold } = holdNow(run);
     const pinned = hold.others();
     // A producer that throws ends the run as a cancel would, not left running with no frame coming.
-    const done = stepOrElse(optsRef.current.step, { pinned, frame: frame.current }, previews.current, () => { halt(loop); release(); });
-    frame.current++;
-    hold.set(previews.current);
+    const done = stepOrElse(optsRef.current.step, { pinned, frame: run.frame }, scene, run.next, () => { halt(run, loop); release(run); });
+    // `step` or its poses may have stopped, canceled or restarted the run: its frame is discarded, never published into the next.
+    if (current.current !== run) return;
+    [run.previews, run.next] = [run.next, run.previews];
+    run.frame++;
+    hold.set(run.previews);
+    // So may a listener told of the frame.
+    if (current.current !== run) return;
     if (done) {
-      halt(loop);
-      commit(true);
+      halt(run, loop);
+      commit(run, true);
       return;
     }
     loop.request();
@@ -178,32 +209,35 @@ export function usePoseRun<TPose>(opts: UsePoseRunOptions<TPose>): PoseRun {
     mounted.current = true;
     return () => {
       mounted.current = false;
-      // Not running once unmounted, so the `start` a remount makes (StrictMode's, an Activity shown again) runs.
-      running.current = false;
-      loop.cancel();
       // Teardown is not a decision: an unmounted run abandons its frames
-      // rather than writing them.
-      release();
+      // rather than writing them. Not running once unmounted, so the `start`
+      // a remount makes (StrictMode's, an Activity shown again) runs.
+      const run = current.current;
+      current.current = null;
+      loop.cancel();
+      if (run) release(run);
     };
-  }, [loop, release]);
+  }, [loop]);
 
   return useMemo<PoseRun>(() => ({
     start() {
-      if (running.current || !mounted.current) return;
-      running.current = true;
-      frame.current = 0;
+      if (current.current || !mounted.current) return;
+      current.current = { held: null, previews: new Map(), next: new Map(), frame: 0 };
       loop.request();
     },
     stop() {
-      if (!running.current) return;
-      halt(loop);
-      commit(false);
+      const run = current.current;
+      if (!run) return;
+      halt(run, loop);
+      commit(run, false);
     },
     cancel() {
-      halt(loop);
-      release();
+      const run = current.current;
+      if (!run) return;
+      halt(run, loop);
+      release(run);
     },
-    isRunning: () => running.current,
+    isRunning: () => current.current !== null,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [loop]);
 }

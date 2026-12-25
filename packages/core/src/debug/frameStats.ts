@@ -22,3 +22,15 @@ export function frameStatsOf(runs: readonly TimedRun[], paintMs: number): FrameS
   }
   return { paintMs, drawCalls, layers };
 }
+
+/** How many paint stamps the frame panel's rate is taken over, at most. */
+export const FPS_WINDOW = 60;
+/** Paints older than this leave the frame-rate window, so a pause the canvas sat idle through is not averaged in.
+ *  The latest two are kept whatever their age, so a canvas repainting slower than once a second still shows a rate. */
+export const FPS_MAX_AGE_MS = 1000;
+
+/** Add a paint at `now` to `history`, `performance.now()` stamps oldest first, and drop those past the window. */
+export function stampPaint(history: number[], now: number): void {
+  history.push(now);
+  while (history.length > FPS_WINDOW || (history.length > 2 && now - history[0]! > FPS_MAX_AGE_MS)) history.shift();
+}

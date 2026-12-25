@@ -1,6 +1,7 @@
 import { useRef } from 'react';
-import { hexAlpha, toHex8, withAlpha01 } from '@weasel-js/paint';
+import { hexAlpha, withAlpha01 } from '@weasel-js/paint';
 import { ColorField } from '../ColorField';
+import { readHex8 } from '../ColorField/readHex8';
 import { PaintField } from '../PaintField';
 import { PaintInput } from '../PaintInput';
 import type { PropertyColorFieldProps, PropertyPaintFieldProps } from './fieldTypes';
@@ -10,12 +11,12 @@ import { useNameText } from './nameOf';
 import { useHoldReason } from '../Disabled/HoldReason';
 import { inertWhen } from '../../inertWhen';
 
-/** A hex color as the `#rrggbb` it paints and the 0..1 alpha beside it.
+/** A color, read as `ColorField` reads it, as the `#rrggbb` it paints and the 0..1 alpha beside it.
  *  Anything unreadable is opaque black, which is what a swatch would show for
  *  it anyway. */
 function splitAlpha(value: string | undefined): { rgb: string; alpha: number } {
-  const eight = toHex8(value?.trim() ?? '');
-  if (!/^#[0-9a-f]{8}$/i.test(eight)) return { rgb: '#000000', alpha: 1 };
+  const eight = readHex8(value?.trim() ?? '');
+  if (eight === null) return { rgb: '#000000', alpha: 1 };
   return { rgb: eight.slice(0, 7).toLowerCase(), alpha: hexAlpha(eight) };
 }
 
@@ -30,27 +31,35 @@ export function ColorControl(p: PropertyColorFieldProps) {
 
   // `ColorField` holds alpha in the hex. One kept in a channel of its own goes
   // in with the color and comes back out of it, each half to its own callback.
-  // Which half the gesture in progress has moved. A caller following the live
-  // callbacks has already moved `value` by the time the gesture settles, so
-  // comparing against it then would find nothing to commit.
-  const moved = useRef({ rgb: false, alpha: false });
+  // Each half is judged against where the gesture began, recorded on its first
+  // report: a caller following the live callbacks has moved `value` and `alpha`
+  // by the time the next report or the settle arrives.
+  type Start = { rgb: string; alpha: number; blank: boolean; moved: { rgb: boolean; alpha: boolean } };
+  const began = useRef<Start | null>(null);
+  const percent = (a: number): number => Math.round(a * 100) / 100;
   const route =
     (write: (hex: string) => void, own: ((a: number) => void) | undefined, settles: boolean) => (hex: string) => {
       if (!apart) {
         write(hex);
         return;
       }
+      const from = (began.current ??= {
+        rgb: split.rgb, alpha, blank: p.mixed === true || p.unset === true, moved: { rgb: false, alpha: false },
+      });
+      if (settles) began.current = null;
       const next = splitAlpha(hex);
-      // Read back at the track's percent, which is all a hex byte can hold of it.
-      const a = Math.round(next.alpha * 100) / 100;
+      // Read back at the track's percent, which is all a hex byte can hold of it; a half back where it began gets
+      // its exact start, so a cancel's restore, or a drag back to the start, puts 0.375 back and not 0.38.
+      const a = percent(next.alpha) === percent(from.alpha) ? from.alpha : percent(next.alpha);
       // A `#rrggbb` from the field leaves the opacity alone: it is a pick on a mixed or unset color.
       const kept = /^#[0-9a-f]{6}$/i.test(hex);
       // A mixed or unset color shows no color, so any pick on it, black too, is one.
-      const differs = { rgb: p.mixed || p.unset || next.rgb !== split.rgb, alpha: !kept && a !== Math.round(alpha * 100) / 100 };
-      const gesture = { rgb: moved.current.rgb || differs.rgb, alpha: moved.current.alpha || differs.alpha };
-      moved.current = settles ? { rgb: false, alpha: false } : gesture;
-      const half = settles ? gesture : differs;
-      if (half.rgb || !own) write(next.rgb);
+      const half = {
+        rgb: from.moved.rgb || from.blank || next.rgb !== from.rgb,
+        alpha: from.moved.alpha || (!kept && a !== from.alpha),
+      };
+      from.moved = half;
+      if (half.rgb) write(next.rgb);
       if (half.alpha) own?.(a);
     };
   const live = route((hex) => p.onInput?.(hex), p.onAlphaInput, false);
@@ -59,7 +68,9 @@ export function ColorControl(p: PropertyColorFieldProps) {
     <ColorField
       id={id}
       className={p.className ? `${s.colorField} ${p.className}` : s.colorField}
-      value={p.mixed || p.unset ? undefined : withAlpha ? withAlpha01(split.rgb, alpha) : (p.value ?? '#000000')}
+      // Only an alpha of its own is composed in: an alpha kept in the value goes through as the caller wrote it,
+      // which the field reads and gives back on a cancel.
+      value={p.mixed || p.unset ? undefined : apart ? withAlpha01(split.rgb, alpha) : (p.value ?? '#000000')}
       mixed={p.mixed}
       unset={p.unset}
       alpha={withAlpha}
@@ -69,7 +80,7 @@ export function ColorControl(p: PropertyColorFieldProps) {
       onInput={live}
       onChange={settled}
       onCancel={() => {
-        moved.current = { rgb: false, alpha: false };
+        began.current = null;
         p.onCancel?.();
       }}
       onClear={p.onClear}
@@ -82,9 +93,15 @@ export function PaintControl(p: PropertyPaintFieldProps) {
   const text = useNameText(p.name);
   const why = useHoldReason(p.disabled ? p.disabledReason : undefined);
   if (p.control !== 'inline') {
-    return p.disabled
-      ? <PaintField className={p.className} value={p.value} mixed={p.mixed} unset={p.unset} inherit={p.inherit} disabled disabledReason={p.disabledReason} onChange={p.onChange} aria-label={text} />
-      : <PaintField className={p.className} value={p.value} mixed={p.mixed} unset={p.unset} kinds={p.kinds} allowNone={p.allowNone} inherit={p.inherit} onChange={p.onChange} onInput={p.onInput} onCancel={p.onCancel} aria-label={text} />;
+    // The callbacks stay given while held: the field closes its editor as it becomes held, and the edit that was open
+    // then reports its cancel through them.
+    return (
+      <PaintField
+        className={p.className} value={p.value} mixed={p.mixed} unset={p.unset} kinds={p.kinds} allowNone={p.allowNone}
+        inherit={p.inherit} disabled={p.disabled} disabledReason={p.disabled ? p.disabledReason : undefined}
+        onChange={p.onChange} onInput={p.onInput} onCancel={p.onCancel} aria-label={text}
+      />
+    );
   }
   const disabled = p.disabled === true;
   // The inline editor is a stack of controls, and a kind's editor may be a consumer's: drawn inert, it keeps

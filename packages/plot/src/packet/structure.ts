@@ -3,21 +3,30 @@
  * Fields stay in bit order without overlapping: a field that grows, shrinks, comes, or goes moves every field after it.
  */
 import { freshName, insertAt, moveAt, removeAt, updateAt, withOptional } from '../editing/lists';
+import { packetFieldBits } from './bits';
+import { PACKET_MAX_BITS_PER_ROW } from './compile';
 import type { PacketData, PacketField } from './types';
 
-const width = (f: PacketField): number => f.end - f.start + 1;
+const width = (f: PacketField): number => packetFieldBits(f).count;
 
 /** `fields` from index `from` on moved along by `by` bits. */
 const shifted = (fields: readonly PacketField[], from: number, by: number): PacketField[] =>
   fields.map((f, i) => (i < from || by === 0 ? f : { ...f, start: f.start + by, end: f.end + by }));
 
-/** `data` with `field` inserted before field `at`, the fields after it moved along by its width; absent, an 8-bit
- *  field just after the one before, under a fresh label. Throws on a field starting inside the one before. */
+/** `data` with `field` inserted before field `at`, the fields after it moved along by its width, or further where
+ *  `field` starts in the gap after the one before and would still overlap them, so a gap there is kept and removing
+ *  the field again gives back `data`. Absent, `field` is an 8-bit one just after the one before, under a fresh label.
+ *  Throws on a field that is not a whole range of bits, end at or after start, or starts inside the one before. */
 export function insertPacketField(data: PacketData, at: number, field?: PacketField): PacketData {
-  const start = at === 0 ? 0 : (data.fields[at - 1]?.end ?? -1) + 1;
+  const before = data.fields[at - 1];
+  const start = at === 0 || before === undefined ? 0 : packetFieldBits(before).last + 1;
+  if (field !== undefined && !(Number.isInteger(field.start) && Number.isInteger(field.end) && field.end >= field.start)) {
+    throw new Error(`insertPacketField: a field is a whole range of bits, and ${field.start} to ${field.end} is not`);
+  }
   if (field !== undefined && field.start < start) throw new Error(`insertPacketField: a field at ${at} starts at bit ${start} or later, and ${field.start} is earlier`);
   const next = field ?? { start, end: start + 7, label: freshName('Field', data.fields.map((f) => f.label), data.fields.length + 1) };
-  const room = data.fields[at] === undefined ? 0 : Math.max(0, next.end + 1 - data.fields[at]!.start);
+  const after = data.fields[at];
+  const room = after === undefined ? 0 : Math.max(width(next), next.end + 1 - packetFieldBits(after).first);
   return { ...data, fields: insertAt(shifted(data.fields, at, room), at, next, 'insertPacketField') };
 }
 
@@ -33,7 +42,7 @@ export function removePacketField(data: PacketData, field: number): PacketData {
 export function movePacketField(data: PacketData, from: number, to: number): PacketData {
   if (from === to) return data;
   const moved = moveAt(data.fields, from, to, 'movePacketField');
-  const gaps = data.fields.map((g, i) => (i === 0 ? g.start : g.start - data.fields[i - 1]!.end - 1));
+  const gaps = data.fields.map((g, i) => packetFieldBits(g).first - (i === 0 ? 0 : packetFieldBits(data.fields[i - 1]!).last + 1));
   let end = -1;
   const fields = moved.map((g, i) => {
     const start = end + 1 + gaps[i]!;
@@ -43,24 +52,26 @@ export function movePacketField(data: PacketData, from: number, to: number): Pac
   return { ...data, fields };
 }
 
-/** `data` with field `field` `bits` wide, a whole number at least 1, the fields after it moved by the change. */
+/** `data` with field `field` `bits` wide, a whole number at least 1, counted as drawn, from the bit its start falls in;
+ *  the fields after it moved by the change. */
 export function setPacketBits(data: PacketData, field: number, bits: number): PacketData {
   if (!Number.isInteger(bits) || bits < 1) throw new Error(`setPacketBits: a field is a whole number of bits, at least 1, and ${bits} is not`);
   const target = data.fields[field];
   if (target === undefined) throw new Error(`setPacketBits: the packet holds no field ${field}`);
   const by = bits - width(target);
   if (by === 0) return data;
-  return { ...data, fields: shifted(updateAt(data.fields, field, (f) => ({ ...f, end: f.start + bits - 1 }), 'setPacketBits'), field + 1, by) };
+  const { first } = packetFieldBits(target);
+  return { ...data, fields: shifted(updateAt(data.fields, field, (f) => ({ ...f, end: first + bits - 1 }), 'setPacketBits'), field + 1, by) };
 }
 
-/** `data` with field `field` starting at bit `start`, the fields after it moved along with it. Throws on a start
+/** `data` with field `field` drawn from bit `start`, the fields after it moved along with it. Throws on a start
  *  inside the field before it. */
 export function setPacketStart(data: PacketData, field: number, start: number): PacketData {
   const target = data.fields[field];
   if (target === undefined) throw new Error(`setPacketStart: the packet holds no field ${field}`);
-  const floor = field === 0 ? 0 : data.fields[field - 1]!.end + 1;
+  const floor = field === 0 ? 0 : packetFieldBits(data.fields[field - 1]!).last + 1;
   if (!Number.isInteger(start) || start < floor) throw new Error(`setPacketStart: field ${field} starts at bit ${floor} or later, and ${start} is earlier`);
-  return { ...data, fields: shifted(data.fields, field, start - target.start) };
+  return { ...data, fields: shifted(data.fields, field, start - packetFieldBits(target).first) };
 }
 
 /** `data` with field `field` written as a count of bits after the field before (`+8`), or as a range. */
@@ -69,8 +80,10 @@ export const setPacketRelative = (data: PacketData, field: number, relative: boo
   return fields[field] === data.fields[field] ? data : { ...data, fields };
 };
 
-/** `data` with `bits` to a row; `undefined` for the default 32. */
+/** `data` with `bits` to a row, held to {@link PACKET_MAX_BITS_PER_ROW}; `undefined` for the default 32. Throws on a
+ *  count that is not whole or is under 1. */
 export function setPacketBitsPerRow(data: PacketData, bits: number | undefined): PacketData {
   if (bits !== undefined && (!Number.isInteger(bits) || bits < 1)) throw new Error(`setPacketBitsPerRow: a row is a whole number of bits, at least 1, and ${bits} is not`);
-  return data.bitsPerRow === bits ? data : withOptional(data, 'bitsPerRow', bits);
+  const held = bits === undefined ? bits : Math.min(bits, PACKET_MAX_BITS_PER_ROW);
+  return data.bitsPerRow === held ? data : withOptional(data, 'bitsPerRow', held);
 }

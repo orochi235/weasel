@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createScene, loadScene } from './scene';
 import { POSE, type Data, type Layer } from './testing/makeScene';
+import type { Op } from 'core/ops/types';
 
 describe('coalescing (coalesceWindowMs)', () => {
   beforeEach(() => { vi.useFakeTimers(); });
@@ -172,5 +173,53 @@ describe('coalescing (coalesceWindowMs)', () => {
     vi.advanceTimersByTime(100);
     restored.setPose(id, { x: 2, y: 0, width: 10, height: 10 });
     expect(restored.historyEntries().length).toBe(before + 1);
+  });
+});
+
+describe('coalescing bare registered ops while an edit pass listens', () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  function colorScene(coalesceWindowMs: number) {
+    const s = createScene<Data, Layer>({ systemLayers: [{ id: 'background' }, { id: 'structures' }, { id: 'plantings' }], coalesceWindowMs });
+    const color = { value: 'white' };
+    s.registerOp<{ from: string; to: string }>('app:color', {
+      apply: ({ to }) => { color.value = to; },
+      revert: ({ from }) => { color.value = from; },
+      coalesceKey: () => 'color',
+    });
+    const paint = (from: string, to: string) => s.recordOp({ kind: 'app:color', payload: { from, to } });
+    return { s, color, paint };
+  }
+
+  it('merges two inside the window under an idle pass, as without one', () => {
+    const { s, color, paint } = colorScene(500);
+    s.addEditPass(() => null);
+    paint('white', 'red');
+    vi.advanceTimersByTime(100);
+    paint('red', 'blue');
+    expect(s.history.undoDepth()).toBe(1);
+    s.undo();
+    expect(color.value).toBe('white');
+  });
+
+  it('keeps them apart with the window at 0', () => {
+    const { s, paint } = colorScene(0);
+    s.addEditPass(() => null);
+    paint('white', 'red');
+    paint('red', 'blue');
+    expect(s.history.undoDepth()).toBe(2);
+  });
+
+  it('keeps them apart when the pass adds an unkeyed op', () => {
+    const { s, paint } = colorScene(500);
+    const cell = { n: 0 };
+    const bump = (by: number): Op => ({ apply: () => { cell.n += by; }, invert: () => bump(-by) });
+    s.addEditPass(() => [bump(1)]);
+    paint('white', 'red');
+    vi.advanceTimersByTime(100);
+    paint('red', 'blue');
+    expect(s.history.undoDepth()).toBe(2);
+    expect(cell.n).toBe(2);
   });
 });

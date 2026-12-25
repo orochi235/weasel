@@ -1,4 +1,5 @@
 import type { EditPart } from '@weasel-js/ui-input';
+import { deepEqual } from '@weasel-js/registry';
 import { trackedIndex } from './gestureTarget';
 import type { ControlPoint, FunctionLayerState } from './functionLayerTypes';
 
@@ -56,31 +57,57 @@ function movedPoint(from: Points, index: number): PointsPart {
   };
 }
 
-/** A point added at `index` to a list of `count`: no point at all until the list holds it, which is what a cancel goes
- *  back to. */
+/**
+ * A point added at `index` to a list of `count`: no point at all until the list holds it, which is what a cancel goes
+ * back to. It waits until a read finds the point written, by identity, or in a list of the length written whose other
+ * points are, by content, the ones written beside it, for an owner that copies or normalizes its points; it is then
+ * held, and found the same way after. While waiting, the point is drawn where it was added, and a cancel removes
+ * nothing. Once held, a list no longer holding it ends the edit: the owner removed it, or replaced it with a point it
+ * cannot be told apart from, and the owner's list is left alone either way.
+ */
 function addedPoint(index: number, count: number): PointsPart {
-  const at = follow(index);
+  let last: { point: ControlPoint; index: number; count: number; beside: Points } | null = null;
+  let held: 'identity' | 'content' | null = null;
+  const beside = (points: Points, i: number): Points => points.filter((_, j) => j !== i);
+  const find = (points: Points): { i: number; by: 'identity' | 'content' } | null => {
+    if (!last) return null;
+    const i = points.indexOf(last.point);
+    if (i !== -1) return { i, by: 'identity' };
+    // An owner that kept the object it was handed would keep it again, so one held by identity is never matched by content.
+    if (held !== 'identity' && points.length === last.count && deepEqual(beside(points, last.index), last.beside)) {
+      return { i: last.index, by: 'content' };
+    }
+    return null;
+  };
+  const home = (points: Points): number => Math.min(index, points.length);
   return {
     of: (points, activeIndex) => (activeIndex !== null ? [points[activeIndex]!] : points.length > count ? [points[index]!] : []),
     overlay: (whole, [point]) => {
-      const i = at.in(whole);
-      return placePoint(whole, point, i ?? Math.min(at.home, whole.length), i === null);
+      const found = find(whole);
+      if (found) return placePoint(whole, point, found.i, false);
+      return held ? { points: whole, activeIndex: null } : placePoint(whole, point, home(whole), true);
     },
     read: (whole) => {
-      const i = at.in(whole);
-      return i === null ? [] : [whole[i]!];
+      const found = find(whole);
+      if (!found) return held ? undefined : [];
+      held = found.by;
+      return [whole[found.i]!];
     },
     write: (whole, [point]) => {
-      const i = at.in(whole);
-      const next = whole.slice();
+      const found = find(whole);
       if (!point) {
-        if (i !== null) next.splice(i, 1);
-        at.clear();
+        last = null;
+        held = null;
+        if (!found) return whole;
+        const next = whole.slice();
+        next.splice(found.i, 1);
         return next;
       }
-      const to = i ?? Math.min(at.home, next.length);
-      next.splice(to, i === null ? 0 : 1, point);
-      at.set(point, to, next.length);
+      if (!found && held) return whole;
+      const to = found ? found.i : home(whole);
+      const next = whole.slice();
+      next.splice(to, found ? 1 : 0, point);
+      last = { point, index: to, count: next.length, beside: beside(next, to) };
       return next;
     },
   };

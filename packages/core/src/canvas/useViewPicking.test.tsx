@@ -19,7 +19,7 @@ describe('useViewPicking', () => {
       id: 'v', registry: null, inputs: null,
       camera: () => ({ x: 0, y: 0, scale: { x: 1, y: 1 } }),
       rectNow: () => ({ x: 0, y: 0, width: 100, height: 100 }) as never,
-      drawnLayers: () => [], layerGate: { layerIsPainted: () => true, layerRanks: () => null },
+      drawnLayers: () => [], layerVisibility: () => undefined, layerGate: { layerIsPainted: () => true, layerRanks: () => null },
       selectionNow: () => ({ get: () => [] }) as never,
       helpersRef: { current: {} as never }, depRegistryRef: { current: null },
     }), { wrapper });

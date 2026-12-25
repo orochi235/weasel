@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PLOT_THEME } from '../theme';
+import { fitGanttAxis } from './axis';
 import { compileGantt } from './compile';
+import { ganttSnapFor } from './dates';
+import { ganttEditor } from './editor';
 import type { GanttData, GanttTask } from './types';
 
 const measure = (text: string) => ({ width: text.length * 7, height: 14 });
@@ -71,6 +74,13 @@ describe('the gantt layout', () => {
     expect(outside.filter((k) => !k.startsWith('section:') && !k.startsWith('axis:time:label'))).toEqual([]);
   });
 
+  it('takes no width for the name of a section with no tasks, which it does not draw', () => {
+    const data: GanttData = { kind: 'gantt', dateFormat: 'YYYY-MM-DD', sections: [{ name: 'x'.repeat(50), tasks: [] }, { tasks: [day('A', '2026-01-05', 5)] }] };
+    const { layout, marks } = inChart(data, 300);
+    expect(layout.plot).toEqual(inChart({ ...data, sections: [data.sections[1]!] }, 300).layout.plot);
+    expect(marks.find((m) => m.key === 'section:0:label')).toBeUndefined();
+  });
+
   it('ticks only as often as the axis labels fit, and keeps the labels at either end on the chart', () => {
     const week = [day('A', '2026-01-05', 3), day('B', '2026-01-08', 4)];
     const weeks = [day('A', '2026-01-05', 20)];
@@ -86,6 +96,58 @@ describe('the gantt layout', () => {
   });
 });
 
+describe('the time axis\'s unit', () => {
+  const bounds = { from: 12, to: 162, min: 12, max: 162 };
+  const wide = () => ({ width: 100, height: 14 });
+
+  it('snaps to the unit of a single visible tick, not to the date format\'s finest field', () => {
+    const fitted = fitGanttAxis([at('2025-10-01'), at('2026-03-31')], undefined, bounds, PLOT_THEME, wide);
+    expect(fitted.axis.ticks()).toHaveLength(1);
+    expect(fitted.tickUnit).toBe('year');
+    expect(ganttSnapFor('YYYY-MM-DD', fitted.tickUnit)).toBe(ganttSnapFor('YYYY'));
+  });
+
+  it('writes one tick at the start of a span finer than a millisecond', () => {
+    const fitted = fitGanttAxis([0.1, 0.3], undefined, bounds, PLOT_THEME, measure);
+    expect(fitted.axis.ticks()).toEqual([0.1]);
+    expect(fitted.tickUnit).toBe('millisecond');
+    const { marks } = compileGantt(chart([{ name: 't', start: { kind: 'date', date: '0.0001' }, end: { kind: 'date', date: '0.0003' } }], { dateFormat: 'X' }), { width: 400, height: 200 }, PLOT_THEME, measure);
+    expect(marks.filter((m) => m.key.startsWith('axis:time:label:'))).toHaveLength(1);
+    expect(fitGanttAxis([1e16, 1e16 + 0.5], undefined, bounds, PLOT_THEME, measure).axis.ticks()).toEqual([]);
+  });
+});
+
+describe('an axis label too wide for the chart', () => {
+  it('is left out, its tick kept, and the timeline stays on the chart', () => {
+    const data = chart([day('A', '2026-01-05')], { axisFormat: 'x'.repeat(35) });
+    const { marks, layout } = compileGantt(data, { width: 120, height: 200 }, PLOT_THEME, measure);
+    expect(layout.plot.x).toBeGreaterThanOrEqual(12);
+    expect(layout.plot.x + layout.plot.width).toBeLessThanOrEqual(108);
+    expect(marks.filter((m) => m.key.startsWith('axis:time:label:'))).toEqual([]);
+    expect(marks.filter((m) => m.key.startsWith('axis:time:tick:')).length).toBeGreaterThan(0);
+    const bar = marks.find((m) => m.key === 'task:0:0')!;
+    expect(bar.pose.x + bar.pose.width).toBeLessThanOrEqual(108 + 1e-9);
+  });
+});
+
+describe('epoch seconds', () => {
+  const task = (start: string, end: string): GanttTask => ({ name: 't', start: { kind: 'date', date: start }, end: { kind: 'date', date: end } });
+
+  it('snaps a drag on a subsecond axis to the axis\'s unit, as X writes fractions of a second', () => {
+    const { layout } = compileGantt(chart([task('1767225600.1', '1767225600.4')], { dateFormat: 'X' }), { width: 600, height: 200 }, PLOT_THEME, measure);
+    expect(layout.snap).toBe(1);
+    const data = chart([task('1767225600.1', '1767225600.4')], { dateFormat: 'X' });
+    const move = ganttEditor.drag(data, { kind: 'span', datum: { section: 0, task: 0 } }, { width: 600, height: 200 }, PLOT_THEME, measure, 'move')!;
+    const moved = move({ x: layout.time.position(1767225600200), y: 0 });
+    expect(moved.sections[0]!.tasks[0]!.start).toEqual({ kind: 'date', date: '1767225600.2' });
+  });
+
+  it('still snaps to whole seconds on an axis ticking in seconds', () => {
+    const { layout } = compileGantt(chart([task('1767225600', '1767225630')], { dateFormat: 'X' }), { width: 600, height: 200 }, PLOT_THEME, measure);
+    expect(layout.snap).toBe(1000);
+  });
+});
+
 describe('a task label that fits neither in nor beside its bar', () => {
   it('stays on the chart for a milestone at the start of the timeline', () => {
     const data = chart([day('m'.repeat(35), '2026-01-05', 0, ['milestone']), day('Long', '2026-01-05', 20)]);
@@ -93,6 +155,18 @@ describe('a task label that fits neither in nor beside its bar', () => {
     const label = marks.find((m) => m.key === 'task:0:0:label')!;
     expect(label.pose.x).toBeGreaterThanOrEqual(layout.plot.x);
     expect(label.pose.x + label.pose.width).toBeLessThanOrEqual(300);
+  });
+
+  it('is set smaller to fit the timeline, and written whole, when it is wider than the timeline', () => {
+    const data: GanttData = { kind: 'gantt', dateFormat: 'YYYY-MM-DD', sections: [{ name: 'x'.repeat(30), tasks: [day('y'.repeat(43), '2026-01-05', 20)] }] };
+    // Measured at the size asked, as fitting a name smaller needs.
+    const sized = (text: string, font: { fontSize: number }) => ({ width: (text.length * 7 * font.fontSize) / 12, height: 14 });
+    const { marks, layout } = compileGantt(data, { width: 300, height: 300 }, PLOT_THEME, sized);
+    const label = marks.find((m) => m.key === 'task:0:0:label')!;
+    expect(label.data.text).toBe('y'.repeat(43));
+    expect(label.data.style!.fontSize).toBeLessThan(PLOT_THEME.font.fontSize);
+    expect(label.pose.x).toBeGreaterThanOrEqual(layout.plot.x - 1e-9);
+    expect(label.pose.x + label.pose.width).toBeLessThanOrEqual(layout.plot.x + layout.plot.width + 1e-9);
   });
 
   it('stays right of the section names', () => {

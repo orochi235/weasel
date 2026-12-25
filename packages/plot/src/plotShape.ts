@@ -10,7 +10,7 @@ import { textMeasure, type PlotMeasure } from './measure';
 import type { PlotData } from './plotData';
 import { plotMarkOf, plotRootOf, plotSizeOf, type PlotRootTrait } from './plotScene';
 import { xyLength } from './xychart/compile';
-import { xySummary } from './xychart/summary';
+import { XY_SUMMARY_REACH, xySummary } from './xychart/summary';
 
 /** A plot's marks are drawn as a summary while neighbors stand closer than this many device pixels. */
 export const PLOT_AGGREGATE_BELOW_PX = 2;
@@ -93,6 +93,11 @@ export function plotShape(opts: PlotShapeOptions = {}): NodeShapeEntry<unknown, 
             const size = plotSizeOf({ pose });
             const commands = summaries(ctx?.viewKey ?? noView, trait, bin, size, () => xySummary(data, size, trait.theme, measure, bin));
             return [{ kind: 'group', transform: mat3.translated(mat3.identity(), pose.x, pose.y), children: commands }];
+          },
+          // The summary is clipped to the plot's area, but its mean line's stroke reaches past it.
+          bounds: (_node, pose) => {
+            const { width, height } = plotSizeOf({ pose });
+            return { x: pose.x - XY_SUMMARY_REACH, y: pose.y - XY_SUMMARY_REACH, width: width + 2 * XY_SUMMARY_REACH, height: height + 2 * XY_SUMMARY_REACH };
           },
         },
         { id: 'full', fromPx: PLOT_AGGREGATE_BELOW_PX },

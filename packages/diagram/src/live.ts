@@ -12,12 +12,16 @@
  *
  * **A node another gesture owns is a pin.** `force` holds it with `fx`/`fy`
  * and relaxes its neighbors around it, and an eased layout leaves it alone, so
- * dragging a body mid-run is the consumer's ordinary move tool.
+ * dragging a body mid-run is the consumer's ordinary move tool. A locked node
+ * is pinned in the graph the run plans on, and one locked mid-run is held.
  */
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import {
+  composeWorldPose,
+  scenePoseAdapter,
   useLatest,
   usePoseRun,
+  type AnyScene,
   type NodeId,
   type PoseRunCtx,
   type PoseRunStep,
@@ -156,6 +160,8 @@ export function useLiveLayout<TPose>(opts: UseLiveLayoutOptions<TPose>): LiveLay
   /** Whether a gesture held a participant during the run: the routes were
    *  laid out around where it was going, not where it was put. */
   const held = useRef(false);
+  /** The participants the run's graph pinned when it heated: one locked since is held. */
+  const pinnedAtStart = useRef<ReadonlySet<string>>(new Set());
   const eased = useEasedRoutes<TPose>();
 
   const pending = usePendingPlan();
@@ -166,6 +172,7 @@ export function useLiveLayout<TPose>(opts: UseLiveLayoutOptions<TPose>): LiveLay
     const o = optsRef.current;
     producerFrame.current = 0;
     held.current = false;
+    pinnedAtStart.current = new Set(graphs.all.nodes.filter((n) => n.pinned).map((n) => n.id));
     routes.current = routesOf(graphs.all, plan ?? { moves: new Map() });
     eased.set(routeEasings(o.scene, graphs.all, routes.current));
     producer.current = producerFor(graphs, plan, o);
@@ -177,7 +184,11 @@ export function useLiveLayout<TPose>(opts: UseLiveLayoutOptions<TPose>): LiveLay
     if (producer.current === null) return { poses: [], done: true };
     if (ctx.pinned.size > 0) held.current = true;
     const frame = producerFrame.current++;
-    const { result, done } = producer.current({ pinned: ctx.pinned, frame });
+    const { result, done } = producer.current({ pinned: ctx.pinned, frame, documentPose: (id) => documentWorldPose(o.scene, id) });
+    // A participant locked since the run heated stays put, so the routes laid out around where it was going are not written.
+    for (const id of result.keys()) {
+      if (!pinnedAtStart.current.has(id) && o.scene.get(id as NodeId) !== undefined && o.scene.isLocked(id as NodeId)) held.current = true;
+    }
     const poses = layoutPoses(o.scene, withoutPinned(result, ctx.pinned), frameFor(o), (id) => ctx.pinned.has(id as NodeId));
     // Routes ease only toward where they will be written, which a held run never writes.
     const { u } = progress(frame, o.frames ?? EASE_FRAMES, o.easing ?? easeInOutQuad);
@@ -208,20 +219,37 @@ export function useLiveLayout<TPose>(opts: UseLiveLayoutOptions<TPose>): LiveLay
   const build = useCallback((): boolean => {
     const graphs = graphsOf(optsRef.current);
     shape.current = shapeOf(graphs.all);
-    const plan = planFor(graphs, optsRef.current);
+    const failed = (error: unknown): void => {
+      const onError = optsRef.current.onError;
+      if (onError) onError(error);
+      else console.error(error);
+    };
+    let plan: ReturnType<typeof planFor>;
+    // A planner that throws as it is asked has failed to answer, as one whose promise rejects has; a layout's throw is
+    // the caller's.
+    if (typeof optsRef.current.algorithm === 'object') {
+      try {
+        plan = planFor(graphs, optsRef.current);
+      } catch (error) {
+        pending.drop();
+        producer.current = null;
+        failed(error);
+        return false;
+      }
+    } else {
+      plan = planFor(graphs, optsRef.current);
+    }
     if (plan === null || !isPromise(plan)) {
       install(graphs, plan);
       return true;
     }
+    // The answer is for this scene's graph: a scene swapped in meanwhile is another document, however alike.
+    const scene = optsRef.current.scene;
     pending.request(plan, (answer) => {
-      if (!sameGraph(graphs.all, graphsOf(optsRef.current).all)) return;
+      if (optsRef.current.scene !== scene || !sameGraph(graphs.all, graphsOf(optsRef.current).all)) return;
       install(graphs, answer);
       run.start();
-    }, (error) => {
-      const onError = optsRef.current.onError;
-      if (onError) onError(error);
-      else console.error(error);
-    });
+    }, failed);
     return false;
   }, [optsRef, install, pending, run]);
 
@@ -267,6 +295,13 @@ function withoutPinned<T>(result: ReadonlyMap<string, T>, pinned: ReadonlyMap<No
   const kept = new Map(result);
   for (const id of pinned.keys()) kept.delete(id as string);
   return kept;
+}
+
+/** Where the document holds `id` now, in world, or `undefined` for a node it lacks. */
+function documentWorldPose<TPose>(scene: Scene<unknown, string, TPose>, id: string): TPose | undefined {
+  if (scene.get(id as NodeId) === undefined) return undefined;
+  const sc = scene as unknown as AnyScene;
+  return composeWorldPose(scenePoseAdapter(sc), id, sc.composition.compose) as TPose;
 }
 
 function droppingOnThrow<T>(eased: { drop(): void }, run: () => T): T {

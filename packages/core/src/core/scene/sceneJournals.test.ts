@@ -16,6 +16,7 @@ function journals() {
     joinApplied: () => false,
     notify: () => {},
     refuseUntracked: () => {},
+    refuseInBatch: () => {},
     runArrivalEdit: (ops, run) => run(ops),
     labeled: (_label, fn) => fn(),
     activeJournal: () => open(),

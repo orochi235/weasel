@@ -135,8 +135,9 @@ export function LiteLoupe({
   const sample = useCallback(
     (p: LoupePoint, through?: LoupeLens) => {
       const at = hostLatest.current.current;
-      const lens = through && { lensId, reticle: clientPointIn(at, through.shows) };
-      return shows?.sample?.(clientPointIn(at, p), lens) ?? null;
+      const doc = at?.ownerDocument;
+      const lens = through && { lensId, reticle: clientPointIn(at, through.shows), doc };
+      return shows?.sample?.(clientPointIn(at, p), lens, doc) ?? null;
     },
     [shows, hostLatest, lensId],
   );

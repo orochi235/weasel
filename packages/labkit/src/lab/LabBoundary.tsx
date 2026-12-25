@@ -16,6 +16,7 @@ import { CameraContributionsContext } from '../canvas/cameraContributions';
 import { CameraGesturesContext } from '../canvas/cameraGestures';
 import { CameraPublishContext, CameraRegistryContext } from '../canvas/cameraRegistry';
 import { TransformChangesContext } from '../canvas/transformChanges';
+import { DockFocusContext } from '../chrome/regions/dockFocus';
 import {
   ClockRegistryContext,
   HeldClockContext,
@@ -23,7 +24,7 @@ import {
   TrialRootContext,
 } from '../clock/contexts';
 import { TransportKeysContext } from '../clock/useTransportKeys';
-import { LabOverContext } from '../config/over';
+import { LabOverContext, PendingOverContext } from '../config/over';
 import { FieldChoicesContext } from '../controls/fieldChoices';
 import { LightboxContext } from '../lightbox/LightboxContext';
 import { LightboxLayersContext } from '../lightbox/LightboxLayers';
@@ -66,6 +67,7 @@ const ABSENT: readonly Absent[] = [
   absent(LabContext, null),
   absent(LabCommandsContext, null),
   absent(LabOverContext, null),
+  absent(PendingOverContext, null),
   absent(LabActionsContext, false),
   absent(LabAmbientContext, null),
   absent(LabEntriesContext, new Map()),
@@ -109,6 +111,7 @@ const ABSENT: readonly Absent[] = [
   absent(TrialWritersContext, null),
   absent(TrialConfigChangeContext, null),
   absent(FloatSidebarContext, null),
+  absent(DockFocusContext, null),
   absent(FieldChoicesContext, []),
   absent(TrialResetsContext, 0),
 ];

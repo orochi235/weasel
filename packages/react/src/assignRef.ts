@@ -30,10 +30,13 @@ export function attachRef<T>(ref: Ref<T> | undefined, value: T): () => void {
  * The body of a component's own callback ref that forwards what it receives to `ref`; return its result from that
  * callback ref. Given an element, it attaches `ref` as {@link attachRef} does and returns the cleanup React 19 runs to
  * detach, which calls `release` (undoing whatever the component kept) and then detaches `ref`. Given `null`, which
- * React 18 passes in place of running a cleanup, it writes `null` into `ref` and returns nothing.
+ * React 18 passes in place of running a cleanup, it does the same in the same order, `release` and then writing `null`
+ * into `ref`, and returns nothing. So `release` may run twice for one element where a caller passes `null` itself as
+ * well; make it idempotent.
  */
 export function relayRef<T>(ref: Ref<T> | undefined, value: T | null, release?: () => void): (() => void) | undefined {
   if (value === null) {
+    release?.();
     assignRef(ref, null);
     return undefined;
   }

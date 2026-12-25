@@ -1,8 +1,11 @@
+import { createMemoryAdapter, createRecordCache } from '@weasel-js/storage';
 import { describe, expect, it, vi } from 'vitest';
 import { AUTO } from '../config/auto';
 import type { Instrument } from '../instrument/types';
 import type { TrialTool } from '../tools/types';
 import { emptyDocument } from './document';
+import { remoteState } from './labRecordReads';
+import { trialRecord } from './labRecords';
 import { createLabStore } from './store';
 import type { CreateLabStoreOptions, LabDocument } from './types';
 
@@ -305,12 +308,22 @@ describe('undocking a sidebar panel', () => {
 
   it('records an undock and docks it back', () => {
     const s = makeStore();
+    s.getState().addTrial({ id: 't1', instrumentName: 'i', config: {}, state: {}, view: null });
     s.getState().undockPanel('t1', 'settings', 'floating');
     expect(Object.values(s.getState().undockedPanels)).toEqual([
       { trialId: 't1', sectionId: 'settings', as: 'floating' },
     ]);
     s.getState().dockPanel('t1', 'settings');
     expect(s.getState().undockedPanels).toEqual({});
+  });
+
+  it('undocks nothing for a trial that is not open', () => {
+    const s = makeStore();
+    const heard = vi.fn();
+    s.subscribe(heard);
+    s.getState().undockPanel('gone', 'settings');
+    expect(s.getState().undockedPanels).toEqual({});
+    expect(heard).not.toHaveBeenCalled();
   });
 
   it('closing a trial takes its undocked panels with it', () => {
@@ -424,6 +437,63 @@ describe('setInstruments', () => {
       .getState()
       .setInstruments([{ ...tooled, tools: { tools: [tool('pen')], initial: 'pen' } }]);
     expect(store.getState().trials[0]?.activeToolId).toBeUndefined();
+  });
+
+  it('opens a stored trial without a tool its instrument no longer declares, and keeps one it does', () => {
+    const tool = (id: string): TrialTool => ({ id, label: id, icon: id as TrialTool['icon'] });
+    const tooled = { ...small, tools: { tools: [tool('pen')], initial: 'pen' } } as Instrument;
+    const stored = (id: string, activeToolId: string) => ({
+      ...trial(id, 'Grid', { size: 4 }),
+      activeToolId,
+    });
+    const store = createLabStore({
+      instruments: [tooled],
+      initial: { ...emptyDocument('auto'), trials: [stored('a', 'box'), stored('b', 'pen')] },
+    });
+    expect(store.getState().trials[0]?.activeToolId).toBeUndefined();
+    expect(store.getState().trials[1]?.activeToolId).toBe('pen');
+  });
+
+  it('reads a trial another tab wrote without a tool its instrument no longer declares', () => {
+    const tool = (id: string): TrialTool => ({ id, label: id, icon: id as TrialTool['icon'] });
+    const tooled = { ...small, tools: { tools: [tool('pen')], initial: 'pen' } } as Instrument;
+    const store = createLabStore({ instruments: [tooled] });
+    const records = createRecordCache({ storage: createMemoryAdapter(), prefix: 'p:' });
+    const next = remoteState(
+      store.getState(),
+      store.getState().instrumentHooks,
+      records,
+      [
+        {
+          name: trialRecord('a'),
+          value: { ...trial('a', 'Grid', { size: 4 }), activeToolId: 'box' },
+          origin: 'remote',
+        },
+      ],
+      new Map(),
+    );
+    expect(next.trials?.[0]?.id).toBe('a');
+    expect(next.trials?.[0]?.activeToolId).toBeUndefined();
+  });
+
+  it('drops a declared tool when the replaced instrument declares no list or an empty one', () => {
+    const tool = (id: string): TrialTool => ({ id, label: id, icon: id as TrialTool['icon'] });
+    const tooled = { ...small, tools: { tools: [tool('box')] } } as Instrument;
+    for (const next of [{ ...small }, { ...small, tools: { tools: [] } } as Instrument]) {
+      const store = createLabStore({ instruments: [tooled] });
+      store.getState().addTrial(trial('a', 'Grid', { size: 4 }));
+      store.getState().setTrialTool('a', 'box');
+      store.getState().setInstruments([next]);
+      expect(store.getState().trials[0]?.activeToolId).toBeUndefined();
+    }
+  });
+
+  it('keeps a tool id no definition declared', () => {
+    const store = createLabStore({ instruments: [small] });
+    store.getState().addTrial(trial('a', 'Grid', { size: 4 }));
+    store.getState().setTrialTool('a', 'own');
+    store.getState().setInstruments([{ ...small }]);
+    expect(store.getState().trials[0]?.activeToolId).toBe('own');
   });
 
   it('serializes an instrument added after the store was built', () => {

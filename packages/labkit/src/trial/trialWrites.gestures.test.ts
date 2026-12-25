@@ -66,6 +66,17 @@ describe('a settling config write', () => {
     draft(3);
     expect(history()?.undoDepth()).toBe(2);
   });
+
+  it('that began a gesture of its own, after an edit cut its drafts off, groups with the next write', () => {
+    const { draft, set, history, writes } = open();
+    draft(1);
+    act(() => void writes().snapshot('state.change'));
+    later(40);
+    set(2);
+    later(40);
+    set(3);
+    expect(history()?.undoDepth()).toBe(3);
+  });
 });
 
 describe('a gesture back where it started', () => {

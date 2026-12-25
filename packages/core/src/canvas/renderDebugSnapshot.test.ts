@@ -6,6 +6,8 @@ import type { NodePaintCtx } from './nodeShapeTypes';
 import { createDebugSink } from '../debug/createDebugSink';
 import { debugSnapshotArgs } from './renderDebugSnapshot';
 import { planPixelRender } from './renderSceneToPixels';
+import { DEBUG_FONT } from '../debug/overlayPanels';
+import { isCanvasFont, unregisterCanvasFont } from '@weasel-js/font';
 
 describe('debugSnapshotArgs', () => {
   it('measures { px } lengths in CSS pixels at a pixel ratio above 1, as the screen did', () => {
@@ -42,5 +44,16 @@ describe('debugSnapshotArgs', () => {
     });
     expect(() => planPixelRender(args(0))).toThrow(RangeError);
     expect(() => planPixelRender(args(Number.NaN))).toThrow(RangeError);
+  });
+
+  it("holds the overlay's face from the arguments a warm reads until the still is drawn", () => {
+    unregisterCanvasFont(DEBUG_FONT);
+    const scene = createScene<null, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    debugSnapshotArgs({
+      scene, drawOne: () => [], debug: createDebugSink({}).snapshot(), config: { layers: true },
+      view: { x: 0, y: 0, scale: { x: 1, y: 1 } }, size: { width: 10, height: 10 },
+    });
+    expect(isCanvasFont(DEBUG_FONT)).toBe(true);
+    unregisterCanvasFont(DEBUG_FONT);
   });
 });

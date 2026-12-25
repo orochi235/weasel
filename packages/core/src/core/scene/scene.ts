@@ -1,7 +1,7 @@
 import { withKitRegistry } from './kitRegistry';
 import { createArrivalWindow } from './arrivalWindow';
 import { documentReads, sceneMutators } from './sceneMutators';
-import { registerLayoutWriter } from './layoutWriters';
+import { registerLayoutBracket } from './layoutWriters';
 import { createNotifier, type Notifier } from './notifier';
 import type { SerializedDoc } from './docValues';
 import { sceneChanges } from './sceneChanges';
@@ -274,7 +274,8 @@ function buildScene<TData, TLayer extends string, TPose>(
     setSelection: (ids) => selection.set([...ids]), selectable: selection.legal,
 
     loadState(json, opts) {
-      // Validate + map up front: throws on a bad version or registry key before live state is touched.
+      // Validate + map up front: throws on a bad shape, version or registry key before live state is touched.
+      assertSnapshotShape(json);
       const layers = json.systemLayers.map(layerFromSerialized);
       const specs = quantizedSpecs(
         foldable(specsFromSerialized(json, registry, { ...opts, composition: scene.composition }), options.composition),
@@ -285,18 +286,24 @@ function buildScene<TData, TLayer extends string, TPose>(
       // Session state, and every id is a new node after this.
       sessions.clearShown();
       journal.reset();
-      doc.reset(json.systemLayers.map(layerFromSerialized), json.doc);
-      recording.clearHistory();
-      poseWrites.quiet(() => edits.construct(specs));
-      sessions.keepLegal();
-      notifier.notify();
+      // One notification for the load, a write a history listener makes included.
+      notifier.deferred(() => {
+        doc.reset(json.systemLayers.map(layerFromSerialized), json.doc);
+        recording.forgetLineage();
+        poseWrites.quiet(() => edits.construct(specs));
+        sessions.keepLegal();
+        // Cleared once the loaded document is built: a history listener reads it, and a write it makes is an
+        // ordinary edit on it.
+        recording.clearHistory();
+        notifier.notify();
+      });
     },
 
     ...sceneChanges(notifier, selection),
     changesSince: touches.changesSince,
   };
   sessions.serve(scene);
-  registerLayoutWriter(scene, writePose);
+  registerLayoutBracket(scene, poseWrites.layout);
 
   const initial = installQuantize(scene, options.quantize, initialNodes(registry, scene), initialDoc);
   if (initial) {

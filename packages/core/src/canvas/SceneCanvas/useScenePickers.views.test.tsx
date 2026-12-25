@@ -26,7 +26,7 @@ function declare(registry: ViewRegistry, layerIsPainted: (layer: string) => bool
       layer: { resolvable: () => ({ id: 'inset', view: INSET, rect: { x: 0, y: 0, width: 100, height: 100 } }) },
       layerIsPainted, layerRanks: () => null,
       ...gate,
-    } as never);
+    } as never, {});
   });
 }
 

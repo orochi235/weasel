@@ -171,6 +171,42 @@ describe('segmented controls along a curve', () => {
     }
   });
 
+  test('dims the lit stroke of a disabled selected segment, and of every segment in a disabled bar', () => {
+    const items = ITEMS.map((item) => (item.value === 'b' ? { ...item, disabled: true } : item));
+    const one = render(<Along shape={shape}><SegmentedBar aria-label="Pick" items={items} value="b" onChange={() => {}} /></Along>);
+    expect(screen.getByRole('radiogroup').querySelector('[data-lit="on"]')).toHaveAttribute('data-disabled');
+    one.unmount();
+    const enabled = render(<Along shape={shape}><SegmentedBar aria-label="Pick" items={ITEMS} value="b" onChange={() => {}} /></Along>);
+    expect(screen.getByRole('radiogroup').querySelector('[data-lit="on"]')).not.toHaveAttribute('data-disabled');
+    enabled.unmount();
+    render(<Along shape={shape}><SegmentedBar aria-label="Pick" disabled items={ITEMS} value="b" onChange={() => {}} /></Along>);
+    expect(screen.getByRole('radiogroup').querySelector('[data-lit="on"]')).toHaveAttribute('data-disabled');
+  });
+
+  test('watches the element drawing its first segment when that segment is redrawn as a cell', () => {
+    const watched = new Set<Element>();
+    const real = globalThis.ResizeObserver;
+    globalThis.ResizeObserver = class {
+      private mine = new Set<Element>();
+      observe(el: Element) { this.mine.add(el); watched.add(el); }
+      unobserve(el: Element) { this.mine.delete(el); watched.delete(el); }
+      disconnect() { for (const el of this.mine) watched.delete(el); this.mine.clear(); }
+    } as unknown as typeof ResizeObserver;
+    try {
+      const bar = (items: typeof ITEMS) => <Along shape={shape}><SegmentedBar aria-label="Pick" items={items} value="b" onChange={() => {}} /></Along>;
+      const { rerender } = render(bar(ITEMS));
+      const first = () => screen.getByRole('radiogroup').querySelector('[data-segment]')!;
+      const button = first();
+      expect(watched.has(button)).toBe(true);
+      rerender(bar(ITEMS.map((item, i) => (i === 1 ? { ...item, after: <span>x</span> } : item))));
+      expect(first()).not.toBe(button);
+      expect(watched.has(first())).toBe(true);
+      expect(watched.has(button)).toBe(false);
+    } finally {
+      globalThis.ResizeObserver = real;
+    }
+  });
+
   test('outside an Along a bar keeps its straight well', () => {
     render(<SegmentedBar aria-label="Pick" items={ITEMS} value="b" onChange={() => {}} />);
     expect(screen.getByRole('radiogroup')).not.toHaveAttribute('data-shape');
@@ -201,6 +237,19 @@ describe('segmented controls along a curve', () => {
     test('leaves a drag on a segment of a sweeping bar to the sweep', () => {
       render(<Along shape={shape}><SegmentedBar mode="multiple" sweep aria-label="Pick" items={SIX} value={[]} onChange={() => {}} /></Along>);
       expect(scrolled(screen.getByRole('button', { name: 'C' }))).toBe(false);
+    });
+
+    test('scrolls from a drag the sweep declines: a sweep function saying no, a disabled segment, a held bar', () => {
+      const declined = render(<Along shape={shape}><SegmentedBar mode="multiple" sweep={() => false} aria-label="Pick" items={SIX} value={[]} onChange={() => {}} /></Along>);
+      expect(scrolled(screen.getByRole('button', { name: 'C' }))).toBe(true);
+      declined.unmount();
+      const items = SIX.map((item, i) => (i === 2 ? { ...item, disabled: true } : item));
+      const disabled = render(<Along shape={shape}><SegmentedBar mode="multiple" sweep aria-label="Pick" items={items} value={[]} onChange={() => {}} /></Along>);
+      expect(scrolled(screen.getByRole('button', { name: 'C' }))).toBe(true);
+      disabled.unmount();
+      render(<Along shape={shape}><SegmentedBar mode="multiple" sweep disabled aria-label="Pick" items={SIX} value={[]} onChange={() => {}} /></Along>);
+      expect(screen.getByRole('group')).not.toHaveAttribute('data-sweeps');
+      expect(scrolled(screen.getByRole('button', { name: 'C' }))).toBe(true);
     });
 
     test("leaves a drag inside a segment's slot to the slot", () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { framesSweep, rangeSweep, stepsOf, sweepUntil, valuesSweep } from './sweep';
+import { framesSweep, rangeSweep, stepsOf, sweepUntil, valuesSweep, type Sweep } from './sweep';
 
 const all = <V>(s: { walk(): Iterable<V> }): V[] => [...s.walk()];
 
@@ -53,11 +53,37 @@ describe('rangeSweep', () => {
 });
 
 describe('valuesSweep', () => {
+  it('names each step\'s identity by the key it is given, and none without one', () => {
+    const list = [{ id: 'a', name: 'Rect' }, { id: 'b', name: 'Rect' }];
+    const s = valuesSweep(list, (v) => v.name, (v) => v.id);
+    expect(list.map((v) => s.key?.(v))).toEqual(['a', 'b']);
+    expect(valuesSweep(list).key).toBeUndefined();
+    expect(sweepUntil(s, (_, i) => i > 0).key?.(list[1]!)).toBe('b');
+  });
+
   it('walks the list and snaps `at` to the nearest', () => {
     const s = valuesSweep(['sm', 'md', 'lg']);
     expect(all(s)).toEqual(['sm', 'md', 'lg']);
     expect([s.at(0), s.at(0.3), s.at(0.8)]).toEqual(['sm', 'md', 'lg']);
     expect(s.label('md')).toBe('md');
+  });
+});
+
+describe('a step landing on the end', () => {
+  it('reaches a decimal end past a nonzero start, either way', () => {
+    const up = rangeSweep({ from: 10, to: 10.1, step: 0.1 });
+    expect(all(up)).toEqual([10, 10.1]);
+    expect(up.at(1)).toBe(10.1);
+    const down = rangeSweep({ from: 10.1, to: 10, step: 0.1 });
+    expect(all(down)).toEqual([10.1, 10]);
+    expect(down.at(1)).toBe(10);
+  });
+
+  it('shows the last frame of a run once, and `at(1)` is that frame', () => {
+    const s = framesSweep({ duration: 16.1, loop: 3 }, { every: 16.1, passes: 'all' });
+    const steps = all(s);
+    expect(steps).toHaveLength(4);
+    expect(steps.at(-1)).toBe(s.at(1));
   });
 });
 
@@ -109,6 +135,22 @@ describe('framesSweep', () => {
 });
 
 describe('sweepUntil', () => {
+  it("calls a class sweep's methods on the sweep itself", () => {
+    class Doubled implements Sweep<number> {
+      #values = [1, 2, 3];
+      #unit = 'x';
+      at(u: number): number { return this.#values[Math.round(u * 2)]! * 2; }
+      walk(): Iterable<number> { return this.#values.map((v) => v * 2); }
+      label(value: number): string { return `${value}${this.#unit}`; }
+      key(value: number): string { return `k${value}${this.#unit}`; }
+    }
+    const s = sweepUntil(new Doubled(), (v) => v > 4);
+    expect(all(s)).toEqual([2, 4]);
+    expect(s.at(1)).toBe(6);
+    expect(s.label(2)).toBe('2x');
+    expect(s.key?.(2)).toBe('k2x');
+  });
+
   it('stops before the first step it accepts, and passes the index', () => {
     const seen: number[] = [];
     const s = sweepUntil(rangeSweep({ from: 0, to: 9, step: 1 }), (v, i) => {

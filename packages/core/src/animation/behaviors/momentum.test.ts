@@ -51,21 +51,47 @@ describe('momentum', () => {
       expect(() => momentum({ animator, friction })).toThrow(RangeError);
     }
     expect(() => momentum({ animator, friction: 0.5 })).not.toThrow();
+    for (const velocitySampleMs of [0, -10, Number.NaN]) {
+      expect(() => momentum({ animator, velocitySampleMs })).toThrow(RangeError);
+    }
   });
 
-  it('records pointer samples on each onMove', () => {
+  it('coasts a fast move that arrives long after the move before it, released at once', () => {
     const clock = makeClock();
     const { result } = renderHook(() => useAnimator(clock));
-    const beh = momentum<RectPose>({ animator: result.current });
-    const setPose = vi.fn();
-    const ctx = makeCtx({ x: 0, y: 0, width: 10, height: 10 }, setPose);
+    const decaySpy = vi.spyOn(result.current, 'decay');
+    const beh = momentum<RectPose>({ animator: result.current, now: clock.now });
+    const ctx = makeCtx({ x: 0, y: 0, width: 10, height: 10 }, vi.fn());
     beh.onStart?.(ctx);
-    ctx.pointer = { worldX: 10, worldY: 0, clientX: 10, clientY: 0 };
+    clock.advance(10);
+    ctx.pointer = { worldX: 2, worldY: 0, clientX: 2, clientY: 0 };
     beh.onMove?.(ctx, { kind: 'translate', dx: 0, dy: 0 });
-    ctx.pointer = { worldX: 20, worldY: 0, clientX: 20, clientY: 0 };
+    // Under load, the next move arrives 90ms later, past the 80ms window, 90 units on.
+    clock.advance(90);
+    ctx.pointer = { worldX: 92, worldY: 0, clientX: 92, clientY: 0 };
     beh.onMove?.(ctx, { kind: 'translate', dx: 0, dy: 0 });
-    const samples = ctx.scratch['momentum.samples'] as { x: number; y: number }[];
-    expect(samples.map((s) => s.x)).toEqual([0, 10, 20]);
+    expect(beh.onEnd?.(ctx, moveEnd())).toBeNull();
+    expect(decaySpy).toHaveBeenCalledTimes(1);
+    const { velocity } = decaySpy.mock.calls[0]![0] as { velocity: { x: number } };
+    expect(velocity.x).toBeCloseTo(1000, 6);
+  });
+
+  it('throws nothing after the same moves if the pointer then rests past the window', () => {
+    const clock = makeClock();
+    const { result } = renderHook(() => useAnimator(clock));
+    const decaySpy = vi.spyOn(result.current, 'decay');
+    const beh = momentum<RectPose>({ animator: result.current, threshold: 0, now: clock.now });
+    const ctx = makeCtx({ x: 0, y: 0, width: 10, height: 10 }, vi.fn());
+    beh.onStart?.(ctx);
+    clock.advance(10);
+    ctx.pointer = { worldX: 2, worldY: 0, clientX: 2, clientY: 0 };
+    beh.onMove?.(ctx, { kind: 'translate', dx: 0, dy: 0 });
+    clock.advance(90);
+    ctx.pointer = { worldX: 92, worldY: 0, clientX: 92, clientY: 0 };
+    beh.onMove?.(ctx, { kind: 'translate', dx: 0, dy: 0 });
+    clock.advance(81);
+    expect(beh.onEnd?.(ctx, moveEnd())).toBeUndefined();
+    expect(decaySpy).not.toHaveBeenCalled();
   });
 
   it('throws nothing, and leaves the move its own commit, when no dragged node has a release pose', () => {

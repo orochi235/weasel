@@ -37,6 +37,21 @@ describe('DiagramView bounded', () => {
     const bounds = unionRects([diagramViewBounds(SPECS, DEFAULT_FIT_PADDING)!, diagramViewBounds(moved, DEFAULT_FIT_PADDING)!])!;
     expect(views.at(-1)).toEqual(fitDiagram(moved, BOX, { bounds }));
   });
+
+  it('refits in a box of another size, which the canvas has already clamped the last fit to', async () => {
+    const api = createRef<DiagramViewApi>();
+    const views: View[] = [];
+    const at = (box: { width: number; height: number }) =>
+      <DiagramView ref={api} specs={SPECS} {...box} bounded onViewChange={(v) => views.push(v)} />;
+    const bounds = diagramViewBounds(SPECS, DEFAULT_FIT_PADDING)!;
+    const { rerender } = render(at(BOX));
+    const small = { width: 300, height: 200 };
+    await act(async () => { rerender(at(small)); });
+    expect(views.at(-1)).toEqual(fitDiagram(SPECS, small, { bounds }));
+    const wide = { width: 1200, height: 500 };
+    await act(async () => { rerender(at(wide)); });
+    expect(views.at(-1)).toEqual(fitDiagram(SPECS, wide, { bounds }));
+  });
 });
 
 describe('DiagramView with no width or height, not yet measured', () => {

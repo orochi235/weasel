@@ -123,6 +123,54 @@ describe('createRecentColorsStore', () => {
     expect(a.get()).toEqual(['#ff0000ff']);
   });
 
+  it('clears what storage holds though the store had not read a peer\'s write', () => {
+    const storage = memoryStorage();
+    const a = createRecentColorsStore({ storage, key: 'k' });
+    const b = createRecentColorsStore({ storage, key: 'k' });
+    a.record('#ff0000ff');
+    b.clear();
+    expect(a.get()).toEqual([]);
+    expect(createRecentColorsStore({ storage, key: 'k' }).get()).toEqual([]);
+  });
+
+  it('writes a record that matches the store\'s stale list but not what storage holds', () => {
+    const storage = memoryStorage();
+    const a = createRecentColorsStore({ storage, key: 'k', limit: 1 });
+    const b = createRecentColorsStore({ storage, key: 'k', limit: 1 });
+    a.record('#ff0000ff');
+    b.record('#0000ffff');
+    a.record('#ff0000ff');
+    expect(b.get()).toEqual(['#ff0000ff']);
+    expect(a.get()).toEqual(['#ff0000ff']);
+  });
+
+  it('never shortens a larger peer\'s history from a store with a smaller limit', () => {
+    const storage = memoryStorage();
+    const wide = createRecentColorsStore({ storage, key: 'k', limit: 5 });
+    const narrow = createRecentColorsStore({ storage, key: 'k', limit: 2 });
+    for (const c of ['#111111ff', '#222222ff', '#333333ff', '#444444ff']) wide.record(c);
+    narrow.record('#555555ff');
+    expect(narrow.get()).toEqual(['#555555ff', '#444444ff']);
+    expect(wide.get()).toEqual(['#555555ff', '#444444ff', '#333333ff', '#222222ff']);
+    wide.record('#666666ff');
+    expect(wide.get()).toEqual(['#666666ff', '#555555ff', '#444444ff', '#333333ff', '#222222ff']);
+    narrow.record('#777777ff');
+    expect(JSON.parse(storage.data.k!)).toHaveLength(5);
+    narrow.clear();
+    expect(wide.get()).toEqual([]);
+  });
+
+  it('tries a failed write again even when the list looks unchanged', () => {
+    const storage = memoryStorage();
+    const setItem = storage.setItem;
+    storage.setItem = () => { throw new Error('QuotaExceededError'); };
+    const store = createRecentColorsStore({ storage, key: 'k' });
+    store.record('#ff0000ff');
+    storage.setItem = setItem;
+    store.record('#ff0000ff');
+    expect(JSON.parse(storage.data.k!)).toEqual(['#ff0000ff']);
+  });
+
   it('discards a stored value that is not a list of colors', () => {
     expect(createRecentColorsStore({ storage: memoryStorage({ k: '{"x":1}' }), key: 'k' }).get()).toEqual([]);
     expect(createRecentColorsStore({ storage: memoryStorage({ k: 'not json' }), key: 'k' }).get()).toEqual([]);
@@ -210,6 +258,35 @@ describe('createRecentColorsStore', () => {
     const off = store.subscribe(() => {});
     expect(store.get()).toEqual(['#00ff00ff', '#ff0000ff', '#ffffffff']);
     off();
+  });
+
+  it('keeps colors a failed write left in memory when another tab clears localStorage', () => {
+    const key = 'test:recent-colors-unsaved-clear';
+    const store = createRecentColorsStore({ key });
+    const off = store.subscribe(() => {});
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('QuotaExceededError'); });
+    try {
+      store.record('#ff0000ff');
+      window.dispatchEvent(new StorageEvent('storage', { key: null, storageArea: localStorage }));
+      expect(store.get()).toEqual(['#ff0000ff']);
+    } finally {
+      setItem.mockRestore();
+      off();
+      localStorage.removeItem(key);
+    }
+  });
+
+  it('follows another tab when localStorage is passed explicitly', () => {
+    const key = 'test:recent-colors-explicit';
+    const store = createRecentColorsStore({ key, storage: localStorage });
+    const heard = vi.fn();
+    const off = store.subscribe(heard);
+    localStorage.setItem(key, JSON.stringify(['#0000ffff']));
+    window.dispatchEvent(new StorageEvent('storage', { key, storageArea: localStorage }));
+    expect(store.get()).toEqual(['#0000ffff']);
+    expect(heard).toHaveBeenCalledTimes(1);
+    off();
+    localStorage.removeItem(key);
   });
 
   it('reads what another tab wrote while it had no subscribers when one subscribes again', () => {

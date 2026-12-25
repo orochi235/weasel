@@ -46,7 +46,7 @@ const HISTORY_ANSWERS = {
 
 /** Methods of a journal the session handed out that edit through it. Closing one is not among them, since its edits are
  *  already in the document. */
-export const JOURNAL_WRITES = ['applyOps', 'recordEntry', 'dropRedo', 'beginJournal'] as const satisfies readonly (keyof Journal)[];
+export const JOURNAL_WRITES = ['applyOps', 'recordEntry', 'dropRedo', 'beginJournal', 'resumeJournal'] as const satisfies readonly (keyof Journal)[];
 
 const JOURNAL_ANSWERS = {
   undo: undefined, redo: undefined, seal: undefined, canUndo: false, canRedo: false,

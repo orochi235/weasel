@@ -4,11 +4,12 @@ import type { NodeId, Scene } from 'core/scene/types';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { buildSceneViewCommands } from '../sceneViewRender';
 import { defaultDrawOne, defaultPaintBounds } from '../defaultDrawOne';
-import { __visibilityIndexCountForTest, __withoutSubtreeCullForTest, sceneSubtreeCull } from './sceneVisibility';
+import { __visibilityIndexCountForTest, __withoutSubtreeCullForTest, createLayerTags, sceneSubtreeCull } from './sceneVisibility';
 import { buildSceneLayers } from '../buildSceneLayer';
 import { wireSceneSlotToScene } from '../sceneSlotWiring';
 import { sceneToAdapter } from '../sceneAdapter';
 import { translate } from '@weasel-js/geom';
+import { registerNodeShape } from '../NodeShape';
 
 type Pose = { x: number; y: number; width: number; height: number; rotation?: number };
 type Data = { shape?: 'rect'; stroke?: unknown; background?: unknown };
@@ -190,11 +191,128 @@ describe('render visibility: a pruned walk paints what the full walk paints', ()
     expect(frame(scene, view).ids).toContain(n);
   });
 
+  it('boxes each layer at its own octave after the layers are reordered, not at the octave its place had', () => {
+    const scene = createScene<Data, Layer, Pose>({ systemLayers: [{ id: 'a' }, { id: 'b' }] });
+    for (let i = 0; i < 600; i++) scene.add({ kind: 'mark', layer: 'a', pose: { x: 5000 + i * 10, y: 5000, width: 5, height: 5 }, data: { shape: 'rect' } });
+    // Its fill is past the view's right edge; only its screen-sized stroke reaches in, and twice as far at scale 1 as at 2.
+    const edge = scene.add({ kind: 'mark', layer: 'b', pose: { x: 420, y: 100, width: 50, height: 50 }, data: { shape: 'rect', stroke: { paint: { color: '#000000' }, width: { px: 40 } } } });
+    const rect = { x: 0, y: 0, width: 400, height: 300 };
+    const at = (scales: Record<Layer, number>) => (layer: string) => ({ x: 0, y: 0, scale: { x: scales[layer as Layer], y: scales[layer as Layer] } });
+    const cull = sceneSubtreeCull(scene, defaultPaintBounds, rect)!;
+    expect(cull(at({ a: 1, b: 2 }), new Set(['b']))(null, scene.roots)).not.toContain(edge);
+    scene.moveLayer('b', 0);
+    // The same scales in place order, now with b at 1: b's boxes must be the ones taken at 1.
+    expect(cull(at({ a: 2, b: 1 }), new Set(['b']))(null, scene.roots)).toContain(edge);
+  });
+
+  it('never prunes a node whose custom bounds follow the view origin, panned within one octave', () => {
+    const scene = createScene<Data, Layer, Pose>({ systemLayers: [{ id: 'a' }, { id: 'b' }] });
+    for (let i = 0; i < 600; i++) scene.add({ kind: 'mark', layer: 'a', pose: { x: 5000 + i * 10, y: 5000, width: 5, height: 5 }, data: { shape: 'rect' } });
+    const deco = scene.add({ kind: 'mark', layer: 'a', pose: { x: 0, y: 0, width: 5, height: 5 }, data: { shape: 'rect' } });
+    // A decoration kept 10 units in from the view's corner, wherever the view is.
+    const bounds = ((node: { id: string }, pose: never, view: { x: number; y: number }) =>
+      node.id === deco ? { x: view.x + 10, y: view.y + 10, width: 5, height: 5 } : defaultPaintBounds(node as never, pose, view as never)) as unknown as typeof defaultPaintBounds;
+    const cull = sceneSubtreeCull(scene, bounds, { x: 0, y: 0, width: 400, height: 300 })!;
+    const viewAt = (x: number) => () => ({ x, y: x, scale: { x: 1, y: 1 } });
+    expect(cull(viewAt(0), new Set(['a']))(null, scene.roots)).toContain(deco);
+    expect(cull(viewAt(1000), new Set(['a']))(null, scene.roots)).toContain(deco);
+    // Bounds that read only the scale stay prunable: the far marks are not asked for at the origin.
+    expect(cull(viewAt(0), new Set(['a']))(null, scene.roots).length).toBeLessThan(10);
+  });
+
+  it('holds a node by every rung it can show, so a rung painting past its full paint is not pruned with it', () => {
+    // Full paint is the pose box; the `badge` rung, shown below 50 px, paints 300 units to its right.
+    const badge = (pose: Pose) => ({ x: pose.x + 300, y: pose.y, width: 10, height: 10 });
+    const box = ({ x, y, width, height }: Pose) => ({ x, y, width, height });
+    const dispose = registerNodeShape<unknown, Pose>({
+      id: 'test:badged',
+      matches: (n) => (n.data as { badged?: boolean } | null)?.badged === true,
+      paint: (_n, pose) => [{ kind: 'path', path: { kind: 'rect', ...box(pose) } }],
+      bounds: (_n, pose) => box(pose),
+      ladder: {
+        rungs: [
+          { id: 'badge', fromPx: 0, children: 'skip', paint: (_n, pose) => [{ kind: 'path', path: { kind: 'rect', ...badge(pose) } }], bounds: (_n, pose) => badge(pose) },
+          { id: 'full', fromPx: 50 },
+        ],
+      },
+    });
+    // The same, but its rung declares no bounds: it is held unbounded.
+    const disposeLoose = registerNodeShape<unknown, Pose>({
+      id: 'test:loose',
+      matches: (n) => (n.data as { loose?: boolean } | null)?.loose === true,
+      paint: (_n, pose) => [{ kind: 'path', path: { kind: 'rect', ...box(pose) } }],
+      bounds: (_n, pose) => box(pose),
+      ladder: {
+        rungs: [
+          { id: 'badge', fromPx: 0, children: 'skip', paint: (_n, pose) => [{ kind: 'path', path: { kind: 'rect', ...badge(pose) } }] },
+          { id: 'full', fromPx: 50 },
+        ],
+      },
+    });
+    try {
+      const scene = createScene<Data, Layer, Pose>({ systemLayers: [{ id: 'a' }, { id: 'b' }] });
+      for (let i = 0; i < 600; i++) scene.add({ kind: 'mark', layer: 'a', pose: { x: 9000 + i * 10, y: 9000, width: 5, height: 5 }, data: { shape: 'rect' } });
+      const small = scene.add({ kind: 'mark', layer: 'a', pose: { x: -250, y: 50, width: 20, height: 20 }, data: { badged: true } as Data });
+      const loose = scene.add({ kind: 'mark', layer: 'a', pose: { x: -250, y: 150, width: 20, height: 20 }, data: { loose: true } as Data });
+      const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+      const pruned = frame(scene, view);
+      expect(pruned.ids).toEqual(expect.arrayContaining([small, loose]));
+      expect(pruned.cmds).toBe(__withoutSubtreeCullForTest(() => frame(scene, view)).cmds);
+      // Far enough out that no rung reaches the view, the node is pruned again.
+      const far = { x: 2000, y: 0, scale: { x: 1, y: 1 } };
+      expect(frame(scene, far).ids).not.toContain(small);
+      expect(frame(scene, far).ids).toContain(loose);
+    } finally {
+      disposeLoose();
+      dispose();
+    }
+  });
+
+  it('answers each built-in rung by what it paints: the pose box for box, no area for none', () => {
+    const scene = createScene<Data, Layer, Pose>({ systemLayers: [{ id: 'a' }, { id: 'b' }] });
+    const n = scene.add({ kind: 'mark', layer: 'a', pose: { x: 10, y: 20, width: -30, height: 40 }, data: { shape: 'rect', stroke: STROKE } });
+    const node = scene.get(n)!;
+    const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+    expect(defaultPaintBounds(node, node.pose, view, { rung: 'box' })).toEqual({ x: -20, y: 20, width: 30, height: 40 });
+    expect(defaultPaintBounds(node, node.pose, view, { rung: 'none' })).toMatchObject({ width: 0, height: 0 });
+    expect(defaultPaintBounds(node, node.pose, view, { rung: 'full' })).toEqual(defaultPaintBounds(node, node.pose, view));
+  });
+
+  it('paints a copy a container on one plane makes of a child on another, at every camera', () => {
+    const scene = createScene<Data, Layer, Pose>({ systemLayers: [{ id: 'a' }, { id: 'b', parallax: { pan: 1, zoom: 2 } }] });
+    for (let i = 0; i < 600; i++) scene.add({ kind: 'mark', layer: 'a', pose: { x: 9000 + i * 10, y: 9000, width: 5, height: 5 }, data: { shape: 'rect' } });
+    const g = scene.add({ kind: 'group', layer: 'a', pose: { x: 0, y: 0, width: 1, height: 1 }, data: {}, copiesFromPose: () => [translate(600, 0)] });
+    scene.add({ kind: 'mark', layer: 'b', parent: g, pose: { x: 0, y: 0, width: 40, height: 40 }, data: { shape: 'rect' } });
+    for (const x of [-1400, -600, 0, 300, 700, 1000, 1500]) {
+      for (const s of [0.5, 1, 2]) {
+        const view = { x, y: -50, scale: { x: s, y: s } };
+        expect(frame(scene, view).cmds, `${x} @ ${s}`).toBe(__withoutSubtreeCullForTest(() => frame(scene, view)).cmds);
+      }
+    }
+  });
+
   it('keeps a bounded number of indexes when each render brings a new paintBounds', () => {
     const scene = createScene<Data, Layer, Pose>({ systemLayers: [{ id: 'a' }, { id: 'b' }] });
     for (let i = 0; i < 600; i++) scene.add({ kind: 'mark', layer: 'a', pose: { x: i, y: 0, width: 5, height: 5 }, data: { shape: 'rect' } });
     const rect = { x: 0, y: 0, width: 400, height: 300 };
     for (let i = 0; i < 20; i++) sceneSubtreeCull(scene, (n, p, v) => defaultPaintBounds(n as never, p as never, v as never), rect);
     expect(__visibilityIndexCountForTest(scene)).toBeLessThanOrEqual(4);
+  });
+});
+
+describe('layer tags', () => {
+  it('gives the first 30 layers a bit each and every later one the shared last bit, without remembering it', () => {
+    const tagOf = createLayerTags([{ id: 'first' }]);
+    expect(tagOf('first')).toBe(0);
+    for (let i = 1; i < 30; i++) expect(tagOf(`named${i}`)).toBe(i);
+    const set = vi.spyOn(Map.prototype, 'set');
+    try {
+      for (let i = 0; i < 1000; i++) expect(tagOf(`passing${i}`)).toBe(30);
+      expect(set).not.toHaveBeenCalled();
+    } finally {
+      set.mockRestore();
+    }
+    expect(tagOf('first')).toBe(0);
+    expect(tagOf('named29')).toBe(29);
   });
 });

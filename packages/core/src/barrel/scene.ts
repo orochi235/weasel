@@ -75,7 +75,7 @@ export type { RectPose } from '../core/geometry/unionBounds';
 // types are named rather than `export *`: esbuild cannot enumerate a star
 // re-export across a package boundary and emits no binding for it.
 export { createHistory, type CreateHistoryOptions } from '../core/ops/createHistory';
-export { HistoryRestoreError } from '@weasel-js/history';
+export { HistoryRestoreError, withoutSerializedOps } from '@weasel-js/history';
 export type {
   History,
   HistoryRecovery,

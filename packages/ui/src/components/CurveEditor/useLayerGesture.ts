@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { editRun, type ControlDragRun, type ControlPress, type ModifierState } from '@weasel-js/routing';
+import type { ControlDragRun, ControlPress, ModifierState } from '@weasel-js/routing';
 import { useLatest } from '@weasel-js/react';
 import type { Edit } from '@weasel-js/ui-input';
 import type { LayerEntry } from './layerHost';
@@ -40,21 +40,36 @@ export function useLayerGesture(host: LayerGestureHost) {
   const running = useRef<{ entry: LayerEntry; cancel(): void } | null>(null);
   const [activeEntry, setActiveEntry] = useState<LayerEntry | null>(null);
 
-  /** The drag of `gesture` on `entry` from `press`, driving `edit`, which holds what the press itself changed. */
+  /** The drag of `gesture` on `entry` from `press`, driving `edit`, which holds what the press itself changed. A layer's
+   *  state may itself be null or any other value, so what a move places is wrapped: null there means nothing placed. */
   const start = useCallback((
     entry: LayerEntry, press: ControlPress, gesture: LayerGesture<unknown>, edit: Edit<unknown>,
   ): ControlDragRun => {
     const events = pointerEvents(press);
-    const restore = (): unknown => gesture.onCancel?.(edit.now(), hostRef.current.ctxFor(NO_MODIFIERS));
-    /** The state the gesture answers for a point, or undefined where there is none or it changed nothing. */
-    const place = (at: { x: number; y: number }, modifiers: ModifierState): unknown => {
+    const ctxFor = (modifiers: ModifierState): LayerCtx => hostRef.current.ctxFor(modifiers);
+    /** The state the gesture answers for a point, or null where there is none or it changed nothing. */
+    const place = (at: { x: number; y: number }, modifiers: ModifierState): { next: unknown } | null => {
       const model = hostRef.current.toModel({ clientX: at.x, clientY: at.y });
-      if (!model) return undefined;
+      if (!model) return null;
       const current = edit.now();
-      const next = gesture.onMove(current, model, events.now(), hostRef.current.ctxFor(modifiers));
-      return next === current ? undefined : next;
+      const next = gesture.onMove(current, model, events.now(), ctxFor(modifiers));
+      return next === current ? null : { next };
     };
-    const own = { entry, cancel: () => edit.cancel(restore()) };
+    /** Every way the gesture ends unkept, Escape and the editor's own cancel alike: what `onCancel` answers, else the
+     *  state before the press. An `onCancel` that throws still closes the edit, at its start. */
+    const putBack = (): void => {
+      if (!edit.open) return;
+      let back: { to: unknown } | null;
+      try {
+        back = gesture.onCancel ? { to: gesture.onCancel(edit.now(), ctxFor(NO_MODIFIERS)) } : null;
+      } catch (err) {
+        edit.cancel();
+        throw err;
+      }
+      if (back) edit.cancel(back.to);
+      else edit.cancel();
+    };
+    const own = { entry, cancel: putBack };
     const over = (): void => {
       events.stop();
       if (running.current !== own) return;
@@ -63,19 +78,31 @@ export function useLayerGesture(host: LayerGestureHost) {
     };
     running.current = own;
     setActiveEntry(entry);
-    const run = editRun(edit, (at, { modifiers }) => place(at, modifiers) ?? null, { restore, over });
     return {
-      ...run,
-      end(how, release, why) {
-        if (how === 'cancel' || !release || !edit.open) {
-          run.end(how, release, why);
+      move(at, { modifiers }) {
+        const placed = place(at, modifiers);
+        if (placed) edit.input(placed.next);
+      },
+      end(how, release) {
+        over();
+        if (how === 'cancel' || !release) {
+          putBack();
           return;
         }
+        if (!edit.open) return;
         const { modifiers } = release.ctx;
-        over();
-        const at = (release.moved ? place(release.at, modifiers) : undefined) ?? edit.now();
-        edit.commit(gesture.onCommit ? gesture.onCommit(at, hostRef.current.ctxFor(modifiers)) : at);
+        // The gesture is no longer running, so a throw in the layer's own code below must close its edit, or the layer
+        // would open none again.
+        try {
+          const placed = release.moved ? place(release.at, modifiers) : null;
+          const at = placed ? placed.next : edit.now();
+          edit.commit(gesture.onCommit ? gesture.onCommit(at, ctxFor(modifiers)) : at);
+        } catch (err) {
+          if (edit.open) edit.cancel();
+          throw err;
+        }
       },
+      live: () => edit.open,
     };
   }, [hostRef]);
 

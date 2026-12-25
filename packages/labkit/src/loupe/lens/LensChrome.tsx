@@ -108,8 +108,9 @@ export function LensChrome<C>({
     useSyncExternalStore(registry?.subscribe ?? subscribeEmpty, actionIds, actionIds).split('\n'),
   );
   // The toggles say which source the lens is set to; the label says what it shows.
-  const { source } = useLensResolution(settings.source, sources);
-  const shown = useShownSource(settings, sources);
+  const aim = { lensId: lens.lensId, reticle };
+  const { source } = useLensResolution(settings.source, sources, aim);
+  const shown = useShownSource(settings, sources, aim);
   const difference = settings.compare !== null && settings.view === 'difference';
   const labels = useShownLabels(
     { lens, settings, reticle, size, slotScale },
@@ -124,7 +125,7 @@ export function LensChrome<C>({
   const readoutToggles = READOUT_TOGGLES.filter(
     (t) =>
       settings.readouts.includes(t.readout) ||
-      readoutStatus(t.readout, hostReadouts, sources) === true,
+      readoutStatus(t.readout, hostReadouts, sources, aim) === true,
   );
   const at = { lensId: lens.lensId, reticle, source: shown.source?.kind ?? null };
   const fire = (id: string | undefined): void => {

@@ -23,7 +23,9 @@ export function ViewMarker(props: ViewMarkerProps): null {
   // registration; everything else is read off `live` at draw time.
   useEffect(() => registry?.registerMarker(read), [registry, read, id, target]);
 
+  // A source object handed in after mount: the marker's subscription moves to it once it is committed.
   useEffect(() => {
+    registry?.resubscribeMarker(read);
     registry?.surface()?.requestRedraw();
   });
 

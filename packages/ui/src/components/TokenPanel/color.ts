@@ -22,15 +22,27 @@ function serialized(value: string): string | null {
   return onBlack === String(paint.fillStyle) ? onBlack : null;
 }
 
-/** `value`, one the canvas accepts, painted into one sRGB pixel: the conversion a serialization in another color
- *  space, such as display-p3, leaves undone. */
-function painted(value: string): readonly [number, number, number, number] | null {
+/** The alpha after the slash of a browser's serialization (`color(display-p3 1 0 0 / 0.001)`), and the color without
+ *  it; alpha 1 where there is none. */
+function alphaApart(serialization: string): { opaque: string; alpha: number } {
+  const slash = /\s*\/\s*([^\s/)]+)\s*\)\s*$/.exec(serialization);
+  if (!slash) return { opaque: serialization, alpha: 1 };
+  const text = slash[1]!;
+  const n = text.endsWith('%') ? Number(text.slice(0, -1)) / 100 : Number(text);
+  return { opaque: `${serialization.slice(0, slash.index)})`, alpha: Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 1 };
+}
+
+/** `serialization`, one the canvas accepts, painted into one sRGB pixel: the conversion a serialization in another color
+ *  space, such as display-p3, leaves undone. Its alpha is read off the text and the color painted opaque, since a canvas
+ *  holds a translucent pixel in 8-bit premultiplied channels, which lose a faint alpha and the color with it. */
+function painted(serialization: string): readonly [number, number, number, number] | null {
   if (!paint) return null;
+  const { opaque, alpha } = alphaApart(serialization);
   paint.clearRect(0, 0, 1, 1);
-  paint.fillStyle = value;
+  paint.fillStyle = opaque;
   paint.fillRect(0, 0, 1, 1);
-  const [r = 0, g = 0, b = 0, a = 0] = paint.getImageData(0, 0, 1, 1).data;
-  return [r / 255, g / 255, b / 255, a / 255];
+  const [r = 0, g = 0, b = 0] = paint.getImageData(0, 0, 1, 1).data;
+  return [r / 255, g / 255, b / 255, alpha];
 }
 
 function rgbaOf(value: string, parsedOnly = false): readonly [number, number, number, number] | null {
@@ -42,7 +54,7 @@ function rgbaOf(value: string, parsedOnly = false): readonly [number, number, nu
   const browser = parsedOnly || typeof document === 'undefined' ? null : serialized(v);
   if (!browser) return null;
   // Some canvases keep any string as their fill style, so only a color is painted.
-  return (browser !== v ? tryParseColor(browser) : null) ?? (parsesAsColor(v) ? painted(v) : null);
+  return (browser !== v ? tryParseColor(browser) : null) ?? (parsesAsColor(v) ? painted(browser) : null);
 }
 
 /** `value` as the `#rrggbb` a color input takes, alpha dropped; null when it cannot be converted. `parsedOnly` leaves the

@@ -3,6 +3,7 @@ import { boxesMeet, createPlaneScheme, TilePyramid, type PlaneTileKey, type Plan
 import { createScene } from 'core/scene/scene';
 import type { RectPose } from 'core/scene/composePose';
 import { defaultPaintBounds } from '../defaultDrawOne';
+import { createColorOverrideRegistry } from '@weasel-js/animator';
 import { createSceneTileSources } from './tileDamage';
 
 const fill = { fill: { paint: { kind: 'solid' as const, color: 'red' } } };
@@ -96,5 +97,46 @@ describe('a tiled scene layer\'s damage', () => {
     scene.setPose(a, { x: 5, y: 0, width: 10, height: 10 });
     expect((again.damage.since() as ArrayLike<number>[]).length).toBeGreaterThan(0);
     expect(first.damage.since()).toEqual([]);
+  });
+
+  it('stales a node whose color is a function of time on every read, until the function is cleared', () => {
+    const scene = createScene<typeof fill, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const a = scene.add({ kind: 'mark', layer: 'main', pose: { x: 10, y: 10, width: 20, height: 20 }, data: fill });
+    const colorOverrides = createColorOverrideRegistry();
+    const src = createSceneTileSources(scene, defaultPaintBounds as never, undefined, () => ({ colorOverrides }))('main');
+    expect(src.damage.since()).toEqual([]);
+    colorOverrides.set(a, 'fill', (base, t) => base.map((v) => v * (t % 2)));
+    const at = (boxes: ReturnType<typeof src.damage.since>) => (boxes === 'all' ? 'all' : boxes.map((b) => Array.from(b)));
+    expect(at(src.damage.since())).toContainEqual([10, 10, 30, 30]);
+    // No version moved, but the next frame resolves the color at a new time.
+    expect(at(src.damage.since())).toContainEqual([10, 10, 30, 30]);
+    expect(at(src.damage.since())).toContainEqual([10, 10, 30, 30]);
+    colorOverrides.clear(a, 'fill');
+    expect(at(src.damage.since())).toContainEqual([10, 10, 30, 30]);
+    expect(src.damage.since()).toEqual([]);
+  });
+
+  it('grows a screen-sized stroke\'s reach by how far a copy magnifies it, nested copies multiplied', () => {
+    const stroke = (color: string) => ({ ...fill, stroke: { paint: { kind: 'solid' as const, color }, width: { px: 8 } } });
+    for (const [scales, factor] of [[[8], 8], [[4, 2], 8]] as const) {
+      const scene = createScene<ReturnType<typeof stroke>, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+      let parent: string | undefined;
+      for (const k of scales) {
+        parent = scene.add({
+          kind: 'group', layer: 'main', pose: { x: 0, y: 0, width: 1, height: 1 }, data: {},
+          copiesFromPose: () => [[k, 0, 0, k, 0, 0]], ...(parent ? { parent } : {}),
+        } as never);
+      }
+      const a = scene.add({ kind: 'mark', layer: 'main', parent, pose: { x: 10, y: 10, width: 20, height: 20 }, data: stroke('blue') } as never);
+      const { damage } = createSceneTileSources(scene, defaultPaintBounds as never)('main');
+      expect(damage.since()).toEqual([]);
+      scene.update(a, { data: stroke('red') });
+      const boxes = damage.since() as Float64Array[];
+      const width = (b: Float64Array) => b[2]! - b[0]!;
+      const own = boxes.reduce((m, b) => (width(b) < width(m) ? b : m));
+      const magnified = boxes.reduce((m, b) => (width(b) > width(m) ? b : m));
+      expect(damage.reachPx!(own)).toBeGreaterThan(0);
+      expect(damage.reachPx!(magnified)).toBeCloseTo(damage.reachPx!(own) * factor, 6);
+    }
   });
 });

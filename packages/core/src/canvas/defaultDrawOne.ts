@@ -22,7 +22,10 @@ import { isPathLike } from 'core/geometry/autoPoseDescriptor';
 import { pixelScaleCtx } from './pixelScale';
 import { groupBoxBounds, paintGroupBox } from './nodeShapes/groupBoxPainter';
 import { poseBoxBounds } from './nodeShapes/poseBox';
-import { paintLodBox } from './lod/lodBox';
+import { lodBoxBounds, paintLodBox } from './lod/lodBox';
+
+/** What a rung that paints nothing reaches: no area, which a union of rungs' bounds is not widened by. */
+const NOTHING: Bounds = { x: 0, y: 0, width: 0, height: 0 };
 
 // `globalThis`, not `window`: a render worker has no window, and sets the density it paints at here.
 const ambientDpr = (): number => globalThis.devicePixelRatio || 1;
@@ -101,8 +104,22 @@ export function defaultPaintBounds<TData, TLayer extends string, TPose>(
   node: Node<TData, TLayer, TPose>,
   pose: TPose,
   view: View,
-  ctx?: Pick<NodePaintCtx, 'inherited' | 'shapes' | 'derivedPath'>,
+  ctx?: Pick<NodePaintCtx, 'inherited' | 'shapes' | 'derivedPath' | 'rung'>,
 ): Bounds | null {
+  const rung = ctx?.rung;
+  if (rung !== undefined && rung !== 'full') {
+    // As `defaultDrawOne` paints each: the pose box, nothing, a rung's own paint by its own bounds, and the full
+    // paint for a rung of a ladder that paints nothing of its own, or a name no ladder knows.
+    if (rung === 'box') return lodBoxBounds(pose);
+    if (rung === 'none') {
+      const at = lodBoxBounds(pose);
+      return at ? { x: at.x, y: at.y, width: 0, height: 0 } : NOTHING;
+    }
+    const own = findNodeShape(node, ctx?.shapes)?.ladder?.rungs.find((r) => r.id === rung);
+    if (own?.paint) {
+      return own.bounds?.(node as never, pose, { ...screenScalesOf(view, pose), inherited: ctx?.inherited, shapes: ctx?.shapes, derivedPath: ctx?.derivedPath }) ?? null;
+    }
+  }
   const data = node.data as { stroke?: unknown } | null;
   if (overlaidLabelOf(node) !== undefined && !painterOf(node, ctx?.shapes)?.drawsLabel) return null;
   const inherited = ctx?.inherited;
@@ -133,7 +150,7 @@ export function defaultReachBounds<TData, TLayer extends string, TPose>(
   node: Node<TData, TLayer, TPose>,
   pose: TPose,
   view: View,
-  ctx?: Pick<NodePaintCtx, 'inherited' | 'shapes' | 'derivedPath'>,
+  ctx?: Pick<NodePaintCtx, 'inherited' | 'shapes' | 'derivedPath' | 'rung'>,
 ): Bounds | null {
   const b = defaultPaintBounds(node, pose, view, ctx);
   if (b !== null || node.kind !== 'group') return b;

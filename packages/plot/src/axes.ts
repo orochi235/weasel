@@ -23,6 +23,9 @@ export interface AxisOptions<T> {
   title?: string;
   /** How many ticks to ask the scale for. */
   ticks?: number;
+  /** Which ticks, by index, are written, as a fit within the chart's bounds chose them; absent, every first, second,
+   *  third, … that stands apart. A tick left out keeps its tick and grid line. */
+  labeled?: readonly number[];
   /** Prefixes every mark's key. Default `axis:<side>`. */
   key?: string;
   theme: PlotTheme;
@@ -66,7 +69,8 @@ function axisLabels<T>(opts: AxisOptions<T>): { ticks: AxisTick<T>[]; kept: numb
   const ticks = axisTicks(opts);
   const sizes = ticks.map((t) => measure(t.label, theme.font));
   const h = isHorizontal(side);
-  const { kept } = fitLabels(ticks.map((t, i) => ({ at: t.position, extent: h ? sizes[i]!.width : sizes[i]!.height })));
+  const kept = opts.labeled?.filter((i) => i >= 0 && i < ticks.length)
+    ?? fitLabels(ticks.map((t, i) => ({ at: t.position, extent: h ? sizes[i]!.width : sizes[i]!.height }))).kept;
   const across = kept.length === 0 ? 0 : maxOf(kept, (i) => (h ? sizes[i]!.height : sizes[i]!.width));
   return { ticks, kept, reach: ticks.length === 0 ? 0 : TICK + GAP + across };
 }

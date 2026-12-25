@@ -17,6 +17,8 @@ import type { XyChartData } from './types';
 const REACH_OPACITY = 0.35;
 /** The stroke of a mean drawn as a line, in the plot's units: a line mark's own. */
 const LINE_WIDTH = 2;
+/** How far a summary paints past its plot's area: half its mean line's round-capped stroke. */
+export const XY_SUMMARY_REACH = LINE_WIDTH / 2;
 
 /** Somewhere along the category axis and somewhere along the value axis, as the point of the plot it is. */
 type Place = (along: number, across: number) => readonly [number, number];

@@ -1,10 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
-import { ActionDisabledReason, createPageRun, createScene, pageIdOf, type InvocationCtx, type Scene } from '@weasel-js/core';
+import {
+  ActionDisabledReason, IDENTITY_POSE_COMPOSITION, createPageRun, createScene, pageIdOf, scenePoseFrame, type InvocationCtx, type Scene,
+} from '@weasel-js/core';
 import { withDiagramRegistry } from './edge';
 import { buildGraph } from './graph';
 import { layered } from './layered';
 import { planOf } from './layout';
-import { LAYOUTS, applyLayout, createLayoutAction, layoutDiagram, layoutOf } from './layoutAction';
+import { LAYOUTS, applyLayout, createLayoutAction, layoutDiagram, layoutOf, layoutPoses } from './layoutAction';
 import { sceneParticipants } from './portLayer';
 import { routesOf } from './routeWrites';
 
@@ -133,6 +135,62 @@ describe('applyLayout', () => {
     const scene = chain();
     const result = new Map([['gone', { x: 10, y: 10 }], ['a', { x: 10, y: 10 }]]);
     expect(applyLayout(scene, result)).toBe(1);
+  });
+});
+
+describe('which nodes a layout holds, and where a named node lands', () => {
+  /** Group `g` at the origin, holding `k` at (10, 10), `g` on `under` and `k` on `main`. */
+  function framed(composition?: typeof IDENTITY_POSE_COMPOSITION) {
+    const scene = createScene<Data, 'under' | 'main', Rect>({
+      systemLayers: [{ id: 'under' }, { id: 'main' }], ...(composition ? { composition: composition as never } : {}),
+    });
+    scene.add({ id: 'g' as never, kind: 'group', layer: 'under', pose: { x: 0, y: 0, width: 200, height: 200 }, data: { diagram: {} } });
+    scene.add({ id: 'k' as never, kind: 'mark', layer: 'main', parent: 'g' as never, pose: { x: 10, y: 10, width: 20, height: 20 }, data: { diagram: {} } });
+    return scene;
+  }
+  const worldOf = (scene: Scene<Data, 'under' | 'main', Rect>, id: string) => scenePoseFrame(scene as never).world(id as never) as Rect;
+
+  it('places a free child against the frame its held group really keeps', () => {
+    const scene = framed();
+    const out = layoutPoses(scene, new Map([['g', { x: 100, y: 0 }], ['k', { x: 300, y: 300 }]]), undefined, (id) => id === 'g');
+    expect(out.has('g')).toBe(false);
+    expect(out.get('k')).toMatchObject({ x: 300, y: 300 });
+  });
+
+  it('moves neither a group on a locked layer nor the child it holds', () => {
+    const scene = framed();
+    scene.setLayerLocked('under', true);
+    expect(applyLayout(scene, new Map([['g', { x: 100, y: 0 }], ['k', { x: 300, y: 300 }]]))).toBe(0);
+    expect(worldOf(scene, 'g')).toMatchObject({ x: 0, y: 0 });
+    expect(worldOf(scene, 'k')).toMatchObject({ x: 10, y: 10 });
+  });
+
+  it('lands a child named at its own place there, rather than letting it ride its moved group', () => {
+    const scene = framed();
+    expect(applyLayout(scene, new Map([['g', { x: 100, y: 0 }], ['k', { x: 10, y: 10 }]]))).toBe(2);
+    expect(worldOf(scene, 'g')).toMatchObject({ x: 100, y: 0 });
+    expect(worldOf(scene, 'k')).toMatchObject({ x: 10, y: 10 });
+    // Run again, it has nothing to do.
+    expect(applyLayout(scene, new Map([['g', { x: 100, y: 0 }], ['k', { x: 10, y: 10 }]]))).toBe(0);
+  });
+
+  it('lands a child named at its own place there where its parent\'s move already carried it', () => {
+    // Poses stored as world: a moved parent carries its child by writing it.
+    const scene = framed(IDENTITY_POSE_COMPOSITION);
+    applyLayout(scene, new Map([['g', { x: 100, y: 0 }], ['k', { x: 10, y: 10 }]]));
+    expect(worldOf(scene, 'k')).toMatchObject({ x: 10, y: 10 });
+  });
+
+  it('carries no descendant another gesture holds', () => {
+    const scene = framed(IDENTITY_POSE_COMPOSITION);
+    const out = layoutPoses(scene, new Map([['g', { x: 100, y: 0 }]]), undefined, (id) => id === 'k');
+    expect(out.has('g')).toBe(true);
+    expect(out.has('k')).toBe(false);
+  });
+
+  it('moves no held node the result names', () => {
+    const scene = framed();
+    expect([...layoutPoses(scene, new Map([['g', { x: 100, y: 0 }]]), undefined, (id) => id === 'g').keys()]).toEqual([]);
   });
 });
 

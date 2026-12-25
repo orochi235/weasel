@@ -85,6 +85,15 @@ describe('writing a Mermaid gantt', () => {
     }
   });
 
+  it('spells a duration that would read as a date in the chart\'s format so it reads back as the duration', () => {
+    const data: GanttData = {
+      kind: 'gantt', dateFormat: 'YYYY[d]', sections: [{ tasks: [{ name: 't', start: { kind: 'date', date: '2026d' }, end: { kind: 'duration', amount: 2027, unit: 'd' } }] }],
+    };
+    const { text } = writeMermaidGantt(pageOf(data));
+    expect(text).toContain('2027.0d');
+    expect(ganttOf(text).sections[0]!.tasks[0]!.end).toEqual({ kind: 'duration', amount: 2027, unit: 'd' });
+  });
+
   it('writes settings, then each task\'s tags, id, start and end', () => {
     expect(writeMermaidGantt(plotOf(fixture('release.mmd'))).text).toBe([
       'gantt',
@@ -288,5 +297,12 @@ describe('the Mermaid format', () => {
     const { document } = await DIAGRAM_MERMAID.read!(fixture('project.mmd'));
     expect(document.pages[0]!.kind).toBe('plot');
     expect(DIAGRAM_MERMAID.write!(document).text.startsWith('gantt\n')).toBe(true);
+  });
+});
+
+describe('writing whitespace at the ends of a Mermaid gantt task name', () => {
+  it('spells it out so the name reads back with it', () => {
+    const task = { name: '  Build  ', id: 'b', start: { kind: 'date' as const, date: '2026-01-05' }, end: { kind: 'duration' as const, amount: 3, unit: 'd' as const } };
+    expect(ganttOf(writeMermaidGantt(pageOf({ kind: 'gantt', sections: [{ tasks: [task] }] })).text).sections[0]!.tasks[0]!.name).toBe('  Build  ');
   });
 });

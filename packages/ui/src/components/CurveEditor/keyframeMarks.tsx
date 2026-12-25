@@ -6,8 +6,8 @@ import { Diamond } from './Diamond';
 import s from './CurveEditor.module.css';
 import { pathThrough } from './layerMarks';
 import type { LayerRenderCtx, PlotPoint } from './layerTypes';
-import { activeBezier, applyKeyframeDrag, type Bezier, type KeyframeLayerState } from './keyframeEdits';
-import { handlePoints, keyframeSegments, shownX } from './keyframeCurve';
+import { activeBezier, applyKeyframeDrag, resolvedDrag, type Bezier, type KeyframeLayerState } from './keyframeEdits';
+import { drawnAtX, handlePoints, keyframeSegments, spanDrawn } from './keyframeCurve';
 
 /** How a keyframe layer names and draws its marks, fixed when the layer is built. */
 export interface KeyframeLooks {
@@ -21,13 +21,28 @@ export interface KeyframeLooks {
   readonly clip: boolean;
 }
 
-/** Its children cut to the plot's width; above and below they draw as far as they reach. */
-function PlotWidth({ ctx, children }: { ctx: LayerRenderCtx; children: ReactNode }): ReactElement {
+/** Room around what the clip wraps for a stroke drawn along its edge. */
+const STROKE_ROOM_PX = 8;
+
+/**
+ * Its children cut to the plot's width; above and below they draw as far as they reach, `ys` being every plot y they
+ * reach to.
+ */
+function PlotWidth({ ctx, ys, children }: { ctx: LayerRenderCtx; ys: readonly number[]; children: ReactNode }): ReactElement {
   const id = useId();
   const { width, height } = ctx.plotSize;
+  let top = 0;
+  let bottom = height;
+  for (const y of ys) {
+    if (!Number.isFinite(y)) continue;
+    if (y < top) top = y;
+    if (y > bottom) bottom = y;
+  }
+  top -= STROKE_ROOM_PX;
+  bottom += STROKE_ROOM_PX;
   return (
     <>
-      <clipPath id={id}><rect x={0} y={-height} width={width} height={height * 3} /></clipPath>
+      <clipPath id={id}><rect x={0} y={top} width={width} height={bottom - top} /></clipPath>
       <g clipPath={`url(#${id})`}>{children}</g>
     </>
   );
@@ -48,13 +63,13 @@ function segmentBand(keys: readonly Keyframe<number>[], seg: number, ctx: LayerR
   );
 }
 
-/** One focusable target over each segment, named by the key it runs into; one wholly off the plot leaves the tab order. */
+/** One focusable target over each segment, named by the key it runs into; one the clip cuts away whole leaves the tab
+ *  order. */
 function segmentTargets(
-  segments: readonly PlotPoint[][], keys: readonly Keyframe<number>[], seg: number | null, { label, formatX, mark }: KeyframeLooks,
+  segments: readonly PlotPoint[][], keys: readonly Keyframe<number>[], seg: number | null, { label, formatX, mark, clip }: KeyframeLooks,
   ctx: LayerRenderCtx,
 ): ReactNode[] {
-  const { xMin, xMax } = ctx.modelRange;
-  const [lo, hi] = [Math.min(xMin, xMax), Math.max(xMin, xMax)];
+  const x = (k: Keyframe<number>): number => ctx.toPlot({ x: k.t, y: k.value }).x;
   return segments.map((pts, i) => (
     <path
       key={`seg-${i + 1}`}
@@ -62,7 +77,7 @@ function segmentTargets(
       d={pathThrough(pts)}
       role="button"
       {...mark}
-      tabIndex={Math.max(keys[i].t, keys[i + 1].t) < lo || Math.min(keys[i].t, keys[i + 1].t) > hi ? -1 : mark.tabIndex}
+      tabIndex={spanDrawn(x(keys[i]), x(keys[i + 1]), clip, ctx) ? mark.tabIndex : -1}
       aria-label={`${label} segment into ${formatX(keys[i + 1].t)}`}
       aria-current={seg === i + 1 ? 'true' : undefined}
       data-segment-index={i + 1}
@@ -98,7 +113,7 @@ function bezierHandles(state: KeyframeLayerState, bezier: Bezier, ctx: LayerRend
           r={ctx.handleHalf('--wzl-handle-dot-size-sm')}
           role="button"
           {...mark}
-          {...(clip && !(h.x >= 0 && h.x <= ctx.plotSize.width) ? UNDRAWN : undefined)}
+          {...(drawnAtX(h.x, clip, ctx) ? undefined : UNDRAWN)}
           aria-label={`${label} bezier handle ${i + 1}`}
           aria-keyshortcuts={ARROW_KEYSHORTCUTS}
           data-handle-index={i}
@@ -112,27 +127,36 @@ function bezierHandles(state: KeyframeLayerState, bezier: Bezier, ctx: LayerRend
 const UNDRAWN = { tabIndex: -1, 'data-off-plot': 'true' } as const;
 
 /** One focusable diamond per committed key, the one being dragged marked so, one outside `played` marked past, and one
- *  off the plot out of the tab order. */
+ *  the clip cuts away out of the tab order. */
 function keyMarks(state: KeyframeLayerState, ctx: LayerRenderCtx, { label, formatX, mark, played, clip }: KeyframeLooks): ReactNode[] {
   const dragIndex = state.drag?.kind === 'key' ? state.drag.index : null;
-  return state.keys.map((k, i) => (
-    <Diamond
-      key={`key-${i}`}
-      className={s.keyframe}
-      at={ctx.toPlot({ x: k.t, y: k.value })}
-      half={ctx.handleHalf('--wzl-handle-size')}
-      role="button"
-      {...mark}
-      tabIndex={shownX(ctx, k.t) ? mark.tabIndex : -1}
-      data-off-plot={clip && !shownX(ctx, k.t) ? 'true' : undefined}
-      aria-label={`${label} key at ${formatX(k.t)}`}
-      aria-keyshortcuts={ARROW_KEYSHORTCUTS}
-      aria-current={state.selectedKey === i ? 'true' : undefined}
-      data-keyframe-index={i}
-      data-dragging={dragIndex === i ? 'true' : undefined}
-      data-past={played && (k.t < played[0] || k.t > played[1]) ? 'true' : undefined}
-    />
-  ));
+  return state.keys.map((k, i) => {
+    const at = ctx.toPlot({ x: k.t, y: k.value });
+    return (
+      <Diamond
+        key={`key-${i}`}
+        className={s.keyframe}
+        at={at}
+        half={ctx.handleHalf('--wzl-handle-size')}
+        role="button"
+        {...mark}
+        {...(drawnAtX(at.x, clip, ctx) ? undefined : UNDRAWN)}
+        aria-label={`${label} key at ${formatX(k.t)}`}
+        aria-keyshortcuts={ARROW_KEYSHORTCUTS}
+        aria-current={state.selectedKey === i ? 'true' : undefined}
+        data-keyframe-index={i}
+        data-dragging={dragIndex === i ? 'true' : undefined}
+        data-past={played && (k.t < played[0] || k.t > played[1]) ? 'true' : undefined}
+      />
+    );
+  });
+}
+
+/** Every plot y the curve and the handle stems reach. */
+function reached(segments: readonly PlotPoint[][], handles: readonly PlotPoint[]): number[] {
+  const ys = handles.map((h) => h.y);
+  for (const pts of segments) for (const p of pts) ys.push(p.y);
+  return ys;
 }
 
 /** Where a key drag in flight would drop its key. */
@@ -152,13 +176,16 @@ function keyGhost(drag: { t: number; value: number }, ctx: LayerRenderCtx): Reac
  * Everything a keyframe layer draws: the curve through the keys as a key drag would leave them, the selected
  * segment's band and handles, a target per segment, a diamond per key, and the ghost of a key in flight.
  */
-export function keyframeMarks(state: KeyframeLayerState, ctx: LayerRenderCtx, looks: KeyframeLooks): ReactNode {
+export function keyframeMarks(given: KeyframeLayerState, ctx: LayerRenderCtx, looks: KeyframeLooks): ReactNode {
+  // A drag drawn where its key sits now, though the owner moved the keys since the last move placed it.
+  const state = resolvedDrag(given);
   const preview = state.drag?.kind === 'key' ? { ...state, ...applyKeyframeDrag(state) } : state;
   const shown = preview.keys;
   const segments = keyframeSegments(state.drag, shown, ctx);
   const curve = segments.flatMap((pts, i) => (i === 0 ? pts : pts.slice(1)));
   const seg = preview.selectedSegment;
   const bezier = activeBezier(preview);
+  const handles = bezier ? handlePoints(preview, bezier, ctx) : [];
   const under = (
     <>
       {seg !== null && seg >= 1 && seg < shown.length ? segmentBand(shown, seg, ctx) : null}
@@ -169,10 +196,12 @@ export function keyframeMarks(state: KeyframeLayerState, ctx: LayerRenderCtx, lo
   );
   return (
     <>
-      {looks.clip ? <PlotWidth ctx={ctx}>{under}</PlotWidth> : under}
+      {looks.clip ? <PlotWidth ctx={ctx} ys={reached(segments, handles)}>{under}</PlotWidth> : under}
       {bezier ? bezierHandles(preview, bezier, ctx, looks) : null}
       {keyMarks(state, ctx, looks)}
-      {state.drag?.kind === 'key' && (!looks.clip || shownX(ctx, state.drag.t)) ? keyGhost(state.drag, ctx) : null}
+      {state.drag?.kind === 'key' && drawnAtX(ctx.toPlot({ x: state.drag.t, y: state.drag.value }).x, looks.clip, ctx)
+        ? keyGhost(state.drag, ctx)
+        : null}
     </>
   );
 }

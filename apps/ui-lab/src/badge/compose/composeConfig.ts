@@ -1,7 +1,7 @@
 import { type ConfigSchema, f } from '@weasel-js/labkit';
 import { createElement, type CSSProperties } from 'react';
 import {
-  BADGE_BASES, BADGE_LOOKS, type BadgeBase, type BadgeLook, type BadgeVariant, lookProps,
+  BADGE_BASES, BADGE_LOOKS, type BadgeBase, type BadgeInsets, type BadgeLook, type BadgeVariant, lookProps,
 } from '@weasel-js/ui/components/Badge';
 import { baseParams, SPLINE_CURVE, SPLINE_CURVE_DEFAULTS, type SplineCurve } from '../baseParams';
 import { effectSpecs, knownEffects, type LabEffect } from '../effects';
@@ -13,11 +13,15 @@ export const BASE_PARAMS = baseParams(f.custom<SplineCurve>('badge-spline', SPLI
 
 export type LabCaps = 'normal' | 'small-caps' | 'all-small-caps';
 
-/** What a composed badge is: its base, every base's params (each keeps its own), and the effect stack. */
+/**
+ * What a composed badge is: its base, every base's params (each keeps its own), the effect stack, and the insets in
+ * place of the base's own, set by a preset that mirrors a named Badge shape and `null` otherwise.
+ */
 export interface ComposeShape {
   base: BadgeBase;
   params: Record<BadgeBase, Params>;
   effects: LabEffect[];
+  insets: BadgeInsets | null;
 }
 
 export interface ComposeConfig {
@@ -54,6 +58,7 @@ const shape = f.group({
     f.group(BASE_PARAMS[base]).label(base).showIf({ path: 'shape.base', is: base }),
   ]))),
   effects: f.custom<LabEffect[]>('badge-effects', []).block().render(effectsRenderer),
+  insets: f.custom<BadgeInsets | null>('badge-insets', null).hidden(),
 }).section('Shape');
 
 const look = f.group({
@@ -107,9 +112,14 @@ export function composedBaseParams(shape: Pick<ComposeShape, 'base' | 'params'>)
   return badgeParams(BASE_PARAMS[shape.base], flat);
 }
 
-/** The `<Badge>` props that draw `shape`: its base, that base's params, and the effects that are on. */
+/** The `<Badge>` props that draw `shape`: its base, that base's params, the effects that are on, and its insets. */
 export function composedShapeProps(shape: ComposeShape) {
-  return { base: shape.base, baseParams: composedBaseParams(shape) as never, effects: effectSpecs(shape.effects) };
+  return {
+    base: shape.base,
+    baseParams: composedBaseParams(shape) as never,
+    effects: effectSpecs(shape.effects),
+    ...(shape.insets && { insets: shape.insets }),
+  };
 }
 
 /**

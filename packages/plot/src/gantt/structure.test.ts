@@ -142,6 +142,18 @@ describe('gantt structure', () => {
     expect(end.set(d, [0], 0, '2027d').sections[0]!.tasks[0]!.end).toEqual({ kind: 'date', date: '2027d' });
   });
 
+  it('writes a duration whose plain text would read as a date in the chart\'s format so it reads back as the duration', () => {
+    const d: GanttData = { kind: 'gantt', dateFormat: 'YYYY[d]', sections: [{ tasks: [{ name: 't', start: { kind: 'date', date: '2026d' }, end: { kind: 'duration', amount: 2027, unit: 'd' } }] }] };
+    const end = ganttSchema.tables[0]!.children![0]!.columns(d, [0]).find((c) => c.key === 'end')!;
+    const text = end.get(d, [0], 0) as string;
+    expect(text).toBe('2027.0d');
+    expect(end.set(d, [0], 0, text)).toBe(d);
+    expect(formatGanttEnd({ kind: 'duration', amount: 1.5, unit: 'd' }, 'YYYY[d]')).toBe('1.5d');
+    expect(formatGanttEnd({ kind: 'duration', amount: 1.5, unit: 'd' }, 'X[d]')).toBe('1.5d');
+    expect(formatGanttEnd({ kind: 'duration', amount: 5, unit: 'd' }, 'D[d]')).toBe('5.0d');
+    expect(parseGanttEnd('5.0d', 'D[d]')).toEqual({ kind: 'duration', amount: 5, unit: 'd' });
+  });
+
   it('rewrites the dates in a new date format, so the tasks stay put, and leaves a date that did not read as typed', () => {
     const d: GanttData = {
       kind: 'gantt', excludes: ['weekends', '2024-01-03'],
@@ -160,5 +172,28 @@ describe('gantt structure', () => {
     expect(next.excludes).toEqual(['weekends', '03/01/2024']);
     expect(scheduleGantt(next).spans).toEqual(scheduleGantt(d).spans);
     expect(field.set(next, undefined)).toEqual(d);
+  });
+
+  it('refuses a date format that cannot write a date the chart holds as the same instant', () => {
+    const field = ganttSchema.fields.find((f) => f.key === 'dateFormat')!;
+    const timed: GanttData = {
+      kind: 'gantt', dateFormat: 'YYYY-MM-DD HH:mm',
+      sections: [{ tasks: [
+        { name: 'one', id: 'a', start: { kind: 'date', date: '2026-01-05 14:00' }, end: { kind: 'duration', amount: 2, unit: 'h' } },
+        { name: 'two', start: { kind: 'after', ids: ['a'] }, end: { kind: 'duration', amount: 1, unit: 'd' } },
+      ] }],
+    };
+    expect(field.set(timed, 'YYYY-MM-DD')).toBe(timed);
+    expect(field.set(timed, 'YY-MM-DD HH:mm').sections[0]!.tasks[0]!.start).toEqual({ kind: 'date', date: '26-01-05 14:00' });
+    expect(field.set({ ...timed, sections: [{ tasks: [{ ...timed.sections[0]!.tasks[0]!, start: { kind: 'date', date: '2070-01-05 14:00' } }] }] }, 'YY-MM-DD HH:mm').dateFormat).toBe('YYYY-MM-DD HH:mm');
+    const midnight: GanttData = { ...timed, sections: [{ tasks: [{ ...timed.sections[0]!.tasks[0]!, start: { kind: 'date', date: '2026-01-05 00:00' } }] }] };
+    expect(field.set(midnight, 'YYYY-MM-DD').sections[0]!.tasks[0]!.start).toEqual({ kind: 'date', date: '2026-01-05' });
+  });
+
+  it('takes a date format that keeps only the day of an excluded date', () => {
+    const field = ganttSchema.fields.find((f) => f.key === 'dateFormat')!;
+    const d: GanttData = { kind: 'gantt', dateFormat: 'YYYY-MM-DD HH:mm', excludes: ['2026-01-07 09:30'], sections: [{ tasks: [] }] };
+    expect(field.set(d, 'YYYY-MM-DD').excludes).toEqual(['2026-01-07']);
+    expect(field.set(d, 'MM-DD')).toBe(d);
   });
 });

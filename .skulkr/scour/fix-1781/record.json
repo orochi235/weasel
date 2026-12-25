@@ -1,0 +1,636 @@
+{
+ "run": 1781,
+ "areas": [
+  {
+   "area": "ui.components.CurveEditor.keyframes",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 25,
+   "batches": [
+    {
+     "n": 1,
+     "on": "6dc686be5e0f9fe0bc1c72a7d8f9bd0fef31e313",
+     "defects": [
+      {
+       "id": "D4",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/CurveEditor/keyframeMarks.tsx"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/keyframeMarks.tsx"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/keyframeMarks.tsx"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/keyframeCurve.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/keyframeMarks.tsx"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/keyframeCurve.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/keyframeMarks.tsx"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/keyframeEdits.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx",
+        "packages/ui/src/components/CurveEditor/keyframeEdits.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/pointsPart.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/CurveEditor.tsx",
+        "packages/ui/src/components/CurveEditor/gestureTarget.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/CurveEditor/LayeredCurveEditor.tsx",
+        "packages/ui/src/components/CurveEditor/layerTypes.ts",
+        "packages/ui/src/components/CurveEditor/createFunctionLayer.tsx"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/CustomLayer.tsx"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/LayeredCurveEditor.tsx",
+        "packages/ui/src/components/CurveEditor/CustomLayer.tsx"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/LayeredCurveEditor.tsx",
+        "packages/ui/src/components/CurveEditor/CustomLayer.tsx"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/LayeredCurveEditor.tsx"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": true,
+       "files": [
+        "packages/routing/src/interactions/controlDrag/editRun.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/controlDrag/editRun.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/setCurveOp.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/useLayerGesture.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed 4b39bc02cd (guided)",
+       "sha": "4b39bc02cd"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed 4b39bc02cd (guided)",
+       "sha": "4b39bc02cd"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed 4b39bc02cd (guided)",
+       "sha": "4b39bc02cd"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed a4f4bc681e (guided)",
+       "sha": "a4f4bc681e"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed a4f4bc681e (guided)",
+       "sha": "a4f4bc681e"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed a4f4bc681e (guided)",
+       "sha": "a4f4bc681e"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed a9c4098785 (guided)",
+       "sha": "a9c4098785"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed 4738275cf4 (guided)",
+       "sha": "4738275cf4"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed 4415ba9245 (guided)",
+       "sha": "4415ba9245"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] (scour): fixed da2f9b8e60 (guided)",
+       "sha": "da2f9b8e60"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed da2f9b8e60 (guided)",
+       "sha": "da2f9b8e60"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed da2f9b8e60 (guided)",
+       "sha": "da2f9b8e60"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed 9974fbf3e2 (guided)",
+       "sha": "9974fbf3e2"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] (scour): fixed 91e10af56e (guided)",
+       "sha": "91e10af56e"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed e21e602706 (guided)",
+       "sha": "e21e602706"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed e21e602706 (guided)",
+       "sha": "e21e602706"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed 386b8627d2 (guided)",
+       "sha": "386b8627d2"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed 8c356f8700 (guided)",
+       "sha": "8c356f8700"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed 4c34df07cf (guided)",
+       "sha": "4c34df07cf"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed 4c34df07cf (guided)",
+       "sha": "4c34df07cf"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed 4c34df07cf (guided)",
+       "sha": "4c34df07cf"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 031660d0cb (guided)",
+       "sha": "031660d0cb"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed 031660d0cb (guided)",
+       "sha": "031660d0cb"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed 90480049d1 (guided)",
+       "sha": "90480049d1"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] (scour): fixed 031660d0cb (guided)",
+       "sha": "031660d0cb"
+      }
+     ],
+     "commits": 34,
+     "branch": "scour1781-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 57.843783333333334,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "ui.components.TokenPanel.panel",
+   "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "size": 19,
+   "batches": [
+    {
+     "n": 1,
+     "on": "6dc686be5e0f9fe0bc1c72a7d8f9bd0fef31e313",
+     "defects": [
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenPanel/tokenTypes.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenPanel/tokenTypes.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenPanel/tokenTypes.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenPanel/tokenTypes.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/TokenPanel/tokenTypes.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenPanel/useScaleEdits.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenPanel/tokenTypes.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenPanel/useScaleEdits.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenPanel/useScaleEdits.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenPanel/useScaleEdits.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenPanel/useScaleEdits.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenPanel/items.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/TokenPanel/Scale.tsx"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenPanel/items.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenPanel/TokenPanel.tsx"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenPanel/TokenPanel.tsx"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenPanel/amountGrid.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenPanel/color.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/TokenPanel/TokenPanel.stories.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] (scour): fixed a262e509b4 (guided)",
+       "sha": "a262e509b4"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] (scour): fixed 43ee2a8407 (guided)",
+       "sha": "43ee2a8407"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] (scour): fixed 43ee2a8407 (guided)",
+       "sha": "43ee2a8407"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] (scour): fixed 018f29ee17 (guided)",
+       "sha": "018f29ee17"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] (scour): fixed 018f29ee17 (guided)",
+       "sha": "018f29ee17"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed ad4a5f5862 (guided)",
+       "sha": "ad4a5f5862"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed c6c6bb1375 (guided)",
+       "sha": "c6c6bb1375"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] (scour): fixed c6c6bb1375 (guided)",
+       "sha": "c6c6bb1375"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] (scour): fixed c6c6bb1375 (guided)",
+       "sha": "c6c6bb1375"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] (scour): fixed c6c6bb1375 (guided)",
+       "sha": "c6c6bb1375"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] (scour): fixed f221afd44c (guided)",
+       "sha": "f221afd44c"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] (scour): fixed 54d00db5f8 (guided)",
+       "sha": "54d00db5f8"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] (scour): fixed 54d00db5f8 (guided)",
+       "sha": "54d00db5f8"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] (scour): fixed a0160fbb64 (guided)",
+       "sha": "a0160fbb64"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed d792a55cbc (guided)",
+       "sha": "d792a55cbc"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] (scour): fixed 125373cd28 (guided)",
+       "sha": "125373cd28"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] (scour): fixed 582930beeb (guided)",
+       "sha": "582930beeb"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] (scour): fixed 12c4b6e05d (guided)",
+       "sha": "12c4b6e05d"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] (scour): fixed 07cab2f1c0 (guided)",
+       "sha": "07cab2f1c0"
+      }
+     ],
+     "commits": 34,
+     "branch": "scour1781-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 57.84395,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "6dc686be5e0f9fe0bc1c72a7d8f9bd0fef31e313",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T11:49:10.279Z",
+ "landing": "main merged 8d5854a7db by hand",
+ "landedAt": "2026-12-25T12:15:23.000Z"
+}

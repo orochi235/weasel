@@ -1,12 +1,12 @@
 import {
-  forwardRef, useContext, useEffect, useMemo, useRef, useState,
+  forwardRef, useEffect, useRef,
   type CSSProperties, type HTMLAttributes, type KeyboardEvent, type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
 import { FocusScope, mergeProps, useFocusManager, useOverlay } from 'react-aria';
 import { OverlayTriggerStateContext, type ModalRenderProps } from 'react-aria-components';
-import { claimAttribute } from '@weasel-js/react';
-import type { Claim } from '@weasel-js/registry';
+import { inertOutside } from '@weasel-js/react';
+import { useOpenState } from './useOpenState';
 
 /** Props for {@link ContainedModal}. */
 export interface ContainedModalProps {
@@ -29,78 +29,6 @@ export interface ContainedModalProps {
   isEntering?: boolean;
   isExiting?: boolean;
   children: ReactNode;
-}
-
-/** Open state, controlled by `open` when it is given, in the shape React Aria's dialog reads its `close` from.
- *  Given neither `open` nor `defaultOpen`, an enclosing `<DialogTrigger>`'s state, as React Aria's modal reads it. */
-function useOpenState({ open: controlled, defaultOpen, onOpenChange }: ContainedModalProps) {
-  const trigger = useContext(OverlayTriggerStateContext);
-  const [own, setOwn] = useState(defaultOpen ?? false);
-  const open = controlled ?? own;
-  const local = useMemo(() => {
-    const setOpen = (next: boolean) => {
-      if (controlled === undefined) setOwn(next);
-      if (next !== open) onOpenChange?.(next);
-    };
-    return {
-      isOpen: open,
-      setOpen,
-      open: () => setOpen(true),
-      close: () => setOpen(false),
-      toggle: () => setOpen(!open),
-      point: null,
-      setPoint: () => {},
-    };
-  }, [open, controlled, onOpenChange]);
-  return controlled === undefined && defaultOpen === undefined && trigger ? trigger : local;
-}
-
-/**
- * Makes inert every element under `root` that does not hold `keep`, including one that joins later, until the
- * returned undo. An element another modal, or a lightbox, also holds inert stays so until the last of them lets go.
- * Elements that were inert by some other hand are left as they were, and so are overlays
- * (`data-weasel-overlay`) that follow `keep`'s branch, which sit above the modal: a popover it opens, or a modal
- * stacked on it, opened later or in the same render. An overlay before it sits beneath the modal and goes inert with
- * the rest.
- */
-export function inertOutside(root: Element, keep: Element): () => void {
-  const made = new Map<Node, Claim<string>>();
-  const hold = (el: Element) => {
-    if (!made.has(el)) made.set(el, claimAttribute(el, 'inert', ''));
-  };
-  const release = (el: Node) => {
-    made.get(el)?.release();
-    made.delete(el);
-  };
-  const settle = (parent: Element) => {
-    const children = Array.from(parent.children);
-    const branch = children.find((child) => child.contains(keep));
-    let above = false;
-    for (const child of children) {
-      if (!branch || child === branch || (above && child.hasAttribute('data-weasel-overlay'))) release(child);
-      else hold(child);
-      if (child === branch) above = true;
-    }
-  };
-  const parents: Element[] = [];
-  for (let node: Element | null = keep; node && node !== root; node = node.parentElement) {
-    if (!node.parentElement) break;
-    parents.push(node.parentElement);
-    settle(node.parentElement);
-  }
-  const observer = new MutationObserver((records) => {
-    const changed = new Set<Element>();
-    for (const record of records) {
-      for (const removed of Array.from(record.removedNodes)) release(removed);
-      changed.add(record.target as Element);
-    }
-    for (const parent of changed) settle(parent);
-  });
-  for (const parent of parents) observer.observe(parent, { childList: true });
-  return () => {
-    observer.disconnect();
-    for (const el of Array.from(made.keys())) release(el);
-  };
 }
 
 /** The modal's box, where Tab and Shift+Tab cycle through its own controls. Focus is not otherwise held: `root`'s
@@ -137,7 +65,7 @@ export function ContainedModal(props: ContainedModalProps) {
 
   useEffect(() => {
     if (!state.isOpen || !overlay.current) return;
-    return inertOutside(root, overlay.current);
+    return inertOutside([overlay.current], root);
   }, [state.isOpen, root]);
 
   if (!state.isOpen) return null;
