@@ -6,6 +6,8 @@ import type { ContainerStencil } from '../containers/containerStencils';
 import type { StencilGroup } from '../diagramTypes/types';
 import { contentBox, outlinePath } from '../outline';
 import { resolveOutline } from '../outlines/table';
+import { DEFAULT_FONT } from '../edgeLabel';
+import { filledMeasure, measureRowText, trackingWidth } from '../rowMeasure';
 import { stencilInsertOps, type DiagramStencil } from '../stencil';
 import type { Rect } from '@weasel-js/geom';
 
@@ -14,11 +16,16 @@ type Built = {
   data: { diagram?: { outline?: unknown; header?: { height: number } }; text?: string; bodyRow?: number; bodyAside?: true };
 };
 
-/** Roughly a 12px sans-serif's advance, and `canvasMeasure`'s line height, so a row too narrow for its text shows. */
+/** Roughly a 12px sans-serif's advance with its tracking, as `canvasMeasure` adds it, and `canvasMeasure`'s line
+ *  height, so a row too narrow for its text shows. */
 export const measure: MeasureRowText = (text, s) => {
   const size = s.fontSize ?? 12;
-  return { width: Math.ceil(text.length * size * (s.bold === true ? 0.62 : 0.56)), height: Math.ceil(size * 1.2) };
+  const advance = Array.from(text).length * size * (s.bold === true ? 0.62 : 0.56);
+  return { width: Math.ceil(advance + trackingWidth(text, s)), height: Math.ceil(size * 1.2) };
 };
+
+/** A row's text measured as the builder measures it: line by line, in the face its row falls back on. */
+const builtMeasure = filledMeasure(DEFAULT_FONT, measure);
 
 const inside = (inner: Rect, outer: Rect): boolean =>
   inner.x >= outer.x - 1e-6 && inner.y >= outer.y - 1e-6
@@ -72,7 +79,7 @@ function expectStencilBuilds(stencil: DiagramStencil): void {
     }
     const source = row.data.bodyRow === undefined ? undefined : declared[row.data.bodyRow];
     const style = source !== undefined && 'style' in source ? source.style ?? {} : {};
-    expect(measure(row.data.text ?? '', style).width, `${stencil.id}'s row text`).toBeLessThanOrEqual(row.pose.width);
+    expect(measureRowText(row.data.text ?? '', style, builtMeasure).width, `${stencil.id}'s row text`).toBeLessThanOrEqual(row.pose.width + 1e-6);
   }
   expect(stencil.icon, `${stencil.id}'s glyph`).toBeDefined();
   expectFigureAtClick(stencil, { x: 100, y: 100 });
