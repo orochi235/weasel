@@ -151,8 +151,10 @@ describe('createRecentColorsStore', () => {
     for (const c of ['#111111ff', '#222222ff', '#333333ff', '#444444ff']) wide.record(c);
     narrow.record('#555555ff');
     expect(narrow.get()).toEqual(['#555555ff', '#444444ff']);
-    expect(wide.get()).toEqual(['#555555ff', '#444444ff', '#333333ff', '#222222ff', '#111111ff']);
+    expect(wide.get()).toEqual(['#555555ff', '#444444ff', '#333333ff', '#222222ff']);
     wide.record('#666666ff');
+    expect(wide.get()).toEqual(['#666666ff', '#555555ff', '#444444ff', '#333333ff', '#222222ff']);
+    narrow.record('#777777ff');
     expect(JSON.parse(storage.data.k!)).toHaveLength(5);
     narrow.clear();
     expect(wide.get()).toEqual([]);
