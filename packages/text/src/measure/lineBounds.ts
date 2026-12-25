@@ -206,6 +206,29 @@ const tally = {
 /** A mark that takes no width of its own, which kerning reads through, as layout's. */
 const NONSPACING_MARK = /^[\p{Mn}\p{Me}]$/u;
 
+/** Where {@link plainStretch} stopped, and the last character it read. */
+const stretch = { end: 0, last: 0 };
+
+/** The ems of the characters of `text` from `i` on that `latin` answers and are at least `least`, the first of them
+ *  known to be: kept out of `addText`, whose size slowed this loop by a fifth. */
+function plainStretch(text: string, i: number, latin: Float64Array, least: number): number {
+  const n = text.length;
+  let ems = 0;
+  let c = text.charCodeAt(i);
+  let em = latin[c];
+  for (;;) {
+    ems += em;
+    stretch.last = c;
+    if (++i === n) break;
+    c = text.charCodeAt(i);
+    if (c >= LATIN || c < least) break;
+    em = latin[c];
+    if (!(em >= 0)) break;
+  }
+  stretch.end = i;
+  return ems;
+}
+
 /** Add `text` to the tally; false where it holds something with no cheap bound. Read into locals: this runs for every
  *  character of every text a pick boxes. */
 function addText(text: string, face: Advances, size: number, spacing: number, shaped: boolean): boolean {
@@ -226,13 +249,9 @@ function addText(text: string, face: Advances, size: number, spacing: number, sh
       let kern = 0;
       let next = c;
       if (!face.kerns) {
-        do {
-          ems += em;
-          c = next;
-          if (++i === n) break;
-          next = text.charCodeAt(i);
-          em = next < LATIN ? latin[next] : Number.NaN;
-        } while (em >= 0 && next >= least);
+        ems = plainStretch(text, i, latin, least);
+        i = stretch.end;
+        c = stretch.last;
       } else {
         const rows = face.kernRows;
         let lead = leftKerns ? leftSize : 0;
