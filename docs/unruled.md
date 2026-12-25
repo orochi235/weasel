@@ -8348,3 +8348,11 @@ Calls the lanes made without a ruling:
   the function layer declines a hit on its curve. Any other return keeps the claim, so a locked or pinned anchor still
   shields one beneath it. Inferring a decline from an unprevented event was the alternative; it would let menus through
   keyframe marks.
+- 2026-12-25 (the ruling's direction, scour fix 1751): an `InlineRange`'s fill and marks follow its native thumb in
+  every direction and writing mode, a vertical one included, and keep following when CSS alone changes either.
+  `useRangeFlow` resolves the range's axis and start side from the computed `direction` and `writing-mode` and is the
+  only writer of the sides the paint reads; it resamples after each render and on a `transitionrun` of the physical
+  border-color longhands, which the skin's logical border colors (currentColor to within a thousandth of alpha, on a
+  border with no width) flip with the flow. Chromium runs no transition on `scroll-margin`, the first candidate. A
+  consumer that sets the range's `transition`, or every border color, drops that signal. Drawing the fill and marks in logically positioned boxes, which needs no
+  sampling, was the alternative (ui.components.InlineRange D33, D34).

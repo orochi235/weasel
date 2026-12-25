@@ -2,7 +2,7 @@ import { type CSSProperties, forwardRef, type InputHTMLAttributes, type Keyboard
 import { mergeRefs } from 'react-aria';
 import s from './InlineRange.module.css';
 import { thumbValue } from './thumbValue';
-import { useRangeDirection } from './rangeDirection';
+import { useRangeFlow } from './rangeFlow';
 import { useRangeEdit, VALUE_KEYS, type RangeEditProps } from './useRangeEdit';
 import type { HoldProps } from '../Disabled';
 import { droppedHeldHandlers } from '../Disabled/heldHandlers';
@@ -29,19 +29,21 @@ export type InlineRangeProps = Omit<
 
 const MARK = 'linear-gradient(var(--wzl-range-mark, var(--wzl-border-strong)), var(--wzl-range-mark, var(--wzl-border-strong)))';
 
-/** Each mark centered where the thumb's center sits at it: `t/2 + f·(W − t)` of the content box, from the side the
- *  range starts on in its direction. */
+/** Each mark centered where the thumb's center sits at it: `t/2 + f·(L − t)` of the content box's length along the
+ *  range, from the side the range starts on, and centered across it. The sides and the mark's size follow the range's
+ *  flow, which `useRangeFlow` writes; their fallbacks are a left-to-right horizontal range's. */
 function marksStyle(marks: readonly number[]): Record<string, string> {
-  // A background position's percentage runs over (W − 1px), the mark's own width taken off.
+  // A background position's percentage runs over (L − 1px), the mark's own thickness taken off.
   const place = (f: number) =>
-    `var(--wzl-range-start, left) calc(${f * 100}% + ${0.5 - f} * (var(--wzl-slider-thumb-size) - 1px)) top 50%`;
+    `var(--wzl-range-start, left) calc(${f * 100}% + ${0.5 - f} * (var(--wzl-slider-thumb-size) - 1px)) var(--wzl-range-cross, top) 50%`;
   return {
     '--wzl-range-stop-marks': marks.map(() => MARK).join(', '),
     '--wzl-range-stop-at': marks.map(place).join(', '),
-    // Per layer, since a shorter list repeats over the fill layer `.filled.marks` adds after them.
-    '--wzl-range-stop-size': marks.map(() => '1px 75%').join(', '),
-    // On an unfilled range's track, which paints over the box: the track's full height.
-    '--wzl-range-track-stop-size': marks.map(() => '1px 100%').join(', '),
+    // Per layer, since a shorter list repeats over the fill layer `.filled.marks` adds after them: 1px along the
+    // range by 75% across it.
+    '--wzl-range-stop-size': marks.map(() => 'var(--wzl-range-mark-size, 1px 75%)').join(', '),
+    // On an unfilled range's track, which paints over the box: the track's full thickness.
+    '--wzl-range-track-stop-size': marks.map(() => 'var(--wzl-range-track-mark-size, 1px 100%)').join(', '),
     '--wzl-range-stop-origin': marks.map(() => 'content-box').join(', '),
   };
 }
@@ -95,7 +97,7 @@ export const InlineRange = forwardRef(function InlineRange(
   const edit = useRangeEdit(given, hold.callbacks({ onValueInput, onValueChange, onValueCancel }), hold.refuses, thumb, unset);
   const el = useRef<HTMLInputElement>(null);
   const merged = useMemo(() => mergeRefs(edit.ref, el, ref), [edit.ref, ref]);
-  useRangeDirection(el);
+  useRangeFlow(el);
   const value = edit.shown;
   // A canceled drag the browser drags on, and the `change` after its release, reach none of the caller's handlers.
   const heard = <E extends SyntheticEvent>(h: ((e: E) => void) | undefined) => h && ((e: E) => {
