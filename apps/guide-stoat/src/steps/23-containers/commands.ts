@@ -4,6 +4,7 @@ import {
   type NodeId, type PlacedPage, type Scene, type SceneCanvasApi,
 } from '@weasel-js/core';
 import { icon } from '../../icons.gen';
+import { canAddPage } from './canAddPage';
 import type { StoatLayer, StoatData } from './model';
 import { PAGE_SIZE } from './document';
 import { canRecolor, recolor } from './edits';
@@ -86,8 +87,12 @@ function commandsOf({ scene, canvas, pages, group, report }: CommandsOf): Action
       id: 'stoat.addPage', label: 'Add page', icon: icon('ui:page'),
       invoker: {
         timing: 'immediate',
-        run: () => void addPage(scene, { id: nextPageId(pagesOf(scene)?.pages ?? []), ...PAGE_SIZE }),
+        run: () => {
+          if (canAddPage(scene) !== true) return;
+          addPage(scene, { id: nextPageId(pagesOf(scene)?.pages ?? []), ...PAGE_SIZE });
+        },
       },
+      enabled: () => canAddPage(scene),
     }),
     defineAction({
       id: 'stoat.recolor', label: 'Recolor',
