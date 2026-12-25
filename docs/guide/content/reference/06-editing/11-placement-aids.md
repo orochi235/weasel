@@ -245,8 +245,8 @@ the labels go back to the document's frame.
 The labeled step is the one `scaleBar` picks for `majorPx`, so a ruler and a scale bar at one zoom agree, and
 inside a frame drawn at a declared magnification the labels read its true lengths. Each step is cut into the first
 of 10, 5, or 2 parts whose ticks stay `minorPx` apart, else none. `RulerTicks` is `{ ticks, step, unit,
-subdivisions, magnification }`; each `RulerTick` is `{ at, major, label? }`, labels formatted to 3 places with no
-suffix. A ruler gives no ticks when labeled ones would sit under a pixel apart or when ticks a step apart would be
+subdivisions, magnification }`; each `RulerTick` is `{ at, major, label? }`, labels formatted to the scale bar's
+`places` with no suffix: 3, or as many as a caller-given length is written with. A ruler gives no ticks when labeled ones would sit under a pixel apart or when ticks a step apart would be
 one number.
 
 `rulersSchema` is the rulers' setting as a prefs group, `'Rulers'`, holding `visible` (`'Show rulers'`, default

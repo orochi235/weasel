@@ -23,9 +23,10 @@ export interface ScaleBarOptions {
   locale?: string;
 }
 
-/** Up to three places, no grouping: `0.125in`, `50000px`; a length the caller gives, as many as it is written with: `0.0625in`. */
-const labelDisplay = (count: number, given: boolean) =>
-  decimal({ maxPlaces: given ? Math.max(3, decimalPlaces(Number(count.toPrecision(12)))) : 3, grouping: false });
+/** The most decimal places a label takes: three, `0.125in`; for a length the caller gives, as many as it is
+ *  written with, `0.0625in`. */
+const labelPlaces = (count: number, given: boolean): number =>
+  given ? Math.max(3, decimalPlaces(Number(count.toPrecision(12)))) : 3;
 
 /** A scale bar's length and label. */
 export interface ScaleBar {
@@ -38,6 +39,11 @@ export interface ScaleBar {
   /** The unit `label` is written in: what a reading counted in steps of
    *  `length` is written in too, as a ruler's tick labels are. */
   unit: Unit;
+  /** The most decimal places `label` is written with, no grouping: three, or
+   *  for one of the caller's `lengths`, as many as it is written with. A
+   *  reading counted in steps of `length` takes as many, so a step reads apart
+   *  from the next. */
+  places: number;
   /** How large the frame is drawn in the world: every `drawnAt` of the scopes. */
   magnification: number;
 }
@@ -73,8 +79,9 @@ export function scaleBar(opts: ScaleBarOptions): ScaleBar {
   const chosen = whole ?? fills[0] ?? units[0];
   const unit = chosen?.unit ?? system.base;
   const count = length / (chosen?.factor ?? 1);
-  const label = `${present(count, labelDisplay(count, opts.lengths !== undefined), { locale: opts.locale }).text}${unit}`;
-  return { length, px: length * pxPerBase, label, unit, magnification };
+  const places = labelPlaces(count, opts.lengths !== undefined);
+  const label = `${present(count, decimal({ maxPlaces: places, grouping: false }), { locale: opts.locale }).text}${unit}`;
+  return { length, px: length * pxPerBase, label, unit, places, magnification };
 }
 
 /** `v` as a span in base units: its unit's factor alone, so ten degrees Celsius is ten kelvins wherever zero sits. */

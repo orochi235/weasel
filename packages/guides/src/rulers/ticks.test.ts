@@ -29,6 +29,16 @@ describe('rulerTicks', () => {
     expect(majors(back).map((k) => [k.at, k.label])).toEqual([[60, '-2']]);
   });
 
+  it('labels a fine step the caller gives with as many places as the scale bar does, each apart', () => {
+    // 0.0005in at 100000 px/in is 50 px.
+    const t = rulerTicks({ majorPx: 100, pxPerUnit: 100000, start: 0, length: 160, scopes: [INCHES], lengths: [0.0005] });
+    const bar = scaleBar({ pxPerUnit: 100000, scopes: [INCHES], maxPx: 100, lengths: [0.0005] });
+    expect(bar.places).toBe(4);
+    const labels = majors(t).map((k) => k.label);
+    expect(labels).toEqual(['0', '0.0005', '0.001', '0.0015']);
+    expect(new Set(labels).size).toBe(labels.length);
+  });
+
   it('lays out no ticks panned so far that step indices stop counting', () => {
     const t = rulerTicks({ majorPx: 140, pxPerUnit: 10, start: 1e20, length: 400, scopes: [INCHES] });
     expect(t.ticks).toEqual([]);
