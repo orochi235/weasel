@@ -69,9 +69,32 @@ describe('reading a Mermaid C4 diagram', () => {
   });
 
   it('reads an argument named $__proto__ as data', () => {
-    const stmt = parseC4('C4Context\n  Person(a, "A", $__proto__="x")').stmts[0] as { args: { named: Record<string, string> } };
-    expect(Object.getPrototypeOf(stmt.args.named)).toBe(Object.prototype);
-    expect(Object.hasOwn(stmt.args.named, '__proto__') && stmt.args.named['__proto__']).toBe('x');
+    const stmt = parseC4('C4Context\n  Person(a, "A", $__proto__="x")').stmts[0] as { args: unknown };
+    expect(stmt.args).toEqual([{ value: 'a' }, { value: 'A' }, { name: '__proto__', value: 'x' }]);
+    expect(readC4('C4Context\n  Person(a, "A", $__proto__="x")').warnings).toEqual(['Mermaid C4 arguments a diagram does not hold were dropped: $__proto__.']);
+  });
+
+  it('reads every field a macro holds from its place or its name, and warns of an argument in place past them', () => {
+    const forms = [
+      'C4Container\n  Container(api, "API", "Go", "Handles orders")\n  Boundary(b, "B", "team") {\n  }\n  Person(p, "P")\n'
+        + '  Rel(p, api, "Uses", "HTTPS")\n  UpdateElementStyle(api, "red", "white", "black")\n  UpdateRelStyle(p, api, "blue", "green")',
+      'C4Container\n  Container(api, "API", $techn="Go", $descr="Handles orders")\n  Boundary(b, "B", $type="team") {\n  }\n  Person(p, "P")\n'
+        + '  Rel(p, api, "Uses", $techn="HTTPS")\n  UpdateElementStyle(api, $bgColor="red", $fontColor="white", $borderColor="black")\n'
+        + '  UpdateRelStyle(p, api, $textColor="blue", $lineColor="green")',
+    ];
+    const [placed, named] = forms.map((f) => readC4(f));
+    expect(onlyPage(named!.document)).toEqual(onlyPage(placed!.document));
+    expect(named!.warnings).toEqual([]);
+    const data = onlyPage(placed!.document).data;
+    expect(texts(data.nodes.find((n) => n.id === 'api')!)).toEqual(['<<container>>', 'API', '[Go]', 'Handles orders']);
+    expect(data.nodes.find((n) => n.id === 'api')!.colors).toEqual({ fill: 'red', stroke: 'black', text: 'white' });
+    expect(data.containers).toEqual([{ id: 'b', role: 'container', label: 'B [team]' }]);
+    expect(data.edges[0]).toMatchObject({ label: 'Uses [HTTPS]', colors: { label: 'blue', stroke: 'green' } });
+    expect(readC4('C4Context\n  Person(a, "A")\n  UpdateElementStyle(a, "red", "white", "black", "true")').warnings)
+      .toEqual(['Mermaid C4 sprites, tags, links, and descriptions a diagram does not hold were dropped.']);
+    // A named argument takes up its place, so the one after it is the next parameter.
+    expect(texts(onlyPage(readC4('C4Container\n  Container(api, "API", $techn="Go", "Handles orders")').document).data.nodes[0]!))
+      .toEqual(['<<container>>', 'API', '[Go]', 'Handles orders']);
   });
 
   it('names the line it cannot read', () => {

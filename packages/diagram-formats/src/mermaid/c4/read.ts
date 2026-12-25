@@ -33,6 +33,42 @@ export const C4_NOTATIONS: Readonly<Record<C4Header, string>> = {
   C4Context: 'c4-context', C4Container: 'c4-container', C4Component: 'c4-component', C4Dynamic: 'c4-dynamic', C4Deployment: 'c4-deployment',
 };
 
+/** Each macro family's parameters in Mermaid's order (its C4 docs), which a call gives in place or as `$name=value`. */
+const ELEMENT_PARAMS = ['alias', 'label', 'descr'];
+const TECH_ELEMENT_PARAMS = ['alias', 'label', 'techn', 'descr'];
+const TYPED_BOUNDARY_PARAMS = ['alias', 'label', 'type'];
+const BOUNDARY_PARAMS = ['alias', 'label'];
+const REL_PARAMS = ['from', 'to', 'label', 'techn'];
+const ELEMENT_STYLE_PARAMS = ['elementName', 'bgColor', 'fontColor', 'borderColor'];
+const REL_STYLE_PARAMS = ['from', 'to', 'textColor', 'lineColor'];
+
+/** A call's arguments resolved against its macro's parameters: each parameter's value by name, and what no parameter
+ *  takes, as how many arguments in place past the last and the names given that are none of them. */
+interface Resolved {
+  fields: ReadonlyMap<string, string>;
+  extra: number;
+  unknown: readonly string[];
+}
+
+/** `args` resolved against `params`, as Mermaid reads a call: an argument in place `i` sets parameter `i`, and a
+ *  `$name=value` one, which takes up its place, sets the parameter it names, over a value in that parameter's place. */
+function resolve(args: C4Args, params: readonly string[]): Resolved {
+  const fields = new Map<string, string>();
+  let extra = 0;
+  args.forEach((a, i) => {
+    if (a.name !== undefined) return;
+    if (i < params.length) fields.set(params[i]!, a.value);
+    else extra++;
+  });
+  const unknown: string[] = [];
+  for (const a of args) {
+    if (a.name === undefined) continue;
+    if (params.includes(a.name)) fields.set(a.name, a.value);
+    else unknown.push(a.name);
+  }
+  return { fields, extra, unknown };
+}
+
 const text = (s: string | undefined): string | undefined => (s === undefined || s === '' ? undefined : decodeEntities(s, true));
 
 class C4Reader {
@@ -42,10 +78,10 @@ class C4Reader {
   readonly edges: DataEdge[] = [];
   title: string | undefined;
 
-  /** Warns of what a macro's call gives that a diagram does not hold. */
-  extras(args: C4Args, kept: number): void {
-    if (args.positional.length > kept) this.warnings.add('Mermaid C4 sprites, tags, links, and descriptions a diagram does not hold were dropped.');
-    for (const key of Object.keys(args.named)) this.warnings.list('Mermaid C4 arguments a diagram does not hold were dropped', `$${key}`);
+  /** Warns of what a macro's call gives that no parameter a diagram holds takes. */
+  extras(r: Resolved): void {
+    if (r.extra > 0) this.warnings.add('Mermaid C4 sprites, tags, links, and descriptions a diagram does not hold were dropped.');
+    for (const key of r.unknown) this.warnings.list('Mermaid C4 arguments a diagram does not hold were dropped', `$${key}`);
   }
 
   claim(alias: string, line: number): void {
@@ -60,16 +96,15 @@ class C4Reader {
         this.title = s.text;
         continue;
       }
-      const [alias, ...rest] = s.args.positional;
       const kind = kindOfMacro(s.macro);
       if (kind !== null) {
+        const r = resolve(s.args, hasTechnology(kind) ? TECH_ELEMENT_PARAMS : ELEMENT_PARAMS);
+        const alias = r.fields.get('alias');
         if (alias === undefined) throw lineError('Mermaid', s.line, `${s.macro} needs an alias`);
         this.claim(alias, s.line);
-        const tech = hasTechnology(kind) ? rest[1] : undefined;
-        const description = hasTechnology(kind) ? rest[2] : rest[1];
-        this.extras(s.args, hasTechnology(kind) ? 4 : 3);
+        this.extras(r);
         this.nodes.set(alias, {
-          id: alias, rows: elementRows(kind, text(rest[0]) ?? alias, text(tech), text(description)),
+          id: alias, rows: elementRows(kind, text(r.fields.get('label')) ?? alias, text(r.fields.get('techn')), text(r.fields.get('descr'))),
           outline: outlineOf(kind), style: roleOf(kind), width: ELEMENT_WIDTH,
         });
         members.push(alias);
@@ -83,14 +118,15 @@ class C4Reader {
   }
 
   boundary(s: Extract<C4Stmt, { kind: 'call' }>, members: string[]): void {
-    const [alias, title, type] = s.args.positional;
+    const fixed = getOwn(BOUNDARY_TYPES, s.macro);
+    const r = resolve(s.args, fixed !== null ? BOUNDARY_PARAMS : TYPED_BOUNDARY_PARAMS);
+    const alias = r.fields.get('alias');
     if (alias === undefined) throw lineError('Mermaid', s.line, `${s.macro} needs an alias`);
     this.claim(alias, s.line);
-    const fixed = getOwn(BOUNDARY_TYPES, s.macro);
     if (s.macro === 'Node_L' || s.macro === 'Node_R') this.warnings.add('Mermaid C4 deployment node sides were dropped.');
-    this.extras(s.args, fixed !== null ? 2 : 3);
-    const kindText = fixed ?? text(type);
-    const label = `${text(title) ?? alias}${kindText !== undefined ? ` [${kindText}]` : ''}`;
+    this.extras(r);
+    const kindText = fixed ?? text(r.fields.get('type'));
+    const label = `${text(r.fields.get('label')) ?? alias}${kindText !== undefined ? ` [${kindText}]` : ''}`;
     const inner: string[] = [];
     this.containers.push({ id: alias, role: 'container', label });
     members.push(alias);
@@ -102,11 +138,11 @@ class C4Reader {
   rel(s: Extract<C4Stmt, { kind: 'call' }>): void {
     const [, rel, way, other] = REL.exec(s.macro)! as unknown as [string, string | undefined, RelWay | undefined, string | undefined];
     const macro = rel ?? other!;
-    const args = macro === 'RelIndex' ? s.args.positional.slice(1) : s.args.positional;
     if (macro === 'RelIndex') this.warnings.add('Mermaid C4 relationship indexes were dropped.');
-    const [from, to, label, tech] = args;
+    const r = resolve(macro === 'RelIndex' ? s.args.slice(1) : s.args, REL_PARAMS);
+    const [from, to, label, tech] = REL_PARAMS.map((p) => r.fields.get(p));
     if (from === undefined || to === undefined) throw lineError('Mermaid', s.line, `${s.macro} needs two ends`);
-    this.extras({ positional: args, named: s.args.named }, 4);
+    this.extras(r);
     const ports = way !== undefined ? REL_PORTS[way] : undefined;
     const back = way === 'Back';
     const colors: Partial<EdgeStyle> = {
@@ -123,9 +159,9 @@ class C4Reader {
   }
 
   elementStyle(s: Extract<C4Stmt, { kind: 'call' }>): void {
-    const [alias] = s.args.positional;
-    const { bgColor, fontColor, borderColor, ...rest } = s.args.named;
-    for (const key of Object.keys(rest)) this.warnings.list('Mermaid C4 arguments a diagram does not hold were dropped', `$${key}`);
+    const r = resolve(s.args, ELEMENT_STYLE_PARAMS);
+    const [alias, bgColor, fontColor, borderColor] = ELEMENT_STYLE_PARAMS.map((p) => r.fields.get(p));
+    this.extras(r);
     const [fill, stroke, text] = [bgColor, borderColor, fontColor].map((c) => mermaidColor(c, this.warnings));
     const colors: Partial<NodeStyle> = {
       ...(fill !== undefined ? { fill } : {}), ...(stroke !== undefined ? { stroke } : {}), ...(text !== undefined ? { text } : {}),
@@ -138,9 +174,9 @@ class C4Reader {
   }
 
   relStyle(s: Extract<C4Stmt, { kind: 'call' }>): void {
-    const [from, to] = s.args.positional;
-    const { textColor, lineColor, ...rest } = s.args.named;
-    for (const key of Object.keys(rest)) this.warnings.list('Mermaid C4 arguments a diagram does not hold were dropped', `$${key}`);
+    const r = resolve(s.args, REL_STYLE_PARAMS);
+    const [from, to, textColor, lineColor] = REL_STYLE_PARAMS.map((p) => r.fields.get(p));
+    this.extras(r);
     const [stroke, label] = [lineColor, textColor].map((c) => mermaidColor(c, this.warnings));
     const colors: Partial<EdgeStyle> = { ...(stroke !== undefined ? { stroke } : {}), ...(label !== undefined ? { label } : {}) };
     const at = this.edges.findIndex((e) => e.from === from && e.to === to);

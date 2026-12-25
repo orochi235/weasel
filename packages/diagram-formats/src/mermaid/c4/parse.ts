@@ -1,13 +1,16 @@
 /** A Mermaid C4 diagram's grammar: macro calls, boundaries opened by `{`, and a title, each with its line. */
-import { setOwn } from '@weasel-js/registry';
 import { lineError } from '../../lineError';
 import { statementsOf, type MermaidSource } from '../common/lines';
 
-/** A macro's arguments: positional ones in order, and `$name=value` ones by name. */
-export interface C4Args {
-  positional: string[];
-  named: Record<string, string>;
+/** One argument of a macro call: a value in its place, or a `$name=value` one, which takes its place among the others
+ *  and names the parameter it sets. */
+export interface C4Arg {
+  name?: string;
+  value: string;
 }
+
+/** A macro call's arguments, in order. */
+export type C4Args = readonly C4Arg[];
 
 export type C4Stmt =
   | { kind: 'call'; macro: string; args: C4Args; body?: C4Stmt[]; line: number }
@@ -38,13 +41,10 @@ export function argsOf(text: string): C4Args {
   }
   if (at.trim() !== '' || parts.length > 0) parts.push(at);
   const value = (v: string) => (/^".*"$/s.test(v) ? v.slice(1, -1) : v);
-  const args: C4Args = { positional: [], named: {} };
-  for (const p of parts.map((s) => s.trim())) {
+  return parts.map((s) => s.trim()).map((p) => {
     const named = /^\$(\w+)\s*=\s*(.*)$/s.exec(p);
-    if (named !== null) setOwn(args.named, named[1]!, value(named[2]!.trim()));
-    else args.positional.push(value(p));
-  }
-  return args;
+    return named !== null ? { name: named[1]!, value: value(named[2]!.trim()) } : { value: value(p) };
+  });
 }
 
 const CALL = /^(\w+)\s*\((.*)\)\s*(\{)?$/s;
