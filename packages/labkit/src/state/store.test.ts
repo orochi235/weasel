@@ -305,12 +305,22 @@ describe('undocking a sidebar panel', () => {
 
   it('records an undock and docks it back', () => {
     const s = makeStore();
+    s.getState().addTrial({ id: 't1', instrumentName: 'i', config: {}, state: {}, view: null });
     s.getState().undockPanel('t1', 'settings', 'floating');
     expect(Object.values(s.getState().undockedPanels)).toEqual([
       { trialId: 't1', sectionId: 'settings', as: 'floating' },
     ]);
     s.getState().dockPanel('t1', 'settings');
     expect(s.getState().undockedPanels).toEqual({});
+  });
+
+  it('undocks nothing for a trial that is not open', () => {
+    const s = makeStore();
+    const heard = vi.fn();
+    s.subscribe(heard);
+    s.getState().undockPanel('gone', 'settings');
+    expect(s.getState().undockedPanels).toEqual({});
+    expect(heard).not.toHaveBeenCalled();
   });
 
   it('closing a trial takes its undocked panels with it', () => {

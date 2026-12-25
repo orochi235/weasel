@@ -73,6 +73,8 @@ export function createLabStore(options: CreateLabStoreOptions = {}): LabStore {
     setLabTool: (id) => set({ activeToolId: id }),
 
     undockPanel: (trialId, sectionId, as) => {
+      // A panel belongs to an open trial; a callback held past its trial's close undocks nothing.
+      if (!get().trials.some((t) => t.id === trialId)) return;
       set((s) => ({ undockedPanels: undockPanelIn(s.undockedPanels, trialId, sectionId, as) }));
     },
 
