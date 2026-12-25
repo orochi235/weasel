@@ -53,7 +53,7 @@ union of its members.
 | `bounds` | Each tracked node's bounds. |
 | `origins` | Each node's transform origin, as a filled dot. |
 | `snap` | Snap candidates considered in the current gesture: an accepted one as a filled dot, a rejected one stroked. |
-| `layers` | A panel in the top-right corner listing the render layers that drew, one line each. |
+| `layers` | A panel in the top-right corner listing the render layers that drew, one line each; below the frame panel when the two would meet. |
 | `ids` | Each tracked node's id at the top-left of its bounds. It reads the records `bounds` reads, so nothing more has to record. |
 | `fps` | A panel in the top-left corner: repaint rate and interval, the CPU cost and GL draw-call count of the last paint, and both again per render layer. |
 | `viewport` | The last viewport change a pan or zoom made: the viewport it started from, outlined in the current view, and the world point it held fixed. |
@@ -159,8 +159,14 @@ function buildDebugOverlayCommands(
 The overlay's draw commands for one snapshot, in the CSS pixels of a `dims`-sized canvas looking through
 `view`. `frameTimes` are `performance.now()` stamps of recent paints, oldest first; the frame panel derives
 its rate from them and shows none without two. Features are emitted in a fixed order, later over earlier: the
-viewport record, hitboxes, bounds, highlights, handles, origins, snap candidates, ids, the layers panel, and
-the frame panel.
+viewport record's outline, hitboxes, bounds, highlights, handles, origins, snap candidates, ids, and then the
+text panels.
+
+The text panels are laid out together against `dims`. The frame panel takes the top-left corner and the layer
+list the top-right while both fit side by side; when they would meet, the layer list goes below the frame
+panel. No panel starts left of the margin: a row too wide for the canvas keeps its start and loses its tail to
+an ellipsis, and in the frame panel a long layer id is cut before the numbers are. The viewport readout takes
+the bottom-left and is emitted last, so no panel covers it.
 
 ### A still of the canvas and its overlay
 

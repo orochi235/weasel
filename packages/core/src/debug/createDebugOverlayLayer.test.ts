@@ -52,6 +52,63 @@ describe('createDebugOverlayLayer', () => {
     expect(r.x).toBeGreaterThan(800);
   });
 
+  describe('with every feature on, on a 240 px canvas and a 40-character layer id', () => {
+    const id = 'a-layer-whose-id-runs-to-forty-chars-xyz';
+    const dims = { width: 240, height: 300, dpr: 1 };
+    const all = { hitboxes: true, handles: true, bounds: true, origins: true, snap: true, layers: true, ids: true, fps: true, viewport: true };
+    /** Each text panel as its box and its rows, in the order emitted. */
+    const panels = (cmds: readonly DrawCommand[]) => {
+      const out: { box: { x: number; y: number; width: number; height: number }; rows: string[] }[] = [];
+      for (const c of cmds) {
+        if (c.kind === 'path' && c.path.kind === 'rect' && c.fill) out.push({ box: c.path, rows: [] });
+        else if (c.kind === 'text' && out.length) out[out.length - 1]!.rows.push(c.runs.map((r) => r.text).join(''));
+      }
+      return out.filter((p) => p.rows.length > 0);
+    };
+    const meet = (a: { x: number; y: number; width: number; height: number }, b: typeof a) =>
+      a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+    const draw = () => {
+      const sink = createDebugSink(all);
+      const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+      sink.beginFrame({ width: 240, height: 300 });
+      sink.recordLayer(id, id, 'world', 0);
+      sink.recordViewport('pan', view, { x: -5, y: 0, scale: { x: 1, y: 1 } });
+      sink.recordFrame({ paintMs: 1, drawCalls: 2, layers: [{ id, drawCalls: 2, ms: 1 }] });
+      return panels(buildDebugOverlayCommands(sink.snapshot(), all, view, dims, [0, 16]));
+    };
+
+    it('keeps every panel inside the left margin, a long row keeping its start and losing its tail', () => {
+      const ps = draw();
+      for (const p of ps) {
+        expect(p.box.x).toBeGreaterThanOrEqual(8);
+        expect(p.box.x + p.box.width).toBeLessThanOrEqual(240 - 8 + 0.001);
+      }
+      const layers = ps.find((p) => p.rows[0]!.startsWith('[0] '))!;
+      expect(layers.rows[0]).toMatch(/^\[0\] a-layer-whose/);
+      expect(layers.rows[0]!.endsWith('…')).toBe(true);
+    });
+
+    it('puts the layer list below the frame panel rather than under it, and covers none of the readout', () => {
+      const ps = draw();
+      const layers = ps.find((p) => p.rows[0]!.startsWith('[0] '))!;
+      const frame = ps.find((p) => p.rows[0]!.startsWith('fps'))!;
+      const readout = ps.find((p) => p.rows[0]!.startsWith('pan'))!;
+      expect(meet(layers.box, frame.box)).toBe(false);
+      expect(layers.box.y).toBeGreaterThanOrEqual(frame.box.y + frame.box.height);
+      expect(ps[ps.length - 1]).toBe(readout);
+      expect(readout.box.y + readout.box.height).toBeLessThanOrEqual(300 - 8 + 0.001);
+    });
+  });
+
+  it('keeps the layer list beside the frame panel on a canvas wide enough for both', () => {
+    const sink = createDebugSink({ layers: true, fps: true });
+    sink.recordLayer('grid', 'Grid', 'world', 0);
+    const cmds = buildDebugOverlayCommands(sink.snapshot(), { layers: true, fps: true }, VIEW, DIMS, [0, 16]);
+    const boxes = cmds.filter((c): c is PathDrawCommand => c.kind === 'path' && c.path.kind === 'rect' && !!c.fill)
+      .map((c) => c.path as { y: number });
+    expect(boxes.map((b) => b.y)).toEqual([8, 8]);
+  });
+
   it('applies per-feature stroke overrides, defaulting the rest', () => {
     const sink = createDebugSink({ hitboxes: true, bounds: true });
     sink.recordHitbox('a', 'body', { kind: 'rect', x: 0, y: 0, width: 10, height: 10 });

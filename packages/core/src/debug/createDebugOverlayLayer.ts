@@ -15,7 +15,7 @@ import type {
 } from './types';
 import { DEFAULT_DEBUG_STROKES, DEFAULT_DEBUG_THEME, withDebugDefaults } from './defaultTheme';
 import { stampPaint } from './frameStats';
-import { debugText, emitFramePanel, emitLayersPanel, emitTextPanel, LINE_H, rectPath } from './overlayPanels';
+import { debugText, emitPanels, framePanelLines, layersPanelLines, panelChars, rectPath, type OverlayPanels } from './overlayPanels';
 
 /** What `createDebugOverlayLayer` paints from: a sink to snapshot and the features to draw. */
 export interface CreateDebugOverlayLayerOptions {
@@ -76,7 +76,8 @@ export function buildDebugOverlayCommands(
   const t = viewToTransform(view);
   const out: DrawCommand[] = [];
 
-  if (config.viewport && s.viewport) emitViewport(out, s.viewport, view, dims, theme, strokes);
+  const panels: OverlayPanels = {};
+  if (config.viewport && s.viewport) panels.viewport = [emitViewport(out, s.viewport, view, dims, theme, strokes)];
   if (config.hitboxes) emitHitboxes(out, s, view, t, theme, strokes);
   if (config.bounds) emitBounds(out, s, view, t, theme, strokes);
   if (config.highlight?.length) emitHighlight(out, s, new Set(config.highlight), view, t, theme, strokes);
@@ -84,8 +85,9 @@ export function buildDebugOverlayCommands(
   if (config.origins) emitOrigins(out, s, t, theme);
   if (config.snap) emitSnap(out, s, t, theme, strokes);
   if (config.ids) emitIds(out, s, t, theme);
-  if (config.layers) emitLayersPanel(out, s, dims, theme);
-  if (config.fps) emitFramePanel(out, frameTimes, s.frame, theme);
+  if (config.layers) panels.layers = layersPanelLines(s);
+  if (config.fps) panels.frame = framePanelLines(frameTimes, s.frame, panelChars(dims));
+  emitPanels(out, panels, dims, theme);
   return out;
 }
 
@@ -298,6 +300,7 @@ function emitIds(
   }
 }
 
+/** Draw the viewport record's outline and anchor, and answer its readout line for the panel layout. */
 function emitViewport(
   out: DrawCommand[],
   rec: RecordedViewport,
@@ -305,7 +308,7 @@ function emitViewport(
   dims: Dims,
   theme: DebugTheme,
   strokes: DebugStrokes,
-): void {
+): string {
   const t = viewToTransform(view);
   const stroke = strokeOf(strokes.viewport, theme.viewport);
   // Where the viewport the gesture started from sits in the current camera.
@@ -333,7 +336,7 @@ function emitViewport(
     : from.scale.x === from.scale.y && to.scale.x === to.scale.y
       ? `zoom  ${zoom(from.scale.x, to.scale.x)}`
       : `zoom  x ${zoom(from.scale.x, to.scale.x)}   y ${zoom(from.scale.y, to.scale.y)}`;
-  emitTextPanel(out, [text], 8, dims.height - LINE_H - 16, theme.viewport, theme.layerTextBg);
+  return text;
 }
 
 function signed(v: number): string {
