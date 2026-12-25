@@ -184,6 +184,11 @@ export function useSceneLayerList<TData, TLayer extends string, TPose>(
     }))
     : [];
   const picked = annotations?.picked ?? null;
+  // The parent a drop really lands under: none for an annotation layer's row, which holds that layer's roots, and
+  // the top level's own parent for a drop there. `canMove` and `onReorder` both ask it, so they cannot disagree.
+  const dropParent = (parentId: string | null, ids: readonly string[]): string | null =>
+    annotationLayerOf(parentId) !== null ? null : (parentId ?? topParent(scene, run, ids));
+  const layerIndex = (layer: string | undefined): number => scene.layers.findIndex((l) => l.id === layer);
 
   return {
     items: [...annotationRows, ...content],
@@ -202,12 +207,20 @@ export function useSceneLayerList<TData, TLayer extends string, TPose>(
     canMove: ({ ids, parentId }) => {
       if (ids.some((id) => id.startsWith(ANNOTATION_LAYER_ROW))) return false;
       const into = dropLayer(parentId);
-      return ids.every((id) => (isAnnotation(id) ? scene.get(asNodeId(id))?.layer === into : into === null));
+      if (!ids.every((id) => (isAnnotation(id) ? scene.get(asNodeId(id))?.layer === into : into === null))) return false;
+      // The scene refuses a child on a layer below its parent's, so a drop that would put one there is refused here.
+      const parent = dropParent(parentId, ids);
+      if (parent === null) return true;
+      const floor = layerIndex(scene.get(asNodeId(parent))?.layer);
+      return ids.every((id) => {
+        const node = scene.get(asNodeId(id));
+        return node === undefined || node.parent === parent || layerIndex(node.layer) >= floor;
+      });
     },
     onReorder: ({ ids, parentId, index }) => {
       // An annotation layer's row holds roots on that layer; it is no node of the scene.
       const layer = annotationLayerOf(parentId);
-      const parent = layer !== null ? null : (parentId ?? topParent(scene, run, ids));
+      const parent = dropParent(parentId, ids);
       const moved = new Set(ids);
       const left = (parent === null ? scene.roots : scene.childrenOf(asNodeId(parent))).filter((id) => !moved.has(id));
       // `index` counts from the front among the rows the drag left behind, the annotation rows heading the top

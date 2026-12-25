@@ -401,3 +401,32 @@ describe('useSceneLayerList — empty containers', () => {
     expect(scene.childrenOf(asNodeId('p2'))).toEqual(['a']);
   });
 });
+
+describe('useSceneLayerList — layer order', () => {
+  /** Content layers `low` under `high`; group `gl` on `low`, group `gh` on `high`, marks `sl` and `sh` one on each. */
+  function layered() {
+    const scene = createScene<{ name: string }, 'low' | 'high', RectPose>({ systemLayers: [{ id: 'low' }, { id: 'high' }] });
+    for (const [id, layer, kind] of [['gl', 'low', 'group'], ['gh', 'high', 'group'], ['sl', 'low', 'mark'], ['sh', 'high', 'mark']] as const) {
+      scene.add({ id: asNodeId(id), kind, layer, pose: box, data: { name: id } });
+    }
+    const selection = { current: [], set: vi.fn() } as unknown as SelectionApi;
+    const hook = renderHook(() => useSceneLayerList({ scene, selection, itemFor: (n) => ({ label: n.data.name }) }));
+    return { scene, hook };
+  }
+
+  it('refuses a drop that would put a node under a parent on a higher layer, and takes the other direction', () => {
+    const { hook, scene } = layered();
+    expect(hook.result.current.canMove({ ids: ['sl'], parentId: 'gh', index: 0 })).toBe(false);
+    expect(hook.result.current.canMove({ ids: ['sh'], parentId: 'gl', index: 0 })).toBe(true);
+    expect(hook.result.current.canMove({ ids: ['sl'], parentId: 'gl', index: 0 })).toBe(true);
+    hook.result.current.onReorder({ ids: ['sh'], parentId: 'gl', index: 0 });
+    expect(scene.get(asNodeId('sh'))!.parent).toBe('gl');
+  });
+
+  it('refuses a multi-row drop when any one row would land below its parent\'s layer', () => {
+    const { hook } = layered();
+    expect(hook.result.current.canMove({ ids: ['sh', 'sl'], parentId: 'gh', index: 0 })).toBe(false);
+    expect(hook.result.current.canMove({ ids: ['sh', 'gh'], parentId: 'gl', index: 0 })).toBe(true);
+  });
+});
+
