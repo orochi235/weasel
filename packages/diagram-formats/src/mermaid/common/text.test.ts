@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mermaidIds } from './text';
+import { mermaidIds, textLines } from './text';
 
 describe('mermaidIds', () => {
   it('never picks a reserved id for a renamed one', () => {
@@ -7,5 +7,27 @@ describe('mermaidIds', () => {
     expect(classes.get('direction')).toBe('direction_');
     const namespaces = mermaidIds(['direction['], { reserved: [...classes.values()] });
     expect(namespaces.get('direction[')).not.toBe('direction_');
+  });
+
+  it('tells renamed of each id it writes as another, and only those', () => {
+    const heard: [string, string][] = [];
+    mermaidIds(['a', 'b c'], { renamed: (id, written) => heard.push([id, written]) });
+    expect(heard).toEqual([['b c', 'b_c']]);
+  });
+});
+
+describe('a markdown string\'s emphasis', () => {
+  const md = (text: string) => textLines(`\`${text}\``);
+
+  it('drops matched ** and __ pairs', () => {
+    expect(md('**bold** and __bold__')).toEqual(['bold and bold']);
+  });
+
+  it('keeps what is inside a code span, an unpaired **, and an intraword __', () => {
+    expect(md('call `__init__` now')).toEqual(['call `__init__` now']);
+    expect(md('2 ** 3')).toEqual(['2 ** 3']);
+    expect(md('a **b')).toEqual(['a **b']);
+    expect(md('snake__case__name')).toEqual(['snake__case__name']);
+    expect(md('**a `__x__` b**')).toEqual(['a `__x__` b']);
   });
 });

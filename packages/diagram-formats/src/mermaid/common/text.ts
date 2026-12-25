@@ -2,10 +2,52 @@
 import { markupLines } from '../../graphRead';
 import { freshId } from '@weasel-js/registry';
 
+const isSpace = (c: string | undefined): boolean => c === undefined || /\s/.test(c);
+const isWord = (c: string | undefined): boolean => c !== undefined && /[\p{L}\p{N}]/u.test(c);
+
+/** Markdown `text` with its `**` and `__` emphasis delimiters dropped where Markdown reads them as such: in matched
+ *  pairs, outside code spans, an opener before text and a closer after it, and a `__` only at a word's edge, so
+ *  `snake__case__name` keeps its underscores. A code span keeps its backticks. */
+export function withoutEmphasis(text: string): string {
+  const cuts: number[] = [];
+  const open: Record<string, number[]> = { '**': [], __: [] };
+  for (let i = 0; i < text.length;) {
+    if (text[i] === '`') {
+      const run = /`+/y;
+      run.lastIndex = i;
+      const ticks = run.exec(text)![0];
+      const close = new RegExp(`(?<!\`)${ticks}(?!\`)`, 'g');
+      close.lastIndex = i + ticks.length;
+      const end = close.exec(text);
+      i = end === null ? i + ticks.length : end.index + ticks.length;
+      continue;
+    }
+    const d = text.slice(i, i + 2);
+    if (d !== '**' && d !== '__') {
+      i++;
+      continue;
+    }
+    const [before, after] = [text[i - 1], text[i + 2]];
+    const canClose = !isSpace(before) && (d === '**' || !isWord(after));
+    const canOpen = !isSpace(after) && (d === '**' || !isWord(before));
+    const opener = open[d]!;
+    if (canClose && opener.length > 0) cuts.push(opener.pop()!, i);
+    else if (canOpen) opener.push(i);
+    i += 2;
+  }
+  const at = new Set(cuts);
+  let out = '';
+  for (let i = 0; i < text.length; i++) {
+    if (at.has(i)) i++;
+    else out += text[i];
+  }
+  return out;
+}
+
 /** Mermaid's text: markdown string quotes and bold dropped, entities and `<br>` read. */
 export function textLines(text: string): string[] {
   const md = /^`([\s\S]*)`$/.exec(text);
-  const plain = md !== null ? md[1]!.replace(/\*\*|__/g, '') : text;
+  const plain = md !== null ? withoutEmphasis(md[1]!) : text;
   const lines = markupLines(plain, true);
   return lines.every((l) => l === '') ? [] : lines;
 }
