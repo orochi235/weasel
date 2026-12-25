@@ -103,6 +103,10 @@ function write(root: StyleRoot, held: RootSheet): void {
   held.styleEl.textContent = css;
 }
 
+/** Whether `root` still holds the sheet written to it: one adopted into another document drops its adopted sheets. */
+const inPlace = (root: StyleRoot, held: RootSheet): boolean =>
+  (held.sheet ? root.adoptedStyleSheets.includes(held.sheet) : held.styleEl?.getRootNode() === root);
+
 /** The `data-wzl-<attr>` pairs a theme's rule matches: its name first, then each axis it picks. */
 export type ThemePairs = readonly (readonly [attr: string, value: string])[];
 
@@ -139,6 +143,7 @@ export function holdRule(root: StyleRoot, pairs: ThemePairs, body: string, scrol
   let variant = rule.variants.find((v) => v.body === body);
   if (variant) {
     variant.holds++;
+    if (!inPlace(root, held)) write(root, held);
   } else {
     const taken = new Set<number>();
     for (const other of held.rules.values()) {
