@@ -121,7 +121,8 @@ function changesOver(origin: unknown, value: unknown): (stored: unknown) => unkn
   };
 }
 
-/** `handle`'s proposals into `frame`, first answer per id winning. */
+/** `handle`'s proposals into `frame`, each field of an id from the first handle that gives it, as the preview ghost
+ *  takes them (`resolvePreviews`): one handle's pose and another's data show together. */
 function collect<TPose, TData>(
   handle: OngoingHandle,
   frame: Map<NodeId, ShownOverride<TPose, TData>>,
@@ -133,14 +134,19 @@ function collect<TPose, TData>(
   for (const raw of ids) {
     const id = raw as NodeId;
     if (!exists(id)) continue;
+    // Asked even where an earlier handle gave the data, so this handle keeps the baseline it began from.
     const value = handle.previewData?.(raw);
     const data = value == null ? undefined : dataFor(id, value);
-    if (frame.has(id)) continue;
-    const pose = handle.previewPose?.(raw);
-    if (pose == null && data === undefined) continue;
+    const held = frame.get(id);
+    if (held?.pose !== undefined && held.data !== undefined) continue;
+    const pose = held?.pose !== undefined ? undefined : handle.previewPose?.(raw);
+    const addsPose = pose != null;
+    const addsData = data !== undefined && held?.data === undefined;
+    if (!addsPose && !addsData) continue;
     frame.set(id, {
-      ...(pose == null ? {} : { pose: pose as TPose }),
-      ...(data === undefined ? {} : { data }),
+      ...held,
+      ...(addsPose ? { pose: pose as TPose } : {}),
+      ...(addsData ? { data } : {}),
     });
   }
 }
