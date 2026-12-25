@@ -6,7 +6,7 @@ import { CHART_PAD as PAD, chartTitle } from '../chartTitle';
 import { appendMarks } from '../marks/append';
 import { spanMark } from '../marks/boxes';
 import { areaMark, ruleMark } from '../marks/paths';
-import { boldFont, textMark } from '../marks/text';
+import { boldFont, fittedFont, textMark } from '../marks/text';
 import type { PlotMark } from '../marks/types';
 import type { PlotMeasure } from '../measure';
 import type { TimeScale } from '@weasel-js/scale';
@@ -117,9 +117,11 @@ function taskMarks(data: GanttData, layout: GanttLayout, rowHeight: number, them
     } else {
       marks.push(spanMark({ key, x0, x1, y: cy - barHeight / 2, height: barHeight, ...fill, datum }));
     }
-    const { x, anchor } = labelPlace(measure(task.name, theme.font).width, x0, x1, !task.tags?.includes('milestone'), plot);
+    // A name wider than the whole timeline is set smaller until it fits, and written whole.
+    const font = fittedFont(task.name, plot.width, theme.font, measure);
+    const { x, anchor } = labelPlace(measure(task.name, font).width, x0, x1, !task.tags?.includes('milestone'), plot);
     labels.push(textMark({
-      key: `${key}:label`, text: task.name, x, y: cy, anchor, font: theme.font, color: theme.text, measure,
+      key: `${key}:label`, text: task.name, x, y: cy, anchor, font, color: theme.text, measure,
       datum: { edit: 'task', section: s, task: t },
     }));
   }));
@@ -127,7 +129,8 @@ function taskMarks(data: GanttData, layout: GanttLayout, rowHeight: number, them
 }
 
 /** Where a task's name of `width` stands by its bar from `x0` to `x1`: inside it where it fits, else right of it, else
- *  left of it, and failing all three as near right of it as keeps it inside the plot, over the bar. */
+ *  left of it, and failing all three as near right of it as keeps it inside the plot, over the bar; one no wider than
+ *  the plot stays inside it. */
 function labelPlace(
   width: number, x0: number, x1: number, bar: boolean, plot: Rect,
 ): { x: number; anchor: 'start' | 'middle' | 'end' } {

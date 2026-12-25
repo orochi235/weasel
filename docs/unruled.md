@@ -5468,7 +5468,8 @@ Calls the lanes made without a ruling:
   since editing a name in place starts from the text drawn.
 - 2026-12-05 (the fixer's call): a gantt task's name that fits neither inside its bar nor beside it on either side is
   drawn right-aligned to the timeline's right edge, over its bar, where it used to hang left of the bar into the section
-  names or off the chart. A name wider than the whole timeline starts at its left edge and runs past its right.
+  names or off the chart. A name wider than the whole timeline is set smaller until it fits the timeline, and written
+  whole, as a chart title is (scour fix 1768, plot.gantt D41); it used to start at the left edge and run past the right.
 
 ## Audit scour fix 231 (2026-12-05): text runs
 
