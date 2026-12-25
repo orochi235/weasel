@@ -62,7 +62,7 @@ function endWait(): WaitingParams | null {
 }
 
 /** Drops the waiting params, as a hash someone else wrote wins. */
-function dropRouteParams(): void {
+export function dropRouteParams(): void {
   endWait();
 }
 
@@ -125,8 +125,7 @@ export function readRouteEntry(): RouteEntry {
     lastSeen = { step: entry.step, ...(entry.swaps === undefined ? {} : { swaps: entry.swaps }) };
     return entry;
   }
-  const swaps = lastSeen ? lastSeen.swaps : 0;
-  const arrived: RouteEntry = { step: lastSeen ? lastSeen.step + 1 : 0, inPlace: false, ...(swaps === undefined ? {} : { swaps }) };
+  const arrived: RouteEntry = { step: lastSeen ? lastSeen.step + 1 : 0, inPlace: false, swaps: lastSeen?.swaps ?? 0 };
   dropStepsFrom(arrived.step);
   dropUnheldSlots();
   stamp(arrived, location.hash);

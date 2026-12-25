@@ -6,7 +6,7 @@ import { afterEach, describe, expect, vi } from 'vitest';
 import { loadCsfModule } from '../csf/loadCsfModule';
 import { StoryHost } from '../frame/StoryHost';
 import { installResizeObserver } from '../shell/labHarness';
-import { readRoute } from '../shell/useRoute';
+import { dropRouteParams, readRoute } from '../shell/useRoute';
 import { meta, story } from '../story/define';
 import { loadNativeModule } from '../story/native';
 import type { IndexEntry, LoadedStory, StoryContext } from '../story/types';
@@ -88,6 +88,7 @@ const importers = () => ({ '/t.stories.tsx': () => Promise.resolve(tModule as un
 const it = workshopIt({ index: [timed, still, late, lapped, growing], importers });
 
 afterEach(() => {
+  dropRouteParams();
   lateDelay = 20;
   vi.restoreAllMocks();
   history.replaceState(null, '', '/');

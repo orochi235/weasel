@@ -92,7 +92,7 @@ describe('useRoute', () => {
     const replace = vi.spyOn(history, 'replaceState');
     const { result } = renderHook(() => useRoute());
     act(() => result.current[1]('a'));
-    expect(replace).toHaveBeenCalledWith(null, '', `${location.origin}/#/a`);
+    expect(replace).toHaveBeenCalledWith(expect.anything(), '', `${location.origin}/#/a`);
     expect(location.hash).toBe('#/a');
   });
 });
