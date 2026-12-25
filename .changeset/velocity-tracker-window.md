@@ -1,9 +1,11 @@
 ---
-'@weasel-js/core': patch
+'@weasel-js/core': minor
 ---
 
-A fling's speed is what the pointer moved in the last 100ms, so a pointer held still before release no longer starts a coast
+`createVelocityTracker` takes a `windowMs`, how far back it averages the velocity
 
-`createVelocityTracker` and `useVelocityTracker` count a move that began before the window by the share of it made inside.
+```ts
+createVelocityTracker({ windowMs: 80 }); // default 100
+```
 
-<!-- entry: fix -->
+<!-- entry: api -->

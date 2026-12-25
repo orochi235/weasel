@@ -26,6 +26,17 @@ describe('SidebarPanel', () => {
     expect(onHide).toHaveBeenCalledOnce();
   });
 
+  it('names its fold button by aria-label, as a title drawn as an icon alone needs', () => {
+    const { rerender } = renderWithIcons(
+      <SidebarPanel title={<svg aria-hidden="true" />} aria-label="Layers" defaultCollapsed>body</SidebarPanel>,
+    );
+    expect(screen.getByRole('button', { name: 'Layers' })).toHaveAttribute('aria-expanded', 'false');
+    rerender(<SidebarPanel title="" aria-label="Layers" defaultCollapsed>body</SidebarPanel>);
+    expect(screen.getByRole('button', { name: 'Layers' })).toBeTruthy();
+    rerender(<SidebarPanel title="Properties" defaultCollapsed>body</SidebarPanel>);
+    expect(screen.getByRole('button', { name: 'Properties' })).not.toHaveAttribute('aria-label');
+  });
+
   it('draws its actions in the header, before the close button, and keeps them while collapsed', () => {
     const { rerender } = renderWithIcons(
       <SidebarPanel title="Path" onCollapsedChange={() => {}} onHide={() => {}} actions={<button type="button">Switch</button>}>

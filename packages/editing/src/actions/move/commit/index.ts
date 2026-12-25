@@ -1,5 +1,5 @@
-import type { Op } from '@weasel-js/core';
-import type { GestureContext, MoveBehavior, MoveEnd } from '@weasel-js/core/engine';
+import type { NodeId, Op } from '@weasel-js/core';
+import type { GestureContext, MoveBehavior, MoveEnd, MovedNode } from '@weasel-js/core/engine';
 import { commitRunOps, reduceBehaviorEnd } from '@weasel-js/core';
 import { draggedStoredPose } from '../delta';
 import { landedDescendantOps } from '../landedDescendants';
@@ -42,8 +42,39 @@ function endBehaviors(
   const answer = reduceBehaviorEnd(heard, gctx, {
     translateOps: (ids) => rootTranslateOps(session, ids, delta),
     pointer: at,
+    moved: movedNodes(session, delta),
   });
   return { answer, by: answer === undefined ? undefined : by };
+}
+
+/**
+ * Every node the default commit moves by the drag, for a behavior that carries it on: the dragged
+ * roots and the descendants that follow them, each with the outermost dragged root it travels with
+ * and its stored pose for a further world travel. A node a moving frame carries is left out, since
+ * its frame's move already takes it.
+ */
+function movedNodes(session: MoveSession, delta: { dx: number; dy: number }): Map<string, MovedNode> {
+  const selected = new Set<string>(session.ids);
+  const parentOf = (id: string): string | null => session.scene.get(id as NodeId)?.parent ?? null;
+  const rootOf = (id: string): string => {
+    let root = id;
+    for (let at: string | null = id; at !== null; at = parentOf(at)) if (selected.has(at)) root = at;
+    return root;
+  };
+  const frames = session.gestureCtx.frames;
+  const moved = new Map<string, MovedNode>();
+  for (const id of new Set([...session.ids, ...session.cascadeIds])) {
+    const origin = session.startPoses.get(id);
+    if (origin === undefined || session.carried.has(id)) continue;
+    const stored = (dx: number, dy: number): unknown => draggedStoredPose(session, id, origin, delta.dx + dx, delta.dy + dy);
+    moved.set(id, {
+      root: rootOf(id),
+      origin,
+      stored,
+      world: (dx, dy) => (frames ? frames.toWorld(id, stored(dx, dy)) : stored(dx, dy)),
+    });
+  }
+  return moved;
 }
 
 /** What a commit did: whether anything reached the document (false when there

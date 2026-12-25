@@ -53,6 +53,14 @@ describe('rangeSweep', () => {
 });
 
 describe('valuesSweep', () => {
+  it('names each step\'s identity by the key it is given, and none without one', () => {
+    const list = [{ id: 'a', name: 'Rect' }, { id: 'b', name: 'Rect' }];
+    const s = valuesSweep(list, (v) => v.name, (v) => v.id);
+    expect(list.map((v) => s.key?.(v))).toEqual(['a', 'b']);
+    expect(valuesSweep(list).key).toBeUndefined();
+    expect(sweepUntil(s, (_, i) => i > 0).key?.(list[1]!)).toBe('b');
+  });
+
   it('walks the list and snaps `at` to the nearest', () => {
     const s = valuesSweep(['sm', 'md', 'lg']);
     expect(all(s)).toEqual(['sm', 'md', 'lg']);

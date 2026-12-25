@@ -305,4 +305,23 @@ describe('ResizeHandle', () => {
     fireEvent.pointerMove(handle, { clientY: 130 });
     expect(onInput).toHaveBeenLastCalledWith(110);
   });
+
+  it('keeps the pane\'s size when the orientation changes mid-drag, and follows the new axis from there', () => {
+    const onInput = vi.fn();
+    const onCancel = vi.fn();
+    const props = { value: 260, min: 40, max: 600, onInput, onCancel, 'aria-label': 'Resize' };
+    const { rerender } = render(<ResizeHandle orientation="vertical" {...props} />);
+    const handle = splitter();
+    fireEvent.pointerDown(handle, { button: 0, clientX: 500, clientY: 100 });
+    fireEvent.pointerMove(handle, { clientX: 540, clientY: 100 });
+    expect(onInput).toHaveBeenLastCalledWith(300);
+    rerender(<ResizeHandle orientation="horizontal" {...props} />);
+    fireEvent.pointerMove(handle, { clientX: 540, clientY: 101 });
+    expect(onInput).toHaveBeenLastCalledWith(301);
+    fireEvent.pointerMove(handle, { clientX: 400, clientY: 120 });
+    expect(onInput).toHaveBeenLastCalledWith(320);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(onInput).toHaveBeenLastCalledWith(260);
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
 });

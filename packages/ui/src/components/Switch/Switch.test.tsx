@@ -1,9 +1,86 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, fireEvent, screen } from '@testing-library/react';
+import { act, render, fireEvent, screen } from '@testing-library/react';
 import { SwitchContext } from 'react-aria-components';
-import { useState } from 'react';
+import { useState, type ComponentType, type ReactNode } from 'react';
 import { Field } from '../Field';
 import { Switch } from './Switch';
+
+type ResetToggleProps = {
+  children?: ReactNode;
+  className?: string;
+  isSelected?: boolean;
+  defaultSelected?: boolean;
+  readOnly?: boolean;
+  onChange?: (isSelected: boolean, modifiers: { alt: boolean }) => void;
+};
+
+/** The form-reset cases Checkbox and Switch run alike, so the two stay interchangeable. `restoresAtOnce` says the box
+ *  shows its selection again as soon as the reset ends, before anything renders. */
+function formResetCases(Toggle: ComponentType<ResetToggleProps>, role: 'checkbox' | 'switch', restoresAtOnce: boolean) {
+  const box = () => screen.getByRole(role) as HTMLInputElement;
+  const reset = async () => {
+    act(() => box().form!.reset());
+    await act(() => new Promise((r) => setTimeout(r, 0)));
+  };
+
+  it('goes back to defaultSelected on a form reset when uncontrolled, and stays there through a rerender', async () => {
+    const onChange = vi.fn();
+    const ui = (className: string) => <form><Toggle defaultSelected onChange={onChange} className={className}>x</Toggle></form>;
+    const { rerender } = render(ui('a'));
+    fireEvent.click(box());
+    expect(box().checked).toBe(false);
+    await reset();
+    expect(box().checked).toBe(true);
+    expect(onChange).toHaveBeenLastCalledWith(true, { alt: false });
+    rerender(ui('b'));
+    expect(box().checked).toBe(true);
+  });
+
+  it('reports the first selection on a form reset when controlled, and shows it once the owner takes it', async () => {
+    function Owner({ className }: { className: string }) {
+      const [on, setOn] = useState(false);
+      return <form><Toggle isSelected={on} onChange={setOn} className={className}>x</Toggle></form>;
+    }
+    const { rerender } = render(<Owner className="a" />);
+    fireEvent.click(box());
+    expect(box().checked).toBe(true);
+    await reset();
+    expect(box().checked).toBe(false);
+    rerender(<Owner className="b" />);
+    expect(box().checked).toBe(false);
+  });
+
+  it('keeps drawing isSelected through a form reset its controlled owner declines', async () => {
+    const asked = vi.fn();
+    function Owner({ className }: { className: string }) {
+      const [on, setOn] = useState(false);
+      return (
+        <form>
+          <Toggle isSelected={on} onChange={(next) => { asked(next); if (next) setOn(true); }} className={className}>x</Toggle>
+        </form>
+      );
+    }
+    const { rerender } = render(<Owner className="a" />);
+    fireEvent.click(box());
+    await reset();
+    expect(asked).toHaveBeenLastCalledWith(false);
+    expect(box().checked).toBe(true);
+    rerender(<Owner className="b" />);
+    expect(box().checked).toBe(true);
+  });
+
+  it('refuses a form reset while held, and keeps drawing isSelected', async () => {
+    const onChange = vi.fn();
+    const ui = (on: boolean, className = 'a') => <form><Toggle isSelected={on} readOnly onChange={onChange} className={className}>x</Toggle></form>;
+    const { rerender } = render(ui(false));
+    rerender(ui(true));
+    await reset();
+    expect(onChange).not.toHaveBeenCalled();
+    if (restoresAtOnce) expect(box().checked).toBe(true);
+    rerender(ui(true, 'b'));
+    expect(box().checked).toBe(true);
+  });
+}
 
 describe('Switch', () => {
   it('toggles selected state on click', () => {
@@ -89,5 +166,10 @@ describe('Switch', () => {
     expect(sw.checked).toBe(true);
     fireEvent.click(sw);
     expect(sw.checked).toBe(false);
+  });
+
+  describe('on a form reset', () => {
+    // React Aria resets the switch; it leaves a held one's input as the reset wrote it until something renders.
+    formResetCases(Switch, 'switch', false);
   });
 });

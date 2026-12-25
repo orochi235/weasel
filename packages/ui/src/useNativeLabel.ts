@@ -1,10 +1,18 @@
 import { type RefObject, useCallback, useId, useMemo, useSyncExternalStore } from 'react';
 import { createPart } from '@weasel-js/registry';
-import type { SteppedField } from './stepperLabels';
 
-/** How a field's steppers are named after the input's `<label>`s: by reference to them, the browser computing their
- *  text, or where a label wraps the field, and so holds the steppers too, by a reading of its text. */
+/** How the parts of a field beside its input are named after the input's `<label>`s: by reference to them, the browser
+ *  computing their text, or where a label wraps the field, and so holds those parts too, by a reading of its text. */
 export type NativeLabel = { labelledBy: string; text?: undefined } | { labelledBy?: undefined; text: string };
+
+/** Options for {@link useNativeLabel}. */
+export interface NativeLabelOptions {
+  /** Read every label as text, as for a part named `Clear <label>`, where a label outside the field would be named by
+   *  reference. */
+  asText?: boolean;
+  /** The field, whose own content a label wrapped around it leaves out of the reading. Default: the input's parent. */
+  frame?: RefObject<Element | null>;
+}
 
 /** The attributes the text reading of a wrapping label turns on, beside its text and children. */
 const READ_ATTRS = ['alt', 'aria-label', 'aria-hidden', 'hidden', 'style', 'class'];
@@ -83,19 +91,21 @@ const labelSetOf = createPart((root: Node) => {
   };
 });
 
-/** Calls `changed` whenever what names `input`'s steppers may have changed, minting ids from `prefix` on labels outside
- *  the field that have none; returns the unsubscribe. */
-function followLabels(input: RefObject<HTMLInputElement | null>, prefix: string, changed: () => void): () => void {
+/** Calls `changed` whenever what names `input`'s parts may have changed, minting ids from `prefix` on labels outside
+ *  the field that have none unless every label is read `asText`; returns the unsubscribe. */
+function followLabels(
+  input: RefObject<HTMLInputElement | null>, prefix: string, asText: boolean, changed: () => void,
+): () => void {
   const el = input.current;
   if (el === null) return () => {};
   const content = new MutationObserver(changed);
   const follow = () => {
     content.disconnect();
     const labels = labelsOf(el);
-    const wraps = labels.some((label) => label.contains(el));
+    const byText = asText || labels.some((label) => label.contains(el));
     labels.forEach((label, i) => {
       // The browser follows what a label referenced by id reads; a reading of text is followed here.
-      if (wraps) content.observe(label, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: READ_ATTRS });
+      if (byText) content.observe(label, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: READ_ATTRS });
       else if (label.id === '') label.id = `${prefix}label${i}`;
     });
   };
@@ -112,14 +122,19 @@ function followLabels(input: RefObject<HTMLInputElement | null>, prefix: string,
 }
 
 /**
- * How `input`'s steppers are named after its `<label>`s, followed as the labels change, come, go, or are retargeted;
- * null while not `wanted`, as for an input something else names, or while no label names it. Labels outside the
- * field are named by reference, an id minted for one that has none; a label wrapped around the field holds the
- * field's own buttons, so then the labels' text is read instead, less anything in the input's own parent.
+ * How the parts of `input`'s field are named after its `<label>`s, followed as the labels change, come, go, or are
+ * retargeted; null while not `wanted`, as for an input something else names, or while no label names it. Labels
+ * outside the field are named by reference, an id minted for one that has none; a label wrapped around the field holds
+ * the field's own parts, so then the labels' text is read instead, less anything in the `frame`.
  */
-export function useNativeLabel(input: RefObject<HTMLInputElement | null>, wanted: boolean): NativeLabel | null {
+export function useNativeLabel(
+  input: RefObject<HTMLInputElement | null>, wanted: boolean, { asText = false, frame }: NativeLabelOptions = {},
+): NativeLabel | null {
   const prefix = useId();
-  const subscribe = useCallback((changed: () => void) => (wanted ? followLabels(input, prefix, changed) : () => {}), [input, wanted, prefix]);
+  const subscribe = useCallback(
+    (changed: () => void) => (wanted ? followLabels(input, prefix, asText, changed) : () => {}),
+    [input, wanted, prefix, asText],
+  );
   // The snapshot is a string, so it compares by content: `ref:` and the ids, or `text:` and the reading.
   const read = (): string => {
     const el = input.current;
@@ -127,7 +142,9 @@ export function useNativeLabel(input: RefObject<HTMLInputElement | null>, wanted
     const labels = labelsOf(el);
     if (labels.length === 0) return '';
     // A label with no id yet is read as text until the subscription gives it one.
-    if (labels.some((label) => label.contains(el) || label.id === '')) return `text:${labelText(labels, el.parentElement)}`;
+    if (asText || labels.some((label) => label.contains(el) || label.id === '')) {
+      return `text:${labelText(labels, frame?.current ?? el.parentElement)}`;
+    }
     return `ref:${labels.map((label) => label.id).join(' ')}`;
   };
   const snapshot = useSyncExternalStore(subscribe, read, () => '');
@@ -136,12 +153,4 @@ export function useNativeLabel(input: RefObject<HTMLInputElement | null>, wanted
     if (snapshot.startsWith('text:')) return { text: snapshot.slice(5) };
     return null;
   }, [snapshot]);
-}
-
-/** Whom a field's steppers name, given what names its input: `aria-labelledby`, else `aria-label`, else its labels. */
-export function steppedField(labelledBy: string | undefined, ariaLabel: string | undefined, native: NativeLabel | null): SteppedField {
-  if (labelledBy) return { labelledBy };
-  if (ariaLabel) return { fieldLabel: ariaLabel };
-  if (native?.labelledBy) return { labelledBy: native.labelledBy };
-  return { fieldLabel: native?.text ?? '' };
 }

@@ -16,6 +16,7 @@
   cursor: var(--_held-cursor, grabbing);
 }
 
-:where(.handle):disabled {
+/* After :active so a held handle shows no grabbing either; one held for a reason stays enabled under aria-disabled. */
+:where(.handle):is(:disabled, [aria-disabled='true']) {
   cursor: default;
 }

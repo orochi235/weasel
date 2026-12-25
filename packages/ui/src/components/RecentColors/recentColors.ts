@@ -25,7 +25,9 @@ export interface RecentColorsStore {
 
 /** Options for {@link createRecentColorsStore}. */
 export interface RecentColorsStoreOptions {
-  /** Most colors kept: a whole number, at least 1. Default 12, which a NaN or an infinite limit reads as. */
+  /** Most colors {@link RecentColorsStore.get} answers: a whole number, at least 1. Default 12, which a NaN or an
+   *  infinite limit reads as. Stores sharing a storage and key keep the longest list any of them was asked for, so
+   *  a store with a small limit never shortens a larger one's history; `clear` still empties it for all. */
   limit?: number;
   /** Where the list persists. Default: `localStorage`, when the environment
    *  has one and lets it be read. `null` keeps the list in memory only. */
@@ -52,15 +54,15 @@ function defaultStorage(): RecentColorsStorage | null {
 function merge(head: readonly string[], rest: readonly string[], limit: number): string[] {
   const out: string[] = [];
   for (const raw of [...head, ...rest]) {
+    if (out.length >= limit) break;
     const c = normalizeRecentColor(raw);
     if (c !== null && !out.includes(c)) out.push(c);
-    if (out.length >= limit) break;
   }
   return out;
 }
 
-/** The stored list, or `null` when storage can't be read. */
-function read(storage: RecentColorsStorage, key: string, limit: number): string[] | null {
+/** The whole stored list, or `null` when storage can't be read. */
+function read(storage: RecentColorsStorage, key: string): string[] | null {
   let raw: string | null;
   try {
     raw = storage.getItem(key);
@@ -71,26 +73,20 @@ function read(storage: RecentColorsStorage, key: string, limit: number): string[
   try {
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return merge(parsed.filter((c): c is string => typeof c === 'string'), [], limit);
+    return merge(parsed.filter((c): c is string => typeof c === 'string'), [], Infinity);
   } catch {
     return [];
   }
 }
 
-/** The page's stores on one storage and key: a write bumps `version` and emits its writer, and every other
- *  subscribed store re-reads. */
-interface Peers { version: number; wrote: Emitter<[writer: () => void]> }
-const peersByKeyOf = createPart((_storage: RecentColorsStorage) => new Map<string, Peers>());
-
-function peersFor(storage: RecentColorsStorage, key: string): Peers {
-  const byKey = peersByKeyOf(storage);
-  let peers = byKey.get(key);
-  if (!peers) {
-    peers = { version: 0, wrote: createEmitter<[writer: () => void]>() };
-    byKey.set(key, peers);
-  }
-  return peers;
-}
+/** The page's stores on one storage: a write bumps `version` and emits its writer and key. A subscribed store
+ *  re-reads on a write to its own key; an unsubscribed one re-reads when read with its version behind, which a write
+ *  to another key costs it once. Nothing here is per key, so nothing outlives the storage. */
+interface Peers { version: number; wrote: Emitter<[writer: () => void, key: string]> }
+const peersOf = createPart((_storage: RecentColorsStorage): Peers => ({
+  version: 0,
+  wrote: createEmitter<[writer: () => void, key: string]>(),
+}));
 
 /**
  * A {@link RecentColorsStore}, persisted to `localStorage` by default. Every
@@ -104,46 +100,62 @@ export function createRecentColorsStore(options: RecentColorsStoreOptions = {}):
   const limit = Number.isFinite(asked) ? Math.max(1, Math.floor(asked)) : DEFAULT_LIMIT;
   const key = options.key ?? DEFAULT_KEY;
   const storage = options.storage === undefined ? defaultStorage() : options.storage;
-  const peers = storage ? peersFor(storage, key) : null;
+  const peers = storage ? peersOf(storage) : null;
   const changed = createEmitter();
   let synced = peers?.version ?? 0;
-  // Set while the list holds colors a failed write left out of storage, so a re-read doesn't drop them.
+  // The whole list this store holds, which storage holds too unless `unsaved`: set while it has colors a failed
+  // write left out of storage, so a re-read doesn't drop them and the next write is tried again.
+  let held: readonly string[] = (storage && read(storage, key)) ?? [];
   let unsaved = false;
-  let list: readonly string[] = (storage && read(storage, key, limit)) ?? [];
+  // What `get` answers: `held` cut to this store's limit, the same array until it changes.
+  let list: readonly string[] = held.slice(0, limit);
 
-  const stored = (): readonly string[] => {
-    if (!storage || unsaved) return list;
-    return read(storage, key, limit) ?? list;
+  /** The whole list to build on: storage's, read fresh, unless it can't be read or lacks colors this store holds. */
+  const fresh = (): readonly string[] => {
+    if (!storage || unsaved) return held;
+    return read(storage, key) ?? held;
   };
 
-  const set = (next: readonly string[], persist: boolean): void => {
+  const show = (): void => {
+    const next = held.slice(0, limit);
     if (sameList(next, list)) return;
     list = next;
-    if (persist && storage && peers) {
-      try {
-        storage.setItem(key, JSON.stringify(list));
-        unsaved = false;
-        synced = ++peers.version;
-        peers.wrote.emit(resyncSelf);
-      } catch { unsaved = true; /* the in-memory list stands */ }
-    }
     changed.emit();
+  };
+
+  const write = (next: readonly string[]): void => {
+    if (storage && peers) {
+      const before = unsaved ? null : read(storage, key);
+      if (before === null || !sameList(before, next)) {
+        try {
+          storage.setItem(key, JSON.stringify(next));
+          unsaved = false;
+          synced = ++peers.version;
+          peers.wrote.emit(resyncSelf, key);
+        } catch { unsaved = true; /* the in-memory list stands */ }
+      }
+    }
+    held = next;
+    show();
   };
 
   const resyncSelf = (): void => {
     synced = peers?.version ?? 0;
-    set(stored(), false);
+    held = fresh();
+    show();
   };
-  const onPeerWrote = (writer: () => void): void => { if (writer !== resyncSelf) resyncSelf(); };
+  const onPeerWrote = (writer: () => void, wroteKey: string): void => {
+    if (writer !== resyncSelf && wroteKey === key) resyncSelf();
+  };
   let unwatchPeers = (): void => {};
 
-  // Another tab writing the same key, or clearing the whole storage (a `null` key). Only a real `localStorage` fires
-  // these; `sessionStorage` fires them too, so the area is checked.
+  // Another tab writing the same key, or clearing the whole storage (a `null` key). `sessionStorage` fires these
+  // too, and a custom storage none, so the area decides.
   const onStorage = (e: StorageEvent): void => {
     if (e.storageArea !== storage || !storage) return;
-    if (e.key === key || e.key === null) set(read(storage, key, limit) ?? list, false);
+    if (e.key === key || e.key === null) resyncSelf();
   };
-  const watchesOtherTabs = options.storage === undefined && storage !== null && typeof window !== 'undefined';
+  const watchesOtherTabs = storage !== null && typeof window !== 'undefined';
 
   return {
     get: () => {
@@ -151,8 +163,12 @@ export function createRecentColorsStore(options: RecentColorsStoreOptions = {}):
       if (peers && synced !== peers.version && changed.size === 0) resyncSelf();
       return list;
     },
-    record: (colors) => set(merge(typeof colors === 'string' ? [colors] : colors, stored(), limit), true),
-    clear: () => set([], true),
+    record: (colors) => {
+      const base = fresh();
+      // Keep as many as the longest peer asked for: what storage already holds, or this store's own limit.
+      write(merge(typeof colors === 'string' ? [colors] : colors, base, Math.max(limit, base.length)));
+    },
+    clear: () => write([]),
     subscribe: (listener) => {
       if (changed.size === 0) {
         // Unwatched until now, so another tab may have written meanwhile.

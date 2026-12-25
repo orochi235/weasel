@@ -12,7 +12,69 @@ export interface DeepEqualOptions {
  * value — a function, a class instance (an `Array` subclass's included), a `Date`, a `Map` — equals only itself
  * (`Object.is`). Values that hold themselves compare by shape: two cycles that unfold alike are equal.
  */
-export function deepEqual(a: unknown, b: unknown, opts: DeepEqualOptions = {}): boolean {
+export function deepEqual(a: unknown, b: unknown, opts?: DeepEqualOptions): boolean {
+  if (Object.is(a, b)) return true;
+  if (!opts?.undefinedAsAbsent) {
+    const quick = quickCompare(a, b, QUICK_BUDGET);
+    if (quick !== UNDECIDED) return quick !== UNEQUAL;
+  }
+  return fullCompare(a, b, opts ?? {});
+}
+
+/** How many containers {@link quickCompare} opens before it hands the comparison on. It bounds the recursion's
+ *  depth, and the work a cycle costs before it reaches {@link fullCompare}, which can tell it apart. */
+const QUICK_BUDGET = 256;
+const UNEQUAL = -1;
+const UNDECIDED = -2;
+
+/**
+ * `deepEqual` for the shapes nearly every caller passes — plain objects keyed by strings, dense plain arrays with
+ * no other keys, nested within `budget` containers — by plain recursion, with none of {@link fullCompare}'s
+ * bookkeeping. Returns the budget left when they are equal, {@link UNEQUAL} when they are not, and
+ * {@link UNDECIDED} for a shape it leaves to `fullCompare`: a hole, a symbol key, a non-enumerable index, an
+ * array's own non-index key, or more containers than `budget`, which is how a cycle arrives there.
+ *
+ * A pair of string-keyed values that differ settles the answer whatever else either holds, so the checks only an
+ * equal answer needs (symbols, which cost an allocation each, and stray keys) wait until every value matched.
+ */
+function quickCompare(a: unknown, b: unknown, budget: number): number {
+  if (Object.is(a, b)) return budget;
+  if (typeof a !== 'object' || a === null || typeof b !== 'object' || b === null) return UNEQUAL;
+  if (budget === 0) return UNDECIDED;
+  budget--;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    if (!isPlainArray(a) || !isPlainArray(b) || a.length !== b.length) return UNEQUAL;
+    const n = a.length;
+    for (let i = 0; i < n && budget >= 0; i++) {
+      if (!isOwnEnumerable(a, i) || !isOwnEnumerable(b, i)) return UNDECIDED;
+      budget = quickCompare(a[i], b[i], budget);
+    }
+    // Every index is an own enumerable key; the one other own string key allowed is `length`.
+    return budget < 0 || (onlyIndices(a) && onlyIndices(b)) ? budget : UNDECIDED;
+  }
+  if (!isPlainObject(a) || !isPlainObject(b)) return UNEQUAL;
+  const keys = Object.keys(a);
+  if (keys.length !== Object.keys(b).length) return UNEQUAL;
+  for (const k of keys) {
+    // Absent from `b`, or there and different, decides it: `deepEqual` needs `k` own and enumerable in `b`.
+    budget = Object.hasOwn(b, k) ? quickCompare(a[k], b[k], budget) : UNEQUAL;
+    if (budget < 0) return budget;
+  }
+  // `b` holds every key of `a` and as many enumerable ones; with no other own key, they are the same keys.
+  return Object.getOwnPropertyNames(b).length === keys.length && noSymbols(a) && noSymbols(b) ? budget : UNDECIDED;
+}
+
+/** Whether array `a`'s own keys are its indices and `length` alone. */
+function onlyIndices(a: unknown[]): boolean {
+  return Object.getOwnPropertyNames(a).length === a.length + 1 && noSymbols(a);
+}
+
+function noSymbols(o: object): boolean {
+  return Object.getOwnPropertySymbols(o).length === 0;
+}
+
+/** `deepEqual` for any input: a work list with every pair of containers it has met. */
+function fullCompare(a: unknown, b: unknown, opts: DeepEqualOptions): boolean {
   const pairs = new Map<object, Set<object>>();
   // A work list rather than recursion, so input nested however deep cannot overflow the stack.
   const todo: [unknown, unknown][] = [[a, b]];
@@ -87,7 +149,7 @@ function isIndex(k: string): boolean {
   return Number.isInteger(n) && n >= 0 && n < 2 ** 32 - 1 && String(n) === k;
 }
 
-function isOwnEnumerable(o: object, k: Key): boolean {
+function isOwnEnumerable(o: object, k: Key | number): boolean {
   return Object.prototype.propertyIsEnumerable.call(o, k);
 }
 

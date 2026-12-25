@@ -3,6 +3,7 @@
  */
 import type { SerializedOp, UnresolvableOp } from '@weasel-js/history';
 import type { Op } from 'core/ops/types';
+import { unwind } from './boundOps';
 
 export interface SceneReplayEnv {
   /** Whether an edit is running, which a replay may not join. */
@@ -26,7 +27,20 @@ export function replayOps(env: SceneReplayEnv, serialized: readonly SerializedOp
     return op;
   });
   if (built.length === 0) return;
-  env.replaying(() => { for (const op of built) op.apply(undefined); });
+  // The applied log takes back the scene's own writes; an op that wrote outside the scene is taken back here, inside
+  // the step, so the kit ops its inverse writes are logged too and the whole step nets out.
+  env.replaying(() => {
+    const applied: Op[] = [];
+    try {
+      for (const op of built) {
+        const result = op.apply(undefined);
+        if (result !== false && result !== 'noop') applied.push(op);
+      }
+    } catch (err) {
+      unwind(applied);
+      throw err;
+    }
+  });
   env.seal();
   env.notify();
 }

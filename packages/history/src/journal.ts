@@ -140,6 +140,9 @@ export interface Journal {
    *  history: its commit lands here as one entry, and its cancel leaves this
    *  journal as it was. */
   beginJournal(opts: BeginJournalOptions): Journal;
+  /** Resume a journal opened inside this one and suspended, as `History.resumeJournal` does on a history. Throws
+   *  when this journal is not active. */
+  resumeJournal(journal: Journal): void;
   /** Counter bumped on every change a reader of this journal could see: an
    *  apply, undo, redo or coalesce inside it, and every lifecycle transition
    *  (`isActive` changes). Pairs with `subscribe` for `useSyncExternalStore`. */
@@ -247,6 +250,10 @@ export function createJournalInternal(
       ENCLOSING.set(child, journal);
       children.add(child);
       return child;
+    },
+    resumeJournal(child: Journal): void {
+      requireActive();
+      inner.resumeJournal(child);
     },
     getVersion: () => version,
     subscribe: changed.subscribe,

@@ -20,14 +20,16 @@
   visibility: hidden;
 }
 
-.notch .tick {
+/* A tick and a mark carry their ruler's look themselves, and only their own label is selected through them, so an
+   outer ruler's look never reaches a ruler nested inside it. */
+.tick[data-look='notch'] {
   bottom: calc(-1 * var(--wzl-ruler-reach, 0px));
   width: 1px;
   height: calc(6px + var(--wzl-ruler-reach, 0px));
   background: var(--wzl-fg-subtle);
 }
 
-.notch .label {
+.tick[data-look='notch'] > .label {
   position: absolute;
   bottom: calc(9px + var(--wzl-ruler-reach, 0px));
   left: 50%;
@@ -37,15 +39,15 @@
   line-height: var(--wzl-leading-tight);
 }
 
-.notch .mark {
+.mark[data-look='notch'] {
   background: var(--wzl-fg-muted);
 }
 
-.mark .label {
+.mark > .label {
   color: var(--wzl-fg);
 }
 
-.mark[data-side='start'] .label {
+.mark[data-side='start'] > .label {
   transform: none;
 }
 
@@ -54,18 +56,18 @@
   margin-left: -1px;
 }
 
-.mark[data-side='end'] .label {
+.mark[data-side='end'] > .label {
   left: auto;
   right: 0;
   transform: none;
 }
 
-.line .tick {
+.tick[data-look='line'] {
   top: 0;
   border-left: 1px solid var(--wzl-border);
 }
 
-.line .label {
+.tick[data-look='line'] > .label {
   display: block;
   /* An empty label keeps a line's height, so its tick still draws its line. */
   min-height: 1lh;
@@ -74,14 +76,14 @@
 
 /* A line-look label sits in flow after its line, so an end mark draws its line after the label and moves back by its
    own width: the label hangs inward, and the mark keeps the label's height. */
-.line .mark[data-side='end'] {
+.mark[data-look='line'][data-side='end'] {
   margin-left: 0;
   border-left: 0;
   border-right: 1px solid var(--wzl-border);
   translate: -100% 0;
 }
 
-.line .mark[data-side='end'] .label {
+.mark[data-look='line'][data-side='end'] > .label {
   padding-inline: 0 1px;
 }
 

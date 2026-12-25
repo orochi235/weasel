@@ -1,5 +1,5 @@
 import { forwardRef, type ButtonHTMLAttributes, type DragEvent, type MouseEvent, type PointerEvent, type ReactNode, type Ref, type RefObject } from 'react';
-import { attachRef } from '@weasel-js/react';
+import { relayRef } from '@weasel-js/react';
 import type { Grade } from '@weasel-js/theme';
 import { ButtonTooltip, type TooltipFields } from '../Tooltip/buttonTooltip';
 import { useDisabled, type DisableableProps } from '../Disabled';
@@ -95,9 +95,8 @@ export const ActionButton = forwardRef(function ActionButton(props: ActionButton
       <button
         {...native}
         ref={(el) => {
-          if (!el) return undefined;
-          const detach = [attachRef(ref, el), attachRef(menu?.ref, el)];
-          return () => { for (const d of detach) d(); };
+          const detach = [relayRef(ref, el), relayRef(menu?.ref, el)];
+          return el ? () => { for (const d of detach) d?.(); } : undefined;
         }}
         id={menu?.id ?? native.id}
         type="button"

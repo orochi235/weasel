@@ -21,11 +21,12 @@ type Story = StoryObj<typeof Code>;
 
 export const Default: Story = {};
 
+/** Each look subtle beside plain, both pinned, so the variant control can't make the columns alike. */
 export const Looks: Story = {
   render: (args) => (
     <div className={s.looks}>
       {BADGE_LOOKS.flatMap((t) => [
-        <Code {...args} key={`${t}-s`} {...lookProps(t)}>{t}</Code>,
+        <Code {...args} key={`${t}-s`} {...lookProps(t)} variant="subtle">{t}</Code>,
         <Code {...args} key={`${t}-p`} {...lookProps(t)} variant="plain">{t}</Code>,
       ])}
     </div>

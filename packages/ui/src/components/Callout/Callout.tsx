@@ -12,6 +12,7 @@ import { type AppearanceProps, useAppearance } from '../appearance';
 import { useEscapeDismissal, useTriggerOpenChange } from './useEscapeDismissal';
 import { RectAnchor, useAnchorNudge } from '../../overlays/rectAnchor';
 import { CalloutBody } from './CalloutBody';
+import { useOpenState } from '../Dialog/useOpenState';
 import { shows } from '../Field/fieldSemantics';
 import s from './Callout.module.css';
 import type { Rect } from '@weasel-js/geom';
@@ -46,10 +47,10 @@ export type CalloutProps = Omit<
    */
   modal?: boolean;
   /**
-   * Show the close button. Defaults to `!modal`. In programmatic
-   * `triggerRef`/`anchorRect` modes the close button needs controlled open
-   * (`open` + `onOpenChange`); with only `defaultOpen` it has no open-state
-   * setter to call and cannot close.
+   * Show the close button. Defaults to `!modal`. It closes the callout as
+   * Escape does: under a `CalloutTrigger` through the trigger's state, with
+   * `defaultOpen` alone through the open state the callout holds, and with
+   * `open` by reporting `onOpenChange(false)` for the owner to apply.
    */
   showCloseButton?: boolean;
   /**
@@ -99,6 +100,8 @@ export function Callout(props: CalloutProps) {
     placement = 'top',
     offset = 12,
     maxHeight = 400,
+    open,
+    defaultOpen,
     onOpenChange,
     shouldCloseOnInteractOutside,
     'aria-label': ariaLabel,
@@ -111,11 +114,14 @@ export function Callout(props: CalloutProps) {
   const { anchor: portalAnchor, provide, ready } = useOverlayPortal(portalContainer);
   const showClose = showCloseButton ?? !modal;
   // The popover runs on an enclosing trigger's state only when given no open state of its own, as React Aria's does;
-  // otherwise that state may be another overlay's (a kit Dialog's), which the callout's close must not reach.
+  // otherwise that state may be another overlay's (a kit Dialog's), which the callout's close must not reach. Either
+  // way the popover, its dialog and the close button all run on the one state, which reports `onOpenChange` itself
+  // unless it is the trigger's.
   const outer = useContext(OverlayTriggerStateContext);
-  const composed = rest.open === undefined && rest.defaultOpen === undefined;
-  const { watched, closedByEscape, dialogRef } = useEscapeDismissal(onDismiss, composed ? outer : null);
-  useTriggerOpenChange(watched?.isOpen, onOpenChange);
+  const composed = open === undefined && defaultOpen === undefined && outer !== null;
+  const state = useOpenState({ open, defaultOpen, onOpenChange });
+  const { watched, dialogRef } = useEscapeDismissal(onDismiss, state);
+  useTriggerOpenChange(composed ? watched.isOpen : undefined, onOpenChange);
   const titleId = useId();
   const titled = shows(title);
   const nudge = useAnchorNudge(anchorRect);
@@ -138,10 +144,6 @@ export function Callout(props: CalloutProps) {
             placement={placement}
             offset={offset}
             maxHeight={maxHeight}
-            onOpenChange={(open) => {
-              if (!open) closedByEscape();
-              onOpenChange?.(open);
-            }}
             shouldCloseOnInteractOutside={
               shouldCloseOnInteractOutside ?? (modal ? () => false : undefined)
             }
@@ -165,10 +167,7 @@ export function Callout(props: CalloutProps) {
                 <CalloutBody
                   modal={modal} title={title} titleId={titleId} showClose={showClose} footer={footer}
                   onClose={() => {
-                    // `close()` reaches the trigger state only in composed mode, which reports `onOpenChange` itself;
-                    // with open state of its own it is a no-op, and the controlled-open fallback does the work.
                     close();
-                    if (!composed) onOpenChange?.(false);
                     onDismiss?.();
                   }}
                 >

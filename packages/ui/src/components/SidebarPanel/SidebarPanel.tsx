@@ -13,6 +13,11 @@ export interface SidebarPanelProps extends AppearanceProps, Omit<CollapseProps, 
   /** Title rendered in the panel's header row. */
   title?: ReactNode;
   /**
+   * The fold button's accessible name. Unset, it is named by the title's content, or "Contents" for an empty title.
+   * A title drawn as an icon alone needs it, since an element's text can't be read before it renders.
+   */
+  'aria-label'?: string;
+  /**
    * Optional close handler — when provided, the header gains a close
    * button on the trailing edge. Caller flips its "hidden" state and
    * conditionally unmounts the panel from the parent.
@@ -98,7 +103,8 @@ export function SidebarPanel(props: SidebarPanelProps) {
               {...fold.control}
               // The body is unmounted while folded, or on its way there, so there is nothing to name.
               aria-controls={collapsed ? undefined : fold.body.id}
-              aria-label={title == null || title === false || (typeof title === 'string' && title.trim() === '') ? 'Contents' : undefined}
+              aria-label={props['aria-label']
+                ?? (title == null || title === false || (typeof title === 'string' && title.trim() === '') ? 'Contents' : undefined)}
             >
               <DisclosureMark open={!collapsed} />
               {title !== undefined && <span className={s.title}>{title}</span>}

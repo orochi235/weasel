@@ -28,6 +28,13 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-25 (the ruling's direction, scour fix 1774): `LensRegionProps` is a union in which `render` and `sceneView`
   exclude each other (`?: never` on the other arm), so passing both no longer types; `source` stays allowed beside
   either. No precedence between the two was picked, and both are never drawn.
+## Audit scour fix 1775 (2026-12-25): momentum's bounds
+
+- 2026-12-25 (the ruling's direction, scour fix 1775): a flick released with its corner outside `MomentumOptions.bounds`
+  starts with the corner on the nearest edge, on both coast paths and under both boundary policies. A velocity
+  component heading back in is kept and coasts in from there; one heading out has met that edge, so under 'stop' the
+  node rests there at once and under 'continue' that axis stays on it. Stopping an inward flick at once under 'stop'
+  was the alternative; it would hold a node outside the area the bounds promise.
 
 ## Audit scour fix 1747 (2026-12-25): effect symbols and the runner
 
@@ -8736,3 +8743,39 @@ Calls the lanes made without a ruling:
   that no commit has carried yet, which every trial reads and writes through, and drops every write up to a commit
   once it lands, whatever `values` then holds. So `LabOver.set` must have updated `values` by the commit its call's
   update lands in, as a React state setter does; a store that lands later reads as its old value until it does.
+## Audit scour fix 1778 (2026-12-25): ui components
+
+- 2026-12-25 (the fixer's call, scour fix 1778): a `ShortcutSheet` search's chords take a shortcut's strokes in the
+  order they are pressed, except a chord of modifiers alone (`Ctrl`), which may fit any stroke from the segment's
+  start on, as a key held through some stroke rather than a step. The ruling asked for order with `Ctrl L` still
+  finding Alt+L then Ctrl+2, which strict order cannot give, since Ctrl is pressed only in the later stroke; `R G`
+  still does not find G then R (ui.components.part7 D89).
+- 2026-12-25 (the ruling's direction, scour fix 1778): a recent-colors store's `limit` bounds what its `get` answers,
+  not what storage keeps. A write keeps the larger of its own limit and the length of the list already stored, so a
+  compact picker sharing a key with a 12-color one never shortens the larger one's history, and the stored list never
+  outgrows the largest limit asked of it; `clear` still empties it. A write builds on a fresh read of storage and is
+  skipped only when storage already holds that list (ui.components.part7 D99, D83, D93).
+- 2026-12-25 (the ruling's direction, scour fix 1778): a `ReorderHandle` sets `aria-keyshortcuts` only when it is not
+  disabled, held with a reason included, and either has `onNudge` or is told by the new `ancestorNudges` prop that an
+  ancestor moves the item on those keys, as ListEditor's and EffectList's rows do. This reapplies 39db1d7d29
+  (2026-12-10), reverted only for adding a prop to a published type (ui.components.part7 D86).
+- 2026-12-25 (the ruling's direction, scour fix 1778): `SidebarPanel` takes an optional `aria-label` that names its
+  fold button, as docs/conventions.md has a component take its accessible name, since a `ReactNode` title cannot be
+  checked for text before it renders. Unset, the title's content names it, or "Contents" for an empty title
+  (ui.components.part7 D104).
+- 2026-12-25 (the ruling's direction, scour fix 1778): `SequenceProps`' `caption` and `layout` belong to the list arm
+  only; the grid arm (`across` given) types them `undefined`, so a grid refuses options it used to drop silently.
+  A breaking change to a public type, made because it fixes a concrete wrong behavior (ui.components.part7 D95).
+- 2026-12-25 (the ruling's direction, scour fix 1778): a `Sweep` takes an optional `key(value)` naming a step's
+  identity apart from how it reads; `Sequence` keys rows and columns by it when given, and otherwise as before, an
+  object step by its label. Keying objects by identity was not taken, since a sweep built inline makes new objects
+  every render and would remount every cell (14e29961df). `valuesSweep` takes it as a third argument, and
+  `sweepUntil` passes the inner sweep's through (ui.components.part7 D105).
+- 2026-12-25 (the fixer's call, scour fix 1778): under forced colors an invalid checkbox, checked or not, draws a 2px
+  CanvasText border, since no system color means error and the unchecked box's danger color is remapped too. Its
+  focus outline moves 2px out to stay apart from it. The property rows share the sheet and look the same
+  (ui.components.part1_2 D34, D40).
+- 2026-12-25 (the ruling's direction, scour fix 1778): a held `Checkbox` (read-only, disabled with a reason, or held
+  by an enclosing `Disabled` or `ReadOnly` scope) drops native `required`, so it never blocks a submit with an error
+  the user cannot clear, as a natively disabled box already does not; `aria-required` stays, so it is still announced
+  as required. Released, it blocks again (ui.components.part1_2 D28).

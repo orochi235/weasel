@@ -1,5 +1,5 @@
 import { useRef, type ReactElement, type ReactNode } from 'react';
-import { createSelectionModel, soloFrom, type MultipleSelection } from '@weasel-js/ui-input';
+import { createSelectionModel, refilling, soloFrom, type MultipleSelection } from '@weasel-js/ui-input';
 import { SegmentSweeper, SWEEP_INDEX_ATTR, useSweepGuard } from '../Segmented/segmentSweep';
 import type { SegmentedSweepProps } from '../Segmented/SegmentedBar';
 import { Checkbox } from '../Checkbox/Checkbox';
@@ -48,7 +48,8 @@ export function CheckboxGroup<V extends string | number = string>(props: Checkbo
   const held = useButtonAccess({ ...props, holdsValue: true }).state !== 'enabled';
   const usable = (i: number): boolean => !held && items[i] !== undefined && !items[i].disabled;
   const values = items.map((it) => it.value);
-  const model = createSelectionModel<V>({ ...props, mode: 'multiple' }, values);
+  const plain = createSelectionModel<V>({ ...props, mode: 'multiple' }, values);
+  const model = props.refill ? refilling(plain, items.length, usable) : plain;
   const guard = useSweepGuard();
   const root = useRef<HTMLDivElement>(null);
   const Box = control === 'switch' ? Switch : Checkbox;
@@ -84,7 +85,7 @@ export function CheckboxGroup<V extends string | number = string>(props: Checkbo
   return (
     <>
       {holdScope(props, set)}
-      <SegmentSweeper rootRef={root} values={values} sweepable={usable} model={model} sweep={props.sweep} swept={guard.swept} />
+      <SegmentSweeper rootRef={root} values={values} sweepable={usable} model={model} sweep={props.sweep} refill={props.refill} edit={props.sweepEdit} swept={guard.swept} />
     </>
   );
 }

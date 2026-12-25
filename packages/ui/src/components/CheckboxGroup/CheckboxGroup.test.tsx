@@ -82,6 +82,14 @@ describe('CheckboxGroup', () => {
     expect(seen).toEqual([['b']]);
   });
 
+  it('turns every enabled box back on when the last one on is cleared, with refill', () => {
+    const seen: string[][] = [];
+    render(<Group initial={['b']} seen={seen} refill />);
+    fireEvent.click(boxes()[1]!);
+    expect(checked()).toEqual([true, true, false, true]);
+    expect(seen).toHaveLength(1);
+  });
+
   it('changes nothing while read-only', () => {
     const seen: string[][] = [];
     render(<Group initial={['a']} seen={seen} readOnly />);

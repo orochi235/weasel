@@ -65,7 +65,12 @@ export type { DerivedDep, Bivariant, DerivePathFn, DerivePoseFn, ClipFromPoseFn,
 import type { AddNodeSpec, GroupNode, MarkNode, Node, NodeBase, NodeClip } from './nodeTypes';
 export type { AddNodeSpec, GroupNode, MarkNode, Node, NodeBase, NodeClip };
 
-/** A scene's undo history, as {@link Scene.history} answers it. */
+/** A scene's undo history, as {@link Scene.history} answers it.
+ *
+ *  While a `scene.batch` is collecting its entry, `undo`, `redo`, `goto`, `beginJournal` and `resumeJournal` throw,
+ *  as do `undo`, `redo`, `beginJournal`, `resumeJournal`, `suspend`, `commit` and `cancel` on a journal opened here:
+ *  a batch is one entry on one stack, and each of these would step or close what it is collecting over. `apply`,
+ *  `applyOps` and `recordEntry`, here or on the journal edits go to, join the batch instead. */
 export interface SceneHistory extends History {
   /** As {@link History.recordEntry}. Called inside an open `scene.batch`, the ops join that batch's entry, whose
    *  label and options stand, and are taken back with it when it throws. */
@@ -307,9 +312,9 @@ export interface Scene<TData, TLayer extends string, TPose = RectPose>
    *  {@link Scene.undo} does; `getVersion` / `subscribe` on it report the
    *  engine's history version, not the scene's. */
   readonly history: SceneHistory;
-  /** Step back one history entry. Returns false when there is none. */
+  /** Step back one history entry. Returns false when there is none; throws inside a `batch`. */
   undo(): boolean;
-  /** Step forward one history entry. Returns false when there is none. */
+  /** Step forward one history entry. Returns false when there is none; throws inside a `batch`. */
   redo(): boolean;
   /** Whether {@link Scene.undo} has an entry to step back. */
   canUndo(): boolean;
@@ -317,7 +322,10 @@ export interface Scene<TData, TLayer extends string, TPose = RectPose>
   canRedo(): boolean;
   /** Run `fn`, recording every edit it makes as one undo entry labeled
    *  `label`, and return what it returns. A batch inside another joins it.
-   *  When `fn` throws, its edits are reverted and nothing is recorded. */
+   *  When `fn` throws, its edits are reverted and nothing is recorded.
+   *  Inside it, a step that moves a stack or a journal's lifecycle throws:
+   *  `undo`, `redo`, `jumpToHistoryIndex`, and on `history` and its journals
+   *  `goto`, `beginJournal`, `resumeJournal`, `suspend`, `commit` and `cancel`. */
   batch<T>(label: string, fn: () => T, options?: import('./recorder').SceneBatchOptions): T;
   /** The layout node `id` declares, or `null` when it declares none. */
   layoutOf(id: NodeId): LayoutStrategy<TPose> | null;
@@ -326,9 +334,13 @@ export interface Scene<TData, TLayer extends string, TPose = RectPose>
    *  Undo and redo move between recorded states and never restore an
    *  untracked write; the next recorded change starts from whatever the
    *  untracked writes left, so undoing it lands there. A `batch` inside
-   *  records nothing; inside a `batch`, these writes stay out of its entry.
+   *  records nothing; inside a `batch`, these writes stay out of its entry,
+   *  and so does the arrangement they cause in a laid-out container, settled
+   *  before `untracked` returns. A container the batch had already changed
+   *  before is left to the batch's own settle, which records its arrangement.
    *  Notifies once, reverts `fn`'s writes if it throws, and throws on
-   *  `applyBatch` and `history.apply` / `applyOps`, which exist to record. */
+   *  `applyBatch`, `history.apply` / `applyOps` and `recordEntry` (the facade's and a journal's), which exist
+   *  to record. */
   untracked<T>(fn: () => T): T;
   /** Read-only snapshot of every history entry currently reachable from
    *  the present state. Oldest applied first, then redoable entries in
@@ -338,7 +350,7 @@ export interface Scene<TData, TLayer extends string, TPose = RectPose>
    *  `0` means "nothing applied" (initial). */
   historyIndex(): number;
   /** Jump to the given history index, clamped to [0, total]. Returns true if any
-   *  movement occurred; false, moving nothing, while a journal is open over the stack. */
+   *  movement occurred; false, moving nothing, while a journal is open over the stack. Throws inside a `batch`. */
   jumpToHistoryIndex(index: number): boolean;
 
   // Serialization
@@ -350,7 +362,9 @@ export interface Scene<TData, TLayer extends string, TPose = RectPose>
   /** Replace this scene's entire node + layer state in place from a snapshot
    *  produced by `toJSON()`. Unlike `loadScene`, the existing Scene
    *  instance is preserved — holders such as `<SceneCanvas>` keep their
-   *  reference. History (undo/redo) is cleared, matching `loadScene`.
+   *  reference. History (undo/redo) is cleared, matching `loadScene`, once the
+   *  loaded document is built: a history listener reads that document, and a
+   *  write it makes is an ordinary edit on it.
    *  Bumps `getVersion()` and notifies subscribers exactly once. Selected
    *  ids the snapshot does not hold leave the selection, and every pose
    *  override is cleared.
