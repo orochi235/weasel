@@ -19,6 +19,12 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   focusable and draws its own focus ring, inset 2px around its bounds, so the keyboard lands on the home row when rows
   return (15d7514f42). The alternative was to drop focusability while empty, as the DOM `ItemList` does.
 
+- 2026-12-25 (the ruling's direction, scour fix 1792): a HUD list scrolls a dragged cut's bar into view after each
+  drag move that places it, so a pointer held past an edge advances the scroll move by move, and a wheel mid-drag
+  places the drag again from its last canvas point. A still pointer does not scroll: the alternative, timed edge
+  scrolling as ui-input's `edgePush` gives the DOM list, would need a speed nothing states and a frame loop the HUD's
+  non-React code has none of.
+
 ## Audit scour fix 1792 (2026-12-25): devtools
 
 - 2026-12-25 (the ruling's direction, scour fix 1792, devtools.toolkit D31): `ResolutionView` given `resolve` reads it

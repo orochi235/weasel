@@ -236,13 +236,21 @@ export function createList(opts: ListOptions): ListWidget {
     onPointer(evt: HudPointerEvent) {
       if (evt.type === 'wheel') {
         if (!view.scrollBy(evt.deltaY)) return;
-        // The rows moved under a still pointer, so the hover follows the point, as `:hover` does.
-        nav.pointer({ type: 'hovermove', x: evt.x, y: evt.y, native: evt.native }, view.rowAt);
+        // The rows and bars moved under a still pointer, so both hovers follow the point, as `:hover` does, and a
+        // drag in progress is placed again from its last point.
+        relayout(() => routePointer({ type: 'hovermove', x: evt.x, y: evt.y, native: evt.native }, cuts, (e) => nav.pointer(e, view.rowAt)));
         changed();
         return;
       }
       // A cut's preview, or a drag ended by a cancel, changes the layout.
       const r = relayout(() => routePointer(evt, cuts, (e) => nav.pointer(e, view.rowAt)));
+      // A drag brings the bar it places into view, so a pointer held past an edge scrolls on with each move; the drag
+      // is then placed again from its point, which the scroll moved over other rows.
+      if (evt.type === 'move' && cuts.dragging !== null) {
+        const before = view.scrollTop;
+        view.reveal(view.measure().cuts.find((b) => b.slot === cuts.dragging)?.rect);
+        if (view.scrollTop !== before) relayout(() => undefined);
+      }
       if (r.changed) changed();
     },
     onKey(evt: HudKeyEvent): boolean {

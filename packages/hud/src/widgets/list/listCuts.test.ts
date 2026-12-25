@@ -161,6 +161,61 @@ describe('a HUD list with cuts', () => {
     }
   });
 
+  describe('in a list shorter than its rows', () => {
+    const many = Array.from({ length: 12 }, (_, i) => ({ id: `r${i}`, label: `Row ${i}` }));
+    const short = (cuts: string[], heard: string[][] = []) => {
+      const l = createList({
+        id: 'l', x: 0, y: 0, width: 200, height: 80, rows: many, selectionMode: 'single', onActivate: () => {}, cuts,
+        onCutsChange: (n) => { heard.push(n); l.setCuts(n); },
+      });
+      const layout = (names = cuts) => measureRowList({ rows: many, cuts: { names, editable: true } }, fixedWidth(200), hudMeasureEnv(ctx)).layout;
+      return { l, layout, heard };
+    };
+    const hoverMarks = (l: ReturnType<typeof createList>) => l.draw(ctx);
+
+    it('moves the hover off a cut and onto the row a wheel brings under a still pointer, and back', () => {
+      const { l, layout } = short(['r2']);
+      const bar = layout().cuts[0]!;
+      const at = { x: 10, y: bar.rect.y + 2, native: null };
+      l.onPointer({ type: 'hovermove', ...at });
+      l.onPointer({ type: 'wheel', ...at, deltaX: 0, deltaY: 30, native: null });
+      const fresh = short(['r2']).l;
+      fresh.onPointer({ type: 'wheel', ...at, deltaX: 0, deltaY: 30, native: null });
+      fresh.onPointer({ type: 'hovermove', ...at });
+      expect(hoverMarks(l)).toEqual(hoverMarks(fresh));
+      l.onPointer({ type: 'wheel', ...at, deltaX: 0, deltaY: -30, native: null });
+      const back = short(['r2']).l;
+      back.onPointer({ type: 'hovermove', ...at });
+      expect(hoverMarks(l)).toEqual(hoverMarks(back));
+    });
+
+    it('scrolls a dragged bar into view with each move past the bottom edge, and reaches the end', () => {
+      const { l, layout, heard } = short(['r2']);
+      const bar = layout().cuts[0]!;
+      l.onPointer({ type: 'down', x: 10, y: bar.rect.y + 2, native: null });
+      let last = -1;
+      for (let i = 0; i < 40 && l.scrollTop !== last; i++) {
+        last = l.scrollTop;
+        l.onPointer({ type: 'move', x: 10, y: 100, native: null });
+      }
+      expect(l.scrollTop).toBeGreaterThan(0);
+      l.onPointer({ type: 'up', x: 10, y: 100, native: null });
+      expect(heard).toEqual([['r11']]);
+    });
+
+    it('places a drag again from its point after a wheel mid-drag', () => {
+      const { l, layout, heard } = short(['r2']);
+      const { cuts: [bar], rows: r } = layout();
+      l.onPointer({ type: 'down', x: 10, y: bar!.rect.y + 2, native: null });
+      l.onPointer({ type: 'move', x: 10, y: r[1]!.rect.y + 1, native: null });
+      l.onPointer({ type: 'wheel', x: 10, y: r[1]!.rect.y + 1, deltaX: 0, deltaY: r[2]!.rect.y - r[0]!.rect.y, native: null });
+      l.onPointer({ type: 'up', x: 10, y: r[1]!.rect.y + 1, native: null });
+      // The point now lies over rows further down, and the drop follows it there.
+      expect(heard).toHaveLength(1);
+      expect(Number(heard[0]![0]!.slice(1))).toBeGreaterThan(2);
+    });
+  });
+
   it('steps the keyboard from the rows to each cut with Tab, and moves and removes the cut it is on', () => {
     const { l, heard } = cutList(['c', 'e']);
     l.onFocusChange!(true);
