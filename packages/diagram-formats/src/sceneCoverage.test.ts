@@ -1,7 +1,7 @@
 /** Every field of every item, drawn as a scene and read back by `documentFromScene`. The samples name each field a type
  *  has, so one the model gains has to be read back, or said here not to be. */
 import { describe, expect, it } from 'vitest';
-import { DIAGRAM_THEMES, applyDiagramTheme, diagramScene, type DiagramData, type EdgeStyle, type Row } from '@weasel-js/diagram';
+import { DIAGRAM_THEMES, applyDiagramTheme, diagramScene, type DataContainer, type DiagramData, type EdgeStyle, type Row } from '@weasel-js/diagram';
 import type { Samples } from '@weasel-js/registry/testing/sweepCoverage';
 import type { GraphPage } from './document';
 import { documentFromScene } from './fromScene';
@@ -55,7 +55,8 @@ describe('a scene gives back every field of', () => {
 
   it('a container, a lane, and a group', () => {
     // `laidOut` is what the build did, not what it was given: `computedPlaces.test.ts`.
-    same(pairs(BASE_CONTAINER, CONTAINER_SAMPLES, (c) => read({ containers: [c] }).containers![0], ['laidOut', 'lanes']));
+    // Each field swept whatever the role, as untyped data may give it.
+    same(pairs(BASE_CONTAINER, CONTAINER_SAMPLES, (c) => read({ containers: [c as DataContainer] }).containers![0], ['laidOut', 'lanes']));
     same(pairs(BASE_LANE, LANE_SAMPLES, (l) => read({ containers: [{ id: 'pool', role: 'pool', lanes: [l] }] }).containers![0]!.lanes![0], ['laidOut']));
     same(pairs(BASE_CLUSTER, CLUSTER_SAMPLES, (g) => read({ clusters: [g] }).clusters![0]));
   });
