@@ -85,6 +85,8 @@ export function syncTo(run: Run, hub: Hub, timestamp: number, settle?: () => voi
   }
   if (run.elapsed !== before || wasChanged) {
     hub.frames.emit(run.elapsed, passAt(run));
+    // As after the subscribers: a frame listener that restarts or sets a rate leaves the clock awake.
+    run.slept = isInert(run);
   }
 }
 

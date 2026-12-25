@@ -412,6 +412,24 @@ describe('createClock', () => {
       expect(frame).not.toHaveBeenCalled();
     });
 
+    it('counts the first frame of a run restarted from onFrame as it ends, as from subscribe', () => {
+      for (const via of ['frame', 'subscribe'] as const) {
+        const h = started({ duration: 100, rate: 1 });
+        let restarted = false;
+        const again = (): void => {
+          if (!h.clock.ended || restarted) return;
+          restarted = true;
+          h.restart();
+        };
+        if (via === 'frame') h.onFrame(again);
+        else h.clock.subscribe(again);
+        h.clock.sync(120);
+        expect(restarted).toBe(true);
+        h.clock.sync(136);
+        expect(h.clock.elapsed).toBe(16);
+      }
+    });
+
     it('onFrame fires once after a seek, though paused', () => {
       const frame = vi.fn();
       const c = started({});
