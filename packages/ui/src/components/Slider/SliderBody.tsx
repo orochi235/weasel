@@ -139,7 +139,7 @@ export function SliderBody<T extends Thumb = Thumb>(
     return hold.wrap(
       <div className={rootClass} style={rootVarsOf(props, stopLabelsH)} ref={trackRef} data-shape={shape.kind} data-held={hold.held}>
         <SliderBand shape={shape} faceRef={bandRef} ticked={ticked} />
-        <span className={s.thumbProbe} ref={thumbProbeRef} aria-hidden="true" />
+        <span className={s.thumbProbe} ref={thumbProbeRef} aria-hidden="true" data-slider-thumb-probe="" />
         {props.renderTrack && <div className={s.paintLayer} ref={paintRef}>{painted}</div>}
         {marks}
         {run && placement !== 'none' && (

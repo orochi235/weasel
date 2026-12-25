@@ -131,8 +131,8 @@ describe('paintGradientTrack on a curve', () => {
     expect(run.reversed).toBe(true);
     // Each runs from its end of the band to the span's end, where the ramp begins, abutting it.
     expect(solid.map((p) => p.getAttribute('stroke'))).toEqual(['black', 'white']);
-    expect(solid[0]!.getAttribute('d')).toBe(trackShapeD(arc, 0, 0.25));
-    expect(solid[1]!.getAttribute('d')).toBe(trackShapeD(arc, 0.75, 1));
+    expect(solid[0]!.getAttribute('d')).toBe(trackShapeD(arc, 0.75, 1));
+    expect(solid[1]!.getAttribute('d')).toBe(trackShapeD(arc, 0, 0.25));
   });
 
   it('dims and hatches the band outside the active range', () => {

@@ -15,7 +15,7 @@ const opts = (x: number, y: number, button = 0) => ({ bubbles: true, cancelable:
 
 /** A ring with thumbs at `values`, one of them at 5 to say which way along the band the values run from the seam. */
 async function ring(direction: 'cw' | 'ccw', values: number[]) {
-  const onRemoveThumb = vi.fn(() => false);
+  const onRemoveThumb = vi.fn((_index: number) => false);
   const { container } = render(
     <div style={{ position: 'relative', width: 240, height: 240, margin: 40 }}>
       <Along arc={{ start: 0, end: 360, direction, inset: 16 }}>
@@ -45,7 +45,7 @@ async function ring(direction: 'cw' | 'ccw', values: number[]) {
     const p = along(px);
     onRemoveThumb.mockClear();
     document.elementFromPoint(p.x, p.y)!.dispatchEvent(new MouseEvent('contextmenu', opts(p.x, p.y, 2)));
-    return Number(thumbs[onRemoveThumb.mock.calls[0]![0] as number]!.getAttribute('aria-valuenow'));
+    return Number(thumbs[onRemoveThumb.mock.calls[0]![0]]!.getAttribute('aria-valuenow'));
   };
   return { press, rightClick };
 }
