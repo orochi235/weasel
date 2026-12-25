@@ -16,7 +16,11 @@ interface LabOwners {
 }
 
 const ownersOf = createPart(
-  (_doc: Document): LabOwners => ({ roots: createHolds(), pressed: null, changes: createEmitter() }),
+  (_doc: Document): LabOwners => ({
+    roots: createHolds(),
+    pressed: null,
+    changes: createEmitter(),
+  }),
 );
 
 /** The nearest mounted lab root holding `el`, through shadow roots and slots, or `null`. */

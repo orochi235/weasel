@@ -159,6 +159,8 @@ export { localizeInScene, localizeWorldPoses, worldPosesOf } from '../core/scene
 export type { PlacedSpec } from '../core/scene/worldSave';
 export type { SelectionFactory, SelectionOptions, SelectionStore } from '../core/selection/selectionContract';
 export { viewerSelection } from '../core/selection/viewerSelection';
+export { KIT_SHAPE_KINDS, SHAPE_KINDS, kitShapeKindsOf, shapeKindInfo, shapeKindsWhere } from '../core/shapeKinds';
+export type { BuiltinShapeToolId, KitInsertShape, ShapeKind, ShapeKindDescriptor, ShapeKindsWhere } from '../core/shapeKinds';
 export { fitViewToBounds, hasExtent } from '../core/viewport/fitViewToBounds';
 export type { FitViewToBoundsOptions, ViewportDims } from '../core/viewport/fitViewToBounds';
 export { interpolateView } from '../core/viewport/interpolateView';
@@ -190,6 +192,7 @@ export { stepAngles } from '../domains/snap/stepAngles';
 export type { AngleCandidate, AngleCollect, Locus, SceneCanvasSnap, SnapAnchors, SnapCollect, SnapDetail, SnapFrame, SnapGesture, SnapMark, SnapMarks, SnapProbeAt, SnapReadoutStyle, SnapSide, SnapSource, SourceCandidate } from '../domains/snap/types';
 export { aimRectOf, aimSpace2d, isRectAim, rectAim, viewForAim } from '../domains/viewports/aim';
 export type { AimOutline, AimPoint, AimRect, AimSpace, RectAim, ViewAim } from '../domains/viewports/aim';
+export type { CoreIconName } from '../icons.gen';
 export { childVerdict } from '../interactions/actions/admitsChild';
 export type { ChildReader } from '../interactions/actions/admitsChild';
 export { swapLocked, swappable } from '../interactions/actions/canSwap';
