@@ -1,0 +1,61 @@
+.demo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wzl-space-6);
+  width: 100%;
+  max-width: 560px;
+  min-width: 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 2px;
+}
+
+.cell {
+  composes: numeric from '@weasel-js/theme/numeric.module.css';
+  padding: var(--wzl-space-4) 0;
+  text-align: center;
+  font-size: 11px;
+  /* The ramp runs from pale to middling whatever the page's theme, so its ink is dark in both modes. */
+  color: #1b1430;
+}
+
+.legend {
+  margin-inline: var(--wzl-space-6);
+}
+
+.legend .ramp {
+  display: block;
+  width: 100%;
+  height: 14px;
+}
+
+.ticks {
+  position: relative;
+  height: 24px;
+}
+
+.tick {
+  composes: numeric from '@weasel-js/theme/numeric.module.css';
+  position: absolute;
+  inset-inline-start: calc(var(--at) * 100%);
+  padding-top: 8px;
+  font-size: 11px;
+  color: var(--wzl-fg-muted);
+  translate: -50%;
+}
+
+.tick:dir(rtl) {
+  translate: 50%;
+}
+
+.tick::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  height: 6px;
+  border-left: 1px solid var(--wzl-border-strong);
+}
