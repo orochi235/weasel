@@ -1,10 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { sampleGradientStops } from './gradient';
 import { solid } from './paintDefaults';
 import { paintChipColor, paintPreviewCss, sampledCssStops } from './paintPreview';
 import type { GradStop, Paint } from './paint';
 import { maxDiff } from './pbt.fixture';
-import { colorSampler } from './ramp';
+import { colorSampler, sampleColorRamp } from './ramp';
 
 const STOPS = [
   { offset: 0, color: '#ff0000ff' },
@@ -184,7 +183,7 @@ describe('paintChipColor', () => {
     const ramp = (interpolate?: 'oklch') => ({
       kind: 'linear-gradient' as const, from: { x: 0, y: 0 }, to: { x: 1, y: 0 }, stops, ...(interpolate ? { interpolate } : {}),
     });
-    expect(paintChipColor(ramp('oklch'))).toBe(sampleGradientStops(stops, 0.5, 'oklch'));
+    expect(paintChipColor(ramp('oklch'))).toBe(sampleColorRamp(ramp('oklch'), 0.5));
     expect(paintChipColor(ramp('oklch'))).not.toBe(paintChipColor(ramp()));
   });
 

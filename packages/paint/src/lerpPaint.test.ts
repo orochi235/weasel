@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { lerpFill, lerpPaint, lerpStroke } from './lerpPaint';
 import { parseColor } from './color';
-import { sampleGradientStops } from './gradient';
 import { mixOklab } from './mix';
 import type { GradientPaint, GradStop, Paint, Stroke } from './paint';
 import { seenDiff } from './pbt.fixture';
-import { colorSampler } from './ramp';
+import { colorSampler, sampleColorRamp } from './ramp';
 
 describe('lerpPaint', () => {
   it('blends stop for stop two gradients alike but for a field untyped data left null, or an easing holding a loop', () => {
@@ -103,7 +102,7 @@ describe('lerpPaint', () => {
       stops: [{ offset: 0, color: '#ff0000' }, { offset: 0.4, color: '#00ff00' }, { offset: 0.4, color: '#000000' }, { offset: 1, color: end }],
     });
     const farthest = (p: GradientPaint, q: GradientPaint): number => Math.max(...Array.from({ length: 101 }, (_, i) => {
-      const [x, y] = [p, q].map((g) => parseColor(sampleGradientStops(g.stops, i / 100, g.interpolate)));
+      const [x, y] = [p, q].map((g) => parseColor(sampleColorRamp(g, i / 100)));
       return Math.max(...x!.map((v, c) => Math.abs(v - y![c]!)));
     }));
     for (const [from, to] of [['rgb', 'oklab'], [undefined, 'oklch'], ['oklch', 'oklab']] as const) {

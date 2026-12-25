@@ -1,5 +1,5 @@
 /**
- * What `sampleResolvedStops` answered in `'rgb'` on 2026-12-24, before gradients and ramps shared one blend:
+ * What a gradient read as in `'rgb'` on 2026-12-24, before gradients and ramps shared one blend:
  * random stops, some opaque and some translucent, each read at `[t, r, g, b, a]`.
  */
 import type { GradStop } from './paint';

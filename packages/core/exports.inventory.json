@@ -2403,7 +2403,6 @@
     "samePoseValue": "function",
     "sameValue": "function",
     "sameView": "function",
-    "sampleGradientStops": "function",
     "satisfiesRange": "function",
     "savedNodeKind": "function",
     "scaleDelta": "function",

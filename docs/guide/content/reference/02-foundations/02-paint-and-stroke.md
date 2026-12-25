@@ -131,9 +131,6 @@ placement and its tile.
 |---|---|
 | `isGradientPaint(paint)` | Narrows to `GradientPaint`. |
 | `colorSampler(paint)` | A reader of the gradient's color along its stops, `hue` and every `ease` included: see [Color](#color). |
-| `resolveGradientStops(stops)` | Sorts by offset and parses each color once, as `ResolvedGradientStop[]` (`{ offset, rgba }`). |
-| `sampleResolvedStops(stops, t, space = 'rgb')` | RGBA at `t`: flat past either end, blended between neighbors in `space`. Reads no `ease`. Transparent black for an empty list. |
-| `sampleGradientStops(stops, t, space = 'rgb')` | The same from raw stops, each `ease` included, as a hex string. |
 | `lerpPremultiplied(from, to, t, space = 'rgb')` | Two RGBA colors blended as CSS blends gradient stops: a transparent end lends opacity and no color. |
 | `gradientGeometry(paint)` | `{ center, radius, angle }` for any kind. A linear gradient's center is its midpoint, its radius half its length, and its angle its direction. |
 | `withGradientKind(paint, kind)` | The gradient retargeted, keeping stops, `units`, `interpolate`, `hue`, and `opacity`. |
@@ -314,7 +311,7 @@ stroke. A `MarkerDrawing` is plain data, in marker units:
 | Spaces | `srgbU8ToOklab`, `srgbFloatToOklab`, `oklabToSrgbU8`, `linearSrgbToOklab`, `oklabToLinearSrgb`, `oklabToOklch`, `oklchToOklab`, `srgbToLinear`, `linearToSrgb`, `hslToSrgb`, `srgbToHsl`, `oklchDegToHex`, `hexToOklchDeg` |
 | Blending | `lerpOklab`, `lerpOklch`, `lerpColorArray(from, to, t, space = 'rgb')`, `interpolateSrgb(from, to, t, space = 'oklch', hue = 'shorter')`, `lerpHueDeg`, `wrapDeg` |
 | Mixing | `mixRgba(a, b, p, space = 'oklch', hue = 'shorter')`, `mixOklab`, `mixRgbaWeighted(members, space?, hue?)` |
-| Ramps | `rampColor(from, to, t, options?)`, `colorRamp(from, to, steps, options?)`, `colorSampler(ramp)`, `sampleColorRamp(ramp, t)`, `placedStops(stops)`, `colorRampCss(ramp, to = 'right')`, `chromaAt(L, curve)`, `rampSamples`, `sampledCssStops` |
+| Ramps | `rampColor(from, to, t, options?)`, `colorRamp(from, to, steps, options?)`, `colorSampler(ramp)`, `sampleColorRamp(ramp, t)`, `placedStops(stops)`, `rampBlend(ramp)`, `isEase(value)`, `colorRampCss(ramp, to = 'right')`, `chromaAt(L, curve)`, `rampBreaks(stops)`, `rampSamples`, `sampledCssStops` |
 | Contrast | `relativeLuminance`, `luminanceContrast`, `contrastRatio(foreground, background)`, `wcagLevels(ratio, largeText)`, `contrastLineColor(background, strength)` |
 | Palettes | `resolvePaletteColor`, `resolvePaletteColors`, `paletteColorAt`, `colorLiteralToHex`, `colorLiteralToCss`, `cssColorNotation`, `cssColorLiteral`, `hexToColorLiteral`, `sequenceItemAt` |
 
@@ -325,6 +322,7 @@ stroke. A `MarkerDrawing` is plain data, in marker units:
 - **Parsed tuples are cached and shared**, which is why they are read-only. Failures are cached too.
 - **Blending.** `ColorSpace` is `'rgb'`, `'srgb-linear'`, `'hsl'`, `'oklab'`, or `'oklch'`, spelled as CSS
   `color-mix()` spells them but for `'rgb'`, which is its `srgb`. Every blend runs at float precision.
+  `COLOR_SPACES` lists them, `isColorSpace` narrows to one, and `isPolar(space)` says which have a hue.
   `HueInterpolation` is `'shorter'` or `'longer'`, for the polar spaces only.
 - **OKLCh hue is in radians** in the conversion functions and in degrees in `OklchDeg`, `oklchDegToHex`,
   and `hexToOklchDeg`.
@@ -343,6 +341,12 @@ whose `offset` is not finite. `interpolate` defaults to `'rgb'` and `hue` to `'s
 - **`colorSampler(ramp)`** parses the colors once and returns a function from a place to straight RGBA in 0..1.
   It throws on a color `parseColor` cannot read, naming it. `sampleColorRamp(ramp, t)` is one read, in hex.
 - **`placedStops(stops)`** is a ramp's stops as a gradient paint holds them: each with a color and an offset, in order.
+- **`rampBlend(ramp)`** is the space and hue direction a ramp draws in, as `{ space, hue }`, whatever untyped data holds:
+  a space there is none of blends through OKLab. `isEase(value)` says whether an `ease` can be drawn; one that cannot is read
+  as none.
+- **`rampSamples(at, samples, breaks?, span?)`** reads a ramp at even steps from `span[0]` to `span[1]`, and at each of
+  `breaks` from both sides, for a target that blends plainly between the samples. `rampBreaks(stops)` is where a ramp jumps or
+  turns: at each stop, and along each `ease`.
 - **`colorRampCss(ramp, to)`** writes a `linear-gradient()` the browser blends, so a `var()` color follows its
   theme. CSS has no easing between stops, so a ramp with an `ease` is written as many stops along each segment,
   and a segment with a `var()` in it as `color-mix()`es.

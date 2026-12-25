@@ -116,14 +116,10 @@ export { solidColorOf, strokeColorOf, type PaintSlot } from './paintValue';
 export { paintChipColor, paintPreviewCss, sampledCssStops } from './paintPreview';
 export {
   isGradientPaint,
-  resolveGradientStops,
-  sampleResolvedStops,
   lerpPremultiplied,
-  sampleGradientStops,
   withGradientKind,
   gradientGeometry,
   gradientForBounds,
-  type ResolvedGradientStop,
 } from './gradient';
 export {
   resolvePaletteColor,
