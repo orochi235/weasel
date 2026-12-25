@@ -1,6 +1,6 @@
 import { copyText } from '@weasel-js/react';
 import { Button } from '@weasel-js/ui/components/Button';
-import { type RefObject, useState } from 'react';
+import { type RefObject, useRef, useState } from 'react';
 import { useAnnotations } from '../AnnotationsContext';
 import type { Annotation, AnnotationsApi } from '../types';
 import { type CalibrationConfig, pxPerUnit } from './condition';
@@ -88,6 +88,8 @@ export function CalibrationResults({
   const api = useAnnotations();
   const scores = scoreAll(EXERCISES, freshMarks(api, config), CONTENT, pxPerUnit(config));
   const [copied, setCopied] = useState<Copied>(null);
+  /** Counts copies begun: only the newest one's outcome is shown, whatever order the clipboard settles them in. */
+  const copies = useRef(0);
   const passed = scores.filter((s) => s.status === 'pass').length;
   const run = `${api.version()} ${JSON.stringify(config)}`;
   // A copy of an earlier run says nothing about this one, even one that finishes after the run changed.
@@ -98,9 +100,10 @@ export function CalibrationResults({
       picture: picture.current,
       frame: frame.current,
     });
-    void copyText(JSON.stringify(report, null, 2)).then((took) =>
-      setCopied({ status: took ? 'copied' : 'failed', run }),
-    );
+    const n = ++copies.current;
+    void copyText(JSON.stringify(report, null, 2)).then((took) => {
+      if (n === copies.current) setCopied({ status: took ? 'copied' : 'failed', run });
+    });
   };
 
   return (
