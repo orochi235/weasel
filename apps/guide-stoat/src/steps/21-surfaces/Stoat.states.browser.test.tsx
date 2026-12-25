@@ -1,13 +1,16 @@
 import '@weasel-js/theme/tokens.css';
 import { cleanup, fireEvent, render, within } from '@testing-library/react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
 import { Stoat } from './Stoat';
 
+// Every test shares the page's `localStorage`, where the preferences are kept.
+beforeEach(() => localStorage.clear());
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  localStorage.clear();
 });
 
 type At = { x: number; y: number };
@@ -95,4 +98,37 @@ it('holds a box resized on the overview to the 60 by 40 minimum', async () => {
   // On the main canvas Start now reaches from 40 to 100 across, and from 40 to 80 down.
   await expect.poll(() => colorAt(canvas, 110, 50)).toBe(BACKDROP);
   expect(colorAt(canvas, 90, 60)).toBe(START);
+});
+
+const WORK_CENTER = { x: 280, y: 80 };
+
+/** Drags Start's handle to `near`, by Work's center, and answers whether the line's end was pulled onto that center,
+ *  which repaints the pixel there, then whether the release linked anything. */
+async function connectNear({ canvas, entries }: Awaited<ReturnType<typeof withStart>>, near: At) {
+  const before = entries().length;
+  const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
+  await pause(200);
+  const bare = colorAt(canvas, WORK_CENTER.x, WORK_CENTER.y);
+  pointer(canvas, 'pointerdown', ON_HANDLE);
+  for (let i = 1; i <= 10; i++) {
+    pointer(canvas, 'pointermove', { x: ON_HANDLE.x + ((near.x - ON_HANDLE.x) * i) / 10, y: ON_HANDLE.y + ((near.y - ON_HANDLE.y) * i) / 10 });
+  }
+  await pause(200);
+  const pulled = colorAt(canvas, WORK_CENTER.x, WORK_CENTER.y) !== bare;
+  pointer(canvas, 'pointerup', near);
+  await pause(100);
+  return { pulled, linked: entries().length > before && entries().at(-1) === 'Connect' };
+}
+
+it.each<[string, 'checkbox' | 'button' | null, string, boolean]>([
+  ['a box in view', null, '', true],
+  ['a hidden box', 'checkbox', 'Show work', false],
+  ['a box in a hidden group', 'checkbox', 'Show group', false],
+  ['a locked box', 'button', 'Lock work', false],
+  ['a box in a locked group', 'button', 'Lock group', false],
+])('pulls a connection onto the center of %s only where the release links it', async (_name, role, name, links) => {
+  localStorage.setItem('stoat.prefs.snap.toBoxes', JSON.stringify({ $at: 0, value: false }));
+  const home = await withStart();
+  if (role) fireEvent.click(home.view.getByRole(role, { name }));
+  expect(await connectNear(home, { x: 290, y: 90 })).toEqual({ pulled: links, linked: links });
 });

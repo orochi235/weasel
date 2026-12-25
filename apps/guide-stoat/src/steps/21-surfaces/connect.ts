@@ -2,7 +2,7 @@ import {
   ANY_MODS, ActionDisabledReason, SNAP_ROLES, defineAction, gesturing, not, snapMods, worldPoseOf,
   type FeaturePreset, type InvocationCtx, type NodeId, type RectPose, type Scene, type SurfaceContribution,
 } from '@weasel-js/core';
-import { BOX_CENTERS } from './centers';
+import { boxCenters } from './centers';
 import { LINK_PAINTER, type StoatData } from './drawBox';
 import { CONNECT_CURSOR, CONNECT_HANDLE, createConnectLayer, type ConnectScratch } from './handle';
 
@@ -26,8 +26,8 @@ function addLink(scene: LinkedScene, from: NodeId, to: NodeId, a: At, b: At): vo
 }
 
 /** Drags a line from a box's handle and, let go over another box, links the two. While the drag runs, the handle
- *  shows the line as an overlay, its end snapped onto a box's center when one is near; nothing is written until the
- *  end. */
+ *  shows the line as an overlay, its end snapped onto a box's center when one it could link is near; nothing is
+ *  written until the end. */
 export const connectAction = defineAction({
   id: 'stoat.connect',
   label: 'Connect',
@@ -52,10 +52,10 @@ export const connectAction = defineAction({
         return id && scene.get(id)?.data.role === 'box' ? id : null;
       };
       // A point gesture drawn from the source box's center, which offers no target. It asks the canvas's sources
-      // and the box centers, but not the grid.
+      // and the centers of the boxes a release would link, but not the grid.
       const snap = ctx.deps.snap?.begin({
         gesture: 'point', press: ctx.drag?.start ?? ctx.world, origin: start, exclude: [from],
-        sources: [BOX_CENTERS], omit: ['grid'],
+        sources: [boxCenters(boxAt)], omit: ['grid'],
       }) ?? null;
       let at = ctx.world;
       // Where the line's end lands for the pointer now, with the snap modifiers held now.
