@@ -210,6 +210,21 @@ it('reads the namespace of a compiled icons.gen whatever its compiler named the 
   expect(namespaceIn(join(root, 'icons.gen.js')).namespace).toBe('fx');
 });
 
+it('reads the namespace through scopedIcon imported or required under another name, but not through any other call', () => {
+  const root = temp();
+  const file = join(root, 'icons.gen.ts');
+  for (const code of [
+    `import { scopedIcon as scope } from '@weasel-js/icons';\nexport const icon = scope<never>('my-app');\n`,
+    `import { other, "scopedIcon" as s } from '@weasel-js/icons';\nexport const icon = s('my-app');\n`,
+    `const { scopedIcon: scope } = require('@weasel-js/icons');\nexports.icon = scope('my-app');\n`,
+  ]) {
+    writeFileSync(file, code);
+    expect(namespaceIn(file).namespace, code).toBe('my-app');
+  }
+  writeFileSync(file, `import { scopedIcon } from '@weasel-js/icons';\nconst wrap = (ns: string) => scopedIcon<never>(ns);\nexport const icon = wrap('mine');\n`);
+  expect(namespaceIn(file).namespace).toBeUndefined();
+});
+
 it('reads the namespace of the call behind the exported icon, past a comment, a string and another call', () => {
   const root = temp();
   const file = join(root, 'icons.gen.ts');
