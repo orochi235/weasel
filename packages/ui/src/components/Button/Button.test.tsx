@@ -331,4 +331,39 @@ describe('Button stylesheet selectors', () => {
     expect(el('button variant_solid', { 'data-stance': 'confirm' }).matches(sel)).toBe(false);
     expect(el('button variant_solid pressed', { 'data-stance': 'confirm', 'data-disabled': '' }).matches(sel)).toBe(false);
   });
+
+  it('keeps a held graded ghost on its pressed bevel when hovered', () => {
+    const sel = selectorOf('box-shadow: inset 0 0 0 1px var(--_s-accent)').replace(/:hover/g, '');
+    expect(el('button variant_ghost', { 'data-grade': 'danger' }).matches(sel)).toBe(true);
+    expect(el('button variant_ghost pressed', { 'data-grade': 'danger' }).matches(sel)).toBe(false);
+  });
+
+  it('spaces a link button\'s parts by the gap a boxed button keeps between them', () => {
+    const sel = selectorOf('margin-inline-start: var(--wzl-space-3)');
+    const button = el('button variant_link');
+    const [lead, label] = [document.createElement('span'), document.createElement('span')];
+    button.append(lead, label);
+    expect(label.matches(sel)).toBe(true);
+    expect(lead.matches(sel)).toBe(false);
+    expect(css).toMatch(/\.button\s*\{[^}]*gap:\s*var\(--wzl-space-3\)/);
+  });
+});
+
+describe('a Button icon beside a visible label', () => {
+  const titled = (title: string) => <svg role="img" aria-label={title}><title>{title}</title></svg>;
+
+  it('is left out of the accessible name, leading and trailing', () => {
+    render(<Button leadingIcon={titled('Plus')} trailingIcon={titled('Chevron')}>Add layer</Button>);
+    expect(screen.getByRole('button', { name: 'Add layer' })).toBeTruthy();
+  });
+
+  it('stays exposed when there is no label to name the button', () => {
+    render(<Button leadingIcon={titled('Plus')} />);
+    expect(screen.getByRole('button', { name: 'Plus' })).toBeTruthy();
+  });
+
+  it('leaves an icon-only button\'s icon alone', () => {
+    const { container } = render(<Button iconOnly aria-label="Add">{titled('Plus')}</Button>);
+    expect(container.querySelector('[aria-hidden]')).toBeNull();
+  });
 });
