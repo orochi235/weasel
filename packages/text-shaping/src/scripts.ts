@@ -80,7 +80,8 @@ const MAX_OPEN = 64;
  * Following UAX #24, a character every script shares (space, digits,
  * punctuation, a combining mark) stays in the piece before it, or the one after
  * it when it opens the text; a closing bracket takes the script its opening
- * bracket was in, so the `)` of `abc (שלום) def` goes with the Latin. A
+ * bracket was in, so the `)` of `abc (שלום) def` goes with the Latin; it pairs
+ * only with an opener in its own paragraph, as bidi's BD16 pairs them. A
  * piece reads right to left when the first of its script's letters with a
  * strong `Bidi_Class` is R or AL. Empty text has no pieces.
  */
@@ -98,7 +99,9 @@ export function scriptPieces(text: string): ScriptPiece[] {
     let script = scriptOf(ch, current);
     if (script === null) {
       const bracket = pairedBracket(cp);
-      if (bracket?.kind === 'open') {
+      // Bidi pairs brackets within a paragraph (BD16), so a paragraph separator forgets every opener before it.
+      if (bidiClassOf(cp) === 'B') open.length = 0;
+      else if (bracket?.kind === 'open') {
         if (open.length === MAX_OPEN) open.shift();
         open.push({ close: canonicalBracket(bracket.pair), script: current });
       } else if (bracket?.kind === 'close') {

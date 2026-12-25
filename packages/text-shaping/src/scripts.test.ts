@@ -35,6 +35,13 @@ describe('scriptPieces', () => {
     expect(cut('(abc שלום) x')).toEqual([['(abc ', 'ltr'], ['שלום', 'rtl'], [') x', 'ltr']]);
   });
 
+  it('pairs a closing bracket only with an opener in its own paragraph', () => {
+    expect(cut('abc (hello\nשלום)')).toEqual([['abc (hello\n', 'ltr'], ['שלום)', 'rtl']]);
+    expect(cut('abc (hello\u2029שלום)')).toEqual([['abc (hello\u2029', 'ltr'], ['שלום)', 'rtl']]);
+    // A pair within one paragraph still restores its opener's script.
+    expect(cut('x\nabc (שלום) def')).toEqual([['x\nabc (', 'ltr'], ['שלום', 'rtl'], [') def', 'ltr']]);
+  });
+
   it('leaves an unmatched closing bracket with the piece before it', () => {
     expect(cut('שלום) x')).toEqual([['שלום) ', 'rtl'], ['x', 'ltr']]);
   });
