@@ -54,4 +54,32 @@ describe('TokenControl', () => {
     });
     expect(onChange).toHaveBeenCalledWith([{ name: '--x', value: '0.0001em' }]);
   });
+
+  it('keeps the text typed while a consumer normalizes what it writes, and shows the value again on blur', () => {
+    // A consumer that trims and reads a stack's trailing comma away, as the theme editor's text-to-value conversion does.
+    const normalize = (text: string) => text.split(',').map((f) => f.trim()).filter((f) => f !== '').join(', ');
+    function Live() {
+      const [value, setValue] = useState('Inter');
+      return (
+        <>
+          <TokenPanel tokens={lone(value, 'fontFamily')} onChange={([change]) => setValue(normalize(change?.value ?? ''))} />
+          <button type="button" onClick={() => setValue('Menlo')}>elsewhere</button>
+        </>
+      );
+    }
+    renderWithIcons(<Live />);
+    const field = screen.getByRole('textbox', { name: '--x value' });
+    act(() => field.focus());
+    for (const text of ['Inter,', 'Inter, ', 'Inter, Open', 'Inter, Open ', 'Inter, Open Sans']) {
+      fireEvent.change(field, { target: { value: text } });
+      expect(field).toHaveValue(text);
+    }
+    fireEvent.change(field, { target: { value: 'Inter, Open Sans, ' } });
+    act(() => field.blur());
+    expect(field).toHaveValue('Inter, Open Sans');
+    act(() => field.focus());
+    fireEvent.change(field, { target: { value: 'Arial ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'elsewhere' }));
+    expect(field).toHaveValue('Menlo');
+  });
 });

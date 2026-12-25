@@ -41,13 +41,16 @@ describe('<ThemeEditor>', () => {
     expect(failing.put).not.toHaveBeenCalled();
   });
 
-  it('offers a new theme, rather than failing, when the list comes back empty', async () => {
+  it('offers a new theme, rather than failing, when the list comes back empty, and opens it as a root theme that derives', async () => {
+    // The new draft is kept in storage; a store of its own keeps it from reaching the tests after.
+    stubStorage();
     const empty: ThemeApi = { list: async () => [], get: vi.fn(), put: vi.fn() };
     renderWithIcons(<ThemeEditor api={empty} />);
     expect(await screen.findByText(/No themes to edit/)).toBeInTheDocument();
     await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), 'harbor');
     await userEvent.click(screen.getByRole('button', { name: 'Create' }));
-    expect(await screen.findByText(/harbor does not derive/)).toBeInTheDocument();
+    expect(await screen.findByText('0 of 13 overridden')).toBeInTheDocument();
+    expect(screen.queryByText(/harbor does not derive/)).toBeNull();
   });
 
   it('starts a new theme as an unsaved draft extending weasel', async () => {

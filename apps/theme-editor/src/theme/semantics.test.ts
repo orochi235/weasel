@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { deriveDraft, type ModeView } from './draft';
 import { lookupOf, weasel } from './fixtures';
-import { setPin, setSemantic } from './model';
-import { NO_TARGETS, defaultRule, rampStepsWhere, ruleKind, ruleKindOptions, ruleKindProblem, ruleTargets, semanticRows, type RuleTargets } from './semantics';
+import { ruleSummary, setPin, setSemantic } from './model';
+import { NO_TARGETS, defaultRule, rampStepsFor, rampStepsWhere, ruleKind, ruleKindOptions, ruleKindProblem, ruleTargets, semanticRows, type RuleTargets } from './semantics';
 import type { ThemeDefinition } from '@weasel-js/theme';
 
 const rowsOf = (def: ThemeDefinition) => {
@@ -31,6 +31,13 @@ describe('semanticRows', () => {
     const row = rowsOf(setPin(weasel, 'fg', { value: '#ffffff', type: 'color' })).find((r) => r.name === 'fg')!;
     expect(row.cells[0]).toMatchObject({ mode: 'dark', produced: '{gray-100}', pin: '#ffffff' });
     expect(row.ownPin).toBe(true);
+  });
+
+  it('owns a pin only where one of its branches applies at a shown selection', () => {
+    // The workbench shows the default density, so a compact-only pin applies in no cell.
+    const def = setPin(weasel, 'fg', { by: 'density', compact: { value: '#ffffff', type: 'color' } } as never);
+    const row = rowsOf(def).find((r) => r.name === 'fg')!;
+    expect(row.ownPin).toBe(false);
   });
 
   it('marks a pin over a mode the rule leaves out as the pin, with nothing produced', () => {
@@ -111,9 +118,20 @@ describe('defaultRule', () => {
     const current = { ref: 'space-md', type: 'dimension', description: 'd' };
     const ramps = { gray: ['50', '100'] };
     const t = targets({ offsetFrom: ['surface'], surfaces: ['surface'] });
-    for (const kind of ['step', 'offset', 'contrast'] as const) expect(defaultRule(kind, current, ramps, t)).not.toHaveProperty('type');
+    for (const kind of ['step', 'offset', 'contrast', 'ref'] as const) expect(defaultRule(kind, current, ramps, t)).not.toHaveProperty('type');
+    expect(defaultRule('ref', current, {}, targets({ refs: ['space-lg'] }))).toEqual({ type: 'dimension', description: 'd', ref: 'space-lg' });
     expect(defaultRule('step', { ...current, type: 'color' }, ramps, t)).toHaveProperty('type', 'color');
     expect(defaultRule('literal', current, ramps, t)).toHaveProperty('type', 'dimension');
+  });
+
+  it('carries the type an untyped rule implies into a literal, so the literal is not left needing one', () => {
+    const ramps = { gray: ['50', '500'] };
+    expect(defaultRule('literal', { ramp: 'gray', step: '500' }, ramps, NO_TARGETS)).toEqual({ type: 'color', value: '' });
+    expect(defaultRule('literal', { ramp: 'gray', contrast: { min: 4.5, against: ['bg'] } }, ramps, NO_TARGETS)).toEqual({ type: 'color', value: '' });
+    expect(defaultRule('literal', { from: 'bg', offset: 1, dir: 'away' }, ramps, NO_TARGETS)).toEqual({ type: 'color', value: '' });
+    expect(defaultRule('literal', { ref: 'gray-500' }, ramps, NO_TARGETS)).toEqual({ type: 'color', value: '' });
+    expect(defaultRule('literal', { ref: 'space-md' }, ramps, NO_TARGETS, 'dimension')).toEqual({ type: 'dimension', value: '' });
+    expect(defaultRule('literal', { ref: 'space-md' }, ramps, NO_TARGETS)).toEqual({ value: '' });
   });
 
   it('offers, and starts, only a kind that has what it points at', () => {
@@ -135,6 +153,22 @@ describe('defaultRule', () => {
   });
 });
 
+describe('semanticRows of a malformed rule derive reports', () => {
+  it('draws the row with nothing to measure rather than throwing', () => {
+    const def = {
+      ...weasel,
+      semantics: { ...weasel.semantics, broken: { ramp: 'gray', contrast: { min: 4.5 } }, checked: { value: '#123456', type: 'color', check: { contrast: 3 } } },
+    } as unknown as ThemeDefinition;
+    const rows = rowsOf(def);
+    const broken = rows.find((r) => r.name === 'broken')!;
+    expect(broken.summary).toMatch(/^invalid: /);
+    expect(broken.worst).toBeNull();
+    expect(rows.find((r) => r.name === 'checked')!.worst).toBeNull();
+    expect(ruleSummary('nope' as never)).toMatch(/^invalid: /);
+    expect(() => ruleTargets('surface', def, deriveDraft(def, lookupOf(def), {}).views)).not.toThrow();
+  });
+});
+
 describe('ruleTargets', () => {
   const targetsIn = (def: ThemeDefinition, name: string, mode?: string) => {
     const d = deriveDraft(def, lookupOf(def), {});
@@ -153,6 +187,21 @@ describe('ruleTargets', () => {
     expect(defaultRule('offset', { value: '#000000' }, {}, t)).toMatchObject({ from: 'onRamp' });
   });
 
+  it('starts an offset from a semantic on a one-step ramp at 0, which derive can land', () => {
+    const def: ThemeDefinition = {
+      name: 'lone',
+      ramps: { brand: { kind: 'lightness', steps: ['base'], hue: 0, lightness: [0.5, 0.5] } },
+      semantics: { onLone: { ramp: 'brand', step: 'base' }, edited: { value: '#000000', type: 'color' } },
+    } as unknown as ThemeDefinition;
+    const t = targetsIn(def, 'edited');
+    expect(t.lone).toEqual(['onLone']);
+    const rule = defaultRule('offset', { value: '#000000' }, {}, t);
+    expect(rule).toMatchObject({ from: 'onLone', offset: 0 });
+    const d = deriveDraft(setSemantic(def, 'edited', rule), lookupOf(def), {});
+    expect(d.primary.result.issues.filter((i) => 'path' in i && i.path.startsWith('semantics.edited'))).toEqual([]);
+    expect(d.primary.result.tokens.edited).toBeDefined();
+  });
+
   it('disables Offset when every other semantic is a literal', () => {
     const def: ThemeDefinition = { name: 'flat', semantics: { a: { value: '#111111', type: 'color' }, b: { value: '#eeeeee', type: 'color' } } };
     const t = targetsIn(def, 'b');
@@ -167,6 +216,42 @@ describe('ruleTargets', () => {
       semantics: { a: { value: '#111111', type: 'color' }, b: { ref: 'a' }, c: { value: '#222222', type: 'color' } },
     };
     expect(targetsIn(def, 'a').refs).toEqual(['c']);
+  });
+
+  it('follows every edge derive follows: a literal alias, a group-qualified reference, and a ramp step pinned to the edited one', () => {
+    const gray = { kind: 'lightness', steps: ['100', '500', '900'], hue: 0, lightness: [0.95, 0.15] };
+    const def = {
+      name: 'edges',
+      ramps: { gray },
+      semantics: {
+        a: { value: '#111111', type: 'color' },
+        lit: { value: '{a}', type: 'color' },
+        grouped: { ref: 'color.a' },
+        stepped: { ramp: 'gray', step: '500' },
+        measured: { ramp: 'gray', contrast: { min: 1, against: ['c'] } },
+        c: { value: '#eeeeee', type: 'color' },
+      },
+      pins: { 'gray-500': { value: '{a}', type: 'color' } },
+    } as unknown as ThemeDefinition;
+    const t = targetsIn(def, 'a');
+    expect(t.refs).toEqual(['c']);
+    expect(t.surfaces).toEqual(['c']);
+    expect(t.offsetFrom).toEqual([]);
+  });
+
+  it("leaves out a surface whose own rule failed, though the parent's color resolves under its name, and measures nothing against it", () => {
+    const def: ThemeDefinition = {
+      name: 'sunk',
+      extends: 'weasel',
+      semantics: {
+        'surface-sunken': { ramp: 'gray', step: '55' },
+        probe: { value: '#123456', type: 'color', check: { contrast: 3, against: ['surface-sunken'] } },
+      },
+    } as unknown as ThemeDefinition;
+    expect(targetsIn(def, 'probe').surfaces).not.toContain('surface-sunken');
+    const probe = rowsOf(def).find((r) => r.name === 'probe')!;
+    expect(probe.cells.flatMap((c) => c.checks.map((k) => k.ratio))).toEqual(probe.cells.map(() => null));
+    expect(probe.worst?.pass).toBe(false);
   });
 
   it('leaves out a surface that is not a solid color', () => {
@@ -185,5 +270,20 @@ describe('rampStepsWhere', () => {
     expect(rampStepsWhere(chain, { mode: 'light' })).toEqual({ gray: ['500', '700'] });
     expect(rampStepsWhere(chain, { mode: 'dark' })).toEqual({ gray: ['500', '300'] });
     expect(rampStepsWhere(chain, {})).toEqual({ gray: ['500'] });
+  });
+});
+
+describe('rampStepsFor', () => {
+  it('leaves out a step pinned to the edited semantic, so a new Step or Reference rule does not start on it', () => {
+    const def = {
+      name: 'paper',
+      ramps: { gray: { kind: 'lightness', steps: ['50', '500'], hue: 0, lightness: [0.95, 0.15] } },
+      semantics: { paper: { value: '#ffffff', type: 'color' } },
+      pins: { 'gray-50': { value: '{paper}', type: 'color' } },
+    } as unknown as ThemeDefinition;
+    const ramps = rampStepsFor(def, 'paper', {});
+    expect(ramps).toEqual({ gray: ['500'] });
+    expect(defaultRule('step', { value: '#ffffff', type: 'color' }, ramps, NO_TARGETS)).toMatchObject({ ramp: 'gray', step: '500' });
+    expect(defaultRule('ref', { value: '#ffffff', type: 'color' }, ramps, NO_TARGETS)).toMatchObject({ ref: 'gray-500' });
   });
 });

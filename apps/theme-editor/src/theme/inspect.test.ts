@@ -67,6 +67,26 @@ describe('tokensReadAt', () => {
     expect(tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets())).toEqual(['accent', 'fg']);
   });
 
+  it('reads a style attribute as the browser parses it: comments dropped, a refused declaration displacing nothing', () => {
+    document.head.innerHTML = `<style>
+      .btn { color: var(--wzl-danger); border-color: var(--wzl-border); background-color: var(--wzl-accent); outline-color: var(--wzl-fg); }
+    </style>`;
+    document.body.innerHTML = `<div class="pane"><button class="btn" id="t"
+      style="/* first */ color: var(--wzl-fg-strong); /* between */ border-color: var(--wzl-line); background-color: notacolor; content: '/*'; outline-color: 12px">x</button></div>`;
+    expect(tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets())).toEqual(['accent', 'fg', 'fg-strong', 'line']);
+  });
+
+  it("counts an SVG element's presentation attributes, below every stylesheet declaration", () => {
+    document.head.innerHTML = `<style>
+      @layer base { rect { opacity: var(--wzl-gloss); } }
+      :where(rect) { stroke-width: var(--wzl-line-width); }
+    </style>`;
+    document.body.innerHTML = `<div class="pane" color="var(--wzl-danger)"><svg><g fill="var(--wzl-accent)">
+      <rect id="t" stroke="var(--wzl-border)" opacity="var(--wzl-danger)" stroke-width="var(--wzl-danger)" data-x="var(--wzl-danger)" r="var(--wzl-danger)" x="var(--wzl-space-sm)" />
+    </g></svg></div>`;
+    expect(tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets())).toEqual(['gloss', 'line-width', 'border', 'accent', 'space-sm']);
+  });
+
   it('follows a custom property a style attribute sets, on the element or an ancestor', () => {
     document.head.innerHTML = `<style>
       .thumb { width: var(--rp-thumb-size); height: var(--rp-track-height); }
@@ -99,13 +119,34 @@ describe('tokensReadAt', () => {
   it("counts the target's pseudo-elements, each in its own cascade inheriting from the target", () => {
     document.head.innerHTML = `<style>
       .switch { --thumb: var(--wzl-accent); color: var(--wzl-fg); }
-      .switch::before { background-color: var(--thumb); color: var(--wzl-fg-muted); }
-      .switch:after { border-color: var(--wzl-border); }
+      .switch::before { content: ''; background-color: var(--thumb); color: var(--wzl-fg-muted); }
+      .switch:after { content: ''; border-color: var(--wzl-border); }
       .pane::before { color: var(--wzl-danger); }
       .other::before { color: var(--wzl-danger); }
     </style>`;
     document.body.innerHTML = '<div class="pane"><label class="switch" id="t">x</label></div>';
     expect(tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets())).toEqual(['fg', 'accent', 'fg-muted', 'border']);
+  });
+
+  it('counts a ::before or ::after only where it generates a box', () => {
+    document.head.innerHTML = `<style>
+      .btn::before { content: ''; opacity: var(--wzl-gloss); }
+      .btn.ghost::before { display: none; }
+      .btn::after { color: var(--wzl-danger); }
+      .btn.quiet::after { content: var(--no-glyph, none); }
+      .btn.loud::after { content: var(--glyph); }
+      .btn::placeholder { color: var(--wzl-fg-muted); }
+      @container (min-width: 1px) { .btn.maybe::before { display: none; } }
+    </style>`;
+    const read = (cls: string) => {
+      document.body.innerHTML = `<div class="pane"><button class="${cls}" id="t">x</button></div>`;
+      return tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets());
+    };
+    expect(read('btn')).toEqual(['gloss', 'fg-muted']);
+    expect(read('btn ghost')).toEqual(['fg-muted']);
+    expect(read('btn maybe')).toEqual(['gloss', 'fg-muted']);
+    expect(read('btn quiet')).toEqual(['gloss', 'fg-muted']);
+    expect(read('btn loud')).toEqual(['gloss', 'fg-muted']);
   });
 
   it("reads an imported sheet's rules", () => {
@@ -141,8 +182,8 @@ describe('tokensReadAt', () => {
 
   it("counts a pseudo-element after a descendant combinator for the descendants, not the ancestor", () => {
     document.head.innerHTML = `<style>
-      .preview ::before { color: var(--wzl-accent); }
-      .preview > ::after { border-color: var(--wzl-border); }
+      .preview ::before { content: ''; color: var(--wzl-accent); }
+      .preview > ::after { content: ''; border-color: var(--wzl-border); }
     </style>`;
     document.body.innerHTML = '<div class="pane"><div class="preview" id="p"><span id="t">x</span></div></div>';
     const pane = document.querySelector('.pane')!;
@@ -164,6 +205,53 @@ describe('tokensReadAt', () => {
     document.head.innerHTML = '<style>.btn { color: VAR(--wzl-fg); border-color: Var(--edge, var(--wzl-border)); }</style>';
     document.body.innerHTML = '<div class="pane"><button class="btn" id="t">x</button></div>';
     expect(tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets())).toEqual(['fg', 'border']);
+  });
+
+  it('reads var()s by token: never in a comment or a string, nor a function named like one', () => {
+    document.head.innerHTML = `<style>
+      .btn { --a: var(--wzl-fg) /* was var(--wzl-danger) */; color: var(--a); }
+      .btn { --b: /* don't */ var(--wzl-accent) /* can't */; border-color: var(--b); }
+      .btn { outline-color: var(/* c */ --wzl-border); background-image: my-var(--wzl-danger); content: "var(--wzl-danger)"; }
+    </style>`;
+    document.body.innerHTML = '<div class="pane"><button class="btn" id="t">x</button></div>';
+    expect(tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets())).toEqual(['fg', 'accent', 'border']);
+  });
+
+  it('reads a custom property whose name has a non-ASCII or escaped character', () => {
+    document.head.innerHTML = `<style>
+      .btn { --größe: var(--wzl-space-md); width: var(--größe); --gr\\f6 ße2: var(--wzl-space-lg); height: var(--größe2); min-width: var(--fehlt-ö, var(--wzl-space-sm)); }
+    </style>`;
+    document.body.innerHTML = '<div class="pane"><button class="btn" id="t">x</button></div>';
+    expect(tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets())).toEqual(['space-md', 'space-lg', 'space-sm']);
+  });
+
+  it('follows an invalid custom property only through the fallback that reads it', () => {
+    document.head.innerHTML = `<style>
+      .btn { --a: color-mix(in srgb, var(--gone), var(--wzl-fg)); color: var(--a, var(--wzl-danger)); }
+    </style>`;
+    document.body.innerHTML = '<div class="pane"><button class="btn" id="t">x</button></div>';
+    expect(tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets())).toEqual(['danger']);
+  });
+
+  it('makes every member of a cycle invalid whatever fallback it writes, and lets a reader outside it fall back', () => {
+    document.head.innerHTML = `<style>
+      .btn { --a: var(--a, var(--wzl-fg)); color: var(--a, var(--wzl-danger)); }
+      .btn { --b: var(--c, var(--wzl-border)); --c: var(--b, var(--wzl-line)); border-color: var(--b, var(--wzl-accent)); }
+      .btn { --d: var(--e) var(--f); --e: var(--gone); --f: var(--d, var(--wzl-space-sm)); width: var(--f, var(--wzl-space-md)); }
+    </style>`;
+    document.body.innerHTML = '<div class="pane"><button class="btn" id="t">x</button></div>';
+    expect(tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets())).toEqual(['danger', 'accent', 'space-md']);
+  });
+
+  it('gives an invalid registered property its inherited or initial value, as @property says', () => {
+    document.head.innerHTML = `<style>
+      @property --wzl-tone { syntax: '<color>'; inherits: true; initial-value: CanvasText; }
+      @property --local { syntax: '<color>'; inherits: false; initial-value: red; }
+      .wrap { --wzl-tone: var(--wzl-accent); --local: var(--wzl-danger); }
+      .btn { --wzl-tone: var(--unset-here); color: var(--wzl-tone, var(--wzl-fg)); border-color: var(--local, var(--wzl-border)); }
+    </style>`;
+    document.body.innerHTML = '<div class="pane"><div class="wrap"><button class="btn" id="t">x</button></div></div>';
+    expect(tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets())).toEqual(['tone', 'accent']);
   });
 
   it('follows an alias the pane or an ancestor of it sets, but not a token the theme aliases there', () => {

@@ -3,7 +3,7 @@ import { derive, mergeChain } from '@weasel-js/theme/engine';
 import { describe, expect, it } from 'vitest';
 import { child, lookupOf, weasel } from './fixtures';
 import { layerEntries } from './entries';
-import { adoptGenerated, clearAt, countTokens, jumpLayerFor, layerNames, removePin, ruleSummary, runtimeTheme, setPin, setRamp, stepOf, tokenValueFromText, writeAt } from './model';
+import { adoptGenerated, clearAt, clearPinAt, countTokens, jumpLayerFor, layerNames, removePin, ruleSummary, runtimeTheme, setPin, setRamp, stepOf, tokenValueFromText, writeAt } from './model';
 
 const lookup = lookupOf(child);
 
@@ -82,6 +82,31 @@ describe('pins', () => {
     expect(result.tokens['gray-800'].value).toBe('#1a1c21');
     expect(countTokens(adopted, result, adopted, { mode: 'dark' }).overridden).toBe(13);
   });
+
+  it('adopting a ramp keeps the pin on a step a semantic replaced, which is not the ramp\'s', () => {
+    const replacing: ThemeDefinition = {
+      name: 'replacing',
+      extends: 'weasel',
+      semantics: { 'gray-500': { value: '#808080', type: 'color' } },
+      pins: { 'gray-500': { value: '#7a7a7a', type: 'color' }, 'gray-800': { value: '#222222', type: 'color' } },
+    };
+    const adopted = adoptGenerated(replacing, lookupOf(replacing), 'gray');
+    expect(Object.keys(adopted.pins ?? {})).toEqual(['gray-500']);
+  });
+});
+
+describe('clearPinAt', () => {
+  const pinned = (fg: unknown): ThemeDefinition => ({ name: 'p', pins: { fg, other: '#000' } }) as ThemeDefinition;
+
+  it('drops only the branch here that varies by an undeclared axis, keeping the branches other selections reach', () => {
+    const def = pinned({ by: 'mode', light: '#111', dark: { by: 'contrast', high: '#fff' } });
+    expect(clearPinAt(def, 'fg', { mode: 'dark' }).pins?.fg).toEqual({ by: 'mode', light: '#111' });
+  });
+
+  it('drops a pin whole when no selection reaches any of it', () => {
+    expect(clearPinAt(pinned({ by: 'contrast', high: '#fff' }), 'fg', { mode: 'dark' }).pins).toEqual({ other: '#000' });
+    expect(clearPinAt(pinned({ by: 'mode', dark: { by: 'contrast', high: '#fff' } }), 'fg', { mode: 'dark' }).pins).toEqual({ other: '#000' });
+  });
 });
 
 describe('tokenValueFromText', () => {
@@ -90,6 +115,16 @@ describe('tokenValueFromText', () => {
     expect(tokenValueFromText('shadow', 'Inter, serif', ['Inter', 'sans-serif'])).toEqual(['Inter', 'serif']);
     expect(tokenValueFromText(undefined, '0, 0, 1, 1', [0.4, 0, 0.2, 1])).toEqual([0, 0, 1, 1]);
     expect(tokenValueFromText(undefined, 'Inter', 'Arial')).toBe('Inter');
+  });
+
+  it('stores a whole reference typed into a font token as the alias, not a one-family stack', () => {
+    expect(tokenValueFromText('fontFamily', '{font-mono}', '{font-display}')).toBe('{font-mono}');
+    expect(tokenValueFromText('fontFamily', '{font-mono}', ['Inter', 'serif'])).toBe('{font-mono}');
+  });
+
+  it('keeps a list on a number token a list', () => {
+    expect(tokenValueFromText('number', '1, 3', [1, 2])).toEqual([1, 3]);
+    expect(tokenValueFromText('number', '0, 0, 1, 1', [0.4, 0, 0.2, 1])).toEqual([0, 0, 1, 1]);
   });
 });
 
@@ -126,6 +161,19 @@ describe('stepOf', () => {
   it('follows a group-qualified reference as the runtime resolves it', () => {
     const grouped: ThemeDefinition = { name: 'grouped', extends: 'weasel', semantics: { surface: { ref: 'color.gray-100' } } };
     expect(stepOf('surface', derive(grouped, { mode: 'light' }, lookupOf(grouped)))).toBe('gray-100');
+  });
+
+  it('follows a ramp step pinned to an alias to where the alias ends, as derive places an offset', () => {
+    const pinnedTo = (target: string): ThemeDefinition => ({
+      name: 'pinned',
+      extends: 'weasel',
+      semantics: { paper: { value: '#ffffff', type: 'color' }, fill: { ramp: 'accent', step: 'base', type: 'color' } },
+      pins: { 'accent-base': { value: `{${target}}`, type: 'color' } },
+    });
+    const at = (def: ThemeDefinition) => derive(def, { mode: 'dark' }, lookupOf(def));
+    expect(stepOf('fill', at(pinnedTo('paper')))).toBeUndefined();
+    expect(stepOf('fill', at(pinnedTo('gray-500')))).toBe('gray-500');
+    expect(stepOf('accent-base', at(pinnedTo('gray-500')))).toBe('gray-500');
   });
 });
 

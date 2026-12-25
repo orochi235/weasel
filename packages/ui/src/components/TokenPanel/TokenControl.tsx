@@ -62,9 +62,27 @@ export function TokenControl({ token, set }: { token: TokenEntry; set: (value: s
   return <TextEditor token={token} set={set} onEditing={setTextFocused} />;
 }
 
-/** A token's value as text, with a curve or a swatch beside it, telling `onEditing` while focus is in it. */
+/** Text typed into a field: what it was typed over, and the value that typing came back as once the token took it. */
+interface Typing {
+  readonly text: string;
+  readonly from: string;
+  readonly echo: string | null;
+}
+
+/**
+ * A token's value as text, with a curve or a swatch beside it, telling `onEditing` while focus is in it. Each keystroke is
+ * written, but the field keeps showing the text typed while the token holds what that typing wrote: a consumer that
+ * normalizes the value (trimming `0 ` to `0`, reading `Inter,` as one family) would otherwise take the space or the comma
+ * back under the next key. Blur, or any other change to the value, shows the value again.
+ */
 function TextEditor({ token, set, onEditing }: { token: TokenEntry; set: (value: string) => void; onEditing: (editing: boolean) => void }) {
   const { name, type, value } = token;
+  const [typing, setTyping] = useState<Typing | null>(null);
+  let live = typing;
+  if (typing !== null) {
+    if (typing.echo === null && value !== typing.from) setTyping((live = { ...typing, echo: value }));
+    else if (typing.echo !== null && value !== typing.echo) setTyping((live = null));
+  }
   // Hydration has to draw what the server did, which has no canvas to convert with.
   const parsedOnly = useIsSSR();
   const hex = useMemo(() => (type === 'color' ? toHex(value, parsedOnly) : null), [type, value, parsedOnly]);
@@ -77,11 +95,18 @@ function TextEditor({ token, set, onEditing }: { token: TokenEntry; set: (value:
       <Input
         className={s.field}
         aria-label={`${name} value`}
-        value={value}
+        value={live?.text ?? value}
         placeholder="unset"
-        onChange={set}
+        onChange={(text) => {
+          setTyping({ text, from: value, echo: null });
+          set(text);
+        }}
         onFocus={() => onEditing(true)}
-        onBlur={(event) => { if (!blurredWithWindow(event)) onEditing(false); }}
+        onBlur={(event) => {
+          if (blurredWithWindow(event)) return;
+          setTyping(null);
+          onEditing(false);
+        }}
         leadingAdornment={
           type !== 'color' ? undefined : hex ? (
             <ColorInput name={name} hex={hex} set={(picked) => set(keepAlpha(picked, value))} />

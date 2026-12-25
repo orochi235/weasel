@@ -8,6 +8,7 @@ import { cssUnescape } from '@weasel-js/registry';
 export type CssTokenKind =
   | 'ident' | 'function' | 'at' | 'hash' | 'string' | 'url' | 'number' | 'space' | 'comment' | 'marker' | 'delim';
 
+/** One token of CSS source: its kind, its value, and where it sits in the source. */
 export interface CssToken {
   readonly kind: CssTokenKind;
   /** A name or a string's contents, unescaped, without the `@`, `#`, `(`, or quotes; any other token as written. */
@@ -110,6 +111,7 @@ export function* cssTokens(s: string, from = 0): Generator<CssToken, void> {
 
 const CLOSERS: ReadonlyMap<string, string> = new Map([['(', ')'], ['[', ']'], ['{', '}']]);
 
+/** Whether `t` is the delimiter token `ch`, such as `,`, `&` or `>`. */
 export const isDelim = (t: CssToken | null | undefined, ch: string): boolean => t?.kind === 'delim' && t.value === ch;
 
 /** What closes the block `t` opens; undefined where it opens none. */

@@ -86,6 +86,13 @@ describe('<SemanticsLayer>', () => {
     expect(firstDef(onChange).pins).not.toHaveProperty('fg');
   });
 
+  it('reverts only the branches of a pin the shown selections reach, keeping a density that is not shown', async () => {
+    const pin = { by: 'density', comfortable: { value: '#ffffff', type: 'color' }, compact: { value: '#eeeeee', type: 'color' } };
+    const onChange = renderSemantics(setPin(weasel, 'fg', pin as never));
+    await userEvent.click(screen.getByRole('button', { name: 'Revert fg' }));
+    expect(firstDef(onChange).pins?.fg).toEqual({ by: 'density', compact: { value: '#eeeeee', type: 'color' } });
+  });
+
   it('offers the ramps of the draft being edited when the derivation shown is an older one', async () => {
     const draft: ThemeDefinition = {
       ...weasel,
