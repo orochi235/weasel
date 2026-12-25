@@ -380,3 +380,16 @@ describe('a class named with a generic outside its declaration', () => {
     expect(name('classDiagram\n  Items~B~ --> X\n  class Items~A~', 'Items')).toBe('Items<A>');
   });
 });
+
+describe('a class first named inside a namespace by a statement other than its declaration', () => {
+  const members = (text: string) => Object.fromEntries((page(text).data.containers ?? []).map((c) => [c.id, (c as { members?: string[] }).members ?? []]));
+
+  it('belongs to that namespace, whether a member, an annotation, a relation or a note names it', () => {
+    expect(members('classDiagram\n  namespace Tools {\n    A : +run()\n    <<service>> B\n    C --> D\n    note for E "n"\n  }')).toEqual({ Tools: ['A', 'B', 'C', 'D', 'E'] });
+  });
+
+  it('stays where a declaration puts it, before or after the mention, in another namespace or at the root', () => {
+    expect(members('classDiagram\n  namespace Tools {\n    A --> B\n  }\n  namespace Other {\n    class B\n  }\n  class A')).toEqual({ Tools: [], Other: ['B'] });
+    expect(readClassDiagram('classDiagram\n  namespace Tools {\n    A --> B\n  }\n  namespace Other {\n    class B\n  }').warnings).toEqual([]);
+  });
+});

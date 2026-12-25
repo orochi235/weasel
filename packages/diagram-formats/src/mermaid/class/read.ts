@@ -44,6 +44,10 @@ class ClassReader {
   readonly noteEdges: DataEdge[] = [];
   readonly namespaces = new Map<string, number>();
   direction: MermaidDirection | undefined;
+  /** The classes a `class` statement declares. */
+  readonly declared = new Set<string>();
+  /** The namespace each class is first named in by a statement other than a declaration. */
+  readonly mentioned = new Map<string, string | null>();
 
   constructor(readonly mint: IdMint) {}
 
@@ -57,9 +61,10 @@ class ClassReader {
     return d;
   }
 
-  /** The draft a statement other than a declaration names, taking the generic it names where the class has none, so a
-   *  declaration's generic wins whichever comes first. */
-  mention(id: string, generic: string | undefined): ClassDraft {
+  /** The draft a statement other than a declaration names, in namespace `ns`, taking the generic it names where the class
+   *  has none, so a declaration's generic wins whichever comes first. Where it is placed waits for {@link placeMentions}. */
+  mention(id: string, generic: string | undefined, ns: string | null): ClassDraft {
+    if (!this.mentioned.has(id)) this.mentioned.set(id, ns);
     const d = this.draft(id);
     if (generic !== undefined && d.generic === undefined) d.generic = generic;
     return d;
@@ -68,20 +73,21 @@ class ClassReader {
   walk(stmts: readonly ClassStmt[], ns: string | null): void {
     for (const s of stmts) {
       if (s.kind === 'class') {
+        this.declared.add(s.id);
         const d = this.draft(s.id, ns);
         if (s.label !== undefined) d.label = decodeEntities(s.label, true);
         if (s.generic !== undefined) d.generic = s.generic;
         d.annotations.push(...s.annotations);
         d.members.push(...s.members);
         if (s.cssClass !== undefined) this.styles.assign(s.id, s.cssClass);
-      } else if (s.kind === 'member') this.mention(s.id, s.generic).members.push(s.member);
-      else if (s.kind === 'annotation') this.draft(s.id).annotations.push(s.name);
-      else if (s.kind === 'relation') this.relation(s);
+      } else if (s.kind === 'member') this.mention(s.id, s.generic, ns).members.push(s.member);
+      else if (s.kind === 'annotation') this.mention(s.id, undefined, ns).annotations.push(s.name);
+      else if (s.kind === 'relation') this.relation(s, ns);
       else if (s.kind === 'namespace') {
         this.membership.openCluster(s.id, ns);
         if (!this.namespaces.has(s.id)) this.namespaces.set(s.id, s.line);
         this.walk(s.stmts, s.id);
-      } else if (s.kind === 'note') this.note(s.text, s.for, s.forGeneric);
+      } else if (s.kind === 'note') this.note(s.text, s.for, s.forGeneric, ns);
       else if (s.kind === 'cssClass') for (const id of s.ids) this.styles.assign(id, s.name);
       else if (s.kind === 'direction') this.direction = s.value;
       else if (s.kind === 'style') this.styles.statement(s.text, false);
@@ -89,9 +95,15 @@ class ClassReader {
     }
   }
 
-  relation(s: Extract<ClassStmt, { kind: 'relation' }>): void {
-    this.mention(s.from, s.fromGeneric);
-    this.mention(s.to, s.toGeneric);
+  /** Places each class no `class` statement declares in the namespace of the statement that first names it. Run after
+   *  the walk, so a mention never claims a class a later statement declares elsewhere. */
+  placeMentions(): void {
+    for (const [id, ns] of this.mentioned) if (ns !== null && !this.declared.has(id)) this.membership.place(id, ns);
+  }
+
+  relation(s: Extract<ClassStmt, { kind: 'relation' }>, ns: string | null): void {
+    this.mention(s.from, s.fromGeneric, ns);
+    this.mention(s.to, s.toGeneric, ns);
     const start = headMarker(s.start, s.dashed);
     const end = headMarker(s.end, s.dashed);
     const colors: Partial<EdgeStyle> = {
@@ -109,11 +121,11 @@ class ClassReader {
     });
   }
 
-  note(text: string, target: string | undefined, generic?: string): void {
+  note(text: string, target: string | undefined, generic: string | undefined, ns: string | null): void {
     const id = this.mint.next('note');
     this.notes.push({ id, outline: 'note', lines: text.split('\\n').map((l) => decodeEntities(l, true)) });
     if (target === undefined) return;
-    this.mention(target, generic);
+    this.mention(target, generic, ns);
     this.noteEdges.push({ from: id, to: target, colors: { dash: [4, 4], markerEnd: null } });
   }
 }
@@ -145,6 +157,7 @@ export function readClassDiagram(text: string): ImportResult {
   const { source, stmts } = parseClassDiagram(text);
   const r = new ClassReader(new IdMint(namedIds(stmts)));
   r.walk(stmts, null);
+  r.placeMentions();
   const nodes: DataNode[] = [...r.classes].map(([id, d]) => {
     const colors = r.styles.colorsOf(id);
     return { id, rows: classRows(id, d), ...(colors !== undefined ? { colors } : {}) };
