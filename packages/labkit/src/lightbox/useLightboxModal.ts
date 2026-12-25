@@ -37,6 +37,18 @@ export function useLightboxModal(
   // Read through a ref: a new `set` must not move this lightbox to the top of `openOrder`.
   const setRef = useLatest(set);
 
+  const returnTo = useRef<Element | null>(null);
+  // What had focus when the last lift came down, for a re-lift to give it back.
+  const refocus = useRef<Element | null>(null);
+  // Note where focus was on the opening edge, before the lift or anything
+  // inside, such as an `autofocus`, moves it.
+  useLayoutEffect(() => {
+    const el = rootRef.current;
+    if (!expanded || !el) return;
+    returnTo.current = el.ownerDocument.activeElement;
+    refocus.current = null;
+  }, [expanded, rootRef]);
+
   // Lift and trap before paint, so the first frame is already the expanded
   // one. The popover attribute is set here rather than rendered: a closed
   // popover is `display: none`, which would hide the tile. New layers while
@@ -47,7 +59,8 @@ export function useLightboxModal(
     const stack = [...layers.below, el, ...layers.above].filter(
       (layer): layer is HTMLElement => layer !== null,
     );
-    const focused = el.ownerDocument.activeElement;
+    const focused = refocus.current;
+    refocus.current = null;
     const unlift = liftStack(stack, el);
     const release = inertOutside(stack);
     // A shared buffer lifted with this one must stop painting every other tile
@@ -56,6 +69,7 @@ export function useLightboxModal(
     if (focusable(focused) && focused !== el.ownerDocument.activeElement && focused.isConnected)
       focused.focus({ preventScroll: true });
     return () => {
+      refocus.current = el.ownerDocument.activeElement;
       scope?.release();
       release();
       unlift();
@@ -65,7 +79,6 @@ export function useLightboxModal(
   // Declared after the lift, so focus moves once the stack is up. Focus
   // returns in the setup of the closing render: React's commit puts back
   // whatever was focused before it, undoing a move made in a cleanup.
-  const returnTo = useRef<HTMLElement | null>(null);
   const unmounting = useRef(false);
   useLayoutEffect(() => {
     unmounting.current = false;
@@ -77,12 +90,11 @@ export function useLightboxModal(
     const back = (): void => {
       const target = returnTo.current;
       returnTo.current = null;
-      if (target?.isConnected) target.focus({ preventScroll: true });
+      if (focusable(target) && target.isConnected) target.focus({ preventScroll: true });
     };
     if (!expanded) return back();
     const el = rootRef.current;
     if (!el) return;
-    returnTo.current = el.ownerDocument.activeElement as HTMLElement | null;
     focusOnOpen.current?.focus({ preventScroll: true });
     // Unmounting while open: nothing renders closed after this.
     return () => {
@@ -110,6 +122,6 @@ export function useLightboxModal(
 }
 
 /** Whether `node` takes focus, from any document: `instanceof HTMLElement` answers false for one in a frame. */
-function focusable(node: Element | null): node is HTMLElement | SVGElement {
-  return node !== null && typeof (node as Partial<HTMLElement>).focus === 'function';
+function focusable(node: Element | null | undefined): node is HTMLElement | SVGElement {
+  return node != null && typeof (node as Partial<HTMLElement>).focus === 'function';
 }
