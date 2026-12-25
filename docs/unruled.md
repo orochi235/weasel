@@ -3955,6 +3955,10 @@ Calls the lanes made without a ruling:
 - 2026-11-18 (the fixer's call): `gen-brand-colors` throws, writing neither table, on a Copic marker with no name
   or a sampled colour that is not `#rrggbb`, and on a LEGO name holding a named HTML reference other than `&amp;`,
   `&lt;`, `&gt;`, `&quot;`, `&apos;` and `&nbsp;`. Skipping the row with a warning was the alternative.
+  Extended 2026-12-25 (scour fix 1793): the same holds for every entry the generator wants and cannot read. A
+  numbered Copic marker with a missing or empty sample throws, and so does a solid LEGO card with no title or no
+  readable `rgb()` background; a card is read only to its own `</article>` (a card without one throws), and its
+  material link decides whether it is wanted before its title is decoded, so an excluded card never stops the run.
 
 ## Audit round thirty-seven (2026-11-18): the audio graph
 

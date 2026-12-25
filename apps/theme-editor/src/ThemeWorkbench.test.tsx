@@ -5,6 +5,7 @@ import type { ThemeDefinition } from '@weasel-js/theme';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ThemeWorkbench, type WorkbenchProps } from './ThemeWorkbench';
 import type { ThemeApi } from './theme/api';
+import { download } from './theme/exportFiles';
 import { weasel } from './theme/fixtures';
 import { removePin, setPin } from './theme/model';
 import type { PutResult, StoredTheme } from '@weasel-js/theme/engine';
@@ -75,6 +76,15 @@ describe('<ThemeWorkbench>', () => {
       expect(rows[1]).not.toHaveTextContent('named in the error');
     });
 
+    it('can still export the draft as its definition', async () => {
+      broken();
+      await userEvent.click(screen.getByRole('button', { name: 'Export' }));
+      const dialog = await screen.findByRole('dialog');
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Definition' }));
+      expect(download).toHaveBeenCalled();
+      expect(within(dialog).queryByRole('status')).toBeNull();
+    });
+
     it('opens the editor on the same draft once the pin at fault is removed', () => {
       broken();
       fireEvent.click(screen.getByRole('button', { name: 'Remove pin fg' }));
@@ -136,6 +146,37 @@ describe('<ThemeWorkbench>', () => {
     });
   });
 
+  describe('comparing a ramp', () => {
+    it('ends by itself once adopting leaves no pin of the draft\'s own to compare', async () => {
+      renderBench();
+      const gray = () => within(screen.getByRole('region', { name: 'gray ramp' }));
+      await userEvent.click(gray().getByRole('button', { name: 'Compare in preview' }));
+      expect(screen.getByRole('region', { name: 'Pinned' })).toBeInTheDocument();
+      await userEvent.click(gray().getByRole('button', { name: 'Adopt generated' }));
+      await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Adopt' }));
+      expect(screen.queryByRole('region', { name: 'Pinned' })).toBeNull();
+      expect(screen.getByRole('region', { name: 'Draft' })).toBeInTheDocument();
+      expect(gray().queryByRole('button', { name: 'Compare in preview', pressed: true })).toBeNull();
+    });
+
+    it('says when the generated ramp cannot be baked, and keeps the draft preview', async () => {
+      // gray-900 exists only in dark; the draft's flat pin supplies it in light, where `a` reads it.
+      const def = {
+        name: 'x',
+        axes: { mode: { default: 'dark', values: { dark: { scheme: 'dark' }, light: { scheme: 'light' } } } },
+        ramps: { gray: { kind: 'lightness', steps: { by: 'mode', dark: ['50', '900'], light: ['50'] }, lightness: [0.97, 0.16] } },
+        pins: { 'gray-900': { value: '#141820', type: 'color' }, a: { value: '{gray-900}', type: 'color' } },
+      } as unknown as ThemeDefinition;
+      const theme: StoredTheme = { name: 'x', hash: 'x1', emits: true, definition: def };
+      renderBench({ themes: [theme], stored: theme, start: { definition: def, baseHash: 'x1' } });
+      const gray = within(screen.getByRole('region', { name: 'gray ramp' }));
+      await userEvent.click(gray.getByRole('button', { name: 'Compare in preview' }));
+      expect(screen.getByText(/The generated gray ramp cannot be compared/)).toBeInTheDocument();
+      expect(screen.getByRole('region', { name: 'Draft' })).toBeInTheDocument();
+      expect(gray.getByRole('button', { name: 'Compare in preview' })).toHaveAttribute('aria-pressed', 'true');
+    });
+  });
+
   it('opens a theme whose mode axis lists no values, showing that issue', () => {
     const empty: ThemeDefinition = { name: 'empty', axes: { mode: { default: 'dark', values: {} } } };
     const emptyStored: StoredTheme = { name: 'empty', hash: 'e1', emits: true, definition: empty };
@@ -178,7 +219,7 @@ describe('<ThemeWorkbench>', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save, with unsaved changes' }));
     expect(put).toHaveBeenCalledWith('weasel', edited, 'h1');
     expect(await screen.findByText(/^Saved\./)).toBeInTheDocument();
-    expect(props.onSaved).toHaveBeenCalledWith({ ...stored, hash: 'h2', definition: edited });
+    expect(props.onSaved).toHaveBeenCalledWith({ ...stored, hash: 'h2', definition: edited }, 'h1');
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   });
 

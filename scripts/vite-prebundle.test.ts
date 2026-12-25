@@ -282,6 +282,16 @@ describe('prebundleWorkspace stamp', () => {
     expect(start(cacheDir).force).toBe(false);
   });
 
+  it('bundles nothing and records no stamp when asked to serve from source', () => {
+    const plugin = prebundleWorkspace(repo, [join(repo, 'apps/site')], { watch: false, fromSource: true });
+    const config = (plugin.config as (user: UserConfig) => UserConfig)({ root: 'apps/site' });
+    expect(config.optimizeDeps).toBeUndefined();
+    const cacheDir = join(repo, 'node_modules/.vite-from-source');
+    const client = { optimizeDeps: {} as { force?: boolean } };
+    (plugin.configResolved as (c: unknown) => void)({ cacheDir, environments: { client } });
+    expect(existsSync(join(cacheDir, 'weasel-prebundle.stamp'))).toBe(false);
+  });
+
   it('re-bundles when a JSON file the bundles inline changes', () => {
     const cacheDir = join(repo, 'node_modules/.vite-json');
     file('stamp/packages/kit/src/table.json', '{"a":1}');

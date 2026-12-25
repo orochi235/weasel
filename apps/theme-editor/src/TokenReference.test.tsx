@@ -34,4 +34,21 @@ describe('<TokenReference>', () => {
     act(() => vi.advanceTimersByTime(2000));
     expect(screen.getByRole('textbox')).toBeInTheDocument();
   });
+
+  it('stays closed when a later outside change brings the edited value back', () => {
+    let set: (v: string) => void = () => {};
+    function Outside() {
+      const [value, setValue] = useState('var(--a)');
+      set = setValue;
+      return <PrefsForm schema={schema} values={{ surface: value }} onChange={(_, next) => setValue(String(next))} renderers={renderers} />;
+    }
+    renderWithIcons(<Outside />);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Surface as text' }));
+    expect(screen.getByRole('textbox')).toBeInTheDocument();
+    act(() => set('var(--b)'));
+    expect(screen.queryByRole('textbox')).toBeNull();
+    act(() => set('var(--a)'));
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Edit Surface as text' })).toBeInTheDocument();
+  });
 });

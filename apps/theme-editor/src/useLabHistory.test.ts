@@ -30,6 +30,28 @@ describe('useLabHistory', () => {
     expect(result.current.state.n).toBe(2);
   });
 
+  it('takes an edit in flight back exactly, leaving no step', () => {
+    const { result } = renderHook(() => useLabHistory(INITIAL));
+    act(() => result.current.input({ n: 2, s: 'a' }, 'n'));
+    act(() => result.current.input({ n: 3, s: 'a' }, 'n'));
+    expect(result.current.state.n).toBe(3);
+    expect(result.current.committed).toBe(INITIAL);
+    act(() => result.current.cancelInput());
+    expect(result.current.state).toBe(INITIAL);
+    expect(result.current.canUndo).toBe(false);
+  });
+
+  it('commits an edit in flight as one step when it ends', () => {
+    const { result } = renderHook(() => useLabHistory(INITIAL));
+    act(() => result.current.update({ n: 9, s: 'z' }, 'other'));
+    act(() => result.current.input({ n: 2, s: 'z' }, 'n'));
+    act(() => result.current.input({ n: 3, s: 'z' }, 'n'));
+    act(() => result.current.update({ n: 4, s: 'z' }, 'n'));
+    expect(result.current.state.n).toBe(4);
+    act(() => result.current.undo());
+    expect(result.current.state).toEqual({ n: 9, s: 'z' });
+  });
+
   it('collapses a drag on one control into a single undo step', () => {
     const { result } = renderHook(() => useLabHistory(INITIAL));
     act(() => {

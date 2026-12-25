@@ -6,7 +6,7 @@ import traitSchemas from 'virtual:weasel-trait-schemas';
 import s from '../RegistryInspector.module.css';
 import { SchemaTable } from '../SchemaTable';
 import type { PropertiesKindEntry, ShapeKindEntry } from '../registryEntries';
-import { findSourceMatch } from '../sourceLookup';
+import { useSourceMatch } from '../sourceLookup';
 import { collectOpKindsTargeting } from './OpDetail';
 import { opFactoryNameFor } from '../registryData';
 import { Jsdoc, EntryLink, KindBadge, type Props } from './shared';
@@ -22,7 +22,7 @@ export function ShapeKindDetail({
   // The source shown is the authoring tool's hook. A bare kind id (`image`)
   // would match whatever export happens to share the word, so a kind with no
   // hook shows no source.
-  const match = entry.hookName ? findSourceMatch(entry.hookName) : undefined;
+  const match = useSourceMatch(entry.hookName);
   const opTargets = collectOpKindsTargeting(entry.id);
   return (
     <div>
