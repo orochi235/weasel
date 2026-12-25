@@ -3,22 +3,39 @@
  * has a panel open, and otherwise when the background asks — a panel opened,
  * or said `yo`. A tab nobody inspects never connects.
  */
-import type { ExtensionApi } from '../browserApi';
+import type { ExtensionApi, PortLike } from '../browserApi';
 import { HELLO, PORT_PAGE, isConnectRequest } from '../envelope';
 import { createContentBridge } from './bridge';
 
 export function startContentScript(api: ExtensionApi, win: Window): void {
   let connected = false;
-  const connect = (): void => {
-    if (connected) return;
+  // A connect request heard while a port was open: that port may be one the background is refusing or dropping, whose
+  // disconnect has not arrived yet, so the script connects once more when it goes.
+  let again = false;
+  /** Connect unless connected. Returns whether a port is open; an extension reloaded or removed under the script
+   *  refuses the connection. */
+  const connect = (): boolean => {
+    if (connected) return true;
+    let port: PortLike;
+    try {
+      port = api.runtime.connect({ name: PORT_PAGE });
+    } catch {
+      return false;
+    }
     connected = true;
-    createContentBridge(win, api.runtime.connect({ name: PORT_PAGE }), () => { connected = false; });
+    createContentBridge(win, port, () => {
+      connected = false;
+      if (!again) return;
+      again = false;
+      connect();
+    });
+    return true;
   };
 
   api.runtime.onMessage.addListener((message, _sender, respond) => {
     if (!isConnectRequest(message)) return;
-    respond(true);
-    connect();
+    if (connected) again = true;
+    respond(connect());
   });
   api.runtime.sendMessage(HELLO).then(
     (panelOpen) => { if (panelOpen === true) connect(); },
