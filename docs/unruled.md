@@ -25,6 +25,10 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   one cell and no capture. A routed Live source stays `produces: 'dom'` with no capture. Region routing walks out past a
   source whose `status()` is not `true`, and re-places attached cells when an offered source's status changes.
 
+- 2026-12-25 (the ruling's direction, scour fix 1774): `LensRegionProps` is a union in which `render` and `sceneView`
+  exclude each other (`?: never` on the other arm), so passing both no longer types; `source` stays allowed beside
+  either. No precedence between the two was picked, and both are never drawn.
+
 ## Audit scour fix 1747 (2026-12-25): effect symbols and the runner
 
 - 2026-12-25 (the ruling's direction, scour fix 1747): `many` moved off `EffectPort` onto a new `EffectInputPort`,
