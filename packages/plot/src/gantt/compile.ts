@@ -51,7 +51,8 @@ export function compileGantt(
   const { marks, top } = chartTitle(data.title, size.width, theme, measure);
   const schedule = scheduleGantt(data);
   const domain: readonly [number, number] = hold?.domain ?? schedule.domain;
-  const names = data.sections.map((s) => s.name ?? '');
+  // Only a section with rows draws its name.
+  const names = data.sections.filter((s) => s.tasks.length > 0).map((s) => s.name ?? '');
   // The section names take at most half the width, so the timeline keeps the rest; a wider name runs over its rows.
   const headings = names.some((n) => n !== '') ? maxOf(names, (n) => measure(n, boldFont(theme.font)).width) + 2 * GAP : 0;
   const sectionWidth = Math.min(headings, Math.max(0, (size.width - 2 * PAD) / 2));

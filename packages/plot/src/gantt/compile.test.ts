@@ -74,6 +74,13 @@ describe('the gantt layout', () => {
     expect(outside.filter((k) => !k.startsWith('section:') && !k.startsWith('axis:time:label'))).toEqual([]);
   });
 
+  it('takes no width for the name of a section with no tasks, which it does not draw', () => {
+    const data: GanttData = { kind: 'gantt', dateFormat: 'YYYY-MM-DD', sections: [{ name: 'x'.repeat(50), tasks: [] }, { tasks: [day('A', '2026-01-05', 5)] }] };
+    const { layout, marks } = inChart(data, 300);
+    expect(layout.plot).toEqual(inChart({ ...data, sections: [data.sections[1]!] }, 300).layout.plot);
+    expect(marks.find((m) => m.key === 'section:0:label')).toBeUndefined();
+  });
+
   it('ticks only as often as the axis labels fit, and keeps the labels at either end on the chart', () => {
     const week = [day('A', '2026-01-05', 3), day('B', '2026-01-08', 4)];
     const weeks = [day('A', '2026-01-05', 20)];
