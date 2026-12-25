@@ -19,7 +19,7 @@ const onTrack = (t: PlainThumb, lo: number, hi: number): PlainThumb =>
  * array through the edit protocol (`docs/conventions.md`, "Edit callbacks"). Thumbs are draggable, and
  * arrow/Home/End move the focused thumb.
  *
- * It lies along a curve when given a `shape` or placed inside an `Along`: thumbs, ticks, stop labels and
+ * Placed inside an `Along` it lies along that `Along`'s shape, and only there: thumbs, ticks, stop labels and
  * readouts follow the shape, and values run along it, min at its start, so a counterclockwise arc reads as a
  * counterclockwise dial. `aria-orientation` is left off on a curve.
  *

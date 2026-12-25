@@ -74,8 +74,8 @@ export type BoundsCtx = {
  *
  * `shape` is the value span as a run in the painted layer's px, in reading
  * order: `shape.at(valueToFraction(v))` is where a thumb at `v` sits, on a
- * line or a curve. When `along` is set the slider lies along a `shape`, a
- * line one included: the run's `shape`, `from` and `to` place the span on the
+ * line or a curve. When `along` is set the slider sits inside an `Along` and
+ * lies along its shape, a line one included: the run's `shape`, `from` and `to` place the span on the
  * whole band, which runs past it under `thumbFit: 'inside'`, `trackWidth` is
  * the run's length, and `fractionToPosition` means nothing; a painter there
  * draws through `shape`.
