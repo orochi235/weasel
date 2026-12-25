@@ -4,6 +4,38 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## Merging weasel by hand (2026-12-24, msb account, from 22:40 EST): in flight, start here
+
+Worktree `.claude/worktrees/prefs-kernel`, branch `worktree-prefs-kernel`. Mike, word for word:
+
+- ~22:40 "kill the merge drain for weasel and just do the merges manually, starting with the current worktree"
+- ~22:50 "yes to both", to: merge 1715, 1717, and 1726 with their open items left open; and push `main` once these are in.
+- ~22:55 "make sure the ledgers get updated too"
+
+**The number this moves:** scour branches not on `main`, `git branch --no-merged main | grep -c scour17`.
+
+**The merge drain** is weasel's fix drain (pid 97487) and 17 `skulkr scour drive <N> --land --tenant weasel` processes. A hook
+lets a session kill only what it started, so Mike was given a script to run:
+`/private/tmp/claude-501/s/063966275243/scratchpad/stop-weasel-merges.sh`. It had not been run when this was written. Merge no
+scour branch while its `--land` process lives: both would record it. The two guided-fix sessions have agreed to start no
+landings; fixers 1730 to 1733 leave their branches ready.
+
+**In order:**
+
+1. **This branch.** `main` is merged in. `job18` (every CI check, on studio; `job18.log` in the scratchpad above, sent with
+   `run.sh`) was waiting for room. Green, run `npm run test:batch` detached to a log file, then fast-forward `main`.
+   The root `tsconfig.json` changed, so that run is the full suite.
+2. **The scour branches**, in one batch: 1710, 1713, 1714 (`scour1714-theme.engine-b2`, not `-b1`), and 1715 to 1729. Merge each by its own
+   branch, never squashed, or the ledger step cannot find it. A dry run on this branch's tip (`dry.sh <branch>...` there) found
+   one conflict, 1710 in `packages/path-tools/src/bridge/bridge.ts`. The two `scour1705` guide branches conflict with `main`
+   and were not looked at.
+3. **Ledgers.** After `main` holds them: `skulkr scour land --hand --dry --tenant weasel`, then without `--dry`. It writes each
+   run's record, its area's ledger, and the registry, and fast-forwards `main`. **1715 needs a correction:** its record says D14
+   is fixed by 439f94ba42 (2026-12-24), which 0112c8446e on the same branch reverts, so D14 of `text-dom.overlay` has to go
+   back to an open question. 1717's D4 (`core.interactions.actions.deps`) and 1726's D24 are recorded as questions already.
+4. **Push `main`** (Mike's yes covers this once 1 to 3 are in).
+5. Then 1730 to 1733 as they go green, `fix/stroke-tiny-dash`, and the other sessions' branches when they say ready.
+
 ## Before the next release: `@weasel-js/prefs-kernel`'s first npm publish (2026-12-24)
 
 Mike does it, by hand, before the next weasel release: the prefs schema's core is a package of its own now, and 14 packages
