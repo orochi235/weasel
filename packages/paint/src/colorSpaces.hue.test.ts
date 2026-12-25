@@ -62,6 +62,15 @@ describe('lerpHueDeg', () => {
     expect(lerpHueDeg(180, 0, 0.5, 'longer')).toBeCloseTo(90);
   });
 
+  it('holds two hues a rounding error apart still under longer, across 0 too, and no two farther apart', () => {
+    const [a, b] = [264.0520206380550, 264.0520206380551];
+    for (const [h1, h2] of [[a, b], [b, a], [1e-13, 360 - 1e-13], [360 - 1e-13, 1e-13], [-1e-7, 1e-7], [30, 750]] as const) {
+      for (const t of [0.25, 0.5, 1]) expect(Math.abs(((lerpHueDeg(h1, h2, t, 'longer') - h1 + 540) % 360) - 180), `${h1} to ${h2}`).toBeLessThan(1e-6);
+    }
+    expect(lerpHueDeg(10, 10.001, 0.5, 'longer')).toBeCloseTo(190.0005, 6);
+    expect(lerpHueDeg(359.9995, 0.0005, 0.5, 'longer')).toBeCloseTo(180, 6);
+  });
+
   it('agrees with lerpOklch on a half turn', () => {
     const deg = (r: number) => (((r * 180) / PI) % 360 + 360) % 360;
     expect(lerpHueDeg(180, 0, 0.5)).toBeCloseTo(deg(hueAt(PI, 0, 0.5)));

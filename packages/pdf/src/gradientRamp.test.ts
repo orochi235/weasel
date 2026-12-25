@@ -97,6 +97,13 @@ describe('rampPieces', () => {
     expect(colorSampler(narrow)(0.505)[2]).toBeGreaterThan(0.9);
   });
 
+  it('holds the hue still between two shades of one, though it goes the longer way around', () => {
+    for (const interpolate of ['hsl', 'oklch'] as const) for (const [from, to] of [['#ff0000', '#800000'], ['#0000ff', '#000080']] as const) {
+      const stops = [{ offset: 0, color: from }, { offset: 1, color: to }];
+      expect(rampPieces(linear(stops, { interpolate, hue: 'longer' }), null)).toEqual(rampPieces(linear(stops, { interpolate }), null));
+    }
+  });
+
   it('keeps a stepped easing hard, its steps on both sides of each break and at both ends', () => {
     const reds = (paint: Gradient, ts: number[]) => ts.map((t) => Math.round(drawn(rampPieces(paint, null), t)[0]! * 100));
     expect(reds(eased({ steps: 4 }), [0, 0.2499999, 0.2500001, 0.4999999, 0.5000001, 0.9999999])).toEqual([100, 100, 75, 75, 50, 25]);

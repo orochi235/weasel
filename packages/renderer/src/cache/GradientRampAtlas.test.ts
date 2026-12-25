@@ -56,6 +56,12 @@ describe('buildGradientRamp', () => {
     expect(b).toBeLessThan(20);
   });
 
+  it('holds the hue still between two shades of one, though it goes the longer way around', () => {
+    for (const interpolate of ['hsl', 'oklch'] as const) for (const [from, to] of [['#ff0000', '#800000'], ['#0000ff', '#000080']] as const) {
+      expect(buildGradientRamp({ stops: [from, to], interpolate, hue: 'longer' })).toEqual(buildGradientRamp({ stops: [from, to], interpolate }));
+    }
+  });
+
   it('stores its texels premultiplied, so a transparent stop filters in no color', () => {
     const ramp = buildGradientRamp({ stops: ['rgba(0, 0, 255, 0)', 'rgba(255, 0, 0, 0.5)'] });
     expect(Array.from(ramp.slice(0, 4))).toEqual([0, 0, 0, 0]);

@@ -94,6 +94,12 @@ export const HUGE_EASES: readonly Ease[] = [{ bezier: [0.5, 1e308, 0.5, 1] }, { 
 /** Every space and hue direction a ramp can blend in. */
 export const BLENDS = COLOR_SPACES.flatMap((interpolate) => (isPolar(interpolate) ? ['shorter', 'longer'] as const : ['shorter'] as const).map((hue) => ({ interpolate, hue })));
 
+/** The pure hues, and 31 darker shades of each: one hue, though most come through OKLCH a rounding error apart. */
+export const SHADES = [[1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 1, 1], [0, 0, 1], [1, 0, 1]].flatMap((hue) => {
+  const shade = (level: number): string => `#${hue.map((v) => (v * level).toString(16).padStart(2, '0')).join('')}`;
+  return Array.from({ length: 31 }, (_, i) => [shade(255), shade(8 * (i + 1))] as const);
+});
+
 /** Pairs of colors whose blend leaves the gamut, fades, or runs almost gray. */
 export const HARD_PAIRS = [['#ff0000', '#0000ff'], ['#ff200010', '#20c040'], ['#102030', '#e0e0e0'], ['#ff2000', '#3050ff80'], ['#808080', '#818380']] as const;
 

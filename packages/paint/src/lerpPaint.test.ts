@@ -301,6 +301,13 @@ describe('lerpPaint', () => {
       expect(farthestRead(saw('rgb', 1), saw('oklab', 101))).toBeLessThan(1);
     });
 
+    it('holds a hue still between two shades of one, though it goes the longer way around', () => {
+      for (const interpolate of ['hsl', 'oklch'] as const) for (const [from, to] of [['#ff0000', '#800000'], ['#0000ff', '#000080']] as const) {
+        const stops = [{ offset: 0, color: from }, { offset: 1, color: to }], rgb = ramp({ interpolate: 'rgb', stops });
+        expect(between(ramp({ interpolate, hue: 'longer', stops }), rgb, 0.25).stops).toEqual(between(ramp({ interpolate, stops }), rgb, 0.25).stops);
+      }
+    });
+
     it('carries space, hue, and ease through where both sides share them', () => {
       const steps = () => ({ steps: 3 });
       const a = ramp({ hue: 'longer' }, steps()), b = ramp({ hue: 'longer', to: { x: 3, y: 0 } }, steps());

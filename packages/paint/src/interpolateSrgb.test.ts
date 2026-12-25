@@ -7,7 +7,9 @@ import {
   srgbToLinear,
   type ColorSpace,
 } from './colorSpaces';
+import { hexToRgba } from './color';
 import { hslToSrgb, srgbToHsl } from './hsl';
+import { maxDiff, SHADES } from './pbt.fixture';
 
 type Rgb = [number, number, number];
 
@@ -22,6 +24,8 @@ const SAMPLES: Rgb[] = [
   [0.067, 0.918, 0.357],
   [0.020, 0.010, 0.003],
 ];
+
+const parse = (hex: string): Rgb => hexToRgba(hex).slice(0, 3) as Rgb;
 
 const expectRgbClose = (got: readonly number[], want: readonly number[], digits = 9) => {
   for (let i = 0; i < 3; i++) expect(got[i]).toBeCloseTo(want[i], digits);
@@ -99,6 +103,15 @@ describe('interpolateSrgb', () => {
     const [r, g, b] = interpolateSrgb(red, blue, 0.5, 'oklch', 'longer');
     expect(g).toBeGreaterThan(r);
     expect(g).toBeGreaterThan(b);
+  });
+
+  it('holds the hue still under "longer" between any two shades of one', () => {
+    const turned = (['hsl', 'oklch'] as const).flatMap((space) => SHADES.filter(([from, to]) => [0.25, 0.5, 0.75].some((t) => {
+      const [long, short] = (['longer', 'shorter'] as const).map((hue) => interpolateSrgb(parse(from), parse(to), t, space, hue));
+      return maxDiff(long!, short!) > 1e-6;
+    })).map(([from, to]) => `${from} to ${to} in ${space}`));
+    expect(SHADES).toHaveLength(186);
+    expect(turned).toEqual([]);
   });
 
   it('hue wraps through 0° on the shorter arc', () => {

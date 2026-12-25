@@ -185,6 +185,14 @@ describe('a gradient with stops past 0 or 1, through a file', () => {
     expect(at(1)[0]).toBe(1);
   });
 
+  it('holds the hue still between two shades of one, though it goes the longer way around', () => {
+    for (const interpolate of ['hsl', 'oklch'] as const) for (const [from, to] of [['#ff0000', '#800000'], ['#0000ff', '#000080']] as const) {
+      const cut = { interpolate, stops: [{ offset: -0.5, color: from }, { offset: 1.5, color: to }] };
+      const [long, short] = [{ ...cut, hue: 'longer' }, cut].map((fields) => colorSampler(read(write(linear(fields))).paint as unknown as GradientPaint));
+      for (const t of [0, 0.25, 0.5, 0.75, 1]) long!(t).forEach((v, i) => expect(v).toBeCloseTo(short!(t)[i]!, 2));
+    }
+  });
+
   it('stays its own stops where no span it cuts is eased or goes the longer way around', () => {
     const inner = { offset: 0.8, color: '#00ff00', ease: 'ease-in' as const };
     const svg = write(linear({ stops: [{ offset: -1, color: '#000000' }, { offset: 0.5, color: '#ffffff' }, inner], hue: 'longer' }));

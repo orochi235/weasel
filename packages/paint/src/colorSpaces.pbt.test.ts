@@ -110,7 +110,7 @@ describe('hue arcs, property', () => {
       expect(mid >= 0 && mid < 360, `${mid}`).toBe(true);
       const d = Math.abs(wrap(h2) - wrap(h1));
       const gap = Math.min(d, 360 - d);
-      const arc = method === 'shorter' ? gap : gap === 0 ? 0 : 360 - gap;
+      const arc = method === 'shorter' || gap <= 1e-6 ? gap : 360 - gap;
       t.count(method);
       expect(near(mid, wrap(h1))).toBeLessThanOrEqual(arc * u + 1e-6);
       expect(near(mid, wrap(h2))).toBeLessThanOrEqual(arc * (1 - u) + 1e-6);

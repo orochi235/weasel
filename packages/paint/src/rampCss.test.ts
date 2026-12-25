@@ -2,7 +2,7 @@ import type { Ease } from '@msb235/blits';
 import { describe, expect, it } from 'vitest';
 import { parseColor, tryParseColor } from './color';
 import { isPolar, type ColorSpace } from './colorSpaces';
-import { BLENDS, FAR_PLACES, HARD_PAIRS, HUGE_EASES, maxDiff, NAMED_EASES, ROUGH_EASES, worstApart } from './pbt.fixture';
+import { BLENDS, FAR_PLACES, HARD_PAIRS, HUGE_EASES, maxDiff, NAMED_EASES, ROUGH_EASES, SHADES, worstApart } from './pbt.fixture';
 import { colorSampler, type ColorRamp } from './ramp';
 import { colorRampCss } from './rampCss';
 
@@ -82,6 +82,14 @@ describe('colorRampCss', () => {
       expect(worstApart(got, want, drawn.stops.map((s) => s.offset), 1000)).toBeLessThanOrEqual(2);
       for (const { offset } of ramp.stops.filter((s) => typeof s !== 'string')) expect(maxDiff(got(offset), want(offset))).toBe(0);
       expect(maxDiff(got(0), want(0)) + maxDiff(got(1), want(1))).toBe(0);
+    });
+
+    it('sends no browser the longer way around between two shades of one hue', () => {
+      for (const interpolate of ['hsl', 'oklch'] as const) for (const stops of SHADES) {
+        const ramp: ColorRamp = { stops, interpolate, hue: 'longer' }, css = colorRampCss(ramp)!;
+        expect(css, `${stops} in ${interpolate}`).not.toContain('longer');
+        expect(worstApart(colorSampler(readBack(css)), colorSampler(ramp), [], 20)).toBeLessThanOrEqual(2);
+      }
     });
 
     it('follows every easing, space, and hue direction to within 2 of 255 levels', () => {

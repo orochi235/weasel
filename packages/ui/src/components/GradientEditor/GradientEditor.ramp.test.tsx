@@ -166,6 +166,15 @@ describe("GradientEditor's track", () => {
     expect(straysBetween(paint)).toBeLessThanOrEqual(2);
   });
 
+  it('holds the hue still between two shades of one, though it goes the longer way around', () => {
+    for (const interpolate of ['hsl', 'oklch'] as const) for (const [from, to] of [['#ff0000', '#800000'], ['#0000ff', '#000080']] as const) {
+      const paint: GradientPaint = { ...RAMP, interpolate, hue: 'longer', stops: [{ offset: 0, color: from }, { offset: 1, color: to }] };
+      const { unmount } = renderWithIcons(<GradientEditor value={paint} onChange={() => {}} />);
+      expect(straysBetween({ ...paint, hue: 'shorter' })).toBeLessThanOrEqual(2);
+      unmount();
+    }
+  });
+
   it('draws stops far past its ends, and easings with the largest numbers there are', () => {
     const far = [[0, 1e4], [-1e4, 1e4], [-1e308, 1e308], [0, 1e308]].map(([from, to]) => [{ ...FIRST, offset: from! }, { ...THIRD, offset: to! }]);
     const huge = [{ bezier: [0.5, 1e308, 0.5, 1] as const }, { linear: [0, 1e308, -1e308, 1] }].map((ease) => [FIRST, { ...THIRD, ease }]);
