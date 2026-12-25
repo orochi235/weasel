@@ -1,4 +1,4 @@
-import { deepEqual, isPlainObject } from '@weasel-js/registry';
+import { deepEqual, getOwn, isPlainObject } from '@weasel-js/registry';
 
 /** Structural equality over plain objects and arrays, by `deepEqual`; anything else by identity. Every pose write
  *  asks this, so a value compared with itself, or a flat plain object such as a pose, is answered here without
@@ -20,7 +20,7 @@ function flatVerdict(a: unknown, b: unknown): boolean | undefined {
   for (const k of keys) {
     if (!isEnumerable.call(b, k)) return false;
     const va = a[k];
-    const vb = b[k];
+    const vb = getOwn(b, k);
     if (Object.is(va, vb)) continue;
     // A pair of values that are not both objects can only be equal by identity, which they are not.
     if (typeof va !== 'object' || va === null || typeof vb !== 'object' || vb === null) return false;
