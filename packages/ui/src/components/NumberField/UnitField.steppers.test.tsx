@@ -45,3 +45,12 @@ it("puts a visible label where the locale's own wording puts the field's name", 
   expect(screen.getByRole('button', { name: 'Breite erhöhen' })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Breite verringern' })).toBeTruthy();
 });
+
+it.each([
+  ['a visible label', { label: '幅' }],
+  ['aria-label', { 'aria-label': '幅' }],
+])('names its steppers in Japanese without a particle a space would cut off, named by %s', (_, naming) => {
+  render(<UnitField value={1} onChange={() => {}} steppers locale="ja-JP" {...naming} />);
+  expect(screen.getByRole('button', { name: '幅 拡大' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: '幅 縮小' })).toBeTruthy();
+});

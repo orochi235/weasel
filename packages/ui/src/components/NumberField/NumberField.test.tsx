@@ -119,6 +119,19 @@ describe('NumberField steppers', () => {
     expect(getByRole('button', { name: 'Zmanjšajte Širina' })).toBeTruthy();
   });
 
+  it.each([
+    ['a visible label', { label: '幅' }],
+    ['aria-label', { 'aria-label': '幅' }],
+  ])('read alike in Japanese however the field is named, by %s', (_, naming) => {
+    const { getByRole } = render(
+      <I18nProvider locale="ja-JP">
+        <NumberField {...naming} defaultValue={1} />
+      </I18nProvider>,
+    );
+    expect(getByRole('button', { name: '幅 拡大' })).toBeTruthy();
+    expect(getByRole('button', { name: '幅 縮小' })).toBeTruthy();
+  });
+
   it('are named by the Field around them', () => {
     const { getByRole } = render(<Field label="Width"><NumberField defaultValue={1} /></Field>);
     expect(getByRole('button', { name: 'Increase Width' })).toBeTruthy();
