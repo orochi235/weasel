@@ -1,7 +1,9 @@
 /**
  * The background's job: pair each devtools panel with the content scripts of
- * the tab it inspects, and carry messages between them. Either side may
- * connect first, and either may go at any time.
+ * the tab it inspects, and carry messages between them. The panel connects
+ * first: a content script connects only once told a panel is open, and one
+ * whose panel closed before its port arrived is refused, so a tab nobody
+ * inspects holds no bridge. Either may go at any time.
  */
 import {
   DEVTOOLS_PROTOCOL, isPageMessage, isPanelMessage, type DevtoolsRootInfo, type PageMessage, type PanelMessage,
@@ -139,7 +141,9 @@ export function createRelay({ wake }: RelayOptions): Relay {
     const tabId = port.sender?.tab?.id;
     if (tabId === undefined) return port.disconnect();
     const frameId = port.sender?.frameId ?? 0;
-    const t = tab(tabId);
+    // Told a panel was open, then the panel closed before this port arrived. The script connects again if asked.
+    const t = tabs.get(tabId);
+    if (!t?.panel) return port.disconnect();
     const replaced = t.frames.get(frameId);
     // A port's own disconnect fires no onDisconnect on it, so what it held is dropped here.
     if (replaced) {

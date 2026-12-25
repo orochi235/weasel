@@ -57,13 +57,14 @@ describe('the background relay', () => {
 
   it('routes by tab id, in both directions', () => {
     const { page, panel } = setup();
-    const page1 = page(1);
-    const page2 = page(2);
     const panel1 = panel(1);
     const panel2 = panel(2);
+    const page1 = page(1);
+    const page2 = page(2);
     panel1.postMessage(yo);
+    panel2.postMessage(yo);
     expect(page1.received).toEqual([yo]);
-    expect(page2.received).toEqual([]);
+    expect(page2.received).toEqual([yo]);
     page2.postMessage(sup(root('root-1')));
     expect(panel2.received).toEqual([sup(root('root-1'))]);
     expect(panel1.received).toEqual([]);
@@ -109,19 +110,29 @@ describe('the background relay', () => {
     expect(p.received.at(-1)).toEqual({ type: 'root-added', protocol: P, root: root('frame3/root-1', 'late (frame 3)') });
   });
 
-  it('serves a content script that connected before the panel', () => {
-    const { page, panel } = setup();
-    const content = page(3);
-    content.postMessage(sup());
+  it('refuses a content script whose port arrives after its tab’s panel closed', () => {
+    const { relay, page, panel } = setup();
     const p = panel(3);
-    p.postMessage(yo);
+    p.disconnect();
+    const late = page(3);
+    expect(late.closed).toBe(true);
+    expect(relay.panelOpen(3)).toBe(false);
+    // The tab holds nothing: the next panel's frames start clean.
+    const next = panel(3);
+    next.postMessage(yo);
+    const content = page(3);
     expect(content.received).toEqual([yo]);
+  });
+
+  it('refuses a content script on a tab no panel ever inspected', () => {
+    const { page } = setup();
+    expect(page(5).closed).toBe(true);
   });
 
   it('says bye to the page when the panel goes, and lets the page go', () => {
     const { page, panel } = setup();
-    const content = page(1);
     const p = panel(1);
+    const content = page(1);
     p.postMessage({ type: 'yo', protocol: 9 });
     p.disconnect();
     expect(content.received).toEqual([{ type: 'yo', protocol: 9 }, { type: 'bye', protocol: 9 }]);
@@ -130,8 +141,8 @@ describe('the background relay', () => {
 
   it('names the panel’s session in the bye it sends when the panel goes', () => {
     const { page, panel } = setup();
-    const content = page(1);
     const p = panel(1);
+    const content = page(1);
     p.postMessage({ type: 'yo', protocol: P, session: 's1' });
     p.disconnect();
     expect(content.received.at(-1)).toEqual({ type: 'bye', protocol: P, session: 's1' });
@@ -139,8 +150,8 @@ describe('the background relay', () => {
 
   it('passes on another session’s sup, which tells the panel it was replaced, and drops the rest of its traffic', () => {
     const { page, panel } = setup();
-    const content = page(1);
     const p = panel(1);
+    const content = page(1);
     p.postMessage({ type: 'yo', protocol: P, session: 'mine' });
     content.postMessage({ ...sup(root('r')), session: 'mine' });
     content.postMessage({ type: 'result', protocol: P, requestId: 1, result: null, session: 'theirs' });
@@ -231,8 +242,8 @@ describe('the background relay', () => {
 
   it('tells a panel another took its place for the tab, and stops hearing it', () => {
     const { page, panel } = setup();
-    const content = page(1);
     const first = panel(1);
+    const content = page(1);
     const second = panel(1);
     expect(first.received).toEqual([REPLACED]);
     first.postMessage(yo);
@@ -283,7 +294,8 @@ describe('the background relay', () => {
   });
 
   it('drops a panel that never says which tab it inspects', () => {
-    const { relay, page } = setup();
+    const { relay, page, panel } = setup();
+    panel(1);
     const content = page(1);
     const [local, remote] = portPair(PORT_PANEL);
     relay.connect(remote);
@@ -300,8 +312,8 @@ describe('a malformed message', () => {
     { type: 'result', protocol: P },
   ])('from a page, %j, is dropped', (m) => {
     const { page, panel } = setup();
-    const content = page(1, 2);
     const devtools = panel(1);
+    const content = page(1, 2);
     devtools.postMessage(yo);
     expect(() => content.postMessage(m)).not.toThrow();
     expect(devtools.received).toEqual([]);
@@ -313,8 +325,8 @@ describe('a malformed message', () => {
     { type: 'select', protocol: P, requestId: 1, rootId: 'r', ids: 'r' },
   ])('from a panel, %j, is dropped', (m) => {
     const { page, panel } = setup();
-    const content = page(1);
     const devtools = panel(1);
+    const content = page(1);
     expect(() => devtools.postMessage(m)).not.toThrow();
     expect(content.received).toEqual([]);
   });
