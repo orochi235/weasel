@@ -34,20 +34,35 @@ export interface LabMarkStores {
 
 const NO_MEANING = (): undefined => undefined;
 
+interface Registration {
+  trialId: string;
+  store: AnnotationsApi;
+  meaning: () => AnnotationMeaning | undefined;
+}
+
 /** A registry of trials' mark stores. */
 export function createLabMarkStores(): LabMarkStores {
   const stores = createReflectable<AnnotationsApi>({ name: 'mark stores', layered: true });
   /** Relisted when a store comes or goes, not when one reports a change, so the list keeps its identity. */
   let listed: readonly AnnotationsApi[] = [];
   let entries: readonly LabMarkEntry[] = [];
-  const meanings = new WeakMap<AnnotationsApi, () => AnnotationMeaning | undefined>();
+  /** Every live registration, oldest first. A vocabulary belongs to the registration that brought it, so a store
+   *  registered again, or twice at once, reads the one its live registration passed. */
+  let live: readonly Registration[] = [];
+  const meaningOf = (trialId: string, store: AnnotationsApi): (() => AnnotationMeaning | undefined) => {
+    for (let i = live.length - 1; i >= 0; i--) {
+      const r = live[i]!;
+      if (r.trialId === trialId && r.store === store) return r.meaning;
+    }
+    return NO_MEANING;
+  };
   const change = (write: () => void): void => {
     stores.batch(() => {
       write();
       entries = stores.entries().map((e) => ({
         trialId: e.key,
         store: e.value,
-        meaning: meanings.get(e.value) ?? NO_MEANING,
+        meaning: meaningOf(e.key, e.value),
       }));
       listed = entries.map((e) => e.store);
     });
@@ -56,10 +71,11 @@ export function createLabMarkStores(): LabMarkStores {
     list: () => listed,
     entries: () => entries,
     register(trialId, store, meaning) {
-      if (meaning) meanings.set(store, meaning);
+      const record: Registration = { trialId, store, meaning: meaning ?? NO_MEANING };
       const off = store.subscribe(stores.bump);
       let release = (): void => {};
       change(() => {
+        live = [...live, record];
         release = stores.push(trialId, store);
       });
       let released = false;
@@ -67,7 +83,10 @@ export function createLabMarkStores(): LabMarkStores {
         if (released) return;
         released = true;
         off();
-        change(release);
+        change(() => {
+          live = live.filter((r) => r !== record);
+          release();
+        });
       };
     },
     subscribe: stores.subscribe,
