@@ -1,6 +1,7 @@
 import { createEmitter } from '@weasel-js/registry';
 import type { Op } from './op';
 import { closeScope, openScope } from './writeLog';
+import type { Halves } from './runs';
 import { _createHistoryInternal, _journalAccessInternal, type CreateHistoryOptions, type History, type HistoryEntry, type HistoryStep, type RecordEntryOptions } from './history';
 
 const RESUMERS = new WeakMap<Journal, () => void>();
@@ -21,6 +22,10 @@ interface Parts {
   inner: History;
   /** The journals opened inside it and not yet closed, in the order they were opened. */
   children: Set<Journal>;
+  /** The label its commit gives the entry it flushes when called without one. */
+  label: string;
+  /** The selection its commit's entry restores: the one it opened under. */
+  selectionBefore: readonly string[] | undefined;
   /** Close it as canceled, along with its entries, and answer what tells its listeners. */
   end(): () => void;
 }
@@ -56,6 +61,23 @@ export function _resumedByOwnerInternal(j: Journal, by: History): boolean {
   if (!enclosing.isActive()) throw new Error('The journal this one was opened inside is not active');
   owner.resumeJournal(j);
   return true;
+}
+
+/** The entry `j`'s commit would record on the history it was opened on, were it and every journal open inside it
+ *  committed now, innermost first; null when they have applied nothing. Not part of the public API. */
+export function _pendingCommitInternal(j: Journal): PendingCommit | null {
+  const parts = PARTS.get(j);
+  if (!parts) return null;
+  const { coalesceKey: _key, ...halves } = _journalAccessInternal(parts.inner).pendingOps();
+  if (halves.forwardOps.length === 0) return null;
+  return { halves, label: parts.label, ...(parts.selectionBefore ? { selectionBefore: parts.selectionBefore } : {}) };
+}
+
+/** What `_pendingCommitInternal` answers. Not part of the public API. */
+export interface PendingCommit {
+  halves: Halves;
+  label: string;
+  selectionBefore?: readonly string[];
 }
 
 /** Called by `history.resumeJournal`. Not part of the public API. */
@@ -269,6 +291,8 @@ export function createJournalInternal(
     owner: parent,
     inner,
     children,
+    label: opts.label,
+    selectionBefore,
     end() {
       close();
       return _journalAccessInternal(inner).end();

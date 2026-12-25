@@ -10,9 +10,10 @@ import { createRecorder } from './recording';
 import { createJournalSlot } from './journalSlot';
 import { closeScope, takeBack, type WriteScope } from './writeLog';
 import {
-  snapshot,
-  type Entry, type HistoryLogger, type SerializedHistory,
+  entryTouchedIds, snapshot,
+  type Entry, type HistoryLogger, type SerializedHistory, type Stacks,
 } from './serialized';
+import type { PendingCommit } from './journal';
 import { HistoryRestoreError, rebuilt, type HistoryRestoreReport, type RebuildOp, type RestoreOptions } from './restore';
 import { snapshotFault } from './snapshotShape';
 import { textOf } from './textOf';
@@ -35,6 +36,8 @@ interface JournalAccess {
   /** Where this history logs what it writes; undefined for one no journal holds its entries in. */
   writes: WriteScope | undefined;
   appliedOps(): ReturnType<typeof appliedHalves>;
+  /** `appliedOps`, followed by what the commit of each journal still open here would record. */
+  pendingOps(): ReturnType<typeof appliedHalves>;
   record(halves: Halves, label: string, options?: RecordEntryOptions): void;
   /** The selection from before the oldest applied entry that has one. */
   selectionBefore(): readonly string[] | undefined;
@@ -112,6 +115,29 @@ function retentionActions(
       if (chosen) clock.bump(stepOf('branch', chosen));
       notify();
     },
+  };
+}
+
+/** What a snapshot saves of `stacks` with `pending` committed on top of them: one entry each, ids from
+ *  `stacks.nextEntryId`, the redo stack retired as a push retires it, and the oldest past `limit` cut. */
+function withCommits(
+  stacks: Stacks, pending: readonly PendingCommit[], { at, branching, limit }: { at: number; branching: boolean; limit: number },
+): Stacks {
+  if (pending.length === 0) return stacks;
+  let id = stacks.nextEntryId;
+  const entries = pending.map(({ halves, label, selectionBefore }): Entry => ({
+    id: id++, ...halves, label, timestamp: at, pushes: 1, touchedIds: entryTouchedIds(halves.forwardOps, halves.baseOps),
+    ...(selectionBefore ? { selectionBefore: [...selectionBefore] } : {}),
+  }));
+  const forks = new Map([...stacks.forks].map(([from, kept]) => [from, [...kept]]));
+  if (branching && stacks.redoStack.length > 0) {
+    const from = stacks.undoStack[stacks.undoStack.length - 1]?.id ?? stacks.floorId;
+    forks.set(from, [...(forks.get(from) ?? []), [...stacks.redoStack].reverse()]);
+  }
+  const all = [...stacks.undoStack, ...entries];
+  const cut = Math.max(0, all.length - limit);
+  return {
+    undoStack: all.slice(cut), redoStack: [], forks, floorId: cut > 0 ? all[cut - 1]!.id : stacks.floorId, nextEntryId: id,
   };
 }
 
@@ -226,7 +252,12 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
     getVersion: clock.current,
     subscribe: clock.subscribe,
     observe: clock.observe,
-    serialize: () => snapshot({ undoStack, redoStack, ...forks.state(), nextEntryId: recorder.nextEntryId() }, logger),
+    // A journal still open has written to the adapter, so the document saved beside this holds its edits: they are
+    // saved as the entries its commit would record, and the state before them stays one undo away.
+    serialize: () => snapshot(withCommits(
+      { undoStack, redoStack, ...forks.state(), nextEntryId: recorder.nextEntryId() }, journals.pending(),
+      { at: now(), branching: options.branching ?? false, limit: historyLimit },
+    ), logger),
     recordEntry(ops: Op[], label: string, options?: RecordEntryOptions): void {
       journals.refuse();
       recordRan(ops, label, options);
@@ -261,6 +292,7 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
   HELD_ENTRIES.set(history, heldEntries);
   JOURNAL_ACCESS.set(history, {
     appliedOps: () => appliedHalves(undoStack),
+    pendingOps: () => appliedHalves([...undoStack, ...journals.pending().map((p) => p.halves)]),
     record,
     writes,
     ...closing({ undoStack, redoStack, clock, selection, logger, writes, stepRuns }),
