@@ -84,7 +84,12 @@ function RouteOpener() {
   useEffect(() => {
     const from = last.current;
     if (route !== from.route) last.current = { route, entry: readRouteEntry() };
-    if (route === null || handled.current === route || !lab.instruments.some((i) => i.name === route)) return;
+    // Leaving every route ends the one handled, so coming back to it (Forward, or the hash typed again) opens it anew.
+    if (route === null) {
+      handled.current = null;
+      return;
+    }
+    if (handled.current === route || !lab.instruments.some((i) => i.name === route)) return;
     handled.current = route;
     if (lab.trials.some((trial) => trial.instrumentName === route)) return;
     const previous = lab.trials.find((trial) => trial.instrumentName === from.route);
