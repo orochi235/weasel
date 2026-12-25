@@ -35,6 +35,10 @@ describe('colorRampCss', () => {
     expect(colorRampCss({ stops: [] })).toBeUndefined();
   });
 
+  it('sends no browser the longer way around between stops of one color only CSS can read', () => {
+    expect(colorRampCss({ stops: ['var(--a)', 'var(--a)'], interpolate: 'hsl', hue: 'longer' })).toBe('linear-gradient(in hsl to right, var(--a), var(--a))');
+  });
+
   it('writes the places it was given, and leaves out the ones it was not', () => {
     expect(colorRampCss({ stops: ['red', { offset: 0.07, color: 'lime' }, { offset: Number.NaN, color: 'blue' }, { offset: 0.9, color: 'var(--a)' }] }))
       .toBe('linear-gradient(in srgb to right, red, lime 7%, blue, var(--a) 90%)');

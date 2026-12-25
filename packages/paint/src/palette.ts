@@ -57,8 +57,6 @@ export interface Palette {
 /** Answers a ref the palette has no entry for. */
 export type ExternalColors = (ref: ColorRef) => ColorSource | null | undefined;
 
-type Visit = (s: ColorSource | null | undefined, visiting: ReadonlySet<string>) => ColorLiteral | null;
-
 /** The item at `n` of a sequence, read lazily so an endless one ends; `undefined` for a negative or fractional `n` or one past its end. */
 export function sequenceItemAt<T>(items: Iterable<T>, n: number): T | undefined {
   if (!Number.isInteger(n) || n < 0) return undefined;
@@ -69,6 +67,27 @@ export function sequenceItemAt<T>(items: Iterable<T>, n: number): T | undefined 
 
 const refKey = (name: string, index: number): string => `${index}:${name}`;
 
+/** One named sequence as a resolver reads it: started once, pulled only as far as asked, and what it has yielded kept. */
+interface SequenceReader {
+  readonly colors: ColorSeqFn;
+  readonly items: (ColorSource | null | undefined)[];
+  iterator?: Iterator<ColorSource | null | undefined>;
+  done: boolean;
+  /** Whether the sequence is producing its next item now, so a read of that item or a later one is a cycle. */
+  producing: boolean;
+}
+
+/** What {@link resolver}'s `item` finds: the item, or `undefined` past the sequence's end. */
+type Found = { readonly item: ColorSource | null | undefined } | undefined;
+
+/**
+ * One resolution's state. What is in flight (refs being resolved, functions being followed, sequences producing an
+ * item) is one stack for every entry point, so a ref, a function, or a sequence that comes back to itself answers null
+ * wherever the walk began. What has been resolved is remembered for the resolver's life: each ref's literal, and each
+ * sequence's items as it yields them, so an item reading earlier ones costs each of them once. A value is remembered
+ * only when no guard answered null for something in flight before it was asked for, as that answer depends on where
+ * the walk started.
+ */
 function resolver(palette: Palette, external?: ExternalColors) {
   const byName = new Map<string, PaletteEntry>();
   for (const e of palette.entries) {
@@ -78,60 +97,121 @@ function resolver(palette: Palette, external?: ExternalColors) {
     byName.set(e.name, e);
   }
 
-  const ctx = (visiting: ReadonlySet<string>): ColorFnContext => ({ resolve: (s) => visit(s, visiting) });
+  /** Each thing in flight, by how many were in flight when it went in. */
+  const inFlight = new Map<unknown, number>();
+  /** The shallowest depth a guard has answered null at during the work under way. */
+  let shallowestCycle = Infinity;
+  const literals = new Map<string, ColorLiteral | null>();
+  const readers = new Map<string, SequenceReader>();
+  const ctx: ColorFnContext = { resolve: (s) => visit(s) };
 
-  const visit: Visit = (s, visiting) => {
+  const cycle = (token: unknown): null => {
+    shallowestCycle = Math.min(shallowestCycle, inFlight.get(token)!);
+    return null;
+  };
+
+  /** `work` with `token` in flight, and whether its answer depends only on what went in flight with it or after. */
+  function within<T>(token: unknown, work: () => T): { value: T; own: boolean } {
+    const depth = inFlight.size;
+    const outer = shallowestCycle;
+    inFlight.set(token, depth);
+    shallowestCycle = Infinity;
+    try {
+      const value = work();
+      return { value, own: shallowestCycle >= depth };
+    } finally {
+      inFlight.delete(token);
+      shallowestCycle = Math.min(outer, shallowestCycle);
+    }
+  }
+
+  /** Item `index` of sequence `name`, pulling it as far as that; a read of the item it is producing, or a later one,
+   *  is a cycle. */
+  function item(name: string, colors: ColorSeqFn, index: number): Found {
+    if (!Number.isInteger(index) || index < 0) return undefined;
+    let reader = readers.get(name);
+    if (!reader) readers.set(name, (reader = { colors, items: [], done: false, producing: false }));
+    const r = reader;
+    while (r.items.length <= index) {
+      if (r.done) return undefined;
+      if (r.producing) return { item: cycle(r) };
+      const { value: step, own } = within(r, () => {
+        r.producing = true;
+        try {
+          r.iterator ??= r.colors(ctx)[Symbol.iterator]();
+          return r.iterator.next();
+        } finally {
+          r.producing = false;
+        }
+      });
+      if (step.done) r.done = true;
+      else r.items.push(step.value);
+      // Produced around something in flight outside it, the items depend on this walk: the next walk starts afresh.
+      if (!own && readers.get(name) === r) readers.delete(name);
+    }
+    return { item: r.items[index] };
+  }
+
+  function visit(s: ColorSource | null | undefined): ColorLiteral | null {
     if (s == null) return null;
-    if (typeof s === 'function') return visit(s(ctx(visiting)), visiting);
+    if (typeof s === 'function') {
+      if (inFlight.has(s)) return cycle(s);
+      return within(s, () => visit(s(ctx))).value;
+    }
     if ('space' in s) return s;
     const index = s.index ?? 0;
     const key = refKey(s.ref, index);
-    if (visiting.has(key)) return null;
-    const next = new Set(visiting).add(key);
-    const entry = byName.get(s.ref);
-    if (!entry) return visit(external?.(s), next);
-    if ('color' in entry) return index === 0 ? visit(entry.color, next) : null;
-    return visit(sequenceItemAt(entry.colors(ctx(next)), index), next);
-  };
+    const known = literals.get(key);
+    if (known !== undefined) return known;
+    if (inFlight.has(key)) return cycle(key);
+    const { value, own } = within(key, () => {
+      const entry = byName.get(s.ref);
+      if (!entry) return visit(external?.(s));
+      if ('color' in entry) return index === 0 ? visit(entry.color) : null;
+      return visit(item(s.ref, entry.colors, index)?.item);
+    });
+    if (own) literals.set(key, value);
+    return value;
+  }
 
-  return { byName, ctx, visit };
+  return { byName, item, visit };
 }
 
 /**
  * Resolve `source` to a literal. A ref names a palette entry first, then goes
  * to `external`; whatever either answers is resolved in turn. A name nothing
- * answers, an index past a sequence's end, or a chain that comes back to a ref
- * it is already resolving gives `null`.
+ * answers, an index past a sequence's end, or a chain that comes back to a ref,
+ * a function, or a sequence item it is already resolving gives `null`. A
+ * sequence reading its own item at or past the one it is producing reads
+ * `null` for it.
  */
 export function resolvePaletteColor(
   palette: Palette,
   source: ColorSource,
   external?: ExternalColors,
 ): ColorLiteral | null {
-  return resolver(palette, external).visit(source, new Set());
+  return resolver(palette, external).visit(source);
 }
 
 /**
  * Every color under `name`, resolved lazily in order — one for a single-color
  * entry, as many as the sequence yields for a `colors` entry, nothing for a
- * name the palette lacks. Stop early to read an endless sequence.
+ * name the palette lacks. Each is what resolving `{ ref: name, index }` gives.
+ * Stop early to read an endless sequence.
  */
 export function* resolvePaletteColors(
   palette: Palette,
   name: string,
   external?: ExternalColors,
 ): Generator<ColorLiteral | null> {
-  const { byName, ctx, visit } = resolver(palette, external);
+  const { byName, item, visit } = resolver(palette, external);
   const entry = byName.get(name);
   if (!entry) return;
   if ('color' in entry) {
-    yield visit(entry.color, new Set([refKey(name, 0)]));
+    yield visit({ ref: name });
     return;
   }
-  let i = 0;
-  for (const item of entry.colors(ctx(new Set()))) {
-    yield visit(item, new Set([refKey(name, i++)]));
-  }
+  for (let index = 0; item(name, entry.colors, index) !== undefined; index++) yield visit({ ref: name, index });
 }
 
 /** `#rrggbb`, or `#rrggbbaa` below full opacity. `null` for a space the kit

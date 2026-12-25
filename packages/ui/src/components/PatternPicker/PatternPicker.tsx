@@ -14,6 +14,7 @@ import {
 import { seedTile, tilePreviewCssUrl, type PaintKind } from '@weasel-js/paint-kinds';
 import { DEG_TO_RAD, RAD_TO_DEG, wrapAngle } from '@weasel-js/geom';
 import { useLatestOnly } from '@weasel-js/react';
+import { cssString } from '@weasel-js/registry';
 import { unit } from '@weasel-js/quantity';
 import { Icon } from '../Icon';
 import { icon } from '../../icons.gen';
@@ -226,7 +227,7 @@ export function PatternPicker(props: PatternPickerProps): ReactElement {
               <button
                 type="button"
                 className={[s.swatch, s.imageSwatch, image && s.swatchActive].filter(Boolean).join(' ')}
-                style={image ? { ['--tile-preview' as string]: `url(${JSON.stringify(image.src)})` } as CSSProperties : undefined}
+                style={image ? { ['--tile-preview' as string]: `url(${cssString(image.src)})` } as CSSProperties : undefined}
                 title="Upload an image to tile"
                 aria-label="image"
                 aria-pressed={image !== null}

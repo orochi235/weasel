@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
-import type { ColorSpace } from './colorSpaces';
+import { COLOR_SPACES, type ColorSpace } from './colorSpaces';
 import { mixRgba, mixRgbaWeighted } from './mix';
 import { maxDiff, rgba, runs, unit } from './pbt.fixture';
 
@@ -61,7 +61,7 @@ describe('mixRgbaWeighted, property', () => {
   });
 
   it('ignores a member weighing nothing, wherever it sits', async () => {
-    await fc.assert(fc.property(fc.array(member, { minLength: 1, maxLength: 4 }), rgba, fc.nat(4), linear, (ms, c, at, s) => {
+    await fc.assert(fc.property(fc.array(member, { minLength: 1, maxLength: 4 }), rgba, fc.nat(4), fc.constantFrom(...COLOR_SPACES), (ms, c, at, s) => {
       const i = at % (ms.length + 1);
       const withZero = [...ms.slice(0, i), { color: c, weight: 0 }, ...ms.slice(i)];
       expect(maxDiff(premul(mixRgbaWeighted(withZero, s)), premul(mixRgbaWeighted(ms, s)))).toBeLessThan(1e-5);

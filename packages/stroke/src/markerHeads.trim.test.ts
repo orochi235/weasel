@@ -3,7 +3,8 @@ import {
   type PolygonPath, pathFromD, polygonFromPoints, polylineFromPoints,
 } from '@weasel-js/geom';
 import type { Stroke } from '@weasel-js/paint';
-import { markerHeads, type MarkerHead } from './markerHeads';
+import { markerHeads, markerPlacements, type MarkerHead } from './markerHeads';
+import { registerMarker } from './strokeMarkers';
 import { tessellateStroke } from './tessellate/stroke';
 import { strokeInsets } from './markerInset';
 
@@ -102,5 +103,99 @@ describe('markerHeads under a trim', () => {
     expect(heads).toHaveLength(2);
     const ribbon = tessellateStroke(arc, stroke, insetsOf(stroke, 4)).vertices;
     for (const head of heads) expect(shaftEntersBack(head, ribbon)).toBe(true);
+  });
+});
+
+describe('seated heads whose insets meet', () => {
+  // A head whose inset is its size: `size` 8 stops the line 8 short.
+  const unitInset = () => registerMarker({
+    id: 'app-unit-inset', inset: 1,
+    path: ({ size }) => polygonFromPoints([{ x: 0, y: 0 }, { x: -size, y: size / 2 }, { x: -size, y: -size / 2 }]),
+  });
+  const ELBOW = pathFromD('M0 0 L6 0 L6 6');
+  const sites = (stroke: Stroke, spaces = {}) => Object.fromEntries(
+    markerPlacements(ELBOW, stroke, 1, undefined, spaces).map((at) => [at.role, { x: at.x, y: at.y, angle: at.angle }]),
+  );
+
+  it('sits both heads on the line\'s ends when the two insets eat it together', () => {
+    const dispose = unitInset();
+    try {
+      const got = sites({ paint: INK, width: 1, markerStart: { key: 'app-unit-inset', size: 8 }, markerEnd: { key: 'app-unit-inset', size: 8 } });
+      expect(got.start.x).toBeCloseTo(0, 9);
+      expect(got.start.y).toBeCloseTo(0, 9);
+      expect(Math.abs(got.start.angle)).toBeCloseTo(Math.PI, 9);
+      expect(got.end.x).toBeCloseTo(6, 9);
+      expect(got.end.y).toBeCloseTo(6, 9);
+      expect(got.end.angle).toBeCloseTo(Math.PI / 2, 9);
+    } finally {
+      dispose();
+    }
+  });
+
+  it('seats each head on its end of the shared cut on a line long enough', () => {
+    const dispose = unitInset();
+    try {
+      const stroke: Stroke = { paint: INK, width: 1, markerStart: { key: 'app-unit-inset', size: 2 }, markerEnd: { key: 'app-unit-inset', size: 4 } };
+      const got = sites(stroke);
+      // The end's cut is 4 back, at (6, 2), and the head 4 on from it along the shaft.
+      expect(got.end.x).toBeCloseTo(6, 9);
+      expect(got.end.y).toBeCloseTo(6, 9);
+      expect(got.start.x).toBeCloseTo(0, 9);
+    } finally {
+      dispose();
+    }
+  });
+
+  it('measures a world head\'s and a { px } head\'s insets each in its own space', () => {
+    const dispose = unitInset();
+    try {
+      // x doubles on screen and y halves: the elbow is 12 + 3 long there.
+      const stretch = { metric: { p: 2, q: 0, r: 0.5 }, pxPerUnit: 1 };
+      const stroke: Stroke = {
+        paint: INK, width: 1,
+        markerStart: { key: 'app-unit-inset', size: 10 }, markerEnd: { key: 'app-unit-inset', size: { px: 4 } },
+      };
+      // The start cuts to x = 10 in world; the end, 4 on screen, to x = 5.5: the cuts cross.
+      const got = sites(stroke, { end: stretch });
+      expect(got.end.x).toBeCloseTo(12, 9);
+      expect(got.end.y).toBeCloseTo(3, 9);
+      expect(got.end.angle).toBeCloseTo(Math.PI / 2, 9);
+      expect(got.start.x).toBeCloseTo(0, 9);
+    } finally {
+      dispose();
+    }
+  });
+});
+
+describe('mid heads on cut corners', () => {
+  const mids = (path: PolygonPath) => markerPlacements(path, { paint: INK, width: 2, markerMid: 'dot' }, 2, 0.01)
+    .filter((at) => at.role === 'mid');
+
+  it('puts one head on a rounded vertex, halfway along its cut, on the bisector', () => {
+    const elbow = {
+      ...polylineFromPoints([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }]),
+      corners: [null, { shape: 'round', radius: 20 }, null],
+    } as PolygonPath;
+    const got = mids(elbow);
+    expect(got).toHaveLength(1);
+    // The quarter circle about (80, 20), halfway round.
+    expect(got[0].x).toBeCloseTo(80 + 20 * Math.SQRT1_2, 1);
+    expect(got[0].y).toBeCloseTo(20 - 20 * Math.SQRT1_2, 1);
+    expect(got[0].angle).toBeCloseTo(Math.PI / 4, 6);
+  });
+
+  it('gives a closed contour one head per authored vertex but its first, its first corner cut across the seam', () => {
+    const square = {
+      ...polygonFromPoints([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }]),
+      corners: Array(4).fill({ shape: 'round', radius: 10 }),
+    } as PolygonPath;
+    const got = mids(square);
+    expect(got).toHaveLength(3);
+    const d = 10 - 10 * Math.SQRT1_2;
+    expect(got.map((at) => [at.x, at.y])).toEqual([
+      [expect.closeTo(100 - d, 1), expect.closeTo(d, 1)],
+      [expect.closeTo(100 - d, 1), expect.closeTo(100 - d, 1)],
+      [expect.closeTo(d, 1), expect.closeTo(100 - d, 1)],
+    ]);
   });
 });

@@ -8,7 +8,7 @@ import { isSolidPaint } from './commandPaint';
 import { isGradientPaint } from './gradient';
 import { DEFAULT_MITER_LIMIT, dashPattern, type Fill, type Paint, type Stroke } from './paint';
 import { colorRampKey } from './ramp';
-import { resolveFill, resolveStroke, type PaintedFill, type PaintedStroke } from './resolvePaint';
+import { hasMarker, resolveFill, resolveStroke, type PaintedFill, type PaintedStroke } from './resolvePaint';
 import { createPart } from '@weasel-js/registry';
 
 /** `value` as JSON with every object's keys sorted and its `undefined`
@@ -71,27 +71,42 @@ export function fillHasInk(fill: Fill | null | undefined): fill is PaintedFill {
   return resolveFill(fill) !== null;
 }
 
+/** Whether a stroke's width, a `{ px }` one by its pixels, is one anything draws at: above 0 and finite. */
+function usableWidth(stroke: Stroke): boolean {
+  const width = stroke.width ?? 1;
+  const w = typeof width === 'number' ? width : width.px;
+  return w > 0 && Number.isFinite(w);
+}
+
 /** Whether a stroke puts ink down: it does not when it is absent, holds no
  *  paint, has no width or an infinite one — whatever its per-vertex widths — or has a dash
  *  {@link dashPattern} reads as `'non-finite'`. */
 export function strokeHasInk(stroke: Stroke | null | undefined): stroke is PaintedStroke {
   const painted = resolveStroke(stroke);
   if (painted?.paint == null) return false;
-  const width = painted.width ?? 1;
-  const w = typeof width === 'number' ? width : width.px;
-  return w > 0 && Number.isFinite(w) && dashPattern(painted.dash) !== 'non-finite';
+  return usableWidth(painted) && dashPattern(painted.dash) !== 'non-finite';
+}
+
+/** Whether a stroke draws marker heads: it carries one, painted or not, at a width heads are drawn at. A dash does
+ *  not stop them. */
+function drawsHeads(stroke: Stroke): boolean {
+  const drawn = resolveStroke(stroke);
+  return drawn !== null && hasMarker(drawn) && usableWidth(drawn);
 }
 
 /**
- * A key two strokes share only if they draw the same ribbon over the same
- * geometry. Every stroke that puts no ink down is `'none'`. A `{ px }` width
- * keys apart from the equal world-unit number, which is a different ribbon.
+ * A key two strokes share only if they draw the same ribbon and heads over the
+ * same geometry. A stroke is `'none'` only when it draws neither: no line
+ * ({@link strokeHasInk}) and no marker heads, which a stroke with no paint still
+ * draws, and one whose dash draws no line still draws, at any width above 0
+ * and finite. A `{ px }` width keys apart from the equal world-unit number,
+ * which is a different ribbon.
  *
  * Everything but the paint is read once: a stroke whose width, dash, or other
  * shape is changed in place keeps the key it had. Its paint is keyed on every
  * call, as {@link paintKey} keys it.
  */
 export function strokeKey(stroke: Stroke | null | undefined): string {
-  if (!strokeHasInk(stroke)) return 'none';
+  if (stroke == null || (!strokeHasInk(stroke) && !drawsHeads(stroke))) return 'none';
   return `${strokeShapeKey(stroke)}|${paintKey(stroke.paint)}`;
 }

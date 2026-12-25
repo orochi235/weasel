@@ -25,7 +25,7 @@ export function inkReach(
   if (stroke === null || !widthHasInk(typeof width === 'object' ? width.px : width)) return { outset: 0, inset: 0 };
   // A marker paints past the path's own end, and the kit's rule is that
   // visible chrome is hittable — so the reach has to cover it.
-  const heads = markerReach(stroke);
+  const heads = markerReach(stroke, scale ?? 1);
   // A stroke with no paint draws its heads alone, so its line reaches nowhere.
   const line = stroke.paint == null ? 0 : 1;
   const sides = (full: number, headReach: number) => {

@@ -78,6 +78,46 @@ describe('offsetPath', () => {
     expect(pathToAnchors(out as PolygonPath).closed.every(Boolean)).toBe(true);
   });
 
+  describe('offsets the region a path fills, not each contour it authors', () => {
+    const contours = (rings: readonly (readonly [number, number])[][], rule: 'nonzero' | 'evenodd' = 'nonzero') => {
+      const b = new PathBuilder().setFillRule(rule);
+      for (const ring of rings) {
+        b.moveTo(ring[0][0], ring[0][1]);
+        for (const [x, y] of ring.slice(1)) b.lineTo(x, y);
+        b.close();
+      }
+      return b.build();
+    };
+    const rect = (x0: number, y0: number, x1: number, y1: number) =>
+      [[x0, y0], [x1, y0], [x1, y1], [x0, y1]] as [number, number][];
+
+    it('shrinks two overlapping contours of one winding as the one region they fill', () => {
+      const out = offsetPath(contours([rect(0, 0, 60, 100), rect(40, 0, 100, 100)]), -5);
+      expect(bounds(out)).toEqual([5, 5, 90, 90]);
+      // No groove where either contour's inner edge runs.
+      for (const x of [38, 40, 42, 50, 58, 60, 62]) expect(pathContainsPoint(out, x, 50)).toBe(true);
+    });
+
+    it('shrinks a contour that crosses itself by its fill rule', () => {
+      // A five-pointed star, point up: the middle pentagon's top edge runs along y ≈ −30.9.
+      const star = Array.from({ length: 5 }, (_, k) => {
+        const a = ((-90 + k * 144) * Math.PI) / 180;
+        return [100 * Math.cos(a), 100 * Math.sin(a)] as [number, number];
+      });
+      const nonzero = offsetPath(contours([star]), -2);
+      for (const y of [-29, -33, 0]) expect(pathContainsPoint(nonzero, 0, y)).toBe(true);
+      const evenodd = offsetPath(contours([star], 'evenodd'), -2);
+      for (const y of [-29, -32, 0]) expect(pathContainsPoint(evenodd, 0, y)).toBe(false);
+      expect(pathContainsPoint(evenodd, 0, -34)).toBe(true);
+    });
+
+    it('keeps a hole, grown with the shrink', () => {
+      const out = offsetPath(contours([rect(0, 0, 100, 100), rect(30, 30, 70, 70).reverse()]), -5);
+      expect(pathContainsPoint(out, 20, 50)).toBe(true);
+      for (const x of [27, 50, 73]) expect(pathContainsPoint(out, x, 50)).toBe(false);
+    });
+  });
+
   it('answers the region itself at distance zero', () => {
     const rect = offsetPath({ kind: 'rect', x: 0, y: 0, width: 10, height: 20 }, 0);
     expect(bounds(rect)).toEqual([0, 0, 10, 20]);

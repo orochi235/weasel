@@ -78,6 +78,7 @@ export type {
   Stroke,
   StrokeAlign,
   StrokeDashStyle,
+  ScaledDash,
   StrokeNib,
   StrokeTrim,
   TrimAt,
