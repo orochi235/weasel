@@ -4,8 +4,8 @@ Repeated blind reviews of the area `routing.interactions` (21 files, 1164 lines)
 `758e1efac7`, with no fixes between them, from `claude`, `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
-Stopped: D54 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.17. `skulkr scour report routing.interactions` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.53, or 40 occasions have run.
+Stopped: D54 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.86. `skulkr scour report routing.interactions` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -54,6 +54,7 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  37 | codex  |        8 |   4 |       67 |  38 |  12 |      125.5 |   58.5 |    25.4% | $0.44 |    $0.32 |     2.0 |
 |  38 | codex  |        6 |   3 |       70 |  39 |  14 |      122.9 |   52.9 |    25.0% | $0.46 |    $0.31 |     2.3 |
 |  39 | codex  |        5 |   1 |       71 |  39 |  14 |      123.9 |   52.9 |    24.2% | $0.39 |    $0.31 |     1.8 |
+|  40 | claude |        6 |   6 |       77 |  45 |  14 |      147.5 |   70.5 |    27.0% | $3.01 |    $0.33 |     3.9 |
 
 ## Estimates
 
@@ -62,9 +63,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         3 |       10 |       12.8 |    2.8 |    18.4% |       – |
-| all sources    | Chao2     |        39 |       71 |       39.0 |  253.0 |    78.1% |       – |
-| claude × codex | Chapman   |         – |       71 |      324.0 |  253.0 |        – |       3 |
+| claude         | Chao2     |         1 |        6 |          – |      – |        – |       – |
+| all sources    | Chao2     |        40 |       77 |       40.0 |  322.0 |    80.7% |       – |
+| claude × codex | Chapman   |         – |       77 |      399.0 |  322.0 |        – |       3 |
 
 ## Defects
 
@@ -145,3 +146,9 @@ Each source's column counts the occasions that found the defect.
 | D71 | A drag cancel that throws leaves the Escape unconsumed, so the same press also closes the enclosing dialog                                                                              | packages/routing/src/interactions/pointerSession/escapeTakers.ts:23 (offerEscape)                                  |    38 |      0 |     1 | low      |
 | D72 | A dispatcher-driven sweep enters the items across the gap to the pointer's later position after a release it never saw                                                                  | packages/routing/src/interactions/sweep/sweep.ts:216 (createSweepAction)                                           |    38 |      0 |     1 | medium   |
 | D73 | A handle slotted into a closed shadow root misses the scrolling of a scroller inside that root, so its drag coordinates ignore that scroll                                              | packages/routing/src/interactions/handleDrag/handleDrag.ts:83 (scrollersOf)                                        |    39 |      0 |     1 | low      |
+| D74 | A second touch on a control-drag root is never offered to its drags, so a finger cannot take a drag over as the hook's callers expect                                                   | packages/routing/src/interactions/controlDrag/controlDragInput.ts:137 (attach / press)                             |    40 |      1 |     0 | medium   |
+| D75 | A control stays deaf to presses after a Suspense boundary hides and shows it again                                                                                                      | packages/routing/src/interactions/controlDrag/useControlDrags.ts:35 (useControlDrags)                              |    40 |      1 |     0 | medium   |
+| D76 | browserReservedChord calls Ctrl+arrow free on a Mac, where Mission Control takes it                                                                                                     | packages/routing/src/interactions/browserReservedKeys.ts:39 (BROWSER_RESERVED_CHORDS)                              |    40 |      1 |     0 | medium   |
+| D77 | matchesKeyBinding never matches a binding on Shift or Control itself, where the gesture matcher does                                                                                    | packages/routing/src/interactions/keyHelpers.ts:57 (matchesKeyBinding)                                             |    40 |      1 |     0 | low      |
+| D78 | Holding Escape to cancel a drag also closes the dialog the drag is in, by the key's auto-repeat                                                                                         | packages/routing/src/interactions/pointerSession/escapeTakers.ts:20 (offerEscape)                                  |    40 |      1 |     0 | low      |
+| D79 | A missed release sweeps every item up to where the pointer comes back in createSweepAction, but not in createSweepDrag                                                                  | packages/routing/src/interactions/sweep/sweep.ts:218 (createSweepAction)                                           |    40 |      1 |     0 | low      |

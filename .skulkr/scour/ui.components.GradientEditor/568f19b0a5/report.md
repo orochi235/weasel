@@ -1,11 +1,11 @@
 # ui.components.GradientEditor: saturation
 
-Repeated blind reviews of the area `ui.components.GradientEditor` (18 files, 1198 lines) at the frozen commit
+Repeated blind reviews of the area `ui.components.GradientEditor` (19 files, 1198 lines) at the frozen commit
 `568f19b0a5`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.27, or 40 occasions have run.
-Stopped: D39 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.20. `skulkr scour report ui.components.GradientEditor` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.53, or 40 occasions have run.
+Stopped: D61 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $1.89. `skulkr scour report ui.components.GradientEditor` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -43,6 +43,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  26 | codex  |        5 |   3 |       57 |  26 |  21 |       72.5 |   15.5 |    23.9% | $0.39 |    $0.39 |     1.5 |
 |  27 | codex  |        8 |   2 |       59 |  26 |  21 |       74.5 |   15.5 |    22.3% | $0.39 |    $0.39 |     2.3 |
 |  28 | codex  |        6 |   1 |       60 |  27 |  20 |       77.6 |   17.6 |    22.1% | $0.40 |    $0.39 |     1.5 |
+|  29 | claude |        7 |   7 |       67 |  34 |  20 |       94.9 |   27.9 |    26.5% | $2.76 |    $0.39 |     4.7 |
+|  30 | claude |       12 |   7 |       74 |  36 |  25 |       99.1 |   25.1 |    25.4% | $2.38 |    $0.38 |     4.5 |
+|  31 | claude |        9 |   3 |       77 |  36 |  24 |      103.1 |   26.1 |    23.8% | $2.73 |    $0.40 |     4.6 |
+|  32 | claude |        9 |   0 |       77 |  34 |  23 |      101.3 |   24.3 |    21.2% | $2.30 |    $0.43 |     4.1 |
+|  33 | claude |       10 |   1 |       78 |  31 |  27 |       95.3 |   17.3 |    17.9% | $1.93 |    $0.45 |     3.7 |
 
 ## Estimates
 
@@ -51,9 +56,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         9 |       29 |       39.7 |   10.7 |    19.1% |       – |
-| all sources    | Chao2     |        28 |       60 |       28.0 |  357.0 |    85.6% |       – |
-| codex × claude | Chapman   |         – |       60 |      417.0 |  357.0 |        – |       1 |
+| claude         | Chao2     |         5 |       18 |       18.9 |    0.9 |     4.4% |       – |
+| all sources    | Chao2     |        33 |       78 |       33.0 |  735.0 |    90.4% |       – |
+| codex × claude | Chapman   |         – |       78 |      813.0 |  735.0 |        – |       1 |
 
 ## Defects
 
@@ -121,3 +126,21 @@ Each source's column counts the occasions that found the defect.
 | D58 | A late stop insertion takes focus back from a field in the editor                                                                                                  | packages/ui/src/components/GradientEditor/useFocusAfterCommit.ts:59 (useFocusAfterCommit)                                              |    27 |     1 |      0 | medium   |
 | D59 | Keyboard users cannot add gradient stops                                                                                                                           | packages/ui/src/components/GradientEditor/GradientStops.tsx:156 (GradientStops)                                                        |    27 |     1 |      0 | medium   |
 | D60 | A synchronous preview can consume the insertion before focus is armed for its commit, so the added stop does not get its pending selection and focus               | packages/ui/src/components/GradientEditor/useFocusAfterCommit.ts:68 (useFocusAfterCommit)                                              |    28 |     1 |      0 | low      |
+| D61 | A stop color that `parseColor` cannot read throws while the editor renders                                                                                         | packages/ui/src/components/GradientEditor/stopTrack.tsx:28 (stopTrack)                                                                 |    29 |     0 |      5 | medium   |
+| D62 | "Add stop" stays enabled in a read-only editor and does nothing                                                                                                    | packages/ui/src/components/GradientEditor/GradientStops.tsx:164 (GradientStops, onAdd)                                                 |    29 |     0 |      5 | medium   |
+| D63 | A press on the track during an open color pick is swallowed instead of finishing the pick and adding a stop                                                        | packages/ui/src/components/GradientEditor/GradientStops.tsx:151 (GradientStops, canInsert; also insert at 120)                         |    29 |     0 |      5 | medium   |
+| D64 | Gradient handles take Alt, Ctrl and Meta arrow chords that belong to the page                                                                                      | packages/ui/src/components/GradientEditor/handleOverlay.tsx:184 (DragPoint onKeyDown)                                                  |    29 |     0 |      5 | medium   |
+| D65 | Delete and Backspace with Ctrl, Alt or Meta held remove a gradient stop                                                                                            | packages/ui/src/components/GradientEditor/GradientStops.tsx:217 (GradientStopTrack onKeyDown)                                          |    29 |     0 |      4 | low      |
+| D66 | Tabbing through the position field moves a stop whose offset lies outside 0..1                                                                                     | packages/ui/src/components/GradientEditor/StopEditor.tsx:57 (StopEditor, position onChange)                                            |    29 |     0 |      2 | low      |
+| D67 | On a curved track the checker is cut off at the box while the ramp over it is not                                                                                  | packages/ui/src/components/GradientEditor/stopTrack.tsx:20 (CheckerBand)                                                               |    29 |     0 |      2 | low      |
+| D68 | A registered or mesh editor is not told the owner changed, so an edit begun on one paint lands on the next                                                         | packages/ui/src/components/GradientEditor/GradientEditor.tsx:152 (renderBody)                                                          |    30 |     0 |      3 | medium   |
+| D69 | A position typed for one owner's stop commits to the next owner's stop                                                                                             | packages/ui/src/components/GradientEditor/GradientStops.tsx:157 (GradientStops, StopEditor key={selected})                             |    30 |     0 |      3 | medium   |
+| D70 | A disabled editor dims its controls twice                                                                                                                          | packages/ui/src/components/GradientEditor/GradientEditor.module.css:12 (.root[data-disabled] .body)                                    |    30 |     0 |      1 | low      |
+| D71 | A held (disabled or read-only) handle swallows the arrow keys it refuses                                                                                           | packages/ui/src/components/GradientEditor/handleOverlay.tsx:187 (DragPoint onKeyDown)                                                  |    30 |     0 |      2 | low      |
+| D72 | A radial gradient's center cannot be grabbed where its radius handle covers it                                                                                     | packages/ui/src/components/GradientEditor/GradientHandles.tsx:62 (GradientHandles)                                                     |    30 |     0 |      2 | low      |
+| D73 | Inside a shadow root, a late commit pulls focus back from where the user moved it                                                                                  | packages/ui/src/components/GradientEditor/useFocusAfterCommit.ts:64 (useFocusAfterCommit, focusin listener)                            |    30 |     0 |      1 | low      |
+| D74 | Inside a shadow root, pressing coincident linear endpoints ignores which one is focused                                                                            | packages/ui/src/components/GradientEditor/handleOverlay.tsx:69 (nearestHandle)                                                         |    30 |     0 |      2 | low      |
+| D75 | Typing a position close to the stop's current one can be ignored, because it is compared with the rounded value the field shows                                    | packages/ui/src/components/GradientEditor/StopEditor.tsx:12 (shown)                                                                    |    31 |     0 |      1 | low      |
+| D76 | A stop with a non-finite offset takes the drags of the stops after it                                                                                              | packages/ui/src/components/GradientEditor/useTrackEdit.ts:28 (send)                                                                    |    31 |     0 |      2 | low      |
+| D77 | An added stop is not selected or focused when a typed position commits just before it and the caller applies the two separately                                    | packages/ui/src/components/GradientEditor/useFocusAfterCommit.ts:57 (landing layout effect)                                            |    31 |     0 |      2 | low      |
+| D78 | Dragging the conic angle handle onto the center throws the drag back to its starting angle                                                                         | packages/ui/src/components/GradientEditor/GradientHandles.tsx:210 (angleAt)                                                            |    33 |     0 |      1 | low      |

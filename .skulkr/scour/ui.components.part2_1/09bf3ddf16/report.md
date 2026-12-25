@@ -1,11 +1,11 @@
 # ui.components.part2_1: saturation
 
-Repeated blind reviews of the area `ui.components.part2_1` (15 files, 1063 lines) at the frozen commit
+Repeated blind reviews of the area `ui.components.part2_1` (17 files, 1063 lines) at the frozen commit
 `09bf3ddf16`, with no fixes between them, from `claude`, `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
-Stopped: D17 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.15. `skulkr scour report ui.components.part2_1` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.53, or 40 occasions have run.
+Stopped: D54 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.97. `skulkr scour report ui.components.part2_1` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -36,6 +36,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  19 | codex  |        9 |   1 |       29 |  13 |   7 |       40.4 |   11.4 |    21.1% | $0.32 |    $0.41 |     2.1 |
 |  20 | codex  |       14 |   5 |       34 |  17 |   4 |       68.3 |   34.3 |    23.0% | $0.41 |    $0.36 |     3.0 |
 |  21 | codex  |       10 |   1 |       35 |  17 |   3 |       80.9 |   45.9 |    20.4% | $0.22 |    $0.36 |     1.8 |
+|  22 | claude |       10 |  10 |       45 |  27 |   3 |      161.0 |  116.0 |    29.0% | $2.33 |    $0.33 |     3.2 |
+|  23 | claude |        6 |   2 |       47 |  24 |   8 |       81.4 |   34.4 |    23.5% | $1.71 |    $0.35 |     3.3 |
+|  24 | claude |        6 |   4 |       51 |  27 |   7 |      100.9 |   49.9 |    24.9% | $1.93 |    $0.36 |     3.2 |
+|  25 | claude |        5 |   2 |       53 |  28 |   7 |      106.8 |   53.8 |    24.5% | $1.75 |    $0.38 |     3.0 |
+|  26 | claude |        6 |   1 |       54 |  27 |   8 |       97.8 |   43.8 |    22.2% | $2.08 |    $0.41 |     2.8 |
 
 ## Estimates
 
@@ -44,9 +49,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         6 |       22 |       42.8 |   20.8 |    17.1% |       – |
-| all sources    | Chao2     |        21 |       35 |       21.0 |  286.0 |    89.1% |       – |
-| claude × codex | Chapman   |         – |       35 |      321.0 |  286.0 |        – |       0 |
+| claude         | Chao2     |         5 |       19 |       27.0 |    8.0 |    21.6% |       – |
+| all sources    | Chao2     |        26 |       54 |       26.0 |  704.0 |    92.9% |       – |
+| claude × codex | Chapman   |         – |       54 |      758.0 |  704.0 |        – |       0 |
 
 ## Defects
 
@@ -89,3 +94,37 @@ Each source's column counts the occasions that found the defect.
 | D33 | The ComboBox repick fallback reports an option commit for an action row.                                                                                         | packages/ui/src/components/ComboBox/ComboBox.tsx:248 (ComboBoxFrame)                                               |    20 |      0 |     1 | low      |
 | D34 | Fit-width ComboBox renders section items outside their collection and throws.                                                                                    | packages/ui/src/components/ComboBox/ComboBox.tsx:168 (ComboBox)                                                    |    20 |      0 |     1 | medium   |
 | D35 | The picker close listener stays attached to the old input when the hook's ref target changes.                                                                    | packages/ui/src/components/ColorField/usePickerClose.ts:15 (usePickerClose)                                        |    21 |      0 |     1 | low      |
+| D36 | A pending color pick can commit after the field becomes read-only                                                                                                | packages/ui/src/components/ColorField/ColorField.tsx:113 (ColorField)                                              |     – |      0 |     0 | medium   |
+| D37 | The color conversion comment incorrectly lists OKLCH as falling back to black                                                                                    | packages/ui/src/components/ColorField/ColorField.tsx:49 (hex8Of)                                                   |     – |      0 |     0 | low      |
+| D38 | Resolving a mixed color during live preview changes the picker commit.                                                                                           | packages/ui/src/components/ColorField/ColorField.tsx:87 (ColorField)                                               |     – |      0 |     0 | medium   |
+| D39 | A picker preview can cancel a real mixed-to-black edit.                                                                                                          | packages/ui/src/components/ColorField/ColorField.tsx:105 (ColorField)                                              |     – |      0 |     0 | medium   |
+| D40 | Removing a color field during a picker preview leaves the preview active.                                                                                        | packages/ui/src/components/ColorField/ColorField.tsx:109 (ColorField)                                              |     – |      0 |     0 | medium   |
+| D41 | A read-only color swatch still exposes an enabled native input.                                                                                                  | packages/ui/src/components/ColorField/ColorField.tsx:92 (ColorField)                                               |     – |      0 |     0 | medium   |
+| D42 | A ColorField disabled for a reason other than the native attribute draws as enabled, because `.color` dims only on `:disabled`                                   | packages/ui/src/components/ColorField/ColorField.module.css:26 (.color:disabled)                                   |     – |      0 |     0 | medium   |
+| D43 | Canceling an opacity drag passes onInput a percent-rounded alpha instead of the color the drag started from                                                      | packages/ui/src/components/ColorField/ColorField.tsx:126 (ColorField, OpacityRange onInput/onCancel)               |     – |      0 |     0 | low      |
+| D44 | With alpha={false}, the first pick drops the alpha of a held color                                                                                               | packages/ui/src/components/ColorField/ColorField.tsx:79 (compose / pickRgb)                                        |     – |      0 |     0 | low      |
+| D45 | A pending color pick can commit after the field becomes read-only                                                                                                | packages/ui/src/components/ColorField/ColorField.tsx:113 (ColorField)                                              |     – |      0 |     0 | medium   |
+| D46 | The color conversion comment incorrectly lists OKLCH as falling back to black                                                                                    | packages/ui/src/components/ColorField/ColorField.tsx:49 (hex8Of)                                                   |     – |      0 |     0 | low      |
+| D47 | Resolving a mixed color during live preview changes the picker commit.                                                                                           | packages/ui/src/components/ColorField/ColorField.tsx:87 (ColorField)                                               |     – |      0 |     0 | medium   |
+| D48 | A picker preview can cancel a real mixed-to-black edit.                                                                                                          | packages/ui/src/components/ColorField/ColorField.tsx:105 (ColorField)                                              |     – |      0 |     0 | medium   |
+| D49 | Removing a color field during a picker preview leaves the preview active.                                                                                        | packages/ui/src/components/ColorField/ColorField.tsx:109 (ColorField)                                              |     – |      0 |     0 | medium   |
+| D50 | A read-only color swatch still exposes an enabled native input.                                                                                                  | packages/ui/src/components/ColorField/ColorField.tsx:92 (ColorField)                                               |     – |      0 |     0 | medium   |
+| D51 | A ComboBox disabled or made read-only while its list is open keeps the list open and still takes a pick                                                          | packages/ui/src/components/ComboBox/ComboBox.tsx:169 (ComboBox)                                                    |    22 |      2 |     0 | medium   |
+| D52 | Leaving a ComboBox blanks its text while the selection stays, when the selected option is no longer in `options`                                                 | packages/ui/src/components/ComboBox/ComboBox.tsx:160 (ComboBox)                                                    |    22 |      1 |     0 | medium   |
+| D53 | A ComboBox's load error is drawn with no background, over whatever is behind the popover                                                                         | packages/ui/src/components/ComboBox/ComboBox.module.css:64 (.error)                                                |    22 |      1 |     0 | medium   |
+| D54 | ComboBox's type accepts React Aria's `items` and `defaultItems`, which draw nothing, and `items` turns filtering off                                             | packages/ui/src/components/ComboBox/ComboBox.tsx:58 (ComboBoxProps)                                                |    22 |      5 |     0 | low      |
+| D55 | Canceling an edit of a color ColorField cannot read sends black instead of the color it began from                                                               | packages/ui/src/components/ColorField/ColorField.tsx:122 (preview)                                                 |    22 |      5 |     0 | medium   |
+| D56 | Moving the opacity of a color ColorField cannot read overwrites it with black                                                                                    | packages/ui/src/components/ColorField/ColorField.tsx:109 (alphaLocked)                                             |    22 |      4 |     0 | medium   |
+| D57 | ColorField lets `value` be omitted without `mixed` or `unset`, and then edits a black nobody set                                                                 | packages/ui/src/components/ColorField/ColorField.tsx:18 (ColorFieldProps)                                          |    22 |      2 |     0 | low      |
+| D58 | A ColorField inside a Field takes neither the field's name nor its description or error, and the field's label points at nothing                                 | packages/ui/src/components/ColorField/ColorField.tsx:135 (ColorField)                                              |    22 |      2 |     0 | medium   |
+| D59 | ColorModeControl's default name overrides the label of the Field around it                                                                                       | packages/ui/src/components/ColorModeControl/ColorModeControl.tsx:38 (ColorModeControl)                             |    22 |      2 |     0 | low      |
+| D60 | Finishing a pick at a boundary hands back the picked paint, not the one the owner applied                                                                        | packages/ui/src/components/ColorField/useColorPickBoundary.ts:12 (useColorPickBoundary)                            |    22 |      3 |     0 | low      |
+| D61 | Picking black over a color ColorField cannot read is dropped, because the unreadable color is treated as already being black                                     | packages/ui/src/components/ColorField/ColorField.tsx:134 (ColorField, placeholder)                                 |    23 |      1 |     0 | medium   |
+| D62 | An owner writing black over a mixed or unset ColorField mid-pick is not noticed, so the pick's draft wins over the owner's value                                 | packages/ui/src/components/ColorField/ColorField.tsx:87 (ColorField, pickDraft.over)                               |    23 |      1 |     0 | low      |
+| D63 | Clicking a ComboBox row that is a link or runs an action commits the previously selected option                                                                  | packages/ui/src/components/ComboBox/ComboBox.tsx:176 (ComboBox, `pressing` and the `onSelectionChange` wrapper)    |    24 |      1 |     0 | medium   |
+| D64 | A load that fails after the user stops typing never shows its error under the default filter                                                                     | packages/ui/src/components/ComboBox/ComboBox.tsx:189 (ComboBox, `allowsEmptyCollection`)                           |    24 |      1 |     0 | medium   |
+| D65 | ComboBox's type accepts React Aria's `value` and `onChange`, which are ignored or override its own selection props                                               | packages/ui/src/components/ComboBox/ComboBox.tsx:59 (ComboBoxProps)                                                |    24 |      2 |     0 | low      |
+| D66 | A disabled ComboBox with a `name` still submits its value                                                                                                        | packages/ui/src/components/ComboBox/ComboBox.tsx:181 (ComboBox)                                                    |    24 |      1 |     0 | low      |
+| D67 | ComboBox accepts both `options` and `children` and silently drops the children                                                                                   | packages/ui/src/components/ComboBox/ComboBox.tsx:62 (ComboBoxProps), :225 (`rows ?? children`)                     |    25 |      1 |     0 | low      |
+| D68 | CommandPalette's highlighted row is invisible under forced colors                                                                                                | packages/ui/src/components/CommandPalette/CommandPalette.module.css:56 (.rowActive)                                |    25 |      1 |     0 | low      |
+| D69 | A ComboBox option with a rich label and no `textValue` typechecks, but cannot be found by typing and blanks the input when chosen                                | packages/ui/src/components/ComboBox/ComboBox.tsx:119 (ComboBox, `rows`; ComboBoxItem)                              |    26 |      1 |     0 | low      |

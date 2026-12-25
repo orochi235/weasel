@@ -257,6 +257,66 @@
    "at": "2026-12-23T02:10:24.355Z",
    "matcher": "claude-opus-5-6",
    "findings": 11
+  },
+  {
+   "n": 23,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/23-claude.md",
+   "costUsd": 1.4119112,
+   "minutes": 2.2019333333333333,
+   "at": "2026-12-25T18:30:44.060Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 24,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/24-claude.md",
+   "costUsd": 1.7978818000000003,
+   "minutes": 3.075633333333333,
+   "at": "2026-12-25T18:33:53.900Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 25,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/25-claude.md",
+   "costUsd": 1.2192262,
+   "minutes": 2.5247833333333336,
+   "at": "2026-12-25T18:36:29.023Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 26,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/26-claude.md",
+   "costUsd": 1.935988,
+   "minutes": 3.0796,
+   "at": "2026-12-25T18:39:39.736Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 27,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/27-claude.md",
+   "costUsd": 1.6153351999999999,
+   "minutes": 2.96265,
+   "at": "2026-12-25T18:42:41.283Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
   }
  ],
  "defects": [
@@ -1053,18 +1113,323 @@
    "severity": "low",
    "scenario": "Pass a Bounds page at x = 0, y = 0, width = 100, height = 40, rotation = π/2. Page guides advertise x = 0 and 100 and y = 0 and 40, while the same Bounds supplied as a target advertises x = 30 and 70 and y = -30 and 70. Page edges should track the rotated page or the option should require a precomputed axis-aligned box.",
    "fix": [
-    "packages/guides/src/guides/alignment/types.ts"
+    "packages/guides/src/guides/alignment/types.ts",
+    "packages/guides/src/guides/alignment/derive.ts"
    ],
    "size": "design",
    "cause": "page accepts pose fields that its emitter ignores",
    "confidence": "sure",
    "firstOccasion": 22,
    "sightings": [
-    22
+    22,
+    23,
+    24,
+    25,
+    26,
+    27
    ],
    "sources": {
     "codex": [
      22
+    ],
+    "claude": [
+     23,
+     24,
+     25,
+     26,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "matchSpacing snapping both axes can run the box into a target diagonal to it",
+   "where": "packages/guides/src/guides/alignment/spacing.ts:273 (matchSpacing)",
+   "severity": "medium",
+   "scenario": "`runsInto` checks each axis's placement with the other axis unmoved, and the re-check after both snaps asks only `equalGaps`. Box {0,0,10,10}, tolerance 5; targets L {-26,0,10,10}, T {0,-26,10,10}, D {12,12,10,10}, an x pair 20 apart {400,400,10,10},{430,400,10,10}, and a y pair 20 apart {300,300,10,10},{300,330,10,10}. x offers +4 (20 from L), y offers +4 (20 from T); D shares neither the box's row nor its column at the start, so neither offer sees it. Both equal gaps still hold at (4,4), so the result is dx=4, dy=4 and the box lands 4..14, overlapping D at 12..14 on both axes, though it started clear of it. The ruling (docs/unruled.md, D19) and `spacingOffers`' doc say an equal-spacing placement never runs the box into a target it stood clear of. One axis's snap should be dropped. `spacingSnapSource`'s `holds` re-checks only `equalGaps` too.",
+   "fix": [
+    "packages/guides/src/guides/alignment/spacing.ts",
+    "packages/guides/src/sources/spacing.ts",
+    "packages/guides/src/guides/alignment/spacing.test.ts"
+   ],
+   "size": "function",
+   "cause": "collision checked per axis, never at the combined landing",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    24,
+    25,
+    26,
+    27
+   ],
+   "sources": {
+    "claude": [
+     23,
+     24,
+     25,
+     26,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "matchSpacing drops both snaps when each undoes the other, though either alone holds",
+   "where": "packages/guides/src/guides/alignment/spacing.ts:280 (matchSpacing)",
+   "severity": "medium",
+   "scenario": "Box {0,0,10,10}, tolerance 5; targets L {-26,-8,10,10}, T {-8,-26,10,10}, and pairs 20 apart far away, an x pair {400,400,10,10},{430,400,10,10} and a y pair {300,300,10,10},{300,330,10,10}. x offers +4 (20 from L) and y offers +4 (20 from T). With both applied the box is at (4,4): it no longer shares L's rows (-8..2) or T's columns (-8..2), so `keepX` and `keepY` are both false in the same pass and both are set to null. The result is dx=0, dy=0 and no gaps. With only one dropped, the other is a valid equal-spacing snap in tolerance, and is what a call with the other axis `null` returns. A diagonal near-miss therefore gets no snap at all.",
+   "fix": [
+    "packages/guides/src/guides/alignment/spacing.ts",
+    "packages/guides/src/guides/alignment/spacing.test.ts"
+   ],
+   "size": "function",
+   "cause": "both failing axes nulled at once instead of one, then re-checked",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    24,
+    25,
+    26,
+    27
+   ],
+   "sources": {
+    "claude": [
+     23,
+     24,
+     25,
+     26,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Equal spacing reads a turned or flipped Bounds raw instead of the box it covers, unlike deriveAlignmentGuides",
+   "where": "packages/guides/src/guides/alignment/spacing.ts:11 (lo / hi, used by measureGaps and matchSpacing)",
+   "severity": "medium",
+   "scenario": "`Bounds` may carry `rotation`/`transform`, and a negative width or height is the flip a bare box carries (`positiveBox`). `measureGaps([{x:10,y:0,width:-10,height:10},{x:30,y:0,width:10,height:10}],'x')` takes lo=10, hi=0 for the first box and reports a gap 0..30 (30) where the boxes stand 10..30 (20) apart. A 100×10 target with `rotation: Math.PI/2` is measured as 100 wide. The same boxes passed to `deriveAlignmentGuides` go through `visualBoundsViaDescriptor` and give the drawn edges, so alignment and spacing disagree about where one target is. `matchSpacing`'s own `bounds` is read raw as well, so its snap and markers are wrong for such a box.",
+   "fix": [
+    "packages/guides/src/guides/alignment/spacing.ts",
+    "packages/guides/src/guides/alignment/types.ts",
+    "packages/guides/src/guides/alignment/spacing.test.ts"
+   ],
+   "size": "design",
+   "cause": "inputs not axis-aligned or normalized",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    24,
+    25,
+    26,
+    27
+   ],
+   "sources": {
+    "claude": [
+     23,
+     24,
+     25,
+     26,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Inverting a guide op's inverse before it is applied loses the guide's index",
+   "where": "packages/guides/src/guides/ops.ts:122 (createRemoveGuideOp invert; also inverseOf, line 95)",
+   "severity": "low",
+   "scenario": "store holds [b, c]. `const add = createAddGuideOp(store, a, 0)`; apply it, giving [a, b, c]; take `redo = add.invert().invert()`; then undo with `add.invert().apply(null)` and apply `redo`. The inner remove op was never applied, so its inverse is `addGuideOp(store, guide, undefined, op)`, and `a` goes in at the end: [b, c, a] rather than [a, b, c]. The same happens for a replace between two ids: `op.invert().invert()` on an applied swap inverts two unapplied undo steps, whose add has no index, so the moved guide lands at the end rather than where `from` stood. The remove→add direction already carries `undoes` so that a double inverse is the original op; the add→remove direction and `inverseOf` do not.",
+   "fix": [
+    "packages/guides/src/guides/ops.ts",
+    "packages/guides/src/guides/ops.test.ts"
+   ],
+   "size": "function",
+   "cause": "unapplied inverse does not remember the op it undoes",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    24,
+    25,
+    26,
+    27
+   ],
+   "sources": {
+    "claude": [
+     23,
+     24,
+     25,
+     26,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A guide whose span is open-ended (±Infinity) is given to the renderer with infinite coordinates",
+   "where": "packages/guides/src/guides/layer.ts:105 (createGuidesLayer draw)",
+   "severity": "low",
+   "scenario": "`{ id:'g', axis:'x', offset:50, span:{ min:0, max:Infinity } }`, a line running from the top edge on down, is valid for `Guide.span`. The layer projects `max` to screen y = Infinity and passes it to `tickedSegment`, which writes Infinity into the path's coords, both for the segment and for the far tick. The segment has no finite length to stroke, so it cannot draw as the visible half-line it describes. The end should be clipped to the canvas (with `lineWidth`/tick to spare) and its tick left out.",
+   "fix": [
+    "packages/guides/src/guides/layer.ts"
+   ],
+   "size": "function",
+   "cause": "span ends not clipped to the canvas",
+   "confidence": "likely",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    26,
+    27
+   ],
+   "sources": {
+    "claude": [
+     23,
+     26,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "measureGaps misses a visible gap when the left box has a nearer neighbor in other rows, but finds it in the mirrored layout",
+   "where": "packages/guides/src/guides/alignment/spacing.ts:96 (measureGapSpans)",
+   "severity": "medium",
+   "scenario": "Tall A{0,0,10,100}, B{30,0,10,20}, C{60,60,10,20}. Only the 'after' side is walked, and A's nearest box to its right is B, so the clear 50-unit gap A..C in rows 60..80 is never measured, although A is C's nearest box on the left. Mirror the layout (A on the right) and both gaps are measured. So a box dragged to about 50 from a neighbor snaps to equal spacing in one layout and not in its mirror image (likewise top/bottom on y). `equalGaps` disagrees with it too: for a dragged C it does count A..C as C's own gap, through `neighborGaps(…, 'before')`. The gaps should be the union of both sides' neighbor gaps, which `distinctGaps` already dedupes.",
+   "fix": [
+    "packages/guides/src/guides/alignment/spacing.ts",
+    "packages/guides/src/guides/alignment/spacing.pbt.test.ts",
+    "docs/guide/content/reference/06-editing/11-placement-aids.md"
+   ],
+   "size": "function",
+   "cause": "neighbor relation is not symmetric but only one side is walked",
+   "confidence": "likely",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    25,
+    27
+   ],
+   "sources": {
+    "claude": [
+     24,
+     25,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "siblingIds throws for a container with a very large number of children",
+   "where": "packages/guides/src/guides/alignment/sceneBounds.ts:107 (withDescendants)",
+   "severity": "low",
+   "scenario": "`stack.push(...scene.childrenOf(id))` passes every child as an argument. With a moving group that holds children in the low hundreds of thousands (an imported point cloud or map), the engine's argument limit is passed and `siblingBounds(scene, [group])` throws `RangeError: Maximum call stack size exceeded` instead of returning the siblings. Pushing in a loop has no such limit.",
+   "size": "line",
+   "cause": "unbounded argument spread",
+   "confidence": "likely",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    26,
+    27
+   ],
+   "sources": {
+    "claude": [
+     25,
+     26,
+     27
+    ]
+   },
+   "fix": [
+    "packages/guides/src/guides/alignment/sceneBounds.ts",
+    "packages/guides/src/sources/targets.ts"
+   ]
+  },
+  {
+   "id": "D42",
+   "claim": "A page box with a negative size gives guides an inverted span",
+   "where": "packages/guides/src/guides/alignment/derive.ts:39 (deriveAlignmentGuides, add)",
+   "severity": "low",
+   "scenario": "`deriveAlignmentGuides([], {page: {x:0, y:100, width:200, height:-100}})` emits x guides with `span: {min:100, max:0}`, because `page` skips the normalizing that targets get from `visualBoundsViaDescriptor`. Any union over that span then loses the page. A sibling at y 40..60 on the same line merges to `minOf(100,40)=40`, `maxOf(0,60)=60`, and `stretchSpan` for a box at 40..60 also answers 40..60, where 0..100 is right. The drawn line stops short of the page that produced it.",
+   "size": "line",
+   "cause": "page box not normalized the way targets are",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26,
+    27
+   ],
+   "sources": {
+    "claude": [
+     26,
+     27
+    ]
+   },
+   "fix": [
+    "packages/guides/src/guides/alignment/derive.ts"
+   ]
+  },
+  {
+   "id": "D43",
+   "claim": "A dashed guide with a span turns solid when zoomed far in",
+   "where": "packages/guides/src/guides/layer.ts:101 (createGuidesLayer draw)",
+   "severity": "low",
+   "scenario": "`dash: [4, 2]` with a guide spanning 1000 world units, at a zoom above 300. The whole span is emitted in screen px (over 300,000 px) although only the canvas's height of it is visible. `dashPattern` reads a line cut into more than `MAX_DASH_RUNS` (100,000) runs as solid, so the guide loses its dash. Below that zoom, up to 100,000 runs are cut for a line showing a few hundred. A span-less guide beside it is clipped to the canvas and stays dashed.",
+   "size": "function",
+   "cause": "span not clipped to the visible canvas",
+   "confidence": "likely",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "claude": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Alignment lines closer than 0.001 world units merge, whatever the document's scale",
+   "where": "packages/guides/src/guides/alignment/derive.ts:13 (EPS, used by merged)",
+   "severity": "low",
+   "scenario": "In a scene in small units (normalized 0..1 coordinates, degrees), siblings with left edges at x 0.0100 and 0.0108 give one guide, at whichever was found first. At a zoom of 10,000 px per unit those edges are 8 px apart on screen, and the second sibling cannot be aligned to: a box snaps to the other's edge while the merged span claims both. The tolerance is an absolute world length with no option and no relation to the boxes' size or the view.",
+   "fix": [
+    "packages/guides/src/guides/alignment/derive.ts",
+    "packages/guides/src/guides/alignment/types.ts"
+   ],
+   "size": "function",
+   "cause": "absolute world-unit epsilon",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "claude": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Equal spacing counts gaps as equal when they differ by up to 0.001 world units, whatever their size",
+   "where": "packages/guides/src/guides/alignment/spacing.ts:212 (isSize)",
+   "severity": "low",
+   "scenario": "In a scene in small units, a snap to a 0.0100 gap also marks a 0.0108 gap elsewhere as equal, 8% off and 8 px apart at 10,000 px per unit. Gaps under 0.001 all count as equal to one another. `measureGaps` and `sameGap` in the same file tell these gaps apart (`EPS` 1e-6), so the module answers \"same size\" two ways.",
+   "size": "line",
+   "cause": "absolute world-unit epsilon, looser than the file's own",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "claude": [
+     26
     ]
    }
   }
@@ -1079,9 +1444,18 @@
    "from": "407828d186fd5a27bcfa1e5b041eb375ef5eb864",
    "to": "9896c00726ac95df7ef97ee54ea7b2a3647e2b04",
    "changed": true
+  },
+  {
+   "id": "D18",
+   "run": null,
+   "verdict": "fixed",
+   "after": 22,
+   "from": "a0e7fb6e20a01f9f1f8c74e456274f1cc8b550d1",
+   "to": "71c128ca90ed021e57d0aca4d1aacf831224bf6a",
+   "changed": true
   }
  ],
- "reviewAt": "a0e7fb6e20a01f9f1f8c74e456274f1cc8b550d1",
+ "reviewAt": "bf034fda53acdac11be85ffe6c2dd575350a6bfc",
  "fixMoves": [
   {
    "run": 754,
@@ -1097,6 +1471,12 @@
    "from": "3040fa5412fbb9179ff39c1349a25bf08735e04e",
    "to": "a0e7fb6e20a01f9f1f8c74e456274f1cc8b550d1",
    "kept": 0.983
+  },
+  {
+   "after": 22,
+   "from": "71c128ca90ed021e57d0aca4d1aacf831224bf6a",
+   "to": "bf034fda53acdac11be85ffe6c2dd575350a6bfc",
+   "kept": 1
   }
  ]
 }

@@ -4,6 +4,8 @@
  "files": [
   "packages/ui/src/components/ColorField/ColorField.tsx",
   "packages/ui/src/components/ColorField/index.ts",
+  "packages/ui/src/components/ColorField/readHex8.ts",
+  "packages/ui/src/components/ColorField/useColorPickBoundary.ts",
   "packages/ui/src/components/ColorField/usePickerClose.ts",
   "packages/ui/src/components/ColorModeControl/ColorModeControl.stories.module.css",
   "packages/ui/src/components/ColorModeControl/ColorModeControl.stories.tsx",
@@ -249,6 +251,66 @@
    "at": "2026-12-05T18:11:41.362Z",
    "matcher": "gpt-6.2-sol",
    "findings": 10
+  },
+  {
+   "n": 22,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/22-claude.md",
+   "costUsd": 2.3346147999999998,
+   "minutes": 3.1864,
+   "at": "2026-12-25T18:53:44.791Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 23,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/23-claude.md",
+   "costUsd": 1.7097108,
+   "minutes": 3.3116499999999998,
+   "at": "2026-12-25T18:57:08.994Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 24,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/24-claude.md",
+   "costUsd": 1.9297322,
+   "minutes": 3.245016666666667,
+   "at": "2026-12-25T19:00:26.124Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 25,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/25-claude.md",
+   "costUsd": 1.7499048,
+   "minutes": 3.0271999999999997,
+   "at": "2026-12-25T19:03:33.475Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 26,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/26-claude.md",
+   "costUsd": 2.0811548,
+   "minutes": 2.79075,
+   "at": "2026-12-25T19:06:29.513Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -525,6 +587,10 @@
     "claude": [
      10
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part1_2",
+    "id": "D17"
    }
   },
   {
@@ -563,6 +629,10 @@
     "claude": [
      15
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part1_2",
+    "id": "D18"
    }
   },
   {
@@ -1083,6 +1153,976 @@
      21
     ]
    }
+  },
+  {
+   "id": "D36",
+   "claim": "A pending color pick can commit after the field becomes read-only",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:113 (ColorField)",
+   "severity": "medium",
+   "scenario": "Start a pick and move from red to green, then let an asynchronous update set readOnly before closing the picker. The chip refuses further input, but its native change or blur still flushes the held green draft through the field's onChange. A held field should drop the pending write.",
+   "fix": [
+    "packages/ui/src/components/ColorField/ColorChip.tsx"
+   ],
+   "size": "function",
+   "cause": "picker commit bypasses the input hold guard",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part1_2",
+    "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+    "id": "D11",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part2_1",
+     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+     "id": "D15",
+     "sightings": [
+      17,
+      19,
+      21
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "ui.components.part1_2",
+    "id": "D19"
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "The color conversion comment incorrectly lists OKLCH as falling back to black",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:49 (hex8Of)",
+   "severity": "low",
+   "scenario": "Pass oklch(70% 0.15 30) as the field value. The comment says OKLCH cannot be read and falls back to black, but parseColor converts OKLCH to sRGB and the field displays that converted color.",
+   "size": "line",
+   "cause": "stale parser example",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part1_2",
+    "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part2_1",
+     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+     "id": "D16",
+     "sightings": [
+      17,
+      18,
+      20
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "ui.components.part1_2",
+    "id": "D20"
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Resolving a mixed color during live preview changes the picker commit.",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:87 (ColorField)",
+   "severity": "medium",
+   "scenario": "A mixed selection contains two fills with different opacities. The first blue picker tick sends six-digit RGB, and the consumer previews that RGB while preserving each fill's opacity and clears mixed because their RGB now agrees. Closing the same pick now sends eight-digit RGBA using the displayed alpha, so a consumer that preserves opacity only for six-digit edits overwrites both opacities. The gesture should retain its original RGB-only intent.",
+   "size": "function",
+   "cause": "live props determine the scope of an in-progress edit",
+   "confidence": "sure",
+   "fix": [
+    "packages/ui/src/components/ColorField/ColorChip.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part1_2",
+    "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+    "id": "D13",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part2_1",
+     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+     "id": "D24",
+     "sightings": [
+      18,
+      19,
+      20,
+      21
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "ui.components.part1_2",
+    "id": "D21"
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A picker preview can cancel a real mixed-to-black edit.",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:105 (ColorField)",
+   "severity": "medium",
+   "scenario": "An initially mixed field draws the black placeholder. The user previews red and then black, and the consumer clears mixed when previewing a common color. Closing the picker invokes onCancel because ColorChip sees placeholder=false and an RGB equal to its starting placeholder. The edit should commit black to the mixed selection.",
+   "fix": [
+    "packages/ui/src/components/ColorField/ColorChip.tsx"
+   ],
+   "size": "function",
+   "cause": "placeholder status is read at close instead of captured at gesture start",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part1_2",
+    "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+    "id": "D14",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part2_1",
+     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+     "id": "D25",
+     "sightings": [
+      18
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "ui.components.part1_2",
+    "id": "D22"
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Removing a color field during a picker preview leaves the preview active.",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:109 (ColorField)",
+   "severity": "medium",
+   "scenario": "A fill editor sends live writes through onInput. After a picker tick, the containing inspector unmounts the field while the native picker is still active. The picker listener is removed, with neither a commit nor a restore or cancellation, so the caller can retain a live write or open preview transaction. An interrupted edit should settle the preview as the opacity slider does on unmount.",
+   "fix": [
+    "packages/ui/src/components/ColorField/ColorChip.tsx"
+   ],
+   "size": "function",
+   "cause": "picker lifecycle has no unmount cancellation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part1_2",
+    "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part2_1",
+     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+     "id": "D26",
+     "sightings": [
+      18,
+      19,
+      20,
+      21
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "ui.components.part1_2",
+    "id": "D23"
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A read-only color swatch still exposes an enabled native input.",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:92 (ColorField)",
+   "severity": "medium",
+   "scenario": "A screen reader user tabs to a color field with readOnly set and no reason. The native input is still focusable and has no disabled or read-only state exposed, but activating it does nothing because ColorChip prevents the click. The accessibility state should communicate that the control cannot be edited.",
+   "size": "line",
+   "cause": "read-only state is dropped for the native swatch role",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part1_2",
+    "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+    "id": "D16",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part2_1",
+     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+     "id": "D28",
+     "sightings": [
+      18,
+      21
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "ui.components.part1_2",
+    "id": "D24"
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A ColorField disabled for a reason other than the native attribute draws as enabled, because `.color` dims only on `:disabled`",
+   "where": "packages/ui/src/components/ColorField/ColorField.module.css:26 (.color:disabled)",
+   "severity": "medium",
+   "scenario": "`<ColorField disabled disabledReason=\"Locked by the theme\" …/>` → `useNativeHold` (packages/ui/src/components/Disabled/nativeHold.ts:39) gives a reachable hold `aria-disabled=\"true\"` + `data-disabled` and no native `disabled`, so the chip keeps full opacity, no disabled filter and a pointer cursor while every pick is refused. Checkbox's skin covers this (`box.module.css`: `:is(:disabled, [aria-disabled='true'])`); the color chip should too (and skip the pointer cursor).",
+   "size": "line",
+   "cause": "selector misses aria-disabled hold",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part1_2",
+    "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+    "id": "D10",
+    "sightings": [
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part1_2",
+    "id": "D25"
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Canceling an opacity drag passes onInput a percent-rounded alpha instead of the color the drag started from",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:126 (ColorField, OpacityRange onInput/onCancel)",
+   "severity": "low",
+   "scenario": "`value=\"#ff000001\"` with `alpha`, live-preview consumer. User drags the opacity slider, presses Escape. InlineRange's cancel sends the start value back through `onValueInput` (InlineRange.edit.test \"Escape cancels a drag: the start value goes back to onValueInput\"), but OpacityRange works in whole percents (`Math.round(value * 100)` → 0), so ColorField calls `onInput('#ff000000')` and then `onCancel`. `onCancel`'s doc promises \"after `onInput` got its starting color back\"; the consumer's preview is left at alpha 00 instead of 01 (any byte that doesn't survive byte→percent→byte, e.g. 0x01, 0x03, 0xFE, is altered). The restore should send the exact starting color (`compose(visibleRgb, alpha01)`), e.g. by ColorField sending the start itself on cancel rather than echoing the rounded value.",
+   "fix": [
+    "packages/ui/src/components/ColorField/ColorField.tsx",
+    "packages/ui/src/components/OpacityRange/OpacityRange.tsx"
+   ],
+   "size": "function",
+   "cause": "cancel restore passes through 1% quantization",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part1_2",
+    "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+    "id": "D17",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part2_1",
+     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+     "id": "D11",
+     "sightings": [
+      10
+     ]
+    }
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "With alpha={false}, the first pick drops the alpha of a held color",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:79 (compose / pickRgb)",
+   "severity": "low",
+   "scenario": "`<ColorField value=\"#ff000080\" onChange={…} />` with no `alpha`. The chip shows `#ff0000`. Picking green emits `#00ff00`, so the color silently goes from 50% to fully opaque. `value` documents `#rrggbbaa` as accepted input, and `alphaDisabled` exists for consumers that drop alpha, so a consumer without the slider still expects the alpha it already holds to survive a hue change. Composing with `alpha01` whenever `alpha01 < 1` would keep it.",
+   "size": "line",
+   "cause": "compose ignores held alpha when the slider is hidden",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part1_2",
+    "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+    "id": "D18",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part2_1",
+     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+     "id": "D13",
+     "sightings": [
+      15
+     ]
+    }
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A pending color pick can commit after the field becomes read-only",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:113 (ColorField)",
+   "severity": "medium",
+   "scenario": "Start a pick and move from red to green, then let an asynchronous update set readOnly before closing the picker. The chip refuses further input, but its native change or blur still flushes the held green draft through the field's onChange. A held field should drop the pending write.",
+   "fix": [
+    "packages/ui/src/components/ColorField/ColorChip.tsx"
+   ],
+   "size": "function",
+   "cause": "picker commit bypasses the input hold guard",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part1_2",
+    "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+    "id": "D19",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part2_1",
+     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+     "id": "D36",
+     "sightings": [],
+     "from": {
+      "area": "ui.components.part1_2",
+      "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+      "id": "D11",
+      "sightings": [],
+      "from": {
+       "area": "ui.components.part2_1",
+       "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+       "id": "D15",
+       "sightings": [
+        17,
+        19,
+        21
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "The color conversion comment incorrectly lists OKLCH as falling back to black",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:49 (hex8Of)",
+   "severity": "low",
+   "scenario": "Pass oklch(70% 0.15 30) as the field value. The comment says OKLCH cannot be read and falls back to black, but parseColor converts OKLCH to sRGB and the field displays that converted color.",
+   "size": "line",
+   "cause": "stale parser example",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part1_2",
+    "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+    "id": "D20",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part2_1",
+     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+     "id": "D37",
+     "sightings": [],
+     "from": {
+      "area": "ui.components.part1_2",
+      "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+      "id": "D12",
+      "sightings": [],
+      "from": {
+       "area": "ui.components.part2_1",
+       "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+       "id": "D16",
+       "sightings": [
+        17,
+        18,
+        20
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Resolving a mixed color during live preview changes the picker commit.",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:87 (ColorField)",
+   "severity": "medium",
+   "scenario": "A mixed selection contains two fills with different opacities. The first blue picker tick sends six-digit RGB, and the consumer previews that RGB while preserving each fill's opacity and clears mixed because their RGB now agrees. Closing the same pick now sends eight-digit RGBA using the displayed alpha, so a consumer that preserves opacity only for six-digit edits overwrites both opacities. The gesture should retain its original RGB-only intent.",
+   "size": "function",
+   "cause": "live props determine the scope of an in-progress edit",
+   "confidence": "sure",
+   "fix": [
+    "packages/ui/src/components/ColorField/ColorChip.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part1_2",
+    "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+    "id": "D21",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part2_1",
+     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+     "id": "D38",
+     "sightings": [],
+     "from": {
+      "area": "ui.components.part1_2",
+      "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+      "id": "D13",
+      "sightings": [],
+      "from": {
+       "area": "ui.components.part2_1",
+       "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+       "id": "D24",
+       "sightings": [
+        18,
+        19,
+        20,
+        21
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A picker preview can cancel a real mixed-to-black edit.",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:105 (ColorField)",
+   "severity": "medium",
+   "scenario": "An initially mixed field draws the black placeholder. The user previews red and then black, and the consumer clears mixed when previewing a common color. Closing the picker invokes onCancel because ColorChip sees placeholder=false and an RGB equal to its starting placeholder. The edit should commit black to the mixed selection.",
+   "fix": [
+    "packages/ui/src/components/ColorField/ColorChip.tsx"
+   ],
+   "size": "function",
+   "cause": "placeholder status is read at close instead of captured at gesture start",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part1_2",
+    "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+    "id": "D22",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part2_1",
+     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+     "id": "D39",
+     "sightings": [],
+     "from": {
+      "area": "ui.components.part1_2",
+      "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+      "id": "D14",
+      "sightings": [],
+      "from": {
+       "area": "ui.components.part2_1",
+       "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+       "id": "D25",
+       "sightings": [
+        18
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Removing a color field during a picker preview leaves the preview active.",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:109 (ColorField)",
+   "severity": "medium",
+   "scenario": "A fill editor sends live writes through onInput. After a picker tick, the containing inspector unmounts the field while the native picker is still active. The picker listener is removed, with neither a commit nor a restore or cancellation, so the caller can retain a live write or open preview transaction. An interrupted edit should settle the preview as the opacity slider does on unmount.",
+   "fix": [
+    "packages/ui/src/components/ColorField/ColorChip.tsx"
+   ],
+   "size": "function",
+   "cause": "picker lifecycle has no unmount cancellation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part1_2",
+    "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+    "id": "D23",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part2_1",
+     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+     "id": "D40",
+     "sightings": [],
+     "from": {
+      "area": "ui.components.part1_2",
+      "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+      "id": "D15",
+      "sightings": [],
+      "from": {
+       "area": "ui.components.part2_1",
+       "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+       "id": "D26",
+       "sightings": [
+        18,
+        19,
+        20,
+        21
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A read-only color swatch still exposes an enabled native input.",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:92 (ColorField)",
+   "severity": "medium",
+   "scenario": "A screen reader user tabs to a color field with readOnly set and no reason. The native input is still focusable and has no disabled or read-only state exposed, but activating it does nothing because ColorChip prevents the click. The accessibility state should communicate that the control cannot be edited.",
+   "size": "line",
+   "cause": "read-only state is dropped for the native swatch role",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part1_2",
+    "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+    "id": "D24",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part2_1",
+     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+     "id": "D41",
+     "sightings": [],
+     "from": {
+      "area": "ui.components.part1_2",
+      "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+      "id": "D16",
+      "sightings": [],
+      "from": {
+       "area": "ui.components.part2_1",
+       "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+       "id": "D28",
+       "sightings": [
+        18,
+        21
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A ComboBox disabled or made read-only while its list is open keeps the list open and still takes a pick",
+   "where": "packages/ui/src/components/ComboBox/ComboBox.tsx:169 (ComboBox)",
+   "severity": "medium",
+   "scenario": "open the list, then re-render with `readOnly`, `disabled`, or `disabled disabledReason=\"…\"` and click an option → the popover is still open, the click selects the row, and `onSelectionChange` and `onCommit({ source: 'option' })` both fire on a held control. It should close and drop the change, as `Select` does (`shut` in Select.tsx:172, tested in Select.shut.test.tsx).",
+   "size": "function",
+   "cause": "hold checked only on the key path, not on the selection callback or the open state",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    26
+   ],
+   "sources": {
+    "claude": [
+     22,
+     26
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/ComboBox/ComboBox.tsx",
+    "packages/ui/src/components/ComboBox/ComboBox.held.test.tsx"
+   ]
+  },
+  {
+   "id": "D52",
+   "claim": "Leaving a ComboBox blanks its text while the selection stays, when the selected option is no longer in `options`",
+   "where": "packages/ui/src/components/ComboBox/ComboBox.tsx:160 (ComboBox)",
+   "severity": "medium",
+   "scenario": "`filter=\"none\"` with `useAsyncOptions` (controlled `inputValue`, uncontrolled `selectedKey`, no `allowsCustomValue`) and a server that searches by code only. Pick \"3001 — Brick 2 x 4\": the label goes into the input, comes back as the next query, and the server answers `[]`. Tab or click away → the input becomes empty, though key `3001` is still selected and still submitted with the form. The same happens after typing a different query over a selection and blurring. The selected option's text should be put back.",
+   "size": "function",
+   "cause": "the selected option's text is not kept once a replaced `options` list drops it",
+   "confidence": "likely",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "claude": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A ComboBox's load error is drawn with no background, over whatever is behind the popover",
+   "where": "packages/ui/src/components/ComboBox/ComboBox.module.css:64 (.error)",
+   "severity": "medium",
+   "scenario": "`loadError` set with the list open → the \"Couldn't load options\" row is a sibling above the `RACListBox`, inside a popover that paints nothing, so red text sits directly on the page content under it, with the bordered list panel below. It should be inside the popover's surface.",
+   "fix": [
+    "packages/ui/src/components/ComboBox/ComboBox.module.css",
+    "packages/ui/src/components/ComboBox/ComboBox.tsx"
+   ],
+   "size": "function",
+   "cause": "the error row is outside the element that wears the popover surface",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "claude": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "ComboBox's type accepts React Aria's `items` and `defaultItems`, which draw nothing, and `items` turns filtering off",
+   "where": "packages/ui/src/components/ComboBox/ComboBox.tsx:58 (ComboBoxProps)",
+   "severity": "low",
+   "scenario": "`<ComboBox label=\"Color\" items={rows} />` type-checks and shows an empty list, since `children` is narrowed to `ReactNode` and so the render function `items` needs cannot be given. `<ComboBox options={OPTIONS} items={rows} />` also type-checks, and typing no longer filters the options.",
+   "size": "design",
+   "cause": "inherited props not omitted from the narrowed type",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    23,
+    24,
+    25,
+    26
+   ],
+   "sources": {
+    "claude": [
+     22,
+     23,
+     24,
+     25,
+     26
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/ComboBox/ComboBox.tsx"
+   ]
+  },
+  {
+   "id": "D55",
+   "claim": "Canceling an edit of a color ColorField cannot read sends black instead of the color it began from",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:122 (preview)",
+   "severity": "medium",
+   "scenario": "`value=\"var(--accent)\"` (or `lab(…)`, `rgb(from …)`) with `onInput` wired. Drag the opacity slider and press Escape, or pick a color and drag back to the start or unmount mid-pick → the owner has stored the preview, then receives `onInput('#000000…')` followed by `onCancel`, so it is left holding black. It should get its own string back, which is what the `start` ref is for.",
+   "size": "function",
+   "cause": "the start is recognized by parsed color, which an unreadable start does not have",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    23,
+    24,
+    25,
+    26
+   ],
+   "sources": {
+    "claude": [
+     22,
+     23,
+     24,
+     25,
+     26
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/ColorField/ColorField.tsx",
+    "packages/ui/src/components/ColorField/ColorField.test.tsx"
+   ]
+  },
+  {
+   "id": "D56",
+   "claim": "Moving the opacity of a color ColorField cannot read overwrites it with black",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:109 (alphaLocked)",
+   "severity": "medium",
+   "scenario": "`<ColorField alpha value=\"var(--accent)\" …>`: the chip shows the placeholder black and the slider is live; dragging it to 50% commits `#00000080`. An alpha-only edit has written the placeholder as a color, exactly what the slider is locked to prevent on a `mixed` or `unset` field. It should be locked until a color is picked.",
+   "size": "function",
+   "cause": "unreadable value not treated as a placeholder",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    23,
+    25,
+    26
+   ],
+   "sources": {
+    "claude": [
+     22,
+     23,
+     25,
+     26
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/ColorField/ColorField.tsx",
+    "packages/ui/src/components/ColorField/ColorField.test.tsx"
+   ]
+  },
+  {
+   "id": "D57",
+   "claim": "ColorField lets `value` be omitted without `mixed` or `unset`, and then edits a black nobody set",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:18 (ColorFieldProps)",
+   "severity": "low",
+   "scenario": "`<ColorField alpha value={maybeColor} onChange={…} />` with `maybeColor` undefined type-checks, draws a definite black swatch and a live slider; moving the slider commits `#000000xx`, and picking black commits nothing because it counts as unchanged. The type should require `value` unless `mixed` or `unset` is set.",
+   "size": "design",
+   "cause": "variants modeled as independent optional fields",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    25
+   ],
+   "sources": {
+    "claude": [
+     22,
+     25
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/ColorField/ColorField.tsx",
+    "packages/ui/src/components/Properties/ColorControls.tsx"
+   ]
+  },
+  {
+   "id": "D58",
+   "claim": "A ColorField inside a Field takes neither the field's name nor its description or error, and the field's label points at nothing",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:135 (ColorField)",
+   "severity": "medium",
+   "scenario": "`<Field label=\"Fill\" error=\"Too light\"><ColorField value=\"#fff\" onChange={…} /></Field>` → the color input is announced as \"Color\", with no description and no invalid state, and clicking the \"Fill\" label focuses nothing, since its `for` names an id no element carries. With `alpha`, the opacity slider instead takes the field's description and error and the label is a plain span. Every other single-value control here takes all of them from its `Field`.",
+   "size": "function",
+   "cause": "missing `useFieldControl`, and no `FieldScope` cleared around the slider",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    23
+   ],
+   "sources": {
+    "claude": [
+     22,
+     23
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/ColorField/ColorField.tsx",
+    "packages/ui/src/components/Properties/ColorControls.tsx"
+   ]
+  },
+  {
+   "id": "D59",
+   "claim": "ColorModeControl's default name overrides the label of the Field around it",
+   "where": "packages/ui/src/components/ColorModeControl/ColorModeControl.tsx:38 (ColorModeControl)",
+   "severity": "low",
+   "scenario": "`<Field label=\"Appearance\"><ColorModeControl … /></Field>` → the radiogroup is announced as \"Color mode\", not \"Appearance\", though `SegmentedBar` takes a `Field`'s name when given none. The default should apply only with no field naming it.",
+   "size": "line",
+   "cause": "default `aria-label` applied before the field is consulted",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    23
+   ],
+   "sources": {
+    "claude": [
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Finishing a pick at a boundary hands back the picked paint, not the one the owner applied",
+   "where": "packages/ui/src/components/ColorField/useColorPickBoundary.ts:12 (useColorPickBoundary)",
+   "severity": "low",
+   "scenario": "a `PaintInput` whose `onChange` returns a snapped paint (its documented contract: \"Return the paint actually applied when it differs\"), switched to a gradient while a pick is still open → `finish` commits the pick, the owner applies the snapped color, but the gradient is converted from the raw picked color, so the snap is lost.",
+   "fix": [
+    "packages/ui/src/components/ColorField/useColorPickBoundary.ts",
+    "packages/ui/src/components/PaintInput/PaintInput.tsx",
+    "packages/ui/src/components/GradientEditor/GradientEditor.tsx"
+   ],
+   "size": "function",
+   "cause": "the applied value returned by `onChange` is ignored",
+   "confidence": "likely",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    24,
+    26
+   ],
+   "sources": {
+    "claude": [
+     22,
+     24,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Picking black over a color ColorField cannot read is dropped, because the unreadable color is treated as already being black",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:134 (ColorField, placeholder)",
+   "severity": "medium",
+   "scenario": "`value=\"var(--accent)\"`, `alpha`. Moving only the opacity slider to 50% commits `#00000080`, replacing the color with translucent black. That is the \"commit a value composed against the placeholder black\" which `mixed` and `unset` lock the slider to prevent. The chip is not told that the black is a stand-in either, so a pick that moves and ends on black counts as unchanged and reports `onCancel` rather than committing `#000000`. An unreadable value should be a placeholder, as `mixed` and `unset` are.",
+   "size": "function",
+   "cause": "the black fallback for an unreadable value is not treated as a placeholder",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "claude": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "An owner writing black over a mixed or unset ColorField mid-pick is not noticed, so the pick's draft wins over the owner's value",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:87 (ColorField, pickDraft.over)",
+   "severity": "low",
+   "scenario": "a commit-only field (no `onInput`) is `mixed`. The user ticks red in the picker, so the draft records `over: '#000000'`, the placeholder. The owner then writes a real `value=\"#000000\"` with `mixed` off, as from an undo or a collaborator. `rgb6` is still `#000000`, so the draft survives, the chip keeps showing red, and closing the picker commits red over the owner's write. Any color but black drops the draft, as the comment above it promises (\"once the owner writes another, the owner's wins\").",
+   "size": "function",
+   "cause": "the draft is keyed on the placeholder's hex, not on whether the field was a placeholder",
+   "confidence": "likely",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "claude": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "Clicking a ComboBox row that is a link or runs an action commits the previously selected option",
+   "where": "packages/ui/src/components/ComboBox/ComboBox.tsx:176 (ComboBox, `pressing` and the `onSelectionChange` wrapper)",
+   "severity": "medium",
+   "scenario": "`<ComboBox defaultSelectedKey=\"r\" onCommit={…}>` holding a `<ComboBoxItem href=\"/new\">`. The user opens the list and clicks the link row. `pressing` sets `pickRef` for any press in the list; React Aria opens the link, then calls `manager.setSelectedKeys(manager.selectedKeys)` \"so that combobox closes\", which reports the unchanged key `'r'` through `onSelectionChange`. The wrapper sees `pickRef` set and calls `onCommit({ source: 'option', key: 'r' })`, though nobody picked Red. The same happens for a clicked `onAction` row when `selectedKey` and `inputValue` are both controlled and the typed text differs from the selected label: the `react-aria-item-action` event runs `state.close()` → `commitSelection`, which reports the old key inside the press. Pressing Enter on the same rows commits nothing (`row.onAction || row.href` returns early), so mouse and keyboard answer differently.",
+   "size": "function",
+   "cause": "pick flag set for any press in the list, not only on a selectable row",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "claude": [
+     24
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "A load that fails after the user stops typing never shows its error under the default filter",
+   "where": "packages/ui/src/components/ComboBox/ComboBox.tsx:189 (ComboBox, `allowsEmptyCollection`)",
+   "severity": "medium",
+   "scenario": "`<ComboBox options={[]} loading loadError={null}>` with the default `'contains'` filter. The user types \"br\": the collection is empty and `allowsEmptyCollection` is false, so React Aria does not open the list, and it records the text as `lastValue`. The request then fails and `loadError` is set. `allowsEmptyCollection` becomes true, but React Aria opens only when `inputValue !== lastValue`, or when a non-empty collection returns, so the popover stays shut and `errorLabel` is not seen until the user types again. The prop's doc says a failed load is shown whatever the `filter` or `allowsEmptyCollection`. The existing test sets `loadError` before typing, so it does not meet this order.",
+   "size": "function",
+   "cause": "the list is allowed to be empty only once the error is set, after the chance to open has passed",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "claude": [
+     24
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "ComboBox's type accepts React Aria's `value` and `onChange`, which are ignored or override its own selection props",
+   "where": "packages/ui/src/components/ComboBox/ComboBox.tsx:59 (ComboBoxProps)",
+   "severity": "low",
+   "scenario": "the `Omit` over `RACComboBoxProps<object>` leaves React Aria's collection and value props in the type. `<ComboBox items={rows} />` or `<ComboBox defaultItems={rows} />` type-checks and draws no rows, since `children` is a `ReactNode` and cannot be the render function those need. Passing `items` beside `options` also turns filtering off, because React Aria skips `defaultFilter` whenever `items` is set, so typing no longer narrows the list whatever `filter` says. `value` beside `selectedKey` wins and `selectedKey` is silently dropped, and `value`/`onChange` are typed as a bare `Key` instead of `T`.",
+   "size": "design",
+   "cause": "React Aria props the wrapper cannot honor are not omitted from its type",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    26
+   ],
+   "sources": {
+    "claude": [
+     24,
+     26
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/ComboBox/ComboBox.tsx"
+   ]
+  },
+  {
+   "id": "D66",
+   "claim": "A disabled ComboBox with a `name` still submits its value",
+   "where": "packages/ui/src/components/ComboBox/ComboBox.tsx:181 (ComboBox)",
+   "severity": "low",
+   "scenario": "`<form><ComboBox name=\"color\" options={…} defaultSelectedKey=\"r\" disabled /></form>`. React Aria's ComboBox writes `<input type=\"hidden\" name=\"color\" value=\"r\">` with no `disabled` on it, and the wrapper passes `name` through in `rest` whatever the hold is. The form therefore submits `color=r` for a disabled control, where a native disabled control is left out. With `allowsCustomValue` the name goes on the text input instead, which is natively disabled and is left out, so the same disabled control submits or not depending on an unrelated prop.",
+   "size": "line",
+   "cause": "`name` passed to React Aria while disabled",
+   "confidence": "likely",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "claude": [
+     24
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "ComboBox accepts both `options` and `children` and silently drops the children",
+   "where": "packages/ui/src/components/ComboBox/ComboBox.tsx:62 (ComboBoxProps), :225 (`rows ?? children`)",
+   "severity": "low",
+   "scenario": "`<ComboBox options={recent}><ComboBoxItem id=\"other\">Other…</ComboBoxItem></ComboBox>` typechecks, but the \"Other…\" row never appears, because `rows ?? children` takes the options alone, even when `options` is `[]`. The two ways of giving rows should be two variants of the props type.",
+   "size": "design",
+   "cause": "exclusive row sources typed as two optional fields",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "claude": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "CommandPalette's highlighted row is invisible under forced colors",
+   "where": "packages/ui/src/components/CommandPalette/CommandPalette.module.css:56 (.rowActive)",
+   "severity": "low",
+   "scenario": "under Windows high contrast (`forced-colors: active`) the browser replaces author background and text colors, and `.rowActive` marks the highlight with only those two. Arrowing through the palette therefore shows no sign of which row Enter will run. DOM focus stays in the input, so no focus ring marks the row either. Other kit lists (`ItemList`, `Tree`) draw their selected row in the system highlight colors under `@media (forced-colors: active)`; this stylesheet has no such rule.",
+   "size": "line",
+   "cause": "highlight drawn only with a background that forced colors removes",
+   "confidence": "likely",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "claude": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "A ComboBox option with a rich label and no `textValue` typechecks, but cannot be found by typing and blanks the input when chosen",
+   "where": "packages/ui/src/components/ComboBox/ComboBox.tsx:119 (ComboBox, `rows`; ComboBoxItem)",
+   "severity": "low",
+   "scenario": "`options={[{ value: 'a', label: <b>Alpha</b> }]}`. `textValueOf` returns undefined, so the row's text is `''`: typing \"Al\" filters it out under the default `'contains'`, and picking it sets the input to `''`, so the field looks empty while `selectedKey` is `'a'`. In a combo box the text is the displayed value, so `textValue` should be required by the type where `label` is not a string or number (the `width=\"fit\"` sizer already measures the label as though the input would show it).",
+   "fix": [
+    "packages/ui/src/components/listOption.ts",
+    "packages/ui/src/components/ComboBox/ComboBox.tsx"
+   ],
+   "size": "design",
+   "cause": "`textValue` optional for labels with no derivable text",
+   "confidence": "likely",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "claude": [
+     26
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -1097,7 +2137,59 @@
    "from": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
    "to": "59a5d7f9aa9d0db550f617744a50d05a16ba029b",
    "changed": true
+  },
+  {
+   "id": "D17",
+   "run": null,
+   "verdict": "fixed",
+   "after": 21,
+   "from": "2a927cea7b2f4af86fe26b0f5fabcf762b6effea",
+   "to": "38dc3be689b84af0c6e1c41b2ff165d3e0b33185",
+   "changed": false
+  },
+  {
+   "id": "D18",
+   "run": null,
+   "verdict": "fixed",
+   "after": 21,
+   "from": "38dc3be689b84af0c6e1c41b2ff165d3e0b33185",
+   "to": "38dc3be689b84af0c6e1c41b2ff165d3e0b33185",
+   "changed": false
+  },
+  {
+   "id": "D22",
+   "run": null,
+   "verdict": "fixed",
+   "after": 21,
+   "from": "38dc3be689b84af0c6e1c41b2ff165d3e0b33185",
+   "to": "38dc3be689b84af0c6e1c41b2ff165d3e0b33185",
+   "changed": false
   }
  ],
- "reviewAt": "59a5d7f9aa9d0db550f617744a50d05a16ba029b"
+ "reviewAt": "830315f6fe565b4af73a30cc94f0df9f980f8f66",
+ "fixMoves": [
+  {
+   "run": 414,
+   "after": 21,
+   "from": "59a5d7f9aa9d0db550f617744a50d05a16ba029b",
+   "to": "2a927cea7b2f4af86fe26b0f5fabcf762b6effea",
+   "changed": true
+  },
+  {
+   "run": 424,
+   "after": 21,
+   "from": "38dc3be689b84af0c6e1c41b2ff165d3e0b33185",
+   "to": "d84d80fcfa589fb171ac235343e319211b7f07c1",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 21,
+   "from": "d84d80fcfa589fb171ac235343e319211b7f07c1",
+   "to": "830315f6fe565b4af73a30cc94f0df9f980f8f66",
+   "kept": 0.923,
+   "gained": 2
+  }
+ ]
 }

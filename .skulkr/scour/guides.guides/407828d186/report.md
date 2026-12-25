@@ -4,8 +4,8 @@ Repeated blind reviews of the area `guides.guides` (13 files, 815 lines) at the 
 `407828d186`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
-Stopped: D18 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.13. `skulkr scour report guides.guides` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.53, or 40 occasions have run.
+Stopped: D35 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $1.08. `skulkr scour report guides.guides` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -36,7 +36,12 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  19 | codex  |        7 |   3 |       26 |  13 |   8 |       36.0 |   10.0 |    25.9% | $0.30 |    $0.42 |     1.2 |
 |  20 | codex  |        7 |   1 |       27 |  11 |   8 |       34.2 |    7.2 |    18.9% | $0.32 |    $0.42 |     1.4 |
 |  21 | codex  |        7 |   3 |       30 |  13 |   7 |       41.5 |   11.5 |    20.2% | $0.32 |    $0.39 |     1.4 |
-|  22 | codex  |       11 |   4 |       34 |  17 |   5 |       61.6 |   27.6 |    23.0% | $0.35 |    $0.35 |     1.8 |
+|  22 | codex  |       11 |   4 |       33 |  16 |   5 |       57.4 |   24.4 |    21.9% | $0.35 |    $0.36 |     1.8 |
+|  23 | claude |        6 |   5 |       38 |  21 |   5 |       80.2 |   42.2 |    27.0% | $1.41 |    $0.35 |     2.2 |
+|  24 | claude |        6 |   1 |       39 |  18 |   9 |       56.3 |   17.3 |    21.3% | $1.80 |    $0.39 |     3.1 |
+|  25 | claude |        7 |   1 |       40 |  18 |   6 |       65.9 |   25.9 |    20.1% | $1.22 |    $0.41 |     2.5 |
+|  26 | claude |       12 |   4 |       44 |  20 |   8 |       68.0 |   24.0 |    20.0% | $1.94 |    $0.42 |     3.1 |
+|  27 | claude |       10 |   0 |       44 |  19 |   6 |       73.0 |   29.0 |    17.7% | $1.62 |    $0.45 |     3.0 |
 
 ## Estimates
 
@@ -45,9 +50,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         6 |       19 |       41.9 |   22.9 |    26.5% |       – |
-| all sources    | Chao2     |        22 |       34 |       22.0 |  280.0 |    89.2% |       – |
-| codex × claude | Chapman   |         – |       34 |      314.0 |  280.0 |        – |       0 |
+| claude         | Chao2     |         5 |       11 |       12.2 |    1.2 |     7.6% |       – |
+| all sources    | Chao2     |        27 |       44 |       27.0 |  475.0 |    91.5% |       – |
+| codex × claude | Chapman   |         – |       44 |      519.0 |  475.0 |        – |       0 |
 
 ## Defects
 
@@ -88,4 +93,15 @@ Each source's column counts the occasions that found the defect.
 | D31 | A guide whose span endpoints coincide draws horizontal ticks on a horizontal guide                                                                                                                                                | packages/guides/src/guides/layer.ts:109 (createGuidesLayer)                                                          |    22 |     1 |      0 | low      |
 | D32 | Guides backed by getters can hide a changed offset from the equality check, so the change is treated as no change                                                                                                                 | packages/guides/src/guides/sameGuide.ts:6 (sameGuide)                                                                |    22 |     1 |      0 | low      |
 | D33 | Duplicate ids in the initial guides are kept, and survive updates and single-guide removal                                                                                                                                        | packages/guides/src/guides/useGuides.ts:36 (useGuides)                                                               |    22 |     1 |      0 | low      |
-| D34 | A rotated page supplies its stored edges for alignment while a rotated target supplies its visual edges                                                                                                                           | packages/guides/src/guides/alignment/derive.ts:60 (deriveAlignmentGuides)                                            |    22 |     1 |      0 | low      |
+| D34 | A rotated page supplies its stored edges for alignment while a rotated target supplies its visual edges                                                                                                                           | packages/guides/src/guides/alignment/derive.ts:60 (deriveAlignmentGuides)                                            |    22 |     1 |      5 | low      |
+| D35 | matchSpacing snapping both axes can run the box into a target diagonal to it                                                                                                                                                      | packages/guides/src/guides/alignment/spacing.ts:273 (matchSpacing)                                                   |    23 |     0 |      5 | medium   |
+| D36 | matchSpacing drops both snaps when each undoes the other, though either alone holds                                                                                                                                               | packages/guides/src/guides/alignment/spacing.ts:280 (matchSpacing)                                                   |    23 |     0 |      5 | medium   |
+| D37 | Equal spacing reads a turned or flipped Bounds raw instead of the box it covers, unlike deriveAlignmentGuides                                                                                                                     | packages/guides/src/guides/alignment/spacing.ts:11 (lo / hi, used by measureGaps and matchSpacing)                   |    23 |     0 |      5 | medium   |
+| D38 | Inverting a guide op's inverse before it is applied loses the guide's index                                                                                                                                                       | packages/guides/src/guides/ops.ts:122 (createRemoveGuideOp invert; also inverseOf, line 95)                          |    23 |     0 |      5 | low      |
+| D39 | A guide whose span is open-ended (±Infinity) is given to the renderer with infinite coordinates                                                                                                                                   | packages/guides/src/guides/layer.ts:105 (createGuidesLayer draw)                                                     |    23 |     0 |      3 | low      |
+| D40 | measureGaps misses a visible gap when the left box has a nearer neighbor in other rows, but finds it in the mirrored layout                                                                                                       | packages/guides/src/guides/alignment/spacing.ts:96 (measureGapSpans)                                                 |    24 |     0 |      3 | medium   |
+| D41 | siblingIds throws for a container with a very large number of children                                                                                                                                                            | packages/guides/src/guides/alignment/sceneBounds.ts:107 (withDescendants)                                            |    25 |     0 |      3 | low      |
+| D42 | A page box with a negative size gives guides an inverted span                                                                                                                                                                     | packages/guides/src/guides/alignment/derive.ts:39 (deriveAlignmentGuides, add)                                       |    26 |     0 |      2 | low      |
+| D43 | A dashed guide with a span turns solid when zoomed far in                                                                                                                                                                         | packages/guides/src/guides/layer.ts:101 (createGuidesLayer draw)                                                     |    26 |     0 |      1 | low      |
+| D44 | Alignment lines closer than 0.001 world units merge, whatever the document's scale                                                                                                                                                | packages/guides/src/guides/alignment/derive.ts:13 (EPS, used by merged)                                              |    26 |     0 |      1 | low      |
+| D45 | Equal spacing counts gaps as equal when they differ by up to 0.001 world units, whatever their size                                                                                                                               | packages/guides/src/guides/alignment/spacing.ts:212 (isSize)                                                         |    26 |     0 |      1 | low      |

@@ -11,6 +11,7 @@
   "packages/ui/src/components/GradientEditor/GradientStops.module.css",
   "packages/ui/src/components/GradientEditor/GradientStops.tsx",
   "packages/ui/src/components/GradientEditor/StopEditor.tsx",
+  "packages/ui/src/components/GradientEditor/blendSpaces.tsx",
   "packages/ui/src/components/GradientEditor/handleOverlay.module.css",
   "packages/ui/src/components/GradientEditor/handleOverlay.tsx",
   "packages/ui/src/components/GradientEditor/index.ts",
@@ -330,6 +331,66 @@
    "at": "2026-12-22T15:35:45.204Z",
    "matcher": "claude-opus-5-6",
    "findings": 6
+  },
+  {
+   "n": 29,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/29-claude.md",
+   "costUsd": 2.7605226,
+   "minutes": 4.689583333333333,
+   "at": "2026-12-25T18:42:26.344Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 30,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/30-claude.md",
+   "costUsd": 2.3838174000000003,
+   "minutes": 4.518783333333333,
+   "at": "2026-12-25T18:47:00.876Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 31,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/31-claude.md",
+   "costUsd": 2.7287196,
+   "minutes": 4.597266666666667,
+   "at": "2026-12-25T18:51:39.607Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 32,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/32-claude.md",
+   "costUsd": 2.2957115999999997,
+   "minutes": 4.117633333333333,
+   "at": "2026-12-25T18:55:49.376Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 33,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/33-claude.md",
+   "costUsd": 1.9329983999999998,
+   "minutes": 3.65585,
+   "at": "2026-12-25T18:59:42.810Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
   }
  ],
  "defects": [
@@ -1774,6 +1835,458 @@
      28
     ]
    }
+  },
+  {
+   "id": "D61",
+   "claim": "A stop color that `parseColor` cannot read throws while the editor renders",
+   "where": "packages/ui/src/components/GradientEditor/stopTrack.tsx:28 (stopTrack)",
+   "severity": "medium",
+   "scenario": "`<GradientEditor>` is given a gradient with a stop of `var(--accent)`, `currentColor` or `lab(50% 40 20)`. `stopTrack` calls `colorSampler(ramp)` and `plainSamples(ramp, …)` inside `useMemo`, and both parse every color eagerly with `parseColor`, which throws, so the whole editor (and whatever panel holds it, with no error boundary) unmounts. It should still draw the handles and let the stop be recolored. `GradStop.color` is a plain `string`, `ColorRamp` documents `var()` as a legal stop, `ColorField` falls back to black for such a color, and the gradient preview (`paintPreview.ts` `blendableStops`) guards exactly this case. `sampleColorRamp` in `GradientStops.tsx` (`insert`, `onAddThumb`) throws on the same paint in the press or click handler, and needs the same guard.",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/stopTrack.tsx",
+    "packages/ui/src/components/GradientEditor/GradientStops.tsx"
+   ],
+   "size": "function",
+   "cause": "ramp sampled without checking that its colors are readable",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29,
+    30,
+    31,
+    32,
+    33
+   ],
+   "sources": {
+    "claude": [
+     29,
+     30,
+     31,
+     32,
+     33
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "\"Add stop\" stays enabled in a read-only editor and does nothing",
+   "where": "packages/ui/src/components/GradientEditor/GradientStops.tsx:164 (GradientStops, onAdd)",
+   "severity": "medium",
+   "scenario": "`<GradientEditor readOnly …>`, or one inside `<ReadOnly>`, with two or more stops. `onAdd` is withheld only when `order.length < 2`, so `StopEditor` draws an enabled \"Add stop\" button. `Button` takes a read-only scope's hold only for buttons that hold a value, so nothing else disables it. Clicking it runs `insert`, whose `edits.step` is refused, and nothing happens. The Remove button next to it is correctly disabled through `removable`, which checks `props.readOnly`. Add should be disabled the same way.",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/GradientStops.tsx"
+   ],
+   "size": "line",
+   "cause": "read-only checked for remove but not for add",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29,
+    30,
+    31,
+    32,
+    33
+   ],
+   "sources": {
+    "claude": [
+     29,
+     30,
+     31,
+     32,
+     33
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "A press on the track during an open color pick is swallowed instead of finishing the pick and adding a stop",
+   "where": "packages/ui/src/components/GradientEditor/GradientStops.tsx:151 (GradientStops, canInsert; also insert at 120)",
+   "severity": "medium",
+   "scenario": "pick a color for the selected stop in a native picker that stays open beside the page (the macOS color panel), then press bare track. The pick's edit is still open, so `canInsert` answers false and `onAddThumb` returns null. `trackRun` has already called `preventDefault` on the press, so the color input is not blurred by it either: no stop is added, and the pick stays uncommitted. Other ways out of a pick commit it first: the kind and blend-space switches call `picks.finish`, a press on another handle focuses it and so blurs the input, and `insert` itself blurs the position field to commit typed text. The track press should finish the pick and then insert.",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/GradientStops.tsx",
+    "packages/ui/src/components/GradientEditor/GradientEditor.tsx",
+    "packages/ui/src/components/ColorField/usePickerClose.ts"
+   ],
+   "size": "function",
+   "cause": "insert settles a typed position but not a pending color pick",
+   "confidence": "likely",
+   "firstOccasion": 29,
+   "sightings": [
+    29,
+    30,
+    31,
+    32,
+    33
+   ],
+   "sources": {
+    "claude": [
+     29,
+     30,
+     31,
+     32,
+     33
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Gradient handles take Alt, Ctrl and Meta arrow chords that belong to the page",
+   "where": "packages/ui/src/components/GradientEditor/handleOverlay.tsx:184 (DragPoint onKeyDown)",
+   "severity": "medium",
+   "scenario": "with a gradient handle focused, press Alt+ArrowLeft (browser Back on Windows and Linux) or Cmd+ArrowLeft (Back on macOS). `arrowMove(e.key, e.shiftKey)` ignores the other modifiers, so the handler prevents the default and commits a one-pixel move of the gradient, an unwanted undo entry. The kit's `Slider` (`thumbKeys.ts`: \"A chord with Alt, Control or Meta is the page's shortcut\") and `RangeEdgeHandle` both return early on these chords, so the stop handles and the geometry handles of one gradient answer the same chord differently.",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/handleOverlay.tsx"
+   ],
+   "size": "line",
+   "cause": "missing modifier check",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29,
+    30,
+    31,
+    32,
+    33
+   ],
+   "sources": {
+    "claude": [
+     29,
+     30,
+     31,
+     32,
+     33
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Delete and Backspace with Ctrl, Alt or Meta held remove a gradient stop",
+   "where": "packages/ui/src/components/GradientEditor/GradientStops.tsx:217 (GradientStopTrack onKeyDown)",
+   "severity": "low",
+   "scenario": "with a stop's handle focused and three or more stops, Cmd+Backspace, Ctrl+Delete or any other shortcut on those keys removes the stop and prevents the default, because the handler tests only `event.key`. The `Slider` inside the same wrapper leaves Alt, Ctrl and Meta chords to the page, and `BandEditor`'s Delete (`bandKey`) refuses them too.",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/GradientStops.tsx"
+   ],
+   "size": "line",
+   "cause": "missing modifier check",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29,
+    30,
+    32,
+    33
+   ],
+   "sources": {
+    "claude": [
+     29,
+     30,
+     32,
+     33
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "Tabbing through the position field moves a stop whose offset lies outside 0..1",
+   "where": "packages/ui/src/components/GradientEditor/StopEditor.tsx:57 (StopEditor, position onChange)",
+   "severity": "low",
+   "scenario": "a gradient has a stop at offset 1.2, which the type accepts and the track is tested to draw. The field reads 120%. Focus it and leave without typing: React Aria's blur commit clamps to `maxValue={1}` and calls `onChange(1)`. The guard compares `shown(1)` with `shown(1.2)`, sees a difference, and commits the stop to 1, changing the colors drawn across the whole last span. The guard exists so that leaving the field untouched is not an edit, but it only covers rounding, not clamping.",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/StopEditor.tsx"
+   ],
+   "size": "function",
+   "cause": "blur clamp mistaken for a typed value",
+   "confidence": "likely",
+   "firstOccasion": 29,
+   "sightings": [
+    29,
+    31
+   ],
+   "sources": {
+    "claude": [
+     29,
+     31
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "On a curved track the checker is cut off at the box while the ramp over it is not",
+   "where": "packages/ui/src/components/GradientEditor/stopTrack.tsx:20 (CheckerBand)",
+   "severity": "low",
+   "scenario": "the editor's track lies along an `Along` shape that runs along the edge of its box, with a translucent stop. The ramp is stroked in an SVG with `overflow: visible`, so half the band's thickness is painted outside the box. The checker is the background of a `div` at `inset: 0`, masked by a mask whose region is also 0–100% of that box, so it stops at the edge. The outer half of the band shows the panel through the translucent color rather than the checker, though the stylesheet says the checker is as thick as the ramp over it.",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/stopTrack.tsx",
+    "packages/ui/src/components/GradientEditor/stopTrack.module.css"
+   ],
+   "size": "function",
+   "cause": "checker painted by a box that does not cover the band's overflow",
+   "confidence": "likely",
+   "firstOccasion": 29,
+   "sightings": [
+    29,
+    33
+   ],
+   "sources": {
+    "claude": [
+     29,
+     33
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "A registered or mesh editor is not told the owner changed, so an edit begun on one paint lands on the next",
+   "where": "packages/ui/src/components/GradientEditor/GradientEditor.tsx:152 (renderBody)",
+   "severity": "medium",
+   "scenario": "`<GradientEditor owner=\"a\" value={meshA}>`, start dragging a corner's opacity, then the host switches to `owner=\"b\" value={meshB}` (same patch count) mid-drag, as an undo or a selection change does → `owner` goes only to `GradientStops`; `<Editor>` gets neither it nor a key, so `MeshEditor`'s edit finds its corner part still present, stays open, and the next move and the release write A's drag into B through B's callbacks, with no `onCancel` to A. For a stop gradient the same sequence ends A's edit (tested in `GradientStops.editProtocol.test.tsx`). `PaintInput` passes `owner={subject}`, so it is reachable there.",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/GradientEditor.tsx",
+    "packages/paint-kinds/src/paintKindEntry.ts",
+    "packages/ui/src/components/MeshEditor/MeshEditor.tsx",
+    "packages/ui/src/components/PaintInput/paintKindEditor.tsx"
+   ],
+   "size": "function",
+   "cause": "owner dropped on the registered-editor path",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    31,
+    32
+   ],
+   "sources": {
+    "claude": [
+     30,
+     31,
+     32
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "A position typed for one owner's stop commits to the next owner's stop",
+   "where": "packages/ui/src/components/GradientEditor/GradientStops.tsx:157 (GradientStops, StopEditor key={selected})",
+   "severity": "medium",
+   "scenario": "type `30` in the position field of stop 1 (at 0%) and, before blur, have the host change `owner` and `value` to another gradient whose selected stop has the same index and offset (stop 1 at 0% is the usual case) → the `StopEditor` key is the stop index alone, so the field stays mounted; React Aria reformats its text only when the number changes, so the draft survives and the next blur or Enter runs `onOffsetChange` against the new owner's stops. `owner` is documented to end the previous owner's stop edit, and `edits.end()` cannot, because the draft lives in the field until it commits.",
+   "size": "function",
+   "cause": "field keyed by stop index, not by owner",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    31,
+    32
+   ],
+   "sources": {
+    "claude": [
+     30,
+     31,
+     32
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/GradientEditor/GradientStops.tsx"
+   ]
+  },
+  {
+   "id": "D70",
+   "claim": "A disabled editor dims its controls twice",
+   "where": "packages/ui/src/components/GradientEditor/GradientEditor.module.css:12 (.root[data-disabled] .body)",
+   "severity": "low",
+   "scenario": "`<GradientEditor disabled …>` → `.body` gets `opacity: 0.5` and the disabled filter, and `holdScope` also disables every control inside, each of which applies its own: `Slider` root, `ColorField` `.color`, the position field's `.frame`, the buttons. The opacities multiply, so the track, swatch, field and buttons draw at 25% while plain text in the body draws at 50%, far fainter than any other disabled control.",
+   "size": "line",
+   "cause": "disabled dimming applied by both container and children",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30
+   ],
+   "sources": {
+    "claude": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "A held (disabled or read-only) handle swallows the arrow keys it refuses",
+   "where": "packages/ui/src/components/GradientEditor/handleOverlay.tsx:187 (DragPoint onKeyDown)",
+   "severity": "low",
+   "scenario": "a read-only `GradientHandles` (or one disabled with a reason, which stays focusable) with a handle focused, arrow key pressed → `preventDefault` runs before `edits.begin` refuses, so nothing moves and the page cannot scroll by the key. A read-only `Slider` attaches no key handler and a read-only timeline lane deliberately leaves the key to the page, so the stop handles and the geometry handles of one gradient answer differently.",
+   "size": "line",
+   "cause": "default prevented before the hold is checked",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    33
+   ],
+   "sources": {
+    "claude": [
+     30,
+     33
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "A radial gradient's center cannot be grabbed where its radius handle covers it",
+   "where": "packages/ui/src/components/GradientEditor/GradientHandles.tsx:62 (GradientHandles)",
+   "severity": "low",
+   "scenario": "a radial gradient whose radius is a pixel or two on screen (a small radius, or any one zoomed far out) → the radius circle is drawn last, right over the center's, and presses go to the topmost element, so a press exactly on the center point changes the radius. Overlapping linear endpoints are told apart by which is nearest the press; radial handles are left out of that rule, so the center can be moved only by keyboard or by the sliver left showing.",
+   "size": "line",
+   "cause": "nearest-handle pick enabled for one kind only",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    32
+   ],
+   "sources": {
+    "claude": [
+     30,
+     32
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "Inside a shadow root, a late commit pulls focus back from where the user moved it",
+   "where": "packages/ui/src/components/GradientEditor/useFocusAfterCommit.ts:64 (useFocusAfterCommit, focusin listener)",
+   "severity": "low",
+   "scenario": "the editor and another field share one shadow root, and the host applies commits asynchronously. Add or remove a stop, then focus the other field before the new value arrives → a `focusin` whose `relatedTarget` is in the same shadow tree does not leave that tree, so the listener on `ownerDocument` never hears it, `pending` is kept, and the arriving value focuses the stop's handle. In the light DOM the pending landing is dropped, as the tests require. Listening on `getRootNode()` as well would match `removeThrough`, which already reads focus from the shadow root.",
+   "size": "function",
+   "cause": "listener on the document rather than the root node",
+   "confidence": "likely",
+   "recurs": "D20",
+   "firstOccasion": 30,
+   "sightings": [
+    30
+   ],
+   "sources": {
+    "claude": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "Inside a shadow root, pressing coincident linear endpoints ignores which one is focused",
+   "where": "packages/ui/src/components/GradientEditor/handleOverlay.tsx:69 (nearestHandle)",
+   "severity": "low",
+   "scenario": "`from` equal to `to`, the overlay in a shadow root, \"Gradient start\" focused, then a press on the shared point → the tie is meant to go to the focused handle, but `element.ownerDocument.activeElement` is the shadow host there and never equals a handle, so the last one offered (\"Gradient end\") is always dragged.",
+   "size": "line",
+   "cause": "`ownerDocument.activeElement` read instead of the root node's",
+   "confidence": "sure",
+   "recurs": "D40",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    32
+   ],
+   "sources": {
+    "claude": [
+     30,
+     32
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "Typing a position close to the stop's current one can be ignored, because it is compared with the rounded value the field shows",
+   "where": "packages/ui/src/components/GradientEditor/StopEditor.tsx:12 (shown)",
+   "severity": "low",
+   "scenario": "Stops at 0.5 and 0.505 (the track adds on a 0.005 step), and Add stop puts one at their midpoint, 0.5025. The field formats it as `50.3%`, since Intl rounds the decimal half up, but `shown(0.5025)` is `Math.round(502.49999999999994)` = 502. Focusing the field and tabbing out has React Aria commit the parsed text, 0.503. `shown(0.503)` = 503 differs from 502, so `onOffsetChange(0.503)` fires: an undoable edit from a blur that typed nothing, which is what this guard is there to prevent. Typing `50.2` in that field gives 502 = 502 and is silently discarded, though the field showed 50.3. Any offset on a half of a tenth of a percent whose product with 1000 lands just under the half does this.",
+   "size": "function",
+   "cause": "float rounding disagrees with the formatter's",
+   "confidence": "likely",
+   "firstOccasion": 31,
+   "sightings": [
+    31
+   ],
+   "sources": {
+    "claude": [
+     31
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "A stop with a non-finite offset takes the drags of the stops after it",
+   "where": "packages/ui/src/components/GradientEditor/useTrackEdit.ts:28 (send)",
+   "severity": "low",
+   "scenario": "`stops: [{ offset: NaN, … }, { offset: 0.5, … }, { offset: 1, … }]`. The paint package accepts a non-finite offset and places it evenly, as CSS does. `send` finds the moved stop by the first `thumb.value !== stop.offset`, and `NaN !== NaN`, so dragging or stepping the second stop is taken as an edit of the first, and the second never moves. With `offset: -Infinity` or `Infinity` the slider hands the thumb back at the track's end, 0 or 1, which also differs, so dragging another stop writes 0 or 1 into the infinite one instead. `stopOrder` compares the same raw offsets, so the stops' numbering disagrees with the ramp drawn too.",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/useTrackEdit.ts",
+    "packages/ui/src/components/GradientEditor/useStopSelection.ts",
+    "packages/ui/src/components/GradientEditor/GradientStops.tsx"
+   ],
+   "size": "function",
+   "cause": "moved stop inferred by strict inequality on raw offsets",
+   "confidence": "sure",
+   "firstOccasion": 31,
+   "sightings": [
+    31,
+    33
+   ],
+   "sources": {
+    "claude": [
+     31,
+     33
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "An added stop is not selected or focused when a typed position commits just before it and the caller applies the two separately",
+   "where": "packages/ui/src/components/GradientEditor/useFocusAfterCommit.ts:57 (landing layout effect)",
+   "severity": "low",
+   "scenario": "The reader types a position, then presses bare track. `insert` blurs the field, which commits the position (`onChange` #1), then commits the added stop (`onChange` #2). The landing is recorded with `from: props.value.stops`, the list before either. A caller that applies commits asynchronously, one render each, first renders the moved position with the old count. That list differs from `from`, so the effect clears `pending`, and `correspondingStops` answers null for the length mismatch. When the render with the new stop arrives nothing is pending, so the stop is neither selected nor focused, and Delete or an arrow key acts on the old stop. Without the typed position, the same late caller lands correctly.",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/useFocusAfterCommit.ts",
+    "packages/ui/src/components/GradientEditor/GradientStops.tsx"
+   ],
+   "size": "function",
+   "cause": "pending landing dropped on the first differing list",
+   "confidence": "sure",
+   "firstOccasion": 31,
+   "sightings": [
+    31,
+    33
+   ],
+   "sources": {
+    "claude": [
+     31,
+     33
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "Dragging the conic angle handle onto the center throws the drag back to its starting angle",
+   "where": "packages/ui/src/components/GradientEditor/GradientHandles.tsx:210 (angleAt)",
+   "severity": "low",
+   "scenario": "a conic gradient at angle 0, its tip 60px right of the center. Drag the tip round to 90°, then straight back to the center point and release there. At the center `angleAt` returns `from`, the angle the edit began with, not the angle the drag had reached. The gradient jumps from 90° to 0°, and the release counts as no change, so the drag is canceled. With no direction to read, it should keep the last angle.",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/GradientHandles.tsx",
+    "packages/ui/src/components/GradientEditor/handleOverlay.tsx"
+   ],
+   "size": "function",
+   "cause": "fallback uses the edit's start, not its current value",
+   "confidence": "sure",
+   "recurs": "D31",
+   "firstOccasion": 33,
+   "sightings": [
+    33
+   ],
+   "sources": {
+    "claude": [
+     33
+    ]
+   }
   }
  ],
  "lines": 1198,
@@ -1810,15 +2323,40 @@
    "from": "9ae7f9f01895a17f71fb2ca4940efba0393ca592",
    "to": "b15c8c723d802acdd1ed15fe755fe1d17f2499b7",
    "changed": true
+  },
+  {
+   "id": "D39",
+   "run": null,
+   "verdict": "fixed",
+   "after": 28,
+   "from": "f51cb9aca430a5dbfefdbedccb6b8666afe4c126",
+   "to": "f51cb9aca430a5dbfefdbedccb6b8666afe4c126",
+   "changed": false
+  },
+  {
+   "id": "D44",
+   "run": null,
+   "verdict": "fixed",
+   "after": 28,
+   "from": "f51cb9aca430a5dbfefdbedccb6b8666afe4c126",
+   "to": "f51cb9aca430a5dbfefdbedccb6b8666afe4c126",
+   "changed": false
   }
  ],
- "reviewAt": "49606020c39599b99eeca54685eeae6dfa00f72e",
+ "reviewAt": "bd82f2d9e089d11b69c24a3c18ee7970847a07ff",
  "fixMoves": [
   {
    "run": 525,
    "after": 19,
    "from": "b15c8c723d802acdd1ed15fe755fe1d17f2499b7",
    "to": "4860e1764a5b32ef23795b52d2dbba20542dcaec",
+   "changed": true
+  },
+  {
+   "run": 971,
+   "after": 28,
+   "from": "49606020c39599b99eeca54685eeae6dfa00f72e",
+   "to": "f51cb9aca430a5dbfefdbedccb6b8666afe4c126",
    "changed": true
   }
  ],
@@ -1829,6 +2367,13 @@
    "to": "49606020c39599b99eeca54685eeae6dfa00f72e",
    "kept": 0.819,
    "gained": 4
+  },
+  {
+   "after": 28,
+   "from": "f51cb9aca430a5dbfefdbedccb6b8666afe4c126",
+   "to": "bd82f2d9e089d11b69c24a3c18ee7970847a07ff",
+   "kept": 0.967,
+   "gained": 1
   }
  ]
 }

@@ -1,0 +1,309 @@
+{
+ "run": 1827,
+ "areas": [
+  {
+   "area": "ui.components.part2_1",
+   "ledgerCommit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+   "size": 19,
+   "batches": [
+    {
+     "n": 1,
+     "on": "e5f872651a24b458b6f2703c209776563c6eed8c",
+     "defects": [
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ComboBox/ComboBox.module.css",
+        "packages/ui/src/components/ComboBox/ComboBox.tsx"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ComboBox/ComboBox.tsx"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ComboBox/ComboBox.tsx"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ComboBox/ComboBox.tsx"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/listOption.ts",
+        "packages/ui/src/components/ComboBox/ComboBox.tsx"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ComboBox/ComboBox.tsx"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ComboBox/ComboBox.tsx",
+        "packages/ui/src/components/ComboBox/ComboBox.held.test.tsx"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ComboBox/ComboBox.tsx"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ComboBox/ComboBox.tsx"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ComboBox/ComboBox.tsx"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ColorField/ColorField.tsx",
+        "packages/ui/src/components/Properties/ColorControls.tsx"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ColorField/ColorField.tsx"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ColorField/ColorField.tsx",
+        "packages/ui/src/components/ColorField/ColorField.test.tsx"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ColorField/ColorField.tsx",
+        "packages/ui/src/components/ColorField/ColorField.test.tsx"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ColorField/ColorField.tsx"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ColorField/ColorField.tsx",
+        "packages/ui/src/components/Properties/ColorControls.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] (scour): fixed 2e20bb80f1 (guided)",
+       "sha": "2e20bb80f1"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] (scour): fixed 5f2002ac47 (guided)",
+       "sha": "5f2002ac47"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] (scour): fixed 5f2002ac47 (guided)",
+       "sha": "5f2002ac47"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] (scour): fixed 7e9744a03d (guided)",
+       "sha": "7e9744a03d"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] (scour): fixed e9c99f8388 (guided)",
+       "sha": "e9c99f8388"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] (scour): fixed dd646ec76a (guided)",
+       "sha": "dd646ec76a"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] (scour): fixed 822cca5086 (guided)",
+       "sha": "822cca5086"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] (scour): fixed 822cca5086 (guided)",
+       "sha": "822cca5086"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] (scour): fixed 1826f73aa8 (guided)",
+       "sha": "1826f73aa8"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] (scour): fixed 29c040faf9 (guided)",
+       "sha": "29c040faf9"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] (scour): fixed edbe3fa957 (guided)",
+       "sha": "edbe3fa957"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] (scour): fixed edbe3fa957 (guided)",
+       "sha": "edbe3fa957"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] (scour): fixed edbe3fa957 (guided)",
+       "sha": "edbe3fa957"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] (scour): fixed edbe3fa957 (guided)",
+       "sha": "edbe3fa957"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] (scour): fixed edbe3fa957 (guided)",
+       "sha": "edbe3fa957"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] (scour): fixed 8b2f0df6e9 (guided)",
+       "sha": "8b2f0df6e9"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour1827-ui.components.part2_1-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 5.608074199999998,
+     "minutes": 13.438533333333334,
+     "guided": true
+    },
+    {
+     "n": 2,
+     "on": "8b2f0df6e978aa69202913adec15d5f6874162b8",
+     "defects": [
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ColorField/useColorPickBoundary.ts",
+        "packages/ui/src/components/PaintInput/PaintInput.tsx",
+        "packages/ui/src/components/GradientEditor/GradientEditor.tsx"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ColorModeControl/ColorModeControl.tsx"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CommandPalette/CommandPalette.module.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] (scour): fixed 812cfd0798 (guided)",
+       "sha": "812cfd0798"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] (scour): fixed 747803f2f7 (guided)",
+       "sha": "747803f2f7"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] (scour): fixed a90faef675 (guided)",
+       "sha": "a90faef675"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour1827-ui.components.part2_1-b2",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 44.62965,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "e5f872651a24b458b6f2703c209776563c6eed8c",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 2,
+  "at": "2026-12-25T19:45:09.603Z"
+ },
+ "started": "2026-12-25T19:31:43.170Z",
+ "finished": "2026-12-25T20:09:40.000Z",
+ "landing": "main merged f463110d21 by hand",
+ "landedAt": "2026-12-25T20:09:40.000Z"
+}
