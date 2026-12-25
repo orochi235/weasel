@@ -99,7 +99,9 @@ interface Source {
  *  must. An origin the record does not name is the one `start` shows as the hold begins. */
 function sourceOf(start: Clock, at: HeldPosition): (clock: Clock) => Source {
   const origin = at.shownOrigin ?? at.origin ?? start.origin;
-  const named = at.duration ?? (at.measured === null ? Number.POSITIVE_INFINITY : at.measured);
+  // A null for either is a run that never ends.
+  const measured = at.measured === null ? Number.POSITIVE_INFINITY : at.measured;
+  const named = at.duration === null ? Number.POSITIVE_INFINITY : (at.duration ?? measured);
   let fixed: Source | null = named === undefined ? null : split(at, named, origin, start);
   return (clock) => {
     if (fixed) return fixed;

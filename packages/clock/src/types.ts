@@ -123,8 +123,10 @@ export interface Clock {
 export interface ClockPosition {
   elapsed: number;
   rate: number;
-  /** Absent when the clock still ran at its declared duration. */
-  duration?: number;
+  /** Absent when the clock still ran at its declared duration; null when it was made endless since, which JSON keeps
+   *  where it would write `Infinity` as null anyway. A reopen still takes a numeric `Infinity` from a store that keeps
+   *  one, such as a structured clone. */
+  duration?: number | null;
   /** The duration `elapsed` was counted in, ms per pass, whether or not it was declared; null for a run that never
    *  ends. Absent from a record made before it was kept. */
   measured?: number | null;
@@ -135,7 +137,8 @@ export interface ClockPosition {
   shownOrigin?: number;
   /** Absent when the clock still showed its declared origin. */
   origin?: number;
-  /** Absent when the clock still made its declared passes; else the loop set since, which a reopened run keeps. */
+  /** Absent when the clock still made its declared passes; else the loop set since, which a reopened run keeps. An
+   *  endless loop is recorded `true`. */
   loop?: boolean | number;
   /** It stood at the end of a pass another follows, as `seek(…, 'end')` leaves it. */
   passEnd?: true;

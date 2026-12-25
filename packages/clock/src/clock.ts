@@ -28,7 +28,8 @@ export { declaredSpeed } from './run';
 /** Where `clock` stands, for a record to reopen it at; `declared` is the
  *  duration its spec gave, `declaredOrigin` the origin, and `declaredLoop` the loop. `duration`, `origin` and `loop`
  *  are left out where they equal those, which a reopen reads as "the declaration's"; `measured`, `pass` and
- *  `shownOrigin` say where it stood in its own run whatever was declared, which a hold reads. */
+ *  `shownOrigin` say where it stood in its own run whatever was declared, which a hold reads. Every field survives
+ *  JSON: a run made endless since records a `duration` of null and an endless loop `true`. */
 export function clockPosition(
   clock: Clock,
   declared: number | undefined,
@@ -36,15 +37,18 @@ export function clockPosition(
   declaredLoop: boolean | number = false,
 ): ClockPosition {
   const duration = declared ?? Number.POSITIVE_INFINITY;
+  // Endless is written as JSON keeps it: a duration of null, and a loop of `true`, which makes the same passes.
+  const endless = (loop: boolean | number): boolean => passesOf(loop) === Number.POSITIVE_INFINITY;
+  const sameLoop = clock.loop === declaredLoop || (endless(clock.loop) && endless(declaredLoop));
   return {
     elapsed: clock.elapsed,
     rate: clock.rate,
-    ...(clock.duration !== duration ? { duration: clock.duration } : {}),
+    ...(clock.duration !== duration ? { duration: Number.isFinite(clock.duration) ? clock.duration : null } : {}),
     measured: Number.isFinite(clock.duration) ? clock.duration : null,
     pass: clock.pass,
     shownOrigin: clock.origin,
     ...(clock.origin !== declaredOrigin ? { origin: clock.origin } : {}),
-    ...(clock.loop !== declaredLoop ? { loop: clock.loop } : {}),
+    ...(sameLoop ? {} : { loop: endless(clock.loop) ? true : clock.loop }),
     ...(clock.phase === 1 && !clock.ended ? { passEnd: true as const } : {}),
     ...(clock.heading ? { ramp: { to: clock.heading.to, left: clock.heading.left } } : {}),
   };
@@ -205,7 +209,9 @@ function openTransport(spec: ClockSpec, keep: number) {
 /** A clock, opened from its declaration and, for a run reopened, where it
  *  stood. */
 export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
-  const duration = at?.duration ?? spec.duration ?? Number.POSITIVE_INFINITY;
+  // A recorded null is a run made endless since; absent, the declaration's.
+  const duration =
+    at?.duration === null ? Number.POSITIVE_INFINITY : (at?.duration ?? spec.duration ?? Number.POSITIVE_INFINITY);
   checkDuration(duration);
   const seekable = spec.seekable ?? true;
   let openRate = spec.rate ?? 0;

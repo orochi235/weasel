@@ -441,3 +441,15 @@ describe('an ended record reopened, declared, toggled and held after its loop gr
   });
 });
 
+describe('holdPosition of a record made endless', () => {
+  it('reads a null duration as a run that never ends, whatever measured says', () => {
+    for (const measured of [undefined, null, 1000]) {
+      const h = createClock({ duration: 1000 });
+      h.clock.duration = Number.POSITIVE_INFINITY;
+      const hold = holdPosition(h, { elapsed: 5000, duration: null, measured });
+      expect([h.clock.elapsed, h.clock.pass]).toEqual([5000, 0]);
+      expect(hold.pending()).toBeNull();
+    }
+  });
+});
+
