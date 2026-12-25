@@ -111,34 +111,22 @@ Mike, word for word, in order:
   associated with color instead of directly to color) and add a todo if so"
 - "blits can release but it's going to be a minor. fresh agent per task. also let's hand off first" (his go on the plan)
 
-**Plan:** `docs/superpowers/plans/2026-12-24-ramps.md`, six tasks, with the design decisions in it. It is run with
-superpowers:subagent-driven-development, a fresh agent per task and a fresh reviewer after each. **The ledger is the record:**
-`.worktrees/ramps/.superpowers/sdd/2026-12-24-ramps/progress.md` holds the pre-flight table, the rulings, and each task's state.
-Read it before dispatching anything; the next task is the first one it has no "complete" line for.
+**All built and reviewed; ready to land.** Branch `ramps` at 7547de4ca1, worktree `.worktrees/ramps`. The session landing batches by hand (first
+section) lands it, in its fifth batch if it can, and nobody runs a batch for it separately. The plan is deleted; the ledger, with every
+ruling (A to AB), is `.worktrees/ramps/.superpowers/sdd/2026-12-24-ramps/progress.md` until the worktree goes.
 
-- **Branch `ramps`, worktree `.worktrees/ramps`.** Its install comes from `node scripts/link-workspaces.mjs`, never `npm ci`, and is
-  done, with blits 3.1.0 unpacked into its `node_modules/@msb235/blits`. A local test there needs `CI=1`, or it reads an old blits.
-- **Tasks 1 to 4 are done and reviewed:** `Ramp` in blits 3.1.0 (released), `ColorRamp` and the one color blend in paint, the
-  renderer drawing from it, and SVG, PDF, CSS, and the gradient editor carrying `hue` and `ease`. The branch is on blits 3.1.0:
-  core, animator, and paint take `^3.1.0` as a peer.
-- **Next: merge `main` into `ramps` again** (last merged 2026-12-24 ~22:15 EST, and main has taken hundreds of commits since), then
-  Task 5 (`rampScale`, `themeColorRamp`, the demo), whose dispatch carries the ledger's "Leftovers for Task 5" and "Task 5's dispatch
-  also needs" lines, then Task 6 (landing) with the final whole-branch review. Each task is a fresh implementer and then a fresh reviewer.
-- **`.superpowers/sdd/2026-12-24-ramps/agent-rules.md`** is the rules file every brief points to: this machine, the fleet, commits.
-- Mike, 2026-12-24 ~19:45 EST, word for word: "pass the baton as needed between steps". So hand off between tasks without asking.
-- **Told to Mike and not objected to:** gradient paints keep `stops` and `interpolate` rather than nesting a ramp; OKLab and OKLCH
-  gradients may shift slightly (only a clear-to-translucent OKLCH one did, by up to 4 of 255); mesh gradients ignore `hue` and
-  `ease`; one OKLCH blend alone is dearer (about 0.36 to 0.63 us, rough); gradient frame time is unchanged within noise.
-- **Limits accepted in Task 4, told to Mike 2026-12-25 and unanswered so far:** a tween between two gradients can be off mid-way, by up
-  to 34 of 255 levels in narrow bands where a hue goes the longer way (91 before the branch), and visibly between complex gradients
-  (12 to 40 stops set apart, extreme easings). Its two ends are exact. Reasons are rulings T to X in the ledger.
+- **What it is:** `Ramp` in blits 3.1.0 (released), `ColorRamp` and one color blend in paint, the renderer, SVG, PDF, CSS, and the gradient
+  editor carrying `hue` and `ease`, `rampScale` in scale, `themeColorRamp` in theme, and a site demo.
+- **Ran green on the branch, on blits 3.1.0:** build, both typechecks, the site, draw, forge, and labkit projects (at 9eca9ecd82), 7,786 tests of the
+  packages it touches and 605 browser tests (at ea9e254fd4), and the core inventory, engine entry, fleet triggers, and changesets (at 2e5521a240).
+  **Not run:** the post-build half, and the whole core and weasel-ui projects since the last commits; the batch run covers both.
+- **Merges clean** in a trial onto the fourth batch, 1746, 1747, 1748, and 1750. 1742 conflicts only in `packages/react/src/index.ts`, with or without it.
+  Once the fourth is on `main`, merge `main` in and rerun `npm run inventory:core -- --update`, since the fourth adds core exports.
+- **Accepted, and in the report to Mike:** a tween between two gradients that blend differently can be off mid-way, by up to 34 of 255 levels in narrow bands (91 before
+  the branch), and more between wild ones of 12 to 40 stops; its two ends are exact. The first frame of such a pair costs about 1 ms (`docs/PERF.md`).
 - **The published 2.1.0 packages have a fault with blits 3.1.0,** whose `last()` copies a plain object, so `scene.overrides.read` answers
   a new pose each time. Fixed on the branch (6e2bdf2400), and out with weasel's next release.
-- **Not run yet on blits 3.1.0:** the site, draw, and forge projects. The batch run covers them.
-- **Pushing `main` needs Mike's word.** Merging to `main` goes through a batch whose fleet run is green.
-- Done elsewhere: skulkr has its TODO entry (`ab62cc53`); its code uses no `ColorRamp` as of 2026-12-24, so nothing breaks there when
-  `main` moves. `~/src/blits` belongs to another session ("Handoff status check"): leave that tree alone.
-- kouhai: t-1450 #build-the-ramps is this arc. Settle it when it lands.
+- **When it lands:** remove the worktree and branch, settle kouhai t-1450, and delete this section. skulkr's TODO already names what to use.
 
 ## Shared source for Stoat's guide steps, and subscribe-blits (2026-12-24, msb account, from ~13:05 EST)
 
