@@ -130,34 +130,46 @@ first verify went red on stale node blits; check `skulkr scour drive ls`. Not la
 asked Mike whether this account takes it or leaves it for the pw account.
 **Standing order (Mike, 2026-12-24 evening): "we should be running multiple parallel guided fix rounds and passing the
 baton until the queue is empty", then "keep the fix runs going, 4 at a time. landing doesn't count" and "kill the
-landing drain, we'll land them from here".** The automatic fix drain (was pid 19347) is stopped, and so are its four
-guide-chapter fix runs (Mike: "Stop the fix runs"; their branches are kept). Fixers no longer land: each subagent stops
-green on its branch, and this session runs `skulkr scour drive <N> --land --tenant weasel` (detached, log to
-scratchpad), several at once (they share landing trains). Keep four drives FIXING; landings don't count against that.
-The fixer brief is `/private/tmp/claude-501/s/914385021829/scratchpad/fixer-brief.md` (copy it forward: `env CI=1` on
-fleet test runs, the core-exports inventory trap, no `--land`, plain `git commit` with `Defect:` trailers).
+landing drain, we'll land them from here".** The automatic fix drain is stopped. Fixers don't land: each subagent stops
+green on its branch, and the controlling session runs `skulkr scour drive <N> --land --tenant weasel` itself, several at
+once (they share landing trains). Keep four drives FIXING (a repair of a red verify counts); landings don't count.
+The fixer brief is `/private/tmp/claude-501/s/825697267327/scratchpad/fixer-brief.md` (copy it forward; it now also
+asks for `check:part-caches`, `check:proto-index`, no hand lerp, a `canvas` on 2D-context stand-ins, and `sh -c` around
+onto's vitest call when the file list arrives as one filter). A repair brief: the brief's machine rules, the failing
+lines from `~/.local/state/weasel-skulkr/scour/fix-<N>/jobs/<area>~b<k>/verify-guided-<sha>/verify.log` (grep
+`^onto: fail` and `FAIL .*ci-checks`), take the drive back up, fix, fleet-run what failed, report the new tip.
 
-State at the baton pass (check `skulkr scour drive ls`; landing logs are `land-<N>.log` in the scratchpad above):
-- Landed from here: 1689, 1692, 1693, 1699, 1700, 1701, 1703, 1706, 1707, 1709. Since 1706 skulkr HOLDS each landing's push,
-  because main carries this session's unpushed 2f04d32cc7 (README untangle) and handoff commits: asked Mike whether to
-  push main; nothing reaches origin until someone does.
-- Landing (detached `--land`, may have finished): 1710, 1713 (second try), 1714 (theme.engine, one `major`), 1715
-  (second try), 1717 (actions.deps+viewport, two `major`), 1718 (labkit controls). A `--land` whose verify goes red: hand
-  the failures to a fresh fixer subagent with the brief, then `--land` again.
-- 1716 (minimap): verify red on one `ci-checks.gate.ts` step; its fixer was finding it at the pass. If that subagent is
-  gone, take the drive back up (`skulkr scour drive minimap.canvas`) and fix.
-- 1719 (devtools registry+dispatch, 21 fixed, one `major`): green on scour1719-group-b1 at c31429f904, land it.
-- Fixing (subagents that die with this session; their committed work survives, take each up with
-  `skulkr scour drive <area>` and a new fixer): labkit.annotations.part1, Along.textRuns.
-- Waiting on Mike: push main?; 1709's unexplained +13-15% on wrapped non-kerning `textLineBounds` (landed); whether this
-  account takes `fix/stroke-tiny-dash`; 1717's asked D4 (rehomedFollowers under landed roots changes seven callers in
-  core and editing; run it as its own drive over core.core.pages plus editing's move/swap/group commits?).
-- skulkr main has ae74c501 (environmental verifies) and 7c6dbe6e (landing holds its push when main holds others'
-  unpushed commits); weasel's config sets `checks.verify.env` CI=1 (ab9546a975).
-Next drives: pick non-guide areas from `skulkr scour fix ls --tenant weasel` that no run holds (`hybrid.mjs --plan`
-offers only guide chapters, still off until `guide-shared` lands), `skulkr scour drive <area>`, one subagent per drive
-(at most two at once), then `drive --land`. A fixer brief: no local vitest/tsc/build/install, one `onto do --kind test`
-call, eslint via `onto do` (gestures, stroke and geom have no `lint` script), no browser, no merge or push.
+**Launch landings under setsid**, never `nohup … &`: `perl -e 'use POSIX; setsid(); exec @ARGV' skulkr scour drive <N>
+--land --tenant weasel >> <scratchpad>/land-<N>.log 2>&1 < /dev/null &`. A nohup'd landing dies with the shell's session
+or Monitor: 1710, 1713, 1717 and 1718 went `orphaned` when the session before this one closed. After any baton pass,
+`skulkr scour drive ls` and relaunch every `orphaned` drive with `--land`. A verify that "timed out" (GUI nodes are
+scarce while many land at once) just needs `--land` again: `<scratchpad>/retry-timeouts.sh` does that up to 3 times
+per drive, run as a Monitor. A stale `.git/index.lock` (no process in `lsof`, minutes old) failed 1722's final
+fast-forward at 22:10; removed, relaunched.
+
+State at the 2026-12-24 ~22:35 pass (`skulkr scour drive ls`; this session's landing logs are `land-<N>.log` in
+`/private/tmp/claude-501/s/825697267327/scratchpad/`, older ones in `/private/tmp/claude-501/s/914385021829/scratchpad/`):
+- Landed and pushed earlier: 1688, 1689, 1692. Landed, not pushed: 1693, 1699-1701, 1703, 1706, 1707, 1709 and since.
+  skulkr HOLDS each landing's push while main carries commits it didn't make; nothing reaches origin until Mike says.
+- Landing (setsid'd `--land` running, check its log): 1710, 1713, 1714, 1715, 1716, 1718, 1719, 1720, 1722, 1723,
+  1724, 1725, 1726, 1727, 1728, 1729. 1710+1713+1714+1723 rode one train; 1722's batch passed its gate and was
+  fast-forwarding again at the pass.
+- Repairs in flight (subagents of this session; they report to it, it stays open and forwards): 1721 (part-caches in
+  `Along/runTextMask.ts`), 1717 (stray `1e-9` in `viewportZoom.ts` vs kitActionParams, stale generated `engine.ts`).
+- Fixing (subagents of this session): 1730 svg.smil, path-tools.shared, text-shaping, apps.site.FrontPage.
+- Asked of Mike (skulkr `ask`s, answer with `skulkr scour drive <area> ...` rulings): 1715 text-dom.overlay D14 (pre-wrap
+  hang doesn't work in Chromium: build zero-width hang spans, ink-measure only single/longest lines, or leave it);
+  1726 diagram.body D24 (labeled tall bar strip: thread label presence through ~38 outline callers, accept a geometry
+  proxy, or keep diagram.outlines D16's beside-the-bar layout); 1717 D4 (rehomedFollowers under landed roots).
+- Also waiting on Mike: push main?; 1709's unexplained +13-15% on wrapped non-kerning `textLineBounds`; whether this
+  account takes `fix/stroke-tiny-dash`.
+- Worth his look once landed: 1724's custom-snap drop-target listing 5-9 s on a ~16.5k-position grid (guides' own
+  snaps unchanged; numbers in docs/unruled.md); 1721's per-badge ResizeObserver (estimated cost); 1720 D30 (a Lab
+  camera with a context menu keeps its pointer channel on).
+Next drives: non-guide areas with an empty blocking column in `skulkr scour fix ls --tenant weasel` that no run holds
+(guide chapters stay off until `guide-shared` lands; skip prefs-editor while the prefs-kernel worktree is live). Picked
+so far, top of that list down: svg.part1, labkit.loupe_2, guides.layout.tiles, editing.presets, diagram.body,
+core.import-shims, select, brush, svg.smil, path-tools.shared, text-shaping, apps.site.FrontPage.
 
 **Area splits.** Mike: "can we split text.layout either before or after the current batch lands?" and "theme.dtcg also
 should be split into several pieces, no?". Splitting means moving files into topic directories (skulkr's onboard skill,
