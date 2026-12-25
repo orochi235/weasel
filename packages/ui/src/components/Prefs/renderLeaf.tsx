@@ -139,24 +139,25 @@ export function renderLeaf(ctx: LeafContext, parts: LeafParts, name = ctx.pref.n
   }
   if (pref.kind === 'union') {
     const union = pref as PrefUnion;
-    // Targets of different variants share no fields to draw.
-    const split = mixed && (ctx.each.length < 2 || new Set(ctx.each.map((v) => prefVariantOf(union, v)?.[0])).size > 1);
     // A target holding no object yet is built from the variant's default, which carries no tag.
-    // Fields under a tag that names no variant edit the default it reads as.
-    const read = (held: unknown): unknown => (mixed ? held : unionReads(union, held));
+    // Fields under a tag that names no variant edit the default it reads as, for every target of a selection.
+    const read = (held: unknown): unknown => unionReads(union, held);
+    const each = ctx.each.map(read);
+    // Targets of different variants share no fields to draw.
+    const split = mixed && (each.length < 2 || new Set(each.map((v) => prefVariantOf(union, v)?.[0])).size > 1);
     const tagged = (key: string, parent: LeafContext['update']): LeafContext['update'] => (fn) =>
       parent((prev, siblings) => {
         const next = fn(read(prev), siblings);
         return next !== null && typeof next === 'object' ? prefTaggedAs(union, next as Record<string, unknown>, key) : next;
       });
-    const shown = read(mixed ? ctx.each[0] : value);
+    const shown = mixed ? each[0] : read(value);
     return (
       <UnionPicker pref={union} value={shown} mixed={split} disabled={ctx.disabled} readOnly={isReadout(union)} onChange={setValue}>
         {(variant, key) => {
           const draft = ctx.drafts && tagged(key, ctx.drafts.update);
           return parts.object({
             ...ctx,
-            ...(mixed || shown === value ? {} : { value: shown, each: [shown] }),
+            ...(mixed ? { each } : { value: shown, each: [shown] }),
             pref: readoutUnder(union, variant),
             update: tagged(key, ctx.update),
             ...(draft ? { drafts: { ...ctx.drafts, update: draft, setValue: (v: unknown) => draft(() => v) } } : {}),

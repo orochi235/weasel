@@ -69,3 +69,32 @@ it("reads a union whose stored tag names no variant as the union's default, its 
   inner!.update((prev) => ({ ...(prev as object), side: 2 }));
   expect(written).toEqual([{ type: 'box', side: 2 }]);
 });
+
+it("reads every target of a selection whose tag names no variant as the union's default, as one target alone reads it", () => {
+  const single = (held: unknown): unknown => {
+    let out: unknown;
+    const ctx = {
+      path: 'shape', pref: union, value: held, mixed: false, unset: false, each: [held],
+      update: (fn: (prev: unknown) => unknown) => { out = fn(held); }, setValue: () => {},
+    } as unknown as LeafContext;
+    let inner: LeafContext | undefined;
+    const parts = { surface: 'form', object: (c: LeafContext) => { inner = c; return null; }, control: () => null } as unknown as LeafParts;
+    render(<>{renderLeaf(ctx, parts)}</>);
+    inner!.update((prev) => ({ ...(prev as object), side: ((prev as { side: number }).side) + 1 }));
+    return out;
+  };
+  for (const targets of [[{ type: 'gone', radius: 4 }, { type: 'old', r: 2 }], [{ type: 'gone', radius: 4 }, { type: 'box', side: 3 }]]) {
+    const written: unknown[] = [];
+    const ctx = {
+      path: 'shape', pref: union, value: targets[0], mixed: true, unset: false, each: targets,
+      update: (fn: (prev: unknown) => unknown) => { written.push(...targets.map((t) => fn(t))); }, setValue: () => {},
+    } as unknown as LeafContext;
+    let inner: LeafContext | undefined;
+    const parts = { surface: 'form', object: (c: LeafContext) => { inner = c; return null; }, control: () => null } as unknown as LeafParts;
+    render(<>{renderLeaf(ctx, parts)}</>);
+    expect(inner?.each).toEqual(targets.map((t) => (t.type === 'box' ? t : union.default)));
+    inner!.update((prev) => ({ ...(prev as object), side: ((prev as { side: number }).side) + 1 }));
+    expect(written).toEqual(targets.map(single));
+  }
+});
+
