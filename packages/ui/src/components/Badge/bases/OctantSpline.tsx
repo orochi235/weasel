@@ -177,11 +177,12 @@ function distinctAnchors(anchors: readonly Anchor[]): Anchor[] {
 /**
  * The radius r(s) of the interpolating `octant-spline` curve through `anchors`, which are in order along it from
  * s = 0 to s = 1: a cubic through every anchor, flat at both ends, an anchor's weight sharpening (over 1) or easing
- * (under 1) the bend there.
+ * (under 1) the bend there. It never goes below 0: where the cubic would, it is held at 0.
  */
 export function octantSplineRadius(anchors: readonly BadgeSplineAnchor[]): (s: number) => number {
   const spline = compileSpline(distinctAnchors(anchors));
-  return (s) => evalCompiled(s, spline);
+  // A cubic between nonnegative anchors can dip below 0, which the sweep would plot across the center.
+  return (s) => Math.max(0, evalCompiled(s, spline));
 }
 
 /** The outline of a spline base: `radiusAt` swept round the circle, mirrored per octant or repeated per quadrant. */

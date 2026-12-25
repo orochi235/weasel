@@ -102,6 +102,12 @@ describe('the octant-spline curve', () => {
     }
   });
 
+  it('never goes below 0 between nonnegative anchors', () => {
+    const radius = octantSplineRadius([{ s: 0, r: 50, w: 1 }, { s: 0.5, r: 0, w: 1 }, { s: 1, r: 0, w: 1 }]);
+    for (let i = 0; i <= 200; i++) expect(radius(i / 200)).toBeGreaterThanOrEqual(0);
+    expect(radius(0.75)).toBe(0);
+  });
+
   it('kinks nowhere for the weighted anchors of the issue (count 3, w1 2)', () => {
     const radius = octantSplineRadius([{ s: 0, r: 40, w: 1 }, { s: 0.5, r: 20, w: 2 }, { s: 1, r: 30, w: 1 }]);
     const e = 1e-6;
