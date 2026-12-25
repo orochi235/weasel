@@ -26,18 +26,27 @@ has agreed to commit nothing more to the branches in this one. On top of the bra
 
 Every changed test, the browser files that had never run, lint, and typecheck passed on the batch before the full run went out.
 
-**The full run** is on the commit in `/private/tmp/claude-501/s/227351667902/scratchpad/hand2b.sha`, in two detached halves: `full-suite.log` and
-`full-postbuild.log` beside it, each writing its exit code to a `.exit` file of the same name when it ends.
+**The runs**, all detached, logs and `.exit` files in `/private/tmp/claude-501/s/227351667902/scratchpad/`:
+
+- The full run on c8b9609c20: `full-postbuild` passed every step. `full-suite`: jsdom and gate finished with 3 failures in 33,951, all fixed in
+  d2a03d2b72 (two test files watched the call 1735 replaced; both pass alone). Its browser half was still going on keiei; `full-suite.exit` will read
+  nonzero because of those three, so judge it by the log's `^fleet-fail` lines and the browser summary.
+- `confirm`: the batch tip d2a03d2b72, `--since c8b9609c20`, since only those two test files differ.
 
 **Next:**
 
-1. Both `.exit` files 0, and the suite log's `fleet-tree:` line matches the sha with no "this run is void": land it. Red: rerun each failing file or
-   gate step alone, fix it on the batch branch, and only then rerun.
-2. Land from the main checkout: `git merge batch/2026-12-24-hand2b`. Not a fast-forward if `main` gained commits; handoff and ruling notes alone need no rerun.
-3. Ledgers: `node /private/tmp/claude-501/s/227351667902/scratchpad/record4.mjs <backup dir>` previews the seven runs, and `--write` saves; then
-   `skulkr scour land --hand --dry --tenant weasel`, compare its list with the seven, and run it without `--dry`. A guided run that never ran
-   `--land` has empty batches in its record, so `--hand` skips it silently unless the script ran first.
+1. `confirm.exit` is 0, and `full-suite.log` has no `fleet-fail` past those three and no "this run is void": land it. Otherwise fix each failure on the
+   batch branch, see it pass alone, and confirm the new tip the same way.
+2. Land from the main checkout: `git merge batch/2026-12-24-hand2b`. Handoff and ruling notes `main` gained since need no rerun.
+3. Ledgers, which also clear the seven finished runs off skulkr's dashboard: `node /private/tmp/claude-501/s/227351667902/scratchpad/record4.mjs <backup dir>`
+   previews the seven runs, and `--write` saves; then `skulkr scour land --hand --dry --tenant weasel`, compare its list with the seven, and run
+   it without `--dry`. A guided run that never ran `--land` has empty batches in its record, so `--hand` skips it silently unless the script ran first.
 4. Push `main`; Mike has said yes. Settle kouhai t-1481. Then remove both `batch-2026-12-24-hand2*` worktrees and branches.
+
+**The next batch**, green and waiting: 1739 (26e296e807; a `major` changeset; conflicts with `main` in `packages/labkit/src/canvas/measuredBox.ts`) and 1741
+(8ae6dc047d; also does quantity.format D33, so close that against it). 1741's first read of a localized date in a language samples its calendar, 1 to 2 s for
+Korean by the fixer's rough local timing. Mike, ~00:35: "defer that shit and keep things flowing", so it lands without a benchmark, and `docs/PERF.md` gets an
+entry for it in the same merge. 1742 onward are still being fixed.
 
 **Traps met.** `npm run test:batch` stops one half when the other fails, so the halves run apart. A fleet job other than vitest can
 resolve `@weasel-js/*` to the node's own `~/src/weasel` (teitou and msb-uai both did), giving hundreds of false type errors or a missing
