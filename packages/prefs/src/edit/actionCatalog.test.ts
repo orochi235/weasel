@@ -127,7 +127,7 @@ describe('dissolve', () => {
 
   it('removes a pref firing the part before a colon in a plain action\'s id, which no action has', () => {
     const stale = group('Actions', { editor: actionLeaf({ key: 'editor', label: 'Editor' }) });
-    expect(Object.keys(dissolve(stale, ['editor'], [{ key: 'editor:save', label: 'Save' }]).children)).toEqual([]);
+    expect(Object.keys(dissolve(stale, ['editor'], [{ key: 'editor:save' }]).children)).toEqual([]);
   });
 
   it('keeps a lifted pref’s key off the ones already there', () => {
