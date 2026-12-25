@@ -6,7 +6,7 @@ import { BOX_CENTERS } from './centers';
 import { LINK_CURSOR } from './cursors';
 import type { StoatData } from './drawBox';
 import { CONNECT_CURSOR, CONNECT_HANDLE, createConnectLayer, type ConnectScratch } from './handle';
-import { LINK_STROKE, linkPath, linkPose } from './link';
+import { LINK_STROKE, linkDraws, linkPath, linkPose } from './link';
 
 /** The `scene` dep erases the scene's types; Stoat's poses are rects, so the action casts it back. */
 type LinkedScene = Scene<StoatData, string, RectPose>;
@@ -31,6 +31,12 @@ function addLink(scene: LinkedScene, from: NodeId, to: NodeId): void {
     pose: { x: 0, y: 0, width: 0, height: 0 },
     data: { role: 'link', stroke: LINK_STROKE },
   }));
+}
+
+/** Whether a link between two boxes would show. Boxes that touch or overlap leave it no line to draw or pick. */
+function canLink(scene: LinkedScene, from: NodeId, to: NodeId): boolean {
+  const [a, b] = [worldPoseOf(scene, from), worldPoseOf(scene, to)];
+  return a !== undefined && b !== undefined && linkDraws(a, b);
 }
 
 /** Drags a line from a box's handle and, let go over another box, links the two. While the drag runs, the handle
@@ -89,7 +95,7 @@ export const connectAction = defineAction({
             if (reason === 'cancel') return;
             follow(end);
             const to = boxAt(at);
-            if (to) addLink(scene, from, to);
+            if (to && canLink(scene, from, to)) addLink(scene, from, to);
           } finally {
             // Ending the session clears its marks from the readout.
             snap?.end();

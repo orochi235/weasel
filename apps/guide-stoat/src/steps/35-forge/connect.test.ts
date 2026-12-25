@@ -31,3 +31,15 @@ it('links the topmost box under the drop, through a picture and a link over it',
   expect(connectOver(scene, [picture, link, ID.work, ID.group])).toEqual([[ID.start, ID.work]]);
   expect(connectOver(scene, [picture, link, ID.group])).toEqual([]);
 });
+
+it.each<[string, number, boolean]>([
+  ['whose center is inside the source', 60, false],
+  ['overlapping the source', 130, false],
+  ['just clear of the source', 161, true],
+])('drops on a box %s: a link only when it has a line to draw', (_, left, links) => {
+  const scene = createFirstScene();
+  const { x: groupLeft } = scene.get(ID.group)!.pose;
+  scene.untracked(() => scene.setPose(ID.work, { ...scene.get(ID.work)!.pose, x: left - groupLeft }));
+  expect(connectOver(scene, [ID.work])).toEqual(links ? [[ID.start, ID.work]] : []);
+  expect(scene.history.entries().undo.map((entry) => entry.label)).toEqual(links ? ['Connect'] : []);
+});
