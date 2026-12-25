@@ -16,7 +16,8 @@ interface Entry<T> {
 
 function openEntry<T>(open: () => T | Promise<T>): Entry<T> {
   const result = open();
-  if (!(result instanceof Promise)) return { value: result, pending: null, mounts: 0, closed: false };
+  if (!(result instanceof Promise))
+    return { value: result, pending: null, mounts: 0, closed: false };
   return { value: null, pending: result, mounts: 0, closed: false };
 }
 

@@ -352,7 +352,11 @@ describe('folding old storage — two opens at once, under Web Locks', () => {
       openLabStore({ storageKey: 'test', storage: counting('a') }),
       openLabStore({ storageKey: 'test', storage: counting('b') }),
     ]);
-    expect(request).toHaveBeenCalledWith(`labkit:fold:${P}`, { mode: 'exclusive' }, expect.any(Function));
+    expect(request).toHaveBeenCalledWith(
+      `labkit:fold:${P}`,
+      { mode: 'exclusive' },
+      expect.any(Function),
+    );
     expect(found.a + found.b).toBe(1);
     expect(ids(a)).toEqual(['w1']);
     expect(ids(b)).toEqual(['w1']);

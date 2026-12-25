@@ -60,7 +60,8 @@ export function snapshotCommands(
       const instrument = instruments.find((i) => i.name === after.instrumentName);
       // A snapshot saved with no clock restores none, so a clock there now goes back to where its
       // declaration opens rather than keeping where it stood.
-      const position = saved ?? (handle && instrument && openingOf(instrument, after.config, trialId));
+      const position =
+        saved ?? (handle && instrument && openingOf(instrument, after.config, trialId));
       if (position && handle) holds.set(trialId, holdPosition(handle, position));
     },
   };

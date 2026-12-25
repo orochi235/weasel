@@ -187,7 +187,8 @@ export function retireOwnUndo(store: object, replaced: readonly TrialRecord[]): 
 export function ownUndoOf(store: object, trialId: string): { data: unknown } | undefined {
   const h = byStore.get(store);
   const source = h?.sources.get(trialId);
-  if (source) return { data: h?.withheld.get(trialId) === source ? undefined : source.serialize?.() };
+  if (source)
+    return { data: h?.withheld.get(trialId) === source ? undefined : source.serialize?.() };
   const parked = h?.parked.get(trialId);
   return parked && { data: parked.data };
 }

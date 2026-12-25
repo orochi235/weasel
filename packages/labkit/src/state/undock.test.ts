@@ -8,14 +8,20 @@ describe('undocked panel bookkeeping', () => {
 
   it('keys two different pairs apart even where their ids hold the separator', () => {
     expect(panelKey('review', 'details::metrics')).not.toBe(panelKey('review::details', 'metrics'));
-    const both = undockPanel(undockPanel({}, 'review', 'details::metrics'), 'review::details', 'metrics');
+    const both = undockPanel(
+      undockPanel({}, 'review', 'details::metrics'),
+      'review::details',
+      'metrics',
+    );
     expect(Object.keys(both)).toHaveLength(2);
     expect(panelKey('t-1', 'settings')).toBe('t-1::settings');
   });
 
   it('reads stored panels under the key of their own trial and section', () => {
     const panel = { trialId: 'a:b', sectionId: 'c', as: 'tile' as const };
-    expect(undockedPanelsOf({ 'a:b::c': panel, junk: 3 })).toEqual({ [panelKey('a:b', 'c')]: panel });
+    expect(undockedPanelsOf({ 'a:b::c': panel, junk: 3 })).toEqual({
+      [panelKey('a:b', 'c')]: panel,
+    });
   });
 
   it('records an undock as a tile by default', () => {

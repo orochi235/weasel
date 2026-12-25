@@ -1,5 +1,6 @@
 import type { StateCreator, StoreApi } from 'zustand/vanilla';
 import { createStore } from 'zustand/vanilla';
+import { ownAt } from '../config/path';
 import type { InstrumentList } from '../instrument/types';
 import { emptyDocument } from './document';
 import {
@@ -9,7 +10,6 @@ import {
   rehydratedTrial,
   withoutUnreadable,
 } from './hydrate';
-import { ownAt } from '../config/path';
 import { changedInstruments, initialHooks, mergedHooks } from './instrumentHooks';
 import { type SnapshotActions, snapshotActions } from './snapshotActions';
 import { staleTrialsOf } from './staleTrials';

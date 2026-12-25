@@ -14,7 +14,8 @@ import { PersistenceContext } from './Persistence';
  *  `initial`. JSON-safe, so every adapter keeps it. */
 const UNDEFINED_KEY = '@labkit/undefined';
 
-const encoded = (value: unknown): unknown => (value === undefined ? { [UNDEFINED_KEY]: true } : value);
+const encoded = (value: unknown): unknown =>
+  value === undefined ? { [UNDEFINED_KEY]: true } : value;
 
 const decoded = (stored: unknown): unknown =>
   typeof stored === 'object' &&

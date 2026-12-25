@@ -199,7 +199,9 @@ describe('a restart whose new state cannot be made', () => {
       },
     };
     const store = createLabStore({ instruments: [picky] });
-    store.getState().addTrial({ id: 't', instrumentName: 'Counter', config: {}, state: {}, view: null });
+    store
+      .getState()
+      .addTrial({ id: 't', instrumentName: 'Counter', config: {}, state: {}, view: null });
     store.getState().saveSnapshot('t', 'first');
     holdOwnUndo(store, 't', source)();
     const before = store.getState().trials;

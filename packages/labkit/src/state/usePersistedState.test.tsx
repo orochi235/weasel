@@ -1,6 +1,6 @@
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
-import { useState } from 'react';
 import { createMemoryAdapter, localStorageAdapter } from '@weasel-js/storage';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { labPrefix } from './labRecords';
 import { Persistence } from './Persistence';
@@ -188,7 +188,9 @@ describe('usePersistedState', () => {
     await screen.findByLabelText('sel');
     act(() => screen.getByText('clear').click());
     local.unmount();
-    await waitFor(() => expect(Object.keys(localStorage).some((k) => k.endsWith('sel'))).toBe(true));
+    await waitFor(() =>
+      expect(Object.keys(localStorage).some((k) => k.endsWith('sel'))).toBe(true),
+    );
     render(
       <Persistence storageKey="k" storage={localStorageAdapter} fallback={<p>loading</p>}>
         <Optional />
