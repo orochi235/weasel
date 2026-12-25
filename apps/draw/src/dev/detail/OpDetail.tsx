@@ -5,7 +5,7 @@ import s from '../RegistryInspector.module.css';
 import { SchemaTable } from '../SchemaTable';
 import type { OpFactoryEntry, OpKindEntry } from '../registryEntries';
 import { opFactoryFor, opFactoryNameFor, opFactorySourceNameFor } from '../registryData';
-import { findSourceMatch } from '../sourceLookup';
+import { useSourceMatch } from '../sourceLookup';
 import { KindBadge, Jsdoc, type Props } from './shared';
 import { SourceLink } from './sourceLinks';
 
@@ -15,7 +15,7 @@ export function OpKindDetail({ entry }: { entry: OpKindEntry; onNavigate: Props[
   // A kind registered through `registerOpFactory` has no `ops` export; the
   // rows below describe that export, so they go when it isn't there.
   const hasFactory = typeof fn === 'function';
-  const match = hasFactory ? findSourceMatch(opFactorySourceNameFor(factoryId)) : undefined;
+  const match = useSourceMatch(hasFactory ? opFactorySourceNameFor(factoryId) : null);
   const arity = hasFactory ? fn.length : undefined;
   return (
     <div>
@@ -78,7 +78,7 @@ export function collectOpKindsTargeting(_kindId: string): readonly string[] {
 
 export function OpFactoryDetail({ entry }: { entry: OpFactoryEntry }) {
   const fn = opFactoryFor(entry.id);
-  const match = findSourceMatch(opFactorySourceNameFor(entry.id));
+  const match = useSourceMatch(opFactorySourceNameFor(entry.id));
   const arity = typeof fn === 'function' ? fn.length : undefined;
   return (
     <div>
