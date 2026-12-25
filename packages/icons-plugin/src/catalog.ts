@@ -22,21 +22,33 @@ export function fail(ctx: object, message: string): never {
   throw new Error(message);
 }
 
+/** The tables a build reads: those beside its icons.gen modules, and those its packages declare. */
+export interface TablesInPlay {
+  readonly source: readonly TableFile[];
+  /** Each ranked below every source table: another copy's glyphs fill what the source tables lack. */
+  readonly declared: readonly TableFile[];
+}
+
 /**
- * The tables beside each icons.gen module and declared by each package directory. A package built
- * from source can have a stale built table, so a declared table gives way to a source table of its
- * namespace and owner, and to any table `held` says is already taken in.
+ * The tables beside each icons.gen module and declared by each package directory. A package built from source can
+ * have a stale built table, so a package's declared table of a namespace it also has a source table for in play is
+ * dropped whole, not merged. A declared table of any other package, another copy of the same one included, stays.
  */
-export function tablesFrom(
-  gens: Iterable<string>,
-  pkgs: Iterable<string>,
-  held?: (table: IconTable) => boolean,
-  unreadable?: Unreadable,
-): TableFile[] {
+export function tablesFrom(gens: Iterable<string>, pkgs: Iterable<string>, unreadable?: Unreadable): TablesInPlay {
   const source = [...gens].map((g) => tableBeside(g, unreadable)).filter((t): t is TableFile => t !== undefined);
-  const shadowed = (t: IconTable) => source.some((s) => s.table.namespace === t.namespace && s.table.owner === t.owner) || !!held?.(t);
-  const declared = [...pkgs].flatMap((p) => readTables(declaredTables(p, unreadable).files, unreadable));
-  return [...source, ...declared.filter((t) => !shadowed(t.table))];
+  const stale = staleBeside(source);
+  const declared = [...pkgs].flatMap((p) => readTables(declaredTables(p, unreadable).files, unreadable).filter((t) => !stale(p, t)));
+  return { source, declared };
+}
+
+/**
+ * Whether `t`, read from package directory `pkg`, is that package's own table of a namespace one of `source` holds: its
+ * stale built copy, or the very file, met again as the package's source fallback.
+ */
+export function staleBeside(source: readonly TableFile[]): (pkg: string, t: TableFile) => boolean {
+  const packageDir = packageDirFinder(() => {});
+  const own = new Set(source.map((s) => `${packageDir(s.file) ?? ''}\0${s.table.namespace}`));
+  return (pkg, t) => own.has(`${pkg}\0${t.table.namespace}`);
 }
 
 const sameIcons = (a: IconTable, b: IconTable) => {
@@ -125,7 +137,10 @@ export function iconCatalog(variants: Record<string, VariantFilter>) {
         if (built) watch(built, p);
         for (const f of files) watch(f);
       }
-      for (const t of tablesFrom(gens, pkgs)) add(ctx, t);
+      // Of two declared copies alike, the one beside the later module id is taken in later, and wins.
+      const { source, declared } = tablesFrom(gens, pkgs);
+      for (const t of source) add(ctx, t, 0);
+      for (const t of declared) add(ctx, t, 1);
       for (const u of all) for (const ref of u.refs) if (!refs.has(ref)) refs.set(ref, u.file);
       for (const [ref, from] of refs) {
         const parts = splitIconRef(ref);

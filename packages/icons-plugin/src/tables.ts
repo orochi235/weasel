@@ -135,6 +135,21 @@ export interface Reach {
 }
 
 /**
+ * The tables a package directory ships, or, when its code is `served` from source or its declared table is not built,
+ * the source tables under its `src`. Its files list the source ones ahead of the built one, which gives way to them.
+ */
+export function packageReach(dir: string, served: boolean, unreadable?: Unreadable): Reach {
+  const { built, files } = declaredTables(dir, unreadable);
+  // Code served from source can be ahead of its built table, which can lag a glyph just added.
+  const own = served ? packageSourceTableFiles(dir, unreadable) : [];
+  const fromSource = readTables(own, unreadable);
+  return { files: [...new Set([...own, ...files, ...(built ? [built] : [])])], tables: fromSource.length > 0 ? fromSource : readTables(files, unreadable) };
+}
+
+/** Whether a package at real path `dir` is served from source: one out of every `node_modules`. */
+const servedFromSource = (dir: string) => !dir.split(sep).includes('node_modules');
+
+/**
  * The tables a package ships, or, when it is a linked workspace package or its declared table
  * is not built, the source tables under its `src`.
  */
@@ -143,12 +158,7 @@ function packageTables(pkg: string, unreadable?: Unreadable): Reach {
   // pnpm makes for every dependency, is an installed package; only one out of every `node_modules` is a workspace's.
   const symlink = lstatSync(pkg).isSymbolicLink();
   const dir = symlink ? realpathSync(pkg) : pkg;
-  const linked = symlink && !dir.split(sep).includes('node_modules');
-  const { built, files } = declaredTables(dir, unreadable);
-  // A linked package's code is served from source, so its built table can lag a glyph just added.
-  const own = linked ? packageSourceTableFiles(dir, unreadable) : [];
-  const fromSource = readTables(own, unreadable);
-  return { files: [...own, ...files, ...(built ? [built] : [])], tables: fromSource.length > 0 ? fromSource : readTables(files, unreadable) };
+  return packageReach(dir, symlink && servedFromSource(dir), unreadable);
 }
 
 /**

@@ -2,8 +2,8 @@ import { existsSync, readdirSync } from 'node:fs';
 import { basename, dirname, sep } from 'node:path';
 import type { IconTable } from '@weasel-js/icons';
 import type { ViteDevServer } from 'vite';
-import { tablesFrom, type iconCatalog } from './catalog.ts';
-import { declaredTables, isGenFileName, nearestExisting, packageDirFinder, reachableTables, readJson, tableFileBeside, type Unreadable } from './tables.ts';
+import { staleBeside, tablesFrom, type iconCatalog } from './catalog.ts';
+import { isGenFileName, nearestExisting, packageDirFinder, packageReach, reachableTables, readJson, tableFileBeside, type Unreadable } from './tables.ts';
 import { variantOf } from './virtual.ts';
 
 const TABLE = 'icons.table.json';
@@ -101,26 +101,40 @@ export function createDevTables(catalog: ReturnType<typeof iconCatalog>) {
       files.forEach(rankOf);
       for (const t of [...tables].reverse()) catalog.add(ctx, t, rankOf(t.file));
     },
-    /** Take in the tables beside `gens` and, the first time it is seen, those the package holding `file` declares. */
+    /**
+     * Take in the tables beside `gens` and, until they are all read and accepted, those the package holding `file`
+     * declares, read as the startup scan reads an installed package: its source tables, while its declared one is not
+     * built, ahead of the built one, which gives way to them once it is.
+     */
     take(ctx: { warn: (message: string) => void }, gens: readonly string[], file: string) {
       // Found afresh each time, since a package.json can be added or removed while serving.
       const pkg = packageDirFinder(() => {})(file);
-      const fresh = pkg && !seenPackages.has(pkg) ? [pkg] : [];
-      fresh.forEach((d) => seenPackages.add(d));
+      const fresh = pkg !== undefined && !seenPackages.has(pkg) ? pkg : undefined;
       // A file caught mid-rewrite is skipped: the watcher brings a finished table, and its package is read again.
-      const unread = () => fresh.forEach((d) => seenPackages.delete(d));
+      let unread = false;
+      const warn = unreadableBy((message) => ctx.warn(message));
+      const unreadable: Unreadable = (at, error) => {
+        unread = true;
+        warn(at, error);
+      };
       const beside = gens.map(tableFileBeside);
       beside.forEach((t) => inUse.add(t));
-      const met = [...beside, ...fresh.flatMap((d) => declaredTables(d, unread).built ?? [])];
+      const reach = fresh === undefined ? undefined : packageReach(fresh, false, unreadable);
+      const met = [...beside, ...(reach?.files ?? [])];
       met.forEach(rankOf);
-      const unreadable = unreadableBy((message) => ctx.warn(message));
-      const tables = tablesFrom(gens, fresh, catalog.holds, (at, error) => {
-        unread();
-        unreadable(at, error);
-      });
-      const changed = tables.map((t) => catalog.add(ctx, t, rankOf(t.file))).includes(true);
+      // Before any table is added, so the file whose edit would fix a refused one is watched.
       follow?.(met);
-      if (changed && server) invalidateVariants(server);
+      const { source } = tablesFrom(gens, [], unreadable);
+      const stale = staleBeside(source);
+      const tables = [...source, ...(reach?.tables ?? []).filter((t) => !stale(fresh!, t))];
+      let changed = false;
+      try {
+        for (const t of tables) if (catalog.add(ctx, t, rankOf(t.file))) changed = true;
+      } finally {
+        if (changed && server) invalidateVariants(server);
+      }
+      // Only once every table is read and accepted: a refused one errors again at the next transform until it is fixed.
+      if (fresh !== undefined && !unread) seenPackages.add(fresh);
     },
     /** Watch `devServer`'s tables. One rooted above the app sees tables of namespaces it never uses; those stay out. */
     watch(devServer: ViteDevServer) {

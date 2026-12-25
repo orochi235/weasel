@@ -212,8 +212,8 @@ it("builds a package's source table over its stale built one", () => {
   writeFileSync(join(root, 'src', 'icons.gen.ts'), `export const icon = scopedIcon<'a'>('fx');\n`);
   writeFileSync(join(root, 'src', 'icons.table.json'), JSON.stringify({ namespace: 'fx', owner: 'pkg', icons: { a: glyph('new') } }));
   writeFileSync(join(root, 'dist', 'icons.table.json'), JSON.stringify({ namespace: 'fx', owner: 'pkg', icons: { a: glyph('old'), gone: glyph('x') } }));
-  const tables = tablesFrom([join(root, 'src', 'icons.gen.ts')], [root]);
-  expect(tables.map(({ table: t }) => t.icons)).toEqual([{ a: glyph('new') }]);
+  const { source, declared } = tablesFrom([join(root, 'src', 'icons.gen.ts')], [root]);
+  expect([...source, ...declared].map(({ table: t }) => t.icons)).toEqual([{ a: glyph('new') }]);
 });
 
 it('follows an extensionless specifier to any icons.gen source extension', () => {
