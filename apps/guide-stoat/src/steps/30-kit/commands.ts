@@ -8,7 +8,7 @@ import type { StoatLayer, StoatData } from '../27-clipboard/model';
 import { PAGE_SIZE } from '../27-clipboard/document';
 import { canRecolor, recolor } from '../27-clipboard/edits';
 import { openFromFile, saveToFile } from './file';
-import { shownPage, sizeOf, viewForPage } from './pages';
+import { shownPage, sizeOf, viewForPage } from '../25-followers/pages';
 
 /** How far the zoom commands may zoom: 25% to 400%. */
 const ZOOM_LIMITS = { min: 0.25, max: 4 };

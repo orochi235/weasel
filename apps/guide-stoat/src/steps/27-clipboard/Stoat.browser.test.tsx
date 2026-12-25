@@ -1,6 +1,6 @@
 import '@weasel-js/theme/tokens.css';
 import { act, cleanup, fireEvent, render, within } from '@testing-library/react';
-import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
 import { Stoat } from './Stoat';
@@ -16,11 +16,11 @@ vi.mock('@weasel-js/storage', async (original) => ({
 /** What each copy would have put on the system clipboard, which every test on the machine shares: kept here. */
 const copies: ClipboardItem[][] = [];
 
-// A carry finds the canvas under the pointer by a hit test, which answers only inside the viewport.
-beforeAll(async () => {
+// A carry finds the canvas under the pointer by a hit test, which answers only inside the viewport. Wide enough, too,
+// for the canvas at its full 560 by 320 beside the sidebar, so its CSS pixels are the points below. The frame tests
+// set their own.
+beforeEach(async () => {
   await page.viewport(1200, 900);
-});
-beforeEach(() => {
   vi.spyOn(navigator.clipboard, 'write').mockImplementation(async (items) => { copies.push(items); });
 });
 afterEach(() => {
@@ -28,6 +28,8 @@ afterEach(() => {
   vi.restoreAllMocks();
   copies.length = 0;
   disk.file = null;
+  // The seam's width is a preference, kept in local storage, which a frame test sets.
+  localStorage.clear();
 });
 
 type At = { x: number; y: number };
@@ -432,4 +434,72 @@ it.each<[string, Mods]>([
   drag(ON_HANDLE, centerOf(WORK_POSE), mods);
   await expect.poll(entries).toEqual([...before, 'Connect']);
   expect(warn.mock.calls.flat().filter((text) => String(text).includes('exclusive claim'))).toEqual([]);
+});
+
+/** Stoat in a frame `width` wide, its seam sent to one end by `key`, once the canvas has the size its stage gives it. */
+async function inFrame(width: number, key: 'Home' | 'End') {
+  await page.viewport(width, 800);
+  const view = render(<div style={{ width, height: 800 }}><Stoat /></div>);
+  const app = view.container.querySelector<HTMLElement>('.stoat')!;
+  const stage = view.container.querySelector<HTMLElement>('.stoat-stage')!;
+  const canvas = stage.querySelector('canvas')!;
+  const panels = view.getByRole('complementary', { name: 'Panels' });
+  fireEvent.keyDown(view.getByRole('separator', { name: 'Resize panels' }), { key });
+  await expect.poll(() => canvas.getBoundingClientRect().width).toBe(stage.clientWidth);
+  // The canvas learns its new size from a resize observer, a frame after layout; Fit page fits the size it knows.
+  await expect.poll(() => canvas.width).toBe(Math.round(stage.clientWidth * devicePixelRatio));
+  return { view, app, stage, canvas, panels };
+}
+
+it.each([832, 420])('keeps the widest sidebar inside a %ipx frame, and fits the whole page beside it', async (width) => {
+  const { view, app, stage, canvas, panels } = await inFrame(width, 'End');
+  expect(panels.getBoundingClientRect().right).toBeLessThanOrEqual(app.getBoundingClientRect().right);
+
+  // Just inside each of the first page's corners the canvas shows the paper, and in its margin it shows none.
+  fireEvent.click(view.getByRole('button', { name: 'Fit page' }));
+  const { width: w, height: h } = canvas.getBoundingClientRect();
+  const scale = Math.min((w - 32) / 600, (h - 32) / 300);
+  const corners = [-1, 1].flatMap((x) => [-1, 1].map((y) => ({ x: w / 2 + x * (300 * scale - 4), y: h / 2 + y * (150 * scale - 4) })));
+  const onPage = () => corners.map((at) => colorAt(canvas, at) !== colorAt(canvas, { x: 4, y: h / 2 }));
+  await expect.poll(onPage).toEqual([true, true, true, true]);
+
+  // The chrome over the canvas sits on the narrowed stage: the keymap's keys and the first page's caption.
+  const inside = stage.getBoundingClientRect();
+  for (const selector of ['.stoat-keymap', '.stoat-page-caption']) {
+    const rect = view.container.querySelector(selector)!.getBoundingClientRect();
+    expect(rect.left).toBeGreaterThanOrEqual(inside.left);
+    expect(rect.right).toBeLessThanOrEqual(inside.right + 1);
+  }
+});
+
+it('keeps the whole overview in the sidebar at its narrowest', async () => {
+  const { panels } = await inFrame(832, 'Home');
+  expect(panels.clientWidth).toBeGreaterThanOrEqual(240);
+  expect(panels.scrollWidth).toBe(panels.clientWidth);
+});
+
+it('keeps the log and the sidebar their height in a short frame, and scrolls to them', async () => {
+  await page.viewport(1000, 300);
+  const view = render(<div style={{ height: 300 }}><Stoat /></div>);
+  const app = view.container.querySelector<HTMLElement>('.stoat')!;
+  const canvas = view.container.querySelector('canvas')!;
+  for (let i = 0; i < 8; i++) {
+    const rect = canvas.getBoundingClientRect();
+    const at = { bubbles: true, pointerId: 1, isPrimary: true, button: 0, clientX: rect.left + 300, clientY: rect.top + 315 };
+    canvas.dispatchEvent(new PointerEvent('pointerdown', { ...at, buttons: 1 }));
+    canvas.dispatchEvent(new PointerEvent('pointerup', { ...at, buttons: 0 }));
+  }
+  const log = view.getByRole('list', { name: 'Dispatches from the active canvas' });
+  await expect.poll(() => log.children.length).toBe(5);
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  expect(log.getBoundingClientRect().height).toBeCloseTo(6 * rem, 0);
+  expect(log.scrollHeight).toBeGreaterThan(log.clientHeight);
+
+  const main = view.container.querySelector('.stoat-main')!.getBoundingClientRect();
+  const panels = view.getByRole('complementary', { name: 'Panels' });
+  expect(panels.getBoundingClientRect().height).toBeCloseTo(main.height, 0);
+  expect(panels.scrollHeight).toBeGreaterThan(panels.clientHeight);
+
+  app.scrollTop = app.scrollHeight;
+  expect(log.getBoundingClientRect().bottom).toBeLessThanOrEqual(app.getBoundingClientRect().bottom);
 });
