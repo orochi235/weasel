@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { composeOutline } from './composeOutline';
 import { BASES, type BadgeBase } from './bases';
-import { outlinePoints } from './bases/inscribedRect';
 import { fitMoved } from './useInsets';
 import type { BadgeEffectSpec } from './effects';
 import type { ShapeInsets } from './types';
@@ -14,14 +13,16 @@ function settle(base: BadgeBase, content: { width: number; height: number }, eff
   const params = { ...mod.defaults, ...overrides };
   const declared = (typeof mod.insets === 'function' ? mod.insets(params) : mod.insets) as ShapeInsets;
   const build = (w: number, h: number) => mod.build(params, w, h);
-  const insets = fitMoved(build, outlinePoints(build(100, 100)), content, declared, { effects, bloat });
+  const insets = fitMoved(build, content, declared, { effects, bloat });
   const box = { width: content.width + insets.left + insets.right, height: content.height + insets.top + insets.bottom };
   return { insets, box, sampler: build(box.width, box.height) };
 }
 
 /** How many CSS px the deepest point of the composed outline sits inside the content. */
-function deepestInside(base: BadgeBase, content: { width: number; height: number }, effects: BadgeEffectSpec[], bloat = 0): number {
-  const { insets, box, sampler } = settle(base, content, effects, bloat);
+function deepestInside(
+  base: BadgeBase, content: { width: number; height: number }, effects: BadgeEffectSpec[], bloat = 0, overrides: object = {},
+): number {
+  const { insets, box, sampler } = settle(base, content, effects, bloat, overrides);
   const outline = composeOutline(sampler, effects, bloat, box, 0);
   let worst = 0;
   for (let i = 0; i < 4000; i++) {
@@ -67,5 +68,35 @@ describe('a fitted base under an outward bloat', () => {
   it('pads further where it crosses one onto the content', () => {
     const deep = { valleyR: 10 };
     expect(settle('quatrefoil', { width: 170, height: 16 }, [], 3, deep).insets.top).toBeGreaterThan(settle('quatrefoil', { width: 170, height: 16 }, [], 0, deep).insets.top);
+  });
+});
+
+describe('every base fits its content inside an outline sized in CSS px', () => {
+  const CASES: [BadgeBase, object, { width: number; height: number }][] = [
+    ['chamfered-rect', { chamfer: 12 }, { width: 64, height: 24 }],
+    ['rounded-rect', { erosion: 1 }, { width: 64, height: 24 }],
+    ['rounded-rect', { erosion: 0, pinch: 1 }, { width: 40, height: 16 }],
+    ['ribbon', { left: 'inward', taperWidth: 20 }, { width: 80, height: 20 }],
+    ['powerline', { depth: 22, leftEdge: 'puzzle', rightEdge: 'concave-chevron' }, { width: 60, height: 60 }],
+    ['polygon', { vertices: [[50, 0], [100, 100], [0, 100]] }, { width: 40, height: 16 }],
+    ['polygon', { vertices: [[0, 0], [100, 0], [100, 100], [0, 100], [0, 60], [20, 50], [0, 40]] }, { width: 40, height: 16 }],
+  ];
+  for (const [base, overrides, content] of CASES) {
+    it(`${base} ${JSON.stringify(overrides)}`, () => {
+      expect(deepestInside(base, content, [], 0, overrides)).toBeLessThan(0.3);
+    });
+  }
+
+  it('keeps the declared insets where the content already clears the outline', () => {
+    const mod = BASES['rounded-rect'];
+    const floor = { top: 0, right: 4, bottom: 0, left: 4 };
+    expect(fitMoved((w, h) => mod.build(mod.defaults, w, h), { width: 60, height: 16 }, floor, { bloat: 0 })).toBe(floor);
+  });
+
+  it('falls back to the declared insets on a polygon that leaves out the center', () => {
+    const mod = BASES.polygon;
+    const params = { vertices: [[0, 0], [40, 0], [40, 40], [0, 40]] };
+    const floor = { top: 0, right: 4, bottom: 0, left: 4 };
+    expect(fitMoved((w, h) => mod.build(params, w, h), { width: 60, height: 16 }, floor, { bloat: 0 })).toBe(floor);
   });
 });

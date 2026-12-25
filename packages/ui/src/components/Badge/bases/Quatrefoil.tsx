@@ -1,8 +1,9 @@
 import type { BaseModule } from './types';
-import { MAX_SAMPLES, polygonSampler } from './polygonSampler';
-import { DEG_TO_RAD, lerp } from '@weasel-js/geom';
+import { polygonSampler } from './polygonSampler';
+import { polarSweep } from './polarSweep';
+import { lerp } from '@weasel-js/geom';
 import { finiteOr } from '@weasel-js/registry';
-import { clampParam, repeatCount, withDefaults } from '../shapes/params';
+import { clampParam, withDefaults } from '../shapes/params';
 
 /**
  * 8-fold-symmetric polar shape. The whole silhouette is defined by a single curve r(s)
@@ -43,7 +44,7 @@ export interface BadgeQuatrefoilBaseParams {
   valleySmooth?: number;
   /** Rotate the pattern in degrees. */
   rotation?: number;
-  /** Polygon sample count, 24 to 1024. */
+  /** Polygon sample count, 24 to 1024, rounded up to a multiple of 8 so every octant is sampled alike. */
   samples?: number;
 }
 
@@ -81,6 +82,15 @@ function curveSegment(t: number, curvature: number, bend: number, erosion: numbe
   return Math.min(v, 1 - erosion);
 }
 
+/**
+ * {@link curveSegment} carried past the valley (t < 0) as its point reflection there, so a branch keeps its slope
+ * through the join. Held flat at the valley instead, each branch would have a corner of its own there, which the
+ * smooth max would average into a corner of the outline.
+ */
+function branch(t: number, curvature: number, bend: number, erosion: number): number {
+  return t >= 0 ? curveSegment(t, curvature, bend, erosion) : -curveSegment(-t, curvature, bend, erosion);
+}
+
 /** The radius profile r(s) of one octant: s = 0 is the cardinal direction, s = 1 the diagonal. */
 export function quatrefoilRadius(params: BadgeQuatrefoilBaseParams = {}): (s: number) => number {
   const cfg = withDefaults(DEFAULTS, params);
@@ -100,12 +110,12 @@ export function quatrefoilRadius(params: BadgeQuatrefoilBaseParams = {}): (s: nu
     2 * clampParam(cfg.valleySmooth, 0, Infinity, d.valleySmooth), (spike - valley) * (1 - sErode), (lobe - valley) * (1 - lErode),
   );
   return (s) => {
-    // t1: spike-side parameter, 1 at cardinal (s=0), 0 at valley (s=vAt). Clamped to ≥ 0.
+    // t1: spike-side parameter, 1 at cardinal (s=0), 0 at valley (s=vAt), negative past it.
     const t1 = (vAt - s) / vAt;
-    // t2: lobe-side parameter, 0 at valley (s=vAt), 1 at diagonal (s=1). Clamped to ≥ 0.
+    // t2: lobe-side parameter, 0 at valley (s=vAt), 1 at diagonal (s=1), negative before it.
     const t2 = (s - vAt) / (1 - vAt);
-    const rSpike = lerp(valley, spike, curveSegment(Math.max(0, t1), sCurv, sBend, sErode));
-    const rLobe  = lerp(valley, lobe, curveSegment(Math.max(0, t2), lCurv, lBend, lErode));
+    const rSpike = lerp(valley, spike, branch(t1, sCurv, sBend, sErode));
+    const rLobe  = lerp(valley, lobe, branch(t2, lCurv, lBend, lErode));
     return smoothMax(rSpike, rLobe, band);
   };
 }
@@ -113,16 +123,8 @@ export function quatrefoilRadius(params: BadgeQuatrefoilBaseParams = {}): (s: nu
 export function quatrefoilVertices(params: BadgeQuatrefoilBaseParams = {}): [number, number][] {
   const cfg = withDefaults(DEFAULTS, params);
   const radiusAt = quatrefoilRadius(cfg);
-  const rot = finiteOr(cfg.rotation, DEFAULTS.rotation) * DEG_TO_RAD;
-  const N = repeatCount(cfg.samples, 24, MAX_SAMPLES);
-  const cx = 50, cy = 50;
-  const verts: [number, number][] = [];
-  for (let i = 0; i < N; i++) {
-    const θ = (i / N) * 2 * Math.PI;
-    const r = radiusAt(Math.abs(Math.sin(2 * (θ - rot)))); // s runs 0..1 across each octant
-    verts.push([cx + r * Math.cos(θ), cy + r * Math.sin(θ)]);
-  }
-  return verts;
+  // s runs 0..1 across each octant.
+  return polarSweep(cfg.samples, 24, 8, finiteOr(cfg.rotation, DEFAULTS.rotation), (a) => radiusAt(Math.abs(Math.sin(2 * a))));
 }
 
 const Quatrefoil: BaseModule<BadgeQuatrefoilBaseParams> = {

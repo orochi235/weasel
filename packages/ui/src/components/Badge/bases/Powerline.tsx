@@ -86,6 +86,7 @@ const Powerline: BaseModule<BadgePowerlineBaseParams> = {
     const rightPad = Math.max(maxRightInward, depth - shift);
     return { top: 0, right: rightPad, bottom: 0, left: leftPad };
   },
+  fitsContent: true,
 };
 
 export default Powerline;

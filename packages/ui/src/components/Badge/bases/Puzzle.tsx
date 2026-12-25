@@ -12,8 +12,8 @@ export interface BadgePuzzleBaseParams {
   right?: BadgePuzzleEdge;
   bottom?: BadgePuzzleEdge;
   left?: BadgePuzzleEdge;
-  /** Tab radius in viewBox units, held to 2..40, and below where two sockets would meet: about 30.9 for two
-   *  opposite sockets and 24.6 for two adjacent ones. */
+  /** Tab radius in viewBox units, held to 2..40, and to where two sockets still leave a neck of 4 between them:
+   *  about 29.6 for two opposite sockets and 23.2 for two adjacent ones. */
   tabSize?: number;
   /** Samples per tab arc, 6 to 256. */
   arcSamples?: number;
@@ -35,17 +35,21 @@ const OFFSET_RATIO = 0.62;
 
 const MAX_TAB = 40;
 
+/** The least width, in viewBox units, left between two sockets at the largest tab size, so the piece stays one piece. */
+const NECK = 4;
+
 /**
- * The largest tab radius at which no two sockets meet. A socket's circle sits `OFFSET_RATIO * r` inside its edge and
- * reaches `(1 + OFFSET_RATIO) * r` in, so two opposite sockets meet past the center, and two adjacent ones where their
- * centers come within `2r`.
+ * The largest tab radius at which two sockets leave a {@link NECK} between them. A socket's circle sits
+ * `OFFSET_RATIO * r` inside its edge and reaches `(1 + OFFSET_RATIO) * r` in, so two opposite sockets close in on
+ * the center from both sides, and two adjacent ones close the gap between their centers, `√2 (50 − OFFSET_RATIO r)`,
+ * less `2r`.
  */
 function maxTabSize({ top, right, bottom, left }: Required<BadgePuzzleBaseParams>): number {
   const opposite = (top === 'in' && bottom === 'in') || (left === 'in' && right === 'in');
   const adjacent = (top === 'in' || bottom === 'in') && (left === 'in' || right === 'in');
   let max = MAX_TAB;
-  if (opposite) max = Math.min(max, 50 / (1 + OFFSET_RATIO));
-  if (adjacent) max = Math.min(max, (50 * Math.SQRT2) / (2 + OFFSET_RATIO * Math.SQRT2));
+  if (opposite) max = Math.min(max, (50 - NECK / 2) / (1 + OFFSET_RATIO));
+  if (adjacent) max = Math.min(max, (50 * Math.SQRT2 - NECK) / (2 + OFFSET_RATIO * Math.SQRT2));
   return max;
 }
 

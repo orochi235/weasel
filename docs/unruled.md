@@ -24,6 +24,21 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-22 (the fixer's call): a WebGL shader with an active `u_weaselId` can supply the renderer's pick output
   without source injection. A shader without that uniform needs the draw to enable the pick attachment explicitly.
 
+## Audit scour fix 1721 (2026-12-24): curved label text
+
+- 2026-12-24 (the ruling's direction, scour fix 1721): `useRunText` hides the straight glyphs its curved copies stand
+  in for with one CSS custom highlight per document (`weasel-run-text`), a range per bent text node, rather than an
+  inherited transparent text fill on the element. The element's computed style stays intact, so the copy takes its
+  real fill and unbent children keep theirs. A highlight cannot remove the text's shadow (probed in Chromium 161), so a
+  shadowed source's `text-shadow` is set to `none !important` inline, the consumer's value kept and given back, and its
+  children and generated content take the shadow back through `--weasel-run-text-shadow`. A selection would paint the
+  author's `::selection` color over the highlight, so the source's own `::selection` is transparent (`!important`)
+  and the copy draws the selected part in that color. Where a browser has no custom highlights the old fill mask stays.
+- 2026-12-24 (the ruling's direction, scour fix 1721): a curved label copy computes `text-overflow` truncation itself,
+  since a DOM Range reports the whole text: against the nearest block that clips the label's inline overflow, it
+  draws the longest run of whole graphemes that fits with `…` (under `ellipsis`) or without (under `clip`), cut at the
+  line's inline end and centered on what it draws.
+
 ## Audit scour fix 1706 (2026-12-24): path edit's anchors and handles
 
 - 2026-12-24 (the ruling's direction, scour fix 1706): a drag that commits a whole path from its press-time copy
@@ -3395,7 +3410,9 @@ Calls the lanes made without a ruling:
 - Ruled 2026-11-15: `Transport` takes `timeReadout` (`'absolute'`, the default, or `'elapsed'`) and `formatTime`.
 - Open: whether an octant-spline badge's end-anchor weights do anything now that its ends are flat, which decides whether
   ui-lab's spline editor keeps a weight control there (`Badge/bases/OctantSpline.tsx`).
-- Open: whether an interior octant-spline weight other than 1 may kink the curve, against the doc's "C² across the whole octant".
+- 2026-12-24 (the ruling's direction, scour fix 1721): an interior octant-spline weight never kinks the curve. The
+  weight scales the diagonal of the clamped spline's slope system by (1 + w) / 2, so each anchor gets one slope:
+  weight 1 is the C² spline, a heavier anchor a smaller slope and tighter bend, weight 0 still solvable.
 - Ruled 2026-11-15: `checkPipeline` reports a `cluster-loop` problem (then `group-loop`) once per loop.
 - Open: whether `createDeleteAction({ commit })` keeps its old gate for a page-only selection, now that it is disabled there.
 
@@ -4187,6 +4204,16 @@ Calls the lanes made without a ruling:
   step that does, rather than every tick of the last step. Skipping bad steps was the alternative.
 ## Audit round sixty (2026-11-20): badge bases
 
+- 2026-12-24 (the ruling's direction, scour fix 1721): every badge base fits its padding to the measured content, not
+  only the four whose outlines scale with the box. `chamfered-rect`, `rounded-rect`, `polygon`, `ribbon` and
+  `powerline` (and the shapes composed from them) pad further where a chamfer, radius, pinch, taper, notch or cap
+  would cut into the content, read from the outline built at the badge's own size. Declared insets stay the floor, so
+  a badge whose content already clears keeps its padding; a polygon that leaves out the center keeps its declared
+  insets. The fit also moves content back inside a silhouette it sat wholly outside of.
+- 2026-12-24 (the ruling's direction, scour fix 1721): a `rounded-rect` badge's `pinch` squeezes only the straight
+  part of each end, `50 - ry` of a point's height, rather than the whole height times `1 - erosion`. A pinch of 1
+  now collapses the ends to the centerline at any erosion, so eroded, pinched badges (the default erosion included)
+  look pinched harder than before; a full pill still ignores it.
 - 2026-11-20 (the fixer's call): A `ribbon` end other than `inward`, `outward`, or `flat`, or a `puzzle` edge other than
   `flat`, `out`, or `in`, throws a `RangeError` naming it. A ribbon had thrown a bare `TypeError`, and a puzzle drew
   it as a socket; reading it as the default was the alternative.
@@ -4198,8 +4225,9 @@ Calls the lanes made without a ruling:
   through the first of them at s = 0 and the last elsewhere, so the end anchor quadrant mode pins is the one kept.
   `octant-bspline` keeps them all, as coincident control points are well defined there. Averaging a run was the
   alternative.
-- 2026-11-20 (the fixer's call): A `puzzle` badge's `tabSize` stops where two sockets would touch, about 30.9 with
-  two opposite and 24.6 with two adjacent, rather than at 40. Shrinking only the sockets, so a tab keeps the size
+- 2026-11-20 (the fixer's call): A `puzzle` badge's `tabSize` stops where two sockets would leave less than a neck of
+  4 viewBox units (ruled 2026-12-24, scour fix 1721), about 29.6 with two opposite and 23.2 with two adjacent, rather
+  than at 40. Shrinking only the sockets, so a tab keeps the size
   asked for, was the alternative.
 ## Audit round sixty-two (2026-11-21): Badge effects
 
