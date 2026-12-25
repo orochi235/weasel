@@ -164,13 +164,15 @@ function penPreviewCommands(s: PenScratch, view: View, r: Radii, style: Style): 
   }
   const cur = s.current;
   if (!cur) return out;
-  const outline = subpathOutline(s.closingDrag ? { ...cur, closed: true } : cur, view, style.rubberBandStroke);
+  // A press now would close: outline it closed, through the first anchor's in-handle, as the commit builds it.
+  const closeHinted = s.closeHintActive && cur.anchors.length >= 3;
+  const outline = subpathOutline(s.closingDrag || closeHinted ? { ...cur, closed: true } : cur, view, style.rubberBandStroke);
   if (outline) out.push(outline);
-  if (cur.anchors.length > 0 && s.cursor && s.draggingHandleAt === null) {
+  if (!closeHinted && cur.anchors.length > 0 && s.cursor && s.draggingHandleAt === null) {
     out.push(rubberBand(cur.anchors[cur.anchors.length - 1], s.cursor, view, style.rubberBandStroke));
   }
   out.push(...anchorMarks(cur.anchors, s.draggingHandleAt ?? cur.anchors.length - 1, view, r, style));
-  if (s.closeHintActive && cur.anchors.length >= 3) {
+  if (closeHinted) {
     out.push(closeHint(cur.anchors[0], view, r.closeHint, style.closeHintFill));
   }
   return out;

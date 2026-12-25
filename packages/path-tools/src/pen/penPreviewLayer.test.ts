@@ -192,6 +192,21 @@ describe('createPenPreviewLayer', () => {
     expect(Array.from(drawn.coords).slice(-6)).toEqual([50, 80, -30, 40, 0, 0]);
   });
 
+  it('outlines the subpath closed while the close hint is up, through the first anchor\'s in-handle, with no rubber band', () => {
+    const { scratch, layer } = setup();
+    const anchors = [{ x: 0, y: 0, inHandle: { x: -30, y: 40 }, outHandle: { x: 30, y: -40 } }, { x: 100, y: 0 }, { x: 50, y: 80 }];
+    scratch.current = { anchors, closed: false };
+    scratch.cursor = { x: 0, y: 0 };
+    scratch.closeHintActive = true;
+    const tree = layer.draw(undefined, { x: 0, y: 0, scale: { x: 1, y: 1 } }, DIMS);
+    const drawn = (tree[0] as { path: PolygonPath }).path;
+    expect(Array.from(drawn.coords)).toEqual(Array.from(anchorsToPath([anchors], [true]).coords));
+    expect(Array.from(drawn.coords).slice(-6)).toEqual([50, 80, -30, 40, 0, 0]);
+    // No band runs from the last anchor to the cursor.
+    const paths = tree.map((c) => Array.from((c as { path: PolygonPath }).path.coords));
+    expect(paths.filter((coords) => coords[0] === 50 && coords[1] === 80 && coords.length <= 8)).toEqual([]);
+  });
+
   it('emits one path for each finished subpath', () => {
     const { scratch, layer } = setup();
     scratch.finishedSubpaths = [
