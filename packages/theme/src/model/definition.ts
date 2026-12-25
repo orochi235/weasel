@@ -91,8 +91,10 @@ export type StepRule = SemanticCommon & { readonly ramp: string; readonly step: 
  */
 export type OffsetRule = SemanticCommon & { readonly from: string; readonly offset: number; readonly dir: 'lighter' | 'darker' | 'away' };
 /**
- * The step of `ramp` nearest the surfaces that clears WCAG `contrast.min` against every token in `against`. When no
- * step does, the best one is used and a `contrast-unmet` issue reported.
+ * A step of `ramp` that clears WCAG `contrast.min` against every token in `against`: the first that does walking away
+ * from the surfaces toward the ramp end farther from them in lightness, then walking away from them toward the other
+ * end, then the best-contrasting step between the surfaces. When no step clears, the best one is used and a
+ * `contrast-unmet` issue reported.
  */
 export type ContrastRule = SemanticCommon & { readonly ramp: string; readonly contrast: { readonly min: number; readonly against: readonly string[] } };
 /** An alias of another token, optionally at an alpha. */

@@ -382,7 +382,7 @@ A `ScaleDef` has `steps`, `base`, and exactly one of `step` (`base + step × i`)
 |---|---|
 | `{ ramp, step }` | That step. |
 | `{ from, offset, dir }` | `offset` steps from where `from` lands on its ramp; `dir` is `lighter`, `darker`, or `away` (toward the farther end). |
-| `{ ramp, contrast: { min, against } }` | The step nearest the surfaces that clears WCAG `min` against every token in `against`. Failing that, the best step and a `contrast-unmet` issue. |
+| `{ ramp, contrast: { min, against } }` | The first step clearing WCAG `min` against every token in `against`, walking away from the surfaces toward the ramp end farther from them in lightness, then toward the other end, then the best step between them. Failing that, the best step and a `contrast-unmet` issue. |
 | `{ ref, alpha? }` | An alias, optionally at an alpha. |
 | `{ value }` | A fixed value. |
 
