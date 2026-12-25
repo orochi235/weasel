@@ -61,9 +61,11 @@ export function strokeWidthOf(v: string | undefined, warnings: Warnings): number
   return n;
 }
 
-/** A `stroke-dasharray` as numbers; `undefined`, with a warning, for one with a length that is not a number. */
+/** A `stroke-dasharray` as numbers, `none` as the empty (solid) dash; `undefined`, with a warning, for one with a
+ *  length that is not a number. */
 export function dashOf(v: string | undefined, warnings: Warnings): number[] | undefined {
   if (v === undefined) return undefined;
+  if (v.trim().toLowerCase() === 'none') return [];
   const dash = v.split(/[\s,]+/).filter((s) => s !== '').map(px);
   if (dash.every((n) => n !== undefined)) return dash;
   warnings.list(NOT_LENGTHS, `stroke-dasharray:${v}`);
