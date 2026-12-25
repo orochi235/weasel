@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { createScene } from 'core/scene/scene';
+import { createPageRun, pageRunOf } from 'core/pages/pageNodes';
+import { addOnPages } from 'core/pages/placeOnPages';
+import { asNodeId } from 'core/scene/types';
 import type { RectPose } from 'core/scene/composePose';
 import type { View } from 'core/viewport/view';
 import { buildSceneLayer } from '../buildSceneLayer';
@@ -10,6 +13,7 @@ import { sceneToAdapter } from '../sceneAdapter';
 import { wireSceneSlotToScene } from '../sceneSlotWiring';
 import { rungIndexAt } from './ladder';
 import { createLodState, type LodState } from './lodState';
+import { rungsNodeCanShow } from './lodWalk';
 
 const view = (scale: number, x = 0, y = 0): View => ({ x, y, scale: { x: scale, y: scale } });
 
@@ -186,5 +190,60 @@ describe('level of detail in picking', () => {
     expect(state.rungOf(label)).toBe('none');
     const q = { hits: at(5, 5), clipAdmits: () => true };
     expect(pickWalk<RectPose>(scenePickSource(scene, { lod: state }), q as never)).toEqual([back]);
+  });
+});
+
+describe('level of detail on pages', () => {
+  /** One 200-unit page holding a 50-unit group with a rect in it, a 5-unit group, and a loose rect. */
+  function pagedScene() {
+    const scene = createScene<Data, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const red = { fill: { paint: { kind: 'solid', color: 'red' } } };
+    scene.batch('Load', () => {
+      createPageRun(scene, [{ id: 'p', width: 200, height: 200 }]);
+      addOnPages(scene, [
+        { id: asNodeId('big'), kind: 'group', layer: 'main', pose: { x: 10, y: 10, width: 50, height: 50 }, data: {} },
+        { id: asNodeId('in'), kind: 'mark', layer: 'main', parent: asNodeId('big'), pose: { x: 10, y: 10, width: 20, height: 20 }, data: red },
+        { id: asNodeId('small'), kind: 'group', layer: 'main', pose: { x: 100, y: 100, width: 5, height: 5 }, data: {} },
+        { id: asNodeId('loose'), kind: 'mark', layer: 'main', pose: { x: 150, y: 150, width: 20, height: 20 }, data: red },
+      ] as never);
+    });
+    return scene;
+  }
+
+  it('walks a page under collapseBelowPx, drawing each group in it at its own rung, and picks what is on it', () => {
+    const scene = pagedScene();
+    const state = createLodState();
+    const seen: string[] = [];
+    // At 0.1 the page is 20 px, under 24; the big group 5 px (its box), the small one 0.5 px (nothing).
+    sceneLayer(scene, state, 24, seen).draw(null, view(0.1), DIMS);
+    expect(seen).toContain('p:full');
+    expect(seen).toContain('big:box');
+    expect(seen).toContain('loose:full');
+    expect(seen.some((s) => s.startsWith('in:') || s.startsWith('small:'))).toBe(false);
+    expect(state.rungOf('p')).toBeUndefined();
+    expect(state.rungOf('small')).toBe('none');
+    const at = (x: number, y: number) => (_n: unknown, p: RectPose) =>
+      x >= p.x && x <= p.x + p.width && y >= p.y && y <= p.y + p.height;
+    const pick = (x: number, y: number) => pickWalk<RectPose>(scenePickSource(scene, { lod: state }), { hits: at(x, y), clipAdmits: () => true } as never);
+    expect(pick(30, 30)).toContain('big');
+    expect(pick(30, 30)).not.toContain('in');
+    expect(pick(160, 160)).toContain('loose');
+  });
+
+  it('gives a page and the page run no collapse rungs, and a group on a page all three', () => {
+    const scene = pagedScene();
+    expect(rungsNodeCanShow(scene.get(asNodeId('p'))!, undefined)).toBeNull();
+    expect(rungsNodeCanShow(scene.get(pageRunOf(scene)!)!, undefined)).toBeNull();
+    expect(rungsNodeCanShow(scene.get(asNodeId('big'))!, undefined)).toEqual(['full', 'box', 'none']);
+  });
+
+  it("applies a page's own lod", () => {
+    const scene = pagedScene();
+    scene.setLod(asNodeId('p'), [{ as: 'box', fromPx: 0 }, { as: 'full', fromPx: 50 }]);
+    const state = createLodState();
+    const seen: string[] = [];
+    sceneLayer(scene, state, 24, seen).draw(null, view(0.1), DIMS);
+    expect(seen).toContain('p:box');
+    expect(seen.some((s) => s.startsWith('big:'))).toBe(false);
   });
 });

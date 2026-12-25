@@ -4,6 +4,7 @@ import { createPart, getOwn } from '@weasel-js/registry';
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { View } from 'core/viewport/view';
 import { isPathLike, isRectPose } from 'core/geometry/autoPoseDescriptor';
+import { isPageStructure } from 'core/scene/nodeGates';
 import { findNodeShape } from '../NodeShape';
 import { defaultNodeShapes, effectiveShapes, evaluationOrder, type NodeShapes } from '../nodeShapeRegistry';
 import { pixelScaleAt } from '../pixelScale';
@@ -26,7 +27,8 @@ export interface LodWalk<TNode, TPose> {
 /** A view's level-of-detail settings. */
 export interface LodOptions {
   /** Every group with no ladder of its own draws nothing below 2 device pixels, its box below this
-   *  many, and its children from here up. Off when absent. */
+   *  many, and its children from here up. Off when absent. A page and the page run are structure, not
+   *  content, and are left out: their children are walked at every size, each at its own rung. */
   collapseBelowPx?: number;
   /** How long every change of rung takes in this view, in milliseconds, over each ladder's own `fadeMs`, and kept under
    *  `prefers-reduced-motion`. 0 changes each within a frame. Absent, each ladder says for itself. */
@@ -52,7 +54,10 @@ interface Resolved {
 }
 
 /** What a level-of-detail walk reads off a node. */
-export type LadderNode = { id: string; kind?: string; lod?: NodeLod; pose?: unknown };
+export type LadderNode = { id: string; kind?: string; lod?: NodeLod; pose?: unknown; page?: unknown; pageRun?: unknown };
+
+/** Whether `collapseBelowPx` applies to `node`: a group, but not a page or the page run, which are structure. */
+const collapses = (node: LadderNode): boolean => node.kind === 'group' && !isPageStructure(node);
 
 const BUILT_IN: Record<string, Rung> = {
   full: { id: 'full', fromPx: 0 },
@@ -108,17 +113,18 @@ function collapseRungs(px: number): Resolved {
 
 /**
  * Every rung `node` can show in some view, as {@link createLodWalk} picks among them: its own `lod`'s (a name neither
- * its painter's ladder nor the built-ins know shows `full`), else its painter's ladder's, else for a group `full`,
- * `box` and `none`, which a view's `collapseBelowPx` gives it. Null for a node that only ever draws in full.
+ * its painter's ladder nor the built-ins know shows `full`), else its painter's ladder's, else for a group that is no
+ * page or page run `full`, `box` and `none`, which a view's `collapseBelowPx` gives it. Null for a node that only ever
+ * draws in full.
  */
 export function rungsNodeCanShow(node: LadderNode, shapes: NodeShapes | undefined): readonly string[] | null {
-  if (node.lod === undefined && node.kind !== 'group' && !anyLadderIn(shapes)) return null;
+  if (node.lod === undefined && !collapses(node) && !anyLadderIn(shapes)) return null;
   const ladder = anyLadderIn(shapes) ? findNodeShape(node as never, shapes)?.ladder as Ladder | undefined : undefined;
   if (node.lod !== undefined) {
     return node.lod.map(({ as }) => (ladder?.rungs.some((r) => r.id === as) || getOwn(BUILT_IN, as) !== undefined ? as : 'full'));
   }
   if (ladder !== undefined) return ladder.rungs.map((r) => r.id);
-  return node.kind === 'group' ? GROUP_RUNGS : null;
+  return collapses(node) ? GROUP_RUNGS : null;
 }
 
 const GROUP_RUNGS = ['full', 'box', 'none'] as const;
@@ -204,8 +210,8 @@ export function createLodWalk<TNode extends LadderNode, TPose>(args: {
     ...(args.selected ? { selected: args.selected } : {}),
     pick(node, pose, view) {
       const own = node.lod;
-      const group = node.kind === 'group';
-      if (own === undefined && !ladders && !(collapse !== undefined && group)) return null;
+      const group = collapse !== undefined && collapses(node);
+      if (own === undefined && !ladders && !group) return null;
       const ladder = ladders ? findNodeShape(node as never, shapes)?.ladder as Ladder | undefined : undefined;
       const r = own !== undefined ? nodeLodRungs(own, ladder)
         : ladder !== undefined ? ladderRungs(ladder)

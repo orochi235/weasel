@@ -146,7 +146,8 @@ function createLodWalk<TNode extends LadderNode, TPose>(args: {
 1. **Its own `lod`** (`NodeLod`, `{ as, fromPx }[]`), over its painter's ladder: each `as` names one of the
    ladder's rungs or a built-in, and a name neither knows draws `'full'`.
 2. **Its painter's `ladder`.**
-3. **For a group, `collapseBelowPx`,** when the options set it.
+3. **For a group, `collapseBelowPx`,** when the options set it. A page and the page run are structure, not content
+   (`isPageStructure`), and never take it: what they hold is walked at every size, each node at its own rung.
 
 A node with none of these, or whose only rung is `'full'`, gets `null` and draws in full.
 
@@ -161,7 +162,7 @@ pick then carries `fade` (`{ from, t }`), both drawings are drawn, and the state
 
 | `LodOptions` | Default | Meaning |
 |---|---|---|
-| `collapseBelowPx` | off | Every group with neither a `lod` of its own nor a ladder from its painter draws `'none'` below 2 device pixels (or below this value, if smaller), `'box'` up to this many, and `'full'`, its children walked, from here up. The default hysteresis applies. |
+| `collapseBelowPx` | off | Every group with neither a `lod` of its own nor a ladder from its painter draws `'none'` below 2 device pixels (or below this value, if smaller), `'box'` up to this many, and `'full'`, its children walked, from here up. The default hysteresis applies. A page and the page run are left out. |
 | `fadeMs` | each ladder's own | How long every change of rung takes in this view, in milliseconds, kept under `prefers-reduced-motion`. 0 makes each in one frame. |
 
 `collapseBelowPx` is set on the scene slot's `lod` (`<SceneCanvas layers={{ scene: { lod: … } }}>`), crosses to a
