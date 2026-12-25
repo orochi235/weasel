@@ -233,8 +233,12 @@ opens from anywhere in its box, unless another text's lines are under the pointe
 lines, or from its whole box when it has a background.
 
 `label.ts` and `fonts.ts` are new. Every place that made a label calls `labelData`: `document.ts`, `edits.ts`,
-and `BoxInsert.tsx`. `drawBox.ts` loses the label painter. The "Boxes" list still reads `data.text`, and `file.ts`
-did not change, since runs are plain data. `Stoat.tsx` gives the overview's wrapper a class, and `Stoat.css`
+and `BoxInsert.tsx`. `drawBox.ts` loses the label painter. The "Boxes" list still reads `data.text`. Runs are
+plain data and save as they are, but a file from an earlier chapter holds labels with only a role and a text, whose
+look was its painter's. So `file.ts` hands the decoded snapshot to `withTextLabels`, from `label.ts`, before loading
+it: a label with neither a style nor a fill gets what `labelData` makes, and every other node is left alone. The
+app migrates its own data once the scene is decoded, as the serialization guide says. An upgraded scene no longer
+matches the history saved with it, so the status line reports that history mismatched. `Stoat.tsx` gives the overview's wrapper a class, and `Stoat.css`
 positions it, because each canvas mounts an editor of its own. One side effect comes with the preset:
 `presets.draw` includes `ingest`, so pasting plain text now makes a text node on the page.
 
@@ -247,6 +251,8 @@ positions it, because each canvas mounts an editor of its own. One side effect c
 The first test pins the edit session: a double-click opens the overlay holding the label's text, typing changes
 the overlay while the list and the history stay as they were, Enter adds one "Edit text" entry, and Undo takes it
 back. The second pins Escape. The third pins who takes the double-click on a grouped box, before and after the
-group is entered. The last arms bold at the caret, then checks the saved file holds two runs that spell the new
-text, and that opening the file brings them back. None reads a glyph's pixels: they read the overlay's text, the
-list, the history, and the file. They run in a real browser because the overlay takes real key events.
+group is entered. The fourth arms bold at the caret, then checks the saved file holds two runs that spell the new
+text, and that opening the file brings them back. None of these reads a glyph's pixels: they read the overlay's
+text, the list, the history, and the file. They run in a real browser because the overlay takes real key events.
+The last two pin what the rest of the app does around the text: hiding a page takes its paper and its caption with
+it, and a long label is cut short in the Boxes list so the page it is on stays in view.

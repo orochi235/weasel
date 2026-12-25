@@ -1,5 +1,5 @@
 import '@weasel-js/theme/tokens.css';
-import { cleanup, fireEvent, render, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
@@ -179,4 +179,41 @@ it('keeps a bold range through the commit, a save, and a reopen', async () => {
   await expect.poll(() => named('Started')).toBe(true);
   fireEvent.click(button('Save'));
   expect(await savedLabel('start-label')).toEqual(saved);
+});
+
+it("hides a page's paper and caption with the page, leaves the view where it was, and undo brings them back", async () => {
+  const { button } = await atHome();
+  const canvas = document.querySelector<HTMLCanvasElement>('.stoat-stage canvas')!;
+  const captions = () => [...document.querySelectorAll('.stoat-page-caption')].map((el) => el.textContent);
+  // Page 1's paper, left of the backdrop and clear of the grid's lines.
+  const paper = { x: 10, y: 150 };
+  expect(captions()).toEqual(['Page 1', 'Page 2']);
+  const sheet = colorAt(canvas, paper);
+  expect(sheet).toBe('#ffffff');
+
+  const page2At = document.querySelectorAll<HTMLElement>('.stoat-page-caption')[1]!.style.getPropertyValue('--at-x');
+
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Show page-1 (page)' }));
+  await expect.poll(captions).toEqual(['Page 2']);
+  await expect.poll(() => colorAt(canvas, paper)).not.toBe(sheet);
+  // The view stays put, and Page 2's caption with it.
+  expect(document.querySelector<HTMLElement>('.stoat-page-caption')!.style.getPropertyValue('--at-x')).toBe(page2At);
+  fireEvent.click(button('Undo'));
+  await expect.poll(captions).toEqual(['Page 1', 'Page 2']);
+  await expect.poll(() => colorAt(canvas, paper)).toBe(sheet);
+});
+
+it("keeps a box's page in its row of the list beside a long label", async () => {
+  const { doubleClick, editor, named } = await atHome();
+  const long = 'Start is where every box in this sentence begins its long journey';
+  doubleClick(belowLabel(START_POSE));
+  await expect.poll(() => editor()?.textContent).toBe('Start');
+  await userEvent.keyboard(`${long.slice('Start'.length)}{Enter}`);
+  await expect.poll(() => named(long)).toBe(true);
+  const name = [...document.querySelectorAll<HTMLElement>('.stoat-list-name')].find((el) => el.textContent === long)!;
+  const page = name.parentElement!.querySelector<HTMLElement>('.stoat-list-page')!;
+  // The option clips what overflows it, so the page is seen only while it lies inside.
+  const option = name.closest<HTMLElement>('[role="option"]')!;
+  expect(page.textContent).toBe('Page 1');
+  expect(page.getBoundingClientRect().right).toBeLessThanOrEqual(option.getBoundingClientRect().right);
 });
