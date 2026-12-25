@@ -109,7 +109,7 @@
   font-style: normal;
   font-weight: var(--wzl-font-weight-medium);
   color: var(--wzl-accent-fg);
-  margin-left: auto;
+  margin-inline-start: auto;
   /* A stacked row's readout sits inside its label: a value reads as written, not in the label's case. */
   text-transform: none;
   letter-spacing: normal;
@@ -122,7 +122,7 @@
  */
 .readoutAfter {
   flex: 0 0 auto;
-  margin-left: 0;
+  margin-inline-start: 0;
 }
 
 /* Bare readout text — the word a row shows while it is auto — carrying
@@ -205,7 +205,7 @@
     var(--wzl-property-readout-w, calc(4.5ch + 2px)),
     calc(var(--wzl-property-readout-fit, 0px) + 2px + 0.5ch)
   );
-  text-align: right;
+  text-align: end;
   cursor: text;
   outline: none;
   transition: background 80ms ease, border-color 80ms ease;
@@ -253,7 +253,7 @@
 .readoutAfter .readoutUnit {
   position: absolute;
   top: 100%;
-  right: 1px;
+  inset-inline-end: 1px;
   margin-top: -4px;
   line-height: 1;
   text-transform: var(--wzl-params-label-case, uppercase);
