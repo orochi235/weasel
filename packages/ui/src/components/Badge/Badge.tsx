@@ -12,7 +12,7 @@ import { useCrawlPhase } from './useCrawlPhase';
 import { insetSource, resolveCompose } from './composeSpec';
 import { axesIn, liftPadding } from './paddingSides';
 import { useInsets } from './useInsets';
-import type { BadgeShape, BadgeVariant, BadgeSize } from './types';
+import type { BadgeInsets, BadgeShape, BadgeVariant, BadgeSize } from './types';
 import { useSvgBox } from './useSvgBox';
 import { useFocusOwner } from './useFocusOwner';
 import { useResolvedPadding } from './useResolvedPadding';
@@ -46,6 +46,10 @@ export interface BadgeOwnProps extends AppearanceProps {
   breakStyle?: 'slice' | 'clone';
   /** When set, perimeter-pattern shapes (beavis, cloud, postage, scalloped) continuously shift their pattern. */
   crawl?: boolean | number;
+  /** Compose-mode: with a `base`, the least the label is padded by on each side in place of that base's own, which a
+   *  base whose outline dips into its box still grows. `badgeShapeComposition` gives a composed shape's, so a badge
+   *  replaying it is padded as the named shape is. Without a `base` the shape's own insets apply and this is unread. */
+  insets?: BadgeInsets;
   /** Compose-mode: layered effects applied around / over the base. With a `base`, these are its effects; without one,
    *  on a shape that composes itself from a base, they layer over the shape's own effects. A shape that composes
    *  nothing (pill, plain, and the shapes that draw their own outline) has no base for them to apply to. */
@@ -193,6 +197,7 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
     base,
     baseParams,
     effects,
+    insets: insetsProp,
     tooltip, labelProps,
     as: _as,
     'aria-label': _ariaLabel,
@@ -227,7 +232,7 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
 
   const contentRef = useRef<HTMLSpanElement>(null);
   const insets = useInsets<unknown>(
-    insetSource(shapeModule, params, composeBase, compose.fromProp),
+    insetSource(shapeModule, params, composeBase, compose.fromProp, insetsProp),
     composeBase ? composeBaseParams : params,
     contentRef,
     composeBase ? { effects: resolvedEffects, bloat: bloat ?? 0 } : undefined,

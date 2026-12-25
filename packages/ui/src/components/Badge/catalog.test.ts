@@ -17,6 +17,7 @@ describe('the badge catalog', () => {
       base: 'rounded-rect',
       baseParams: { erosion: 0 },
       effects: [{ type: 'bites', params: { biteRadius: 3, biteSpacing: 8, irregularity: 0 } }],
+      insets: { top: 4, right: 6, bottom: 4, left: 6 },
     });
     expect(badgeShapeComposition('plaque', { sheenIntensity: 0.5 })!.effects.map((e) => e.type)).toEqual(['bevel', 'sheen', 'rivets']);
     expect(badgeShapeComposition('plaque', { sheenIntensity: 0.5 })!.effects[1]!.params).toMatchObject({ intensity: 0.5 });

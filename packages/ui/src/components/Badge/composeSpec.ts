@@ -1,4 +1,4 @@
-import type { ShapeModule } from './types';
+import type { BadgeInsets, ShapeModule } from './types';
 import { BASES, type BadgeBase, type BadgeBaseParams } from './bases';
 import type { BaseModule } from './bases/types';
 import type { BadgeEffectSpec } from './effects';
@@ -47,7 +47,7 @@ export function resolveCompose(
 
 /**
  * What pads a badge: a shape's own insets, fitted against its base's outline when it composes
- * itself from one, or a `base` prop's base's.
+ * itself from one, or a `base` prop's base's, where the badge's `insets` prop stands in for the base's declared ones.
  */
 export function insetSource(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- as the SHAPES registry types it.
@@ -56,9 +56,10 @@ export function insetSource(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- as `ComposeSpec.base`.
   base: BaseModule<any> | null,
   baseFromProp: boolean,
+  insets?: BadgeInsets,
 ): InsetSource<unknown> {
   if (!base) return shape;
-  if (baseFromProp) return base;
-  const insets = typeof shape.insets === 'function' ? shape.insets(shapeParams) : shape.insets;
-  return { insets, fitsContent: base.fitsContent, build: base.build };
+  if (baseFromProp) return insets ? { insets, fitsContent: base.fitsContent, build: base.build } : base;
+  const own = typeof shape.insets === 'function' ? shape.insets(shapeParams) : shape.insets;
+  return { insets: own, fitsContent: base.fitsContent, build: base.build };
 }

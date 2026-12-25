@@ -1,7 +1,8 @@
 import { BASES, type BadgeBase } from './bases';
 import { EFFECTS, type BadgeEffect, type BadgeEffectSpec } from './effects';
 import { type BadgeShapeParams, SHAPES } from './shapes';
-import type { BadgeShape } from './types';
+import type { BadgeInsets, BadgeShape } from './types';
+import { withDefaults } from './shapes/params';
 import { requireRegistryEntry } from './registryEntry';
 
 /** Every built-in `shape`, in the order a picker lists them. */
@@ -53,17 +54,20 @@ export function badgeShapeRendering(shape: BadgeShape): BadgeShapeRendering {
   return entry.compose ? 'composed' : 'svg';
 }
 
-/** What a composed shape is drawn from: a `base`, its `baseParams`, and the `effects` over it. */
+/** What a composed shape is drawn from: a `base`, its `baseParams`, the `effects` over it, and the `insets` it pads by. */
 export interface BadgeShapeComposition {
   base: BadgeBase;
   baseParams: Record<string, unknown>;
   effects: BadgeEffectSpec[];
+  /** The shape's own insets, which a badge given `base` takes as its `insets` prop in place of the base's. */
+  insets: BadgeInsets;
 }
 
 /**
- * The base, base params, and effects `shape` composes itself from at `params` (its defaults where unset), so a badge
- * given them as `base`, `baseParams`, and `effects` draws the shape's outline and effects; `undefined` for a shape
- * that is not `composed` (see {@link badgeShapeRendering}). Throws a `RangeError` for a name no shape has.
+ * The base, base params, effects, and insets `shape` composes itself from at `params` (its defaults where unset), so
+ * a badge given them as `base`, `baseParams`, `effects`, and `insets` draws the shape's outline and effects around a
+ * box the same size; `undefined` for a shape that is not `composed` (see {@link badgeShapeRendering}). Throws a
+ * `RangeError` for a name no shape has.
  */
 export function badgeShapeComposition<S extends BadgeShape>(
   shape: S, params?: BadgeShapeParams[S],
@@ -71,10 +75,13 @@ export function badgeShapeComposition<S extends BadgeShape>(
   const entry = requireRegistryEntry(SHAPES, shape, 'shape');
   if (entry.renderMode === 'css' || !entry.compose) return undefined;
   const spec = entry.compose(params ?? {});
+  const at = withDefaults<Record<string, unknown>>(entry.defaults ?? {}, params as Record<string, unknown> | undefined);
+  const insets = typeof entry.insets === 'function' ? entry.insets(at) : entry.insets;
   return {
     base: spec.base as BadgeBase,
     baseParams: detached({ ...spec.baseParams }),
     effects: (spec.effects ?? []).map((effect) => ({ ...effect, params: detached({ ...effect.params }) }) as BadgeEffectSpec),
+    insets: { ...insets },
   };
 }
 
