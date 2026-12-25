@@ -27,7 +27,9 @@ outside a canvas, are [§14.1](../14-tooling/01-devtools.md). The guide teaches 
 | `false` | Off, whatever the URL says. |
 | a `DebugFlags` object | On with that config, whatever the URL says. |
 
-When it is on, the canvas builds a sink, appends the overlay layer, and records each paint into the sink.
+When it is on, the canvas builds a sink, appends the overlay layer, and records each paint into the sink. The
+sink is built once when debugging turns on and kept while it stays on: a change of flags, highlight, theme, or
+strokes reaches it in place, so a gesture holding it, and the records a feature keeps, survive the change.
 `<SceneCanvas debug>` takes the same value plus `slops: true`, which draws a translucent halo at every
 affordance hit zone; `SceneCanvas` reads that flag itself and passes the rest to `<Canvas>`.
 
@@ -98,7 +100,7 @@ nothing when its flag in `config` is off. Nothing a sink does affects behavior.
 | `snapshot()` | Everything collected, as a `DebugSnapshot`. |
 
 - **What outlives a frame.** Snap candidates last until `clearSnap`. The viewport record and the frame stats
-  last until the next one replaces them.
+  last until the next one replaces them. Each is dropped at the next `beginFrame` once its feature is off.
 - **`snapshot()` answers live arrays, not a copy.** Read it and draw; do not hold it across a frame.
 - **`highlight` is read on every call**, so an owner may replace `config.highlight` or change its entries in place.
 

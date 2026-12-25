@@ -12,7 +12,8 @@ import type {
  * record unconditionally.
  *
  * `beginFrame()` clears every per-frame array. Snap, the latest viewport
- * record, and the last frame's stats survive across frames. `snapshot()`
+ * record, and the last frame's stats survive across frames while their
+ * features stay on; `beginFrame()` drops those of a feature `config` has off. `snapshot()`
  * returns live references — no copy. `config.highlight` is read on each
  * call, so an owner may replace it or change its entries in place.
  */
@@ -63,6 +64,10 @@ export function createDebugSink(config: DebugFlags): CanvasDebugSink {
       snap.frame = stats;
     },
     beginFrame() {
+      // A feature turned off forgets what it kept, so turning it back on shows nothing stale.
+      if (!config.viewport) snap.viewport = null;
+      if (!config.fps) snap.frame = null;
+      if (!config.snap) snap.snap.length = 0;
       snap.hitboxes.length = 0;
       snap.handles.length = 0;
       snap.bounds.length = 0;
