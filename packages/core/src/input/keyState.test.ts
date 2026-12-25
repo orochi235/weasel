@@ -156,6 +156,100 @@ describe('createKeyState', () => {
     });
   });
 
+  describe("in the target's own window and composed tree", () => {
+    function frame(): { win: Window; doc: Document } {
+      const iframe = document.body.appendChild(document.createElement('iframe'));
+      return { win: iframe.contentWindow!, doc: iframe.contentDocument! };
+    }
+
+    it('releases when an element target’s own window blurs or its document hides, not this one’s', () => {
+      const { win, doc } = frame();
+      const host = doc.body.appendChild(doc.createElement('div'));
+      const keys = attached(host);
+      fire('keydown', 'KeyW', {}, host);
+      window.dispatchEvent(new Event('blur'));
+      expect(keys.isDown('KeyW')).toBe(true);
+      win.dispatchEvent(new Event('blur'));
+      expect(keys.isDown('KeyW')).toBe(false);
+
+      fire('keydown', 'KeyW', {}, host);
+      const hidden = vi.spyOn(doc, 'hidden', 'get').mockReturnValue(true);
+      doc.dispatchEvent(new Event('visibilitychange'));
+      hidden.mockRestore();
+      expect(keys.isDown('KeyW')).toBe(false);
+    });
+
+    it('keeps held keys while focus moves between descendants from another realm', () => {
+      const { doc } = frame();
+      const host = doc.body.appendChild(doc.createElement('div'));
+      const a = host.appendChild(doc.createElement('button'));
+      const b = host.appendChild(doc.createElement('button'));
+      const keys = attached(host);
+      fire('keydown', 'KeyW', {}, a);
+      a.dispatchEvent(new FocusEvent('focusout', { relatedTarget: b }));
+      expect(keys.isDown('KeyW')).toBe(true);
+    });
+
+    it('treats another realm’s window as a window, not an element focus can leave', () => {
+      const { win, doc } = frame();
+      const keys = attached(win);
+      const button = doc.body.appendChild(doc.createElement('button'));
+      fire('keydown', 'KeyW', {}, button);
+      button.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }));
+      expect(keys.isDown('KeyW')).toBe(true);
+      win.dispatchEvent(new Event('blur'));
+      expect(keys.isDown('KeyW')).toBe(false);
+    });
+
+    it('follows an element target adopted into another document, releasing what it held in the old one', () => {
+      const { win, doc } = frame();
+      const host = document.body.appendChild(document.createElement('div'));
+      const keys = attached(host);
+      fire('keydown', 'KeyA', {}, host);
+      doc.body.append(host);
+      fire('keydown', 'KeyW', {}, host);
+      expect(keys.isDown('KeyA')).toBe(false);
+      expect(keys.isDown('KeyW')).toBe(true);
+      window.dispatchEvent(new Event('blur'));
+      expect(keys.isDown('KeyW')).toBe(true);
+      win.dispatchEvent(new Event('blur'));
+      expect(keys.isDown('KeyW')).toBe(false);
+    });
+
+    it('keeps held keys when focus moves to a child slotted into the target', () => {
+      const outer = document.body.appendChild(document.createElement('div'));
+      const root = outer.attachShadow({ mode: 'open' });
+      const wrapper = root.appendChild(document.createElement('div'));
+      const own = wrapper.appendChild(document.createElement('button'));
+      wrapper.appendChild(document.createElement('slot'));
+      const slotted = outer.appendChild(document.createElement('button'));
+      const keys = attached(wrapper);
+      fire('keydown', 'KeyW', {}, own);
+      own.dispatchEvent(new FocusEvent('focusout', { bubbles: true, composed: true, relatedTarget: slotted }));
+      expect(keys.isDown('KeyW')).toBe(true);
+      own.dispatchEvent(new FocusEvent('focusout', { bubbles: true, composed: true, relatedTarget: outer }));
+      expect(keys.isDown('KeyW')).toBe(false);
+    });
+
+    it('hears a keyup whose propagation a handler under the target stops', () => {
+      const overlay = document.body.appendChild(document.createElement('div'));
+      overlay.addEventListener('keyup', (e) => e.stopPropagation());
+      const keys = attached();
+      fire('keydown', 'KeyW');
+      fire('keyup', 'KeyW', {}, overlay);
+      expect(keys.isDown('KeyW')).toBe(false);
+    });
+
+    it('prevents an owned keydown only once handlers under the target have seen it', () => {
+      const inner = document.body.appendChild(document.createElement('div'));
+      let seen: boolean | undefined;
+      inner.addEventListener('keydown', (e) => { seen = e.defaultPrevented; });
+      attached(window, { preventDefault: ['Space'] });
+      expect(fire('keydown', 'Space', {}, inner).defaultPrevented).toBe(true);
+      expect(seen).toBe(false);
+    });
+  });
+
   it('tells apart keys that report no code by the key each produced', () => {
     const keys = attached();
     fire('keydown', '', { key: 'a' });
