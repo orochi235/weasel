@@ -25,4 +25,24 @@ describe('createMinimapContribution fit', () => {
     descriptor = { ...RECT_POSE_DESCRIPTOR, getBounds: (p) => ({ ...p, width: p.width * 2, height: p.height * 2 }) };
     expect(fit(OUTER, DIMS).scale.x).toBeCloseTo(0.5);
   });
+
+  it('asks a custom fit again on each read, so one reading state of its own is never stale', () => {
+    const scene = createScene<unknown, 'main', P>({ systemLayers: [{ id: 'main' }] });
+    scene.add({ kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 100, height: 100 }, data: {} });
+    const reader = { get: (name: string) => (name === 'scene' ? scene : undefined) } as unknown as ContributionDepReader;
+    const api = { element: null, requestRedraw: () => {} } as unknown as CanvasExtensionApi;
+    // Frames whatever the host has selected, read from a ref the scene knows nothing of.
+    const selected = { current: 0 };
+    const minimap = createMinimapContribution({
+      rect: { x: 0, y: 0, width: 116, height: 116 },
+      fit: () => ({ x: selected.current, y: 0, scale: { x: 1, y: 1 } }),
+    });
+    minimap.attach!(api, reader);
+    const fit = minimap.views![0]!.view as (outer: View, dims: typeof DIMS) => View;
+
+    const first = fit(OUTER, DIMS);
+    expect(fit(OUTER, DIMS)).toBe(first);
+    selected.current = 500;
+    expect(fit(OUTER, DIMS).x).toBe(500);
+  });
 });

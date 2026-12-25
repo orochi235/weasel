@@ -95,7 +95,8 @@ export interface MinimapContributionOptions<TData = unknown, TLayer extends stri
   /** Where the minimap paints, in CSS pixels from the canvas top-left. A
    *  function is re-read every frame, so it can follow the canvas's size. */
   rect: ViewRect | ((outer: View, dims: Dims) => ViewRect);
-  /** What the minimap frames. Default `'scene'`, the union of leaf poses. */
+  /** What the minimap frames. Default `'scene'`, the union of leaf poses. A function is called on every read of the
+   *  camera, each frame and each event, since what it reads is its own. */
   fit?: MinimapFit<TData, TLayer, TPose>;
   /** The surface layers the minimap paints. Default: all of them. */
   layers?: (surface: readonly RenderLayer<unknown>[]) => readonly RenderLayer<unknown>[];
@@ -114,6 +115,9 @@ export interface MinimapContributionOptions<TData = unknown, TLayer extends stri
 }
 
 const DEFAULT_BACKGROUND = '#18181c';
+
+const sameView = (a: View, b: View): boolean =>
+  a.x === b.x && a.y === b.y && a.scale.x === b.scale.x && a.scale.y === b.scale.y;
 
 /**
  * A minimap inside a `<SceneCanvas>`, installed with one entry:
@@ -148,6 +152,14 @@ export function createMinimapContribution<TData = unknown, TLayer extends string
     const scene = deps?.get('scene') as Scene<unknown, string, unknown> | undefined;
     if (!scene) return FALLBACK_FIT_VIEW;
     const r = typeof opts.rect === 'function' ? opts.rect(outer, dims) : opts.rect;
+    if (typeof fit === 'function') {
+      // A callback may read anything (a selection in a ref, a host's state), none of which this can watch, so it is
+      // asked on every read. Its answer keeps the last one's identity while it frames the same view.
+      const view = fit(scene, { width: r.width, height: r.height });
+      if (cached?.view && sameView(cached.view, view)) return cached.view;
+      cached = { scene, descriptor: null, version: -1, shown: -1, scrolled: -1, width: r.width, height: r.height, view };
+      return view;
+    }
     const version = scene.getVersion();
     // Only a fit that reads overrides and scroll offsets refits when they change.
     const live = fitReadsShown(fit);
