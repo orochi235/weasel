@@ -1,6 +1,35 @@
 import { describe, expect, it } from 'vitest';
 import { clockPosition, createClock } from './clock';
-import { holdAt, holdPosition, shownInPass } from './hold';
+import { holdAt, holdPosition, seekInPass, shownInPass } from './hold';
+
+describe('seekInPass', () => {
+  const place = (c: { elapsed: number; pass: number; phase: number }) => ({ elapsed: c.elapsed, pass: c.pass, phase: c.phase });
+
+  it("lands a pass's end on the line the clock draws, as the end of that pass", () => {
+    const { clock } = createClock({ duration: 0.1, loop: true });
+    clock.seek(1.25);
+    expect(clock.pass).toBe(12);
+    seekInPass(clock, 0.1);
+    expect(place(clock)).toEqual({ elapsed: 13 * 0.1, pass: 12, phase: 1 });
+  });
+
+  it('takes a time just under the line that rounds onto it as the end of the pass', () => {
+    const { clock } = createClock({ duration: 0.1, loop: true });
+    clock.seek(1.25);
+    seekInPass(clock, 0.09999999999999999);
+    expect(place(clock)).toEqual({ elapsed: 13 * 0.1, pass: 12, phase: 1 });
+  });
+
+  it("stops at the run's own end in the shorter last pass of a fractional loop", () => {
+    const { clock } = createClock({ duration: 100, loop: 2.5 });
+    clock.seek(220);
+    seekInPass(clock, 80);
+    expect(clock.elapsed).toBe(250);
+    expect(clock.ended).toBe(true);
+    seekInPass(clock, 30);
+    expect(place(clock)).toEqual({ elapsed: 230, pass: 2, phase: 0.3 });
+  });
+});
 
 describe('holdAt', () => {
   it('holds a time the span cannot reach, then reaches it once declared', () => {

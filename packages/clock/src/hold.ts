@@ -17,11 +17,12 @@ export function seekInPass(clock: Clock, ms: number): void {
     clock.seek(within);
     return;
   }
-  const passStart = clock.pass * clock.duration;
-  // A fractional loop count makes the last pass the shorter rest of the run.
-  const length = Math.min(clock.duration, clock.duration * passesOf(clock.loop) - passStart);
-  if (within >= length) clock.seek(passStart + length, 'end');
-  else clock.seek(passStart + within);
+  // The pass's line as the clock draws it, `(pass + 1) * duration`, not the pass's start plus a duration.
+  const { elapsed, end } = passPoint(clock.pass, Math.min(within, clock.duration), clock.duration);
+  // A fractional loop count makes the last pass the shorter rest of the run, which ends at the run's own span.
+  const span = clock.duration * passesOf(clock.loop);
+  if (end || elapsed >= span) clock.seek(Math.min(elapsed, span), 'end');
+  else clock.seek(elapsed);
 }
 
 /** A clock held at a time its span may not reach yet. */
