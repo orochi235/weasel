@@ -15,8 +15,8 @@ export {
   type Measurement, type MeasurePoint, type MeasureData, type MeasureEnd, type MeasureFrames, type MeasureFrameAt,
 } from './measurement';
 export {
-  createMeasurements, currentMeasureId, measureIds,
-  type Measurements, type MeasureCell,
+  createMeasurements, currentMeasureId, measureIds, shownMeasurement,
+  type Measurements, type MeasureCell, type ShownMeasurement,
 } from './measurements';
 export { measureHitAt, measureEndSource, type MeasureEndSourceOptions, type MeasureHit } from './measureHit';
 export { createMeasurementsContribution } from './measureContribution';

@@ -16,7 +16,7 @@ function withOne() {
 /** Show the end drag's preview the way the canvas does while the gesture runs. */
 function holdPreview(rig: ReturnType<typeof setup>, id: NodeId, to: { x: number; y: number }) {
   const next = withMeasureEnd(rig.scene.get(id as never)!, 'end', to)!;
-  rig.scene.overrides.hold().show([[id as never, { pose: next.pose as RectPose, data: next.data as never }]]);
+  rig.scene.overrides.hold().show([[id as never, { pose: next.pose as RectPose, data: () => next.data as never }]]);
 }
 
 describe('a lock that lands while a measurement gesture runs', () => {
