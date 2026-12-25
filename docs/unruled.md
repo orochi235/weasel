@@ -8148,3 +8148,19 @@ Calls the lanes made without a ruling:
 - 2026-12-24 (the ruling's direction): a resettable group a bar draws as a run, at any depth, puts its reset at the end
   of the bar's line, after the bar's own, rather than at the end of its own run. A group the bar opens from a button
   keeps its reset in what opens (labkit.controls.controlBar D14).
+## Audit scour fix 1724 (2026-12-24): guides' tile grid, quadtree and drop followers
+
+- 2026-12-24 (the ruling's direction, scour fix 1724): a whole drop into `tileGrid` or `quadtree` judges each lead
+  offer by picking every follower again among the offers left once the lead's place is held, as their docs promise,
+  so a custom snap whose pick depends on what else it is offered gets the documented list. guides' own snaps
+  (`noSnap`, `nearestSnap`, `nearestWithin`, `containedThenNearest`, `cellThenNearest`) are marked, by identity, as
+  keeping a pick or a refusal when unpicked offers are taken away, and keep the one-pass shortcut; an unmarked custom
+  snap costs one follower pick per lead offer that touches any follower's offers. Measured on teitou with two
+  members, over a 129 × 129 tileGrid window and a depth-7 quadtree (about 16,500 lead offers each): 10–15 ms per
+  `getDropTargets` under a marked snap, 5–9 s under an unmarked one. `snapPoint`, whose points members may share,
+  picks its followers once for any snap (tiles D21, strategies D23, D24).
+- 2026-12-24 (the ruling's direction, scour fix 1724): a `tileGrid` arrival keeps its pose, rather than being mapped
+  into its cell again, only when its center is the cell's and it already holds every field the cell settles: the
+  fields `cellToPose` gives the same value when applied to its own result. A field that moves on every mapping (a
+  rotation a `cellToPose` adds 90 to) is the arrival's own. Comparing centers alone was the old rule, and kept the
+  size of a child inserted exactly at a cell's center (tiles D20).

@@ -42,11 +42,16 @@ export function defaultCenterOf(pose: unknown): { x: number; y: number } {
   return { x: (p.x ?? 0) + (p.width ?? 0) / 2, y: (p.y ?? 0) + (p.height ?? 0) / 2 };
 }
 
-/** Whether points `p` and `q` in `within` are one spot, past rounding at the container's scale. */
-export function sameSpot(p: { x: number; y: number }, q: { x: number; y: number }, within: LayoutContainer): boolean {
+/** How far apart two lengths in `within` may be and still be one, past rounding at the container's scale. */
+export function roundingIn(within: LayoutContainer): number {
   const { x, y, width, height } = within.bounds;
   // Rounding is a few ulps of where the container sits, and a little of its size for the arrangement's arithmetic.
-  const tol = 64 * Number.EPSILON * (Math.abs(x) + Math.abs(y)) + 1e-9 * (width + height);
+  return 64 * Number.EPSILON * (Math.abs(x) + Math.abs(y)) + 1e-9 * (width + height);
+}
+
+/** Whether points `p` and `q` in `within` are one spot, past rounding at the container's scale. */
+export function sameSpot(p: { x: number; y: number }, q: { x: number; y: number }, within: LayoutContainer): boolean {
+  const tol = roundingIn(within);
   return Math.abs(p.x - q.x) <= tol && Math.abs(p.y - q.y) <= tol;
 }
 

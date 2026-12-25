@@ -139,7 +139,7 @@ export function snapPoint<TPose extends Vec2>(
       const [lead, ...followers] = drop.members;
       if (!lead) return [];
       const offered = (m: LayoutDropMember<TPose>) => offersFor(container, m);
-      return wholeDropLandings(snap, followers, offered(lead), offered, () => false).map((l) => l.lead.target);
+      return wholeDropLandings(snap, followers, offered(lead), offered, null).map((l) => l.lead.target);
     },
 
     reflowPoses: (container, _children, drop, target) => landed(container, drop, target),

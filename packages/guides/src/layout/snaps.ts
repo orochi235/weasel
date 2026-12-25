@@ -1,5 +1,6 @@
 import type { DropTarget, LayoutSnap } from '@weasel-js/core';
 import { distance2, rectContainsPointHalfOpen, type Rect } from '@weasel-js/geom';
+import { keepingPicks } from './snapTraits';
 
 function nearestOf<TPose>(
   targets: DropTarget<TPose>[],
@@ -21,13 +22,13 @@ function nearestOf<TPose>(
 /** Snap policy that never picks a target — every drop is rejected, which is
  *  what a free-form container wants. */
 export function noSnap<TPose>(): LayoutSnap<TPose> {
-  return { pickTarget: () => null };
+  return keepingPicks({ pickTarget: () => null });
 }
 
 /** Snap policy that always picks the target closest to the pointer, however
  *  far away it is. */
 export function nearestSnap<TPose>(): LayoutSnap<TPose> {
-  return { pickTarget: (targets, pointer) => nearestOf(targets, pointer) };
+  return keepingPicks({ pickTarget: (targets, pointer) => nearestOf(targets, pointer) });
 }
 
 /** Snap policy that picks the closest target, but only within `tolerance`
@@ -36,14 +37,14 @@ export function nearestSnap<TPose>(): LayoutSnap<TPose> {
 export function nearestWithin<TPose>(opts: { tolerance: number }): LayoutSnap<TPose> {
   const { tolerance } = opts;
   const tol2 = tolerance * tolerance;
-  return {
+  return keepingPicks({
     pickTarget(targets, pointer) {
       if (!(tolerance >= 0)) return null;
       const got = nearestOf(targets, pointer);
       if (got === null) return null;
       return distance2(got.origin, pointer) <= tol2 ? got : null;
     },
-  };
+  });
 }
 
 /**
@@ -57,14 +58,14 @@ export function nearestWithin<TPose>(opts: { tolerance: number }): LayoutSnap<TP
  * (e.g. row-gutter before tray-corner).
  */
 export function containedThenNearest<TPose>(): LayoutSnap<TPose> {
-  return {
+  return keepingPicks({
     pickTarget(targets, pointer) {
       for (const t of targets) {
         if (t.hitBounds && rectContainsPointHalfOpen(t.hitBounds, pointer.x, pointer.y)) return t;
       }
       return nearestOf(targets, pointer);
     },
-  };
+  });
 }
 
 interface CellMeta {
@@ -83,7 +84,7 @@ function isCellMeta(m: unknown): m is CellMeta {
  * its cell rect in `meta.cellRect` rather than `hitBounds`.
  */
 export function cellThenNearest<TPose>(): LayoutSnap<TPose> {
-  return {
+  return keepingPicks({
     pickTarget(targets, pointer) {
       for (const t of targets) {
         if (t.hitBounds && rectContainsPointHalfOpen(t.hitBounds, pointer.x, pointer.y)) return t;
@@ -91,5 +92,5 @@ export function cellThenNearest<TPose>(): LayoutSnap<TPose> {
       }
       return nearestOf(targets, pointer);
     },
-  };
+  });
 }
