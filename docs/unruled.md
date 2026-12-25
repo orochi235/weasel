@@ -9,13 +9,6 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
-## Audit scour fix 1832 (2026-12-25): draw-style XML
-
-- 2026-12-25 (the ruling's direction, scour fix 1832): draw-style XML warns, once a document, that a header row's band
-  was left out and its header written as text, for every unfolded shape with a header row. A folded shape (its header
-  alone) and dividers stay quiet. Drawing the band, as a swimlane cell or an HTML label with a rule, was the
-  alternative (diagram-formats.drawXml_1 D7).
-
 ## Audit scour fix 1817 (2026-12-25): storage
 
 - 2026-12-25 (the ruling's direction, scour fix 1817): `downloadBlob` replaces each dot or whitespace character at the

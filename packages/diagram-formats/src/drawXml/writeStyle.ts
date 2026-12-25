@@ -4,7 +4,7 @@ import {
   type DataEdge, type DataLane, type DataNode, type DiagramTheme, type NodeStyle, type Row, type RowTextStyle,
 } from '@weasel-js/diagram';
 import { ROLE_KEY } from './cells';
-import { drawnRows, isFolded, rowLines } from '../rowLines';
+import { drawnRows, rowLines } from '../rowLines';
 import { SHAPES, STADIUM_ARC, markerStyle } from './mapping';
 import type { Warn } from './readStyle';
 import { writeStyle, type StylePart } from './style';
@@ -33,12 +33,8 @@ function outlineParts(node: DataNode, warn: Warn): StylePart[] {
   return [['rounded', 0]];
 }
 
-/** A node's text, one line per row; rows that hold no text are left out. A cell's one value draws no header band, so
- *  an unfolded node that draws a header row warns; a folded one is its header alone, and says so of the rows it hides. */
+/** A node's text, one line per row; rows that hold no text are left out. */
 export function nodeLines(node: DataNode, warn: Warn): string[] {
-  if (!isFolded(node) && node.rows?.some((r) => r.kind === 'header')) {
-    warn('Header bands on shapes were left out; their headers were written as text.');
-  }
   return rowLines(
     node,
     () => warn('Collapsed shapes were written as their header; the rows they hide were left out.'),

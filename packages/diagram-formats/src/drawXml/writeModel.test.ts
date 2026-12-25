@@ -87,28 +87,3 @@ describe('writing a collapsed node', () => {
     expect(cell.getAttribute('value')).toBe('a\nb');
   });
 });
-
-describe('writing a shape\'s header row', () => {
-  const BAND = 'Header bands on shapes were left out; their headers were written as text.';
-  const header = { kind: 'header' as const, text: 'Order' };
-  const field = { kind: 'field' as const, label: 'id', value: 'int' };
-
-  it('warns once of the header band, for however many headed shapes, and writes the header as text', () => {
-    const { text, warnings } = written({
-      nodes: [{ id: 'a', rows: [header, field], at: { x: 20, y: 20 } }, { id: 'b', rows: [header], at: { x: 200, y: 20 } }], edges: [],
-    });
-    expect(cellsOf(text).get('a')!.getAttribute('value')).toContain('Order');
-    expect(warnings.filter((w) => w === BAND)).toHaveLength(1);
-  });
-
-  it('says nothing of a band for a folded shape, which is its header alone, beyond the rows it hides', () => {
-    const { warnings } = written({ nodes: [{ id: 'a', collapsed: true, rows: [header, field], at: { x: 20, y: 20 } }], edges: [] });
-    expect(warnings).not.toContain(BAND);
-    expect(warnings).toHaveLength(1);
-  });
-
-  it('says nothing of a band for a shape of labels alone', () => {
-    const { warnings } = written({ nodes: [{ id: 'a', rows: [{ kind: 'label', text: 'Order' }, field], at: { x: 20, y: 20 } }], edges: [] });
-    expect(warnings).toEqual([]);
-  });
-});
