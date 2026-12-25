@@ -163,6 +163,8 @@ function deriveOne(name: string, r: SemanticRule, ctx: SemanticContext, env: Env
     const { ramp, index } = from;
     const steps = getOwn(ctx.ramps, ramp)!;
     const last = steps.length - 1;
+    // Zero steps lands on the source whichever way the ramp runs, so it needs no direction.
+    if (r.offset === 0) return atStep(name, ramp, index, 'offset', description, ctx);
     let sign: number;
     if (r.dir === 'darker' || r.dir === 'lighter') {
       const darker = darkening(ramp, steps);

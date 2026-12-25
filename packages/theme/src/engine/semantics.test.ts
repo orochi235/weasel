@@ -207,6 +207,18 @@ describe('offset rule', () => {
     expect(at('dark').tokens.paler.value).toBe('{gray-700}');
   });
 
+  it('lands on the source for an offset of zero, even where the ramp ends cannot be ordered', () => {
+    for (const dir of ['lighter', 'darker', 'away'] as const) {
+      const { tokens, issues } = derive({
+        name: 'one',
+        ramps: { brand: { kind: 'lightness', steps: ['500'], lightness: [0.5, 0.5] } },
+        semantics: { x: { from: 'brand-500', offset: 0, dir } },
+      });
+      expect(issues).toEqual([]);
+      expect(tokens.x.value).toBe('{brand-500}');
+    }
+  });
+
   it('counts from a ref semantic that points at a ramp step', () => {
     const { tokens, issues } = derive(
       { ...W, semantics: { s2: { ref: 'gray-200' }, m: { from: 's2', offset: 2, dir: 'darker' } } },
