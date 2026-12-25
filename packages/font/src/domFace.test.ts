@@ -1,11 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { cssFontFamily, cssFontFamilyLoading, _resetDomFacesForTests } from './domFace';
 import { _resetFontRegistryForTests } from './registerFont';
-import { registerCanvasFont, _resetDynamicFontsForTests } from './dynamic/dynamicAtlas';
+import { registerCanvasFont, _resetDynamicFontsForTests, __setGlyphRasterizerForTests } from './dynamic/dynamicAtlas';
 import {
   registerFontOutlines, loadFontOutlines, unregisterFontOutlines, outlineFace, _resetFontOutlinesForTests,
 } from './outline/outlineRegistry';
 import { registerTestFont } from './testing/registerTestFont';
+import { setDefaultFontFamily, setFontFallbackPolicy, _resetFallbackForTests } from './fallback';
 
 /** jsdom has neither `FontFace` nor `document.fonts`; record what gets built. */
 class StubFace {
@@ -28,6 +29,7 @@ beforeEach(() => {
   _resetDynamicFontsForTests();
   _resetFontOutlinesForTests();
   _resetDomFacesForTests();
+  _resetFallbackForTests();
   StubFace.made = [];
   StubFace.gate = Promise.resolve();
   fonts.add.mockClear();
@@ -43,7 +45,7 @@ afterEach(() => {
 });
 
 describe('cssFontFamily', () => {
-  it('names a private face built from the outline file when the canvas draws an atlas', async () => {
+  it('names a private face built from the outline file of the variant the canvas draws, one per variant', async () => {
     await registerTestFont('sans-serif');
     registerFontOutlines('sans-serif', {}, '/fonts/inter.ttf');
     registerFontOutlines('sans-serif', { weight: 700 }, '/fonts/inter-bold.ttf');
@@ -51,9 +53,33 @@ describe('cssFontFamily', () => {
     expect(cssFontFamily('sans-serif')).toBe('"weasel-face-0", sans-serif');
     expect(StubFace.made.map((f) => [f.family, f.source, f.descriptors.weight])).toEqual([
       ['weasel-face-0', 'url("/fonts/inter.ttf")', '400'],
-      ['weasel-face-0', 'url("/fonts/inter-bold.ttf")', '700'],
+    ]);
+    expect(cssFontFamily('sans-serif', 700)).toBe('"weasel-face-1", sans-serif');
+    expect(StubFace.made.map((f) => [f.family, f.source, f.descriptors.weight])).toEqual([
+      ['weasel-face-0', 'url("/fonts/inter.ttf")', '400'],
+      ['weasel-face-1', 'url("/fonts/inter-bold.ttf")', '700'],
     ]);
     expect(fonts.add).toHaveBeenCalledTimes(2);
+  });
+
+  it('sets DOM text in the outline of the atlas variant the canvas fakes a weight from, not a nearer outline', async () => {
+    await registerTestFont('F', 400);
+    registerFontOutlines('F', {}, '/fonts/f.ttf');
+    registerFontOutlines('F', { weight: 500 }, '/fonts/f-medium.ttf');
+    expect(cssFontFamily('F', 600)).toBe('"weasel-face-0", "F"');
+    expect(StubFace.made.map((f) => f.source)).toEqual(['url("/fonts/f.ttf")']);
+  });
+
+  it('names the canvas font the canvas substitutes, ahead of the family asked for', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    __setGlyphRasterizerForTests({
+      faceMetrics: () => ({ ascent: 40, descent: 8 }),
+      rasterize: () => ({ width: 0, height: 0, alpha: new Uint8ClampedArray(0), left: 0, top: 0, advance: 10 }),
+    });
+    registerCanvasFont('Arial');
+    setFontFallbackPolicy('substitute');
+    setDefaultFontFamily('Arial');
+    expect(cssFontFamily('Missing')).toBe('"Arial", "Missing"');
   });
 
   it('builds each face once', async () => {
@@ -74,15 +100,23 @@ describe('cssFontFamily', () => {
     expect(StubFace.made[1].source).toBe('url("/fonts/b.ttf")');
   });
 
-  it('drops the face of a variant whose registration was dropped', async () => {
+  it('drops the face of a variant when its registration is dropped, without being asked again', async () => {
     await registerTestFont('sans-serif');
     registerFontOutlines('sans-serif', {}, '/fonts/inter.ttf');
     registerFontOutlines('sans-serif', { weight: 700 }, '/fonts/inter-bold.ttf');
     cssFontFamily('sans-serif');
+    cssFontFamily('sans-serif', 700);
     unregisterFontOutlines('sans-serif', { weight: 700 });
-    cssFontFamily('sans-serif');
     expect(fonts.delete).toHaveBeenCalledWith(StubFace.made[1]);
     expect(fonts.delete).not.toHaveBeenCalledWith(StubFace.made[0]);
+  });
+
+  it('drops the face of an outline-only family whose last outline goes, though it now resolves elsewhere', () => {
+    setFontFallbackPolicy('canvas');
+    registerFontOutlines('Only', {}, new ArrayBuffer(8), { parser: () => PARSED });
+    expect(cssFontFamily('Only')).toBe('"weasel-face-0", "Only"');
+    unregisterFontOutlines('Only');
+    expect(fonts.delete).toHaveBeenCalledWith(StubFace.made[0]);
   });
 
   it('drops the face of a variant whose replacement failed to load', async () => {
@@ -91,6 +125,7 @@ describe('cssFontFamily', () => {
     registerFontOutlines('sans-serif', {}, '/fonts/inter.ttf');
     registerFontOutlines('sans-serif', { weight: 700 }, '/fonts/inter-bold.ttf');
     cssFontFamily('sans-serif');
+    cssFontFamily('sans-serif', 700);
     registerFontOutlines('sans-serif', {}, () => Promise.reject(new Error('gone')));
     await loadFontOutlines('sans-serif');
     cssFontFamily('sans-serif');

@@ -6,8 +6,8 @@
  * sans-serif` in the page resolves to Helvetica. Anything the DOM sets in
  * place of canvas text — the text edit overlay above all — asks here instead
  * of writing the name through. The answer names a private `FontFace` loaded
- * from the file `registerFontOutlines` holds, with the family itself as
- * fallback while that loads. An atlas-only family has no file, so the DOM gets
+ * from the file `registerFontOutlines` holds for the variant the canvas
+ * resolved to, with the family itself as fallback while that loads. An atlas-only family has no file, so the DOM gets
  * the browser's own face for the name.
  */
 
@@ -15,7 +15,7 @@ import type { FontStyle } from './fontStyle';
 import { cssFamilyName, cssString } from './cssFamily';
 import { resolveFontVariant } from './resolveFontVariant';
 import {
-  listFontOutlines, outlineCssSource, outlineStatus, onOutlineBytes, type OutlineFaceInfo,
+  outlineCssSource, outlineStatus, onOutlineBytes, onOutlineRemoved, type OutlineFaceInfo,
 } from './outline/outlineRegistry';
 
 interface Loaded {
@@ -27,7 +27,8 @@ interface Loaded {
   settled: boolean;
 }
 
-/** Private CSS family per registry family. */
+/** Private CSS family per registered outline variant, keyed `family|weight|style`: each holds that one face, so
+ *  CSS has only the variant the canvas resolved to match. */
 const names = new Map<string, string>();
 /** Faces added to `document.fonts`, keyed `family|weight|style`. */
 const faces = new Map<string, Loaded>();
@@ -37,11 +38,13 @@ function domFonts(): boolean {
   return typeof FontFace !== 'undefined' && typeof document !== 'undefined' && !!document.fonts;
 }
 
-function nameFor(family: string): string {
-  let name = names.get(family);
+const variantId = (family: string, weight: number, style: FontStyle): string => `${family}|${weight}|${style}`;
+
+function nameFor(key: string): string {
+  let name = names.get(key);
   if (!name) {
     name = `weasel-face-${names.size}`;
-    names.set(family, name);
+    names.set(key, name);
   }
   return name;
 }
@@ -51,67 +54,74 @@ function nameFor(family: string): string {
 onOutlineBytes((registration, bytes) => {
   if (!domFonts()) return;
   const { family, weight, style } = registration;
-  ensureFace(nameFor(family), family, weight, style, bytes);
+  ensureFace(family, weight, style, bytes);
+});
+
+// A registration removed, replaced, or failed takes its face out of `document.fonts` at once, so the browser stops
+// matching it whether or not anyone asks for the family again.
+onOutlineRemoved((registration) => {
+  const { family, weight, style } = registration;
+  const key = variantId(family, weight, style);
+  const loaded = faces.get(key);
+  if (loaded?.from !== registration) return;
+  if (loaded.face && domFonts()) document.fonts.delete(loaded.face);
+  faces.delete(key);
 });
 
 /**
- * The outline family and registered variants DOM text in `family` is set in,
- * or `null` when the DOM should use `family` as it stands.
+ * What DOM text in `family` at this variant is set in, read from the variant the canvas resolved it to: the private
+ * face of exactly that variant's outline registration when it has one, and the resolved family's own name (then
+ * `family`'s, where the canvas substituted another) as the fallback.
  */
-function privateFamily(family: string, weight: number, style: FontStyle): {
-  target: string; variants: readonly OutlineFaceInfo[];
-} | null {
-  if (!domFonts()) return null;
-  const resolved = resolveFontVariant(family, weight, style);
-  if (resolved.source === 'canvas') return null;
-  const target = resolved.resolved.family;
-  dropUnregistered(target);
-  const variants = listFontOutlines().filter((f) => f.family === target && f.status !== 'failed');
-  if (variants.length === 0) {
-    if (resolved.entry && !warned.has(target)) {
+function domFamily(family: string, weight: number, style: FontStyle): { css: string; key: string | null } {
+  if (!domFonts()) return { css: cssFamilyName(family), key: null };
+  const { source, resolved, entry } = resolveFontVariant(family, weight, style);
+  const target = resolved.family;
+  const fallback = target === family ? cssFamilyName(family) : `${cssFamilyName(target)}, ${cssFamilyName(family)}`;
+  if (source === 'canvas') return { css: fallback, key: null };
+  const status = outlineStatus(target, resolved.weight, resolved.style);
+  if (status === null || status === 'failed') {
+    if (entry && !warned.has(target)) {
       warned.add(target);
       console.warn(
-        `weasel: "${target}" draws from a baked atlas with no font file registered, so DOM text ` +
-        `in it (the text edit overlay) uses the browser's own "${family}" and will not match the ` +
+        `weasel: "${target}" draws from a baked atlas with no font file registered for the variant it draws, so ` +
+        `DOM text in it (the text edit overlay) uses the browser's own "${target}" and will not match the ` +
         `canvas. Register the file the atlas was baked from: registerFontOutlines("${target}", …).`,
       );
     }
-    return null;
+    return { css: fallback, key: null };
   }
-  return { target, variants };
+  const key = variantId(target, resolved.weight, resolved.style);
+  ensureFace(target, resolved.weight, resolved.style);
+  return { css: `${cssString(nameFor(key))}, ${fallback}`, key };
 }
 
 /**
  * The CSS `font-family` value that sets DOM text in the face the canvas draws
- * for `family` at this variant.
+ * for `family` at this variant, read from the variant it resolves to.
  *
  * - A family the canvas draws through the browser (`registerCanvasFont`, or
  *   the `'canvas'` fallback policy) comes back as the name itself, quoted as
  *   CSS needs it: the DOM already resolves the name to the same face.
  * - A family drawn from a baked atlas or from outlines comes back as a private
- *   face built from its `registerFontOutlines` file, in every registered
- *   weight and style, followed by `family` as the fallback.
- * - Under the `'substitute'` policy, the face is the substitute's.
+ *   face built from the `registerFontOutlines` file of exactly the variant the
+ *   canvas draws, followed by the family as the fallback.
+ * - Where the canvas substitutes another family (the `'substitute'` policy),
+ *   the face and the fallback are the substitute's, followed by `family`.
  *
  * Starts loading the face on first call and never waits for it; ask
  * {@link cssFontFamilyLoading} for that. Outside a browser, `family` comes
  * back as the name itself.
  */
 export function cssFontFamily(family: string, weight = 400, style: FontStyle = 'normal'): string {
-  const priv = privateFamily(family, weight, style);
-  if (!priv) return cssFamilyName(family);
-  const name = nameFor(priv.target);
-  for (const v of priv.variants) ensureFace(name, v.family, v.weight, v.style);
-  return `${cssString(name)}, ${cssFamilyName(family)}`;
+  return domFamily(family, weight, style).css;
 }
 
 /**
  * The load still in flight for the face {@link cssFontFamily} names for
  * `family` at this variant, or `null` when there is nothing to wait for: it
- * has loaded or failed, or the DOM uses `family` as it stands. Waits on the
- * variant's own face when one is registered and on the whole family
- * otherwise, since the browser then picks among them. Starts the load like
- * `cssFontFamily` does, and never rejects.
+ * has loaded or failed, or the DOM uses a family name as it stands. Starts the
+ * load like `cssFontFamily` does, and never rejects.
  *
  * `null` rather than a settled promise, so a caller whose face is loaded goes
  * on in the same task instead of a microtask later.
@@ -119,36 +129,14 @@ export function cssFontFamily(family: string, weight = 400, style: FontStyle = '
 export function cssFontFamilyLoading(
   family: string, weight = 400, style: FontStyle = 'normal',
 ): Promise<void> | null {
-  const priv = privateFamily(family, weight, style);
-  if (!priv) return null;
-  const name = nameFor(priv.target);
-  for (const v of priv.variants) ensureFace(name, v.family, v.weight, v.style);
-  const exact = priv.variants.filter((v) => v.weight === weight && v.style === style);
-  const pending = (exact.length > 0 ? exact : priv.variants)
-    .map((v) => faces.get(`${v.family}|${v.weight}|${v.style}`))
-    .filter((l): l is Loaded => l !== undefined && !l.settled)
-    .map((l) => l.done);
-  return pending.length === 0 ? null : Promise.all(pending).then(() => {});
+  const { key } = domFamily(family, weight, style);
+  const loaded = key === null ? undefined : faces.get(key);
+  return loaded && !loaded.settled ? loaded.done : null;
 }
 
-/** Take `family`'s faces whose variant the canvas no longer draws from outlines (its registration gone, or
- *  failed, the one the face was built from or its replacement) out of `document.fonts`, so the browser stops
- *  matching them. */
-function dropUnregistered(family: string): void {
-  for (const [key, loaded] of faces) {
-    const { from } = loaded;
-    if (from.family !== family) continue;
-    const status = outlineStatus(from.family, from.weight, from.style);
-    if (status !== null && status !== 'failed') continue;
-    if (loaded.face) document.fonts.delete(loaded.face);
-    faces.delete(key);
-  }
-}
-
-function ensureFace(
-  name: string, family: string, weight: number, style: FontStyle, bytes?: ArrayBuffer,
-): void {
-  const key = `${family}|${weight}|${style}`;
+function ensureFace(family: string, weight: number, style: FontStyle, bytes?: ArrayBuffer): void {
+  const key = variantId(family, weight, style);
+  const name = nameFor(key);
   const css = outlineCssSource(family, weight, style);
   if (!css) return;
   const have = faces.get(key);

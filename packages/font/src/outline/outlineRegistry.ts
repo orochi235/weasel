@@ -174,8 +174,10 @@ export function registerOutlineFace(
     retire: () => {},
   };
   slot.retired = new Promise<void>((r) => { slot.retire = r; });
-  slots.get(key)?.retire();
+  const replaced = slots.get(key);
+  replaced?.retire();
   slots.set(key, slot);
+  if (replaced) announceRemoved(replaced);
   // Layouts cache which tier each run resolved to and poll `glyphGeneration()`
   // to know when to drop it; a registration that leaves it still is invisible.
   notifyGlyphReady();
@@ -198,6 +200,7 @@ function dropSlot(key: string): boolean {
   const slot = slots.get(key);
   if (!slot || !slots.delete(key)) return false;
   slot.retire();
+  announceRemoved(slot);
   return true;
 }
 
@@ -346,6 +349,7 @@ async function runLoad(slot: FaceSlot): Promise<void> {
     if (!isCurrent()) return;
     slot.status = 'failed';
     slots.bump();
+    announceRemoved(slot);
     // A layout that found this face still loading deferred its judgment on
     // the family; wake it so it can make one.
     notifyGlyphReady();
@@ -396,6 +400,25 @@ let bytesListener: BytesListener | null = null;
  */
 export function onOutlineBytes(listener: BytesListener): void {
   bytesListener = listener;
+}
+
+type RemovedListener = (registration: OutlineFaceInfo) => void;
+let removedListener: RemovedListener | null = null;
+
+/**
+ * Hear about a registration that can no longer serve its face: unregistered, released, replaced by another for the
+ * same variant, or failed to load. One listener; in-package only.
+ */
+export function onOutlineRemoved(listener: RemovedListener): void {
+  removedListener = listener;
+}
+
+function announceRemoved(slot: FaceSlot): void {
+  try {
+    removedListener?.(slot);
+  } catch {
+    // DOM text falling behind must not cost the canvas its outlines.
+  }
 }
 
 function announceBytes(slot: FaceSlot, bytes: ArrayBuffer): void {
