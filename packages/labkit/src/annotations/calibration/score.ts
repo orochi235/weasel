@@ -21,7 +21,7 @@ export interface ExerciseScore {
   /** The exercise's headline error: the worst edge or endpoint, a stroke's mean distance, a text label's offset. */
   error?: number;
   errorPx?: number;
-  /** A stroke's furthest point from its guide. */
+  /** How far the stroke, as drawn between its points, gets from its guide at its furthest. */
   max?: number;
   maxPx?: number;
   /** The furthest its guide gets from a stroke: large where the stroke traces only part of it. */
@@ -97,6 +97,28 @@ export function curveError(
   return { mean: sum / points.length, max };
 }
 
+/** Content units between the points `drawnMaxError` measures along each drawn segment. Distance to the guide moves at
+ *  most one unit per unit along the stroke, so the measured max is within half this of the true one. */
+const DRAWN_STEP = 0.25;
+
+/** The furthest any part of the polyline through `stroke`, as paint draws it in straight segments, gets from the
+ *  polyline through `curve`: its vertices, and points along each segment between them. */
+export function drawnMaxError(stroke: readonly Pt[], curve: readonly Pt[]): number {
+  if (stroke.length === 0 || curve.length === 0) return Infinity;
+  let max = distanceToCurve(stroke[0] as Pt, curve);
+  for (let i = 1; i < stroke.length; i++) {
+    const a = stroke[i - 1] as Pt;
+    const b = stroke[i] as Pt;
+    const steps = Math.max(1, Math.ceil(distance(a, b) / DRAWN_STEP));
+    for (let k = 1; k <= steps; k++) {
+      const t = k / steps;
+      const p = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+      max = Math.max(max, distanceToCurve(p, curve));
+    }
+  }
+  return max;
+}
+
 interface Geometry {
   error: number;
   max?: number;
@@ -128,8 +150,10 @@ function geometry(ex: Exercise, m: Annotation, content: Dims): Geometry {
   if (g.kind === 'segment') return segmentGeometry(ex, g, m, content);
   if (g.kind === 'curve') {
     const pts = markPoints(m, content);
-    const { mean, max } = curveError(pts, g.points);
-    return { error: mean, max, gap: curveError(g.points, pts).max };
+    // The mean is over the recorded points, so PASS_PX keeps its meaning; the max is over the stroke as drawn, so a
+    // chord between two points on the guide that cuts across it is caught.
+    const { mean } = curveError(pts, g.points);
+    return { error: mean, max: drawnMaxError(pts, g.points), gap: curveError(g.points, pts).max };
   }
   const box = markBox(m, content);
   if (ex.expect === 'text') {

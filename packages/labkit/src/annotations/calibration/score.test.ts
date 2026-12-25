@@ -291,8 +291,27 @@ describe('freehand', () => {
       const s = scoreExercise(ex, [strokeOver(pts)], CONTENT, 1);
       expect(s.status, id).toBe('pass');
       expect(s.error).toBeLessThan(0.01);
-      expect(s.max).toBeLessThan(0.01);
+      // Its points sit on the guide; the chords between them sag inside a curve by a fraction of a unit.
+      expect(s.max).toBeLessThan(0.5);
     }
+  });
+
+  test('a full trace that then cuts across the circle fails on the max, though every point is on the guide', () => {
+    const ex = exercise('freehand-circle');
+    const loop = curveOf(ex).filter((_, i) => i % 4 === 0);
+    // Back to the closing point, then straight to the opposite side: both ends of the chord are on the circle.
+    const opposite = curveOf(ex)[256] as Pt;
+    const s = scoreExercise(ex, [strokeOver([...loop, opposite])], CONTENT, 1);
+    expect(s.status).toBe('fail');
+    expect(s.reason).toContain('max');
+    expect(s.max).toBeCloseTo(36, 0);
+  });
+
+  test('a sparse trace whose points all sit on the guide passes', () => {
+    const ex = exercise('freehand-sine');
+    const s = scoreExercise(ex, [strokeOver(curveOf(ex).filter((_, i) => i % 32 === 0))], CONTENT, 1);
+    expect(s.status).toBe('pass');
+    expect(s.maxPx).toBeLessThan(6);
   });
 
   test('a stroke offset by 1.5 units passes at 1×, fails its mean at 2×', () => {
