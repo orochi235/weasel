@@ -145,6 +145,21 @@ describe('GradientEditor stops', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it('compares a blur with the text the field showed, not a rounding of its own', () => {
+    const onChange = vi.fn();
+    // 0.5025 shows as 50.3%, where 502.5 rounds down in floating point.
+    const mid: GradientPaint = { ...TWO, stops: [{ offset: 0.5025, color: '#ff0000ff' }, TWO.stops[1]] };
+    renderWithIcons(<GradientEditor value={mid} onChange={onChange} />);
+    const position = screen.getByLabelText('Stop 1 position');
+    expect(position).toHaveValue('50.3%');
+    fireEvent.focus(position);
+    fireEvent.blur(position);
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.change(position, { target: { value: '50.2' } });
+    fireEvent.blur(position);
+    expect(stopsOf(onChange)[0].offset).toBeCloseTo(0.502);
+  });
+
   it('moves a focused handle with the arrow keys', () => {
     const onChange = vi.fn();
     renderWithIcons(<GradientEditor value={THREE} onChange={onChange} />);

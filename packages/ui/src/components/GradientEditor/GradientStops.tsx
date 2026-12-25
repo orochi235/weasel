@@ -156,6 +156,7 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
       {stops.length > 0 && <StopEditor
         key={selected}
         positionInput={positionInput}
+        position={position}
         positionKeysHeld={() => pressed() !== null}
         stop={stops[selected]}
         place={order.indexOf(selected) + 1}

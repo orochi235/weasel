@@ -8,9 +8,6 @@ import s from './GradientStops.module.css';
 /** How a stop's position is written: in the editor's field and as its handle's spoken value. */
 export const POSITION_FORMAT: Intl.NumberFormatOptions = { style: 'percent', maximumFractionDigits: 1 };
 
-/** A position as the field would write it back, so a blur that only re-rounds the text is not an edit. */
-const shown = (offset: number): number => Math.round(offset * 1000);
-
 /**
  * The editor for the one selected stop: its position, its color and opacity,
  * and its removal. `place` and `count` are where the stop sits along the
@@ -18,6 +15,8 @@ const shown = (offset: number): number => Math.round(offset * 1000);
  */
 export function StopEditor(props: {
   stop: GradStop;
+  /** The field's own format, which a blur's commit is compared through: one that only re-reads the text shown is not an edit. */
+  position: Intl.NumberFormat;
   positionInput: RefObject<HTMLInputElement | null>;
   positionKeysHeld: () => boolean;
   place: number;
@@ -55,7 +54,7 @@ export function StopEditor(props: {
         maxValue={1}
         formatOptions={POSITION_FORMAT}
         onChange={(next) => {
-          if (Number.isFinite(next) && shown(next) !== shown(stop.offset)) props.onOffsetChange(next);
+          if (Number.isFinite(next) && props.position.format(next) !== props.position.format(stop.offset)) props.onOffsetChange(next);
         }}
       />
       <ColorField
