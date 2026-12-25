@@ -1,5 +1,5 @@
 /** Mermaid text and ids, read and written alike by every diagram kind. */
-import { markupLines } from '../../graphRead';
+import { ENTITY_REF, markupLines } from '../../graphRead';
 import { freshId } from '@weasel-js/registry';
 
 const isSpace = (c: string | undefined): boolean => c === undefined || /\s/.test(c);
@@ -144,11 +144,14 @@ export function mermaidIds(
   return out;
 }
 
+/** An `&` that opens a reference the reader decodes, counting one the `&` after it opens once spelled. */
+const OPENS_ENTITY = new RegExp(`&(?=&*(?:${ENTITY_REF});)`, 'gi');
+
 /** `text` with its line ends spelled `#10;` and `#13;`, for a string a kind reads Mermaid's entities in, and an `&`
  *  spelled `#38;` where it would open an entity, one of those among them. */
 export const spelledBreaks = (text: string): string => text
   .replace(/[\r\n]/g, (c) => `#${c.codePointAt(0)};`)
-  .replace(/&(?=&*(?:#x[\da-f]+|#\d+|[a-z]+);)/gi, '#38;');
+  .replace(OPENS_ENTITY, '#38;');
 
 /** Text with the characters Mermaid reads as syntax spelled as entities, line ends within a line among them, and a no-break
  *  space, which a reader trims off the ends of a label where it stands as itself, lines
@@ -159,7 +162,7 @@ export function mermaidEscaped(lines: readonly string[], { also }: { also?: RegE
   const text = lines.map((l) => l
     .replace(/#/g, '#35;').replace(/\u00a0/g, '#160;').replace(also ?? /(?!)/g, (c) => `#${c.codePointAt(0)};`)
     .replace(/[\r\n]/g, (c) => `#${c.codePointAt(0)};`)
-    .replace(/&(?=&*(?:#x[\da-f]+|#\d+|[a-z]+);)/gi, '#38;')
+    .replace(OPENS_ENTITY, '#38;')
     .replace(/"/g, '#quot;').replace(/</g, '#lt;').replace(/>/g, '#gt;')).join('<br>');
   return /^`[\s\S]*`$/.test(text) ? `#96;${text.slice(1)}` : text;
 }

@@ -11,10 +11,17 @@ import { PAGE_MARGIN } from './pageLayout';
 /** Names read in any case (`&AMP;`); every other name matches only in its own case. */
 const CASELESS = new Set(['amp', 'lt', 'gt', 'quot', 'apos', 'nbsp']);
 
+const NAME_REF = String.raw`[a-z][a-z\d]*`;
+/** What follows the `&` of a character reference {@link decodeEntities} reads, up to its `;`, read in any case: a
+ *  hexadecimal or decimal number, or a name. A writer escaping an `&` that would open one builds its pattern from this. */
+export const ENTITY_REF = String.raw`#x[\da-f]+|#\d+|${NAME_REF}`;
+const AMP_REFS = new RegExp(`&(${ENTITY_REF});`, 'gi');
+const HASH_REFS = new RegExp(`&(${ENTITY_REF});|#(\\d+|${NAME_REF});`, 'gi');
+
 /** `text` with its `&name;`, `&#n;` and `&#xh;` references read; Mermaid's `#name;` and `#n;` too when `hash` is set.
  *  A number past the last code point is left as written. */
 export function decodeEntities(text: string, hash = false): string {
-  const re = hash ? /&(#x[\da-f]+|#\d+|[a-z][a-z\d]*);|#(\d+|[a-z][a-z\d]*);/gi : /&(#x[\da-f]+|#\d+|[a-z][a-z\d]*);/gi;
+  const re = hash ? HASH_REFS : AMP_REFS;
   const char = (code: number, whole: string) => (code <= 0x10ffff ? String.fromCodePoint(code) : whole);
   return text.replace(re, (whole, amp: string | undefined, mermaid: string | undefined) => {
     const ref = amp ?? mermaid!;

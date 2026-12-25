@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { mermaidIds, textLines } from './text';
+import { decodeEntities } from '../../graphRead';
+import { mermaidEscaped, mermaidIds, spelledBreaks, textLines } from './text';
 
 describe('mermaidIds', () => {
   it('never picks a reserved id for a renamed one', () => {
@@ -29,5 +30,14 @@ describe('a markdown string\'s emphasis', () => {
     expect(md('a **b')).toEqual(['a **b']);
     expect(md('snake__case__name')).toEqual(['snake__case__name']);
     expect(md('**a `__x__` b**')).toEqual(['a `__x__` b']);
+  });
+});
+
+describe('literal text that looks like an entity', () => {
+  it('reads back as written through mermaidEscaped and spelledBreaks', () => {
+    for (const text of ['&sup2;', '&frac12;', '&&sup2;', 'x &#178; y']) {
+      expect(textLines(mermaidEscaped([text]))).toEqual([text]);
+      expect(decodeEntities(spelledBreaks(text), true)).toBe(text);
+    }
   });
 });
