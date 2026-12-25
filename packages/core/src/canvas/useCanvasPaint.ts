@@ -19,6 +19,7 @@ import type { CanvasWorkerSurface } from './renderWorker/workerStack';
 import { onDemand } from './onDemand';
 import { useIdReaders, type IdFrame } from './useIdReaders';
 import { frameTileHost } from './tileHosts';
+import type { FrameLoop } from './useFrameLoop';
 
 /** What a frame's paint reads that a React render owns. */
 export interface PaintInputs extends Pick<CanvasProps<unknown>, 'dpr' | 'layerGroups' | 'shaders' | 'flattenTolerance' | 'imageMinification' | 'retain' | 'tileBudget'> {
@@ -80,12 +81,15 @@ export function useCanvasPaint(
   target: Pick<CanvasElements, 'paintTargetRef' | 'ownCanvasRef' | 'paintRectRef' | 'detached' | 'canvasRef'>,
   frame: PaintFrame,
   markPainted: () => void,
-  requestRedraw: () => void,
+  /** The frame loop's: `repaint` for a frame the paint owes itself, and an id read's way to bring the frame up to
+   *  date first. */
+  loop: Pick<FrameLoop, 'repaint' | 'paintNow' | 'contentPending'>,
   readIdsRef: { current: IdReaders },
   /** In worker mode, the stack the frame is cut across. */
   stackRef: { readonly current: PaintStack | null } = NO_STACK,
 ): void {
   const { paintTargetRef, ownCanvasRef, paintRectRef, detached, canvasRef } = target;
+  const { repaint } = loop;
   const { inputsRef, viewRef, gateRef, helpersRef } = frame;
   const layerCacheRef = useRef<LayerCommandCache>(new Map());
   const snapRef = useRef(new ViewSnap());
@@ -134,7 +138,7 @@ export function useCanvasPaint(
       const stats = renderer.lastFrameStats();
       if (timedRuns) debugFrame?.end(timedRuns);
       markPainted();
-      if (snapRef.current.owesFrame(stats.retained.declined)) requestRedraw();
+      if (snapRef.current.owesFrame(stats.retained.declined)) repaint();
       return true;
     }
     const spans = debugFrame?.time();
@@ -156,17 +160,25 @@ export function useCanvasPaint(
       tiles,
     );
     renderer.render(commands, viewToMat3(view), spans ? { spans } : undefined);
-    if (tiles?.owesFrame()) requestRedraw();
-    lastFrameRef.current = {
-      renderer, view,
-      commands: tiles ? onDemand(() => drawLayers(paintLayers, helpers, vis ?? NO_LAYER_VISIBILITY, order, view, dims, undefined, undefined, groups)) : () => commands,
-    };
+    if (tiles?.owesFrame()) repaint();
+    if (tiles) {
+      // Built on the first id read rather than at every paint, so a fully tiled frame walks no scene; the read
+      // brings the frame up to date first (`useIdReaders`), so this frame's inputs are still the ones painted.
+      let built = false;
+      const build = onDemand(() => {
+        built = true;
+        return drawLayers(paintLayers, helpers, vis ?? NO_LAYER_VISIBILITY, order, view, dims, undefined, undefined, groups);
+      });
+      lastFrameRef.current = { renderer, view, commands: build, built: () => built };
+    } else {
+      lastFrameRef.current = { renderer, view, commands: () => commands, built: () => true };
+    }
     const stats = renderer.lastFrameStats();
     if (spans) debugFrame?.end([{ spans, render: stats }]);
     markPainted();
-    if (snapRef.current.owesFrame(stats.retained.declined)) requestRedraw();
+    if (snapRef.current.owesFrame(stats.retained.declined)) repaint();
     return true;
-  }, [gateRef, helpersRef, inputsRef, lease, markPainted, ownCanvasRef, paintRectRef, paintTargetRef, requestRedraw, viewRef, stackRef, detached, canvasRef]);
+  }, [gateRef, helpersRef, inputsRef, lease, markPainted, ownCanvasRef, paintRectRef, paintTargetRef, repaint, viewRef, stackRef, detached, canvasRef]);
   useInsertionEffect(() => {
     paintRef.current = paint;
   });
@@ -179,5 +191,5 @@ export function useCanvasPaint(
     };
   }, []);
 
-  useIdReaders(lastFrameRef, readIdsRef);
+  useIdReaders(lastFrameRef, readIdsRef, loop);
 }

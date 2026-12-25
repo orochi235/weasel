@@ -233,9 +233,16 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
     if (!scene || !view || renderer.isContextLost()) return;
     // `defaultDrawOne` reads the density it paints at here, as it reads `window`'s on the page.
     (globalThis as { devicePixelRatio?: number }).devicePixelRatio = size.dpr;
-    const owes = paintScene(painting, scene, view, {
-      drawOne, paintBounds, alphaFor: alphas.size > 0 ? alphaFor : undefined, overrides: animations.animator,
-    });
+    let owes: boolean;
+    try {
+      owes = paintScene(painting, scene, view, {
+        drawOne, paintBounds, alphaFor: alphas.size > 0 ? alphaFor : undefined, overrides: animations.animator,
+      });
+    } catch (e) {
+      // The frame on screen is not the one these inputs describe, so a read must not build from them.
+      painting.last = null;
+      throw e;
+    }
     // The page owns the frame loop: ask it for the frame that bakes the rest, or fades on.
     if (owes) dirty();
   };

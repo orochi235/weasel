@@ -80,7 +80,9 @@ function CanvasInner<TPose>(
   const chromeRef = useRef<CanvasChromeColors | null>(null);
   // Ahead of the surface, whose resize paint would otherwise show the view before it is held in its bounds.
   useReclamp(viewState.reclamp);
-  const { lease, requestRedraw, subscribeFrame, subscribeBeforePaint, subscribeResume } = useCanvasSurface(
+  const {
+    lease, requestRedraw, repaint, paintNow, contentPending, subscribeFrame, subscribeBeforePaint, subscribeResume,
+  } = useCanvasSurface(
     useCallback(() => { chromeRef.current?.refresh(); return paintRef.current(); }, []),
     { syncPaint: props.syncPaint ?? false, target: canvasRef, dpr: props.dpr, redrawOn: props.redrawOn, shaders: props.shaders, onCommit: 'redraw', size: { width, height },
       // A worker's stack reads its page canvases' ids at once, which WebGPU cannot.
@@ -162,7 +164,7 @@ function CanvasInner<TPose>(
     announceControlled();
   });
 
-  useCanvasPaint(paintRef, lease, elements, { ...frame, inputsRef: paintInputsRef, gateRef }, markPainted, requestRedraw, readIdsRef, stackRef);
+  useCanvasPaint(paintRef, lease, elements, { ...frame, inputsRef: paintInputsRef, gateRef }, markPainted, { repaint, paintNow, contentPending }, readIdsRef, stackRef);
   useEffect(() => clearSubscribers, [clearSubscribers]);
 
   useToolCursor(cursorSink, tools, detached ? inputElement : null, style?.cursor);

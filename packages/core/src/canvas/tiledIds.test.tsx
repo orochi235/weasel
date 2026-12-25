@@ -30,3 +30,34 @@ it('reads the ids of a tiled layer\'s nodes', async () => {
   expect(read).toContain('"pickId"');
   expect(read).not.toContain('"kind":"tile"');
 });
+
+it('reads the frame on the canvas: an edit since the last paint is painted before its ids are read', async () => {
+  const rec = createGLRecorder();
+  HTMLCanvasElement.prototype.getContext = (function (this: HTMLCanvasElement, kind: string) {
+    if (kind !== 'webgl2') return null;
+    return new Proxy(rec.gl, { get: (gl, prop) => (prop === 'canvas' ? this : Reflect.get(gl, prop)) });
+  }) as HTMLCanvasElement['getContext'];
+  const renderIds = vi.spyOn(WeaselRenderer.prototype, 'renderIds').mockImplementation(() => null as never);
+  const paints = vi.spyOn(WeaselRenderer.prototype, 'render');
+  const a = asNodeId('a');
+  const scene = createScene<object, 'main', RectPose>({
+    systemLayers: [{ id: 'main' }],
+    initial: [{ id: a, kind: 'mark', layer: 'main', pose: { x: 10, y: 10, width: 30, height: 30 }, data: {} }],
+  });
+  const ref = createRef<SceneCanvasApi>();
+  render(<SceneCanvas ref={ref} scene={scene} width={100} height={80} dpr={1} tiles={{ main: { tilePx: 64, fadeMs: 0 } }} />);
+  for (let i = 0; i < 10; i++) await act(() => new Promise<void>((r) => requestAnimationFrame(() => r())));
+
+  act(() => { scene.setPose(a, { x: 50, y: 30, width: 30, height: 30 }); });
+  const before = paints.mock.calls.length;
+  ref.current!.readIdsSync({ x: 0, y: 0, width: 100, height: 80 });
+  // The moved node's frame was painted in place, and the read is built from that frame.
+  expect(paints.mock.calls.length).toBeGreaterThan(before);
+  expect(paints.mock.invocationCallOrder.at(-1)!).toBeLessThan(renderIds.mock.invocationCallOrder.at(-1)!);
+  expect(JSON.stringify(renderIds.mock.calls.at(-1)![0])).toContain('"x":50');
+
+  // A second read of the same frame paints nothing more.
+  const after = paints.mock.calls.length;
+  ref.current!.readIdsSync({ x: 0, y: 0, width: 100, height: 80 });
+  expect(paints.mock.calls.length).toBe(after);
+});

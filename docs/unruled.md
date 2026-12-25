@@ -8344,3 +8344,10 @@ Calls the lanes made without a ruling:
   surface handle's `canSetView` for the root, read live; both `setAim` paths and `grabViewMarker` use it. To tell,
   `useCanvasView` takes the glide's interrupt as a separate `onWrite` tap instead of a wrapped `onViewChange`
   (core.canvas.part4 D39, D30).
+- 2026-12-25 (the ruling's direction, scour fix 1764): an id read (`readIds`, `readIdsSync`, `pickAt`) of a tiled
+  frame whose commands are not built yet, made while a content redraw is pending, paints that frame in place first
+  and reads it, so it answers for the pixels on the canvas; one that cannot paint now (hidden, context lost, or read
+  from inside a paint) answers `null`. Commands already built are the painted frame's own and are read without
+  painting. The frame loop tracks a paint's own follow-up frames (`repaint`: tiles baking or fading, a snapped view)
+  apart from content requests, so hover reads do not force a paint each. The worker drops `painting.last` when a
+  paint throws (core.canvas.part4 D25).
