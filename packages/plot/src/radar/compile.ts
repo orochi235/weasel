@@ -1,9 +1,9 @@
 /** A radar compiled to its scales and marks. */
 import type { PlotHold } from '../hold';
-import { lerp, maxOf } from '@weasel-js/geom';
+import { lerp } from '@weasel-js/geom';
 import { CHART_PAD as PAD, chartTitle } from '../chartTitle';
 import { legendCellAt, legendEntryFor, legendGridFor, legendShare } from '../legendGrid';
-import { circleArea, clipPolygon, clipPolyline } from '../marks/clip';
+import { circleArea, clipPolygon, clipPolyline, type ConvexArea } from '../marks/clip';
 import { pointMark } from '../marks/boxes';
 import { areaMark, lineMark, ruleMark } from '../marks/paths';
 import { textMark } from '../marks/text';
@@ -32,10 +32,16 @@ const radarRings = (data: RadarData): number => {
   return Number.isNaN(n) ? 5 : Math.min(RADAR_MAX_RINGS, Math.max(1, n));
 };
 
-/** The value range a radar spans: its own ends, else 0 out to its largest value; a missing end lies a unit past a set
- *  one it would fall beyond. Two equal set ends, from a file or a host, keep the rim and put the center a unit inside. */
+/** The value range a radar spans: its own ends, else 0 out to its largest value. A missing `max` fits the largest value;
+ *  a missing `min` under a `max` at or below 0 fits the smallest value below it, else lies a unit inside. Two equal set
+ *  ends, from a file or a host, keep the rim and put the center a unit inside. */
 export function radarDomain(data: RadarData): [number, number] {
-  const min = data.min ?? (data.max !== undefined && data.max <= 0 ? data.max - 1 : 0);
+  let min = data.min ?? 0;
+  if (data.min === undefined && data.max !== undefined && data.max <= 0) {
+    min = data.max;
+    for (const c of data.curves) for (const v of c.values) if (Number.isFinite(v) && v < min) min = v;
+    if (min === data.max) min = data.max - 1;
+  }
   let max = data.max ?? min;
   if (data.max === undefined) for (const c of data.curves) for (const v of c.values) if (Number.isFinite(v) && v > max) max = v;
   if (max !== min) return [min, max];
@@ -79,6 +85,23 @@ function labelPlacement(angle: number): { anchor: 'start' | 'middle' | 'end'; ba
   };
 }
 
+/** Whether `data`'s rings, and so its rim, are polygons through the spokes rather than circles. */
+const polygonal = (data: RadarData): boolean => data.graticule === 'polygon' && data.axes.length >= 3;
+
+/** How far past the drawn rim the clip stands, as a share of the radius, so a value at the rim survives rounding. */
+const RIM_SLACK = 1e-7;
+
+/** The rim the graticule draws, as the convex area a curve is cut to: the outer polygon through the spokes, or the
+ *  circle. Either stands a hair outside the drawn rim, so a curve whose values all sit at the rim keeps its outline whole. */
+function rimArea(data: RadarData, scale: PolarScale): ConvexArea {
+  const { center } = scale;
+  if (!polygonal(data)) return circleArea(center, scale.radius[1] * (1 + RIM_SLACK));
+  return data.axes.map((_, i) => {
+    const p = scale.point(i, scale.domain[1]);
+    return { x: lerp(center.x, p.x, 1 + RIM_SLACK), y: lerp(center.y, p.y, 1 + RIM_SLACK) };
+  });
+}
+
 /** The rings at each tick, the spokes, and the axis labels beyond the rim. */
 function graticule(data: RadarData, scale: PolarScale, theme: PlotTheme, measure: PlotMeasure): PlotMark[] {
   const n = data.axes.length;
@@ -89,7 +112,7 @@ function graticule(data: RadarData, scale: PolarScale, theme: PlotTheme, measure
   for (let k = 1; k <= rings; k++) {
     const v = lerp(d0, d1, k / rings);
     const r = scale.radiusAt(v);
-    const points: PlotPoint[] = data.graticule === 'polygon' && n >= 3
+    const points: PlotPoint[] = polygonal(data)
       ? Array.from({ length: n + 1 }, (_, i) => scale.point(i % n, v))
       : Array.from({ length: RING_STEPS + 1 }, (_, j) => {
         const a = (2 * Math.PI * j) / RING_STEPS;
@@ -109,15 +132,18 @@ function graticule(data: RadarData, scale: PolarScale, theme: PlotTheme, measure
   return marks;
 }
 
-/** Each curve's filled polygon, its outline, and a point on each of its values. */
-function curveMarks(data: RadarData, scale: PolarScale, theme: PlotTheme): PlotMark[] {
+/** Each curve's filled polygon, its outline, and a point on each of its values. A point past the rim is not drawn,
+ *  unless the chart is `held` from a drag's press and its rim is fitted (no `max`): there it is drawn on the rim, so the
+ *  dragged point stays under the pointer's reach until the commit refits the rim to it. */
+function curveMarks(data: RadarData, scale: PolarScale, theme: PlotTheme, held: boolean): PlotMark[] {
   const marks: PlotMark[] = [];
   const [d0, d1] = scale.domain;
   // A value short of the center's sits at the center, as a drag holds it there. Past the rim, data is cut to it here,
   // so no renderer or export draws past it.
-  const held = (v: number) => (d0 <= d1 ? Math.max(d0, v) : Math.min(d0, v));
+  const inner = (v: number) => (d0 <= d1 ? Math.max(d0, v) : Math.min(d0, v));
   const inside = (v: number) => (d0 <= d1 ? v <= d1 : v >= d1);
-  const rim = circleArea(scale.center, scale.radius[1]);
+  const onRim = held && data.max === undefined;
+  const rim = rimArea(data, scale);
   // A radius a value far past the rim overflows is held finite, still along its spoke.
   const spokePoint = (i: number, v: number) => {
     const r = Math.min(1e300, scale.radiusAt(v));
@@ -128,7 +154,7 @@ function curveMarks(data: RadarData, scale: PolarScale, theme: PlotTheme): PlotM
     const color = seriesColor(theme, c);
     const placed = data.axes.flatMap((_, i) => {
       const v = curve.values[i];
-      return v !== undefined && Number.isFinite(v) ? [{ i, v: held(v), at: spokePoint(i, held(v)) }] : [];
+      return v !== undefined && Number.isFinite(v) ? [{ i, v: inner(v), at: spokePoint(i, inner(v)) }] : [];
     });
     if (placed.length === 0) return;
     const ring = placed.map((p) => p.at);
@@ -138,10 +164,47 @@ function curveMarks(data: RadarData, scale: PolarScale, theme: PlotTheme): PlotM
       marks.push(lineMark({ key: k === 0 ? `curve:${c}:outline` : `curve:${c}:outline:${k}`, points: run, color, datum: { curve: c } }));
     });
     for (const { i, v, at } of placed) {
-      if (inside(v)) marks.push(pointMark({ key: `point:${c}:${i}`, ...at, radius: 3.5, color, datum: { curve: c, axis: i } }));
+      const shown = inside(v) ? at : onRim ? spokePoint(i, d1) : null;
+      if (shown !== null) marks.push(pointMark({ key: `point:${c}:${i}`, ...shown, radius: 3.5, color, datum: { curve: c, axis: i } }));
     }
   });
   return marks;
+}
+
+/** Where a label's box lies from its anchor, as [low, high] along each axis, by how it is placed. */
+function labelSpan(size: { width: number; height: number }, angle: number): { x: [number, number]; y: [number, number] } {
+  const { anchor, baseline } = labelPlacement(angle);
+  const { width: w, height: h } = size;
+  return {
+    x: anchor === 'start' ? [0, w] : anchor === 'end' ? [-w, 0] : [-w / 2, w / 2],
+    y: baseline === 'top' ? [0, h] : baseline === 'bottom' ? [-h, 0] : [-h / 2, h / 2],
+  };
+}
+
+/**
+ * The largest radius at which the rim and every axis label stay inside a box of half-extents `half` about the center.
+ * A label's anchor stands at radius + GAP along its angle, and its box grows from there as {@link labelPlacement}
+ * says, so each side the label grows toward bounds the radius by itself. A side a label overflows even at radius 0
+ * (a centered label wider than the box) is not one the radius can fix, so it bounds nothing. At least 1.
+ */
+function outerRadius(labels: readonly { width: number; height: number }[], angleOf: (i: number) => number, half: { x: number; y: number }): number {
+  let r = Math.min(half.x, half.y);
+  // The bound `a * (R + GAP) + b <= c` puts on R, where a larger R pushes the label's edge out (a > 0).
+  const bound = (a: number, b: number, c: number) => {
+    if (a <= 0 || a * GAP + b > c) return;
+    r = Math.min(r, (c - b) / a - GAP);
+  };
+  labels.forEach((size, i) => {
+    const a = angleOf(i);
+    const s = Math.sin(a);
+    const c = Math.cos(a);
+    const span = labelSpan(size, a);
+    bound(s, span.x[1], half.x); // right edge
+    bound(-s, -span.x[0], half.x); // left edge
+    bound(c, -span.y[0], half.y); // top edge: the label rises as cos grows
+    bound(-c, span.y[1], half.y); // bottom edge
+  });
+  return Math.max(1, r);
 }
 
 /** Lays out a radar in a box of `size`: its title, graticule, axis labels, curves and legend; its radius over `hold`'s
@@ -152,13 +215,13 @@ export function compileRadar(
   const { marks, top } = chartTitle(data.title, size.width, theme, measure);
   const key = legend(data, top, size.height - PAD, size.width, theme, measure);
   const labels = data.axes.map((a) => measure(labelOf(a), theme.font));
-  const across = GAP + Math.max(0, maxOf(labels, (l) => l.width));
-  const down = GAP + Math.max(0, maxOf(labels, (l) => l.height));
   const box = { x: PAD, y: top, width: size.width - 2 * PAD - key.width, height: size.height - PAD - top };
-  const outer = Math.max(1, Math.min(box.width / 2 - across, box.height / 2 - down));
+  const placing = { center: { x: box.x + box.width / 2, y: box.y + box.height / 2 }, axes: data.axes.length };
+  const angles = polarScale({ ...placing, radius: [0, 1], domain: [0, 1] });
+  const outer = outerRadius(labels, (i) => angles.angle(i), { x: box.width / 2, y: box.height / 2 });
   const scale = polarScale({
-    center: { x: box.x + box.width / 2, y: box.y + box.height / 2 }, radius: [0, outer], domain: hold?.domain === undefined ? radarDomain(data) : [hold.domain[0], hold.domain[1]], axes: data.axes.length,
+    ...placing, radius: [0, outer], domain: hold?.domain === undefined ? radarDomain(data) : [hold.domain[0], hold.domain[1]],
   });
-  appendMarks(marks, graticule(data, scale, theme, measure), curveMarks(data, scale, theme), key.marks);
+  appendMarks(marks, graticule(data, scale, theme, measure), curveMarks(data, scale, theme, hold?.domain !== undefined), key.marks);
   return { marks, layout: { scale } };
 }

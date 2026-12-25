@@ -30,6 +30,8 @@ export interface HierarchicalAdapter<TNode, TPose> {
   /** The `pickId` a node's paint carries into an id frame — `scenePickIds`
    *  for a scene. Absent, nodes carry none, as does one it answers undefined for. */
   pickIdOf?(id: string): number | undefined;
+  /** `Scene.childrenVersion`, which a rung's `keeps` holds its answer by. Absent or undefined: it reads them anew. */
+  childrenVersion?(parentId: string): number | undefined;
 }
 
 /** The children of `parent` (`null` for the roots) whose subtrees can paint in the view, in their order. */
@@ -195,7 +197,8 @@ function keptOf<TNode extends { id: string }, TPose>(
   selected: readonly string[],
 ): readonly string[] {
   const get = (cid: string) => adapter.getNode(cid);
-  return keeps(node as never, adapter.getChildren(id), { get: get as never, selected })
+  const version = adapter.childrenVersion?.(id);
+  return keeps(node as never, adapter.getChildren(id), { get: get as never, selected, ...(version === undefined ? {} : { childrenVersion: version }) })
     .filter((cid) => {
       const child = get(cid) as { parent?: string | null } | undefined;
       return child !== undefined && (child.parent === undefined || child.parent === id);

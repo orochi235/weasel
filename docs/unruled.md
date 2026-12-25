@@ -2369,6 +2369,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-12-23 (the fixer's call): journey section headings too wide for their steps stagger onto rows, as step names do,
   each with its colored span, the first nearest the plot. Heading rows past the first and the step name rows together
   take at most half the plot's room; past that, headings overlap rather than being cut.
+- 2026-12-25 (the ruling's direction, scour fix 1790): a quadrant point's name stays inside the chart's padding. It
+  stands right of the point, clear of its radius, where it fits there; else left of it, ending clear of the radius,
+  where it fits there; else on the side with more room, set smaller until it fits, and written whole, as a title is.
 - 2026-12-23 (the fixer's call, scour fix 1155): a chart title wider than its box inside the padding is set smaller
   until it fits, down to 1px, and is written whole on one line. It is not wrapped, cut, or ellipsized: in-place
   editing starts from the drawn text, so a shortened one would be edited back into the spec.
@@ -2391,6 +2394,21 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - Ruled 2026-11-10: an xychart's and a radar's data are clipped to the plot area at compile time: a bar is cut at the
   plot's edge, its handle on the cut end; a line is clipped to the plot rect, a radar's outline and fill to its rim;
   a point whose center falls outside is not drawn. Nothing past the area is drawn, and any value stays finite.
+- 2026-12-25 (the ruling's direction, scour fix 1790): a drag's preview, compiled on the axis held from the press,
+  draws a point past a fitted end on that end, so the dragged point stays in reach until the commit refits the axis:
+  a radar's rim with no `max`, and either end of an xychart's value axis with no `y.min` or `y.max`. A point past a set
+  end stays hidden, and every compile without a hold keeps the 2026-11-10 rule (plot.pie D16).
+- 2026-12-25 (the ruling's direction, scour fix 1790): a plot redraw places its marks by one rule, `plotRedrawOrder`,
+  for the commit and for a drag's or resize's preview: old and new marks match by key; a root child that is no mark
+  stays directly above the nearest mark before it whose key survives, or below every mark when none does; new marks
+  keep compile order, and the other children keep their order among themselves. A new mark whose id (`<root>/<key>`)
+  a node the redraw keeps already holds takes the first free `<id>~N`; its trait keeps the key (plot.pie D5, D19).
+- 2026-12-25 (the ruling's direction, scour fix 1790): a plot root's trait remembers the measure it was compiled with,
+  beside it (a `createPart` slot keyed by the trait object) rather than in its data, which is saved and copied.
+  `plotMeasureOf` resolves a layout's measure as the one named, then the trait's, then `textMeasure`, for every reader:
+  `replacePlotData`, the resize follower, the drag, `foldPlotText`, and the summary painter. Undo restores the older
+  trait object and its measure with it; a pasted or reloaded root has a new trait and needs the measure named again
+  (plot.pie D15).
 - 2026-11-10 (property tests, my call): audio's `biquadCoefficients` clamps a shelf or peaking gain to ±1541 dB, the
   most a `BiquadFilterNode` takes, on both sides (the node clamps only the top); a lowpass or highpass Q far enough
   below 0 dB that 10^(Q/20) underflows is read as 10^-300, so its pole sits at -1 rather than at `NaN`.

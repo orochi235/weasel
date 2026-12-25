@@ -127,6 +127,7 @@ function sceneAsHierarchy<TData, TLayer extends string, TPose>(
     ...(composePose ? { composePose } : {}),
     ...(childFrame ? { childFrame } : {}),
     pickIdOf: (id) => pickIds.pickIdOf(id),
+    childrenVersion: (id) => scene.childrenVersion(id as NodeId),
   };
 }
 
