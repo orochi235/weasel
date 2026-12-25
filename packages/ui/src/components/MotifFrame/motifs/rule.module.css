@@ -76,3 +76,13 @@
 .twisty {
   flex: none;
 }
+
+/* With nothing in the middle (an untitled frame whose twisty sits at the end), the two rules meet as one. */
+.mid:empty {
+  display: none;
+}
+
+.title:has(> .mid:empty) {
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+}

@@ -61,7 +61,7 @@ describe('MotifFrame', () => {
       return out;
     };
     expect(order('start')).toEqual([false, false]);
-    expect(order('end')[0]).toBe(true);
+    expect(order('end')).toEqual([true, true]);
   });
 
   it('puts a bottom stereo bar after the body in the DOM, as it shows, and moves the body intact between sides', () => {
