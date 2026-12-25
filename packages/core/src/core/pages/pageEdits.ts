@@ -8,12 +8,12 @@ import { freshId } from '@weasel-js/registry';
 import type { PoseDescriptor } from '../geometry/poseDescriptor';
 import { sameValue } from '../scene/sameValue';
 import { heldIndex } from '../scene/stackIndex';
-import type { NodeId, RectPose, Scene } from '../scene/types';
+import type { NodeId, Scene } from '../scene/types';
 import type { Page, PlacedPage } from './pages';
 import { placeOnPages } from './placeOnPages';
 import {
   addPageNode, createPageRun, pageIdsOf, pageInfo, pageNodeOf, pageIdOf, pagePoses, pageRunOf, pagesOf, placedPagesOf,
-  requireValidPages, runInfo, runPose, type PagesDoc,
+  requireValidPages, runInfo, writeRunPlaces, type PagesDoc,
 } from './pageNodes';
 import type { AnyScene } from 'core/scene/anyScene';
 
@@ -48,23 +48,27 @@ export function pageMembers<TData, TLayer extends string, TPose>(
   }));
 }
 
-/** Put `run`'s pages in `order`, each into the slot the `k`th page holds, so its other children stay put. */
+/** Put `run`'s pages in `order`, each into the slot the `k`th page holds, so its other children keep their
+ *  indexes. Moves only page nodes, so a locked child of the run is never reordered, and writes nothing when the
+ *  order already holds. */
 function orderPages(scene: AnyScene, run: NodeId, order: readonly NodeId[]): void {
-  order.forEach((id, k) => {
-    const children = scene.childrenOf(run);
-    const slot = children.filter((c) => scene.get(c)?.page !== undefined)[k];
-    const at = slot === undefined ? -1 : children.indexOf(slot);
-    if (at >= 0 && slot !== id) scene.reorder(id, at);
-  });
+  // A copy: the scene's own list changes under the reorders below.
+  const children = [...scene.childrenOf(run)];
+  const slots: number[] = [];
+  children.forEach((c, i) => { if (scene.get(c)?.page !== undefined) slots.push(i); });
+  const target = [...children];
+  slots.forEach((at, k) => { if (order[k] !== undefined) target[at] = order[k]!; });
+  if (target.every((id, i) => id === children[i])) return;
+  // Pages out of the way first, so the other children close up in their order; then each page into its final
+  // index, lowest first, so what precedes it is already as the target has it.
+  for (const at of slots) scene.reorder(children[at]!, children.length - 1);
+  slots.forEach((at) => scene.reorder(target[at]!, at));
 }
 
-/** Bring page node `id` to `pose`, and to `page`'s name and meta. */
-function writePage(scene: AnyScene, id: NodeId, page: Page, pose: RectPose): void {
-  const node = scene.get(id)!;
-  const to = { ...(node.pose as RectPose), ...pose };
-  if (!sameValue(node.pose, to)) scene.setPose(id, to);
+/** Bring page node `id` to `page`'s name and meta. */
+function writePageInfo(scene: AnyScene, id: NodeId, page: Page): void {
   const info = pageInfo(page, id);
-  if (!sameValue(node.page, info)) scene.setPage(id, info);
+  if (!sameValue(scene.get(id)!.page, info)) scene.setPage(id, info);
 }
 
 /**
@@ -107,11 +111,10 @@ export function setPages<TData, TLayer extends string, TPose>(
     for (const page of next.pages) {
       const id = pageNodeOf(s, page.id);
       if (id === null) addPageNode(s, run, page, poses.get(page.id)!);
-      else writePage(s, id, page, poses.get(page.id)!);
+      else writePageInfo(s, id, page);
     }
     orderPages(s, run, next.pages.map((p) => pageNodeOf(s, p.id)!));
-    const pose = runPose(next.pages, next.layout);
-    if (!sameValue(s.get(run)!.pose, pose)) s.setPose(run, pose);
+    writeRunPlaces(s, run, next.pages, next.layout);
     // A run with no page had nowhere to put what was added meanwhile: it goes on the pages, as a new run's does.
     if (had.length === 0) placeOnPages(s, s.roots.filter((id) => id !== run), place);
   });

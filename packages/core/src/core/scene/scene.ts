@@ -118,7 +118,7 @@ export function createScene<TData, TLayer extends string, TPose = import('./comp
 export function createScene(options: unknown): Scene<unknown, string, unknown> {
   const full = (isTrivialOptions(options) ? trivialSceneOptions(options) : options) as UseSceneOptions<unknown, string, unknown>;
   const { pages, initial } = full;
-  const nodes = pages === undefined ? () => initial : (_: unknown, scene: Scene<unknown, string, unknown>) => [...initialPageSpecs(scene, pages), ...(initial ?? [])];
+  const nodes = pages === undefined ? () => initial : (_: unknown, scene: Scene<unknown, string, unknown>) => [...initialPageSpecs(scene, pages, (initial ?? []).flatMap((spec) => (spec.id === undefined ? [] : [spec.id]))), ...(initial ?? [])];
   return buildScene(full, (full.systemLayers ?? []).map(systemLayerRecord), nodes, full.doc);
 }
 

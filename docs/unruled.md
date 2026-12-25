@@ -15,6 +15,22 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   double-click's press recorded (`pressRecords`, keyed on the canvas's selection) and falls back to the canvas's
   ordinary hit, never `selectTool.pickBest` again. Re-picking with the tool's picker over the changed selection was
   the alternative, and could enter a third group.
+## Audit scour fix 1727 (2026-12-24): pages
+
+- 2026-12-24 (the ruling's direction, scour fix 1727): a new page run's default layer is the lower of
+  `insertLayerOf` and the lowest layer any root is on, locked or not, so converting a scene whose artwork sits on a
+  locked bottom layer puts that artwork on the pages without changing its layer. An insert into a container on a
+  locked layer (a page whose paper layer is locked, say) goes on the first unlocked, shown layer above it
+  (`childInsertLayerOf`). Raising the artwork to the run's layer was the alternative; it takes the artwork off the
+  layer its owner locked.
+- 2026-12-24 (the ruling's direction, scour fix 1727): `placeOnPages` raises a root on a layer below its
+  destination's onto the destination's layer before moving it, and of its descendants only those that would then sit
+  below their parent, as a paste does. That covers a run given an explicit higher `layer`. Leaving such a root off
+  every page was the alternative; it breaks what a closed pasteboard means.
+- 2026-12-24 (the ruling's direction, scour fix 1727): a `setPageRun` that changes direction, gap or align writes the
+  page nodes' and the run's new poses in its own batch, as `setPages` does, so closing the pasteboard in the same call
+  places artwork by the new layout at its world place. Placing against the old poses and letting the layout pass
+  carry the artwork with the pages was the behavior replaced.
 
 ## Renderer (2026-12-22)
 

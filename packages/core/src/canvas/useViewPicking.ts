@@ -8,6 +8,7 @@ import type { DepRegistry, SelectionApi } from '@weasel-js/routing';
 import { anchorStateFrom, buildAffordanceAt, buildClassifyTarget, layerAffordance } from './affordanceAt';
 import { useChromeAffordances } from './SceneCanvas/useChromeAffordances';
 import { pathFromPlane } from './planeClips';
+import { nodeAtPointOf } from './deps/nodeAtPoint';
 import type { SurfaceViewInputs } from './viewInputs';
 import type { ViewRect } from './canvasViewProps';
 import type { CanvasViewHelpers } from './useViewHelpers';
@@ -65,6 +66,12 @@ export function useViewPicking({
     };
   }, [id, affordances, rectNow, registry, camera, drawnLayers, helpersRef]);
 
+  // What this view picks under a point: the surface's picker, asked with this view's camera and layer gate.
+  const pickHere = useMemo(() => (world: { x: number; y: number }): string[] =>
+    inputsRef.current?.pickEvery?.(world, { ...camera(), ...layerGate, viewId: id }) ?? [], [id, camera, layerGate, inputsRef]);
+  // A drop target, or any single-best pick an action asks the `nodeAtPoint` dep for, as the gesture's own hit sees.
+  const nodeAtPoint = useMemo(() => nodeAtPointOf(pickHere), [pickHere]);
+
   const classifyTarget = useMemo(() => buildClassifyTarget(
     () => selectionNow().get(),
     (world) => {
@@ -72,14 +79,13 @@ export function useViewPicking({
       // This view's camera: the dispatcher converted with `clientToWorldHere`,
       // and a screen-pixel tolerance needs the scale that produced it. The
       // layer gate is this view's too, never the surface's.
-      const frame = { ...camera(), ...layerGate, viewId: id };
-      if (i?.pickBest) return i.pickBest(world, frame);
-      const ids = i?.pickEvery?.(world, frame) ?? [];
+      if (i?.pickBest) return i.pickBest(world, { ...camera(), ...layerGate, viewId: id });
+      const ids = pickHere(world);
       return ids.length > 0 ? ids[ids.length - 1]! : null;
     },
     (id) => inputsRef.current?.kindOfNode?.(id),
     (id) => inputsRef.current?.doubleClickNames?.(id) ?? id,
-  ), [id, camera, layerGate, selectionNow, inputsRef]);
+  ), [id, camera, layerGate, selectionNow, inputsRef, pickHere]);
 
-  return { affordanceAt, classifyTarget };
+  return { affordanceAt, classifyTarget, nodeAtPoint };
 }

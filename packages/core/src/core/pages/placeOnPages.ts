@@ -4,11 +4,11 @@ import { AUTO_POSE_DESCRIPTOR } from '../geometry/autoPoseDescriptor';
 import { composeWorldPose, rebaseLocalPose } from '../scene/composePose';
 import { sameValue } from '../scene/sameValue';
 import { scenePoseAdapter } from '../scene/scenePoseAdapter';
-import type { AddNodeSpec, NodeId, Scene } from '../scene/types';
+import type { AddNodeSpec, NodeId, RectPose, Scene } from '../scene/types';
 import { treePreorder } from '../scene/treeOrder';
-import { pageNodeOf, pageRunOf, placedPagesOf, type PageRunInfo } from './pageNodes';
+import { pageIdOf, pageNodeOf, pageRunOf, pagesOf, placedPagesOf, writeRunPlaces, type PageRunInfo } from './pageNodes';
 import {
-  asFollower, followerLandings, keepOnPage, pageForBounds, pasteboardOn, type FollowerOf,
+  asFollower, followerLandings, followersIn, keepOnPage, pageForBounds, pasteboardOn, type FollowerOf,
 } from './pagePlacement';
 import type { AnyScene } from 'core/scene/anyScene';
 
@@ -32,7 +32,8 @@ export interface PlaceOnPagesOptions {
   descriptor?: PoseDescriptor<unknown>;
   /** The page (`Page.id`) a root was on where it was read from, as a file that keeps each page's content apart
    *  says. A root named here goes on that page where it is, unmoved; one naming a page the scene lacks, or
-   *  `null`, goes by its bounds. */
+   *  `null`, goes by its bounds. A root following others goes by the follower rule whatever this names, since a
+   *  page refuses a follower whose sources are on another. */
   pageOf?(root: NodeId): string | null | undefined;
 }
 
@@ -82,13 +83,18 @@ function destinations(
  * Move each of `roots`, roots of a paged scene, onto the page holding it
  * (`pageHolding`) at the world place it has, shifted so part of it is on that
  * page, each in the order given. A node following others goes on the page
- * every node it follows lands on, else into the page run. With the
+ * every node it follows lands on, else into the page run; so does a
+ * follower nested in what lands, or one in the run that follows what lands,
+ * whose page that changes. With the
  * pasteboard on, a root off every page stays where it is, and one on a page is
  * not moved. Content read from a format that places it in the world, such as
  * an opened file, goes onto its pages this way, and a root whose page the
- * format kept goes on that page (`options.pageOf`). Each root is measured by
+ * format kept goes on that page (`options.pageOf`), unless it follows others:
+ * a follower goes by the follower rule whatever `pageOf` names. Each root is measured by
  * `options.descriptor`, default `AUTO_POSE_DESCRIPTOR`, as an insert is. A
- * locked root, or one on a locked layer, is moved all the same. A root whose
+ * locked root, or one on a locked layer, is moved all the same. A root on a
+ * layer below its page's is raised onto the page's layer first, and of its
+ * descendants only those that would sit below their parent. A root whose
  * page is a singular frame, where it could not keep its place, stays where it is.
  * Call inside the caller's batch; a scene without pages is left alone.
  */
@@ -102,25 +108,79 @@ export function placeOnPages<TData, TLayer extends string, TPose>(
   if (run === null) return;
   const descriptor = options.descriptor ?? AUTO_POSE_DESCRIPTOR;
   const content = roots.filter((id) => id !== run && isRoot(s, id));
-  s.unlocked(() => moveIn(s, destinations(s, content, descriptor, options.pageOf), run, descriptor));
+  s.unlocked(() => {
+    moveIn(s, destinations(s, content, descriptor, options.pageOf), run, descriptor);
+    moveIn(s, followerMoves(s, content, run), run, descriptor);
+  });
 }
 
-/** `methods`, a scene's edits, with a `setPageRun` that, when it turns the run's pasteboard off, also puts
- *  what sits at the top of the tree on the pages (`placeOnPages`), in the same batch. */
+/**
+ * Where the followers placing `placed` (roots, now moved) leaves out of place go, by the follower rule read off
+ * the tree as it now stands: the roots among `placed` that follow others, the followers nested in what was placed,
+ * and the followers under `run` that follow, directly or through another follower, something placed. Each whose
+ * page by the rule (`followerLandings`) is not where it is, or that is not under `run` at all, goes to that page,
+ * else into the run. Read after the move, so a root a singular frame left where it was counts where it is.
+ */
+function followerMoves(s: AnyScene, placed: readonly NodeId[], run: NodeId): Map<NodeId, Destination> {
+  const moved = new Set(treePreorder(placed, s.nodes).map((n) => n.id as string));
+  const followers = followersIn(s, placed);
+  const pending = followersIn(s, [run], (id) => moved.has(id));
+  const reached = new Set<string>(moved);
+  for (let grew = true; grew;) {
+    grew = false;
+    for (let i = pending.length - 1; i >= 0; i--) {
+      const f = pending[i]!;
+      if (!f.dependsOn.some((dep) => reached.has(dep))) continue;
+      followers.push(f);
+      reached.add(f.id);
+      pending.splice(i, 1);
+      grew = true;
+    }
+  }
+  const out = new Map<NodeId, Destination>();
+  for (const [id, page] of followerLandings(s, new Map(), followers)) {
+    if (page !== pageIdOf(s, id as NodeId) || !isUnder(s, id as NodeId, run)) out.set(id as NodeId, { page, shift: STILL });
+  }
+  return out;
+}
+
+/** Whether `id` lies under `ancestor`. */
+function isUnder(s: AnyScene, id: NodeId, ancestor: NodeId): boolean {
+  for (let at = s.get(id)?.parent ?? null; at !== null; at = s.get(at)?.parent ?? null) if (at === ancestor) return true;
+  return false;
+}
+
+/** Whether `info` lays pages out differently from `was`: another direction, gap or align. */
+function relaysOut(was: PageRunInfo | undefined, info: PageRunInfo): boolean {
+  return was?.direction !== info.direction || was?.gap !== info.gap || was?.align !== info.align;
+}
+
+/** `methods`, a scene's edits, with a `setPageRun` that, when it changes how the pages are laid out, writes each
+ *  page's new place in the same batch, so what reads the pages before the layout pass reads the new layout; and
+ *  when it turns the run's pasteboard off, then puts what sits at the top of the tree on the pages
+ *  (`placeOnPages`), against those new places. One undo entry either way. */
 export function placingOnPageRunWrite<TData, TLayer extends string, TPose, M extends {
   setPageRun(id: NodeId, info: PageRunInfo | null): void;
 }>(sceneOf: () => Scene<TData, TLayer, TPose>, methods: M): M {
   const write = methods.setPageRun;
   const setPageRun = (id: NodeId, info: PageRunInfo | null): void => {
     const scene = sceneOf();
-    const closes = scene.get(id)?.pageRun?.pasteboard === true && info !== null && info.pasteboard !== true;
-    if (!closes) {
+    const s = scene as unknown as AnyScene;
+    const was = scene.get(id)?.pageRun;
+    const closes = was?.pasteboard === true && info !== null && info.pasteboard !== true;
+    const moves = was !== undefined && info !== null && relaysOut(was, info);
+    if (!closes && !moves) {
       write(id, info);
       return;
     }
     scene.batch('Set page run', () => {
       write(id, info);
-      placeOnPages(scene, scene.roots.filter((root) => root !== id));
+      if (moves) {
+        const { x, y } = s.get(id)!.pose as RectPose;
+        const { pasteboard: _pasteboard, ...layout } = info!;
+        writeRunPlaces(s, id, pagesOf(s)?.pages ?? [], { ...layout, origin: { x, y } });
+      }
+      if (closes) placeOnPages(scene, scene.roots.filter((root) => root !== id));
     });
   };
   return { ...methods, setPageRun };
@@ -136,6 +196,23 @@ export function addOnPages<TData, TLayer extends string, TPose>(
   const added = specs.map((spec) => scene.add(spec));
   placeOnPages(scene, added.filter((id) => isRoot(scene, id)), options);
   return added;
+}
+
+/** Raise the subtree `subtree` (its root first, in preorder) onto `layer` where its root is below it, since a
+ *  child may not sit below its parent: the root to `layer`, and each descendant only as far as its parent's new
+ *  layer, so one already higher keeps its own. Nothing changes for a root at or above `layer`. */
+function raiseOnto(s: AnyScene, subtree: readonly NodeId[], layer: string): void {
+  const rank = new Map(s.layers.map((l, i) => [l.id, i]));
+  const [root] = subtree;
+  if (root === undefined || rank.get(s.get(root)!.layer)! >= rank.get(layer)!) return;
+  const was = new Map(subtree.map((id) => [id, s.get(id)!.layer]));
+  s.setLayer(root, layer);
+  for (const id of subtree.slice(1)) {
+    const own = was.get(id)!;
+    const floor = s.get(s.get(id)!.parent!)!.layer;
+    const want = rank.get(own)! > rank.get(floor)! ? own : floor;
+    if (s.get(id)!.layer !== want) s.setLayer(id, want);
+  }
 }
 
 /** Move each root into its page, or into `run` when it has none, keeping where its subtree is in the world
@@ -157,6 +234,7 @@ function moveIn(
     }));
     const into = page === null ? run : pageNodeOf(s, page)!;
     if (rebaseLocalPose(poses, world.get(root), into, compose, decompose) === null) continue;
+    raiseOnto(s, subtree, s.get(into)!.layer);
     s.move(root, into);
     for (const id of subtree) {
       // Under a singular frame of its own subtree, a node's stored pose still composes where it was.

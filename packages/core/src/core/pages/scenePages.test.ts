@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
+import { createScene } from '../scene/scene';
 import { useScene } from '../scene/useScene';
 import { asNodeId } from '../scene/types';
 import { pageIdOf, pageRunOf } from './pageNodes';
@@ -38,5 +39,29 @@ describe('a scene made with its pages', () => {
     act(() => resizePage(result.current.scene, 'p1', { width: 120, height: 50 }));
     expect(result.current.placed).not.toBe(first);
     expect(result.current.placed[0]!.width).toBe(120);
+  });
+
+  it('gives the page run an id none of the initial nodes states, under a sequential generateId', () => {
+    let n = 0;
+    const scene = createScene<null, 'ink', { x: number; y: number; width: number; height: number }>({
+      systemLayers: [{ id: 'ink' }],
+      generateId: () => asNodeId(`g${n++}`),
+      pages: { pages: [{ id: 'p1', width: 100, height: 50 }] },
+      initial: [
+        { id: asNodeId('g0'), kind: 'mark', layer: 'ink', pose: { x: 5, y: 5, width: 10, height: 10 }, data: null },
+        { id: asNodeId('g1'), kind: 'mark', layer: 'ink', pose: { x: 5, y: 5, width: 10, height: 10 }, data: null },
+      ],
+    });
+    expect(pageRunOf(scene)).not.toBeNull();
+    expect(['g0', 'g1', 'p1']).not.toContain(pageRunOf(scene));
+    expect(scene.get(asNodeId('g0'))).toBeDefined();
+  });
+
+  it('still refuses a page id an initial node also states', () => {
+    expect(() => createScene<null, 'ink', { x: number; y: number; width: number; height: number }>({
+      systemLayers: [{ id: 'ink' }],
+      pages: { pages: [{ id: 'p1', width: 100, height: 50 }] },
+      initial: [{ id: asNodeId('p1'), kind: 'mark', layer: 'ink', pose: { x: 5, y: 5, width: 10, height: 10 }, data: null }],
+    })).toThrow(/collision/);
   });
 });

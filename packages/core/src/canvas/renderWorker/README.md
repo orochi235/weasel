@@ -8,8 +8,10 @@ between the page and the worker. The decisions here date from 2026-11-06.
 
 ```tsx
 // render.worker.ts — the consumer's own worker module
-import { serveSceneRender } from '@weasel-js/core/render-worker';
-import './myShapes'; // registerNodeShape, registerFont, registerProgram({ glsl, wgsl }), …
+import { registerNodeShape, serveSceneRender } from '@weasel-js/core/render-worker';
+import { gemPainter } from './gemPainter'; // the painter the page registers too
+import './myFonts'; // registerFont, registerProgram({ glsl, wgsl }), …
+registerNodeShape(gemPainter);
 serveSceneRender({
   scene: { registry },
   shaders: [myProgram],

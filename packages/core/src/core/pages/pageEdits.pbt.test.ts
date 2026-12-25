@@ -229,3 +229,60 @@ describe('page edits, stateful property', () => {
     t.atLeast('Add:collide', 3);
   }, T);
 });
+
+describe('moving pages past other children of the run', () => {
+  it('keeps every non-page child of the run at its index, a locked one included, and undoes', () => {
+    fc.assert(fc.property(
+      fc.integer({ min: 2, max: 5 }),
+      fc.array(fc.integer({ min: 0, max: 9 }), { minLength: 1, maxLength: 4 }),
+      fc.array(fc.tuple(fc.nat(), fc.nat()), { minLength: 1, maxLength: 4 }),
+      fc.boolean(),
+      (count, gaps, moves, lock) => {
+        const scene = makeScene();
+        const pages = Array.from({ length: count }, (_, i) => ({ id: `page-${i + 1}`, width: 20, height: 20 }));
+        const run = createPageRun(scene, pages, { gap: 5 });
+        const [first, second] = [pages[0]!.id as NodeId, pages[1]!.id as NodeId];
+        const a = scene.add({ kind: 'mark', layer: 'l', parent: first, pose: { x: 1, y: 1, width: 2, height: 2 }, data: { n: 0 } });
+        const b = scene.add({ kind: 'mark', layer: 'l', parent: second, pose: { x: 1, y: 1, width: 2, height: 2 }, data: { n: 0 } });
+        const links = gaps.map((g, i) => scene.add({
+          kind: 'mark', layer: 'l', parent: run, index: g % (scene.childrenOf(run).length + 1),
+          pose: { x: 0, y: 0, width: 0, height: 0 }, data: { n: i + 1 }, dependsOn: [a, b],
+        }));
+        if (lock) scene.setLocked(links[0]!, true);
+        const indexes = () => links.map((id) => scene.childrenOf(run).indexOf(id));
+        const before = indexes();
+        const order = () => [...scene.childrenOf(run)];
+        const start = order();
+        const depth = scene.historyIndex();
+        for (const [from, to] of moves) {
+          const ids = pagesOf(scene)!.pages.map((p) => p.id);
+          const at = scene.historyIndex();
+          const id = ids[from % ids.length]!;
+          const target = to % ids.length;
+          movePage(scene, id, target);
+          expect(indexes()).toEqual(before);
+          if (ids.indexOf(id) === target) expect(scene.historyIndex()).toBe(at);
+        }
+        while (scene.historyIndex() > depth) scene.undo();
+        expect(order()).toEqual(start);
+      },
+    ), runs(100));
+  });
+
+  it('moves a page past a connector without moving the connector', () => {
+    const scene = makeScene();
+    const run = createPageRun(scene, [{ id: 'A', width: 20, height: 20 }, { id: 'B', width: 20, height: 20 }]);
+    const a = scene.add({ kind: 'mark', layer: 'l', parent: 'A' as NodeId, pose: { x: 1, y: 1, width: 2, height: 2 }, data: { n: 0 } });
+    const b = scene.add({ kind: 'mark', layer: 'l', parent: 'B' as NodeId, pose: { x: 1, y: 1, width: 2, height: 2 }, data: { n: 0 } });
+    const link = scene.add({
+      kind: 'mark', layer: 'l', parent: run, index: 1, pose: { x: 0, y: 0, width: 0, height: 0 }, data: { n: 1 }, dependsOn: [a, b],
+    });
+    expect(scene.childrenOf(run)).toEqual(['A', link, 'B']);
+    movePage(scene, 'B', 0);
+    expect(scene.childrenOf(run)).toEqual(['B', link, 'A']);
+    movePage(scene, 'B', 1);
+    expect(scene.childrenOf(run)).toEqual(['A', link, 'B']);
+    scene.undo();
+    expect(scene.childrenOf(run)).toEqual(['B', link, 'A']);
+  });
+});

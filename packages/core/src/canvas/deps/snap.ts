@@ -10,6 +10,7 @@ import { useOptionalViewRegistry } from 'canvas/viewRegistry';
 import type { DebugSink } from '@weasel-js/routing';
 import type { SnapDep } from 'interactions/actions/snapDep';
 import type { View } from 'core/viewport/view';
+import type { ViewApi } from 'interactions/actions/depSchema';
 import type { LodDrawn } from 'canvas/lod/lodState';
 import type { Scene } from 'core/scene/types';
 import type { DrawnBoxes } from 'interactions/actions/drawnBoxes';
@@ -28,8 +29,9 @@ import type { SnapAnchors, SnapSource } from 'domains/snap/types';
 /** What `begin` reads: the scene its probes come from and the sources it asks. */
 export interface SnapSessionSources {
   scene: Scene<unknown, string, unknown>;
-  /** The boxes the subject is drawn with, read when a session begins. */
-  boxes: () => DrawnBoxes;
+  /** The boxes the subject is drawn with, read when a session begins, through `view`: the camera of the view the
+   *  gesture runs in, or undefined for the canvas's own. A screen-sized stroke is measured at that view's scale. */
+  boxes: (view?: ViewApi) => DrawnBoxes;
   /** `<SceneCanvas snap.sources>`, then the presets' `snapSources`. */
   sources: readonly SnapSource[];
   /** Sources `useSnapSource` adds, after `sources`. */
@@ -88,13 +90,14 @@ export function useSnapDepSource(
       const sources = sourcesForRequest(withDefaults([...s.sources, ...(s.registry?.list() ?? [])], s.omit), req);
       const debug = s.debug?.() ?? undefined;
       const reachPx = s.reachPx ?? kitSettings.get('targets.snapPx') ?? DEFAULT_SNAP_PX;
+      // The view the gesture runs in, whose camera measures both the probes and the reach.
+      const viewApi = (): ViewApi | undefined => (req.viewId != null ? views?.get(req.viewId)?.target.deps?.().view : undefined);
       const session = createSceneSession2d({
         req,
         scene: s.scene,
-        boxes: s.boxes(),
+        boxes: s.boxes(viewApi()),
         sources,
-        // Reach is measured through the camera of the view the gesture runs in.
-        view: () => (req.viewId != null ? views?.get(req.viewId)?.target.deps?.().view?.get() : undefined) ?? viewRef.current,
+        view: () => viewApi()?.get() ?? viewRef.current,
         reachPx,
         ...(s.poseDescriptor ? { poseDescriptor: s.poseDescriptor } : {}),
         ...(s.originProjection ? { originProjection: s.originProjection } : {}),

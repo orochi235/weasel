@@ -56,21 +56,25 @@ function snapsIn(viewId: string): (surface: SnapDep) => SnapDep {
 }
 
 /**
- * A dispatch record's `deps` for the view `viewId`: `own`, those the view brings, and the surface's snap told which view
- * casts the gesture, which one the view brings replaces. Read on every event, yet each dep stays one object until what
+ * A dispatch record's `deps` for the view `viewId`: `own`, those the view brings, and, each replaced by one the view
+ * brings, the surface's snap told which view casts the gesture and the view's own `nodeAtPoint` and `worldToClient`. Read on every event, yet each dep stays one object until what
  * it wraps changes.
  */
 export function useViewDispatchDeps(
-  { viewId, dispatcher, classifyTarget, brought, own: { viewApi, ingestionApi }, depRegistryRef }: {
+  { viewId, dispatcher, classifyTarget, brought, own: { viewApi, ingestionApi }, projected, depRegistryRef }: {
     viewId: string;
     dispatcher: Dispatcher;
     classifyTarget: Parameters<typeof hitAtOf>[0];
     brought: () => Partial<DepSchema> | undefined;
     own: ReturnType<typeof useViewOwnDeps>;
+    /** What this view answers through its own camera and layer gate, which deps the view brings replace: a 3D
+     *  host's projection wins. */
+    projected: Pick<DepSchema, 'nodeAtPoint' | 'worldToClient'>;
     depRegistryRef: { readonly current: DepRegistry | null };
   },
 ): () => Partial<DepSchema> {
   const broughtRef = useLatest(brought);
+  const { nodeAtPoint, worldToClient } = projected;
   return useMemo(() => {
     const own: Partial<DepSchema> = {
       view: viewApi,
@@ -82,7 +86,7 @@ export function useViewDispatchDeps(
     const snapOf = snapsIn(viewId);
     return () => {
       const surface = depRegistryRef.current?.get('snap');
-      return { ...(surface ? { snap: snapOf(surface) } : {}), ...broughtRef.current(), ...own };
+      return { ...(surface ? { snap: snapOf(surface) } : {}), nodeAtPoint, worldToClient, ...broughtRef.current(), ...own };
     };
-  }, [viewId, dispatcher, classifyTarget, viewApi, ingestionApi, broughtRef, depRegistryRef]);
+  }, [viewId, dispatcher, classifyTarget, viewApi, ingestionApi, nodeAtPoint, worldToClient, broughtRef, depRegistryRef]);
 }

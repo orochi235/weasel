@@ -86,6 +86,10 @@ ribbon lands on.
 | `insetPx` | `number`, screen px | Reach past `inset`, likewise. |
 | `stroke` | `Stroke` | The stroke drawn along the silhouette, resolved: its trim limits where it is grabbable, and a stroke with no paint draws only its heads. |
 
+A dashed stroke is grabbable along its whole length, its gaps included: a click in a gap takes the line rather
+than falling through to what is behind it, so the pick ignores the dash pattern on purpose (trim, which removes
+part of the line, still limits it).
+
 `findShapeInk(node, pose, ctx?)` returns the painter's `NodeInk`, or `null` where no painter matches or it
 declares none. `NodeInkCtx.scale` carries the view scale (the mean of the two axes), for a `{ px }` length.
 
