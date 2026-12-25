@@ -152,8 +152,9 @@ export interface ClockHandle {
   /** The mix `ClockSpec.mix` made, playing on `clock`. A `reset` or `restart` makes another where the history kept no
    *  longer reaches back to where it starts; `clock.subscribe` hears either. */
   readonly mix: ClockedMix | null;
-  /** `ClockSpec.step`. */
-  step?: number | undefined;
+  /** `ClockSpec.step` as the clock opened with it: the default `runTo` steps by. Read-only, since the step belongs to
+   *  the opening declaration and `declare` does not take it up; a new step is a new clock. */
+  readonly step?: number | undefined;
   /** Back to where it opened, at the last declared rate — a Reset,
    *  allowed on a clock that is not seekable. A `mix` whose history (`ClockSpec.keep`) no longer reaches there is made
    *  again, so what was cued on it since it opened is gone. */

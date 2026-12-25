@@ -275,20 +275,24 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
 
   let declared: Declared = declaredOf(spec);
   let override: SpanOverride = null;
+  // The opening declaration's, which `runTo` and the `step` getter both read; `declare` does not take it up.
+  const step = spec.step;
 
   return {
     clock,
     get mix() {
       return mix;
     },
-    step: spec.step,
+    get step() {
+      return step;
+    },
     reset: () => startOver(hub.opening()),
     restart() {
       const at = hub.opening();
       startOver(seekable && at >= run.span ? 0 : at);
     },
-    runTo: (elapsed, { step = spec.step ?? Number.NaN, speed = run.speed, line = 'start' } = {}) =>
-      runForward(run, hub, clock, elapsed, { step, speed, line }),
+    runTo: (elapsed, { step: every = step ?? Number.NaN, speed = run.speed, line = 'start' } = {}) =>
+      runForward(run, hub, clock, elapsed, { step: every, speed, line }),
     // `applyRun` checks before it writes, so a declaration or override it refuses is not kept either.
     declare(next) {
       const taken = declaredOf(next);

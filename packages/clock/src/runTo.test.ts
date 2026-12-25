@@ -124,6 +124,25 @@ describe('ClockHandle.runTo', () => {
     expect(h.clock.ended).toBe(true);
   });
 
+  it('steps by the step the handle shows, which is the opening declaration\'s and cannot be written', () => {
+    const stepped = createClock({ ...LOOP, step: 150 });
+    expect(stepped.step).toBe(150);
+    const frames: number[] = [];
+    stepped.onFrame((elapsed) => frames.push(elapsed));
+    stepped.runTo(300);
+    expect(frames).toEqual([0, 150, 300]);
+    stepped.declare({ duration: 400, loop: true, seekable: false, step: 30 });
+    expect(stepped.step).toBe(150);
+    const bare = createClock({ duration: 400, loop: true, rate: 1 });
+    expect(bare.step).toBeUndefined();
+    expect(() => {
+      // @ts-expect-error `ClockHandle.step` is read-only: a new step is a new clock
+      bare.step = 16;
+    }).toThrow(TypeError);
+    expect(bare.step).toBeUndefined();
+    expect(() => bare.runTo(100)).toThrow(RangeError);
+  });
+
   it('refuses a step that is not positive, and a time the run never reaches, leaving the clock alone', () => {
     const bare = createClock({ duration: 400, loop: true, rate: 1 });
     expect(() => bare.runTo(100)).toThrow(RangeError);

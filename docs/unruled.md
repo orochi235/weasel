@@ -19,6 +19,12 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   resampled to it (windowed sinc, cutoff at the lower Nyquist, scaled by source rate / context rate so `normalize:
   false` keeps its loudness) rather than refused with the package's own error.
 
+## Audit scour fix 1787 (2026-12-25): clock
+
+- 2026-12-25 (the ruling's direction, scour fix 1787): `ClockHandle.step` is read-only, a getter over the opening
+  declaration's step that `runTo` defaults from too, since `declare` does not take a step up and labkit treats a
+  changed step as a new clock. A live writable setting that `runTo` read was the alternative (clock D21).
+
 ## Audit scour fix 1781 (2026-12-25): TokenPanel
 
 - 2026-12-25 (the ruling's direction, scour fix 1781): refitting a `TokenPanel` scale to factors when neither its base
