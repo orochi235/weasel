@@ -16,6 +16,13 @@ describe('DOT values', () => {
     expect(hexColor('color(srgb 0 0 1)')).toBe('#0000ff');
   });
 
+  it('reads a color with space around it as the color itself, its alpha kept', () => {
+    expect(hexColor(' #369f')).toBe(hexColor('#369f'));
+    expect(hexColor(' #369f')).toBe('#336699ff');
+    expect(hexColor(' steelblue ')).toBe('steelblue');
+    expect(hexColor(' rgb(255 0 0 / 50%) ')).toBe('#ff000080');
+  });
+
   it('writes a name as hex where DOT would read it as another X11 color', () => {
     expect(hexColor('green')).toBe('green');
     expect(hexColor('green', 'hex')).toBe('#008000');

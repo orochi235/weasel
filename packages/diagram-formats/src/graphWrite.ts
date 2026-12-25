@@ -275,11 +275,13 @@ export function graphOut(
  * hex, short hex long. A name passes through, unless `names` is `'hex'`: Graphviz reads a bare name as X11, where
  * `green`, `gray`, `maroon` and `purple` are other colors than CSS's, so DOT writes every name but `transparent` as hex.
  */
-export function hexColor(css: string, names: 'keep' | 'hex' = 'keep'): string {
+export function hexColor(written: string, names: 'keep' | 'hex' = 'keep'): string {
+  // Paint reads a color with space around it as the color itself, so every branch reads it trimmed.
+  const css = written.trim();
   if (css.startsWith('#')) return tryNormalizeHex(css) ?? css;
   const rgba = tryParseColor(css);
   if (!rgba) return css;
-  if (/^[a-z]+$/i.test(css.trim()) && (names === 'keep' || css.trim().toLowerCase() === 'transparent')) return css;
+  if (/^[a-z]+$/i.test(css) && (names === 'keep' || css.toLowerCase() === 'transparent')) return css;
   // An alpha written out is kept, `ff` included: a fourth comma-separated value or one after `/`.
   return normalizeHex(rgbaToHex(rgba), /\/|(?:,[^,]*){3}/.test(css) || rgba[3] < 1 ? 'rgba' : 'rgb');
 }
