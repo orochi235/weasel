@@ -115,8 +115,10 @@ function probe(read: (u: number) => Rgba, from: Rgba, to: Rgba): Probe[] {
 }
 
 /** The stop to add between `from` and `to`, or `null` where they need none. Where the ramp hardly changes between them
- *  and the blend still strays, as at a fold in the gamut, they are given its one color instead. */
-function stopBetween(readAt: (t: number) => Rgba, blend: StopBlend, from: RampSample<Rgba>, to: RampSample<Rgba>, span: number): RampSample<Rgba> | null {
+ *  and the blend still strays, as at a fold in the gamut, they are given its one color instead, unless they are `fixed`. */
+function stopBetween(
+  readAt: (t: number) => Rgba, blend: StopBlend, from: RampSample<Rgba>, to: RampSample<Rgba>, span: number, fixed: boolean,
+): RampSample<Rgba> | null {
   const width = to.t - from.t;
   if (width < NARROWEST * span) return null;
   const read = (u: number): Rgba => readAt(from.t + width * u);
@@ -136,7 +138,7 @@ function stopBetween(readAt: (t: number) => Rgba, blend: StopBlend, from: RampSa
     return edge === undefined ? null : stop(edge, read(edge));
   }
   const middle = read(0.5);
-  if (probes.every(({ color }) => apart(color, middle) <= TOLERANCE)) {
+  if (!fixed && probes.every(({ color }) => apart(color, middle) <= TOLERANCE)) {
     from.after = to.before = middle;
     return null;
   }
@@ -145,21 +147,31 @@ function stopBetween(readAt: (t: number) => Rgba, blend: StopBlend, from: RampSa
   return stop(u, read(u));
 }
 
+/** What {@link followSamples} may do to the samples it is given. */
+export interface Follow {
+  /** The whole that the samples run over part of, or all. */
+  readonly span: number;
+  /** The most samples a caller has use for. With more than this it stops, wherever it is. */
+  readonly most?: number;
+  /** Whether each sample keeps its colors, as one that stands for more than `read` must. */
+  readonly fixed?: boolean;
+}
+
 /**
  * `samples` of the colors `read` gives, with one added wherever `blend` between two of them would stray by more than one
- * 8-bit level, until every place it is held to agrees. `span` is the whole that `samples` run over part of, or all.
+ * 8-bit level, until every place it is held to agrees or there are too many.
  */
 export function followSamples(
-  samples: readonly RampSample<Rgba>[], read: (t: number) => Rgba, blend: StopBlend, span: number,
+  samples: readonly RampSample<Rgba>[], read: (t: number) => Rgba, blend: StopBlend, { span, most = Infinity, fixed = false }: Follow,
 ): RampSample<Rgba>[] {
   let all = [...samples];
   const settled = new Set<RampSample<Rgba>>();
   const enough = Math.max(ENOUGH, ENOUGH_TIMES * all.length);
-  for (let depth = 0; depth < MAX_DEPTH && all.length < enough; depth++) {
+  for (let depth = 0; depth < MAX_DEPTH && all.length < enough && all.length <= most; depth++) {
     const next = [all[0]!];
     for (const to of all.slice(1)) {
       const from = next.at(-1)!;
-      const added = settled.has(from) ? null : stopBetween(read, blend, from, to, span);
+      const added = settled.has(from) ? null : stopBetween(read, blend, from, to, span, fixed);
       if (added) next.push(added);
       else settled.add(from);
       next.push(to);

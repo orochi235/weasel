@@ -52,12 +52,18 @@ export function isRestless(ease: Ease | undefined): boolean {
  * `ramp` over `span` as samples a target that only blends plainly between two stops can draw. `blend` is what it draws
  * between them, as {@link hexBlend} is for SVG and CSS. There are `steps` even samples, and one more wherever the blend
  * would stray from the ramp by over an 8-bit level: at each corner the gamut or an overshooting easing makes, along a
- * steep run, and on both sides of a jump. The target then shows the ramp to within about two levels, except along an
- * easing that turns back more than 256 times, which takes even samples alone.
+ * steep run, and on both sides of a jump. The target then shows the ramp to within about two levels. The way between two
+ * stops gets a limited number of samples, so an easing that turns many times, or overshoots far in a polar space, can
+ * stray further. One that turns back more than 256 times takes even samples alone.
  */
 export function plainSamples(
   ramp: ColorRamp, blend: StopBlend, span: readonly [from: number, to: number] = [0, 1], steps: number = spanSteps(span[1] - span[0]),
 ): RampSample<readonly [number, number, number, number]>[] {
+  return samplesUpTo(Infinity, ramp, blend, span, steps);
+}
+
+/** {@link plainSamples}, following the way between two stops only until it has more than `most` samples. */
+export function samplesUpTo(most: number, ramp: ColorRamp, blend: StopBlend, span: readonly [from: number, to: number], steps: number): RampSample<Rgba>[] {
   const read = colorSampler(ramp), width = span[1] - span[0];
   const all = rampSamples(read, steps, rampBreaks(ramp.stops), span);
   for (const sample of all) {
@@ -72,7 +78,8 @@ export function plainSamples(
   for (const sample of all.slice(1)) {
     part.push(sample);
     if (sample !== all.at(-1) && !passed(sample.t)) continue;
-    out.push(...(isRestless(stops[next]?.ease) ? part : followSamples(part, read, blend, width)).slice(1));
+    const followed = isRestless(stops[next]?.ease) ? part : followSamples(part, read, blend, { span: width, most });
+    for (const own of followed.slice(1)) out.push(own);
     part = [sample];
     while (passed(sample.t)) next++;
   }

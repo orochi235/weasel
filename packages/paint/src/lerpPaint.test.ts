@@ -225,6 +225,45 @@ describe('lerpPaint', () => {
       for (const ease of HUGE_EASES) expect(strays(ramp({ interpolate: 'oklab' }), ramp({ interpolate: 'oklab' }, ease), 0.5)).toBeLessThanOrEqual(2);
     });
 
+    it('holds one ceiling on stops for a pair, however far its easings overshoot', () => {
+      const eases: GradStop['ease'][] = [...HUGE_EASES, { bezier: [0.5, 1000, 0.5, 1] }];
+      const pairs = BLENDS.flatMap((p, i) => eases.flatMap((ease, k) => {
+        const other = BLENDS[(i + k + 1) % BLENDS.length]!, next = eases[(k + 1) % eases.length];
+        return [[ramp(p, ease), ramp(p)], [ramp(p, ease), ramp(p, next)], [ramp(p, ease), ramp(other, next)]] as const;
+      }));
+      for (const [a, b] of pairs) {
+        for (const t of [0.5, 0.97]) {
+          const { stops } = between(a, b, t);
+          expect(stops.length).toBeLessThan(1200);
+          expect(stops.every((s) => Number.isFinite(s.offset) && /^#[0-9a-f]{6,8}$/.test(s.color))).toBe(true);
+        }
+      }
+    }, 60_000);
+
+    it('keeps every stop and every step of a pair with more of them than the ceiling, and adds nothing else', () => {
+      const steps = 100, count = 21;
+      const stepped = (interpolate: 'rgb' | 'oklab') => ramp({ interpolate, stops: Array.from({ length: count }, (_, i) =>
+        ({ offset: i / (count - 1), color: i % 2 ? '#ffffff' : '#000000', ...(i > 0 && { ease: { steps } }) })) });
+      const { stops } = between(stepped('rgb'), stepped('oklab'), 0.5);
+      const jumps = stops.filter((s, i) => i > 0 && stops[i - 1]!.offset === s.offset && stops[i - 1]!.color !== s.color);
+      expect(jumps.length).toBeGreaterThanOrEqual((count - 1) * (steps - 1));
+      expect(stops.length).toBeLessThanOrEqual(2 * (count - 1) * (steps - 1) + 2 * count);
+      const many = (interpolate: 'rgb' | 'oklch') => ramp({ interpolate, stops: brightStops(3000, 3) });
+      const mid = between(many('rgb'), many('oklch'), 0.5).stops;
+      // Beside pure blue the way through OKLCh jumps to a stop's color, so some have a second stop at one place.
+      expect(new Set(mid.map((s) => s.offset.toFixed(6))).size).toBe(3000);
+      expect(mid.length).toBeLessThan(3100);
+    });
+
+    it('is right at every place a canvas reads, for two ramps of so many stops that they meet the ceiling', () => {
+      const a = ramp({ interpolate: 'rgb', stops: brightStops(24, 1) }), b = ramp({ interpolate: 'oklch', stops: brightStops(24, 2).map((s) => ({ ...s, ease: 'easeInOutBounce' as const })) });
+      const mid = between(a, b, 0.5), [from, to, got] = [a, b, mid].map(colorSampler);
+      expect(mid.stops.length).toBeGreaterThan(900);
+      expect(mid.stops.length).toBeLessThan(1200);
+      const off = Array.from({ length: 256 }, (_, i) => i / 255).filter((t) => 255 * maxDiff(got!(t), mixOklab(from!(t), to!(t), 0.5)) > 2);
+      expect(off).toEqual([]);
+    });
+
     it('carries space, hue, and ease through where both sides share them', () => {
       const steps = () => ({ steps: 3 });
       const a = ramp({ hue: 'longer' }, steps()), b = ramp({ hue: 'longer', to: { x: 3, y: 0 } }, steps());

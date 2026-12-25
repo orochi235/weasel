@@ -2,11 +2,11 @@
 import { rgbaToHex, tryParseColor } from './color';
 import { mixColor } from './mix';
 import type { GradStop } from './paint';
-import { hexBlend, isRestless, plainSamples } from './plainStops';
+import { hexBlend, isRestless, samplesUpTo } from './plainStops';
 import { colorRampKey, colorSampler, placedStops, type ColorRamp } from './ramp';
 import { BREAK_SIDE, spanSteps, type RampSample } from './rampSamples';
-import { lerp } from './scalar';
-import { followSamples } from './strays';
+import { clamp01, lerp } from './scalar';
+import { apart, followSamples, SAME } from './strays';
 
 type Rgba = readonly [number, number, number, number];
 
@@ -19,6 +19,10 @@ interface Paired {
 /** Two ramps' stops by the content of both, so that a tween of many steps finds them once. Dropped whole when full. */
 let known = new Map<string, readonly Paired[] | null>();
 const MOST_KNOWN = 32;
+
+/** The most places a pair is given stops at, but for its own stops and breaks, which it always has. A canvas bakes a ramp
+ *  into 256 texels, read at even places from 0 to 1, so this is four steps from each to the next. */
+const MOST_PLACES = 1020;
 
 /** `t` of the way between two ramps of as many stops that blend differently, as stops to blend in sRGB. There are as many
  *  at any `t`, each moving evenly. `null` where a color cannot be read. */
@@ -36,28 +40,81 @@ function pairedStops(a: ColorRamp, b: ColorRamp): Paired[] | null {
   const from = placedStops(a.stops), to = placedStops(b.stops);
   const read = (stops: readonly GradStop[]) => stops.map(({ color }) => tryParseColor(color));
   const [colorsA, colorsB] = [read(from), read(to)];
-  const out: Paired[] = [];
-  for (let i = 0; i < from.length; i++) {
-    const colors = [colorsA[i], colorsB[i]] as const;
-    if (!colors[0] || !colors[1]) return null;
-    if (i > 0) out.push(...pairedAcross([a, from[i - 1]!, from[i]!], [b, to[i - 1]!, to[i]!]));
-    out.push({ places: [from[i]!.offset, to[i]!.offset], colors: [colors[0], colors[1]] });
-  }
-  return out;
+  if ([...colorsA, ...colorsB].includes(null)) return null;
+  const ways = from.slice(1).map((_, i): Ways => [[a, from[i]!, from[i + 1]!], [b, to[i]!, to[i + 1]!]]);
+  const across = sampledAcross(ways, MOST_PLACES);
+  return from.flatMap((stop, i) => [
+    ...(i > 0 ? pairedAcross(ways[i - 1]!, across[i - 1]!) : []),
+    { places: [stop.offset, to[i]!.offset], colors: [colorsA[i]!, colorsB[i]!] } satisfies Paired,
+  ]);
 }
 
 /** One way between two stops: the ramp it is in, and the two. */
 type Way = readonly [ramp: ColorRamp, from: GradStop, to: GradStop];
+/** The way between the same two stops in each ramp. */
+type Ways = readonly [Way, Way];
 
-/** The stops inside one way in each ramp: every place that either needs, or their mix does, in both ramps' colors. */
-function pairedAcross(a: Way, b: Way): Paired[] {
-  const width = ([, from, to]: Way) => to.offset - from.offset;
-  if (width(a) === 0 && width(b) === 0) return [];
-  const steps = spanSteps(Math.max(width(a), width(b)));
-  const pair = (at: number, colors: Paired['colors']): Paired =>
-    ({ places: [lerp(a[1].offset, a[2].offset, at), lerp(b[1].offset, b[2].offset, at)], colors });
-  return withMixed(readWay(a, steps), readWay(b, steps)).flatMap(({ t, before, after }, i, all) => {
-    const last = i === all.length - 1, hard = before !== after;
+const widthOf = ([, from, to]: Way): number => to.offset - from.offset;
+
+/** How much of 0..1 the way between two stops may cover, wherever between its two ramps it is. */
+const seenOf = ([[, a0, a1], [, b0, b1]]: Ways): number =>
+  Math.max(0, clamp01(Math.max(a1.offset, b1.offset)) - clamp01(Math.min(a0.offset, b0.offset)));
+
+/** Every one of `ways` sampled, at `most` places in all but for their breaks. Each has a share by how much of it is seen,
+ *  and what some leave over goes to those that need more. One that needs more still takes even places instead, since places
+ *  that follow its colors would crowd into turns too thin to be drawn. */
+function sampledAcross(ways: readonly Ways[], most: number): RampSample<Both>[][] {
+  const out = ways.map((way) => (way.some((one) => widthOf(one) > 0) ? evenWay(way, 0) : []));
+  // Its own stops and breaks may be too many already.
+  if (out.reduce((sum, own) => sum + Math.max(0, own.length - 1), 0) >= most) return out;
+  let open = ways.map((_, i) => i).filter((i) => out[i]!.length > 0), left = most;
+  while (open.length > 0) {
+    const seen = open.reduce((sum, i) => sum + seenOf(ways[i]!), 0);
+    const shareOf = (i: number) => Math.max(1, Math.floor((left * seenOf(ways[i]!)) / (seen || 1)));
+    const over: number[] = [];
+    let used = 0;
+    for (const i of open) {
+      const samples = sampledWay(ways[i]!, shareOf(i));
+      if (samples === null) over.push(i);
+      else used += (out[i] = samples).length - 1;
+    }
+    if (over.length === open.length) {
+      for (const i of open) out[i] = evenWay(ways[i]!, shareOf(i));
+      break;
+    }
+    left -= used;
+    open = over;
+  }
+  return out;
+}
+
+/** Every place either way needs, or their mix does, in both ramps' colors, or `null` for over `most` steps of them. */
+function sampledWay([a, b]: Ways, most: number): RampSample<Both>[] | null {
+  const steps = spanSteps(Math.max(widthOf(a), widthOf(b)));
+  const [x, y] = [readWay(a, steps, most + 1), readWay(b, steps, most + 1)];
+  return x.samples.length > most + 1 || y.samples.length > most + 1 ? null : withMixed(x, y, most + 1);
+}
+
+/** Two ways at their ends, at each break in either, and at up to `most` even places between, which are those a canvas reads
+ *  a ramp at and even steps from each to the next. */
+function evenWay([a, b]: Ways, most: number): RampSample<Both>[] {
+  const bare = (way: Way): ReadWay => {
+    const read = readWay(way, 1, 0);
+    return { ...read, samples: read.samples.filter(({ t, before, after }) => t === 0 || t === 1 || apart(before, after) > SAME) };
+  };
+  const [from, to] = [lerp(a[1].offset, b[1].offset, 0.5), lerp(a[2].offset, b[2].offset, 0.5)];
+  const first = Math.ceil(clamp01(from) * MOST_PLACES), count = Math.floor(clamp01(to) * MOST_PLACES) - first + 1;
+  const stride = Math.max(1, Math.ceil(count / (most + 1)));
+  const even: number[] = [];
+  for (let k = Math.ceil(first / stride) * stride; most > 0 && k < first + count; k += stride) even.push((k / MOST_PLACES - from) / (to - from));
+  return together(bare(a), bare(b), even.filter((t) => t > 0 && t < 1));
+}
+
+/** `samples` of the way between two stops in each ramp as stops inside it. */
+function pairedAcross([a, b]: Ways, samples: readonly RampSample<Both>[]): Paired[] {
+  const pair = (at: number, colors: Both): Paired => ({ places: [lerp(a[1].offset, a[2].offset, at), lerp(b[1].offset, b[2].offset, at)], colors });
+  return samples.flatMap(({ t, before, after }, i) => {
+    const last = i === samples.length - 1, hard = before !== after;
     return [
       ...(i > 0 && (!last || hard) ? [pair(t, before)] : []),
       // Past the first stop rather than at it, where the last color wins and the stop's own has to.
@@ -73,9 +130,9 @@ interface ReadWay {
   readonly restless: boolean;
 }
 
-function readWay([{ interpolate, hue }, from, to]: Way, steps: number): ReadWay {
+function readWay([{ interpolate, hue }, from, to]: Way, steps: number, most: number): ReadWay {
   const ramp: ColorRamp = { stops: [{ offset: 0, color: from.color }, { ...to, offset: 1 }], interpolate, hue };
-  return { at: colorSampler(ramp), samples: plainSamples(ramp, BLEND, [0, 1], steps), restless: isRestless(to.ease) };
+  return { at: colorSampler(ramp), samples: samplesUpTo(most, ramp, BLEND, [0, 1], steps), restless: isRestless(to.ease) };
 }
 
 const BLEND = hexBlend('rgb');
@@ -86,10 +143,12 @@ const SHARES = [0.5, 0.1, 0.9];
 
 type Both = Paired['colors'];
 
-/** The places two ways are sampled at together, with both colors to either side of each, and those their mix needs besides. */
-function withMixed(a: ReadWay, b: ReadWay): RampSample<Both>[] {
+/** The places two ways are sampled at together, with both colors to either side of each, and those their mix needs besides,
+ *  or `null` for more than `most` of them. */
+function withMixed(a: ReadWay, b: ReadWay, most: number): RampSample<Both>[] | null {
   const both = (t: number): Both => [a.at(t), b.at(t)];
   let all = together(a, b);
+  if (all.length > most) return null;
   if (a.restless || b.restless) return all;
   for (const share of SHARES) {
     const mix = ([x, y]: Both): Rgba => mixColor(x, y, share);
@@ -97,12 +156,14 @@ function withMixed(a: ReadWay, b: ReadWay): RampSample<Both>[] {
       const before = mix(sample.before);
       return [{ t: sample.t, before, after: sample.after === sample.before ? before : mix(sample.after) }, sample];
     }));
-    all = followSamples([...known.keys()], (t) => mix(both(t)), BLEND, 1).map((sample) => {
+    // Colors that hold still at this share may move at another, so no sample is given one color for its neighbor's.
+    all = followSamples([...known.keys()], (t) => mix(both(t)), BLEND, { span: 1, most, fixed: true }).map((sample) => {
       const own = known.get(sample);
       if (own) return own;
       const { t } = sample, before = both(t);
       return sample.before === sample.after ? { t, before, after: before } : { t, before: both(t - 2 * BREAK_SIDE), after: both(t + 2 * BREAK_SIDE) };
     });
+    if (all.length > most) return null;
   }
   return all;
 }
@@ -110,10 +171,10 @@ function withMixed(a: ReadWay, b: ReadWay): RampSample<Both>[] {
 /** Two places nearer than this are one: a break is read this far to either side. */
 const NEAR = 3 * BREAK_SIDE;
 
-/** Every place either way is sampled at. Between its own samples a way runs on, so it has one color there. */
-function together(a: ReadWay, b: ReadWay): RampSample<Both>[] {
+/** Every place either way is sampled at, and each of `more`. Between its own samples a way runs on, so it has one color there. */
+function together(a: ReadWay, b: ReadWay, more: readonly number[] = []): RampSample<Both>[] {
   const places: number[] = [];
-  for (const { t } of [...a.samples, ...b.samples].sort((x, y) => x.t - y.t)) {
+  for (const t of [...a.samples.map((s) => s.t), ...b.samples.map((s) => s.t), ...more].sort((x, y) => x - y)) {
     if (places.length === 0 || t - places.at(-1)! > NEAR) places.push(t);
   }
   const [ofA, ofB] = [sidesAt(a, places), sidesAt(b, places)];

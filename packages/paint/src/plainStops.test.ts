@@ -38,10 +38,26 @@ describe('plainSamples', () => {
   it('finds a jump no break names, as where the gamut folds beside pure blue, and keeps it hard', () => {
     const ramp: ColorRamp = { stops: ['#ff0000', { offset: 1.7, color: '#0000ff', ease: 'easeOutElastic' }], interpolate: 'oklab' };
     const step = (t: number) => (t < 0.31234567 ? [0, 0, 0, 1] : [1, 1, 1, 1]) as [number, number, number, number];
-    const jumps = followSamples(rampSamples(step, 24), step, hexBlend('rgb'), 1).filter(({ before, after }) => before[0] !== after[0]);
+    const jumps = followSamples(rampSamples(step, 24), step, hexBlend('rgb'), { span: 1 }).filter(({ before, after }) => before[0] !== after[0]);
     expect(jumps).toHaveLength(1);
     expect(jumps[0]!.t).toBeCloseTo(0.31234567, 8);
     expect(plainSamples(ramp, hexBlend('oklab')).some(({ before, after }) => Math.abs(before[1] - after[1]) > 0.1)).toBe(true);
+  });
+
+  it('adds a stop, rather than change a color, among samples that are to keep theirs', () => {
+    // Within a level of its middle throughout, and still 1.8 levels from a blend of its ends.
+    const wave = (t: number) => { const v = 0.5 + (0.9 / 255) * Math.cos(6 * Math.PI * t) * (t === 0.5 ? 0 : 1); return [v, v, v, 1] as [number, number, number, number]; };
+    const given = () => rampSamples(wave, 1);
+    const kept = followSamples(given(), wave, hexBlend('rgb'), { span: 1, fixed: true });
+    expect(kept.length).toBeGreaterThan(2);
+    for (const { t, before, after } of kept) expect([before, after]).toEqual([wave(t), wave(t)]);
+  });
+
+  it('stops soon after it has more samples than its caller has use for', () => {
+    const wild = colorSampler({ stops: ['#f00', { offset: 1, color: '#00f', ease: { bezier: [0.5, 1000, 0.5, 1] } }], interpolate: 'hsl', hue: 'longer' });
+    const all = followSamples(rampSamples(wild, 24), wild, hexBlend('rgb'), { span: 1, most: 100 });
+    expect(all.length).toBeGreaterThan(100);
+    expect(all.length).toBeLessThanOrEqual(200);
   });
 
   it('adds no stop where even ones draw the ramp', () => {

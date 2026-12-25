@@ -167,7 +167,7 @@ At an offset several stops share, the last of them wins, as in CSS.
 - **Blending.** Two solids mix through OKLab, and a missing side is the other's color fully transparent,
   so a paint fades in or out. Two gradients of one kind with as many stops interpolate their geometry and
   every stop; two that differ in space, hue direction, or an `ease` pass through sRGB stops sampled from both, as many
-  at every `t`. Anything else holds `a` until halfway and `b` after. `lerpStroke` interpolates width, paint,
+  at every `t`, and about a thousand at most besides their own stops and breaks. Anything else holds `a` until halfway and `b` after. `lerpStroke` interpolates width, paint,
   and per-anchor widths and colors of one length; every other field is the nearer side's.
 
 `DEFAULT_FILL_COLOR` (opaque white), `DEFAULT_STROKE_COLOR` (opaque black), `DEFAULT_PALETTE`, and
@@ -344,14 +344,15 @@ whose `offset` is not finite. `interpolate` defaults to `'rgb'` and `hue` to `'s
 - **`placedStops(stops)`** is a ramp's stops as a gradient paint holds them: each with a color and an offset, in order.
 - **`rampBlend(ramp)`** is the space and hue direction a ramp draws in, as `{ space, hue }`, whatever untyped data holds:
   a space there is none of blends through OKLab. `isEase(value)` says whether an `ease` can be drawn; one that cannot is read
-  as none. `plainEase(ease)` is an easing's own numbers in plain arrays, as every reader here takes it. An easing object is
-  read once, so one changed in place keeps the easing it had.
+  as none. `plainEase(ease)` is an easing's own numbers in plain arrays, as every reader here takes it, with outputs held to
+  ±10,000. An easing object is read once, so one changed in place keeps the easing it had.
 - **`rampSamples(at, samples, breaks?, span?)`** reads a ramp at even steps from `span[0]` to `span[1]`, and at each of
   `breaks` from both sides, for a target that blends plainly between the samples. `rampBreaks(stops)` is where a ramp jumps or
   turns: at each stop, and along each `ease`.
 - **`plainSamples(ramp, blend, span?, steps?)`** is `rampSamples` for such a target, with more samples wherever its blend
-  would stray, so it draws the ramp to within about two 8-bit levels. An `ease` that turns back more than 256 times is
-  drawn by even samples alone, and loses its finer turns. `blend` is what the target draws between two samples:
+  would stray, so it draws the ramp to within about two 8-bit levels. The way between two stops gets a limited number of
+  samples, so an `ease` that turns many times, or overshoots far in a polar space, can stray further. One that turns back
+  more than 256 times is drawn by even samples alone, and loses its finer turns. `blend` is what the target draws between two samples:
   `hexBlend(space)` for hex stops in SVG or CSS.
 - **`colorRampCss(ramp, to)`** writes a `linear-gradient()` the browser blends, so a `var()` color follows its
   theme. CSS has no easing between stops, so a ramp with an `ease` is written as many stops along each segment,
