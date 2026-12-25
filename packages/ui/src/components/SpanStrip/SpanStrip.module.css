@@ -2,14 +2,16 @@
    `--at` (the playhead, 0 to 1) is set on the strip from its ref; each segment's `--span-from`, `--span-share` (its
    start and length, as fractions of the window), `--span-track`, `--span-track-span` and `--span-tracks` (its first
    stripe, how many it covers, and how many there are), `--span-ink` and
-   `--span-color` from its own, and each seam's `--seam-at`.
+   `--span-color` from its own, `--span-inset` (how far the window's start cuts into it, as a fraction of the window),
+   and each seam's `--seam-at`.
    Time runs left to right in any direction, so whatever is placed by it is placed and centered in physical terms.
    No rule here sets a font family: the text takes its container's. */
 .strip {
   position: relative;
   height: var(--span-strip-height, 22px);
   min-width: 0;
-  overflow: hidden;
+  /* Clipped, not hidden: a hidden box scrolls, and focus moving to a control past an edge would scroll the time. */
+  overflow: clip;
   border: var(--span-strip-border-width, 1px) solid var(--wzl-border);
   border-radius: var(--wzl-radius-sm);
   background: var(--wzl-surface-sunken);
@@ -35,7 +37,7 @@
   height: calc(var(--span-track-span, 1) * 100% / var(--span-tracks, 1));
   left: calc(var(--span-from, 0) * 100%);
   width: calc(var(--span-share, 1) * 100%);
-  overflow: hidden;
+  overflow: clip;
   box-sizing: border-box;
   background: color-mix(in oklab, var(--span-color, var(--wzl-accent)) 16%, transparent);
   color: var(--span-ink, var(--wzl-fg));
@@ -49,14 +51,16 @@
   white-space: nowrap;
 }
 
-/* The label is cut short with an ellipsis at the segment's end, or, for a visible span with empty track past its end, at the
-   strip's: its width there is the rest of the strip past its start, whatever the segment's own width. It holds the
-   padding, not the segment, whose painted width is its time's. */
+/* The label starts where the window shows the span, inset past any part of it before the window's start, and is cut
+   short with an ellipsis at the segment's end, or, for a visible span with empty track past its end, at the strip's:
+   its width there is the rest of the strip past its start, whatever the segment's own width. It holds the padding, not
+   the segment, whose painted width is its time's. */
 .label {
   display: block;
   box-sizing: border-box;
+  margin-left: calc(var(--span-inset, 0) * 100cqw);
   padding: 0 var(--wzl-space-3);
-  overflow: hidden;
+  overflow: clip;
   text-overflow: ellipsis;
 }
 
@@ -69,7 +73,7 @@
 .segment[data-open] > .label {
   float: left;
   width: max-content;
-  max-width: calc((1 - var(--span-from, 0)) * 100cqw);
+  max-width: calc((1 - var(--span-from, 0) - var(--span-inset, 0)) * 100cqw);
 }
 
 .segment[data-state='pending'] { opacity: 0.5; }

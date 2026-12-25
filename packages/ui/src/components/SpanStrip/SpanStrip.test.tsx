@@ -349,7 +349,47 @@ it('closes labels over occupied stripes and outside the window', () => {
     { id: 'point', label: 'Point', start: 300, ms: 0, track: 2 },
     { id: 'after', label: 'After', start: 1000, ms: 10, track: 3 },
   ];
-  expect(placeSpans(spans, { from: 100, to: 1000 }).map((span) => span.open)).toEqual([true, false, false, true, false]);
+  expect(placeSpans(spans, { from: 100, to: 1000 }).map((span) => span.open)).toEqual([true, false, false, false, false]);
+});
+
+describe('what the window shows of a span', () => {
+  const win = { from: 1000, to: 2000 };
+  const spans: SpanStripSpan[] = [
+    { id: 'before', label: 'before', start: 0, ms: 1000 },
+    { id: 'across', label: 'across', start: 500, ms: 1000 },
+    { id: 'point', label: 'point', start: 1600, ms: 0 },
+    { id: 'inside', label: 'inside', start: 1700, ms: 100 },
+    { id: 'after', label: 'after', start: 2000, ms: 100 },
+  ];
+
+  it('is visible only where some positive length lies inside it, and starts at the window for one begun before', () => {
+    const placed = placeSpans(spans, win);
+    expect(placed.map((p) => p.visible)).toEqual([false, true, false, true, false]);
+    expect(placed.map((p) => p.shownFrom)).toEqual([0, 0, 0.6, 0.7, 1]);
+    expect(placed[1]!.from).toBeCloseTo(-0.5);
+    expect(placed.map((p) => p.open)).toEqual([false, false, false, false, false]);
+  });
+
+  it('never opens a zero-length span, whatever follows it', () => {
+    expect(placeSpans([{ id: 'p', label: 'p', start: 500, ms: 0 }], { from: 0, to: 1000 })[0]!.open).toBe(false);
+  });
+
+  it('draws a seam only at the end of a visible span ending inside the window', () => {
+    const { container } = render(<SpanStrip spans={spans} window={win} at={1500} aria-label="lane" />);
+    const seams = [...container.querySelectorAll<HTMLElement>('[role="meter"] > span[aria-hidden]')]
+      .map((el) => el.style.getPropertyValue('--seam-at')).filter(Boolean);
+    expect(seams).toHaveLength(2);
+    expect(Number(seams[0])).toBeCloseTo(0.5);
+    expect(Number(seams[1])).toBeCloseTo(0.8);
+  });
+
+  it('takes a span with no visible part out of reach, and insets the label of one begun before the window', () => {
+    const { container } = render(<SpanStrip spans={spans} window={win} at={1500} aria-label="lane" />);
+    const segments = [...container.querySelectorAll<HTMLElement>('[role="meter"] > [data-state]')];
+    expect(segments.map((el) => el.hasAttribute('inert'))).toEqual([true, false, true, false, true]);
+    expect(segments[1]!.style.getPropertyValue('--span-inset')).toBe('0.50000');
+    expect(segments[3]!.style.getPropertyValue('--span-inset')).toBe('0.00000');
+  });
 });
 
 it('announces the topmost span on the first occupied stripe', () => {

@@ -4,13 +4,14 @@ import { clamp01, type PlacedSpan } from './spanLayout';
 import s from './SpanStrip.module.css';
 
 /** Where a segment sits and its color are the things about it no class can name, so they ride custom properties. */
-function place(el: HTMLElement | null, { span, from, share, track, trackSpan, tracks }: PlacedSpan): void {
+function place(el: HTMLElement | null, { span, from, share, shownFrom, visible, track, trackSpan, tracks }: PlacedSpan): void {
   if (!el) return;
   el.style.setProperty('--span-track', String(track));
   el.style.setProperty('--span-tracks', String(tracks));
   el.style.setProperty('--span-track-span', String(trackSpan));
   el.style.setProperty('--span-from', from.toFixed(5));
   el.style.setProperty('--span-share', share.toFixed(5));
+  el.style.setProperty('--span-inset', (visible ? shownFrom - from : 0).toFixed(5));
   el.style.setProperty('--span-fill', clamp01(span.fill ?? 1).toFixed(4));
   if (span.color) el.style.setProperty('--span-color', span.color);
   else el.style.removeProperty('--span-color');
@@ -23,7 +24,7 @@ function Segment({ placed }: { placed: PlacedSpan }): ReactElement {
   return (
     <span
       ref={(el) => place(el, placed)} className={s.segment} data-state={span.state ?? 'pending'} data-open={placed.open ? '' : undefined}
-      title={span.title ?? span.label}
+      inert={!placed.visible} title={span.title ?? span.label}
     >
       <span className={s.label}>{span.content ?? span.label}</span>
     </span>
