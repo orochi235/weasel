@@ -105,3 +105,25 @@ describe('markerShape with any Path the entry returns', () => {
     expect(based.reach).toBeGreaterThanOrEqual(Math.hypot(8, 2) - 1e-6);
   });
 });
+
+describe('markerHeads hands a head its resolved width', () => {
+  it('passes the resolved number for a { px } stroke width', () => {
+    const seen: unknown[] = [];
+    const dispose = registerMarker({
+      id: 'app-width-reader',
+      path: ({ size, stroke }) => {
+        seen.push(stroke.width);
+        const len = typeof stroke.width === 'number' ? 4 * size : size;
+        return rectPath(-len, -size / 2, len, size);
+      },
+    });
+    try {
+      const stroke: Stroke = { paint: INK, width: { px: 4 }, markerEnd: 'app-width-reader' };
+      const [head] = markerHeads(pathFromD('M0 0 L100 0'), stroke, 2, undefined);
+      expect(seen).toEqual([2]);
+      expect(boundsOfPath(head.path).width).toBeCloseTo(8, 5);
+    } finally {
+      dispose();
+    }
+  });
+});

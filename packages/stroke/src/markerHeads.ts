@@ -98,13 +98,20 @@ export function markerHeads(
   metric = spaces.ribbon?.metric,
 ): MarkerHead[] {
   const origin = path.kind === 'polygon' ? path.origin : undefined;
+  const resolved = withResolvedWidth(stroke, strokeWidth);
   return markerPlacements(
     path, stroke, strokeWidth, flattenTolerance, spaces, markerPolylines(path, stroke, strokeWidth, flattenTolerance, metric),
   ).map((at) => {
-    const head = placed(markerShape(at.entry, at.size, stroke, flattenTolerance), at, origin);
+    const head = placed(markerShape(at.entry, at.size, resolved, flattenTolerance), at, origin);
     const { entry, size, space } = at;
     return space ? { entry, size, path: head, space } : { entry, size, path: head };
   });
+}
+
+/** `stroke` with its width `width`, as `MarkerCtx` promises a head's geometry: the same object when it already is,
+ *  so a cache keyed on the stroke still finds it. */
+export function withResolvedWidth(stroke: Stroke, width: number): Stroke {
+  return stroke.width === width ? stroke : { ...stroke, width };
 }
 
 /**
