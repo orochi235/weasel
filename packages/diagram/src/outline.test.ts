@@ -149,7 +149,7 @@ describe('contentBox', () => {
       .toEqual({ x: 20, y: 0, width: 60, height: 40 });
   });
 
-  for (const outline of ['rect', 'diamond', 'parallelogram', 'trapezoid', 'hexagon'] as const) {
+  for (const outline of ['rect', 'diamond', 'parallelogram', 'trapezoid', 'manualOperation', 'hexagon'] as const) {
     it(`boxForContent inverts contentBox for a ${outline}`, () => {
       const want = { width: 60, height: 40 };
       const box = boxForContent(outline, want);
@@ -182,6 +182,21 @@ describe('trapezoid', () => {
   it('keeps content inside the narrow side, and sizes a box to hold it', () => {
     expect(contentBox('trapezoid', box)).toEqual({ x: 10, y: 40, width: 40, height: 40 });
     expect(boxForContent('trapezoid', { width: 40, height: 40 })).toEqual({ width: 40, height: 80 });
+  });
+});
+
+describe('manualOperation', () => {
+  const box = { x: 10, y: 20, width: 100, height: 40 };
+
+  it('stands upright, its wide edge on top and its bottom a fifth of the width in from each side', () => {
+    const path = outlinePath('manualOperation', box);
+    expect(path.kind).toBe('polygon');
+    if (path.kind !== 'polygon') return;
+    expect([...path.coords]).toEqual([10, 20, 110, 20, 90, 60, 30, 60]);
+  });
+
+  it('keeps content over the narrow bottom edge', () => {
+    expect(contentBox('manualOperation', box)).toEqual({ x: 30, y: 20, width: 60, height: 40 });
   });
 });
 

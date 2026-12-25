@@ -15,7 +15,7 @@ import { DOTTED_DASH } from './read';
 const HEADER: Readonly<Record<LayoutDirection, string>> = { down: 'TD', up: 'BT', right: 'LR', left: 'RL' };
 export const BRACKETS: Readonly<Record<string, readonly [string, string]>> = {
   rect: ['[', ']'], stadium: ['([', '])'], diamond: ['{', '}'], ellipse: ['((', '))'], hexagon: ['{{', '}}'],
-  parallelogram: ['[/', '/]'], trapezoid: ['[/', '\\]'], cylinder: ['[(', ')]'], doubleEllipse: ['(((', ')))'], roundRect: ['(', ')'],
+  parallelogram: ['[/', '/]'], trapezoid: ['[/', '\\]'], manualOperation: ['[\\', '/]'], cylinder: ['[(', ')]'], doubleEllipse: ['(((', ')))'], roundRect: ['(', ')'],
 };
 
 /** BPMN's figures as the Mermaid shape nearest each: an event's circle, a gateway's diamond without its marker. */

@@ -21,7 +21,7 @@ const DIRECTIONS: Readonly<Record<string, LayoutDirection>> = {
 export const SHAPE_OUTLINES: Readonly<Partial<Record<MermaidShape, Outline>>> = {
   rect: 'rect', rounded: 'roundRect', stadium: 'stadium', circle: 'ellipse', 'double-circle': 'doubleEllipse', diamond: 'diamond',
   cylinder: 'cylinder',
-  hexagon: 'hexagon', 'lean-right': 'parallelogram', 'lean-left': 'parallelogram', trapezoid: 'trapezoid', 'inv-trapezoid': 'trapezoid',
+  hexagon: 'hexagon', 'lean-right': 'parallelogram', 'lean-left': 'parallelogram', trapezoid: 'trapezoid', 'inv-trapezoid': 'manualOperation',
 };
 
 const META_OUTLINES: Readonly<Record<string, Outline>> = {
@@ -32,14 +32,14 @@ const META_OUTLINES: Readonly<Record<string, Outline>> = {
   diam: 'diamond', diamond: 'diamond', decision: 'diamond', question: 'diamond', hex: 'hexagon', hexagon: 'hexagon',
   prepare: 'hexagon', 'lean-r': 'parallelogram', 'lean-right': 'parallelogram', 'in-out': 'parallelogram',
   'lean-l': 'parallelogram', 'lean-left': 'parallelogram', 'out-in': 'parallelogram', 'trap-b': 'trapezoid',
-  trapezoid: 'trapezoid', priority: 'trapezoid', 'trap-t': 'trapezoid', 'inv-trapezoid': 'trapezoid', manual: 'trapezoid',
+  trapezoid: 'trapezoid', priority: 'trapezoid', 'trap-t': 'manualOperation', 'inv-trapezoid': 'manualOperation', manual: 'manualOperation',
 };
 
 /** The fields of a node's `@{ … }` metadata a diagram is read from. */
 export const META_KEYS = vocabulary({ shape: 'read', label: 'read' });
 
 /** Shapes, bracketed and named in metadata, whose outline is the mirror image of the one they read as. */
-const MIRRORED: ReadonlySet<string> = new Set(['lean-left', 'inv-trapezoid', 'lean-l', 'out-in', 'trap-t', 'manual']);
+const MIRRORED: ReadonlySet<string> = new Set(['lean-left', 'lean-l', 'out-in']);
 
 /** Warns, through `warnings`, where the shape `name` reads as its mirror image. */
 export function warnMirrored(name: string, warnings: Warnings): void {
