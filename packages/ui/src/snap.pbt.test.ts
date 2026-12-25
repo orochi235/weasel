@@ -41,7 +41,8 @@ const track = fc.record({
   min: fc.oneof(fc.double({ min: 0.001, max: 100, noNaN: true }), fc.constantFrom(0.01, 1, 10)),
   span: fc.oneof(fc.double({ min: 0.01, max: 1e4, noNaN: true }), fc.constantFrom(1, 99, 1000)),
   step: fc.constantFrom(0.001, 0.01, 0.1, 0.5, 1, 5, 25),
-  stopFs: fc.array(fc.double({ min: -0.2, max: 1.2, noNaN: true }), { maxLength: 5 }),
+  // A random double is nearly always tiny, which puts its stop on `min`: the thousandths spread them along the track.
+  stopFs: fc.array(fc.oneof(fc.double({ min: -0.2, max: 1.2, noNaN: true }), fc.integer({ min: -200, max: 1200 }).map((n) => n / 1000)), { maxLength: 5 }),
 }).map(({ scale, min, span, step, stopFs }) => {
   const max = min + span;
   return { name: scale[0], scale: scale[1], min, max, step, stops: stopFs.map((f) => min + f * span) };
@@ -52,12 +53,13 @@ describe('trackPlace', () => {
     const t = tally();
     await fc.assert(fc.property(track, fc.double({ min: -0.5, max: 1.5, noNaN: true }), (tr, raw) => {
       const place = trackPlace(tr.scale, tr.min, tr.max, tr.step, tr.stops);
-      // A linear track runs in value units, and the native input holds it to min..max itself.
-      if (!tr.scale) { expect(place.fromInput(tr.min + raw)).toBe(tr.min + raw); t.count('linear'); return; }
+      if (tr.scale) expect(place.step).toBe('any');
+      // A linear track with every stop on the grid runs in value units, and the native input holds it to min..max itself.
+      if (place.step !== 'any') { expect(place.fromInput(tr.min + raw)).toBe(tr.min + raw); t.count('linear'); return; }
       const v = place.fromInput(raw);
       expect(Number.isFinite(v)).toBe(true);
       expect(v >= tr.min && v <= tr.max).toBe(true);
-      t.count(tr.name);
+      t.count(tr.scale ? tr.name : 'linear off grid');
       const u = place.toInput(v);
       expect(u >= 0 && u <= 1).toBe(true);
       expect(place.fraction(v)).toBe(u);
@@ -69,15 +71,15 @@ describe('trackPlace', () => {
         expect(place.fromInput(at)).toBe(at <= 0 ? tr.min : at >= 1 ? tr.max : s);
       }
     }), runs(RUNS));
-    for (const n of ['linear', 'log', 'sqrt', 'linear factory']) t.atLeast(n, 20);
+    for (const n of ['linear', 'linear off grid', 'log', 'sqrt', 'linear factory']) t.atLeast(n, 20);
     t.atLeast('stop', 40);
   }, timeoutFor(RUNS, 2));
 
   it('steps a key within min..max, the way the key heads, catching a stop it crosses, Home and End to the ends', async () => {
     const t = tally();
     await fc.assert(fc.property(track, fc.double({ min: 0, max: 1, noNaN: true }), fc.constantFrom(...KEYS), fc.constantFrom<'ltr' | 'rtl'>('ltr', 'rtl'), (tr, f, key, dir) => {
-      fc.pre(tr.scale !== undefined);
       const place = trackPlace(tr.scale, tr.min, tr.max, tr.step, tr.stops);
+      fc.pre(place.step === 'any');
       const v = tr.min + f * (tr.max - tr.min);
       const out = place.keyStep(key, v, dir);
       expect(out).not.toBeNull();
