@@ -21,9 +21,6 @@ export interface PathAnchor {
   /** Set on the anchor a drawing command opens a subpath at without an `M`:
    *  no command draws it, but `pathToAnchors` counts it, so it is numbered. */
   implicit?: true;
-  /** Set on the first anchor of a closed subpath whose last curve ends
-   *  exactly on it: the index of that curve's end x, the same point again. */
-  closeCoordIndex?: number;
 }
 
 /** Walk a PolygonPath's command stream and yield one `PathAnchor` per
@@ -107,7 +104,6 @@ function foldClosingCurve(anchors: PathAnchor[], first: PathAnchor | null, last:
     delete prev.controlOut;
     return;
   }
-  first.closeCoordIndex = last.coordIndex;
   first.controlIn = last.controlIn;
 }
 
@@ -118,42 +114,5 @@ export function withCoord(path: PolygonPath, coordIndex: number, x: number, y: n
   const o = originOf(path);
   next[coordIndex] = x - o.x;
   next[coordIndex + 1] = y - o.y;
-  return { ...path, coords: next };
-}
-
-/** Translate anchor `anchorIndex` AND its attached control handles
- *  (`controlIn` / `controlOut`) by `(dx, dy)`. Used by `editAnchorsAction`
- *  when the dragged affordance is the anchor itself — moving the anchor
- *  without its handles would shear the surrounding bezier segments. */
-export function translateAnchor(
-  path: PolygonPath,
-  anchorIndex: number,
-  dx: number,
-  dy: number,
-): PolygonPath {
-  const anchors = enumerateAnchors(path);
-  const a = anchors[anchorIndex];
-  if (!a) return path;
-  const next = new Float32Array(path.coords);
-  // Anchor itself.
-  if (a.coordIndex >= 0) {
-    next[a.coordIndex] += dx;
-    next[a.coordIndex + 1] += dy;
-  }
-  if (a.closeCoordIndex !== undefined) {
-    next[a.closeCoordIndex] += dx;
-    next[a.closeCoordIndex + 1] += dy;
-  }
-  // In-handle of THIS anchor — the trailing pair of the incoming C/Q.
-  if (a.controlIn) {
-    next[a.controlIn.coordIndex] += dx;
-    next[a.controlIn.coordIndex + 1] += dy;
-  }
-  // Out-handle: the leading pair of the OUTGOING C/Q. Owned by this
-  // anchor's segment. A one-segment quadratic loop's control is both handles.
-  if (a.controlOut && a.controlOut.coordIndex !== a.controlIn?.coordIndex) {
-    next[a.controlOut.coordIndex] += dx;
-    next[a.controlOut.coordIndex + 1] += dy;
-  }
   return { ...path, coords: next };
 }

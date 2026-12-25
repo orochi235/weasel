@@ -5,7 +5,7 @@
  * what the user sees as draggable handles.
  */
 import { describe, it, expect } from 'vitest';
-import { enumerateAnchors, translateAnchor, withCoord } from './geometry';
+import { enumerateAnchors, withCoord } from './geometry';
 import {
   PATH_M,
   PATH_L,
@@ -17,6 +17,8 @@ import {
   type PolygonPath,
   pathToAnchors,
   anchorsToPath,
+  editAnchorSet,
+  translateAnchorBy,
   type PenAnchor,
 } from '@weasel-js/geom';
 
@@ -152,14 +154,6 @@ describe('a closed subpath whose last curve returns to its start', () => {
     expect(anchors.map((a) => a.anchorIndex)).toEqual([0, 1, 2, 3]);
     expect(anchors[0].controlOut).toEqual({ x: 4, y: -6, coordIndex: 2 });
     expect(anchors[0].controlIn).toEqual({ x: -4, y: 6, coordIndex: 10 });
-    expect(anchors[0].closeCoordIndex).toBe(12);
-  });
-
-  it('moves both copies of the seam point with the anchor', () => {
-    const moved = translateAnchor(loop, 0, 3, 5);
-    expect(Array.from(moved.coords)).toEqual(
-      [3, 5, 7, -1, 16, -6, 20, 0, 24, 6, -1, 11, 3, 5, 50, 50, 60, 50],
-    );
   });
 
   it('keeps a closing curve that stops short of the start as its own anchor', () => {
@@ -193,13 +187,21 @@ describe('a subpath a drawing command opens after Z', () => {
   });
 });
 
-describe('a one-segment quadratic loop', () => {
-  // M p0, Q c p0, Z: the one control is both the seam anchor's in and out handle.
-  const p = path([PATH_M, PATH_Q, PATH_Z], [0, 0, 10, 10, 0, 0]);
+describe('moving the implicit anchor a subpath opens after a closed curve', () => {
+  // M 0,0  Q 5,10 0,0  Z  L 10,0: the line opens a second subpath on the loop's start.
+  const p = path([PATH_M, PATH_Q, PATH_Z, PATH_L], [0, 0, 5, 10, 0, 0, 10, 0]);
 
-  it('moves its control once with the anchor', () => {
-    const moved = translateAnchor(p, 0, 5, 0);
-    expect([...moved.coords]).toEqual([5, 0, 15, 10, 5, 0]);
+  it('leaves the closed curve closed and the anchor count unchanged', () => {
+    const before = pathToAnchors(p);
+    expect(before.anchors.map((sub) => sub.length)).toEqual([1, 2]);
+    const moved = editAnchorSet(p, (set) => translateAnchorBy(set, 1, 3, 4));
+    expect(moved).not.toBeNull();
+    const after = pathToAnchors(moved!);
+    expect(after.closed).toEqual(before.closed);
+    expect(after.anchors.map((sub) => sub.length)).toEqual([1, 2]);
+    expect(after.anchors[0][0]).toMatchObject({ x: 0, y: 0 });
+    expect(after.anchors[1][0]).toMatchObject({ x: 3, y: 4 });
+    expect(enumerateAnchors(moved!)).toHaveLength(3);
   });
 });
 
