@@ -80,6 +80,29 @@ describe('plot.editValue', () => {
     expect(JSON.stringify(scene.toJSON())).not.toContain('domain');
   });
 
+  it('commits with its preview shown on the scene, root and marks alike, reading the stored spec', () => {
+    const fitted: XyChartData = { ...DATA, y: { min: 0 } };
+    const { scene, handle, unit, ctx, start } = setup(fitted);
+    const drag = start();
+    const at = { x: handle.at.x, y: handle.at.y + 2 - 6 * unit };
+    drag.onMove!(ctx(at));
+    // What publishPreviews shows: every previewed id's data, the root's included.
+    const hold = scene.overrides.hold();
+    hold.show(drag.previewIds!()!.map((id) => {
+      const data = drag.previewData!(id) as PlotSceneData;
+      const pose = drag.previewPose!(id) as RectPose | null;
+      return [id as NodeId, { data: () => data, ...(pose ? { pose } : {}) }] as const;
+    }));
+    const proposed = ((drag.previewData!('p') as { plot: PlotRootTrait }).plot.data as XyChartData).series[0]!.values[1];
+    drag.onEnd!(ctx(at), 'commit');
+    hold.drop();
+    const stored = plotRootOf(scene.get('p' as NodeId))!;
+    expect((stored.data as XyChartData).series[0]!.values[1]).toBe(proposed);
+    expect(plotHoldOf(stored)).toBeUndefined();
+    scene.history.undo();
+    expect(plotRootOf(scene.get('p' as NodeId))!.data).toBe(fitted);
+  });
+
   it('commits the value under the pointer, the grab offset kept, as one undo entry', () => {
     const { scene, handle, unit, ctx, start } = setup();
     const drag = start();
