@@ -116,7 +116,9 @@ function settleSeed(store: LabStore, records: RecordCache, { fingerprint, trialI
 /** `seed` as stored to tell it apart from another. A `state` or `view` given as `undefined` overrides what the
  *  config would give, as one left out does not, so the two must not read the same. */
 function seedFingerprint(seed: PresentationSeed): string {
-  const unset = (['state', 'view'] as const).filter((k) => Object.hasOwn(seed, k) && seed[k] === undefined);
+  const unset = (['state', 'view'] as const).filter(
+    (k) => Object.hasOwn(seed, k) && seed[k] === undefined,
+  );
   return stableStringify(unset.length > 0 ? { ...seed, unset } : seed);
 }
 
