@@ -151,8 +151,9 @@ export function blocksOf(sheets: Iterable<CSSStyleSheet>, doc: Document): Blocks
         if (style.cssRules) visit(style.cssRules, host, layer, tentative, { kind: 'style', selector, within });
         continue;
       }
-      if (rule.type === NEWER_RULE && within?.kind === 'style' && !('cssRules' in rule)) {
-        // Declarations written after a nested rule (`CSSNestedDeclarations`) are the enclosing rule's.
+      if (rule.type === NEWER_RULE && within !== null && !('cssRules' in rule)) {
+        // Declarations written after a nested rule, or directly in an `@scope` (`CSSNestedDeclarations`), are the enclosing
+        // rule's, or the scoping root's.
         const { style } = rule as CSSRule & { style?: CSSStyleDeclaration };
         if (style) blocks.push({ target: { selector: selectorOf(within), scopes: scopesOf(within) }, cssText: style.cssText, layer, tentative });
         continue;

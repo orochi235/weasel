@@ -71,6 +71,12 @@ describe('tokensReadAt in a browser', () => {
     expect(readsWith(css, '<div class="pane"><nav class="nav"><a href="/a&b" title="x&y" id="t">b</a></nav></div>')).toEqual(['accent', 'border']);
   });
 
+  it("counts declarations written directly in an @scope for its scoping root", () => {
+    const css = `@scope (.card) { color: var(--wzl-fg); }`;
+    expect(readsWith(css, '<div class="pane"><div class="card" id="t">b</div></div>')).toEqual(['fg']);
+    expect(readsWith(css, '<div class="pane"><div class="other" id="t">b</div></div>')).toEqual([]);
+  });
+
   it('never matches a top-level & against the clicked element itself', () => {
     expect(readsWith(`& { color: var(--wzl-danger); }`, '<div class="pane"><button id="t">b</button></div>')).toEqual([]);
   });
