@@ -1,5 +1,5 @@
 ---
-'@weasel-js/menu': patch
+'@weasel-js/menu': major
 ---
 
 `onCarry` pairs a redrawn row by its key alone, as the highlight follows it, so a row redrawn as another kind is no longer reported as gone

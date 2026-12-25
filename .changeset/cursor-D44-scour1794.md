@@ -1,5 +1,5 @@
 ---
-'@weasel-js/cursor': patch
+'@weasel-js/cursor': major
 ---
 
 A baked custom cursor whose stroke or halo reaches past its box grows its image to hold it, instead of being clipped at the edge.
