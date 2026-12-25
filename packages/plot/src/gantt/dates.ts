@@ -2,12 +2,13 @@
 import type { TimeUnit } from '@weasel-js/scale';
 import { plainDecimal, shiftedDecimal } from './decimal';
 
-const TOKENS = ['YYYY', 'MMMM', 'MMM', 'SSS', 'YY', 'MM', 'DD', 'HH', 'mm', 'ss', 'M', 'D', 'H', 'm', 's', 'X', 'x'] as const;
+const TOKENS = ['YYYY', 'MMMM', 'MMM', 'SSS', 'YY', 'MM', 'DD', 'HH', 'hh', 'mm', 'ss', 'M', 'D', 'H', 'h', 'm', 's', 'A', 'a', 'X', 'x'] as const;
 type Token = (typeof TOKENS)[number];
 type Part = { token: Token } | { literal: string };
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const SHORT_MONTHS = MONTHS.map((name) => name.slice(0, 3));
+const MERIDIEMS = ['AM', 'PM'];
 
 /** A pattern matching any of `words`, each letter in either case. */
 const anyCase = (words: readonly string[]) => words.map((w) => w.replace(/[a-z]/gi, (c) => `[${c.toUpperCase()}${c.toLowerCase()}]`)).join('|');
@@ -17,7 +18,9 @@ const monthNamed = (names: readonly string[], name: string) => names.findIndex((
 
 const PATTERN: Readonly<Record<Token, string>> = {
   MMMM: anyCase(MONTHS), MMM: anyCase(SHORT_MONTHS),
+  A: anyCase(MERIDIEMS), a: anyCase(MERIDIEMS),
   YYYY: '\\d{4}', YY: '\\d{2}', MM: '\\d{2}', M: '\\d{1,2}', DD: '\\d{2}', D: '\\d{1,2}', HH: '\\d{2}', H: '\\d{1,2}',
+  hh: '\\d{2}', h: '\\d{1,2}',
   mm: '\\d{2}', m: '\\d{1,2}', ss: '\\d{2}', s: '\\d{1,2}', SSS: '\\d{3}', X: '[+-]?\\d+(?:\\.\\d+)?', x: '[+-]?\\d+',
 };
 
@@ -63,7 +66,7 @@ const DAY = 86_400_000;
 
 /** Each field's step from one date a format writes to the next, finest first. */
 const STEPS: readonly (readonly [readonly Token[], number | 'month' | 'year'])[] = [
-  [['x', 'X', 'SSS'], 1], [['ss', 's'], 1000], [['mm', 'm'], 60_000], [['HH', 'H'], 3_600_000], [['DD', 'D'], DAY],
+  [['x', 'X', 'SSS'], 1], [['ss', 's'], 1000], [['mm', 'm'], 60_000], [['HH', 'H', 'hh', 'h'], 3_600_000], [['DD', 'D'], DAY],
   [['MMMM', 'MMM', 'MM', 'M'], 'month'], [['YYYY', 'YY'], 'year'],
 ];
 
@@ -110,6 +113,8 @@ export function parseGanttDate(text: string, format: string): number | null {
   const m = new RegExp(`^${parts.map((p) => ('token' in p ? `(${PATTERN[p.token]})` : escapeRe(p.literal))).join('')}$`).exec(text.trim());
   if (m === null) return null;
   const f = { year: 1970, month: 1, day: 1, hour: 0, minute: 0, second: 0, ms: 0 };
+  let meridiem: 'am' | 'pm' | undefined;
+  let hourRead = false;
   let group = 1;
   for (const p of parts) {
     if (!('token' in p)) continue;
@@ -124,11 +129,17 @@ export function parseGanttDate(text: string, format: string): number | null {
       case 'MMM': f.month = monthNamed(SHORT_MONTHS, text); break;
       case 'MM': case 'M': f.month = n; break;
       case 'DD': case 'D': f.day = n; break;
-      case 'HH': case 'H': f.hour = n; break;
+      case 'HH': case 'H': case 'hh': case 'h': f.hour = n; hourRead = true; break;
+      case 'A': case 'a': meridiem = text.toLowerCase() === 'pm' ? 'pm' : 'am'; break;
       case 'mm': case 'm': f.minute = n; break;
       case 'ss': case 's': f.second = n; break;
       case 'SSS': f.ms = n; break;
     }
+  }
+  // A meridiem can come before the hour, so it applies once every field is read: 12 AM is 0 and 12 PM is 12.
+  if (meridiem !== undefined && hourRead) {
+    if (f.hour < 1 || f.hour > 12) return null;
+    f.hour = (f.hour % 12) + (meridiem === 'pm' ? 12 : 0);
   }
   if (f.month < 1 || f.month > 12 || f.day < 1 || f.hour > 23 || f.minute > 59 || f.second > 59) return null;
   const t = utc(f.year, f.month - 1, f.day, f.hour, f.minute, f.second, f.ms);
@@ -182,7 +193,8 @@ export function formatGanttDate(t: number, format: string): string {
     YYYY: () => pad(d.getUTCFullYear(), 4), YY: () => pad(d.getUTCFullYear() % 100), MM: () => pad(d.getUTCMonth() + 1),
     M: () => String(d.getUTCMonth() + 1), MMMM: () => MONTHS[d.getUTCMonth()]!, MMM: () => SHORT_MONTHS[d.getUTCMonth()]!,
     DD: () => pad(d.getUTCDate()), D: () => String(d.getUTCDate()),
-    HH: () => pad(d.getUTCHours()), H: () => String(d.getUTCHours()), mm: () => pad(d.getUTCMinutes()), m: () => String(d.getUTCMinutes()),
+    HH: () => pad(d.getUTCHours()), H: () => String(d.getUTCHours()), hh: () => pad(d.getUTCHours() % 12 || 12),
+    h: () => String(d.getUTCHours() % 12 || 12), A: () => (d.getUTCHours() < 12 ? 'AM' : 'PM'), a: () => (d.getUTCHours() < 12 ? 'am' : 'pm'), mm: () => pad(d.getUTCMinutes()), m: () => String(d.getUTCMinutes()),
     ss: () => pad(d.getUTCSeconds()), s: () => String(d.getUTCSeconds()), SSS: () => pad(d.getUTCMilliseconds(), 3),
     X: () => shiftedDecimal(plainDecimal(t), -3), x: () => plainDecimal(Math.floor(t)),
   };
