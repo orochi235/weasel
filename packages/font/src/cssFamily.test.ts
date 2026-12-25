@@ -61,3 +61,23 @@ describe('fontFamilies', () => {
     expect(fontFamilies('')).toEqual([]);
   });
 });
+
+describe('fontFamilies, as CSS tokenizes a list', () => {
+  it('drops comments outside strings and keeps them inside', () => {
+    expect(fontFamilies('Inter /* primary */, sans-serif')).toEqual(['Inter', 'sans-serif']);
+    expect(fontFamilies('"A /* b */", serif')).toEqual(['A /* b */', 'serif']);
+  });
+
+  it('keeps an escaped space beside a separating one', () => {
+    expect(fontFamilies('Acme\\  Sans')).toEqual(['Acme  Sans']);
+  });
+
+  it('lets a hex escape take one space and keeps the next as the separator', () => {
+    expect(fontFamilies('A\\26  B, serif')).toEqual(['A& B', 'serif']);
+  });
+
+  it('keeps a no-break space inside a name', () => {
+    expect(fontFamilies('A\u00a0B, serif')).toEqual(['A\u00a0B', 'serif']);
+  });
+});
+
