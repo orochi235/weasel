@@ -68,7 +68,9 @@ function prevDistinct(pl: Polyline, i: number): number {
  * `fromClosed` marks an open run cut from a closed subpath, which takes no start or end site.
  * A head the line stops `insets` short of is seated on the shortened line: its back on the
  * line's cut end and its axis along the line there, so a curving shaft enters the back of the
- * head square. Its tip then sits `inset` past the cut, along that axis.
+ * head square. Its tip then sits `inset` past the cut, along that axis. Both ends are cut
+ * together, as the ribbon cuts them, so where the insets eat the whole run both heads sit on
+ * the line's own ends.
  */
 export function markerSites(
   pl: Polyline,
@@ -76,12 +78,31 @@ export function markerSites(
   fromClosed = pl.closed,
   insets: MarkerSiteInsets = {},
 ): MarkerSite[] {
+  const start = insets.start ?? 0, end = insets.end ?? 0;
+  const cut = start > 0 || end > 0 ? trimPolyline(pl, Math.max(start, 0), Math.max(end, 0)) : pl;
+  return markerSitesOnCut(pl, want, fromClosed, insets, cut);
+}
+
+/**
+ * {@link markerSites}, with the line both insets cut, `cut`, given: `null` where the insets
+ * consume the whole run, and then both heads sit on the line's own ends, as when nothing is cut.
+ * A caller that trims each end in a space of its own measures `cut` there.
+ */
+export function markerSitesOnCut(
+  pl: Polyline,
+  want: MarkerSiteRequest,
+  fromClosed: boolean,
+  insets: MarkerSiteInsets,
+  cut: Polyline | null,
+): MarkerSite[] {
   const out: MarkerSite[] = [];
   const n = pl.points.length / 2;
   if (n < 2) return out;
 
+  // A line the trim left whole, a closed one, gives no cut end to seat on.
+  const seatOn = cut === pl ? null : cut;
   if (want.start && !fromClosed) {
-    const seat = seated(pl, insets.start ?? 0, 'start');
+    const seat = seated(seatOn, insets.start ?? 0, 'start');
     if (seat) {
       // Reversed, so a start head points away from the line body the way an
       // end head does. SVG spells this `auto-start-reverse`; here it is the
@@ -119,7 +140,7 @@ export function markerSites(
   }
 
   if (want.end && !fromClosed) {
-    const seat = seated(pl, insets.end ?? 0, 'end');
+    const seat = seated(seatOn, insets.end ?? 0, 'end');
     if (seat) {
       out.push({ x: seat.x, y: seat.y, angle: Math.atan2(seat.dy, seat.dx), role: 'end' });
     } else {
@@ -134,13 +155,11 @@ export function markerSites(
 }
 
 /** Where a head the line stops `inset` short of at `end` goes, and the outward
- *  direction it points: `inset` on from the shortened line's end, along the
- *  line's last direction there. `null` with no inset, or when the inset eats
- *  the whole line. */
-function seated(pl: Polyline, inset: number, end: 'start' | 'end'): { x: number; y: number; dx: number; dy: number } | null {
-  if (!(inset > 0)) return null;
-  const cut = trimPolyline(pl, end === 'start' ? inset : 0, end === 'end' ? inset : 0);
-  if (cut === null || cut === pl) return null;
+ *  direction it points: `inset` on from `cut`'s end, the line with both ends
+ *  stopped short, along its last direction there. `null` with no inset, or when
+ *  the insets eat the whole line. */
+function seated(cut: Polyline | null, inset: number, end: 'start' | 'end'): { x: number; y: number; dx: number; dy: number } | null {
+  if (!(inset > 0) || cut === null) return null;
   const m = cut.points.length / 2;
   if (end === 'end') {
     const p = prevDistinct(cut, m - 1);

@@ -2,6 +2,6 @@
 '@weasel-js/stroke': patch
 ---
 
-Overlapping marker heads stack start, mids, end under a stretching view too, where a `{ px }` head used to paint over the end head.
+Overlapping marker heads stack start, then mids, then end, under a stretching view as under a uniform one.
 
 <!-- entry: fix visual -->

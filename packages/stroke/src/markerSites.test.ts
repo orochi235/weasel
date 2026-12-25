@@ -138,3 +138,12 @@ describe('markerSites at a mid vertex repeating a neighbor', () => {
     expect(got[0]).toMatchObject({ x: 5, y: 5, angle: 0 });
   });
 });
+
+describe('markerSites with insets that meet', () => {
+  it('sits both heads on the line\'s ends when the insets eat it together', () => {
+    const got = markerSites(bent(), { start: true, mid: false, end: true }, false, { start: 12, end: 12 });
+    expect(got[0]).toMatchObject({ role: 'start', x: 0, y: 0 });
+    expect(got[1]).toMatchObject({ role: 'end', x: 10, y: 10 });
+    expect(got[1].angle).toBeCloseTo(Math.PI / 2, 9);
+  });
+});

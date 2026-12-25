@@ -10,7 +10,8 @@ import { extractPolylines, type Polyline } from '@weasel-js/geom/tessellate';
 import { createPart, createWarnOnce } from '@weasel-js/registry';
 import { markerOf, type MarkerEntry } from './strokeMarkers';
 import { markerKeyOf, resolveMarkerSize, strokeInsets } from './markerInset';
-import { markerSites } from './markerSites';
+import { markerSitesOnCut } from './markerSites';
+import { headInset, trimInSpace } from './tessellate/insets';
 import { strokeFlattening } from './tessellate/flattening';
 import { ribbonAligns } from './tessellate/stroke';
 import { widestStrokeWidth } from './tessellate/vertexWidths';
@@ -141,14 +142,22 @@ export function markerPlacements(
   }
 
   const insets = strokeInsets(stroke, strokeWidth);
+  const cuts = insets.start > 0 || insets.end > 0;
+  const ribbon = spaces.ribbon?.metric ?? null;
   const out: MarkerPlacement[] = [];
   for (const { polyline: pl, fromClosed } of headRuns(path, stroke, polylines)) {
+    // Both ends are cut together, each inset in its head's own space, as the ribbon cuts them (`strokeToPath`).
+    const shared = !cuts || fromClosed ? pl : trimInSpace(
+      ownPoints(pl), null, ribbon,
+      headInset(insets.start, spaces.start, spaces.ribbon), headInset(insets.end, spaces.end, spaces.ribbon),
+    );
     // Paint order is start, mids in path order, end, whichever heads share a space.
     const byRole: Record<MarkerPlacement['role'], MarkerPlacement[]> = { start: [], mid: [], end: [] };
     for (const [space, want] of groups) {
-      const inSpace = space ? { ...pl, points: pl.points.slice() } : pl;
+      const inSpace = space ? ownPoints(pl) : pl;
       if (space) polylineIntoMetric(inSpace, space.metric);
-      for (const site of markerSites(inSpace, want, fromClosed, insets)) {
+      const cut = shared === pl ? inSpace : shared && trimInSpace(ownPoints(shared), ribbon, space?.metric ?? null, 0, 0);
+      for (const site of markerSitesOnCut(inSpace, want, fromClosed, insets, cut)) {
         const ref: MarkerRef | undefined = refs[site.role];
         if (ref === undefined) continue;
         const entry = markerOf(ref);
@@ -166,6 +175,9 @@ export function markerPlacements(
   }
   return out;
 }
+
+/** `pl` with points of its own, for a step that maps them in place. */
+const ownPoints = (pl: Polyline): Polyline => ({ ...pl, points: pl.points.slice() });
 
 const warnOnce = createWarnOnce();
 
