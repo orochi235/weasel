@@ -1,15 +1,19 @@
 import { useRef } from 'react';
 import { finishColorPicksWithin } from './usePickerClose';
 
-/** Finish a pick before a surrounding editor replaces its value or unmounts its field. */
-export function useColorPickBoundary<V, R>(onChange: (next: V) => R) {
+/**
+ * Finish a pick before a surrounding editor replaces its value or unmounts its field. `onChange` may return the value
+ * the owner actually applied, as the kit's edit protocol lets it; `finish` then hands back that, not the pick.
+ */
+export function useColorPickBoundary<V>(onChange: (next: V) => V | void) {
   const root = useRef<HTMLDivElement>(null);
   const finishing = useRef<{ value: V | undefined } | null>(null);
   return {
     root,
-    onChange(next: V): R {
-      if (finishing.current) finishing.current.value = next;
-      return onChange(next);
+    onChange(next: V): V | void {
+      const applied = onChange(next);
+      if (finishing.current) finishing.current.value = applied === undefined ? next : applied;
+      return applied;
     },
     finish<T extends V | undefined>(value: T): V | T {
       const current: { value: V | T } = { value };
