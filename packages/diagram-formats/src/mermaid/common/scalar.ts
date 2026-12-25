@@ -32,7 +32,7 @@ function doubleQuoted(text: string, from: number): Scalar {
     if (hex !== undefined && /^[\da-f]+$/i.test(hex) && hex.length === digits && Number.parseInt(hex, 16) <= 0x10ffff) {
       value += String.fromCodePoint(Number.parseInt(hex, 16));
       i += digits!;
-    } else value += Object.hasOwn(ESCAPES, e) ? ESCAPES[e] : e;
+    } else value += Object.hasOwn(ESCAPES, e) ? ESCAPES[e] : `\\${e}`; // YAML refuses any other escape; its text is kept
   }
   return { value, end: text.length, quoted: true, closed: false };
 }
