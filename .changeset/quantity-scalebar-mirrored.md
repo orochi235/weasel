@@ -2,6 +2,6 @@
 '@weasel-js/quantity': patch
 ---
 
-`scaleBar` measures a frame drawn mirrored (a negative `drawnAt`) as it does the upright one, rather than always drawing its shortest bar at a negative length.
+`scaleBar` measures a frame drawn mirrored (a negative `drawnAt`) as it does an upright one, rather than drawing a negative-length bar.
 
 <!-- entry: fix -->
