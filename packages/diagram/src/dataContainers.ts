@@ -49,11 +49,61 @@ export interface DataRegions {
   parentOf: ReadonlyMap<string, string>;
 }
 
+/** Why {@link containerParents} passed over a member a region claims: another region claimed it first, or taking it
+ *  would put a container inside itself. */
+export type RefusedClaim = 'taken' | 'loop';
+
 /**
- * Settle what each region holds. A member already claimed, a pool, an
- * unknown id, and a claim that would put a container inside itself are
- * passed over. Throws on a container or lane id already in `ids`, and adds
- * each to it.
+ * Which region each node and region of `containers` is directly inside, by the rule `diagramScene` draws: every pool's
+ * lanes under it first, then each container's `members` and each pool lane's `members`, in order, a member staying in
+ * the first region to claim it. A pool's `members` and a container's `lanes` are ignored; a pool, a lane, an id that is
+ * neither a container nor one of `nodeIds`, and a claim that would put a container inside itself are passed over.
+ * `onRefused` hears of a member another region claimed first and of a loop, not of the rest. A repeated id is taken
+ * at its first place; `diagramScene` refuses one.
+ */
+export function containerParents(
+  containers: readonly DataContainer[],
+  nodeIds: ReadonlySet<string>,
+  onRefused?: (id: string, holder: string, why: RefusedClaim) => void,
+): Map<string, string> {
+  const roles = new Map<string, ContainerRole>();
+  const parentOf = new Map<string, string>();
+  for (const c of containers) {
+    if (roles.has(c.id)) continue;
+    roles.set(c.id, c.role);
+    if (c.role !== 'pool') continue;
+    for (const l of c.lanes ?? []) {
+      if (roles.has(l.id)) continue;
+      roles.set(l.id, 'lane');
+      parentOf.set(l.id, c.id);
+    }
+  }
+  const claim = (holder: string, id: string) => {
+    const role = roles.get(id);
+    if (role === undefined ? !nodeIds.has(id) : role !== 'container') return;
+    const was = parentOf.get(id);
+    if (was !== undefined) {
+      if (was !== holder) onRefused?.(id, holder, 'taken');
+      return;
+    }
+    for (let at: string | undefined = holder; at !== undefined; at = parentOf.get(at)) {
+      if (at === id) {
+        onRefused?.(id, holder, 'loop');
+        return;
+      }
+    }
+    parentOf.set(id, holder);
+  };
+  for (const c of containers) {
+    if (c.role === 'container') for (const m of c.members ?? []) claim(c.id, m);
+    else for (const l of c.lanes ?? []) for (const m of l.members ?? []) claim(l.id, m);
+  }
+  return parentOf;
+}
+
+/**
+ * Settle what each region holds, by {@link containerParents}. Throws on a container or lane id already in `ids`, and
+ * adds each to it.
  */
 export function resolveContainers(
   containers: readonly DataContainer[],
@@ -61,7 +111,6 @@ export function resolveContainers(
   nodeIds: ReadonlySet<string>,
 ): DataRegions {
   const byId = new Map<string, DataRegion>();
-  const parentOf = new Map<string, string>();
   const declare = (r: DataRegion) => {
     if (ids.has(r.id)) throw new Error(`diagramScene: container id "${r.id}" is already a node, cluster, or container id`);
     ids.add(r.id);
@@ -85,22 +134,11 @@ export function resolveContainers(
         ...(l.label !== undefined ? { label: l.label } : {}), ...(l.size !== undefined ? { size: l.size } : {}),
         ...(l.colors !== undefined ? { colors: l.colors } : {}),
       });
-      parentOf.set(l.id, c.id);
-      byId.get(c.id)!.direct.push(l.id);
     });
   }
-  const claim = (holder: DataRegion, id: string) => {
-    if (parentOf.has(id)) return;
-    const region = byId.get(id);
-    if (region === undefined ? !nodeIds.has(id) : region.role !== 'container') return;
-    for (let at: string | undefined = holder.id; at !== undefined; at = parentOf.get(at)) if (at === id) return;
-    parentOf.set(id, holder.id);
-    holder.direct.push(id);
-  };
-  for (const c of containers) {
-    if (c.role === 'container') for (const m of c.members ?? []) claim(byId.get(c.id)!, m);
-    else for (const l of c.lanes ?? []) for (const m of l.members ?? []) claim(byId.get(l.id)!, m);
-  }
+  const parentOf = containerParents(containers, nodeIds);
+  // Lanes first, in their pool's order, then members in the order they were claimed.
+  for (const [id, holder] of parentOf) byId.get(holder)!.direct.push(id);
   const regions: DataRegion[] = [];
   const visit = (r: DataRegion) => {
     const parent = parentOf.get(r.id);

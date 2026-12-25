@@ -26,7 +26,8 @@ page holds a `SequenceData` (see `@weasel-js/diagram`), which carries no places:
 it is laid out whenever it is drawn, and its `name` is the diagram's title. A
 `'plot'` page holds one chart, a `PlotData` from `@weasel-js/plot`, which fills
 the page. A graph page may also hold `embeds`: plots and sequences drawn among its
-shapes, each with its `box` from the page's corner and the `container` or lane it sits in, if any. Ids share one namespace across the document. Every format lists the
+shapes, each with its `box` from the page's corner, the `container` or lane it sits in, if any, and the `rotation`
+and `transform` it is drawn with, about its box's center, if it is turned, skewed, or mirrored. Ids share one namespace across the document. Every format lists the
 page `kinds` it holds; a writer of the whole document leaves out a page of
 another kind with a warning, a one-page writer throws on one, and `formatFits` says whether a format can write a whole document.
 `scenePageKinds(scene)` says which kinds a scene would export as from its
@@ -248,12 +249,16 @@ naming the line on text it cannot read, and warns of what it drops.
 
 | Mermaid | Diagram |
 | --- | --- |
-| `A`, `A["Label"]` | a box of its name row |
+| `A`, `A["Label"]` | a box of its name row; a name is bare (letters and digits of any script, `_`, `-`, `*`) or double-quoted, `"Order Item"`, its id the text inside the quotes |
 | `A { type name PK, FK "comment" }` | a divider, then a `field` row per attribute: the type as its label; the name, keys, and comment as its value |
 | `\|o` `\|\|` `}o` `}\|` (and mirrored) | `crow-zero-one`, `crow-one`, `crow-zero-many`, `crow-one-many` at that end |
 | `--`, `..` | solid, dashed |
 | `A \|\|--o{ B : label` | the label |
-| `style`, `classDef`, `class` | colors |
+| `style`, `classDef`, `class`, `:::` | colors |
+
+The writer spells an id bare where Mermaid reads it bare, else quoted, its colors then by a `classDef` and `:::` since
+`style` takes no quoted name. An id no quote holds (a `"`, `%`, backslash, or line break in it) is written cleaned, with
+a warning.
 
 `mindmap`, notation `'mindmap'`:
 

@@ -158,6 +158,11 @@ export function embedProblem(e: unknown, label: string, of: CheckerOf): string |
   const box = e.box;
   if (!isRecord(box) || !BOX_KEYS.every((k) => typeof box[k] === 'number' && Number.isFinite(box[k]))) return `${name}that has no finite box`;
   if (e.container !== undefined && typeof e.container !== 'string') return `${name}whose container is not a string id`;
+  if (e.rotation !== undefined && !(typeof e.rotation === 'number' && Number.isFinite(e.rotation))) return `${name}whose rotation is not a finite number`;
+  const t = e.transform;
+  if (t !== undefined && !(Array.isArray(t) && t.length === 4 && t.every((n) => typeof n === 'number' && Number.isFinite(n)))) {
+    return `${name}whose transform is not four finite numbers`;
+  }
   if (!isRecord(e.data)) return `${name}with no data object`;
   return e.kind === 'plot' ? plotDataProblem(e.data, name) : sequenceDataProblem(e.data, name, of);
 }

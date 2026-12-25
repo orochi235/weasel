@@ -12,7 +12,7 @@ import { C4_NOTATIONS, readC4 } from './c4/read';
 import { writeC4 } from './c4/write';
 import { readClassDiagram } from './class/read';
 import { writeClassDiagram } from './class/write';
-import { MERMAID_KINDS, headerWord } from './common/header';
+import { MERMAID_KINDS, headerWord, sourceText } from './common/header';
 import { readErDiagram } from './er/read';
 import { writeErDiagram } from './er/write';
 import { readFlowchart } from './flowchart/read';
@@ -107,7 +107,7 @@ const FLOWCHART_HEADER = /^(?:flowchart|graph|flowchart-elk)(?:\s+(?:[Tt][BbDd]|
 /** Whether the first line after a flowchart header, past blank and comment lines, opens with `{`: no flowchart does,
  *  and a DOT graph whose brace sits on its own line does. */
 function bracedBody(text: string, line: number): boolean {
-  const next = text.replace(/\r\n?/g, '\n').split('\n').slice(line).map((l) => l.trim())
+  const next = sourceText(text).split('\n').slice(line).map((l) => l.trim())
     .find((l) => l !== '' && !/^(?:%%|\/\/|#)/.test(l));
   return next?.startsWith('{') ?? false;
 }

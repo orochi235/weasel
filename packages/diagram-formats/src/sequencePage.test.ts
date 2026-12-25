@@ -1,7 +1,7 @@
 import { placedPagesOf } from '@weasel-js/core';
 import { DIAGRAM_THEMES, sequenceRootOf, type SequenceData } from '@weasel-js/diagram';
 import { describe, expect, it } from 'vitest';
-import { formatFitsKinds, type DiagramDocument, type SequencePage } from './document';
+import { formatFits, formatFitsKinds, type DiagramDocument, type SequencePage } from './document';
 import { DIAGRAM_DOT } from './dot/format';
 import { documentFromScene } from './fromScene';
 import { DIAGRAM_JSON } from './jsonFormat';
@@ -57,6 +57,9 @@ describe('sequence pages', () => {
     expect([...scenePageKinds(sceneOf({ pages: [DOC.pages[1]!] }))]).toEqual(['sequence']);
     expect(formatFitsKinds(DIAGRAM_JSON, kinds)).toBe(true);
     expect(formatFitsKinds(DIAGRAM_DOT, kinds)).toBe(false);
+    const { write: _w, ...readOnly } = DIAGRAM_JSON;
+    expect(formatFitsKinds(readOnly, kinds)).toBe(false);
+    expect(formatFits(readOnly, { pages: [] })).toBe(false);
   });
 
   it('answers the kind of the one page a one-page writer writes', () => {

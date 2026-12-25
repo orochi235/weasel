@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { composeWorldPose, contentRoots, createPageRun, createScene, scenePoseAdapter, type InvocationCtx, type OngoingHandle, type OngoingInvoker, type RectPose } from '@weasel-js/core';
+import { composeWorldPose, contentRoots, createPageRun, createScene, placedPagesOf, scenePoseAdapter, type InvocationCtx, type OngoingHandle, type OngoingInvoker, type RectPose } from '@weasel-js/core';
 import { DIAGRAM_THEMES, DIAGRAM_THEME_KEY, diagramScene, offPageOps, sequenceRootOf, setDiagramColor, withDiagramRegistry, type DataEdge, type DataNode, type Row, type SequenceData } from '@weasel-js/diagram';
 import { plotRootOf } from '@weasel-js/plot';
 import { documentFromScene } from './fromScene';
+import { PAGE_TEMPLATES } from './templates/catalog';
+import { addTemplatePage } from './templates/templateScene';
 import { documentSpecs } from './toScene';
 import { DOC_DATA, MEASURE, THEME, docScene, drawnScene, pagedDocScene, type DocScene } from './testing/docScene';
 import type { DiagramDocument } from './document';
@@ -56,6 +58,22 @@ describe('documentFromScene', () => {
     expect(page.data.nodes.map((n) => n.at)).toEqual([{ x: 0, y: 0 }, { x: 300, y: 0 }]);
   });
 
+  it('reads a scene with no pages as one page around a turned shape as it is drawn, and its upright box', () => {
+    const turned = () => {
+      const scene = createScene<unknown, string, RectPose>({ systemLayers: [{ id: 'main' }], registry: withDiagramRegistry() });
+      for (const spec of diagramScene({ nodes: [{ id: 'a', at: { x: 500, y: 400 }, width: 200, height: 20 }], edges: [] }, { layout: 'none' })) scene.add(spec as never);
+      scene.setPose('a' as never, { ...(scene.get('a' as never)!.pose as RectPose), rotation: Math.PI / 2 });
+      return scene;
+    };
+    const page = asGraph(documentFromScene(turned()).pages[0]!);
+    expect(page.width).toBeCloseTo(200);
+    expect(page.height).toBeCloseTo(200);
+    const scene = turned();
+    addTemplatePage(scene, PAGE_TEMPLATES.flowchart!, { theme: THEME });
+    const held = placedPagesOf(scene)[0]!;
+    expect([held.x, held.y, held.width, held.height].map((n) => Math.round(n))).toEqual([500, 310, 200, 200]);
+  });
+
   it('measures a page around its shapes only, leaving out an empty page run', () => {
     const scene = createScene<unknown, string, RectPose>({ systemLayers: [{ id: 'main' }], registry: withDiagramRegistry() });
     createPageRun(scene, []);
@@ -103,6 +121,22 @@ describe('documentFromScene', () => {
     expect(read(paper).theme).toBe('paper');
     const custom = { ...paper, id: 'mine' };
     expect(read(custom).theme).toBe(custom);
+  });
+
+  it('records the theme it read colors against when the scene names one this build cannot resolve', () => {
+    const data = { nodes: [{ id: 'a', lines: ['A'], at: { x: 10, y: 10 }, width: 80, height: 40 }], edges: [] };
+    const paper = DIAGRAM_THEMES.paper!;
+    const read = (value: unknown, theme?: typeof THEME) => documentFromScene(
+      pagedDocScene(diagramScene(data, { layout: 'none', measure: MEASURE, theme: paper }), { doc: { [DIAGRAM_THEME_KEY]: value } }), theme === undefined ? {} : { theme },
+    ).theme;
+    expect(read('from-a-newer-build', paper)).toBe('paper');
+    expect(read('from-a-newer-build')).toBe('night');
+    expect(read({ id: 'broken' }, paper)).toBe('paper');
+    const custom = { ...paper, id: 'mine' };
+    expect(read('from-a-newer-build', custom)).toBe(custom);
+    // The scene's doc holds its own copy of a whole theme, written back as it holds it.
+    expect(read(custom, paper)).toEqual(custom);
+    expect(read('paper', DIAGRAM_THEMES.night)).toBe('paper');
   });
 
   it('keeps only the colors the theme does not give', () => {

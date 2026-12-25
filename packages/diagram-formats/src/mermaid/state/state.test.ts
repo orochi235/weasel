@@ -76,6 +76,15 @@ describe('reading a Mermaid state diagram', () => {
     expect(onlyPage(regions.document).data.containers?.[0]?.lanes?.map((l) => l.id)).toEqual(['X-region-2', 'X-region-3']);
   });
 
+  it('gives a transition an id no concurrent region holds', () => {
+    const read = readStateDiagram('stateDiagram-v2\nstate S {\n a\n --\n b\n}\nS --> region-1');
+    const data = onlyPage(read.document).data;
+    const lanes = data.containers?.flatMap((c) => c.lanes ?? []).map((l) => l.id) ?? [];
+    expect(lanes).toContain('S-region-1');
+    expect(data.edges.find((e) => e.from === 'S' && e.to === 'region-1')!.id).not.toBe('S-region-1');
+    expect(() => documentSpecs(read.document)).not.toThrow();
+  });
+
   it('labels a composite state with a description given before its block', () => {
     expect(page('stateDiagram-v2\nX : Big\nstate X {\n a\n}').data.containers?.[0]).toMatchObject({ id: 'X', label: 'Big' });
   });
@@ -248,7 +257,8 @@ describe('writing what a Mermaid state pool holds outside its lanes', () => {
     expect(writeStateDiagram(doc).warnings).toContain('Mermaid state regions hold no labels; lane labels were dropped.');
   });
 
-  it('writes a pool\'s own states and containers as a region of their own, with a warning', () => {
+  it('writes what a pool names outside its lanes where the diagram draws it, outside the pool', () => {
+    // A diagram ignores a pool's own members, so they stand at the top of the page, and the export keeps them there.
     const doc = { pages: [{ kind: 'graph' as const, id: 'p', width: 100, height: 100, data: {
       nodes: [{ id: 's1', lines: ['One'] }, { id: 'a' }, { id: 'b' }, { id: 'c' }], edges: [],
       containers: [
@@ -257,10 +267,11 @@ describe('writing what a Mermaid state pool holds outside its lanes', () => {
       ],
     } as never }] };
     const out = writeStateDiagram(doc);
-    expect(out.warnings).toContain('Mermaid divides a state into regions only; what a pool holds outside its lanes was written as a region of its own.');
+    expect(out.warnings).not.toContain('Mermaid divides a state into regions only; what a pool holds outside its lanes was written as a region of its own.');
     const back = page(out.text);
     expect(back.data.nodes.map((n) => n.id).sort()).toEqual(['a', 'b', 'c', 's1']);
     expect(back.data.containers?.find((k) => k.id === 'inner')).toMatchObject({ role: 'container', label: 'Inner', members: ['c'] });
-    expect(back.data.containers?.find((k) => k.id === 'P')?.lanes).toHaveLength(3);
+    expect(back.data.containers?.find((k) => k.id === 'P')?.lanes).toHaveLength(2);
+    expect(back.data.containers?.some((k) => (k.members ?? []).includes('s1') || (k.members ?? []).includes('inner'))).toBe(false);
   });
 });

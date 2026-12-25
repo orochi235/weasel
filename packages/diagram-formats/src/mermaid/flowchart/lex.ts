@@ -1,6 +1,6 @@
 /** A Mermaid flowchart's tokens: ids, node shapes, links, and the raw rest of keyword lines. */
 import { lineError } from '../../lineError';
-import { frontMatter } from '../common/header';
+import { frontMatter, sourceText } from '../common/header';
 import { metaEnd } from '../common/meta';
 import {
   REST_KEYWORDS, STYLE_KEYWORDS, SHAPES, WORD_PATTERN, type LinkHead, type MermaidLex, type MermaidShape, type MermaidToken,
@@ -27,7 +27,7 @@ class MermaidLexer {
   directives = 0;
 
   constructor(source: string) {
-    this.text = source.replace(/\r\n?/g, '\n');
+    this.text = sourceText(source);
   }
 
   push(t: MermaidToken): void {

@@ -1,13 +1,8 @@
 /** What every Mermaid diagram starts with: front matter, then a header naming its kind. */
+import { yamlValue } from './scalar';
 
-/** A JSON string's value, else the text between its quotes. */
-export function jsonString(quoted: string): string {
-  try {
-    return JSON.parse(quoted) as string;
-  } catch {
-    return quoted.slice(1, -1);
-  }
-}
+/** A Mermaid file's text as every reader reads it: one leading byte order mark dropped, line ends as `\n`. */
+export const sourceText = (text: string): string => text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
 
 /** A `---` block before the diagram: its `title`, the rest of its lines, and how many characters and lines it takes. */
 export interface FrontMatter {
@@ -18,12 +13,8 @@ export interface FrontMatter {
   lines: number;
 }
 
-/** A front matter `title:` value as YAML reads it: a double-quoted one as a JSON string, a single-quoted one with
- *  `''` as one quote, else as written. */
-export function frontTitle(raw: string): string {
-  const t = raw.trim();
-  return /^".*"$/s.test(t) ? jsonString(t) : /^'.*'$/s.test(t) ? t.slice(1, -1).replace(/''/g, "'") : t;
-}
+/** A front matter `title:` value as YAML reads it ({@link yamlValue}): quoted ones decoded, comments dropped. */
+export const frontTitle = (raw: string): string => yamlValue(raw);
 
 /** The front matter at the start of `text`, `length` 0 when there is none. Newlines are `\n`. */
 export function frontMatter(text: string): FrontMatter {
@@ -43,7 +34,7 @@ export function frontMatter(text: string): FrontMatter {
 
 /** The first statement's line, its first word, and its line number, read before lexing so another diagram kind's syntax is never lexed. */
 export function headerWord(text: string): { word: string; text: string; line: number } | null {
-  const source = text.replace(/\r\n?/g, '\n');
+  const source = sourceText(text);
   const lines = source.split('\n');
   let k = frontMatter(source).lines;
   let directive = false;

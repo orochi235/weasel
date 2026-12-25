@@ -15,12 +15,12 @@ const GENERATED = /^(?:column|card)-\d+$/;
 /** An id as the kanban reader takes one. */
 const ITEM_ID = /^[\p{L}\p{N}_][\p{L}\p{N}_-]*$/u;
 
-/** A metadata value, quoted with whichever quote it does not hold; one holding both has its double quotes written as
- *  single ones, which `warn` hears. */
+/** A metadata value, quoted with whichever quote it does not hold, a backslash escaped inside double quotes; one holding
+ *  both has its double quotes written as single ones, which `warn` hears. */
 function metaValue(v: string, warn: (message: string) => void): string {
   if (!v.includes("'")) return `'${v}'`;
   if (v.includes('"')) warn('Mermaid kanban metadata values hold one kind of quote; double quotes were written as single ones.');
-  return `"${v.replace(/"/g, "'")}"`;
+  return `"${v.replace(/\\/g, '\\\\').replace(/"/g, "'")}"`;
 }
 
 /** Text in a column's or card's brackets: one line, a closing bracket written as a reference. */

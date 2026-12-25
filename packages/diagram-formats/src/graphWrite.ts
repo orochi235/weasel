@@ -4,7 +4,7 @@
  * the warnings for what neither format holds.
  */
 import {
-  dataEdgeStyle, dataNodeStyle, dataRegionStyle, diagramThemeFrom, type ClusterRow, type DataCluster, type DataContainer,
+  containerParents, dataEdgeStyle, dataNodeStyle, dataRegionStyle, diagramThemeFrom, type ClusterRow, type DataCluster, type DataContainer,
   type DataEdge, type DataLane, type DataNode, type DataRegionFields, type DiagramTheme, type EdgeStyle, type NodeStyle, type Row,
 } from '@weasel-js/diagram';
 import { normalizeHex, rgbaToHex, tryNormalizeHex, tryParseColor } from '@weasel-js/paint';
@@ -138,17 +138,38 @@ function laneColors({ colors }: DataLane): Partial<NodeStyle> | undefined {
 
 const ownOf = (colors: Partial<NodeStyle> | undefined): Pick<Cluster, 'own'> => (colors === undefined ? {} : { own: colors });
 
+/** `style` less what a region's outline is not drawn with (`outlineOf` in `@weasel-js/diagram`): a dash, and on a lane
+ *  a width, unless the region's own `colors` give it, so that a dash or width read from a file still round-trips. */
+function drawnOutline<T extends Partial<NodeStyle>>(style: T, colors: Partial<NodeStyle> | undefined, lane: boolean): T {
+  const out = { ...style };
+  if (colors?.dash === undefined) delete out.dash;
+  if (lane && colors?.strokeWidth === undefined) delete out.strokeWidth;
+  return out;
+}
+
+/** {@link drawnOutline} of `colors` itself, `undefined` for nothing left. */
+const drawnOwn = (own: Partial<NodeStyle> | undefined, colors: Partial<NodeStyle> | undefined, lane: boolean) => {
+  const out = own === undefined ? undefined : drawnOutline(own, colors, lane);
+  return out !== undefined && Object.values(out).some((v) => v !== undefined) ? out : undefined;
+};
+
 function clusterTree(page: GraphPage, theme: DiagramTheme, styles: OwnStyles, warnings: Warnings, format: string, boxes: boolean) {
-  const parent = new Map<string, string>();
+  const twice = `${format} puts a shape or box in one box only; these were left out of the others`;
+  const loop = `${format} nests a box only inside another; boxes that held each other in a loop were written apart.`;
+  // Regions hold what the diagram draws them holding; a pool or lane it leaves at its own place needs no warning.
+  const parent = containerParents(page.data.containers ?? [], new Set(page.data.nodes.map((n) => n.id)), (id, _holder, why) => {
+    if (why === 'taken') warnings.list(twice, id);
+    else warnings.add(loop);
+  });
   const claim = (member: string, owner: string) => {
     if (member === owner) return;
     if (parent.has(member)) {
-      if (parent.get(member) !== owner) warnings.list(`${format} puts a shape or box in one box only; these were left out of the others`, member);
+      if (parent.get(member) !== owner) warnings.list(twice, member);
       return;
     }
     for (let at: string | undefined = owner; at !== undefined; at = parent.get(at)) {
       if (at === member) {
-        warnings.add(`${format} nests a box only inside another; boxes that held each other in a loop were written apart.`);
+        warnings.add(loop);
         return;
       }
     }
@@ -156,14 +177,15 @@ function clusterTree(page: GraphPage, theme: DiagramTheme, styles: OwnStyles, wa
   };
   const all: Cluster[] = [];
   for (const c of page.data.containers ?? []) {
-    all.push({ id: c.id, ...(c.label !== undefined ? { label: c.label } : {}), style: dataRegionStyle(c, theme), ...ownOf(styles.region(c)), nodes: [], clusters: [] });
-    for (const m of c.members ?? []) claim(m, c.id);
+    all.push({
+      id: c.id, ...(c.label !== undefined ? { label: c.label } : {}), style: drawnOutline(dataRegionStyle(c, theme), c.colors, false),
+      ...ownOf(drawnOwn(styles.region(c), c.colors, false)), nodes: [], clusters: [],
+    });
+    if (c.role !== 'pool') continue;
     (c.lanes ?? []).forEach((lane, i) => {
       const { fill: _fill, ...style } = dataRegionStyle({ role: 'lane', ...(lane.colors ? { colors: lane.colors } : {}) }, theme, i);
       const colors = laneColors(lane);
-      all.push({ id: lane.id, ...(lane.label !== undefined ? { label: lane.label } : {}), style, ...ownOf(colors), nodes: [], clusters: [] });
-      claim(lane.id, c.id);
-      for (const m of lane.members ?? []) claim(m, lane.id);
+      all.push({ id: lane.id, ...(lane.label !== undefined ? { label: lane.label } : {}), style: drawnOutline(style, lane.colors, true), ...ownOf(colors), nodes: [], clusters: [] });
     });
   }
   for (const g of page.data.clusters ?? []) {
@@ -172,14 +194,19 @@ function clusterTree(page: GraphPage, theme: DiagramTheme, styles: OwnStyles, wa
     for (const m of g.members) claim(m, g.id);
   }
   const byId = new Map(all.map((c) => [c.id, c]));
+  // No sentinel for "no parent": `''` is an id a box may have.
+  const ownerOf = (id: string): Cluster | undefined => {
+    const p = parent.get(id);
+    return p === undefined ? undefined : byId.get(p);
+  };
   const roots: Cluster[] = [];
   for (const c of all) {
-    const owner = byId.get(parent.get(c.id) ?? '');
+    const owner = ownerOf(c.id);
     (owner !== undefined ? owner.clusters : roots).push(c);
   }
   const nodes: DataNode[] = [];
   for (const n of page.data.nodes) {
-    const owner = byId.get(parent.get(n.id) ?? '');
+    const owner = ownerOf(n.id);
     if (owner !== undefined) owner.nodes.push(n.id);
     else nodes.push(n);
   }
@@ -275,11 +302,13 @@ export function graphOut(
  * hex, short hex long. A name passes through, unless `names` is `'hex'`: Graphviz reads a bare name as X11, where
  * `green`, `gray`, `maroon` and `purple` are other colors than CSS's, so DOT writes every name but `transparent` as hex.
  */
-export function hexColor(css: string, names: 'keep' | 'hex' = 'keep'): string {
+export function hexColor(written: string, names: 'keep' | 'hex' = 'keep'): string {
+  // Paint reads a color with space around it as the color itself, so every branch reads it trimmed.
+  const css = written.trim();
   if (css.startsWith('#')) return tryNormalizeHex(css) ?? css;
   const rgba = tryParseColor(css);
   if (!rgba) return css;
-  if (/^[a-z]+$/i.test(css.trim()) && (names === 'keep' || css.trim().toLowerCase() === 'transparent')) return css;
+  if (/^[a-z]+$/i.test(css) && (names === 'keep' || css.toLowerCase() === 'transparent')) return css;
   // An alpha written out is kept, `ff` included: a fourth comma-separated value or one after `/`.
   return normalizeHex(rgbaToHex(rgba), /\/|(?:,[^,]*){3}/.test(css) || rgba[3] < 1 ? 'rgba' : 'rgb');
 }
