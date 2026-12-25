@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { IDENTITY_POSE_COMPOSITION, asNodeId, createScene, type NodePropertiesEntry, type NodeRoutingEntry } from '@weasel-js/core';
 import type { PrefLeaf } from '@weasel-js/prefs';
 import { SelectionPanel } from './SelectionPanel';
+import { renderWithIcons } from '../../../testing/withIcons';
 
 const routing: NodeRoutingEntry[] = [{ name: 'thing', matches: () => true }];
 const num = (name: string, extra: Record<string, unknown> = {}): PrefLeaf => ({ kind: 'number', name, description: '', default: 1, ...extra }) as PrefLeaf;
@@ -22,7 +23,7 @@ function panel(nodes: Record<string, Record<string, unknown>>) {
   const scene = createScene<Record<string, unknown>, 'default', unknown>({ composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'default' }] });
   for (const [id, data] of Object.entries(nodes)) scene.add({ id: asNodeId(id), kind: 'mark', layer: 'default', pose: {}, data });
   const properties: NodePropertiesEntry[] = [{ name: 'thing', schema: { name: 'Thing', members: { 'data.box': BOX } } }];
-  render(<SelectionPanel scene={scene} selection={{ current: Object.keys(nodes).map(asNodeId) }} properties={properties} routing={routing} />);
+  renderWithIcons(<SelectionPanel scene={scene} selection={{ current: Object.keys(nodes).map(asNodeId) }} properties={properties} routing={routing} />);
   const box = (id: string) => (scene.get(asNodeId(id))!.data as { box?: unknown }).box;
   return { scene, box };
 }

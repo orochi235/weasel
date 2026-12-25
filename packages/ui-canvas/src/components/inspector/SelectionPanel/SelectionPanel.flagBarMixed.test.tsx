@@ -1,7 +1,8 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { asNodeId, createScene, type NodePropertiesEntry, type NodeRoutingEntry } from '@weasel-js/core';
 import { SelectionPanel } from './SelectionPanel';
+import { renderWithIcons } from '../../../testing/withIcons';
 import { type Layer, type Pose, selectionOf } from '../../../testing/rectScene';
 
 interface FlagData { kind: string; underline?: boolean; strikethrough?: boolean; overline?: boolean; style?: Record<string, boolean> }
@@ -29,7 +30,7 @@ function panel(properties: NodePropertiesEntry[], nested: boolean) {
   };
   add('t1', true);
   add('t2', false);
-  render(<SelectionPanel scene={scene} selection={selectionOf(['t1', 't2'])} properties={properties} routing={routing} />);
+  renderWithIcons(<SelectionPanel scene={scene} selection={selectionOf(['t1', 't2'])} properties={properties} routing={routing} />);
   const flags = ['Underline', 'Strikethrough', 'Overline'].map((n) => screen.getByRole('button', { name: new RegExp(`${n}$`) }));
   document.elementFromPoint = (x: number) => flags[Math.floor(x / 10)] ?? null;
   const read = (id: string) => {
