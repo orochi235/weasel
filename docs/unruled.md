@@ -7980,3 +7980,7 @@ Calls the lanes made without a ruling:
 - 2026-12-24 (the ruling's direction, scour fix 1713): a titlebar centers its title on the strip only while no
   `--wzl-prop-panel-actions-basis` is set. With one set the actions keep their share of the strip and the title
   centers in the room they leave, the same fallback browsers without style queries get.
+- 2026-12-24 (the ruling's direction, scour fix 1713): `MotifFrame` wraps a drawn twisty in a `display: contents`
+  span that carries keyboard focus across a move between the heading's ends (a new `twistyAt`), since every motif
+  draws the two ends as different elements. Only focus is carried; the fold state stays the caller's. A key per
+  motif was the alternative, and titlebar's two ends have different parents.
