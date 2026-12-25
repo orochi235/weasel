@@ -5,7 +5,7 @@ import { METRIC_MM, type Quantity } from '@weasel-js/quantity';
 import { PrefControl } from '@weasel-js/ui/components/Prefs';
 import { PropertyField } from '@weasel-js/ui/components/Properties';
 
-const meta: Meta<typeof PropertyField> = { title: 'ui/Properties/QuantityField', component: PropertyField };
+const meta: Meta<typeof PropertyField> = { title: 'ui/Properties/PropertyField', component: PropertyField };
 export default meta;
 
 const MARGIN: PrefLeaf = pref.quantity('Margin', { value: 12, unit: 'mm' }, METRIC_MM, { min: 0, max: 1000 });
