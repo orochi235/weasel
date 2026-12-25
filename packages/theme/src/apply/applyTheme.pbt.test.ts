@@ -11,7 +11,7 @@ import { applyTheme, __resetThemeSheet } from './applyTheme';
 import { wzlValue } from '../model/axes';
 import { refTarget } from '../model/dtcg/resolve';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
-import { resolveTheme } from '../model/resolveTheme';
+import { resolveOwnTokens } from '../model/resolveTheme';
 import type { Theme } from '../model/theme';
 
 const RUNS = 100;
@@ -67,7 +67,7 @@ function check(m: Model, r: Real): void {
     expect(el.getAttribute('data-wzl-theme')).toBe(wzlValue(th.name));
     expect(el.getAttribute('data-wzl-mode')).toBe(h.mode);
     if (el.hasAttribute('data-wzl-variant')) t.count('variant');
-    const resolved = resolveTheme(th, { mode: h.mode }) as Record<string, string>;
+    const resolved = resolveOwnTokens(th, { mode: h.mode });
     live.add(`${th.name}\0${h.mode}\0${JSON.stringify(resolved)}`);
     const mine = all.filter((rule) => el.matches(rule.selectorText));
     expect(mine.length).toBeGreaterThan(0);

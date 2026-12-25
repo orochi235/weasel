@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { applyTheme, __resetThemeSheet } from './applyTheme';
 import { fullAxisChoice, wzlValue, type AxisDefs, type AxisChoice } from '../model/axes';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
-import { resolveTheme, themeAxes } from '../model/resolveTheme';
+import { resolveOwnTokens, themeAxes } from '../model/resolveTheme';
 import type { Theme } from '../model/theme';
 
 const RUNS = 60;
@@ -68,7 +68,7 @@ function check(m: Model, r: Real): void {
     expect(el.getAttribute('data-wzl-theme')).toBe(wzlValue(th.name));
     for (const [axis, v] of Object.entries(sel)) expect(el.getAttribute(`data-wzl-${axis}`), axis).toBe(v);
     const mine = rules.filter((rule) => el.matches(rule.selectorText));
-    for (const [name, css] of Object.entries(resolveTheme(th, sel) as Record<string, string>)) {
+    for (const [name, css] of Object.entries(resolveOwnTokens(th, sel))) {
       t.count('token');
       let won: string | undefined;
       let best = -1;

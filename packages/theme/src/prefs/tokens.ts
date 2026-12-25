@@ -6,7 +6,7 @@ import { tokensAt } from '../model/chainTokens.ts';
 import { refTarget } from '../model/dtcg/resolve.ts';
 import { TOKEN_MANIFEST, type TokenManifestEntry } from '../generated/manifest.ts';
 import { TOKEN_HOOKS, type TokenHook } from '../hooks.ts';
-import { resolveTheme, themeAxes, themeChain } from '../model/resolveTheme.ts';
+import { resolveOwnTokens, themeAxes, themeChain } from '../model/resolveTheme.ts';
 import type { Theme } from '../model/theme.ts';
 import { tokenGroupOf } from '../model/tokenGroup.ts';
 
@@ -76,7 +76,7 @@ function declared(theme: Theme): Map<string, { type: string | undefined; descrip
 export function tokenTable(theme: Theme): TokenTable {
   const axes = themeAxes(theme);
   const resolved = enumerateAxisChoices(axes).map(
-    (selection): [string, Record<string, string>] => [axisChoiceKey(axes, selection), resolveTheme(theme, selection)],
+    (selection): [string, Record<string, string>] => [axisChoiceKey(axes, selection), { ...resolveOwnTokens(theme, selection) }],
   );
   const own = declared(theme);
   const names = new Set<string>();

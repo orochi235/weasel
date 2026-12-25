@@ -37,6 +37,12 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   as the old one, which cannot be told from a rebuilt adapter. Rereading on every new adapter identity was the
   alternative.
 
+- 2026-12-24 (the ruling's direction, scour fix 1738): `resolveTheme` and `blendTheme` fill every built-in token a
+  theme leaves out (one extending `null`) from the built-in theme at the same selection, each axis the theme does not
+  declare at its default, so `ResolvedTheme`'s promise holds. `applyTheme`, `tokenTable` and the theme gate read the
+  theme's own tokens through the internal `resolveOwnTokens` and `blendOwnTokens`. A partial result type, with every
+  reader handling `undefined`, was the alternative.
+
 ## Audit scour fix 1706 (2026-12-24): path edit's anchors and handles
 
 - 2026-12-24 (the ruling's direction, scour fix 1706): a drag that commits a whole path from its press-time copy

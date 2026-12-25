@@ -4,7 +4,7 @@ import { tryParseColor } from '@weasel-js/paint';
 import { contrastOver, type Rgba } from './computedColor.ts';
 import { derive } from '../engine/derive.ts';
 import type { Lookup } from '../engine/merge.ts';
-import { resolveTheme, themeAxes } from '../model/resolveTheme.ts';
+import { resolveOwnTokens, themeAxes } from '../model/resolveTheme.ts';
 import type { Theme } from '../model/theme.ts';
 import { GRADE_TOKENS, GRADES } from '../values/appearance.ts';
 import { readCssNumber } from '../values/cssNumber.ts';
@@ -61,7 +61,7 @@ export function gateFailures(theme: Theme, definition: ThemeDefinition, lookup: 
     const at = axisChoiceKey(axes, selection);
     for (const issue of derive(definition, selection, lookup).issues) out.push(`${at}: ${JSON.stringify(issue)}`);
 
-    const tokens = resolveTheme(theme, selection) as Readonly<Record<string, string>>;
+    const tokens = resolveOwnTokens(theme, selection);
     const solid = (name: string): Rgba | undefined => {
       const value = tokens[`--wzl-${name}`];
       const rgba = value === undefined ? null : tryParseColor(value);

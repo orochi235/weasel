@@ -1,6 +1,6 @@
 import { axisScheme, fullAxisChoice, valuesOf, wzlValue, type AxisDefs, type AxisChoice } from '../model/axes';
-import { blendTheme, heaviestAxisChoice, type AxisWeights } from '../values/blendTheme';
-import { resolveTheme, themeAxes } from '../model/resolveTheme';
+import { blendOwnTokens, heaviestAxisChoice, type AxisWeights } from '../values/blendTheme';
+import { resolveOwnTokens, themeAxes } from '../model/resolveTheme';
 import type { Theme } from '../model/theme';
 import { stylesScrollbars } from './scrollbars';
 import { holdRule, styleRootOf, type StyleRoot } from './themeSheet';
@@ -83,7 +83,8 @@ function themeRule(theme: Theme, selection: AxisChoice, options: ApplyThemeOptio
   const picked = Object.entries(sel);
   const leaning = options.weights ? heaviestAxisChoice(theme, options.weights, sel) : sel;
   const scheme = Object.entries(leaning).map(([a, v]) => axisScheme(axes, a, v)).find((s) => s !== undefined);
-  const tokens = options.weights ? blendTheme(theme, options.weights, sel) : resolveTheme(theme, sel);
+  // The theme's own tokens: a built-in one it leaves out is the page's, not declared again here.
+  const tokens = options.weights ? blendOwnTokens(theme, options.weights, sel) : resolveOwnTokens(theme, sel);
   const body = [...(scheme ? [`color-scheme: ${scheme};`] : []), ...declarations(theme, tokens)].join(' ');
   const scrollbars = stylesScrollbars(Object.keys(tokens).map((k) => k.slice('--wzl-'.length)));
   return { picked, body, scrollbars };

@@ -1,14 +1,14 @@
 /**
- * Property tests of `blendTheme`: its ends are the selections they name, exactly; scaling every weight changes
+ * Property tests of `blendTheme`'s arithmetic, over a theme's own tokens (`blendOwnTokens`): its ends are the selections they name, exactly; scaling every weight changes
  * nothing; a token the same everywhere stays itself; and a length blends to a finite number between its ends.
  */
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { AxisDefs } from '../model/axes';
-import { blendTheme } from './blendTheme';
+import { blendOwnTokens } from './blendTheme';
 import { readCssNumber } from './cssNumber';
 import { outcome, runs, tally, timeoutFor } from '../pbt.fixture';
-import { resolveTheme } from '../model/resolveTheme';
+import { resolveOwnTokens } from '../model/resolveTheme';
 import type { Theme } from '../model/theme';
 
 const RUNS = 300;
@@ -47,13 +47,13 @@ describe('blendTheme', () => {
   it('all the weight on one value is that selection, exactly, whatever weighs nothing', async () => {
     await fc.assert(fc.property(blendable, fc.constantFrom(...MODES), fc.double({ min: 1e-6, max: 1e6, noNaN: true }), (theme, mode, w) => {
       const zeros = Object.fromEntries(MODES.map((m) => [m, m === mode ? w : 0]));
-      expect(blendTheme(theme, { mode: zeros })).toEqual(resolveTheme(theme, { mode }));
+      expect(blendOwnTokens(theme, { mode: zeros })).toEqual(resolveOwnTokens(theme, { mode }));
     }), runs(RUNS));
   });
 
   it('weights that give nothing anything leave the selection as it was', async () => {
     await fc.assert(fc.property(blendable, fc.constantFrom(...MODES), (theme, mode) => {
-      expect(blendTheme(theme, { mode: { dark: 0, light: -1 }, other: { x: 1 } }, { mode })).toEqual(resolveTheme(theme, { mode }));
+      expect(blendOwnTokens(theme, { mode: { dark: 0, light: -1 }, other: { x: 1 } }, { mode })).toEqual(resolveOwnTokens(theme, { mode }));
     }), runs(RUNS));
   });
 
@@ -62,8 +62,8 @@ describe('blendTheme', () => {
     await fc.assert(fc.property(blendable, weights, fc.constantFrom(2, 4, 0.5, 0.25), (theme, w, k) => {
       const scaled = Object.fromEntries(Object.entries(w).map(([m, x]) => [m, x * k]));
       if (Object.entries(w).some(([m, x]) => !Number.isFinite(scaled[m]!) || scaled[m]! / k !== x)) return;
-      const a = outcome(() => blendTheme(theme, { mode: w }));
-      const b = outcome(() => blendTheme(theme, { mode: scaled }));
+      const a = outcome(() => blendOwnTokens(theme, { mode: w }));
+      const b = outcome(() => blendOwnTokens(theme, { mode: scaled }));
       if (Object.values(w).filter((x) => x > 0).length > 1) t.count('blends');
       expect(b).toEqual(a);
     }), runs(RUNS));
@@ -76,18 +76,18 @@ describe('blendTheme', () => {
         const leaf = (v as Record<string, unknown>)[mode];
         return [n, { by: 'mode', dark: leaf, light: leaf, dim: leaf }];
       })) as Theme['tokens'] };
-      expect(blendTheme(same, { mode: w })).toEqual(resolveTheme(same, { mode }));
+      expect(blendOwnTokens(same, { mode: w })).toEqual(resolveOwnTokens(same, { mode }));
     }), runs(RUNS));
   });
 
   it('a length blends to a finite number between its ends, in its unit', async () => {
     const t = tally();
     await fc.assert(fc.property(fc.oneof(lengths, blendable), weights, (theme, w) => {
-      const out = blendTheme(theme, { mode: w }) as Record<string, string>;
+      const out = blendOwnTokens(theme, { mode: w }) as Record<string, string>;
       const given = MODES.filter((m) => (w[m] ?? 0) > 0);
       if (given.length < 2) return;
       for (const [name, css] of Object.entries(out)) {
-        const at = given.map((m) => (resolveTheme(theme, { mode: m }) as Record<string, string>)[name]!);
+        const at = given.map((m) => (resolveOwnTokens(theme, { mode: m }) as Record<string, string>)[name]!);
         const ends = at.map(readCssNumber);
         if (ends.some((e) => e === undefined) || new Set(ends.map((e) => e!.unit)).size > 1 || new Set(at).size === 1) continue;
         t.count('length');
