@@ -1,5 +1,5 @@
 ---
-'@weasel-js/ui': patch
+'@weasel-js/ui': minor
 ---
 
 A `DialogRow`'s button and a `CurveField`'s plot are named by their row's label when that label is not plain text
