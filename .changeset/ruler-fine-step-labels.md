@@ -2,6 +2,6 @@
 '@weasel-js/guides': patch
 ---
 
-A ruler stepping by a fine length the caller gives, such as 0.0005in, labels each tick with as many places as the scale bar, so neighboring ticks no longer read the same.
+Ruler labels take as many decimal places as the scale bar, so a fine caller-given step such as 0.0005in reads apart.
 
 <!-- entry: fix -->

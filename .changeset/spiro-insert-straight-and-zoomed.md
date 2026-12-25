@@ -2,6 +2,6 @@
 '@weasel-js/path-tools': patch
 ---
 
-Pressing a spiro curve in path edit inserts a point on a straight span anywhere along it, and on the span nearest the press on screen under non-uniform zoom
+Pressing a spiro curve in path edit inserts a point anywhere along a straight span. Under non-uniform zoom it picks the span nearest on screen.
 
 <!-- entry: fix -->
