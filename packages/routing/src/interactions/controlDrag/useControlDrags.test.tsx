@@ -590,6 +590,21 @@ describe('createSweepDrag', () => {
     expect(log).toEqual(['begin 0', 'enter 0', 'enter 1', 'enter 2', 'enter 3', 'commit']);
   });
 
+  it("starts no second sweep for a second finger, and leaves the first finger's sweep its own", () => {
+    const { log, first } = swept();
+    const finger = (pointerId: number, buttons = 1): PointerEventInit => ({ pointerId, pointerType: 'touch', buttons });
+    fire(first, 'pointerdown', 5, finger(1));
+    fire(first, 'pointermove', 15, finger(1));
+    fire(first, 'pointerdown', 5, finger(2));
+    fire(first, 'pointermove', 25, finger(1));
+    fire(first, 'pointerup', 25, finger(1, 0));
+    expect(log.filter((l) => l.startsWith('begin') || l.startsWith('enter') || l === 'commit'))
+      .toEqual(['begin 0', 'enter 0', 'enter 1', 'enter 2', 'commit']);
+    // The second finger's press was offered, and the sweep left it to the next drag.
+    expect(log).toContain('next begin BUTTON 5');
+    fire(first, 'pointerup', 5, finger(2, 0));
+  });
+
   it('leaves a press its begin declines to the next drag', () => {
     const { log, first } = swept('declines');
     fire(first, 'pointerdown', 5);

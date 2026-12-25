@@ -66,6 +66,13 @@ export interface PointerRecognizerOptions {
   dragPx?: () => number | undefined;
   clicks?: ClickMemory;
   observer?: RecognizerObserver;
+  /**
+   * Whether fingers held together make a multitouch gesture. Default true. False for a surface with none, such as a
+   * control: each touch is then a pointer of its own, as a mouse or pen is, so a second finger's press is dispatched,
+   * no multitouch event is made or claims a press, and one finger's lift or cancel leaves another's drag alone. The
+   * pointer type each event reports is unchanged.
+   */
+  multitouch?: boolean;
 }
 
 /** A recognizer for one surface. Its host feeds it every pointer sample the surface receives. */
@@ -106,7 +113,7 @@ interface Held {
   holdMs: number;
   /** `PointerEvent.pointerType`, which a double click needs both of its clicks to share. */
   pointerType: string;
-  /** A finger, the only pointer a multitouch gesture counts. */
+  /** A finger, the only pointer a multitouch gesture counts; none on a surface without multitouch. */
   touch: boolean;
   /** Set on a pointer that armed a long-press, for as long as it is held. */
   holdType?: 'touch' | 'pen';
@@ -222,7 +229,7 @@ function liftFinger(before: number, s: PointerSample, sink: RecognizerSink, touc
 
 /** Build a recognizer holding no pointers. It touches no DOM: time and timers come from `opts.clock`. */
 export function createPointerRecognizer(opts: PointerRecognizerOptions): PointerRecognizer {
-  const { sink, clock, observer = {}, toSurface = (p) => p } = opts;
+  const { sink, clock, observer = {}, toSurface = (p) => p, multitouch = true } = opts;
   const world = (s: PointerSample): Point | null => (opts.toWorld ? opts.toWorld(s.clientX, s.clientY) : { x: s.clientX, y: s.clientY });
   /** `s` where it maps, or where `rec` last did; null for an unheld pointer that maps to nothing. */
   const endingAt = (s: PointerSample, rec: Held | undefined): { s: PointerSample; world: Point } | null => {
@@ -270,7 +277,7 @@ export function createPointerRecognizer(opts: PointerRecognizerOptions): Pointer
       const button = s.pointerButton ?? 'primary';
       const rec: Held = {
         pos: { x: s.clientX, y: s.clientY }, last: { clientX: s.clientX, clientY: s.clientY, world: { x: s.x, y: s.y } }, buffered: ev, crossed: false, down: pressFactsOf(s), pressedAt: happenedAt(s), holdMs: longPressMs(),
-        pointerType: s.pointerType, touch: s.pointerType === 'touch', button,
+        pointerType: s.pointerType, touch: multitouch && s.pointerType === 'touch', button,
       };
       held.set(s.pointerId, rec);
       if (button !== 'primary') return;

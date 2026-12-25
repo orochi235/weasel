@@ -228,20 +228,27 @@ export function createSweepAction<K>(opts: SweepOptions<K>): Action {
  * short of the drag threshold enters no item and never hears `end`.
  */
 export function createSweepDrag<K>(opts: Omit<SweepOptions<K>, 'binding'>): ControlDrag {
+  // A sweep belongs to the pointer that began it: a second pointer's press, a finger beside the first, starts none.
+  let sweeping = false;
   return {
     id: opts.id ?? 'sweep',
     label: opts.label ?? 'Sweep',
     opens: 'travel',
     begin(press, ctx) {
+      if (sweeping) return null;
       const surface = opts.surface();
       const first = surface && itemOf(surface, opts.keyOf, press.element);
       if (!surface || !first || opts.accepts?.(first, { deps: ctx.deps }) === false) return null;
       const run = opts.begin({ ...first, ctx });
       if (!run) return null;
       const driver = sweepDriver(surface, opts.keyOf, run, first, press.at);
+      sweeping = true;
       return {
         move: driver.move,
-        end: (how, release, why) => { driver.end(how, why === 'missed' ? undefined : release?.at); },
+        end: (how, release, why) => {
+          sweeping = false;
+          driver.end(how, why === 'missed' ? undefined : release?.at);
+        },
       };
     },
   };
