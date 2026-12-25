@@ -42,9 +42,35 @@ it('blurs behind a panel given a blur, but not behind a sheet frame inside it', 
       </PropertyPanel>
     </div>,
   );
-  expect(getComputedStyle(group('Blurred')).backdropFilter).toBe('blur(3px)');
-  expect(getComputedStyle(group('Plain')).backdropFilter).toBe('none');
+  expect(getComputedStyle(group('Blurred'), '::before').backdropFilter).toBe('blur(3px)');
+  expect(getComputedStyle(group('Plain'), '::before').backdropFilter).toBe('none');
   expect(getComputedStyle(screen.getByRole('heading', { name: 'Plain' })).paddingInlineStart).toBe('0px');
+});
+
+it.each(['0px', '3px'])('leaves a fixed child of a panel blurred %s placed against the viewport', (blur) => {
+  render(
+    <div style={{ '--wzl-panel-blur': blur, margin: 40 } as CSSProperties}>
+      <PropertyPanel title="Overlay">
+        <div data-testid="fixed" style={{ position: 'fixed', top: 0, left: 0, width: 10, height: 10 }} />
+      </PropertyPanel>
+    </div>,
+  );
+  const panel = group('Overlay').getBoundingClientRect();
+  expect(panel.top).toBeGreaterThan(20);
+  const fixed = screen.getByTestId('fixed').getBoundingClientRect();
+  expect(fixed.top).toBe(0);
+  expect(fixed.left).toBe(0);
+});
+
+it('blurs a panel out to its border edge', () => {
+  render(
+    <div style={{ '--wzl-panel-blur': '3px', '--wzl-panel-border-width': '4px', '--wzl-panel-border-style': 'solid' } as CSSProperties}>
+      <PropertyPanel title="Edge">x</PropertyPanel>
+    </div>,
+  );
+  const style = getComputedStyle(group('Edge'), '::before');
+  expect(style.top).toBe('-4px');
+  expect(style.left).toBe('-4px');
 });
 
 it('sets a well’s title as a label without setting the titles of wells inside it', () => {

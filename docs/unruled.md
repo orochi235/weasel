@@ -8043,3 +8043,16 @@ Calls the lanes made without a ruling:
   2.8 KB larger, the quantity kind included (`scripts/bench-repair-pref.runs.jsonl`).
 - `ui` and `editor` depend on `prefs-kernel` in place of `prefs-schema`, which nothing they ship names.
 - Nothing in CI repeats the check that every published type reaching the kernel's slots also reaches `prefs-schema`.
+## Audit scour fix 1713 (2026-12-24): MotifFrame motifs
+
+- 2026-12-24 (the ruling's direction, scour fix 1713): a stereo frame reads the writing mode it lays out in after
+  each commit and puts it on its root as `data-writing` (`rl`, `lr`, or `lr-up` for `sideways-lr`; absent while
+  horizontal, which is also the first render's guess), so `side` keeps naming a physical edge in vertical text.
+  Top and bottom bars set `writing-mode: horizontal-tb` and read across there too.
+- 2026-12-24 (the ruling's direction, scour fix 1713): a titlebar centers its title on the strip only while no
+  `--wzl-prop-panel-actions-basis` is set. With one set the actions keep their share of the strip and the title
+  centers in the room they leave, the same fallback browsers without style queries get.
+- 2026-12-24 (the ruling's direction, scour fix 1713): `MotifFrame` wraps a drawn twisty in a `display: contents`
+  span that carries keyboard focus across a move between the heading's ends (a new `twistyAt`), since every motif
+  draws the two ends as different elements. Only focus is carried; the fold state stays the caller's. A key per
+  motif was the alternative, and titlebar's two ends have different parents.
