@@ -4,7 +4,7 @@ const PARSE_ERROR_NAMESPACES = ['http://www.mozilla.org/newlayout/xml/parsererro
 
 /** The `<parsererror>` a `DOMParser` put in `doc` to say it could not read it, or `undefined` for a document it read. A
  *  well-formed document's own `parsererror` element is not taken for one. */
-export function xmlParseError(doc: Pick<Document, 'getElementsByTagNameNS'>): Element | undefined {
+export function xmlParseError<E>(doc: { getElementsByTagNameNS(ns: string, name: string): ArrayLike<E> }): E | undefined {
   for (const ns of PARSE_ERROR_NAMESPACES) {
     const found = doc.getElementsByTagNameNS(ns, 'parsererror')[0];
     if (found !== undefined) return found;
