@@ -4,7 +4,8 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { f, resolveConfigSchema } from '@weasel-js/labkit/config';
 import { ControlMatrix, type ControlMatrixColumn } from '@weasel-js/labkit/controls';
 import { baselineOf } from '@weasel-js/react/testing/baselineOf';
-import { DefaultMotif, divider, plaque } from '@weasel-js/ui/components/MotifFrame';
+import { DefaultMotif, divider, type Motif, plaque, stereo, titlebar } from '@weasel-js/ui/components/MotifFrame';
+import type { CSSProperties } from 'react';
 import { afterEach, expect, test } from 'vitest';
 import { commands } from 'vitest/browser';
 
@@ -57,11 +58,17 @@ test('and so do headers that are buttons, beside a twisty', () => {
   }
 });
 
-test.each([divider(), plaque()])(
-  'the column headers line up over their columns under the $id motif',
-  (motif) => {
+test.each([
+  ['divider', divider(), undefined],
+  ['plaque', plaque(), undefined],
+  ['stereo top', stereo({ side: 'top' }), undefined],
+  ['stereo bottom', stereo({ side: 'bottom' }), undefined],
+  ['titlebar', titlebar(), undefined],
+] as [string, Motif, CSSProperties | undefined][])(
+  'the column headers line up over their columns under the %s motif',
+  (_, motif, style) => {
     render(
-      <div className="lk-root">
+      <div className="lk-root" style={style}>
         <DefaultMotif panel={motif}>
           <ControlMatrix
             title="Looks"

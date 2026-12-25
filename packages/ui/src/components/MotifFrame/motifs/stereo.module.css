@@ -73,6 +73,21 @@
   white-space: nowrap;
 }
 
+/* Actions given a basis take a share of the bar that has to line up with the body under it, so a top or bottom
+   bar takes the body's inline insets from the same slot; the shorthand sets them, then the bar's own block
+   padding is put back. */
+@container style(--wzl-prop-panel-actions-basis) {
+  .stereo:where([data-side='top'], [data-side='bottom']) > .bar {
+    padding: var(--_s-pad);
+    padding-block: var(--wzl-space-1);
+  }
+
+  /* And they hold the bar's end, where the body's last column ends, wherever the title is aligned. */
+  .actions {
+    margin-inline-start: auto;
+  }
+}
+
 /* A title longer than the bar clips; a side bar grows to fit it instead, since nothing caps its length. */
 .label {
   font-family: var(--_s-title-font);

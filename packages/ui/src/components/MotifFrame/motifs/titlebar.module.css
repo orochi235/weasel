@@ -48,6 +48,16 @@
   display: contents;
 }
 
+/* Actions given a basis take a share of the strip that has to line up with the body under it, so the strip takes
+   the body's inline insets from the same slot; the shorthand sets them, then the strip's own block padding is put
+   back. */
+@container style(--wzl-prop-panel-actions-basis) {
+  .strip {
+    padding: var(--_s-pad);
+    padding-block: var(--wzl-space-1);
+  }
+}
+
 /* Centered on the strip, not in what the controls leave: both sides grow alike while the strip has room. Where style
    queries are unsupported the title centers in the room the controls leave. */
 @container style(--wzl-titlebar-align: center) {
