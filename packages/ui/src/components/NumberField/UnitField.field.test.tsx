@@ -107,6 +107,20 @@ describe('UnitField, as NumberField', () => {
     expect(new FormData(container.querySelector('form')!).has('width')).toBe(false);
   });
 
+  it.each([
+    ['disabled', <NumberField key="d" name="width" aria-label="Width" defaultValue={3} disabled />],
+    ['disabled for a reason', <NumberField key="r" name="width" aria-label="Width" defaultValue={3} disabled disabledReason="Locked." />],
+    ['inside a disabled scope with a reason', <Disabled key="s" reason="Locked."><NumberField name="width" aria-label="Width" defaultValue={3} /></Disabled>],
+  ] as const)('NumberField submits nothing while %s', (_, el) => {
+    const { container } = render(<form>{el}</form>);
+    expect(new FormData(container.querySelector('form')!).has('width')).toBe(false);
+  });
+
+  it('NumberField still submits its value while read-only', () => {
+    const { container } = render(<form><NumberField name="width" aria-label="Width" defaultValue={3} readOnly /></form>);
+    expect(new FormData(container.querySelector('form')!).get('width')).toBe('3');
+  });
+
   it('still submits its value while read-only', () => {
     const { container } = render(
       <form>

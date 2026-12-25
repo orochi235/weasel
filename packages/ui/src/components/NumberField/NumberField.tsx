@@ -117,7 +117,8 @@ export const NumberField = forwardRef(function NumberField(
         )}
       </Group>
       <FieldFoot description={description} errorMessage={errorMessage} />
-      {name && <FormValue name={name} form={rest.form} disabled={hold.rac.isDisabled} />}
+      {/* From the kit's access, not React Aria's: a reason turns disabled into React Aria's read-only, which submits. */}
+      {name && <FormValue name={name} form={rest.form} disabled={hold.access.state === 'disabled'} />}
     </RACNumberField>,
   );
 });
@@ -143,7 +144,7 @@ function Stepper({ slot, label, own, labelledBy, fieldLabel, glyph }: {
 
 /** The number a form submits. React Aria draws its own beside the field, where the hold reason's tooltip would take it
  *  for the control. */
-function FormValue({ name, form, disabled }: { name: string; form: string | undefined; disabled: boolean | undefined }) {
+function FormValue({ name, form, disabled }: { name: string; form: string | undefined; disabled: boolean }) {
   const value = useContext(NumberFieldStateContext)?.numberValue ?? Number.NaN;
   return <input type="hidden" name={name} form={form} value={Number.isNaN(value) ? '' : value} disabled={disabled} />;
 }
