@@ -9,6 +9,8 @@
   display: flex;
   flex: 1;
   min-height: 0;
+  /* Past the floors below the row is wider than the window: scroll to the far panel's edge. */
+  overflow-x: auto;
 }
 
 .wc-sidebar {
@@ -17,15 +19,18 @@
   overflow-y: auto;
 }
 
-.wc-format {
+.wc-sidebar.wc-format {
   width: 260px;
+  /* Gives up width down to its floor before the stage gives up its own, so a narrow window keeps the canvas. */
+  flex-shrink: 1;
+  min-width: 200px;
 }
 
 .wc-stage {
   display: flex;
   flex-direction: column;
   flex: 1;
-  min-width: 0;
+  min-width: 160px;
   min-height: 0;
 }
 
@@ -33,7 +38,8 @@
   /* The text-edit overlay positions absolutely within it. */
   position: relative;
   flex: 1;
-  min-width: 0;
+  /* Pipeline mode puts it in the row itself, between two sidebars. */
+  min-width: 160px;
   min-height: 0;
   overflow: hidden;
 }
