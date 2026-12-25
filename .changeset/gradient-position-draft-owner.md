@@ -2,6 +2,6 @@
 '@weasel-js/ui': patch
 ---
 
-A position typed into `GradientEditor` and not yet committed is dropped when the editor's `owner` changes, instead of committing to the new owner's stop
+A position typed into `GradientEditor` is dropped when `owner` changes, rather than committed to the new owner's stop
 
 <!-- entry: fix -->

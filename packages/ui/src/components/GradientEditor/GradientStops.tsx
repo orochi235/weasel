@@ -93,14 +93,7 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const handleEls = (): HTMLElement[] => trackHandles(trackRef.current);
-  // Set while a landing focuses its handle: the selection it reports is already sent.
-  const landing = useRef(false);
-  const focusNext = useFocusAfterCommit(stops, rootRef, (index, how) => {
-    select(index, how.report);
-    if (!how.focus) return;
-    landing.current = true;
-    try { handleEls()[index]?.focus(); } finally { landing.current = false; }
-  });
+  const { focusNext, landing } = useHandleLanding(stops, rootRef, handleEls, select);
 
   // A press on the track or on the opacity has the gradient from the moment it lands, before its drag has moved anything.
   // A typed position is left out: the press that takes its focus is what commits it.
@@ -123,14 +116,7 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
     focusNext.during({ from: props.value.stops, index: next, how: { focus, report: lost }, removed: index }, commit);
   }
 
-  // A color pick still open in a picker that stays up beside the page is committed first, as a typed position is.
-  const settlePending = (base: { value: GradientPaint }): void => {
-    beforeInsert.current = base;
-    try {
-      finishColorPicksWithin(rootRef.current);
-      positionInput.current?.blur();
-    } finally { beforeInsert.current = null; }
-  };
+  const settlePending = (base: { value: GradientPaint }): void => settleOpenEdits(rootRef.current, positionInput.current, beforeInsert, base);
   const canInsert = (): boolean => {
     if (pressed()) return false;
     if (edits.active) settlePending({ value });
@@ -199,6 +185,37 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
       {spaceBar}
     </div>
   );
+}
+
+/** Where a commit that adds or removes a stop lands: the stop it leaves selected, and its handle focused when `how` says
+ *  so. `landing` is set while that focus happens, since the selection it reports is already sent. */
+function useHandleLanding(
+  stops: readonly GradStop[],
+  root: RefObject<HTMLDivElement | null>,
+  handles: () => HTMLElement[],
+  select: (index: number, report?: boolean) => void,
+) {
+  const landing = useRef(false);
+  const focusNext = useFocusAfterCommit(stops, root, (index, how) => {
+    select(index, how.report);
+    if (!how.focus) return;
+    landing.current = true;
+    try { handles()[index]?.focus(); } finally { landing.current = false; }
+  });
+  return { focusNext, landing };
+}
+
+/** Commits what is still open before a stop is added, each commit landing in `base` through `into`: a color pick in a
+ *  picker that stays up beside the page, and a typed position, which blurring its field commits. */
+function settleOpenEdits(
+  root: HTMLElement | null, positionInput: HTMLInputElement | null,
+  into: RefObject<{ value: GradientPaint } | null>, base: { value: GradientPaint },
+): void {
+  into.current = base;
+  try {
+    finishColorPicksWithin(root);
+    positionInput?.blur();
+  } finally { into.current = null; }
 }
 
 function trackHandles(track: HTMLElement | null): HTMLElement[] {

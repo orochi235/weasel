@@ -2,6 +2,6 @@
 '@weasel-js/ui': patch
 ---
 
-`GradientEditor`'s position field compares what is typed with the text it showed, so leaving it untouched is never an edit and a typed neighbor of the value is never dropped
+`GradientEditor`'s position field compares a commit with the text it showed, so tabbing through it is never an edit
 
 <!-- entry: fix -->
