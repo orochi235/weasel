@@ -99,6 +99,16 @@ describe('createIconRegistry', () => {
     expect(r.entries()).toEqual([]);
   });
 
+  it('refuses a namespace no ref could qualify before the table holds a glyph, claiming nothing', () => {
+    const r = createIconRegistry();
+    for (const namespace of ['', 'my pack', 'a:b', ' ui']) {
+      expect(() => r.add({ namespace, owner: '@acme/pack', icons: {} })).toThrow(TypeError);
+      expect(r.owner(namespace)).toBeUndefined();
+    }
+    expect(r.add({ namespace: 'pack', owner: '@acme/pack', icons: {} })).toBeTypeOf('function');
+    expect(r.owner('pack')).toBe('@acme/pack');
+  });
+
   it('keeps a glyph in its place when its table is released and added back in the same tick', async () => {
     const r = createIconRegistry();
     const base = core({ undo: 'u' });

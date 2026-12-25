@@ -1,5 +1,5 @@
 import { createReflectable, type ReflectedEntry, type Reflection } from '@weasel-js/registry';
-import { toIconRef, type IconRef } from './names';
+import { splitIconRef, toIconRef, type IconRef } from './names';
 import type { IconGlyph, IconTable, IconVariantLoader } from './table';
 import { createVariants, type IconVariantState } from './variants';
 
@@ -63,6 +63,13 @@ function assertRef(ref: string): void {
   }
 }
 
+/** A namespace no ref could qualify would claim a name, then refuse the table once it held a glyph. */
+function assertNamespace(namespace: string): void {
+  if (splitIconRef(`${namespace}:icon`)?.namespace !== namespace) {
+    throw new TypeError(`an icon namespace is non-empty, with no colon or space, got "${namespace}"`);
+  }
+}
+
 /** A registry, optionally seeded with tables; each `add` and `override` returns its own release function. */
 export function createIconRegistry(initial?: IconTable | readonly IconTable[]): IconRegistry {
   // A provider whose `icons` change identity releases and re-adds the same tables in one tick; their glyphs keep their place.
@@ -90,6 +97,7 @@ export function createIconRegistry(initial?: IconTable | readonly IconTable[]): 
       if (typeof t?.namespace !== 'string' || typeof t.owner !== 'string' || icons === null || typeof icons !== 'object' || Array.isArray(icons)) {
         throw new TypeError(`an icon table needs a string namespace and owner and an object of icons, got ${String(t?.namespace)}`);
       }
+      assertNamespace(t.namespace);
       for (const name of Object.keys(icons)) {
         assertRef(`${t.namespace}:${name}`);
         assertGlyph((icons as Record<string, unknown>)[name], `${t.namespace}:${name}`);
