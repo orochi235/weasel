@@ -5,6 +5,7 @@ import { fitInsets, outlineSamples } from './bases/inscribedRect';
 import { inwardReach } from './composeOutline';
 import type { BadgeEffectSpec } from './effects';
 import { borderBoxOf, cssPx, watchResize } from '@weasel-js/react';
+import { logicalPaddingOf } from './paddingSides';
 
 const NONE: ShapeInsets = { top: 0, right: 0, bottom: 0, left: 0 };
 const SIDES = ['top', 'right', 'bottom', 'left'] as const;
@@ -21,17 +22,19 @@ interface Measured { width: number; height: number; pad: ShapeInsets }
 const same = (a: Measured, b: Measured) =>
   a.width === b.width && a.height === b.height && SIDES.every((side) => a.pad[side] === b.pad[side]);
 
-const AXIS = { top: 'block', bottom: 'block', left: 'inline', right: 'inline' } as const;
-
 /**
  * The padding of `badge` that its `--badge-inset-*` properties did not put there. Plain padding in
- * its own `style` outranks the stylesheet that adds the insets, so a side it covers holds none.
+ * its own `style` outranks the stylesheet that adds the insets, so a side it covers holds none: a physical side by
+ * its own longhand or the shorthand, and by the logical paddings that land on it in the badge's writing mode and
+ * direction.
  */
 export function ownPadding(badge: HTMLElement): ShapeInsets {
   const cs = getComputedStyle(badge);
   const st = badge.style;
+  const mode = cs.writingMode || 'horizontal-tb';
+  const dir = cs.direction || 'ltr';
   const plain = (name: typeof SIDES[number]) =>
-    [`padding-${name}`, 'padding', `padding-${AXIS[name]}`].some((prop) => st.getPropertyValue(prop) !== '');
+    [`padding-${name}`, 'padding', ...logicalPaddingOf(name, mode, dir)].some((prop) => st.getPropertyValue(prop) !== '');
   const inset = (name: typeof SIDES[number]) => (plain(name) ? 0 : cssPx(st.getPropertyValue(`--badge-inset-${name}`)));
   const side = (name: typeof SIDES[number], computed: string) => Math.max(0, cssPx(computed) - inset(name));
   return {

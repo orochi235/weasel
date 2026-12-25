@@ -63,7 +63,20 @@ describe("a split pill's label reaches over the padding of every side but the re
       await waitFor(() => expect(badge.style.getPropertyValue(`--badge-pad-${startSide}`)).toBe('24px'));
       expect(hits((b) => (dir === 'rtl' ? b.right - 12 : b.left + 12), midY)).toBe(true);
     });
+
+    test(`a paddingInlineStart longhand, ${dir ?? 'ltr'}: it lands on the start side and the label reaches over it`, async () => {
+      const { badge, hits } = pill({}, { style: { paddingInlineStart: '24px' }, dir });
+      const startSide = dir === 'rtl' ? 'right' : 'left';
+      await waitFor(() => expect(badge.style.getPropertyValue(`--badge-pad-${startSide}`)).toBe('24px'));
+      expect(hits((b) => (dir === 'rtl' ? b.right - 12 : b.left + 12), midY)).toBe(true);
+    });
   }
+
+  test('vertical-rl: a paddingBlockStart longhand lands on the right', async () => {
+    const { badge, hits } = pill({ writingMode: 'vertical-rl' }, { style: { paddingBlockStart: '18px' } });
+    await waitFor(() => expect(badge.style.getPropertyValue('--badge-pad-right')).toBe('18px'));
+    expect(hits((b) => b.right - 9, at(0.25))).toBe(true);
+  });
 });
 
 describe('a break set by a class', () => {

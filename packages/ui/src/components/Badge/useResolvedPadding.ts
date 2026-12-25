@@ -3,6 +3,8 @@ import { varReference } from './paddingSides';
 
 type Padding = number | string | undefined;
 const KEYS = ['padding', 'paddingBlock', 'paddingInline'] as const;
+/** The logical paddings, whose physical sides the root's writing mode and direction decide. */
+const LOGICAL = ['paddingBlock', 'paddingInline', 'paddingBlockStart', 'paddingBlockEnd', 'paddingInlineStart', 'paddingInlineEnd'] as const;
 
 interface Read {
   vars: ReadonlyMap<string, string>;
@@ -44,7 +46,7 @@ export interface ResolvedPadding {
  * `root`, so it reaches the per-side properties a removable label's hit area and a shape's insets read. Until the
  * root has laid out, or where the property is empty with no fallback, the `var()` stays as given.
  *
- * Where `style` pads by a logical axis, or `layout` asks (a split pill or plain badge, whose label's hit area maps
+ * Where `style` pads by a logical axis or a logical longhand, or `layout` asks (a split pill or plain badge, whose label's hit area maps
  * physical padding onto logical sides), also the root's computed writing mode, direction and
  * `box-decoration-break`, which decide the physical sides each axis pads and how the label closes at a break. They
  * are reread after every commit, so a change made only in CSS shows at the next render, not at once.
@@ -56,7 +58,7 @@ export function useResolvedPadding(
     vars: new Map(), writingMode: 'horizontal-tb', direction: 'ltr', decorationBreak: undefined,
   }));
   const refs = [padding, ...KEYS.map((key) => style?.[key])].filter((v): v is string => varReference(v as Padding) !== null);
-  const readMode = layout || style?.paddingBlock !== undefined || style?.paddingInline !== undefined;
+  const readMode = layout || LOGICAL.some((key) => style?.[key] !== undefined);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- an ancestor can change the property with no prop here, so every commit rereads it
   useLayoutEffect(() => {
     const el = root.current;

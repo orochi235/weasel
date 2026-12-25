@@ -49,3 +49,23 @@ describe('a badge padded by a logical axis', () => {
     expect(getByTestId('badge').style.getPropertyValue('--badge-pad-left')).toBe('17px');
   });
 });
+
+describe('a quatrefoil padded by a logical longhand', () => {
+  for (const [mode, dir, side] of [
+    ['horizontal-tb', 'ltr', 'left'], ['horizontal-tb', 'rtl', 'right'], ['vertical-rl', 'ltr', 'top'], ['sideways-lr', 'ltr', 'bottom'],
+  ] as const) {
+    test(`${mode} ${dir}: paddingInlineStart pads the ${side} as that side's own padding does, the fitted inset added`, async () => {
+      const physical = `padding${side[0]!.toUpperCase()}${side.slice(1)}` as 'paddingLeft';
+      const { getByTestId } = render(
+        <p style={{ writingMode: mode, direction: dir }}>
+          <Badge data-testid="logical" shape="quatrefoil" style={{ paddingInlineStart: 0 }}>label</Badge>
+          <Badge data-testid="physical" shape="quatrefoil" style={{ [physical]: 0 }}>label</Badge>
+        </p>,
+      );
+      const pad = (id: string) => getComputedStyle(getByTestId(id)).getPropertyValue(`padding-${side}`);
+      await waitFor(() => expect(getByTestId('logical').style.getPropertyValue(`--badge-pad-${side}`)).toBe('0px'));
+      await waitFor(() => expect(pad('logical')).toBe(pad('physical')));
+      expect(parseFloat(pad('logical'))).toBeGreaterThan(0);
+    });
+  }
+});
