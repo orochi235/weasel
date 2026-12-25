@@ -1,9 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { PLOT_THEME } from '../theme';
 import { compileGantt } from './compile';
 import { setGanttEndDay, setGanttStartDay } from './edit';
 import { ganttEditor } from './editor';
-import { scheduleGantt } from './schedule';
+import { DAY, scheduleGantt } from './schedule';
 import type { GanttData, GanttTask } from './types';
 
 const measure = (text: string) => ({ width: text.length * 7, height: 14 });
@@ -84,6 +84,21 @@ describe('a gantt with no written date', () => {
     expect(scheduleGantt(data, Date.UTC(2026, 0, 14, 15)).spans[0]![0]!.start).toBe(0);
     const { drag, x } = dragOf(data, 0, 'move');
     expect(drag({ x: x(3_600_000), y: 0 }).sections[0]!.tasks[0]!.start).toEqual({ kind: 'date', date: '01:00' });
+  });
+
+  it('anchors a month-day format on 1970-01-01 rather than on today held to 1970, so a drag writes its new day', () => {
+    const day: GanttTask['end'] = { kind: 'duration', amount: 1, unit: 'd' };
+    const data = chart('MM-DD', { name: 'a', start: { kind: 'previous' }, end: day }, { name: 'b', start: { kind: 'previous' }, end: day });
+    const today = Date.UTC(2026, 11, 23, 15);
+    expect(scheduleGantt(data, today).spans[0]!.map((s) => s.start)).toEqual([0, DAY]);
+    vi.useFakeTimers();
+    vi.setSystemTime(today);
+    try {
+      const { drag, x } = dragOf(data, 1, 'move');
+      expect(drag({ x: x(4 * DAY), y: 0 }).sections[0]!.tasks[1]!.start).toEqual({ kind: 'date', date: '01-05' });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('anchors a dated format on today', () => {

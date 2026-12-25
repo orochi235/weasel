@@ -1,6 +1,6 @@
 /** A gantt's tasks resolved to instants: dependencies followed, durations counted past excluded days. */
 import { maxOf, minOf } from '@weasel-js/geom';
-import { GANTT_DATE_FORMAT, formatGanttDate, parseGanttDate } from './dates';
+import { GANTT_DATE_FORMAT, formatGanttDate, ganttYearStart, ganttYearsOf, parseGanttDate } from './dates';
 import type { GanttData, GanttTask, GanttUnit } from './types';
 import { DAY, addWorkdays, createGanttExcludes, workdaysBetween, type GanttExcludes } from './workdays';
 
@@ -154,8 +154,12 @@ function widened(t: number): [number, number] {
   return Number.isFinite(t + by) ? [t, t + by] : [t - by, t];
 }
 
-/** The start of `today`'s day as `format` reads it back: today for a dated format, 1970-01-01 for one with no year. */
+/** The start of `today`'s day as `format` reads it back: today for a dated format, 1970-01-01 for one with no year;
+ *  where today lies outside the years the format reads, the first instant of those. */
 function todayIn(today: number, format: string): number {
+  const years = ganttYearsOf(format);
+  const year = new Date(today).getUTCFullYear();
+  if (years !== null && (year < years[0] || year > years[1])) return ganttYearStart(years[0]);
   const back = parseGanttDate(formatGanttDate(dayOf(today) * DAY, format), format);
   return back === null ? dayOf(today) * DAY : dayOf(back) * DAY;
 }

@@ -157,6 +157,12 @@ function yearsOf(parts: readonly Part[]): [number, number] | null {
   return years;
 }
 
+/** The years a date in `format` reads back as, first and last; `null` for an epoch format, which reads any. */
+export const ganttYearsOf = (format: string): [number, number] | null => yearsOf(partsOf(format));
+
+/** The first instant of `year`, years 0 to 99 included. */
+export const ganttYearStart = (year: number): number => utc(year, 0, 1);
+
 /** `t` held to the years a date in `parts` reads back as. */
 function heldToYears(t: number, parts: readonly Part[]): number {
   const years = yearsOf(parts);
