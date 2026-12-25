@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { keyframeHitAt } from './keyframeCurve';
+import type { Keyframe } from '@weasel-js/animator';
+import { keyframeHitAt, keyframeSegments } from './keyframeCurve';
 import { keyframeLayerState } from './keyframeEdits';
 
 // A 100×100 plot over t 0..1 and value 0..1: plot x = t * 100, plot y = 100 - value * 100.
@@ -27,5 +28,73 @@ describe('keyframeHitAt — clip', () => {
 
   it('still takes a clipped segment press inside the plot', () => {
     expect(keyframeHitAt(right, { x: 50, y: 75 }, ctx, true)).toEqual({ kind: 'segment', payload: { segment: 1 } });
+  });
+});
+
+describe('keyframeSegments — the curve that plays', () => {
+  // An 800×100 plot over t 0..1 and value 0..1.
+  const wide = {
+    toPlot: (p: { x: number; y: number }) => ({ x: p.x * 800, y: 100 - p.y * 100 }),
+    modelRange: { xMin: 0, xMax: 1, yMin: 0, yMax: 1 },
+    plotSize: { width: 800, height: 100 },
+    kitSettings: undefined,
+  };
+  /** No two neighbors more than a pixel apart on both axes: every jump draws as a riser. */
+  const noRamp = (pts: readonly { x: number; y: number }[]): boolean =>
+    pts.every((p, i) => i === 0 || Math.abs(p.x - pts[i - 1].x) <= 1 || Math.abs(p.y - pts[i - 1].y) <= 1);
+  const easeOf = (easing: Keyframe<number>['easing']): Keyframe<number>[] => [{ t: 0, value: 0 }, { t: 1, value: 1, easing }];
+
+  it('draws a step at its end as a held value and a riser under a pixel wide', () => {
+    const [pts] = keyframeSegments(null, easeOf({ steps: 1 }), wide);
+    expect(noRamp(pts)).toBe(true);
+    expect(pts[0]).toEqual({ x: 0, y: 100 });
+    expect(pts.at(-1)).toEqual({ x: 800, y: 0 });
+    expect(pts.at(-2)!.y).toBeCloseTo(100);
+    expect(pts.at(-2)!.x).toBeGreaterThanOrEqual(799);
+  });
+
+  it('presses the held value near the jump, not a ramp before it', () => {
+    const state = keyframeLayerState(easeOf({ steps: 1 }));
+    expect(keyframeHitAt(state, { x: 790, y: 100 }, wide)).toEqual({ kind: 'segment', payload: { segment: 1 } });
+    expect(keyframeHitAt(state, { x: 770, y: 60 }, wide)).toBeNull();
+  });
+
+  it('starts a jump-start step on its key, with a riser to the first step', () => {
+    const keys: Keyframe<number>[] = [{ t: 0, value: 0 }, { t: 0.5, value: 1 }, { t: 1, value: 0, easing: { steps: 4, jump: 'start' } }];
+    const [first, second] = keyframeSegments(null, keys, wide);
+    expect(second[0]).toEqual(first.at(-1));
+    expect(second[0]).toEqual({ x: 400, y: 0 });
+    expect(second[1].x).toBeCloseTo(400);
+    expect(second[1].y).toBeCloseTo(25);
+    expect(noRamp(second)).toBe(true);
+  });
+
+  it('ends an easing that stops short of 1 on its key, with a riser, and the next segment starts there', () => {
+    const keys: Keyframe<number>[] = [{ t: 0, value: 0 }, { t: 0.5, value: 1, easing: (u: number) => u * 0.8 }, { t: 1, value: 0 }];
+    const [first, second] = keyframeSegments(null, keys, wide);
+    expect(first.at(-1)).toEqual({ x: 400, y: 0 });
+    expect(first.at(-2)!.x).toBeCloseTo(400);
+    expect(first.at(-2)!.y).toBeCloseTo(20);
+    expect(second[0]).toEqual({ x: 400, y: 0 });
+  });
+
+  it('draws every step of an easing with more steps than samples', () => {
+    const [pts] = keyframeSegments(null, easeOf({ steps: 40 }), wide);
+    expect(noRamp(pts)).toBe(true);
+    const levels = new Set(pts.map((p) => Math.round(p.y * 1000) / 1000));
+    expect(levels.size).toBe(41);
+  });
+
+  it('draws a segment between two keys at one time as a riser at that time', () => {
+    const keys: Keyframe<number>[] = [{ t: 0, value: 0 }, { t: 0.5, value: 0 }, { t: 0.5, value: 1 }, { t: 1, value: 1 }];
+    const [, riser] = keyframeSegments(null, keys, wide);
+    expect(riser.every((p) => p.x === 400)).toBe(true);
+    expect(riser[0]).toEqual({ x: 400, y: 100 });
+    expect(riser.at(-1)).toEqual({ x: 400, y: 0 });
+  });
+
+  it('keeps a smooth easing to its samples', () => {
+    const [pts] = keyframeSegments(null, easeOf('ease-in-out'), wide);
+    expect(pts.length).toBeLessThan(60);
   });
 });

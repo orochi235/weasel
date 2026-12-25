@@ -18,7 +18,37 @@ function easingInto(drag: KeyframeLayerState['drag'], keys: readonly Keyframe<nu
   return resolveKeyEasing(keys[seg].easing);
 }
 
-/** Each segment of `keys` sampled in plot space through its easing, with a handle drag in flight drawn live. */
+/** How far, in plot pixels, a sample interval's middle may sit off the chord between its ends before it is split. */
+const FLAT_PX = 0.5;
+
+/**
+ * The curve from `p` to `q`, at `u0` and `u1`, as points after `p` up to and including `q`: split while the two are
+ * more than a plot pixel apart on both axes and the middle sits off their chord, so a jump between samples draws as a
+ * riser under a pixel wide, however the easing makes it. A jump always sits half its height off the chord.
+ */
+function refined(
+  at: (u: number) => PlotPoint, u0: number, p: PlotPoint, u1: number, q: PlotPoint, out: PlotPoint[],
+): void {
+  if (Math.abs(q.x - p.x) > 1 && Math.abs(q.y - p.y) > 1) {
+    const um = (u0 + u1) / 2;
+    const m = at(um);
+    // Off the chord by y at m's x, the chord's run being more than a pixel.
+    const chordY = lerp(p.y, q.y, (m.x - p.x) / (q.x - p.x));
+    if (Math.abs(m.y - chordY) > FLAT_PX && um > u0 && um < u1) {
+      refined(at, u0, p, um, m, out);
+      refined(at, um, m, u1, q, out);
+      return;
+    }
+  }
+  out.push(q);
+}
+
+/**
+ * Each segment of `keys` in plot space through its easing, with a handle drag in flight drawn live: the curve that
+ * plays. A segment starts and ends on its keys' own points, as the track does at a key's own time, so neighbors share
+ * an endpoint; where the easing leaves a key off its value (a jump at the start, or an easing that ends short of 1),
+ * a riser at the key's time joins the two.
+ */
 export function keyframeSegments(
   drag: KeyframeLayerState['drag'],
   keys: readonly Keyframe<number>[],
@@ -29,11 +59,20 @@ export function keyframeSegments(
     const a = keys[i - 1];
     const b = keys[i];
     const ease = easingInto(drag, keys, i);
-    const pts: PlotPoint[] = [];
-    for (let j = 0; j <= SAMPLES_PER_SEGMENT; j++) {
+    const at = (u: number): PlotPoint => ctx.toPlot({ x: lerp(a.t, b.t, u), y: lerp(a.value, b.value, ease(u)) });
+    const pts: PlotPoint[] = [ctx.toPlot({ x: a.t, y: a.value })];
+    let prevU = 0;
+    let prev = at(0);
+    if (ease(0) !== 0) pts.push(prev);
+    for (let j = 1; j <= SAMPLES_PER_SEGMENT; j++) {
       const u = j / SAMPLES_PER_SEGMENT;
-      pts.push(ctx.toPlot({ x: lerp(a.t, b.t, u), y: lerp(a.value, b.value, ease(u)) }));
+      const next = at(u);
+      refined(at, prevU, prev, u, next, pts);
+      prevU = u;
+      prev = next;
     }
+    if (ease(1) !== 1) pts.push(ctx.toPlot({ x: b.t, y: b.value }));
+    else pts[pts.length - 1] = ctx.toPlot({ x: b.t, y: b.value });
     out.push(pts);
   }
   return out;
