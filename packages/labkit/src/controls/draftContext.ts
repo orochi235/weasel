@@ -60,7 +60,10 @@ export function draftLeafContext(ctx: LeafContext, draft: DialogDraft): LeafCont
     }
   };
   const source: PrefsSource = {
-    ...live,
+    // Named, not spread: a source may keep its methods on a prototype.
+    schema: live.schema,
+    ...(live.over ? { over: live.over } : {}),
+    stateAt: (p) => live.stateAt(p),
     valueAt,
     write: (p, value, options) => (mine(p) ? write(p, value) : live.write(p, value, options)),
     update: (p, fn, options) => {
