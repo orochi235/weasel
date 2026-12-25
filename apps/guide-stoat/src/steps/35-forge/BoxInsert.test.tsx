@@ -42,3 +42,34 @@ it('puts a box drawn inside the entered group in the group, where it was drawn',
   expect(scene.get(id)!.parent).toBe(ID.group);
   expect(worldPoseOf(scene, id)).toMatchObject({ x: 351, y: 51, width: 38, height: 38 });
 });
+
+const IMAGE = { kind: 'image', src: 'data:,' } as const;
+const PASTEBOARD = { x: 100, y: 600, width: 40, height: 30 };
+
+it('puts an image dropped off every page on the boxes layer with the backdrop unlocked, as one undo entry', () => {
+  const scene = createFirstScene();
+  scene.setLayerLocked('backdrop', false);
+  const before = scene.history.entries().undo.length;
+  const id = insertOf(scene).commit(PASTEBOARD, IMAGE)!;
+  expect(scene.get(id)).toMatchObject({ parent: null, layer: 'boxes' });
+  expect(scene.history.entries().undo).toHaveLength(before + 1);
+  scene.undo();
+  expect(scene.get(id)).toBeUndefined();
+});
+
+it('leaves an image dropped on a page on that page', () => {
+  const scene = createFirstScene();
+  const id = insertOf(scene).commit({ x: 40, y: 200, width: 40, height: 30 }, IMAGE)!;
+  expect(scene.get(id)).toMatchObject({ parent: ID.page1, layer: 'boxes' });
+});
+
+it.each([['an image', IMAGE], ['a box', { kind: 'box' }]] as const)(
+  'inserts nothing for %s while the boxes layer is locked', (_, extras) => {
+    const scene = createFirstScene();
+    scene.setLayerLocked('backdrop', false);
+    scene.setLayerLocked('boxes', true);
+    const count = scene.nodes.size;
+    expect(insertOf(scene).commit(PASTEBOARD, extras)).toBeNull();
+    expect(scene.nodes.size).toBe(count);
+  },
+);
