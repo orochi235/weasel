@@ -240,6 +240,18 @@ describe('createRoutedSource', () => {
     expect(stack.detached).toBe(1);
   });
 
+  it('re-routes a still lens before telling a subscriber that a region left, whoever subscribed first', () => {
+    const { left, slot } = page();
+    const regions = createLensRegions<null>();
+    const off = regions.register(left, { live: fakeSource('stack') });
+    const routed = createRoutedSource(regions, 'live', fakeSource('clone'));
+    const heard: string[] = [];
+    routed.subscribe(() => heard.push(routed.label(request(10, 10))));
+    routed.attach(slot, request(10, 10));
+    off();
+    expect(heard).toEqual(['clone']);
+  });
+
   it('uses the fallback over no region', () => {
     const { slot } = page();
     const regions = createLensRegions<null>();

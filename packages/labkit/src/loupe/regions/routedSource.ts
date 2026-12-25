@@ -87,8 +87,12 @@ export function createRoutedSource<C>(
     cell.chosen = next;
     return true;
   };
-  // A remeasure that hands a lens to another source changes its label, which only a subscriber's render shows.
-  const rerouted = createEmitter();
+  // A lens handed to another source changes its label, which only a subscriber's render shows.
+  const told = createEmitter();
+  // A region change re-places every cell first, then each subscriber re-subscribes to what is offered, then hears of
+  // it: so whatever a subscriber reads then is already the new route, whichever subscribed to the registry first.
+  const reoffered = createEmitter();
+  let listening = 0;
   /** The source a lens shows now: its cell's, or what lies under its reticle when it has no cell attached. */
   const shownFor = ({ lensId, reticle }: LensSampler) => {
     for (const cell of cells) if (cell.request.lensId === lensId) return cell.chosen;
@@ -98,9 +102,11 @@ export function createRoutedSource<C>(
   // A region mounting or leaving under a still lens changes what it shows.
   let unwatch: (() => void) | null = null;
   const watch = () => {
-    if (cells.size > 0)
+    if (cells.size > 0 || listening > 0)
       unwatch ??= regions.subscribe(() => {
         for (const cell of cells) place(cell);
+        reoffered.emit();
+        told.emit();
       });
     else {
       unwatch?.();
@@ -113,7 +119,7 @@ export function createRoutedSource<C>(
     remeasure() {
       let changed = false;
       for (const cell of cells) changed = place(cell) || changed;
-      if (changed) rerouted.emit();
+      if (changed) told.emit();
     },
     label: (request) => shownFor(request)?.label(request) ?? '',
     status(): LensSourceStatus {
@@ -132,15 +138,19 @@ export function createRoutedSource<C>(
         );
       };
       rewatch();
-      const offRegions = regions.subscribe(() => {
-        rewatch();
-        listener();
-      });
-      const offRerouted = rerouted.subscribe(listener);
+      const offReoffered = reoffered.subscribe(rewatch);
+      const offTold = told.subscribe(listener);
+      listening++;
+      watch();
+      let live = true;
       return () => {
-        offRegions();
-        offRerouted();
+        if (!live) return;
+        live = false;
+        offReoffered();
+        offTold();
         for (const off of offs) off();
+        listening--;
+        watch();
       };
     },
     sample: (client, through) =>
@@ -162,7 +172,7 @@ export function createRoutedSource<C>(
           // A detached handle is done: a late update attaches nothing.
           if (!cells.has(cell)) return;
           cell.request = next;
-          if (place(cell)) rerouted.emit();
+          if (place(cell)) told.emit();
         },
         detach() {
           if (!cells.delete(cell)) return;
