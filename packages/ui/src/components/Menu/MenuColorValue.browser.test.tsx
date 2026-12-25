@@ -82,11 +82,15 @@ it('keeps its picker open while the pointer heads diagonally to it across the ro
   const below = screen.getByRole('menuitem', { name: 'Cut' });
   const b = below.getBoundingClientRect();
   const p = picker.getBoundingClientRect();
-  fireEvent.pointerMove(row, { clientX: r.right - 40, clientY: r.top + r.height / 2 });
-  fireEvent.pointerMove(below, { clientX: r.right - 8, clientY: b.top + b.height / 2 });
+  // From near the row's top toward the picker's bottom, which hangs level with the row, through the row below.
+  const from = { x: r.right - 60, y: r.top + 2 };
+  const x = r.right - 5;
+  const y = from.y + ((p.bottom - 3 - from.y) * (x - from.x)) / (p.left - from.x);
+  expect(y).toBeGreaterThan(b.top);
+  fireEvent.pointerMove(row, { clientX: from.x, clientY: from.y });
+  fireEvent.pointerMove(below, { clientX: x, clientY: y });
   expect(row.getAttribute('aria-expanded')).toBe('true');
-  const slider = screen.getByRole('slider');
-  fireEvent.pointerMove(slider, { clientX: p.left + 10, clientY: slider.getBoundingClientRect().top + 2 });
+  fireEvent.pointerMove(picker.querySelector('input, button')!, { clientX: p.left + 10, clientY: p.bottom - 3 });
   await new Promise((done) => setTimeout(done, 400));
   expect(screen.queryByRole('dialog', { name: 'Fill color' })).not.toBeNull();
   expect(row.getAttribute('aria-expanded')).toBe('true');
