@@ -102,6 +102,8 @@ function StoatEditor() {
     scene.setPose(ID.group, { ...pose, rotation: (pose.rotation ?? 0) + TURN });
   };
   // --8<-- [end:move-group]
+  // The scene refuses a write to a locked node by throwing, so the buttons are off while the group is locked.
+  const groupLocked = scene.isLocked(ID.group);
   return (
     <div className="stoat">
       <Bar label="View" wrap>
@@ -109,8 +111,8 @@ function StoatEditor() {
         <Button onClick={() => zoomBy(1 / 1.25)}>Zoom out</Button>
         <Button onClick={fit}>Fit page</Button>
         <Button onClick={() => canvas?.setView(HOME_VIEW)}>100%</Button>
-        <Button onClick={moveGroup}>Move group</Button>
-        <Button onClick={turnGroup}>Turn group</Button>
+        <Button disabled={groupLocked} onClick={moveGroup}>Move group</Button>
+        <Button disabled={groupLocked} onClick={turnGroup}>Turn group</Button>
       </Bar>
       <div className="stoat-body">
         <div className="stoat-stage">
