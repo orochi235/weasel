@@ -20,14 +20,14 @@ import s from './FrameView.module.css';
 const isFrameStats = (v: SerializedValue): v is SerializedValue & FrameStats =>
   typeof v === 'object' && v !== null && !Array.isArray(v) && typeof v.paintMs === 'number' && Array.isArray(v.layers);
 
-const ms = (n: number): string => n.toFixed(2).padStart(7, ' ');
+const ms = (n: number): string => n.toFixed(2);
 
 type LayerRow = FrameStats['layers'][number];
 
 const COLUMNS: readonly DataGridColumn<LayerRow>[] = [
   { id: 'id', header: 'Layer', sortable: false, render: (r) => r.id },
-  { id: 'calls', header: 'Draw calls', sortable: false, className: s.figure, render: (r) => r.drawCalls },
-  { id: 'ms', header: 'CPU ms', sortable: false, className: s.figure, render: (r) => ms(r.ms) },
+  { id: 'calls', header: 'Draw calls', sortable: false, numeric: true, render: (r) => r.drawCalls },
+  { id: 'ms', header: 'CPU ms', sortable: false, numeric: true, render: (r) => ms(r.ms) },
 ];
 
 /** A `get-frame` answer, and the stretch of the fps overlay being on that it was read in. */

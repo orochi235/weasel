@@ -65,7 +65,7 @@ export function HistoryTable({ steps, now }: { steps: readonly Sequenced<Devtool
   if (retained !== expanded) setExpanded(retained);
   const rows: StepRow[] = steps.slice(-DISPLAY_LIMIT).map(({ seq, record }) => ({ id: String(seq), step: record })).reverse();
   const columns: readonly DataGridColumn<StepRow>[] = [
-    { id: 'age', header: 'Age', sortable: false, className: s.age, render: ({ step }) => formatAge(Math.max(0, now - step.ts)) },
+    { id: 'age', header: 'Age', sortable: false, numeric: true, className: s.age, render: ({ step }) => formatAge(Math.max(0, now - step.ts)) },
     { id: 'step', header: 'Step', sortable: false, render: ({ step }) => step.step },
     {
       id: 'entries',
@@ -73,12 +73,12 @@ export function HistoryTable({ steps, now }: { steps: readonly Sequenced<Devtool
       sortable: false,
       render: ({ step }) => entriesText(step),
     },
-    { id: 'ops', header: 'Ops', sortable: false, className: s.figure, render: ({ step }) => step.opCount },
+    { id: 'ops', header: 'Ops', sortable: false, numeric: true, render: ({ step }) => step.opCount },
     {
       id: 'position',
       header: 'Position',
       sortable: false,
-      className: s.figure,
+      numeric: true,
       render: ({ step }) => `${step.position.index} / ${step.position.total}`,
     },
   ];

@@ -59,12 +59,10 @@
 }
 
 /* Age is live, variable-length text in the leading column: a fixed width keeps
-   ticking values from shifting the columns after it. */
+   ticking values from shifting the columns after it. The column is `numeric`, which aligns it. */
 .age {
-  composes: numeric from '@weasel-js/theme/numeric.module.css';
   width: 7ch;
   min-width: 7ch;
-  text-align: end;
   white-space: nowrap;
 }
 
