@@ -1,13 +1,5 @@
 /** What every Mermaid diagram starts with: front matter, then a header naming its kind. */
-
-/** A JSON string's value, else the text between its quotes. */
-export function jsonString(quoted: string): string {
-  try {
-    return JSON.parse(quoted) as string;
-  } catch {
-    return quoted.slice(1, -1);
-  }
-}
+import { yamlValue } from './scalar';
 
 /** A `---` block before the diagram: its `title`, the rest of its lines, and how many characters and lines it takes. */
 export interface FrontMatter {
@@ -18,12 +10,8 @@ export interface FrontMatter {
   lines: number;
 }
 
-/** A front matter `title:` value as YAML reads it: a double-quoted one as a JSON string, a single-quoted one with
- *  `''` as one quote, else as written. */
-export function frontTitle(raw: string): string {
-  const t = raw.trim();
-  return /^".*"$/s.test(t) ? jsonString(t) : /^'.*'$/s.test(t) ? t.slice(1, -1).replace(/''/g, "'") : t;
-}
+/** A front matter `title:` value as YAML reads it ({@link yamlValue}): quoted ones decoded, comments dropped. */
+export const frontTitle = (raw: string): string => yamlValue(raw);
 
 /** The front matter at the start of `text`, `length` 0 when there is none. Newlines are `\n`. */
 export function frontMatter(text: string): FrontMatter {
