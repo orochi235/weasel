@@ -24,6 +24,9 @@ export interface LensSourceRequest<C> {
   /** Null: the story as it is. */
   conditions: C | null;
   dpr: number;
+  /** The document `reticle`'s client px are in. A source that routes by hit test reads it where the lens has no cell
+   *  of its own to say, as when it only captures; omitted, the page's own. */
+  doc?: Document;
 }
 
 /**
@@ -46,8 +49,8 @@ export interface LensCapture {
   drawn?: { x: number; y: number };
 }
 
-/** The lens a color is read through: its id, and where it aims in client px. */
-export type LensSampler = Pick<LensSourceRequest<unknown>, 'lensId' | 'reticle'>;
+/** The lens a color is read through: its id, where it aims in client px, and the document those px are in. */
+export type LensSampler = Pick<LensSourceRequest<unknown>, 'lensId' | 'reticle' | 'doc'>;
 
 /** A source attached to one lens cell: takes each new request, and lets go of the cell on `detach`. */
 export interface LensSourceHandle<C> {
@@ -71,8 +74,9 @@ export interface LensSourceBase<C> {
   /** The color the source shows at `client` (client px) as `#rrggbb`, or null where it shows nothing or cannot say:
    *  what the eyedropper picks. A source with none leaves the eyedropper to its host. `through` names the lens that
    *  shows `client`, for a pick inside one: a source that hands lenses to others answers from the one it handed that
-   *  lens to, whatever lies under `client` itself. */
-  sample?(client: LoupePoint, through?: LensSampler): string | null;
+   *  lens to, whatever lies under `client` itself. `doc` is the document `client` is in, which a source that routes by
+   *  hit test needs where a lab spans windows; omitted, `through`'s, else the page's own. */
+  sample?(client: LoupePoint, through?: LensSampler, doc?: Document): string | null;
   /** Reads again whatever the source reads through a live getter, telling its subscribers when that changed. Its
    *  host calls it after each render, since a getter can start answering differently with no lens attached. */
   refresh?(): void;

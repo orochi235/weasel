@@ -9,6 +9,14 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1774 (2026-12-25): labkit lens routing
+
+- 2026-12-25 (the ruling's direction, scour fix 1774): a routed lens source no longer guesses the document a slotless
+  point is in from its first registered region. `LensSource.sample` takes the point's document as a third argument,
+  `LensSampler` and `LensSourceRequest` carry an optional `doc`, and `LoupeSampler` and `sampleOf` pass one on; the
+  eyedropper, the Lite loupe and the Difference view supply it. With none given and no cell attached, a routed source
+  hit-tests the page's own document.
+
 ## Audit scour fix 1747 (2026-12-25): effect symbols and the runner
 
 - 2026-12-25 (the ruling's direction, scour fix 1747): `many` moved off `EffectPort` onto a new `EffectInputPort`,

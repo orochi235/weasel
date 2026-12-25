@@ -373,7 +373,7 @@ describe('createRoutedSource', () => {
     expect(createRoutedSource(regions, 'live', null).capture).toBeUndefined();
   });
 
-  it('samples in the regions’ own document, as a lab portaled into a popout registers them there', () => {
+  it('samples in the document the caller names, as a lab portaled into a popout registers its regions there', () => {
     const popout = document.implementation.createHTMLDocument('popout');
     const region = popout.createElement('div');
     popout.body.append(region);
@@ -382,6 +382,24 @@ describe('createRoutedSource', () => {
     const regions = createLensRegions<null>();
     regions.register(region, { live: fakeSource('aaaaaa') });
     const routed = createRoutedSource(regions, 'live', null);
-    expect(routed.sample?.({ x: 10, y: 10 })).toBe('#aaaaaa');
+    expect(routed.sample?.({ x: 10, y: 10 }, undefined, popout)).toBe('#aaaaaa');
+  });
+
+  it('samples each window at its own point when the lab has regions in two documents', () => {
+    const { left } = page();
+    const popout = document.implementation.createHTMLDocument('popout');
+    const away = popout.createElement('div');
+    popout.body.append(away);
+    popout.elementsFromPoint = () => [away, popout.body];
+    const regions = createLensRegions<null>();
+    // The popout's region registers first, which a guess from registration order would hit-test for both.
+    regions.register(away, { live: fakeSource('bbbbbb') });
+    regions.register(left, { live: fakeSource('aaaaaa') });
+    const routed = createRoutedSource(regions, 'live', null);
+    expect(routed.sample?.({ x: 10, y: 10 }, undefined, document)).toBe('#aaaaaa');
+    expect(routed.sample?.({ x: 10, y: 10 }, undefined, popout)).toBe('#bbbbbb');
+    expect(routed.sample?.({ x: 10, y: 10 }, { lensId: 'z', reticle: { x: 10, y: 10 }, doc: popout })).toBe(
+      '#bbbbbb',
+    );
   });
 });

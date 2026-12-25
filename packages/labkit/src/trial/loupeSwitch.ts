@@ -9,8 +9,9 @@ import {
 } from 'react';
 import type { LoupeBindings } from './TrialChrome';
 
-/** What an eyedropper reads at a client point, in CSS px: a color, or null where there is none to give. */
-export type LoupeSampler = (client: { x: number; y: number }) => string | null;
+/** What an eyedropper reads at a client point, in CSS px, of `doc` (the document the point is in; omitted, the page's
+ *  own): a color, or null where there is none to give. */
+export type LoupeSampler = (client: { x: number; y: number }, doc?: Document) => string | null;
 
 /**
  * A lab's loupe switch, which every trial's toolbar toggle drives. The lab's loupe reports itself through `mount`,
@@ -53,12 +54,12 @@ export function createLabLoupeSwitch(): LabLoupeSwitch {
     mounted: () => mounts.all().length > 0,
     on: () => on,
     setOn: set,
-    sample: (client) => {
+    sample: (client, doc) => {
       const sample = mounts
         .all()
         .filter((s) => s !== undefined)
         .at(-1);
-      return sample ? sample(client) : null;
+      return sample ? sample(client, doc) : null;
     },
     subscribe: (fn) => changes.subscribe(fn),
   };

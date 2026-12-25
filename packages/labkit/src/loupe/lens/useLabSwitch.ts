@@ -35,7 +35,8 @@ export function useLabSwitch<C>(
       if (!latching && lab.on() && api.latched() === null) lab.setOn(false);
     });
     const unmount = lab.mount(
-      (client) => sampleOf(latest.current.live)(client) ?? sampleOf(latest.current.pixels)(client),
+      (client, doc) =>
+        sampleOf(latest.current.live)(client, doc) ?? sampleOf(latest.current.pixels)(client, doc),
     );
     return () => {
       // Before the mount's release, which turns the switch off and would otherwise close the lens with an op.

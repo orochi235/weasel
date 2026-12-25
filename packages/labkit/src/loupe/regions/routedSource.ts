@@ -63,11 +63,10 @@ export function createRoutedSource<C>(
   fallback: LensSource<C> | null,
 ): LensSource<C> & Remeasurable {
   const cells = new Set<RoutedCell<C>>();
-  // A lab portaled into a popout registers its regions there, so a slotless sample hit-tests their document.
-  const docOf = (slot: HTMLElement | null) =>
-    slot?.ownerDocument ?? regions.all()[0]?.element.ownerDocument ?? document;
-  const choose = (slot: HTMLElement | null, client: LoupePoint) =>
-    chooseAt(regions, kind, docOf(slot), slot, client) ?? fallback;
+  // Client px name a point only within one document: a lens's slot says which, else the caller does. A lab spanning an
+  // opener and a popout has regions in both, so no registered region can stand in for that.
+  const choose = (slot: HTMLElement | null, client: LoupePoint, doc?: Document) =>
+    chooseAt(regions, kind, slot?.ownerDocument ?? doc ?? document, slot, client) ?? fallback;
 
   /**
    * Hands `cell` to the source under its reticle; true when that is a different source than before. The cell names a
@@ -95,9 +94,9 @@ export function createRoutedSource<C>(
   const reoffered = createEmitter();
   let listening = 0;
   /** The source a lens shows now: its cell's, or what lies under its reticle when it has no cell attached. */
-  const shownFor = ({ lensId, reticle }: LensSampler) => {
+  const shownFor = ({ lensId, reticle, doc }: LensSampler) => {
     for (const cell of cells) if (cell.request.lensId === lensId) return cell.chosen;
-    return choose(null, reticle);
+    return choose(null, reticle, doc);
   };
 
   // A region mounting or leaving under a still lens changes what it shows.
@@ -156,8 +155,11 @@ export function createRoutedSource<C>(
         watch();
       };
     },
-    sample: (client, through) =>
-      (through ? shownFor(through) : choose(null, client))?.sample?.(client, through) ?? null,
+    sample: (client, through, doc) => {
+      const at = doc ?? through?.doc;
+      const shown = through ? shownFor({ ...through, doc: at }) : choose(null, client, at);
+      return shown?.sample?.(client, through, at) ?? null;
+    },
     attach(slot, request) {
       const cell: RoutedCell<C> = { slot, request, chosen: null, handle: null };
       cells.add(cell);
@@ -195,7 +197,7 @@ export function createRoutedSource<C>(
       // A capture carries its own reticle, which may be ahead of the cell's last update: route at that point.
       let slot: HTMLElement | null = null;
       for (const cell of cells) if (cell.request.lensId === request.lensId) slot = cell.slot;
-      const shown = choose(slot, request.reticle);
+      const shown = choose(slot, request.reticle, request.doc);
       if (!shown) return { reason: noRegionOffers(kind) };
       return shown.capture ? shown.capture(request) : { reason: NO_CAPTURE };
     },

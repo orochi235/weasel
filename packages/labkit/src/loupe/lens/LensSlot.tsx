@@ -204,6 +204,8 @@ function LensDifference<C>(props: LensSlotProps<C>) {
       slotScale: scale,
       conditions: null,
       dpr,
+      // No cell is attached here, so a routed source learns the reticle's document from the request.
+      doc: el.ownerDocument,
     };
     const capture = pixels.capture.bind(pixels);
     const got = await Promise.allSettled([
@@ -261,7 +263,8 @@ function LensDifference<C>(props: LensSlotProps<C>) {
     ],
   );
   useCellLabel(status === true ? pixels : null, 0, () => {
-    const [request] = requestsOf(pixels ?? null, lens, settings, reticle, size, slotScale);
+    const [first] = requestsOf(pixels ?? null, lens, settings, reticle, size, slotScale);
+    const request = first && { ...first, doc: canvas.current?.ownerDocument };
     return pixels && request && differenceLabel(pixels, request);
   });
   const reason = status === true ? said : unavailableText('pixels', status);
