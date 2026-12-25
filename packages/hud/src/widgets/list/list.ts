@@ -9,6 +9,7 @@ import { hudItemList, type HudListRow } from './drawList';
 import { createListNav, type ListNav } from './listNav';
 import { createListCuts, type ListCutOptions, type ListCuts } from './listCuts';
 import { createListView } from './listView';
+import { createListReveal } from './listReveal';
 import { rectContainsPointHalfOpen } from '@weasel-js/geom';
 import type { ClaimableGesture } from '@weasel-js/core';
 
@@ -131,19 +132,6 @@ function routeKey(
   return nav.key(evt);
 }
 
-/** Where the keyboard is: the bar of the cut it is on, else its row. */
-function keyboardRect(layout: RowListLayout, cuts: ListCuts, active: number | null): WidgetBounds | undefined {
-  if (cuts.focused !== null) return layout.cuts.find((b) => b.slot === cuts.focused)?.rect;
-  return active === null ? undefined : layout.rows[active]?.rect;
-}
-
-/** What a reveal is keyed to: which target the keyboard is on, where it lies, and how tall the view is. */
-interface KeyboardSpot { readonly id: string | null; readonly rect: WidgetBounds | undefined; readonly viewH: number }
-
-const sameRect = (a: WidgetBounds | undefined, b: WidgetBounds | undefined): boolean =>
-  a === b || (!!a && !!b && a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height);
-const sameSpot = (a: KeyboardSpot, b: KeyboardSpot): boolean => a.id === b.id && a.viewH === b.viewH && sameRect(a.rect, b.rect);
-
 export function createList(opts: ListOptions): ListWidget {
   const rev = createRevision(opts.onChange);
   let subs = createEmitter();
@@ -163,30 +151,7 @@ export function createList(opts: ListOptions): ListWidget {
 
   const changed = () => { rev.changed(); subs.emit(); };
   const assertLive = () => { if (disposed) throw new Error('weasel-hud: cannot mutate a disposed widget.'); };
-  /** Scroll the keyboard's row or cut into view, as a focused DOM row or bar scrolls itself. */
-  const reveal = () => view.reveal(keyboardRect(view.measure(), cuts, nav.active));
-  const spot = (): KeyboardSpot => ({
-    id: cuts.focused !== null ? `cut:${cuts.focused}` : nav.active !== null ? `row:${rows[nav.active]?.id}` : null,
-    rect: keyboardRect(view.measure(), cuts, nav.active), viewH: view.bounds.height,
-  });
-  // Where the keyboard's target was at the last layout a focused list settled. Kept rather than read before a change,
-  // since what the layout reads (a head's text, the theme) can change before the list hears of it.
-  let lastSpot: KeyboardSpot | null = null;
-  /**
-   * Every change to what the list lays out goes through here: `change` makes it, the list refits, and then a focused
-   * list reveals the keyboard's target if that target, its rect, or the view's height moved since the last layout.
-   * When none did the scroll holds, so a change elsewhere does not undo a wheel scroll. Answers what `change` answers.
-   */
-  const relayout = <T>(change: () => T): T => {
-    const out = change();
-    cuts.sync();
-    view.refit();
-    if (!nav.focused) { lastSpot = null; return out; }
-    const now = spot();
-    if (lastSpot && !sameSpot(lastSpot, now)) reveal();
-    lastSpot = now;
-    return out;
-  };
+  const { relayout, reveal, settle, revealDragged } = createListReveal(view, cuts, nav, (i) => rows[i]?.id);
   const setRowsInner = (next: readonly HudListRow[]) => relayout(() => {
     const prev = rows;
     rows = next;
@@ -246,11 +211,7 @@ export function createList(opts: ListOptions): ListWidget {
       const r = relayout(() => routePointer(evt, cuts, (e) => nav.pointer(e, view.rowAt)));
       // A drag brings the bar it places into view, so a pointer held past an edge scrolls on with each move; the drag
       // is then placed again from its point, which the scroll moved over other rows.
-      if (evt.type === 'move' && cuts.dragging !== null) {
-        const before = view.scrollTop;
-        view.reveal(view.measure().cuts.find((b) => b.slot === cuts.dragging)?.rect);
-        if (view.scrollTop !== before) relayout(() => undefined);
-      }
+      if (evt.type === 'move') revealDragged();
       if (r.changed) changed();
     },
     onKey(evt: HudKeyEvent): boolean {
@@ -269,7 +230,7 @@ export function createList(opts: ListOptions): ListWidget {
       cuts.enter(how?.step, nav.active);
       // Tab and `hud.focus` scroll to the keyboard's target, as DOM focus does; a press is left to land where it is.
       if (how?.pointer !== true) reveal();
-      lastSpot = spot();
+      else settle();
       changed();
     },
     dispose() {

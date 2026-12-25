@@ -95,6 +95,10 @@ function focusReports(current: () => Widget | null): { emit: FocusListener; subs
   };
 }
 
+/** How focus came onto a widget, as `onFocusChange`'s arguments after `true`: nothing when it came no particular way. */
+const focusHow = (step: 'next' | 'prev' | undefined, pointer: boolean): [] | [{ step?: 'next' | 'prev'; pointer?: boolean }] =>
+  (step || pointer ? [{ ...(step ? { step } : {}), ...(pointer ? { pointer } : {}) }] : []);
+
 /** Create an empty, unbound HUD. */
 export function createHud(): Hud {
   const list: Widget[] = [];
@@ -118,8 +122,7 @@ export function createHud(): Hud {
       return;
     }
     was?.onFocusChange?.(false);
-    const how = { ...(step ? { step } : {}), ...(pointer ? { pointer } : {}) };
-    next?.onFocusChange?.(true, ...(step || pointer ? [how] as const : [] as const));
+    next?.onFocusChange?.(true, ...focusHow(step, pointer));
     focusSubs.emit(next);
     requestRedraw();
   };

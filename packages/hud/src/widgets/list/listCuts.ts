@@ -1,10 +1,10 @@
 import { modHeld } from '@weasel-js/gestures';
 import { cutKey } from '@weasel-js/ui-input';
 import {
-  LIST_END, NO_CUT_KEYS, canDragCut, cutKeysFor, cutPlacesIn, cutRangeIn, startCutDrag, withCut, withCutMoved, withoutCut,
-  type CutDrag, type CutDragHost, type CutGroup, type CutKeyState, type CutPlace, type CutPreview, type CutRules,
-  type RowListCutsFace, type RowListHeadFace, type RowListLayout,
+  LIST_END, NO_CUT_KEYS, canDragCut, cutKeysFor, cutPlacesIn, cutRangeIn, withCut, withCutMoved, withoutCut,
+  type CutGroup, type CutKeyState, type CutPlace, type CutRules, type RowListCutsFace, type RowListHeadFace, type RowListLayout,
 } from '@weasel-js/ui-logic';
+import { createCutDragSlot } from './cutDragSlot';
 import type { HudAccessibleNode, HudKeyEvent, HudPointerEvent } from '../../widget';
 
 /** The options that split a HUD list into groups with cuts, as ui's `ItemList` takes them. */
@@ -152,6 +152,28 @@ export function cutKeyStep(press: HudKeyEvent, s: CutKeyInput): CutKeyStep | nul
   return { handled: true, focused: null, cuts: withoutCut(s.cuts, cut), focusRow: cut === LIST_END ? s.ids.at(-1)! : cut };
 }
 
+/** The keyboard's cut and the hovered one, each held by the key its cut keeps across the owner's edits
+ *  ({@link cutKeysFor}) and read by slot: a cut gone reads as none. */
+function createCutHolds(cuts: readonly string[]) {
+  let keys: CutKeyState = cutKeysFor(NO_CUT_KEYS, cuts);
+  const held: Record<'focused' | 'hover', number | null> = { focused: null, hover: null };
+  return {
+    setCuts(next: readonly string[]) { keys = cutKeysFor(keys, next); },
+    slot(which: 'focused' | 'hover'): number | null {
+      const key = held[which];
+      const at = key === null ? -1 : keys.keys.indexOf(key);
+      return at < 0 ? null : at;
+    },
+    /** Hold the cut at `slot`, or none; answers whether that changed what is held. */
+    hold(which: 'focused' | 'hover', slot: number | null): boolean {
+      const key = slot === null ? null : keys.keys[slot] ?? null;
+      if (key === held[which]) return false;
+      held[which] = key;
+      return true;
+    },
+  };
+}
+
 /** A HUD list's cuts over `ids()`, from `opts`; `movable()` says whether a cut may move now, and `place()` where the
  *  list's layout lies on the canvas. A drag runs as ui-logic's {@link startCutDrag} runs the DOM list's: a press arms
  *  it, the first move places it, it reads the list afresh at each step, and a release with no move commits nothing. */
@@ -161,116 +183,69 @@ export function createListCuts(
   const rules = { minGroup: opts.minGroup ?? 1 };
   const editable = opts.onCutsChange !== undefined;
   let owner: readonly string[] = opts.cuts ?? [];
-  let keys: CutKeyState = cutKeysFor(NO_CUT_KEYS, owner);
-  // The keyboard's cut and the hovered one, by key.
-  let focusedKey: number | null = null;
-  let hoverKey: number | null = null;
-  let drag: CutDrag | null = null;
-  let moved = false;
-  let preview: CutPreview | null = null;
-
-  const slotOf = (key: number | null): number | null => {
-    if (key === null) return null;
-    const at = keys.keys.indexOf(key);
-    return at < 0 ? null : at;
-  };
-  const keyAt = (slot: number | null): number | null => (slot === null ? null : keys.keys[slot] ?? null);
-  const host = (): CutDragHost => ({
-    ids: ids(), cuts: owner, rules, axis: 'y', movable: movable(),
+  const holds = createCutHolds(owner);
+  const host = () => ({
+    ids: ids(), cuts: owner, rules, axis: 'y' as const, movable: movable(),
     spans: () => {
       const { layout, origin } = place();
       return layout.rows.map(({ rect: r }) => ({ start: origin.y + r.y, end: origin.y + r.y + r.height }));
     },
-    onPreview: (p) => { preview = p; },
-    onCutsChange: (next) => opts.onCutsChange?.(next),
+    onCutsChange: (next: string[]) => opts.onCutsChange?.(next),
   });
-  const live = (): CutDrag | null => (drag && !drag.over ? drag : null);
-  const shown = (): readonly string[] => (live() && moved && preview ? preview.cuts : owner);
+  const drag = createCutDragSlot(host);
+  const shown = () => drag.shown(owner);
   const places = (): CutPlace[] => cutPlacesIn(ids(), shown(), rules);
-  /** End the drag, committing or not, and answer whether it was in progress. */
-  const endDrag = (how: 'commit' | 'cancel'): boolean => {
-    const d = live();
-    drag = null;
-    moved = false;
-    if (!d) return false;
-    d.end(how);
-    preview = null;
-    return true;
-  };
   const report = (next: readonly string[]): boolean => {
     if (next === owner) return false;
     opts.onCutsChange?.([...next]);
     return true;
   };
-  const sync = (): boolean => {
-    const d = live();
-    if (!d) return false;
-    const before = shown();
-    d.sync();
-    if (d.over) { drag = null; moved = false; preview = null; return true; }
-    return shown() !== before;
-  };
-  const local = (x: number, y: number) => {
-    const { origin } = place();
-    return { x: x - origin.x, y: y - origin.y };
+  const sync = () => drag.sync(owner);
+  const barUnder = (x: number, y: number) => {
+    const { layout, origin } = place();
+    return barAt(layout, { x: x - origin.x, y: y - origin.y });
   };
 
   return {
     get shown() { return shown(); },
-    get focused() { return slotOf(focusedKey); },
-    get dragging() { return live() && moved && preview ? preview.slot : null; },
-    get hover() { return slotOf(hoverKey); },
+    get focused() { return holds.slot('focused'); },
+    get dragging() { return drag.dragging; },
+    get hover() { return holds.slot('hover'); },
     face: () => cutsFace(opts, shown(), rules.minGroup, editable),
     set(cuts) {
       owner = cuts;
-      keys = cutKeysFor(keys, owner);
+      holds.setCuts(owner);
       sync();
       this.rebase();
     },
     rebase() {
-      const f = slotOf(focusedKey);
-      if (f === null || !places().some((p) => p.slot === f)) focusedKey = null;
-      if (slotOf(hoverKey) === null) hoverKey = null;
+      const f = holds.slot('focused');
+      if (f === null || !places().some((p) => p.slot === f)) holds.hold('focused', null);
     },
     sync,
     pointer(evt) {
       switch (evt.type) {
         case 'down': {
           // A press on a bar puts the keyboard on its cut, as a press on a DOM bar focuses it; one on a row, on the rows.
-          const slot = barAt(place().layout, local(evt.x, evt.y));
-          const was = focusedKey;
-          endDrag('cancel');
-          focusedKey = editable ? keyAt(slot) : null;
+          const slot = barUnder(evt.x, evt.y);
+          const was = holds.slot('focused');
+          drag.end('cancel');
+          holds.hold('focused', editable ? slot : null);
           if (slot === null) return { handled: false, changed: was !== null };
           const cut = owner[slot];
           // Armed only: the drag places its cut at the first move.
-          if (editable && cut !== undefined && canDragCut(host(), cut)) drag = startCutDrag(host, cut, 'ltr');
+          if (editable && cut !== undefined && canDragCut(host(), cut)) drag.arm(cut);
           return { handled: true, changed: true };
         }
-        case 'move': {
-          const d = live();
-          if (!d) return NONE;
-          const before = shown();
-          moved = true;
-          d.follow({ x: evt.x, y: evt.y });
-          if (d.over) { endDrag('cancel'); return { handled: true, changed: true }; }
-          return { handled: true, changed: shown() !== before };
-        }
-        case 'up': {
-          const d = live();
-          if (!d) return NONE;
-          if (moved) d.follow({ x: evt.x, y: evt.y });
-          endDrag('commit');
-          return { handled: true, changed: true };
-        }
+        case 'move':
+          return drag.live ? { handled: true, changed: drag.move({ x: evt.x, y: evt.y }, owner) } : NONE;
+        case 'up':
+          return drag.release({ x: evt.x, y: evt.y }) ? { handled: true, changed: true } : NONE;
         case 'cancel':
-          return endDrag('cancel') ? { handled: true, changed: true } : NONE;
+          return drag.end('cancel') ? { handled: true, changed: true } : NONE;
         case 'hovermove':
         case 'hoverleave': {
-          const key = evt.type === 'hovermove' ? keyAt(barAt(place().layout, local(evt.x, evt.y))) : null;
-          if (key === hoverKey) return NONE;
-          hoverKey = key;
-          return { handled: false, changed: true };
+          return holds.hold('hover', evt.type === 'hovermove' ? barUnder(evt.x, evt.y) : null) ? { handled: false, changed: true } : NONE;
         }
         default: return NONE;
       }
@@ -278,19 +253,19 @@ export function createListCuts(
     key(evt, activeRow) {
       if (evt.type !== 'keydown') return NONE;
       sync();
-      if (live() && evt.key === 'Escape') {
-        endDrag('cancel');
+      if (drag.live && evt.key === 'Escape') {
+        drag.end('cancel');
         return { handled: true, changed: true };
       }
       const row = activeRow === null ? null : ids().indexOf(activeRow);
-      const focused = slotOf(focusedKey);
+      const focused = holds.slot('focused');
       const stops = cutTabStops(editable ? places() : [], row);
       const step = cutKeyStep(evt, { ids: ids(), cuts: owner, rules, stops, focused, activeRow, editable, movable: movable() });
       if (!step) return NONE;
       // A key that edits the cuts settles a drag in progress first, unchanged, so its release reports nothing.
-      const ended = step.cuts !== undefined && endDrag('cancel');
+      const ended = step.cuts !== undefined && drag.end('cancel');
       const movedFocus = step.focused !== focused;
-      focusedKey = keyAt(step.focused);
+      holds.hold('focused', step.focused);
       const edited = step.cuts !== undefined && report(step.cuts);
       return {
         handled: step.handled, changed: movedFocus || edited || ended, ...(step.focusRow !== undefined ? { focusRow: step.focusRow } : {}),
@@ -298,12 +273,11 @@ export function createListCuts(
     },
     enter(step, row) {
       const stops = cutTabStops(editable ? places() : [], row);
-      focusedKey = keyAt(step === 'next' ? stops[0] ?? null : step === 'prev' ? stops.at(-1) ?? null : null);
+      holds.hold('focused', step === 'next' ? stops[0] ?? null : step === 'prev' ? stops.at(-1) ?? null : null);
     },
     blur() {
-      const was = focusedKey !== null;
-      focusedKey = null;
-      return endDrag('cancel') || was;
+      const was = holds.hold('focused', null);
+      return drag.end('cancel') || was;
     },
     movableAt(at, layout) {
       const slot = barAt(layout, at);
@@ -315,7 +289,7 @@ export function createListCuts(
       return {
         role: 'separator', key: `cut:${bar.slot}`, label: bar.labelText || 'Cut', orientation: 'horizontal',
         ...(range ? { range: { now: range.gap, min: range.min, max: range.max } } : {}),
-        ...(slotOf(focusedKey) === bar.slot ? { active: true } : {}),
+        ...(holds.slot('focused') === bar.slot ? { active: true } : {}),
       };
     },
   };
