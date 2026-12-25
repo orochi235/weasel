@@ -321,17 +321,27 @@ export function imagePending(src: string): boolean {
 /**
  * Settles once every load in flight now has landed or failed, a vector source's re-raster
  * included: what a synchronous render issued after it draws in place of a placeholder.
+ * Given `srcs`, only those sources' loads are waited for, so a render waits on its own pictures and not on
+ * every load on the page; an empty list resolves at once.
  * Resolves with how many loads it waited for; loads started after the call are not among
  * them. Never rejects: a failed load is an `'error'` status, which the image painter draws
  * as such.
  */
-export function imageLoadsSettled(): Promise<number> {
+export function imageLoadsSettled(srcs?: Iterable<string>): Promise<number> {
   const waits: Promise<unknown>[] = [];
-  for (const entry of cache.values()) {
+  const entries = srcs === undefined ? cache.values() : entriesOf(srcs);
+  for (const entry of entries) {
     if (entry.status === 'loading' && entry.done) waits.push(entry.done);
     if (entry.vector?.pending !== undefined && entry.vector.pendingDone) waits.push(entry.vector.pendingDone);
   }
   return Promise.all(waits).then(() => waits.length);
+}
+
+function* entriesOf(srcs: Iterable<string>): Iterable<Entry> {
+  for (const src of new Set(srcs)) {
+    const entry = cache.get(src);
+    if (entry !== undefined) yield entry;
+  }
 }
 
 /** Current load status for `src` (`'idle'` if never requested). */
