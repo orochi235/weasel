@@ -24,40 +24,11 @@ import {
 import { noteImageRead } from './imageReads';
 import { imagePatternTextureId, trackedImagePatterns } from '../patterns/imagePatternId';
 import { invalidateTextureConsumers, unregisterTexture } from '../textures/registerTexture';
-import type { Rect } from '@weasel-js/geom';
+import type { ImageRasterSize, ImageStatus } from './imageTypes';
 
 export { bitmapSrc, holdImageBitmaps, isBitmapSrc, isVectorImageSrc };
 
-/** Public shape of an image node's `data`. `src` round-trips through
- *  serialization; the decoded bitmap is held in this cache, not on the node. */
-export interface ImageNodeData {
-  image: {
-    src: string;
-    /** An already decoded source drawn while the replacement is loading.
-     *  A failed replacement shows the error placeholder. The previous
-     *  source never starts a load. */
-    previous?: string;
-    opacity?: number;
-    /** The part of the bitmap drawn into the pose rect, as fractions of the
-     *  bitmap's width and height from its top-left. Omitted draws the whole
-     *  bitmap. Fractions, so the data means the same thing before the bitmap
-     *  has decoded and after `src` is swapped for another resolution. */
-    source?: Rect;
-    /** Mirror the drawn region within the pose rect. The rect does not move. */
-    flipX?: boolean;
-    flipY?: boolean;
-  };
-}
-
-/** Where an image is in its load: never requested, in flight, decoded, or
- *  failed. Renderers paint a placeholder for anything but `'ready'`. */
-export type ImageStatus = 'idle' | 'loading' | 'ready' | 'error';
-
-/** A size in device pixels. */
-export interface ImageRasterSize {
-  width: number;
-  height: number;
-}
+export type { ImageNodeData, ImageRasterSize, ImageStatus } from './imageTypes';
 
 interface Entry {
   status: ImageStatus;
@@ -145,7 +116,8 @@ function enforceBudget(landed: string): void {
       const count = aliases.get(bitmap)! - 1;
       if (count === 0) total -= bytesOf(bitmap);
       aliases.set(bitmap, count);
-      releaseImage(src);
+      // What waited on an abandoned re-raster hears of it from the caller's notify, after this loop.
+      forget(src);
     }
   }
   readsAtLastPass = reads;
@@ -348,6 +320,12 @@ export function imageStatus(src: string): ImageStatus {
  * same `src` loads it again.
  */
 export function releaseImage(src: string): void {
+  // A reader waiting on the abandoned load hears that it will not land, and can ask again.
+  if (forget(src)) notify();
+}
+
+/** {@link releaseImage} without its notice: whether it abandoned a load or a re-raster in flight. */
+function forget(src: string): boolean {
   const bitmap = retireBitmapName(src);
   if (bitmap !== undefined) releaseImageSource(bitmap);
   const entry = cache.get(src);
@@ -358,6 +336,7 @@ export function releaseImage(src: string): void {
   const tracked = trackedImagePatterns.delete(id);
   if (!unregisterTexture({ id }) && tracked) invalidateTextureConsumers();
   if (entry?.bitmap) closeDropped(entry.bitmap);
+  return entry?.status === 'loading' || entry?.vector?.pending !== undefined;
 }
 
 /** Load a `src` whose last load failed again, or let the next draw of a loaded vector source ask again for the

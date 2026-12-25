@@ -6,13 +6,14 @@ import { asNodeId, type RectPose } from 'core/scene/types';
 import { buildSceneLayer } from '../buildSceneLayer';
 import { defaultDrawOne } from '../defaultDrawOne';
 import { createNodeShapes } from '../nodeShapeRegistry';
+import { registerNodeShape } from '../NodeShape';
 import { sceneToAdapter } from '../sceneAdapter';
 import { scenePickIds } from '../scenePickIds';
 import { buildSceneViewCommands } from '../sceneViewRender';
 import { wireSceneSlotToScene } from '../sceneSlotWiring';
 import { fadeShares } from './fade';
 import type { Ladder } from './ladder';
-import { createLodState, type LodState } from './lodState';
+import { createLodState, readingLodState, type LodState } from './lodState';
 import { createLodWalk, type LadderNode, type LodOptions } from './lodWalk';
 
 const view = (scale: number) => ({ x: 0, y: 0, scale: { x: scale, y: scale } });
@@ -81,6 +82,67 @@ describe('a group folding to its box', () => {
     expect(after['n:full']).toBeCloseTo(0.3, 5);
     frame(scene, state, 8, 1141);
     expect(state.fading!()).toBe(false);
+  });
+
+  it('keeps the same drawing on top through a change that turns back, and through a second', () => {
+    const off = registerNodeShape({
+      id: 'test:dotted', matches: (n) => n.id === 'p', paint: () => [],
+      ladder: { rungs: [{ id: 'dot', fromPx: 0 }, { id: 'full', fromPx: 40 }] },
+    });
+    try {
+      const scene = sceneOf();
+      scene.add({ id: asNodeId('p'), kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 10, height: 10 }, data: {} });
+      const state = createLodState();
+      const order = (drawn: ReturnType<typeof frame>, ...keys: string[]) => Object.keys(drawn).filter((k) => keys.includes(k));
+      frame(scene, state, 8, 0);
+      frame(scene, state, 1, 1000);
+      const forward = frame(scene, state, 1, 1070);
+      // The box, coming in, is drawn over the group's full drawing; the dot over the full one.
+      expect(order(forward, 'g:full', 'g:box')).toEqual(['g:full', 'g:box']);
+      expect(order(forward, 'p:full', 'p:dot')).toEqual(['p:full', 'p:dot']);
+      const back = frame(scene, state, 8, 1070);
+      expect(order(back, 'g:full', 'g:box')).toEqual(['g:full', 'g:box']);
+      expect(order(back, 'p:full', 'p:dot')).toEqual(['p:full', 'p:dot']);
+      // The new rung is what is hit: the box on top names nothing, and the child under it is its own.
+      expect([back['g:box']!.hit, back['m:full']!.hit]).toEqual([null, 'm']);
+      const again = frame(scene, state, 1, 1080);
+      expect(order(again, 'g:full', 'g:box')).toEqual(['g:full', 'g:box']);
+      expect(order(again, 'p:full', 'p:dot')).toEqual(['p:full', 'p:dot']);
+      expect(alphas(again)['p:dot']).toBeCloseTo(alphas(back)['p:dot']!, 1);
+    } finally {
+      off();
+    }
+  });
+
+  it('is drawn again as the last frame drew it by a reading walk, which moves nothing', () => {
+    const off = registerNodeShape({
+      id: 'test:dotted-replay', matches: (n) => n.id === 'p', paint: () => [],
+      ladder: { rungs: [{ id: 'dot', fromPx: 0 }, { id: 'full', fromPx: 40 }] },
+    });
+    try {
+      const scene = sceneOf();
+      scene.add({ id: asNodeId('p'), kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 10, height: 10 }, data: {} });
+      const state = createLodState();
+      frame(scene, state, 8, 0);
+      frame(scene, state, 1, 1000);
+      const shown = alphas(frame(scene, state, 1, 1025));
+      const generation = state.generation!();
+      const owed = vi.fn();
+      const offOwed = state.subscribe!(owed);
+      // Later clocks than the frame's: a replay draws the frame, not where the fade has got to since.
+      const first = alphas(frame(scene, readingLodState(state), 1, 1060));
+      const second = alphas(frame(scene, readingLodState(state), 1, 1090));
+      offOwed();
+      expect(first).toEqual(shown);
+      expect(second).toEqual(shown);
+      expect(shown['p:dot']).toBe(0.5);
+      expect(shown['g:box']).toBe(0.5);
+      expect([state.generation!(), owed.mock.calls.length, state.fading!()]).toEqual([generation, 0, true]);
+      // The next real frame carries on from where the last one left it.
+      expect(alphas(frame(scene, state, 1, 1075))['g:box']).toBe(1);
+    } finally {
+      off();
+    }
   });
 
   it('does not start for a node that comes back into view', () => {

@@ -60,11 +60,17 @@ const BUILT_IN: Record<string, Rung> = {
   none: { id: 'none', fromPx: 0, children: 'skip' },
 };
 
+/** The child policy of `r`: a reserved rung's (`box`, `none`) is the built-in one, whoever declares it, since what
+ *  they draw stands in for the children; any other rung says for itself. */
+function childrenOf(r: Rung): Rung['children'] {
+  return (r.id === 'full' ? undefined : getOwn(BUILT_IN, r.id)?.children) ?? r.children;
+}
+
 function resolve(rungs: readonly Rung[], sizeOf: Ladder['sizeOf'], h: LodHysteresis | undefined, fadeMs = 0): Resolved {
   const sorted = [...rungs].sort((a, b) => a.fromPx - b.fromPx);
   return {
     from: sorted.map((r, i) => (i === 0 ? 0 : r.fromPx)),
-    picks: sorted.map((r) => ({ rung: r.id, skip: r.id === 'none' || r.children === 'skip', ...(r.keeps ? { keeps: r.keeps } : {}) })),
+    picks: sorted.map((r) => ({ rung: r.id, skip: childrenOf(r) === 'skip', ...(r.keeps ? { keeps: r.keeps } : {}) })),
     sizeOf,
     h: h ?? DEFAULT_HYSTERESIS,
     fadeMs,
@@ -120,14 +126,22 @@ function prevIndexIn(picks: readonly LodPick[], before: LodPick): number {
 const samePick = (a: LodPick, b: LodPick): boolean => a === b || (a.rung === b.rung && a.skip === b.skip);
 
 /** The change of rung a node that showed `before` and now shows `pick` is in the middle of, or null for none. A change
- *  back to the rung it came from turns round where it stands. */
+ *  back to the rung it came from turns round where it stands: the same two alphas, and the same drawing on top. */
 function fadeNow(held: LodFade | undefined, before: LodPick | undefined, pick: LodPick, ms: number, now: number): LodFade | null {
   let fade = held;
   if (before !== undefined && !samePick(before, pick)) {
-    const back = fade !== undefined && samePick(fade.from, pick) ? Math.max(0, ms - (now - fade.since)) : 0;
-    fade = { from: before, since: now - back };
+    const turning = fade !== undefined && samePick(fade.from, pick);
+    const back = turning ? Math.max(0, ms - (now - fade!.since)) : 0;
+    // What was on top stays there: the old drawing is now the one the change came from.
+    fade = { from: before, since: now - back, ...(turning && !fade!.oldOnTop ? { oldOnTop: true } : {}) };
   }
   return fade !== undefined && now - fade.since < ms ? fade : null;
+}
+
+/** What the last walk drew a node as, `pick` with the change it was in the middle of, as far along as it was then. */
+function replayed(pick: LodPick, fade: LodFade | undefined): LodPick {
+  if (fade?.t === undefined) return pick;
+  return { ...pick, fade: { from: fade.from, t: fade.t, ...(fade.oldOnTop ? { oldOnTop: true } : {}) } };
 }
 
 const ladderIn = createPart((order: ReturnType<typeof evaluationOrder>) => order.some((r) => r.entry.ladder !== undefined));
@@ -179,7 +193,8 @@ export function createLodWalk<TNode extends LadderNode, TPose>(args: {
       const r = own !== undefined ? nodeLodRungs(own, ladder)
         : ladder !== undefined ? ladderRungs(ladder)
         : group ? collapsed : null;
-      if (r === null || r.picks.length === 0 || (r.picks.length === 1 && r.picks[0]!.rung === 'full')) return null;
+      // One rung that is the painter's own paint over walked children draws as no ladder would.
+      if (r === null || r.picks.length === 0 || (r.picks.length === 1 && r.picks[0]!.rung === 'full' && !r.picks[0]!.skip)) return null;
       const world = r.sizeOf ? r.sizeOf(node as never, pose) : args.sizeOf ? args.sizeOf(node, pose) : poseSizeOf(pose);
       const finest = r.picks[r.picks.length - 1]!;
       // Every node of a kind whose ladder is for some of them: in full, with no size to work out and nothing to record.
@@ -187,6 +202,7 @@ export function createLodWalk<TNode extends LadderNode, TPose>(args: {
       if (args.pixelsPerUnitAt) pxPerUnit = args.pixelsPerUnitAt(node, pose);
       else if (view && view !== lastView) { lastView = view; pxPerUnit = pixelScaleAt(view, dpr); }
       const before = rec?.prev(node.id);
+      if (rec?.replay && before !== undefined) return replayed(before, rec.fadeOf?.(node.id));
       const prev = before === undefined ? -1 : prevIndexIn(r.picks, before);
       // Infinity keeps the finest rung even where a zero scale would make its size NaN.
       const i = Number.isNaN(world) || world === Infinity ? r.picks.length - 1 : rungIndexAt(r.from, world * pxPerUnit, prev, r.h);
@@ -195,8 +211,9 @@ export function createLodWalk<TNode extends LadderNode, TPose>(args: {
       const fade = clock === undefined || rec?.recordFade === undefined ? null
         : fadeNow(rec.fadeOf?.(node.id), before, pick, msOf(r), clock.now);
       if (fade === null) return pick;
-      rec!.recordFade!(node.id, fade);
-      return { ...pick, fade: { from: fade.from, t: Math.max(0, clock!.now - fade.since) / msOf(r) } };
+      const t = Math.max(0, clock!.now - fade.since) / msOf(r);
+      rec!.recordFade!(node.id, fade.t === t ? fade : { ...fade, t });
+      return { ...pick, fade: { from: fade.from, t, ...(fade.oldOnTop ? { oldOnTop: true } : {}) } };
     },
     paintedOver(id, commands) { rec?.recordOver?.(id, commands); },
     end() { rec?.end(); },

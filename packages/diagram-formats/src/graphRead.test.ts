@@ -42,6 +42,13 @@ describe('text', () => {
     expect(markupLines('a<bra>b')).toEqual(['ab']);
   });
 
+  it('keeps a literal comparison, and drops a whole tag whose quoted attribute holds a >', () => {
+    expect(markupLines('Check x < 10 and y > 5')).toEqual(['Check x < 10 and y > 5']);
+    expect(markupLines('a <3 b > c')).toEqual(['a <3 b > c']);
+    expect(markupLines('<TD HREF="https://example.com/?q=a>b">Open</TD>')).toEqual(['Open']);
+    expect(markupLines('one<br title="a>b"/>two<!-- <b> -->')).toEqual(['one', 'two']);
+  });
+
   it('keeps a no-break space at either end of a line', () => {
     expect(markupLines('  &nbsp;&nbsp;indented&nbsp; <br/> x ')).toEqual(['\u00a0\u00a0indented\u00a0', 'x']);
     expect(markupLines('#nbsp;x', true)).toEqual(['\u00a0x']);
@@ -71,5 +78,10 @@ describe('withEdgeIds', () => {
   it('names each edge by its ends, numbering repeats and skipping taken ids', () => {
     const edges = withEdgeIds([{ from: 'a', to: 'b' }, { from: 'a', to: 'b' }, { from: 'b', to: 'c' }], ['b-c']);
     expect(edges.map((e) => e.id)).toEqual(['a-b', 'a-b-2', 'b-c-2']);
+  });
+
+  it('keeps an edge object listed twice under its id once, minting the second occurrence its own', () => {
+    const e = { id: 'x', from: 'a', to: 'b' };
+    expect(withEdgeIds([e, e], []).map((d) => d.id)).toEqual(['x', 'a-b']);
   });
 });

@@ -2,7 +2,7 @@
 import type { MarkerRef } from '@weasel-js/core';
 import type { Outline } from '@weasel-js/diagram';
 import { rgbaToHex } from '@weasel-js/paint';
-import { decodeEntities, markupLines } from '../graphRead';
+import { ENTITY_NAME, decodeEntities, markupLines } from '../graphRead';
 import { x11NotCss } from './x11';
 import type { DotValue } from './parse';
 import { getOwn, sameList } from '@weasel-js/registry';
@@ -72,13 +72,16 @@ export function recordFields(text: string): string[] {
   return fields.map((f) => (f.text.slice(0, f.escaped) + f.text.slice(f.escaped).trimEnd()).trimStart()).filter((f) => f !== '');
 }
 
+/** An `&` that opens a reference the reader decodes. */
+const OPENS_ENTITY = new RegExp(`&(?=(?:${ENTITY_NAME});)`, 'gi');
+
 /** `text` as a quoted DOT string: backslashes and quotes escaped, an `&` that would start an entity as `&amp;`, line
  *  breaks, a line's own included, as `\n`, and a last line left empty closed by one more, since {@link labelLines} reads a final `\n` as
  *  ending the line before it. */
 export function quoteLabel(text: readonly string[]): string {
   const lines = text.flatMap((l) => l.split(/\r?\n/));
   const close = lines.length > 1 && lines.at(-1) === '' ? '\\n' : '';
-  const escaped = (l: string) => l.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/&(?=#x[\da-f]+;|#\d+;|[a-z][a-z\d]*;)/gi, '&amp;');
+  const escaped = (l: string) => l.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(OPENS_ENTITY, '&amp;');
   return `"${lines.map(escaped).join('\\n')}${close}"`;
 }
 

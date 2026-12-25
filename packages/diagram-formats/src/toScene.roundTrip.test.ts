@@ -5,7 +5,6 @@ import {
   type DiagramData, type DiagramEdge, type DiagramLabel, type DiagramTypeDoc,
 } from '@weasel-js/diagram';
 import type { DiagramDocument, GraphPage, ImportResult, PageEmbed } from './document';
-import { embedGroupIdOf } from './embeds';
 import { documentFromScene } from './fromScene';
 import { DIAGRAM_JSON } from './jsonFormat';
 import { documentSpecs } from './toScene';
@@ -15,6 +14,8 @@ import { MEASURE, THEME, drawnScene, type DocScene } from './testing/docScene';
 /** `doc` written as Diagram JSON and read back. */
 const throughJson = (doc: DiagramDocument): DiagramDocument =>
   (DIAGRAM_JSON.read!(DIAGRAM_JSON.write!(doc).text) as ImportResult).document;
+
+const reopened = (doc: DiagramDocument) => drawnScene(documentSpecs(throughJson(doc), { measure: MEASURE }));
 
 const typeOf = (doc: DiagramDocument) =>
   (documentSpecs(doc, { measure: MEASURE }).doc[DIAGRAM_TYPE_DOC_KEY] as DiagramTypeDoc | undefined)?.type;
@@ -103,12 +104,11 @@ describe('a plot and a sequence nested on a graph page, through Diagram JSON', (
       },
     }],
   };
-  const reopened = (doc: DiagramDocument) => drawnScene(documentSpecs(throughJson(doc), { measure: MEASURE }));
-
+  
   it('draws the plot in its container and the sequence in a group of its own', () => {
     const scene = reopened(DOC);
     expect(scene.get('pie' as NodeId)!.parent).toBe('k');
-    expect(scene.get('seq' as NodeId)!.parent).toBe(embedGroupIdOf('seq'));
+    expect(scene.get('seq' as NodeId)!.parent).toBe('seq/group');
     expect(worldPoses(scene, 'document')('pie' as NodeId)).toMatchObject(pie.box);
   });
 
@@ -121,5 +121,90 @@ describe('a plot and a sequence nested on a graph page, through Diagram JSON', (
     expect(page.data.nodes.map((n) => n.id)).toEqual(['a']);
     expect(page.embeds).toEqual([pie, { ...seq, box: { ...seq.box, width: expect.any(Number), height: expect.any(Number) } }]);
     expect(documentFromScene(reopened(back))).toEqual(back);
+  });
+});
+
+describe('an embed\'s group beside a shape holding the id it would take', () => {
+  const chart: PageEmbed = { kind: 'plot', id: 'chart', box: { x: 300, y: 100, width: 200, height: 150 }, data: { kind: 'pie', slices: [{ label: 'A', value: 1 }] } };
+  const shape = { id: 'chart/group', lines: ['S'], at: { x: 40, y: 40 } };
+  const page = (id: string, nodes: GraphPage['data']['nodes'], embeds?: PageEmbed[]): GraphPage =>
+    ({ kind: 'graph', id, width: 1000, height: 700, data: { nodes, edges: [] }, ...(embeds ? { embeds } : {}) });
+
+  it.each([
+    ['on the same page', { pages: [page('g', [shape], [chart])] }],
+    ['on another page', { pages: [page('g', [], [chart]), page('h', [shape])] }],
+  ])('takes a free id, so both are drawn and read back, %s', (_, doc: DiagramDocument) => {
+    const ids = documentSpecs(doc, { measure: MEASURE }).specs.map((s) => s.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    const scene = reopened(doc);
+    expect(scene.get('chart' as NodeId)!.parent).toBe('chart/group-2');
+    const back = documentFromScene(scene).pages as GraphPage[];
+    expect(back.flatMap((p) => p.data.nodes.map((n) => n.id))).toEqual(['chart/group']);
+    expect(back.flatMap((p) => (p.embeds ?? []).map((e) => e.id))).toEqual(['chart']);
+  });
+});
+
+describe('a turned or mirrored embed through Diagram JSON', () => {
+  const pie: PageEmbed = { kind: 'plot', id: 'pie', box: { x: 300, y: 100, width: 200, height: 150 }, data: { kind: 'pie', slices: [{ label: 'A', value: 1 }] } };
+  const seq: PageEmbed = { kind: 'sequence', id: 'seq', box: { x: 100, y: 400, width: 10, height: 10 }, data: { participants: [{ id: 'p' }, { id: 'q' }], steps: [] } };
+  const docOf = (embeds: PageEmbed[], containers?: GraphPage['data']['containers']): DiagramDocument => ({
+    pages: [{ kind: 'graph', id: 'g', width: 1000, height: 700, embeds, data: { nodes: [{ id: 'a', lines: ['A'], at: { x: 40, y: 40 } }], edges: [], ...(containers ? { containers } : {}) } }],
+  });
+  const close = (a: Record<string, unknown>, b: Record<string, unknown>) => {
+    for (const k of Object.keys(b)) {
+      const want = b[k];
+      if (Array.isArray(want)) want.forEach((n: number, i) => expect((a[k] as number[])[i]).toBeCloseTo(n));
+      else expect(a[k] as number).toBeCloseTo(want as number);
+    }
+  };
+
+  it.each([
+    ['a turned plot', { ...pie, rotation: Math.PI / 6 }],
+    ['a turned sequence', { ...seq, rotation: -Math.PI / 4 }],
+    ['a mirrored plot', { ...pie, transform: [-1, 0, 0, 1] as const }],
+  ])('draws %s turned, and writes it back so', (_, embed: PageEmbed) => {
+    const scene = reopened(docOf([embed]));
+    const world = worldPoses(scene, 'document')(embed.id as NodeId) as RectPose;
+    close(world as never, { ...(embed.rotation !== undefined ? { rotation: embed.rotation } : {}), ...(embed.transform ? { transform: embed.transform } : {}) });
+    const back = documentFromScene(scene).pages[0] as GraphPage;
+    const read = back.embeds![0]!;
+    close(read as never, { ...(embed.rotation !== undefined ? { rotation: embed.rotation } : {}), ...(embed.transform ? { transform: embed.transform } : {}) });
+    close(read.box as never, embed.kind === 'plot' ? embed.box as never : { x: embed.box.x, y: embed.box.y });
+    expect(documentFromScene(reopened({ pages: [back] })).pages[0]).toEqual(back);
+  });
+
+  it('turns one in a container on its own root, the container upright', () => {
+    const containers = [{ id: 'k', role: 'container' as const, label: 'Box', members: ['a'], box: { x: 20, y: 20, width: 700, height: 500 } }];
+    const scene = reopened(docOf([{ ...pie, container: 'k', rotation: 0.5 }], containers));
+    expect(scene.get('pie' as NodeId)!.parent).toBe('k');
+    expect((scene.get('pie' as NodeId)!.pose as RectPose).rotation).toBeCloseTo(0.5);
+    expect((scene.get('k' as NodeId)!.pose as RectPose).rotation ?? 0).toBe(0);
+    close((documentFromScene(scene).pages[0] as GraphPage).embeds![0] as never, { rotation: 0.5 });
+  });
+
+  it('records the turn of a group it was drawn in, turned in the scene', () => {
+    const scene = reopened(docOf([pie]));
+    const group = scene.get('pie' as NodeId)!.parent!;
+    scene.setPose(group as never, { ...(scene.get(group as never)!.pose as RectPose), rotation: 1 });
+    const read = (documentFromScene(scene).pages[0] as GraphPage).embeds![0]!;
+    close(read as never, { rotation: 1 });
+    close(read.box as never, pie.box as never);
+  });
+
+  it('reads an older file with neither field as upright', () => {
+    const back = documentFromScene(reopened(docOf([pie]))).pages[0] as GraphPage;
+    expect(back.embeds![0]).not.toHaveProperty('rotation');
+    expect(back.embeds![0]).not.toHaveProperty('transform');
+  });
+
+  it('refuses a rotation or transform that is not finite numbers', () => {
+    const withEmbed = (extra: object) => {
+      const json = JSON.parse(DIAGRAM_JSON.write!(docOf([pie])).text) as { pages: { embeds: object[] }[] };
+      json.pages[0]!.embeds[0] = { ...json.pages[0]!.embeds[0], ...extra };
+      return () => DIAGRAM_JSON.read!(JSON.stringify(json));
+    };
+    expect(withEmbed({ rotation: 'x' })).toThrow(/rotation is not a finite number/);
+    expect(withEmbed({ transform: [1, 0, 0] })).toThrow(/transform is not four finite numbers/);
+    expect(withEmbed({ rotation: 0.5, transform: [1, 0, 0.2, 1] })).not.toThrow();
   });
 });

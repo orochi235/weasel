@@ -6,7 +6,7 @@
  */
 import type { Warnings } from '@weasel-js/registry';
 import { lineError } from '../../lineError';
-import { frontMatter } from './header';
+import { frontMatter, sourceText } from './header';
 
 /** One statement, trimmed. */
 export interface Statement {
@@ -43,7 +43,7 @@ export type LineClaim = (raw: readonly string[], k: number, line: number) => { t
 /** Splits `text` into statements. `claim` lets a kind take lines as its own statements first. Throws, naming the line,
  *  on an `accDescr { … }` or a `%%{ … }%%` never closed, or a diagram with no header. */
 export function statementsOf(text: string, claim?: LineClaim): MermaidSource {
-  const source = text.replace(/\r\n?/g, '\n');
+  const source = sourceText(text);
   const front = frontMatter(source);
   const raw = source.slice(front.length).split('\n');
   const out: Statement[] = [];

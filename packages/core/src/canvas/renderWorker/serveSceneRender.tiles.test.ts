@@ -117,6 +117,18 @@ describe('tiled scene layers in a render worker', () => {
     expect(JSON.stringify(renderIds.mock.calls[0]![0])).toContain('"pickId"');
   });
 
+  it('answers no ids for a tiled frame once a frame took a newer scene and then did not paint', () => {
+    const renderIds = vi.spyOn(WeaselRenderer.prototype, 'renderIds').mockImplementation(() => null as never);
+    const w = rig();
+    w.settle();
+    vi.mocked(WeaselRenderer.prototype.render).mockImplementation(() => { throw new Error('bad node'); });
+    w.scene.setPose(id('a'), { x: 50, y: 10, width: 30, height: 30 });
+    w.frame();
+    w.send({ type: 'readIds', id: 7, rect: { x: 0, y: 0, width: 5, height: 5 } });
+    expect(renderIds).not.toHaveBeenCalled();
+    expect(w.out).toContainEqual({ type: 'ids', id: 7, ids: null });
+  });
+
   it('frees its tiles when the page stops tiling', () => {
     const w = rig();
     const bytes: number[] = [];

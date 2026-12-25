@@ -3,6 +3,7 @@ import type { DataEdge, DataNode } from '@weasel-js/diagram';
 import type { DiagramDocument, ExportResult, WriteOptions } from '../../document';
 import { edgeStyleIn, graphOut, nodeLines, type Cluster, type GraphOut } from '../../graphWrite';
 import { trimmedLine } from '../../graphRead';
+import { warnPools } from '../common/coverage';
 import { arrowHead } from '../common/styles';
 import { ACC_WORDS, titleLines } from '../common/lines';
 import { mermaidEscaped, mermaidIds, oneLine } from '../common/text';
@@ -117,6 +118,7 @@ class ArchWriter {
 export function writeArchitecture(doc: DiagramDocument, opts?: WriteOptions): ExportResult {
   const out = graphOut(doc, opts, 'Mermaid', ARCHITECTURE_COVERAGE);
   if (out === null) return { text: 'architecture-beta\n', warnings: [] };
+  warnPools(out);
   const w = new ArchWriter(out);
   w.lines.push(...titleLines(out.page.name), 'architecture-beta');
   for (const c of out.clusters) w.group(c);

@@ -20,11 +20,13 @@ function setup() {
 
 describe('startSceneRenderWorker, when setup throws', () => {
   it('rethrows a failed transfer, and leaves nothing watching and no worker running', () => {
-    const { inputs, worker, terminate, live } = setup();
+    const { inputs, worker, terminate, live, listeners } = setup();
     const error = new DOMException('already transferred', 'InvalidStateError');
     expect(() => startSceneRenderWorker(worker, fakeCanvas(error), inputs)).toThrow(error);
     expect(live()).toBe(0);
     expect(terminate).toHaveBeenCalledTimes(1);
+    // Only the listener that closes a late snapshot, which holds nothing of the client.
+    expect(listeners()).toBe(1);
   });
 
   it('rethrows an init message that could not be posted, after the canvas went', () => {
@@ -37,11 +39,13 @@ describe('startSceneRenderWorker, when setup throws', () => {
   });
 
   it('watches the scene once it is running, and stops on dispose', () => {
-    const { inputs, worker, live } = setup();
+    const { inputs, worker, live, listeners } = setup();
     const client = startSceneRenderWorker(worker, fakeCanvas(), inputs);
     expect(live()).toBe(4);
+    expect(listeners()).toBe(4);
     client.dispose();
     expect(live()).toBe(0);
+    expect(listeners()).toBe(1);
   });
 });
 

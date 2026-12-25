@@ -5,18 +5,21 @@
  * view and pixel ratio, and the middle one is read. Chrome, overlays and
  * ambient contributions the canvas paints over them never reach the answer.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useDepSource } from '@weasel-js/routing/react';
 import { useLatest } from '@weasel-js/react';
 import type { RenderLayer } from 'core/layers/render';
 import type { View } from 'core/viewport/view';
 import type { ColorAtDep } from 'interactions/actions/depSchema';
+import type { ShaderProgramHandle } from '@weasel-js/renderer';
 import { createLayerSampler } from '../layerSample';
 
 /** What the dep reads at each sample: the layers and how the canvas draws them now. */
 export interface ColorAtSource {
   /** The layers sampled, bottom first. */
   layers: () => readonly RenderLayer<unknown>[];
+  /** The canvas's custom programs, so a node drawn with one samples as painted. */
+  shaders?: readonly ShaderProgramHandle[];
   view: () => View;
   /** The canvas's CSS size and its device pixels to the CSS pixel; null before it mounts. */
   dims: () => { width: number; height: number; dpr: number } | null;
@@ -27,7 +30,8 @@ export interface ColorAtSource {
 }
 
 export function useColorAtDepSource(source: ColorAtSource): void {
-  const [sampler] = useState(createLayerSampler);
+  const { shaders } = source;
+  const sampler = useMemo(() => createLayerSampler(shaders ? { shaders } : {}), [shaders]);
   useEffect(() => () => sampler.dispose(), [sampler]);
   const latest = useLatest(source);
   useDepSource('colorAt', (): ColorAtDep => (point) => {

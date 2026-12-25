@@ -7,7 +7,7 @@ import { dashed, markerKey, styleProps } from '../common/styles';
 import { mermaidIds, mermaidText } from '../common/text';
 import { withEdgeIds } from '../../graphRead';
 import { rowText } from '../../rowLines';
-import { POOLS } from '../common/coverage';
+import { warnPools } from '../common/coverage';
 import { FLOWCHART_COVERAGE } from './coverage';
 import { REST_KEYWORDS, WORD_PATTERN } from './lex';
 import { DOTTED_DASH } from './read';
@@ -25,6 +25,8 @@ const NEAREST: Readonly<Record<string, string>> = {
 };
 
 const px = (n: number) => `${n}px`;
+/** A dash as `stroke-dasharray` writes it, `none` for a solid line. */
+const dashText = (dash: readonly number[] | undefined): string => (dashed(dash) ? dash.join(' ') : 'none');
 
 /** An id the lexer reads as one word. */
 export const FLOW_ID = new RegExp(`^(?:${WORD_PATTERN})$`, 'u');
@@ -41,6 +43,19 @@ class MermaidWriter {
     const edgeIds = out.edges.flatMap((e) => (e.id !== undefined ? [e.id] : []));
     this.ids = mermaidIds([...items, ...edgeIds], { unicode: true, reserved: [...REST_KEYWORDS], id: FLOW_ID, anyCase: false });
     this.named = this.namedEdges(items.map((id) => this.id(id)));
+    this.warnUnwrittenIds(items.map((id) => this.id(id)));
+  }
+
+  /** Warns where an edge's own id is not written and would read back as another; not where it is only the id a reader
+   *  mints from the edge's ends (`from-to`, numbered or not), which nobody authored. */
+  warnUnwrittenIds(taken: readonly string[]): void {
+    const read = withEdgeIds(this.out.edges.map((e) => ({
+      from: this.id(e.from), to: this.id(e.to), ...(this.named.has(e) ? { id: e.id! } : {}),
+    })), taken);
+    const minted = (e: DataEdge) => e.id!.startsWith(`${e.from}-${e.to}`) && /^(?:-\d+)?$/.test(e.id!.slice(`${e.from}-${e.to}`.length));
+    if (this.out.edges.some((e, i) => e.id !== undefined && read[i]!.id !== e.id && !minted(e))) {
+      this.out.warnings.add('Mermaid link ids are one word; other link ids were dropped and read back as their ends.');
+    }
   }
 
   /** The edges a reader would give another id unless it is written, grown until every one left is minted its own. An id
@@ -132,14 +147,20 @@ class MermaidWriter {
     out.clusters.forEach(visit);
     if (out.edges.length === 0) return;
     const edge = edgeStyleIn(out);
-    lines.push(`  linkStyle default stroke:${hexColor(edge.stroke)},color:${hexColor(edge.label)}`);
+    // The reader lays `linkStyle default` over each link's own line, so a default dash would hide a dotted link's.
+    const defaultDash = dashed(edge.dash);
+    lines.push(`  linkStyle default ${[
+      `stroke:${hexColor(edge.stroke)}`, `color:${hexColor(edge.label)}`,
+      edge.width !== undefined ? `stroke-width:${px(edge.width)}` : null,
+      defaultDash ? `stroke-dasharray:${dashText(edge.dash)}` : null,
+    ].filter((p) => p !== null).join(',')}`);
     out.edges.forEach((e, i) => {
       const own = changed(edgeStyleIn(out, e), edge);
       const props = [
         own.stroke !== undefined ? `stroke:${hexColor(own.stroke)}` : null,
         own.label !== undefined ? `color:${hexColor(own.label)}` : null,
         own.width !== undefined ? `stroke-width:${px(own.width)}` : null,
-        own.dash !== undefined && !deepEqual(own.dash, DOTTED_DASH) ? `stroke-dasharray:${own.dash.join(' ')}` : null,
+        own.dash !== undefined && (defaultDash || !deepEqual(own.dash, DOTTED_DASH)) ? `stroke-dasharray:${dashText(own.dash)}` : null,
       ].filter((p) => p !== null);
       if (props.length > 0) lines.push(`  linkStyle ${i} ${props.join(',')}`);
     });
@@ -152,7 +173,7 @@ export function writeFlowchart(doc: DiagramDocument, opts?: WriteOptions): Expor
   if (out === null) return { text: 'flowchart TD\n', warnings: [] };
   const w = new MermaidWriter(out);
   const { page } = out;
-  if (page.data.containers?.some((c) => c.role === 'pool')) out.warnings.add(POOLS);
+  warnPools(out);
   if (page.name !== undefined) w.lines.push('---', `title: ${JSON.stringify(page.name)}`, '---');
   w.lines.push(`flowchart ${HEADER[page.direction ?? 'down']}`);
   for (const n of out.nodes) w.node(n, '  ');

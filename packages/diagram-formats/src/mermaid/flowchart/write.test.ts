@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { rectPath } from '@weasel-js/geom';
 import { asGraph } from '../../testing/asGraph';
-import type { DiagramData } from '@weasel-js/diagram';
+import { DIAGRAM_THEMES, type DiagramData } from '@weasel-js/diagram';
 import type { DiagramDocument, GraphPage } from '../../document';
 import { documentFromScene } from '../../fromScene';
 import { docScene } from '../../testing/docScene';
@@ -254,5 +254,45 @@ describe('a node outlined by a path', () => {
     const { text, warnings } = writeFlowchart(pageOf({ nodes: [{ id: 'a', outline: rectPath(0, 0, 10, 10) }], edges: [] }));
     expect(text).toContain('a[" "]');
     expect(warnings).toContain('Mermaid has no bracket shape for some outlines; they were written as rectangles.');
+  });
+});
+
+describe('an edge id the flowchart cannot hold', () => {
+  const LOST = 'Mermaid link ids are one word; other link ids were dropped and read back as their ends.';
+
+  it('is dropped with a warning', () => {
+    const { text, warnings } = writeFlowchart(pageOf({ nodes: [{ id: 'a' }, { id: 'b' }], edges: [{ id: 'checkout complete', from: 'a', to: 'b' }] }));
+    expect(text).toContain('  a --> b\n');
+    expect(warnings).toContain(LOST);
+  });
+
+  it('is not warned of where the id is written, or is only one a reader minted from its ends', () => {
+    const writable = writeFlowchart(pageOf({ nodes: [{ id: 'a' }, { id: 'b' }], edges: [{ id: 'done', from: 'a', to: 'b' }] }));
+    expect(writable.text).toContain('  a done@--> b\n');
+    expect(writable.warnings).not.toContain(LOST);
+    const read = readFlowchart('flowchart TD\n  my-node["x y"] --> b\n  my-node --> b').document;
+    expect(writeFlowchart(read).warnings).not.toContain(LOST);
+    const renamed = writeFlowchart(pageOf({ nodes: [{ id: 'a b' }, { id: 'c' }], edges: [{ id: 'a b-c', from: 'a b', to: 'c' }, { id: 'a b-c-2', from: 'a b', to: 'c' }] }));
+    expect(renamed.warnings).not.toContain(LOST);
+  });
+});
+
+describe('the page\'s default link width and dash', () => {
+  const paper = DIAGRAM_THEMES.paper!;
+  const themed = (edge: Partial<typeof paper.edge>, edges: DiagramData['edges']): DiagramDocument =>
+    ({ pages: [{ kind: 'graph', id: 'p', width: 400, height: 300, data: { nodes: [{ id: 'a' }, { id: 'b' }], edges } }], theme: { ...paper, edge: { ...paper.edge, ...edge } } });
+  const widths = (doc: DiagramDocument) => back(doc).data.edges.map((e) => e.colors?.width);
+  const dashes = (doc: DiagramDocument) => back(doc).data.edges.map((e) => e.colors?.dash);
+
+  it('writes the theme\'s width in linkStyle default, and an edge\'s own width over it', () => {
+    const doc = themed({ width: 2 }, [{ from: 'a', to: 'b' }, { from: 'a', to: 'b', colors: { width: 3 } }]);
+    expect(writeFlowchart(doc).text).toMatch(/linkStyle default stroke:#[0-9a-f]+,color:#[0-9a-f]+,stroke-width:2px\n/);
+    expect(widths(doc)).toEqual([2, 3]);
+  });
+
+  it('writes the theme\'s dash, and an edge\'s own dotted or solid line over it', () => {
+    const doc = themed({ dash: [6, 2] }, [{ from: 'a', to: 'b' }, { from: 'a', to: 'b', colors: { dash: [4, 4] } }, { from: 'a', to: 'b', colors: { dash: [] } }]);
+    expect(writeFlowchart(doc).text).toContain(',stroke-dasharray:6 2\n');
+    expect(dashes(doc)).toEqual([[6, 2], [4, 4], []]);
   });
 });

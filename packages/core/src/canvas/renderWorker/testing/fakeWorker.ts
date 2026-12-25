@@ -11,6 +11,8 @@ export interface FakeWorker {
   /** A message from the worker that could not be deserialized. */
   garble(): void;
   terminate: Mock<() => void>;
+  /** How many listeners the page has on the worker now. */
+  listeners(): number;
 }
 
 /** A worker that records what the page posts and answers when told. */
@@ -22,13 +24,17 @@ export function fakeWorker(): FakeWorker {
     addEventListener: (type: string, fn: (e: unknown) => void) => {
       listeners.set(type, [...(listeners.get(type) ?? []), fn]);
     },
+    removeEventListener: (type: string, fn: (e: unknown) => void) => {
+      listeners.set(type, (listeners.get(type) ?? []).filter((l) => l !== fn));
+    },
     terminate: vi.fn<() => void>(),
   };
   const emit = (type: string, event: unknown) => { for (const fn of listeners.get(type) ?? []) fn(event); };
   const answer = (data: FromWorker) => emit('message', { data } as MessageEvent<FromWorker>);
   const fail = (message = 'boom') => emit('error', { message } as ErrorEvent);
   const garble = () => emit('messageerror', {} as MessageEvent);
-  return { worker: worker as unknown as Worker, posted, answer, fail, garble, terminate: worker.terminate };
+  const count = () => [...listeners.values()].reduce((n, fns) => n + fns.length, 0);
+  return { worker: worker as unknown as Worker, posted, answer, fail, garble, terminate: worker.terminate, listeners: count };
 }
 
 /** A canvas whose transfer hands back a stand-in, or throws `error`. */

@@ -41,4 +41,15 @@ describe('foldAnimationOp', () => {
     expect(fold({ op: 'pause', id: 3 }, { op: 'play', id: 4, key: 'a' }, { op: 'cancel', id: 3 }))
       .toEqual([{ op: 'play', id: 4, key: 'a' }, { op: 'cancel', id: 3 }]);
   });
+
+  it('keeps an animator-wide or by-key state set before a queued play, which its program can read', () => {
+    expect(fold({ op: 'pauseAll' }, { op: 'play', id: 1, key: 'a' }, { op: 'resumeAll' }))
+      .toEqual([{ op: 'pauseAll' }, { op: 'play', id: 1, key: 'a' }, { op: 'resumeAll' }]);
+    expect(fold({ op: 'scaleAll', scale: 2 }, { op: 'play', id: 1, key: 'a' }, { op: 'scaleAll', scale: 3 }, { op: 'scaleAll', scale: 4 }))
+      .toEqual([{ op: 'scaleAll', scale: 2 }, { op: 'play', id: 1, key: 'a' }, { op: 'scaleAll', scale: 4 }]);
+    expect(fold({ op: 'pauseKey', key: 'k' }, { op: 'play', id: 1, key: 'a' }, { op: 'resumeKey', key: 'k' }))
+      .toEqual([{ op: 'pauseKey', key: 'k' }, { op: 'play', id: 1, key: 'a' }, { op: 'resumeKey', key: 'k' }]);
+    expect(fold({ op: 'pauseKey', key: 'k' }, { op: 'play', id: 1, key: 'a' }, { op: 'cancelKey', key: 'k' }))
+      .toEqual([{ op: 'pauseKey', key: 'k' }, { op: 'play', id: 1, key: 'a' }, { op: 'cancelKey', key: 'k' }]);
+  });
 });

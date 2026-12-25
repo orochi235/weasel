@@ -1054,9 +1054,12 @@ An affordance asks `ChromeState.drawnNow()` before offering a node: it answers `
 `LodState` belongs to the view: `<SceneCanvas>` holds one, its scene layers write it (one map per scene
 layer, replaced whole by each walk, so it holds at most what the last frame visited) and its point pick,
 marquee and lasso read it. `<SceneViewCanvas lod>` holds one too, or writes the `lodState` it is given, for a pick
-over that view. A render worker keeps its view's, and sends the page the nodes whose rung enters or leaves one that
-skips children, with the frame that changed them (`workerRef`'s `lodSkips()`); `rungsNow` lays those over the sizes the
-page works out, so a pick there agrees with the worker inside the hysteresis band too. A render with no state
+over that view. A render worker keeps its view's, and with each frame it paints sends the page every node whose rung
+changed, for each node drawn at a rung other than a plain `full`, with whether that rung skips children
+(`workerRef`'s `lodSkips()`); after a reset it sends the whole record, replacing the page's. `rungsNow` takes the
+worker's rung for every node, one it did not name being full, so a pick there agrees with the worker inside the
+hysteresis band too, for any rung; the size the page works out serves only before the first frame. A node the scene's
+gates now keep from drawing itself has no rung, whatever the worker last drew. A render with no state
 (`buildSceneViewCommands` without one, `renderSceneToPixels`) takes the rung each size reaches, which is
 deterministic for a scale.
 

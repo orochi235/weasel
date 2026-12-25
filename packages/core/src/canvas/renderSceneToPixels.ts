@@ -24,6 +24,7 @@
  *   output px).
  */
 import { WeaselRenderer } from '@weasel-js/renderer';
+import { registerShaders } from './registerShaders';
 import { mat3, viewToMat3 } from '@weasel-js/geom';
 import type { DrawCommand, IdBuffer } from '@weasel-js/renderer';
 import type { GlMat3 } from '@weasel-js/geom';
@@ -238,6 +239,7 @@ export function createRasterSession(options: RasterSessionOptions = {}): RasterS
         // Print has no reason to sample a distance field for a glyph it can evaluate exactly.
         textOutlineMinScreenSize: 0,
       });
+      registerShaders(renderer, options.shaders);
     } else {
       renderer.setTarget(null);
       renderer.resize({ width, height, dpr: 1 });

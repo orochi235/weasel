@@ -33,6 +33,13 @@ function splitTop(text: string): string[] {
   return out.map((s) => s.trim()).filter((s) => s !== '');
 }
 
+/** A list of names at the start of `text`, joined by commas with optional whitespace around each, and the text after
+ *  it; `undefined` where `text` starts with none. Mermaid's `idList`, which `class`, `classDef`, `style`, and `:::` take. */
+export function nameListOf(text: string): { names: string[]; rest: string } | undefined {
+  const m = /^([^\s,]+(?:\s*,\s*[^\s,]+)*)\s*(.*)$/s.exec(text.trimStart());
+  return m === null ? undefined : { names: m[1]!.split(/\s*,\s*/), rest: m[2]! };
+}
+
 /** `fill:#f96,stroke:#333` as its pairs. */
 export const propsOf = (text: string): StyleProps => splitTop(text).map((p) => {
   const at = p.indexOf(':');
@@ -62,9 +69,11 @@ export function strokeWidthOf(v: string | undefined, warnings: Warnings): number
   return n;
 }
 
-/** A `stroke-dasharray` as numbers; `undefined`, with a warning, for one with a length that is not a number. */
+/** A `stroke-dasharray` as numbers, `none` as the empty (solid) dash; `undefined`, with a warning, for one with a
+ *  length that is not a number. */
 export function dashOf(v: string | undefined, warnings: Warnings): number[] | undefined {
   if (v === undefined) return undefined;
+  if (v.trim().toLowerCase() === 'none') return [];
   const dash = v.split(/[\s,]+/).filter((s) => s !== '').map(px);
   if (dash.every((n) => n !== undefined)) return dash;
   warnings.list(NOT_LENGTHS, `stroke-dasharray:${v}`);
@@ -177,14 +186,20 @@ export class StyleSheet {
     return colors;
   }
 
-  /** Reads `classDef`, `style id …`, and, unless `withClass` is false, `class a,b name` statements; whether `text` was one. */
+  /** Reads `classDef a, b props`, `style a, b props`, and, unless `withClass` is false, `class a, b c, d` statements, each
+   *  id given each class in order; whether `text` was one. */
   statement(text: string, withClass = true): boolean {
-    const m = /^(classDef|class|style)\s+(\S+)\s*(.*)$/s.exec(text);
+    const m = /^(classDef|class|style)\s+(.*)$/s.exec(text);
     if (m === null || (!withClass && m[1] === 'class')) return false;
-    const [, keyword, first, rest] = m as unknown as [string, string, string, string];
-    if (keyword === 'classDef') this.classDef(first.split(','), propsOf(rest));
-    else if (keyword === 'style') this.style(first, propsOf(rest));
-    else for (const id of first.split(',')) this.assign(id.trim(), rest.trim());
+    const list = nameListOf(m[2]!);
+    if (list === undefined) return false;
+    const { names, rest } = list;
+    if (m[1] === 'classDef') this.classDef(names, propsOf(rest));
+    else if (m[1] === 'style') for (const id of names) this.style(id, propsOf(rest));
+    else {
+      const classes = nameListOf(rest)?.names ?? [];
+      for (const id of names) for (const name of classes) this.assign(id, name);
+    }
     return true;
   }
 }

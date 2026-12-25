@@ -24,7 +24,8 @@ export interface RegisterNodeShapeOptions {
 
 /** A table of shape painters, falling back to a parent's. */
 export interface NodeShapes {
-  /** The registry consulted after this one's own painters, or null for the default. */
+  /** The registry consulted after this one's own painters, or null for a root: the default, or one made with
+   *  `parent: null`. Only the default holds the built-ins; every registry resolves them. */
   readonly parent: NodeShapes | null;
   /** Register a painter here. Returns a disposer that removes this registration, and only it:
    *  a painter registered twice stays until both are disposed. A different painter under an `id`
@@ -42,7 +43,8 @@ interface Registration { readonly entry: NodeShapeEntry; readonly release: () =>
 interface Tiers { high: Registration[]; normal: Registration[] }
 
 const tiersOf = new WeakMap<NodeShapes, Tiers>();
-/** Registries other than the default holding a painter of their own; one leaves when it empties. */
+/** Registries other than the default holding a painter of their own, parentless ones included; one leaves when it
+ *  empties. */
 const scoped = new Set<NodeShapes>();
 const builtins: Registration[] = [];
 const fallback: Registration[] = [];
@@ -101,9 +103,14 @@ export function resetNodeShapesForTests(): void {
   nodeShapesChanged();
 }
 
-/** Make a registry consulted ahead of `parent`, which defaults to {@link defaultNodeShapes}. */
+/** Make a registry consulted ahead of `parent`, which defaults to {@link defaultNodeShapes}. With `parent: null` it is
+ *  a root of its own: it still resolves the built-ins, but it cannot remove or replace them. */
 export function createNodeShapes(opts: { parent?: NodeShapes | null } = {}): NodeShapes {
-  const parent = opts.parent === undefined ? defaultNodeShapes : opts.parent;
+  return makeNodeShapes(opts.parent === undefined ? defaultNodeShapes : opts.parent, false);
+}
+
+/** A registry; `ownsBuiltIns` for {@link defaultNodeShapes} alone, which holds the shared built-in tiers. */
+function makeNodeShapes(parent: NodeShapes | null, ownsBuiltIns: boolean): NodeShapes {
   const tiers: Tiers = { high: [], normal: [] };
   const registry: NodeShapes = {
     parent,
@@ -111,8 +118,9 @@ export function createNodeShapes(opts: { parent?: NodeShapes | null } = {}): Nod
     register(painter, o = {}) {
       ensureBuiltInShapes();
       const entry = painter as NodeShapeEntry;
-      // The default registry holds the built-ins too, so its ids conflict with theirs.
-      const lists = parent ? [tiers.high, tiers.normal] : [tiers.high, tiers.normal, builtins, fallback];
+      // The default registry holds the built-ins too, so its ids conflict with theirs. Any other registry, a
+      // parentless one included, touches only its own tiers: the built-ins are every canvas's.
+      const lists = ownsBuiltIns ? [tiers.high, tiers.normal, builtins, fallback] : [tiers.high, tiers.normal];
       const held = lists.flat().filter((r) => r.entry.id === entry.id && r.entry !== entry);
       if (held.length > 0) {
         if (!o.replace) throw new ExtensionConflictError('node shape', entry.id);
@@ -124,7 +132,7 @@ export function createNodeShapes(opts: { parent?: NodeShapes | null } = {}): Nod
       const list = o.priority === 'high' ? tiers.high : tiers.normal;
       const registration: Registration = { entry, release: holdGeneration(entry) };
       list.push(registration);
-      if (parent) scoped.add(registry);
+      if (!ownsBuiltIns) scoped.add(registry);
       nodeShapesChanged();
       return () => {
         const i = list.indexOf(registration);
@@ -143,7 +151,7 @@ export function createNodeShapes(opts: { parent?: NodeShapes | null } = {}): Nod
 
 /** Every painter, the kit's built-ins and `registerNodeShape`'s: what a scene with no registry of
  *  its own, a headless render or an export with no canvas resolves through. */
-export const defaultNodeShapes: NodeShapes = createNodeShapes({ parent: null });
+export const defaultNodeShapes: NodeShapes = makeNodeShapes(null, true);
 
 /** `shapes` and its ancestors, nearest first. */
 function chainOf(shapes: NodeShapes): Tiers[] {
