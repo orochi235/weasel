@@ -24,7 +24,7 @@ export const Default = story({
     at: f.number(0).range(0, 359).step(1).suffix('°').label('Centered on'),
     span: f.number(180).range(10, 360).step(5).suffix('°').label('Span'),
     direction: f.enum('cw', ['cw', 'ccw']).radio().label('Direction'),
-    inset: f.number(16).range(0, 80).step(1).suffix('px').label('Inset'),
+    inset: f.number(16).range(0, 60).step(1).suffix('px').label('Inset'),
     align: f.enum('center', ['start', 'center', 'end']).radio().label('Align'),
     offset: f.number(0).range(-200, 200).step(1).suffix('px').label('Offset'),
     shift: f.number(0).range(-40, 40).step(1).suffix('px').label('Shift'),

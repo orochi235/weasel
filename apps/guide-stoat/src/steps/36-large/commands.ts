@@ -2,15 +2,15 @@ import type { Dispatch, SetStateAction } from 'react';
 import { HOME_VIEW, useCommand, zoomAt, type NodeId, type Scene, type View } from '@weasel-js/core';
 import { useNewCommand, useOpenCommand, useSaveCommand, type DocPages } from '@weasel-js/editor';
 import { icon } from '../../icons.gen';
-import { CANVAS, type StoatLayer } from './Stoat';
+import type { StoatLayer } from './Stoat';
 import { loadFirstDocument } from './document';
 import type { StoatData } from './drawBox';
 import { recolor } from './edits';
-import { openFromFile, saveToFile } from './file';
-import { loadLargeDocument } from './large';
+import { dropOpens, openFromFile, saveToFile } from './file';
+import { LEAST_ZOOM, loadLargeDocument } from './large';
 
-/** How far the zoom commands may zoom: 10% to 400%. A page of the large document fits at about 11%. */
-const ZOOM_LIMITS = { min: 0.1, max: 4 };
+/** How far the zoom commands may zoom: 2% to 400%. */
+const ZOOM_LIMITS = { min: LEAST_ZOOM, max: 4 };
 /** How far one "Turn group" turns it: 15 degrees. */
 const TURN = Math.PI / 12;
 
@@ -18,6 +18,8 @@ interface CommandsOf {
   scene: Scene<StoatData, StoatLayer>;
   /** Sets the main canvas's view, which Stoat holds. */
   onView: Dispatch<SetStateAction<View>>;
+  /** The main canvas's size in CSS pixels. */
+  canvasSize: { width: number; height: number };
   /** The scene's pages, from the frame. Fit page fits the one the view is on. */
   pages: DocPages;
   /** The group "Move group" and "Turn group" write to. */
@@ -31,21 +33,25 @@ interface CommandsOf {
 /** Stoat's own commands, each an action registered at the app's root: the menu bar's rows and the toolbars' buttons
  *  name them by id, and neither holds a click handler. One with a glyph is drawn by it on a toolbar. A command reads
  *  its callback afresh each time it runs, so it acts on the pages as they are then. */
-export function useCommands({ scene, onView, pages, group, report, onDocument }: CommandsOf): void {
+export function useCommands({ scene, onView, canvasSize, pages, group, report, onDocument }: CommandsOf): void {
   // The frame's file hooks are `useCommand` with the usual key bound: Alt+N, Mod+O, and Mod+S. What each command
   // does is still Stoat's: the frame knows nothing of the file's format, or of where it is kept.
   useNewCommand('stoat.new', 'New', () => {
+    dropOpens(scene);
     loadFirstDocument(scene);
     report('New document');
     onDocument();
   }, { icon: icon('ui:page') });
-  useOpenCommand('stoat.open', 'Open', () => void openFromFile(scene).then(({ loaded, status }) => {
-    report(status);
-    if (loaded) onDocument();
+  useOpenCommand('stoat.open', 'Open', () => void openFromFile(scene).then((opened) => {
+    // Overtaken by a document asked for later, which has reported for itself.
+    if (!opened) return;
+    report(opened.status);
+    if (opened.loaded) onDocument();
   }), { icon: icon('ui:open') });
   // --8<-- [start:open-large]
   // A document built from a seed rather than read from a file, so the same 50,000 boxes open every time.
   useCommand('stoat.openLarge', 'Open large document', () => {
+    dropOpens(scene);
     loadLargeDocument(scene);
     report('Opened 50,000 boxes');
     onDocument();
@@ -54,7 +60,7 @@ export function useCommands({ scene, onView, pages, group, report, onDocument }:
   useSaveCommand('stoat.save', 'Save', () => saveToFile(scene), { icon: icon('ui:save') });
   // The zoom commands zoom about the canvas's center.
   const zoomBy = (factor: number) => onView((view) => (
-    zoomAt(view, { x: CANVAS.width / 2, y: CANVAS.height / 2 }, factor, ZOOM_LIMITS)
+    zoomAt(view, { x: canvasSize.width / 2, y: canvasSize.height / 2 }, factor, ZOOM_LIMITS)
   ));
   useCommand('stoat.zoomIn', 'Zoom in', () => zoomBy(1.25), { icon: icon('ui:zoomIn') });
   useCommand('stoat.zoomOut', 'Zoom out', () => zoomBy(1 / 1.25), { icon: icon('ui:zoomOut') });
@@ -67,7 +73,7 @@ export function useCommands({ scene, onView, pages, group, report, onDocument }:
   // One write to the group's pose moves or turns everything in it. Ungrouping it removes the group and locking it
   // freezes it, and these refuse.
   const canPoseGroup = () => {
-    if (scene.get(group) === undefined) return 'The group is gone';
+    if (scene.get(group)?.kind !== 'group') return 'The group is gone';
     return !scene.isLocked(group) || 'The group is locked';
   };
   const poseGroup = (label: string, change: (pose: NonNullable<ReturnType<typeof scene.get>>['pose']) => object) => {

@@ -12,7 +12,8 @@ import {
   PATH_L, PATH_M, PATH_Z, coordsFrom, joinPaths, originFor, poseFrameOf, transformPath, type PathInWorldPose, type PolygonPath, type Rect,
 } from '@weasel-js/geom';
 import {
-  assertRunsOutlinable, colorGlyphError, paintsOf, placedGlyphOutline, runFaceIsPending, runHasSpacing, runNeedsFace,
+  assertDrawnRunsOutlinable, assertRunsMeasurable, colorGlyphError, paintsOf, placedGlyphOutline, runFaceIsPending,
+  runHasMetrics, runMayInk,
 } from './glyphOutlines';
 import { lineDecorations } from './layout/decorationMetrics';
 import { layoutRuns } from './layout/layoutRuns';
@@ -85,7 +86,6 @@ function facesOf(runs: readonly ResolvedRun[]): { family: string; weight: number
     out.set(`${family}|${weight}|${style}`, { family, weight, style });
   };
   for (const r of runs) {
-    if (!runNeedsFace(r)) continue;
     add(r.fontFamily, r.fontWeight, r.fontStyle);
     const v = cachedFontVariant(r.fontFamily, r.fontWeight, r.fontStyle);
     // A substitute still loading is the face the text waits for.
@@ -140,9 +140,14 @@ function walkOutlines(
   caller: 'textToPath' | 'textToPathsByPaint',
 ): TextPaintLayer[] {
   const { runs, opts: layoutOpts } = outlineLayoutInput(data, pose, opts);
-  if (!runs.some(runNeedsFace)) return [];
-  assertRunsOutlinable(runs, caller);
+  if (!runs.some(runMayInk)) return [];
+  // Checked before layout, which lays no glyph for a run it cannot measure.
+  assertRunsMeasurable(runs, caller);
   const laid = layoutRuns(runs, layoutOpts);
+  for (const line of laid.lines) {
+    for (const g of line.glyphs) if (g.glyph?.color) throw colorGlyphError(runs[g.run]!, caller);
+  }
+  assertDrawnRunsOutlinable(runs, laid.lines, caller);
   const { paints, paintOf, ruleOf } = paintsOf(runs);
   const dx = pose.x;
   const dy = pose.y + verticalAlignOffset(data.verticalAlign, pose.height, laid.bounds.height);
@@ -154,8 +159,6 @@ function walkOutlines(
     const deco = lineDecorations(runs, faceOf, rulePaint);
     for (const g of line.glyphs) {
       deco.add(g);
-      // Asked before the quad: an emoji still waiting for its bake has none.
-      if (g.glyph?.color) throw colorGlyphError(runs[g.run], caller);
       // A slot the layout left empty, such as a soft hyphen mid-line, though its face has a glyph.
       if (!line.cells[g.cell].drawsInk) continue;
       const glyph = placedGlyphOutline(g, dx, dy, caller);
@@ -235,29 +238,31 @@ export function textToPathsByPaint(
 
 /**
  * Load outlines for the requested and resolved faces that supply geometry
- * to {@link textToPath}, and wait for the atlases needed for layout.
- * Resolves once each font load settles.
+ * to {@link textToPath}, and wait for the metrics of every run with text,
+ * which layout needs. Resolves once each font load settles.
  */
 export async function loadTextOutlines(
   data: TextOutlineSource,
   opts: TextToPathOptions = {},
 ): Promise<void> {
   const { runs } = outlineLayoutInput(data, { x: 0, y: 0, width: 0, height: 0 }, opts);
-  if (!runs.some(runNeedsFace)) return;
+  const measured = runs.filter((run) => run.text.length > 0);
+  if (measured.length === 0) return;
 
-  const loadFaces = () => Promise.all(facesOf(runs).map(({ family, weight, style }) =>
+  const loadOutlines = (of: readonly ResolvedRun[]) => Promise.all(facesOf(of).map(({ family, weight, style }) =>
     loadFontOutlines(family, { weight, style })));
+  // Outlines for every run that may ink, and for one no face can measure yet, whose only metrics they may be.
+  const loadFaces = () => loadOutlines(measured.filter((run) => runMayInk(run) || !runHasMetrics(run)));
   const requestOf = (run: ResolvedRun) => ({
     family: run.fontFamily, weight: run.fontWeight, style: run.fontStyle,
   });
   const warmRun = (run: ResolvedRun) => warmFonts([requestOf(run)]).catch(() => {});
-  const pendingRuns = () => runs.filter((run) => {
-    if (!runNeedsFace(run) && !runHasSpacing(run)) return false;
+  const pendingRuns = () => measured.filter((run) => {
     const { family, weight, style } = requestOf(run);
     return runFaceIsPending(run, cachedFontVariant(family, weight, style));
   });
 
-  await Promise.all([loadFaces(), ...runs.filter(runNeedsFace).map(warmRun)]);
+  await Promise.all([loadOutlines(measured.filter(runMayInk)), ...measured.map(warmRun)]);
   await loadFaces();
   for (let pending = pendingRuns(); pending.length > 0; pending = pendingRuns()) {
     await Promise.all(pending.map(warmRun));

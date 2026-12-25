@@ -21,7 +21,7 @@
 import type { ResolvedTextStyle } from '../textStyle';
 import { trackedClusterCount } from './graphemes';
 import { endsHyphenated, hangs, wrapLines, type HyphenWidth } from '../layout/lineBreak/wrapLines';
-import { widthWithTabs, type TabStop } from '../layout/tabStops';
+import { firstTabFrom, widthWithTabs, type TabStop } from '../layout/tabStops';
 import { transformRunTexts } from '../runs/textTransform';
 
 /**
@@ -104,8 +104,8 @@ export function measureText(
 
   // Measured from the last tab before it, where the stretch it is painted in opens.
   const hyphenOf: HyphenWidth = (start, k) => {
-    let from = start;
-    for (const t of tabs) if (t >= start && t < k) from = t + 1;
+    const before = firstTabFrom(tabs, k) - 1;
+    const from = before >= 0 && tabs[before] >= start ? tabs[before] + 1 : start;
     return measuredWidth(ctx, text.slice(at[from], at[k]) + HYPHEN, style) - flatWidth(from, k + 1);
   };
   const wrapped = wrapLines(cps, maxWidth, (start, end) => widthOf(start, end), hyphenOf, () => style.lang);

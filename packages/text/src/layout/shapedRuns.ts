@@ -15,12 +15,15 @@ import type { ResolveResult } from '@weasel-js/font';
 import type { ResolvedRun } from '../runs/resolveRuns';
 import type { ShapedCluster, ShapedGlyph, TextShaper } from './shaperSeam';
 import { shapingFace } from './shaperRegistry';
+import { joiningContext } from '../joiningRuns';
 import { graphemeEnds } from '../measure/graphemes';
 
 /** What one code point of a shaped run takes. */
 export interface ShapedSlot {
-  cluster: ShapedCluster;
-  /** Ems. */
+  /** Null where the shaping kept the code point's own glyph at the pen, which
+   *  an atlas draws as it would unshaped text, moving the pen by `advance`. */
+  cluster: ShapedCluster | null;
+  /** Ems, the shaping's kerning included. */
   advance: number;
 }
 
@@ -31,34 +34,36 @@ const NOTHING_DRAWN: ShapedCluster = Object.freeze({ d: null, key: '', glyphs: O
 const COVERED: ShapedSlot = Object.freeze({ cluster: NOTHING_DRAWN, advance: 0 });
 
 /** Slots by UTF-16 offset in the run's text: set at every code point a shaped
- *  cluster covers, absent where the code point is left to be found on its own. */
+ *  cluster covers, absent where the face has no glyph and the code point is left to be found on its own. */
 export type ShapedRun = readonly (ShapedSlot | undefined)[];
 
 /** One shaping's slots, for as long as the shaper holds the shaping: on an outline face, and on
- *  an atlas face, which leaves a cluster that is its code point's own glyph unshaped. */
+ *  an atlas face, which draws a cluster that is its code point's own glyph itself. */
 const slotsOf = new WeakMap<readonly ShapedGlyph[], ShapedRun>();
 const atlasSlotsOf = new WeakMap<readonly ShapedGlyph[], ShapedRun>();
 
 const fmt = (v: number): string => String(Math.round(v * 1e5) / 1e5);
 
 /**
- * `run`'s shaping by `shaper` in the face `resolved` landed on, or null when
- * it is not shaped: no shaper, or a face with no bytes a shaper reads.
+ * The shaping of `runs[index]` by `shaper` in the face `resolved` landed on, or null when
+ * it is not shaped: no shaper, or a face with no bytes a shaper reads. It is
+ * shaped on its own, so no cluster holds two runs' paints, with the letters it
+ * joins in the runs around it as context.
  *
  * A cluster holding `.notdef` is left out, so its code points go to the
  * fallback ladder as unshaped text does rather than drawing the face's box.
- * On an atlas or canvas face, so is a cluster of one code point drawn as that
- * code point's own glyph where the pen is: the atlas draws it as it would
- * unshaped text.
+ * On an atlas or canvas face, a cluster of one code point drawn as that code
+ * point's own glyph where the pen is keeps only the advance the shaper gave it.
  */
 export function shapeRun(
-  run: ResolvedRun, resolved: ResolveResult, shaper: TextShaper | null,
+  runs: readonly ResolvedRun[], index: number, resolved: ResolveResult, shaper: TextShaper | null,
 ): ShapedRun | null {
   if (shaper === null) return null;
   const embedding = shapingFace(resolved);
   if (embedding === null) return null;
   const face = embedding.sfnt;
-  const glyphs = shaper.shape(face, run.text, run.fontFeatures, run.lang);
+  const run = runs[index];
+  const glyphs = shaper.shape(face, run.text, run.fontFeatures, run.lang, joiningContext(runs, index));
   const cache = resolved.source === 'outline' ? slotsOf : atlasSlotsOf;
   let slots = cache.get(glyphs);
   if (slots) return slots;
@@ -85,7 +90,9 @@ function slotsFor(
     while (g < ends.length && ends[g] <= start) g++;
     let inner = 0;
     for (let k = g; k < ends.length && ends[k] < end; k++) inner++;
-    if (!holdsNotdef(glyphs, i, j) && !(plain && isPlain(glyphs[i], j - i, text, start, end, plain))) {
+    if (plain && isPlain(glyphs[i], j - i, text, start, end, plain)) {
+      slots[start] = { cluster: null, advance: glyphs[i].advance };
+    } else if (!holdsNotdef(glyphs, i, j)) {
       const total = advanceOf(glyphs, i, j);
       const share = total / (inner + 1);
       const shift = glyphs[i].rtl ? share - total : 0;

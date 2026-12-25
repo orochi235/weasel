@@ -1,6 +1,6 @@
 # Prefs: scoped values that follow a parent
 
-Status: awaiting Mike's review. Closes the P1 "prefs: grouped scopes that inherit, as skulkr has them" in `docs/TODO.md`.
+Status: approved by Mike, 2026-12-24. Closes the P1 "prefs: grouped scopes that inherit, as skulkr has them" in `docs/TODO.md`.
 
 ## Intent
 

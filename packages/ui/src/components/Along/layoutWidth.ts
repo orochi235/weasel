@@ -11,7 +11,9 @@ const SIDES = {
 export function layoutLength(el: HTMLElement, side: 'width' | 'height'): number {
   const { offset, edges } = SIDES[side];
   const whole = el[offset];
-  if (whole === 0) return 0;
+  // No layout box at all (display: none, inside one, or detached), where the computed length is only what was
+  // specified. A real box under half a px wide also has an offset length of 0, and is read on.
+  if (whole === 0 && el.getClientRects().length === 0) return 0;
   const style = el.ownerDocument.defaultView?.getComputedStyle(el);
   const length = style ? Number.parseFloat(style[side]) : Number.NaN;
   if (style === undefined || !Number.isFinite(length)) return whole;

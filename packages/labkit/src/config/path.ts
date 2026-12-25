@@ -1,6 +1,7 @@
 import type { PrefGroup, PrefLeaf, PrefSection } from '@weasel-js/prefs';
 import { getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
 import { isAuto } from './auto';
+import { heldAsSplit } from './splitValue';
 
 /**
  * Reading and writing a config tree by dotted path. A schema's leaves address
@@ -146,12 +147,14 @@ function fillIn(
 }
 
 /** Whether a fill goes inside the value at `node`: a group's, or an object leaf's holding a record or nothing. With
- *  no schema there, any record, and nothing that holds a value of its own such as `AUTO`. */
+ *  no schema there, any record, and nothing that holds a value of its own such as `AUTO`. A split value is kept
+ *  whole, as `AUTO` is: its fields are its selector and options, not the object's, and a field an option leaves out
+ *  already reads as the default. */
 function fillsWithin(node: FillNode, stored: unknown): boolean {
   const unset = stored === undefined || isRecord(stored);
-  if (node === undefined) return unset || !isAuto(stored);
+  if (node === undefined) return (unset || !isAuto(stored)) && !heldAsSplit(undefined, stored);
   if (!('kind' in node)) return true;
-  return node.kind === 'object' && unset;
+  return node.kind === 'object' && unset && !heldAsSplit(node, stored);
 }
 
 /** A node in a resolved schema tree, by dotted path: a group's key and an

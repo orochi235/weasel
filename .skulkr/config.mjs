@@ -145,6 +145,8 @@ const config = {
     // steps), so the fleet gate runs only tests (2026-11-22). Last, `check:unnameable` on the packages the changes are
     // in, built first: it reads `dist`, so it otherwise first ran at the gate's full build (2026-11-23).
     verify: {
+      // In front of every verify command and the GUI probe, so the probe resolves libraries as the verify does.
+      env: { CI: '1' },
       // The checks are skipped where the fixer's own `checks:gate`, the same checks, passed at this commit (2026-11-24).
       // `check:size` is advisory and no longer fails the verify (Mike, 2026-12-03).
       command: `WEASEL_RELATED_AS_SOURCE=1 ${VITEST} related --run --maxWorkers=4 ${['!gate', ...BROWSER_PROJECTS.map((p) => `!${p}`)].map((p) => `--project='${p}'`).join(' ')} {files} ${READS_EXPORTS.join(' ')}; s=$?; if [ -n "$VERIFY_PROVEN" ]; then echo "skulkr: checks:gate passed at this commit in the fixer's own run; not run again"; else ${CHECKS} || s=1; fi; npm run -s check:unnameable -- --build {files} || { echo "skulkr: failed step: check:unnameable"; s=1; }; exit $s`,

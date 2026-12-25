@@ -26,6 +26,15 @@ describe('createPathAnchorAffordances', () => {
   it('offers nothing for a path neither selected nor edited', () => {
     expect(regionIds(null, ['fx'])).toEqual([]);
   });
+
+  it('records the path as the dep gave it at the press, not as carried into the camera', () => {
+    const own = pathFromD('M0 0 L50 0');
+    const [, , anchors] = createPathAnchorAffordances(() => ({
+      editingId: 'p', getPose: () => LINE, getEditablePath: () => own,
+    }));
+    const [region] = anchors!.regions({ selection: ['p'] } as unknown as ChromeState, AT_ONE);
+    expect(region!.bind().initialScratch).toEqual({ targetId: 'p', anchorIndex: 0, part: 'anchor', pressedPath: own });
+  });
 });
 
 describe('extension parts', () => {

@@ -3,3 +3,10 @@
   inset: 0;
   pointer-events: none;
 }
+
+/* The box takes no input, but what is put in it does, as it would outside an Along: pointer-events is inherited, so
+   each child takes it back. Of no specificity, so a curved control's root, which fills the box and sets none itself
+   to let a press through, keeps its own value. */
+:where(.along) > :where(*) {
+  pointer-events: auto;
+}

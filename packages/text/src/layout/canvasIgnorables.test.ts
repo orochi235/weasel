@@ -7,7 +7,7 @@ import { layoutRuns } from './layoutRuns';
 import type { ResolvedRun } from '../runs/resolveRuns';
 
 const UNASSIGNED = 0xe000;
-const INKLESS = new Set([0xfe0f, 0x200d, 0x200c, 0x200b, UNASSIGNED]);
+const INKLESS = new Set([0xfe0f, 0x200d, 0x200c, 0x200b, 0x2060, 0xfeff, UNASSIGNED]);
 
 beforeEach(() => {
   _resetFontRegistryForTests();
@@ -37,8 +37,10 @@ describe('a canvas-font cluster closed by a zero-width code point', () => {
     ['a variation selector', '\u2600\ufe0fB', 15],
     ['a zero-width joiner', 'A\u200dB', 15],
     ['a zero-width non-joiner', 'A\u200cB', 15],
-    // A cluster of its own, so it is tracked as one.
-    ['a zero-width space', 'A\u200bB', 19],
+    // Clusters of their own that draw nothing, which CSS letter-spacing skips.
+    ['a zero-width space', 'A\u200bB', 15],
+    ['a word joiner', 'A\u2060B', 15],
+    ['a zero-width no-break space', 'A\ufeffB', 15],
   ])('keeps its letter spacing after %s, and does not call it a missing glyph', (_name, text, lastX) => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const cells = cellsOf(text);

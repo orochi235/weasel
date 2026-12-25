@@ -11,7 +11,10 @@
   "packages/text/src/isTextData.ts",
   "packages/text/src/joiningRuns.ts",
   "packages/text/src/joiningTypes.gen.ts",
-  "packages/text/src/markdownRenderer.ts"
+  "packages/text/src/line-break.entry.ts",
+  "packages/text/src/markdownLines.ts",
+  "packages/text/src/markdownRenderer.ts",
+  "packages/text/src/markdownSequence.ts"
  ],
  "occasions": [
   {
@@ -68,6 +71,61 @@
    "at": "2026-12-06T02:41:05.173Z",
    "matcher": "gpt-6.2-sol",
    "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5910171,
+   "minutes": 3.0537,
+   "at": "2026-12-24T04:39:43.292Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.32300090000000004,
+   "minutes": 1.4269333333333334,
+   "at": "2026-12-24T04:41:30.169Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.380364,
+   "minutes": 1.7358666666666667,
+   "at": "2026-12-24T04:43:23.383Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3369369,
+   "minutes": 1.3740333333333334,
+   "at": "2026-12-24T04:45:03.115Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3866371,
+   "minutes": 1.8566166666666666,
+   "at": "2026-12-24T04:47:05.495Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -374,6 +432,303 @@
      5
     ]
    }
+  },
+  {
+   "id": "D14",
+   "claim": "Wrapping measures RTL tabs from the opposite side of the line from painting",
+   "where": "packages/text/src/markdownLines.ts:62 (createLineSetter)",
+   "severity": "medium",
+   "scenario": "With bidi enabled, lay out RTL text `אב\\tגדהוז` using 10 px per letter and space and eight-space tabs. The logical-order width probe puts the tab after two letters and returns 130 px. Visual placement puts it after five letters and returns 100 px. A wrap width of 110 px can thus split a line whose positioned runs fit.",
+   "fix": [
+    "packages/text/src/markdownText.ts",
+    "packages/text/src/markdownLines.ts"
+   ],
+   "size": "design",
+   "cause": "wrap probes use logical pieces while tabs in setLine use the visual pen",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Rotating Arabic text breaks cursive joining",
+   "where": "packages/text/src/markdownRenderer.ts:60 (paintTracked)",
+   "severity": "medium",
+   "scenario": "Render a run containing `سلام` with a nonzero rotate and bidi enabled. The rotation path passes each grapheme to a separate Canvas draw call, so Canvas shapes isolated letters and loses the lam–alef ligature even though layout measured the shaped word. The painted forms and their positions should come from the shaped text.",
+   "fix": [
+    "packages/text/src/markdownRenderer.ts"
+   ],
+   "size": "design",
+   "cause": "rotation divides text into graphemes before the canvas shapes it",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Per-piece painting loses the layout's grapheme boundaries",
+   "where": "packages/text/src/markdownRenderer.ts:101 (clusterPens)",
+   "severity": "medium",
+   "scenario": "A styled run ends with regional indicator U+1F1FA and the next tracked, rotated run starts with U+1F1F8 U+1F1E8 followed by a letter. Layout segments the joined text, where the first two indicators pair and U+1F1E8 is separate. The rotation path instead draws U+1F1F8 U+1F1E8 as one flag at one pen and advances past only one tracked cluster in that piece. The following letter is then drawn at a different pen from the layout.",
+   "fix": [
+    "packages/text/src/markdownLines.ts",
+    "packages/text/src/markdownText.ts",
+    "packages/text/src/markdownSequence.ts"
+   ],
+   "size": "design",
+   "cause": "paint recomputes grapheme boundaries without the surrounding run text",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A standalone soft hyphen requires outlines even though it cannot draw",
+   "where": "packages/text/src/glyphOutlines.ts:85 (canInk)",
+   "severity": "low",
+   "scenario": "Convert a text node containing just U+00AD, such as an extracted selection from a hyphenated word, with an atlas-only face. Layout only draws this character when a soft wrap inserts a visible hyphen, which cannot occur here. The preflight throws `no-outlines` before layout instead of returning empty geometry.",
+   "fix": [
+    "packages/text/src/textToPath.ts",
+    "packages/text/src/glyphOutlines.ts"
+   ],
+   "size": "design",
+   "cause": "the preflight classifies discretionary hyphens as unconditional ink",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A separately styled hard break can disappear from textClusters",
+   "where": "packages/text/src/glyphOutlines.ts:153 (assertRunsMeasurable)",
+   "severity": "medium",
+   "scenario": "Pass three runs to `textClusters`: `A` in a loaded outline face, a newline in a face that is still loading or unavailable, and `B` in the loaded face. The preflight stops when the newline run begins. Layout drops the run because its face cannot measure, and the API returns both letters as clusters of the first line. The second line should stay out of the result, or the call should report that the break's face is needed.",
+   "fix": [
+    "packages/text/src/textClusters.ts"
+   ],
+   "size": "function",
+   "cause": "the metrics check excludes the run carrying the hard break that terminates the first line",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Clicking above text can skip the leading source text",
+   "where": "packages/text/src/hitTest.ts:85 (caretIndexAt)",
+   "severity": "low",
+   "scenario": "Set the first word of a mixed-style text node in a face that is loading and the second in an available face. Layout omits the leading run until its metrics arrive. A point above the first laid line returns the second word's source offset, though this API documents a clamp to 0.",
+   "fix": [
+    "packages/text/src/hitTest.ts"
+   ],
+   "size": "line",
+   "cause": "the top clamp uses the first visible cell's source index",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Merging a case-expanded caret cell can discard its leftward extent",
+   "where": "packages/text/src/hitTest.ts:25 (caretCells)",
+   "severity": "low",
+   "scenario": "Uppercase `ß` in a small display font with tracking tighter than the advance of either S, as the text tool permits. For two successive advances of −5 with pens at 0 and −5, merging the two cells yields a zero-width cell at −5. The source character's caret should span the actual interval [−10, 0] with logical start toward the right.",
+   "fix": [
+    "packages/text/src/hitTest.ts"
+   ],
+   "size": "function",
+   "cause": "merged extents assume the pen is each cell's left edge",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Outline loading returns early for a whitespace-only run whose atlas is still pending",
+   "where": "packages/text/src/glyphOutlines.ts:144 (assertRunsOutlinable)",
+   "severity": "low",
+   "scenario": "Export a run of underived spaces or tabs while its registered atlas is loading. The validator checks the pending atlas and throws with instructions to await loadTextOutlines. That helper returns immediately for whitespace-only runs because runNeedsFace is false, so the prescribed retry can still throw while the atlas is pending.",
+   "fix": [
+    "packages/text/src/textToPath.ts"
+   ],
+   "size": "function",
+   "cause": "Validation and loading use different predicates for whitespace",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Nonbreaking spaces require outline registration even when the font draws no ink for them",
+   "where": "packages/text/src/glyphOutlines.ts:85 (canInk)",
+   "severity": "medium",
+   "scenario": "Export text whose main face has outlines and whose separately styled U+00A0 run uses an atlas-only face. The preflight throws no-outlines before layout even if that face's nonbreaking space has advance and zero ink. An ordinary space with those same glyph properties can contribute its advance without requiring outlines.",
+   "fix": [
+    "packages/text/src/glyphOutlines.ts"
+   ],
+   "size": "function",
+   "cause": "The run preflight recognizes only ASCII spaces and tabs as blank spacing",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Tracked Hebrew paints backwards on an RTL context without native letter spacing or a bidi engine",
+   "where": "packages/text/src/markdownRenderer.ts:55 (paintTracked)",
+   "severity": "medium",
+   "scenario": "Paint a single Hebrew run אב with nonzero tracking on a context with direction rtl and no letterSpacing support, without registering a bidi engine. Layout leaves run.direction undefined, so the fallback draws א at the left pen and ב to its right. The same context renders the untracked whole string with ב on the left.",
+   "fix": [
+    "packages/text/src/markdownRenderer.ts"
+   ],
+   "size": "function",
+   "cause": "tracking fallback ignores the context direction",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Pairwise Canvas2D measurement loses ligature advances in rotated Latin text",
+   "where": "packages/text/src/markdownRenderer.ts:107 (clusterPens)",
+   "severity": "low",
+   "scenario": "Rotate the letters of office in a face with an ffi ligature. Layout measures the full shaped word. The painter can measure ff and fi in isolation but never sees ffi, then draws isolated glyphs at the resulting pens. Subsequent letters need not land at the offsets used for the line width or decorations.",
+   "fix": [
+    "packages/text/src/markdownLines.ts"
+   ],
+   "size": "design",
+   "cause": "pairwise pen reconstruction cannot account for longer shaping context",
+   "confidence": "sure",
+   "recurs": "D4",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A backward advance can make the final caret offset unreachable",
+   "where": "packages/text/src/hitTest.ts:99 (caretIndexAt)",
+   "severity": "medium",
+   "scenario": "Lay out two LTR letters with mixed sizes and tight negative tracking so their successive pen positions are 0, 10, and 4. The first cell spans 0–10 and captures every click in that range. The second spans 4–10 and maps its left edge to offset 2, but the sweep never reaches that edge. The right-edge fallback also returns offset 1, so there is no horizontal click on the line that reaches offset 2.",
+   "size": "function",
+   "cause": "first matching interval masks caret stops inside overlapping cells",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -393,8 +748,28 @@
     "matcher": "claude-opus-5-5",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 4235
  },
  "lines": 810,
- "firstArea": "text_1"
+ "firstArea": "text_1",
+ "reviewAt": "1c02c689b136f98bd0baa0f95dc6dc4f0b963879",
+ "fixMoves": [
+  {
+   "run": 437,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "45600b68c197f380c112a6a431800ee7010fabc1",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "45600b68c197f380c112a6a431800ee7010fabc1",
+   "to": "1c02c689b136f98bd0baa0f95dc6dc4f0b963879",
+   "kept": 0.881,
+   "gained": 3
+  }
+ ]
 }

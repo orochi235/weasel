@@ -48,6 +48,7 @@ const config = fc.record({
   interior: fc.constantFrom('claim' as const, 'pass' as const),
   minW: fc.option(fc.integer({ min: 0, max: 200 }), { nil: undefined }),
   minH: fc.option(fc.integer({ min: 0, max: 200 }), { nil: undefined }),
+  metrics: fc.option(fc.record({ edge: fc.integer({ min: 1, max: 20 }), grip: fc.integer({ min: 1, max: 24 }) }), { nil: undefined }),
   start: rectArb,
 });
 type Config = typeof config extends fc.Arbitrary<infer T> ? T : never;
@@ -61,20 +62,27 @@ interface Model {
   /** Where the press was last dragged to, from its first move on. */
   at: { x: number; y: number } | null;
   dims: { width: number; height: number } | null;
+  /** How many times the canvas size has changed, and how many it had at the press. */
+  gen: number;
+  pressGen: number;
   heard: string[];
 }
 
 /** The metrics a window built from `c` lays itself out in. */
 function metricsOf(c: Config): WindowMetrics {
-  const m = DEFAULT_WINDOW_METRICS;
-  if (c.titlebar) return m;
-  return { ...m, titleH: c.interior === 'pass' ? m.grip : m.edge };
+  const m = { ...DEFAULT_WINDOW_METRICS, ...c.metrics };
+  // A titlebar keeps a strip below the north band; a grip strip holds its dots (6.2 px tall) below it.
+  if (c.titlebar) return { ...m, titleH: Math.max(m.titleH, m.edge + 1) };
+  if (c.interior !== 'pass') return { ...m, titleH: m.edge };
+  const grip = Math.max(m.grip, m.edge + 6.2);
+  return { ...m, titleH: grip, grip };
 }
 
 function modelOf(c: Config) {
   const m = metricsOf(c);
-  const minW = c.minW ?? 80;
-  const minH = c.minH ?? m.titleH + m.edge + 40;
+  // Never less than the bands around a 1 px interior, nor, with a titlebar, than its close box across.
+  const minW = Math.max(c.minW ?? 80, c.titlebar ? m.edge * 2 + m.closeSize : m.edge * 2 + 1);
+  const minH = Math.max(c.minH ?? m.titleH + m.edge + 40, m.titleH + m.edge + 1);
   const sized = (b: WidgetBounds) => ({ ...b, width: Math.max(minW, b.width), height: Math.max(minH, b.height) });
   const clamp = (s: Model, b: WidgetBounds) => (s.dims
     ? { ...b, x: Math.max(0, Math.min(b.x, s.dims.width - b.width)), y: Math.max(0, Math.min(b.y, s.dims.height - b.height)) }
@@ -89,9 +97,18 @@ function modelOf(c: Config) {
 
   const init = (): Model => {
     const b = sized(c.start);
-    return { b, drag: null, press: null, start: b, origin: { x: 0, y: 0 }, at: null, dims: null, heard: [] };
+    return { b, drag: null, press: null, start: b, origin: { x: 0, y: 0 }, at: null, dims: null, gen: 0, pressGen: 0, heard: [] };
   };
 
+  /** A north pull stops at the canvas top, or at the top it began above it, its bottom held, short of the minimum. */
+  const holdTop = (s: Model, b: WidgetBounds): WidgetBounds => {
+    if (!s.dims || !(s.drag === 'n' || s.drag === 'ne' || s.drag === 'nw')) return b;
+    const limit = Math.min(0, s.start.y);
+    if (b.y >= limit) return b;
+    const bottom = s.start.y + s.start.height;
+    const height = Math.max(minH, bottom - limit);
+    return { ...b, y: bottom - height, height };
+  };
   /** A press on the close box, or on an interior that is no handle, moves nothing. */
   const moves = (z: WindowZone | null) => z !== null && z !== 'close' && z !== 'content';
   const dragTo = (s: Model, to: { x: number; y: number }): boolean => {
@@ -100,15 +117,17 @@ function modelOf(c: Config) {
     s.at = { x: to.x, y: to.y };
     if (!moves(s.drag)) return false;
     const dragged = applyWindowDrag(s.start, s.drag!, to.x - s.origin.x, to.y - s.origin.y, minW, minH);
-    const next = s.drag === 'title' ? clamp(s, dragged) : dragged;
+    const next = s.drag === 'title' ? clamp(s, dragged) : holdTop(s, dragged);
     if (same(next, s.b)) return false;
     s.b = next; report(s);
     return true;
   };
-  /** A cancel puts back where the drag began, and reports it only when that is somewhere else. */
+  /** A cancel puts back where the drag began — pulled onto the canvas if its size changed since the press — and reports
+   *  it only when that is somewhere else. */
   const putBack = (s: Model): boolean => {
-    const back = moves(s.drag) && s.at !== null && !same(s.b, s.start);
-    if (back) { s.b = s.start; report(s); }
+    const to = s.gen !== s.pressGen ? clamp(s, s.start) : s.start;
+    const back = moves(s.drag) && s.at !== null && !same(s.b, to);
+    if (back) { s.b = to; report(s); }
     s.drag = null; s.press = null; s.at = null;
     return back;
   };
@@ -119,8 +138,8 @@ function modelOf(c: Config) {
       case 'down': {
         // A press while one is held says that one's release was lost.
         const back = putBack(s);
-        s.press = zoneAt(s.b, m, cmd.x, cmd.y);
-        s.drag = asDrag(s.press); s.start = s.b; s.origin = { x: cmd.x, y: cmd.y };
+        s.press = zoneAt(s.b, m, cmd.x, cmd.y, c.titlebar);
+        s.drag = asDrag(s.press); s.start = s.b; s.origin = { x: cmd.x, y: cmd.y }; s.pressGen = s.gen;
         return back;
       }
       case 'move':
@@ -128,8 +147,8 @@ function modelOf(c: Config) {
       case 'up': {
         // The release point is dragged to only where the pointer has moved since it last was.
         const moved = s.drag !== null && s.at !== null && (s.at.x !== cmd.x || s.at.y !== cmd.y) && dragTo(s, cmd);
-        if (s.drag === 'close' && zoneAt(s.b, m, cmd.x, cmd.y) === 'close') s.heard.push('close');
-        else if (s.press === 'content' && !s.at && zoneAt(s.b, m, cmd.x, cmd.y) === 'content') s.heard.push(`click ${cmd.x},${cmd.y}`);
+        if (s.drag === 'close' && zoneAt(s.b, m, cmd.x, cmd.y, c.titlebar) === 'close') s.heard.push('close');
+        else if (s.press === 'content' && !s.at && zoneAt(s.b, m, cmd.x, cmd.y, c.titlebar) === 'content') s.heard.push(`click ${cmd.x},${cmd.y}`);
         s.drag = null; s.press = null; s.at = null;
         return moved;
       }
@@ -143,6 +162,7 @@ function modelOf(c: Config) {
         const was = s.dims;
         s.dims = { width: cmd.width, height: cmd.height };
         if (was && was.width === cmd.width && was.height === cmd.height) return false;
+        s.gen++;
         const held = clamp(s, s.b);
         if (same(held, s.b)) return false;
         s.b = held;
@@ -177,6 +197,7 @@ function run(c: Config, raws: readonly Raw[], seen?: ReturnType<typeof tally>) {
   const win = createWindow({
     id: 'w', ...c.start, title: 'W', titlebar: c.titlebar, interior: c.interior,
     ...(c.minW !== undefined ? { minWidth: c.minW } : {}), ...(c.minH !== undefined ? { minHeight: c.minH } : {}),
+    ...(c.metrics !== undefined ? { metrics: c.metrics } : {}),
     onMove: (b) => heard.push(`move ${b.x},${b.y},${b.width},${b.height}`),
     onResize: (b) => heard.push(`resize ${b.x},${b.y},${b.width},${b.height}`),
     onClose: () => heard.push('close'),

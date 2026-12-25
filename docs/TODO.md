@@ -342,7 +342,7 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 ## Selection, actions & UI panels
 
 - **(P1) [maintainer] prefs: grouped scopes that inherit, as skulkr has them** (2026-12-24). Spec:
-  `docs/superpowers/specs/2026-12-24-prefs-lineage-design.md`, awaiting Mike's review. A scoped pref has one
+  `docs/superpowers/specs/2026-12-24-prefs-lineage-design.md`, approved. A scoped pref has one
   shared value and one per option, and nothing between: options can't be grouped, so a value can't be set for a group
   and followed by what is under it. skulkr has both halves by hand: its tiers resolve by the longest covering id prefix
   (`src/tiers.mjs`: a shorter prefix's rule is inherited, a member overrides it, and `cascade` clears the overrides

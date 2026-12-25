@@ -8,6 +8,8 @@ import type { HandleLocks } from './edit-anchors/params';
 export interface FinishedEditFrame {
   path: unknown;
   others: readonly { id: string; path: unknown }[];
+  /** What the extensions set on the edited node's data beside the path, when they set any. */
+  data?: Readonly<Record<string, unknown>> | null;
 }
 
 /**
@@ -62,11 +64,13 @@ export interface EditAnchorsDep {
    *  commits nothing changes no selection. The entry also carries the anchor
    *  selection: given `anchors`, it changes to them from the one held now,
    *  and undo puts the one held now back; an edit that adds or removes anchors
-   *  passes the selection that numbers the anchors it leaves. */
+   *  passes the selection that numbers the anchors it leaves. Answers false
+   *  when it committed nothing; a dep that answers nothing is read as having
+   *  committed. */
   applyEdit(
     id: string, worldPath: unknown, label: string, origins?: readonly (PointOrigin | null)[], select?: CommitSelection,
     anchors?: Iterable<number>,
-  ): void;
+  ): boolean | void;
   /** The ops `applyEdit` would commit for the same arguments, unapplied, so
    *  a caller can make the edit part of a larger batch — the pen joining
    *  two paths edits one node and deletes the other in one undo step.
@@ -74,6 +78,13 @@ export interface EditAnchorsDep {
    *  it. Returns `[]` when `id` has no editable polygon, or when an
    *  extension cannot finish the edit. */
   editOps?(id: string, worldPath: unknown, label: string, origins?: readonly (PointOrigin | null)[]): Op[];
+  /** What committing `worldPath` as an edit of `id` would store, read from the ops `editOps` makes for it: each
+   *  node it writes, `id` always among them, as its pose (in the node's own frame) and data, per-anchor data
+   *  renumbered by `origins` and the extensions' data laid over it. Null when an extension cannot finish the edit
+   *  or the node cannot store it. A drag's preview shows this, so it matches the commit. */
+  editedShapes?(
+    id: string, worldPath: unknown, origins?: readonly (PointOrigin | null)[],
+  ): ReadonlyMap<string, { pose: unknown; data: unknown }> | null;
 
   /**
    * Anchors currently selected within the edited path, as **flat anchor
@@ -89,9 +100,12 @@ export interface EditAnchorsDep {
   selectedAnchors: ReadonlySet<number>;
   /** Replace the anchor selection. Pass an empty iterable to clear. */
   setSelectedAnchors(next: Iterable<number>): void;
-  /** Flat index of the edited path's anchor under world point `world`, within
-   *  the `targets.anchorClickPx` kit setting's reach on screen: what a click
-   *  there lands on. -1 off every anchor, or with no path in edit mode. */
+  /** Flat index of the edited path's anchor under `world`, within the
+   *  `targets.anchorClickPx` kit setting's reach on screen: what a click there
+   *  lands on. -1 off every anchor, or with no path in edit mode. `world` is in
+   *  the edited path's own plane (what `inPlane(…, editingLayer)` hands an
+   *  action), and the reach is measured at the scale of the view its layer is
+   *  drawn with. */
   anchorUnder(world: { x: number; y: number }): number;
 
   /** In-flight anchor-marquee rect in world coords, or null when no

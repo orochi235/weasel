@@ -33,7 +33,11 @@ import { createPathEditState, isSelectedNode, type PathEditState } from 'domains
 import { createSetAnchorSelectionOp, type AnchorSelectionHolder } from 'domains/paths/anchorSelectionOp';
 import { resolveParams, type ActionTunings } from '@weasel-js/routing';
 import type { Op } from 'core/ops/types';
+import { writtenBy } from 'core/ops/writtenBy';
 import { quantizedShape } from 'core/scene/outputGrid';
+import { deriveParallaxView } from 'core/viewport/parallax';
+import { heldMark, identifiedMark } from 'domains/paths/selectedMark';
+import type { View } from 'core/viewport/view';
 import type {} from '../../interactions/actions/actionParamSchema';
 
 /** What a dep source writes its batch through. An adapter satisfies it. */
@@ -125,12 +129,15 @@ export function useEditAnchorsDepSource(
         if (set.size > 0) live.setSelectedMark(null);
         live.setSelectedAnchors(set);
       },
-      selectedMark: effectiveId ? state.getSelectedMark() : null,
+      // Asked when read, since the list a mark numbers can change while the dep is held.
+      get selectedMark() {
+        return effectiveId ? heldMark(state.getSelectedMark(), state.getExtensions(), shownNodeOf(sc, effectiveId)) : null;
+      },
       setSelectedMark(mark) {
         const live = stateRef.current;
         if (!ownsEdit(live, mark === null)) return;
         if (mark !== null) live.setSelectedAnchors(EMPTY_ANCHOR_SELECTION);
-        live.setSelectedMark(mark);
+        live.setSelectedMark(mark && identifiedMark(mark, live.getExtensions(), shownNodeOf(sc, live.getEditingId())));
       },
       extensions: state.getExtensions(),
       marquee,
@@ -150,7 +157,9 @@ export function useEditAnchorsDepSource(
       anchorUnder(world) {
         if (!effectiveId) return -1;
         const reachPx = registry.get('kitSettings')?.get('targets.anchorClickPx');
-        return anchorIndexUnder(access.getEditablePath(effectiveId), world, reachPx, registry.get('view')?.get().scale);
+        const camera = registry.get('view')?.get();
+        const scale = camera && drawnViewOf(sc, effectiveId, camera).scale;
+        return anchorIndexUnder(access.getEditablePath(effectiveId), world, reachPx, scale);
       },
       ...access,
     };
@@ -158,7 +167,14 @@ export function useEditAnchorsDepSource(
   useTransformFollower(() => pathEditFollower(sceneRef.current, stateRef.current.getExtensions()));
 }
 
-/** The members of the dep that read the scene and commit to it. */
+/** The view node `id` is drawn with: its layer's parallax view of `camera`, else the camera. A point in the node's
+ *  own plane is measured on screen at this view's scale. */
+function drawnViewOf(sc: Scene<unknown, string, unknown>, id: string, camera: View): View {
+  const layer = sc.get(id as NodeId)?.layer;
+  const parallax = layer === undefined ? undefined : sc.layers.find((l) => l.id === layer)?.parallax;
+  return parallax ? deriveParallaxView(camera, parallax) : camera;
+}
+
 /** The path path edit edits for `id` in `sc`, read through `extensions`, in world coords; null for a node that
  *  stores no edits. */
 export function editablePathIn(
@@ -174,21 +190,33 @@ function pathAccess(
   anchorSelection: () => AnchorSelectionHolder,
 ): Pick<
   EditAnchorsDep,
-  | 'getEditablePath' | 'getOutlinePath' | 'getStorageKind' | 'getNodeShape' | 'applyEdit' | 'editOps' | 'finishEdit'
+  | 'getEditablePath' | 'getOutlinePath' | 'getStorageKind' | 'getNodeShape' | 'applyEdit' | 'editOps' | 'editedShapes'
+  | 'finishEdit'
   | 'store' | 'storedPose' | 'quantized'
 > {
-  const editOps = (id: string, worldPath: unknown, label: string, origins?: readonly (PointOrigin | null)[]): Op[] => {
+  // The ops committing an edit writes, or null when there is no node or an extension cannot finish the edit.
+  const frameOps = (id: string, worldPath: unknown, label: string, origins?: readonly (PointOrigin | null)[]): Op[] | null => {
     const node = shownNodeOf(sc, id, 'document') as EditableNode | undefined;
-    if (!node) return [];
+    if (!node) return null;
     const done = finishEdit(extensions, node, worldPath as PolygonPath, origins, finishCtx(sc, id, extensions));
-    if (!done) return [];
+    if (!done) return null;
     // A form's origins number the anchors of its edit path, not data.path's.
     const before = origins && !representationOf(extensions, node.data) ? resolveEditablePathOf(node) : null;
     const patch = { ...(before && origins ? anchorDataPatch(node.data, before, done.path, origins) : {}), ...done.data };
     return [
-      ...reshapeOps(sc, id, done.path, label, Object.keys(patch).length > 0 ? patch : null, extensions),
+      ...reshapeOps(sc, id, done.path, label, Object.keys(patch).length > 0 ? patch : null, extensions, origins),
       ...otherOps(sc, done.others, label, extensions),
     ];
+  };
+  const editOps = (id: string, worldPath: unknown, label: string, origins?: readonly (PointOrigin | null)[]): Op[] =>
+    frameOps(id, worldPath, label, origins) ?? [];
+  const editedShapes = (id: string, worldPath: unknown, origins?: readonly (PointOrigin | null)[]) => {
+    const ops = frameOps(id, worldPath, 'preview', origins);
+    const written = ops && writtenBy(sc, ops);
+    if (!written?.has(id)) return null;
+    const shapes = new Map<string, { pose: unknown; data: unknown }>();
+    for (const [pid, w] of written) shapes.set(pid, { pose: w.pose, data: w.data });
+    return shapes;
   };
   return {
     getEditablePath: (id: string) => editablePathIn(sc, id, extensions),
@@ -212,20 +240,22 @@ function pathAccess(
     quantized: (_id, stored) => quantizedShape(sc, stored),
     applyEdit(id, worldPath, label, origins, select, anchors) {
       const ops = editOps(id, worldPath, label, origins);
-      if (ops.length === 0) return;
+      if (ops.length === 0) return false;
       const live = anchorSelection();
       const from = live.getEditingId() === id ? [...live.getSelectedAnchors()] : [];
       const selectAnchors = createSetAnchorSelectionOp(anchorSelection, id, from, anchors ? [...anchors] : from, label);
       ad.applyOps([...ops, ...createCommitSelectionOps(select, id, label), selectAnchors], label);
+      return true;
     },
     editOps,
+    editedShapes,
     finishEdit(id: string, worldPath: unknown, origins?: readonly (PointOrigin | null)[]) {
       const node = shownNodeOf(sc, id, 'document') as EditableNode | undefined;
       if (!node) return { path: worldPath, others: [] };
       const done = finishEdit(extensions, node, worldPath as PolygonPath, origins, finishCtx(sc, id, extensions));
       if (!done) return null;
       const others = [...done.others.values()].flatMap((o) => (o.path && !o.remove ? [{ id: o.id, path: o.path }] : []));
-      return { path: done.path, others };
+      return { path: done.path, others, ...(done.data ? { data: done.data } : {}) };
     },
     store(id, worldPath, label, data) {
       const ops = reshapeOps(sc, id, worldPath as PolygonPath, label, data ?? null, extensions);

@@ -1,0 +1,466 @@
+{
+ "area": "apps.guide-stoat.src.steps.46-chart_1",
+ "commit": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+ "files": [
+  "apps/guide-stoat/src/steps/46-chart/ActionButton.tsx",
+  "apps/guide-stoat/src/steps/46-chart/BoxInsert.tsx",
+  "apps/guide-stoat/src/steps/46-chart/CommandDialogs.tsx",
+  "apps/guide-stoat/src/steps/46-chart/DispatchLog.tsx",
+  "apps/guide-stoat/src/steps/46-chart/FrameReadout.tsx",
+  "apps/guide-stoat/src/steps/46-chart/GridField.tsx",
+  "apps/guide-stoat/src/steps/46-chart/HistoryPanel.tsx",
+  "apps/guide-stoat/src/steps/46-chart/Inspector.css",
+  "apps/guide-stoat/src/steps/46-chart/Inspector.tsx",
+  "apps/guide-stoat/src/steps/46-chart/Panels.tsx",
+  "apps/guide-stoat/src/steps/46-chart/SelectionList.tsx",
+  "apps/guide-stoat/src/steps/46-chart/StencilPalette.tsx",
+  "apps/guide-stoat/src/steps/46-chart/Stoat.css",
+  "apps/guide-stoat/src/steps/46-chart/Stoat.tsx",
+  "apps/guide-stoat/src/steps/46-chart/StylePanel.tsx",
+  "apps/guide-stoat/src/steps/46-chart/TreePanel.tsx",
+  "apps/guide-stoat/src/steps/46-chart/arrange.ts",
+  "apps/guide-stoat/src/steps/46-chart/centers.ts",
+  "apps/guide-stoat/src/steps/46-chart/chart.ts",
+  "apps/guide-stoat/src/steps/46-chart/clipboard.ts",
+  "apps/guide-stoat/src/steps/46-chart/commands.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.3153224,
+   "minutes": 2.1512166666666666,
+   "at": "2026-12-24T10:19:09.810Z",
+   "findings": 9
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.5292387000000001,
+   "minutes": 2.5648,
+   "at": "2026-12-24T10:21:49.881Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4792899,
+   "minutes": 2.0345666666666666,
+   "at": "2026-12-24T10:23:55.184Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4029606,
+   "minutes": 1.6115666666666668,
+   "at": "2026-12-24T10:25:33.573Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4472743,
+   "minutes": 1.9834166666666666,
+   "at": "2026-12-24T10:27:33.886Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Drawing a box inside an entered group inserts it outside the group",
+   "where": "apps/guide-stoat/src/steps/46-chart/BoxInsert.tsx:31 (BoxInsert)",
+   "severity": "medium",
+   "scenario": "Enter a group on a page and draw with the Box tool. The insert session resolves the entered group through insertInto and canDropInto, but BoxInsert recomputes the site using only the start point. The box becomes a direct child of the page rather than a child of the entered group, so it does not move with that group.",
+   "size": "function",
+   "cause": "custom commit drops the active insertion context",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "BoxInsert.tsx"
+   ]
+  },
+  {
+   "id": "D2",
+   "claim": "Add chart runs on a locked destination and throws",
+   "where": "apps/guide-stoat/src/steps/46-chart/commands.ts:71 (useCommands)",
+   "severity": "medium",
+   "scenario": "In Paint order, lock the boxes layer or the current page, then invoke Edit → Add chart. The command is enabled whenever a page is shown. Its first scene.add then throws because the destination layer or parent is locked. The command should refuse with a reason before attempting insertion.",
+   "fix": [
+    "apps/guide-stoat/src/steps/46-chart/chart.ts"
+   ],
+   "size": "function",
+   "cause": "chart enablement checks page presence only",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The overview can resize a box below the main canvas's minimum",
+   "where": "apps/guide-stoat/src/steps/46-chart/Stoat.tsx:314 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "With the Select tool, drag the same box's resize handle inward on each canvas. The main canvas clamps the box to 60 by 40 world units. The overview shares the tool and writes the same scene but omits DRAG_OPTIONS, so it can commit a smaller box that the main canvas would refuse to produce.",
+   "size": "line",
+   "cause": "resize policy supplied to only one canvas",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Add box runs when the lane is locked",
+   "where": "apps/guide-stoat/src/steps/46-chart/Stoat.tsx:185 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Lock the initial Lane in Paint order, leave one of its slots free, and press B. The action enables through canAddBox because it only checks lane existence and capacity, and addBox attempts scene.add under the locked lane. The scene throws. A locked lane should disable the action with a reason.",
+   "fix": [
+    "apps/guide-stoat/src/steps/46-chart/edits.ts"
+   ],
+   "size": "function",
+   "cause": "Add box enablement omits destination lock",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Add chart uses the page's document id as its scene node id",
+   "where": "apps/guide-stoat/src/steps/46-chart/chart.ts:68 (addChart)",
+   "severity": "medium",
+   "scenario": "Open a valid document whose page was created with an id already occupied by a content node, a case exercised by packages/core/src/core/pages/pageNodes.test.ts. Navigate to that page and choose Add chart. The page's PlacedPage retains its document id, so plotSpecs parents the chart to the content node using the page-local coordinates. The chart should be under the actual page node.",
+   "size": "function",
+   "cause": "page id and page node id conflated",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Chart insertion and single-page export target a page outside the view",
+   "where": "apps/guide-stoat/src/steps/46-chart/commands.ts:62 (useCommands)",
+   "severity": "medium",
+   "scenario": "Zoom in and pan entirely onto the pasteboard, then choose Add chart or Page as PNG/SVG. usePages reports current as null, but shown falls back to a previously visited page or the first page. The actions stay enabled and write to or export that offscreen page even though their eligibility and descriptions refer to the page in view.",
+   "size": "function",
+   "cause": "remembered page used for commands requiring a visible page",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Ending one stencil carry removes another pointer's ghost",
+   "where": "apps/guide-stoat/src/steps/46-chart/StencilPalette.tsx:86 (StencilPalette)",
+   "severity": "low",
+   "scenario": "Drag stencils with two fingers on the touch-enabled palette. Move the second finger last so its ghost is visible, then lift the first finger. The first carry clears the single ghost state while the second carry remains live and can still drop. The active second carry's ghost should remain visible.",
+   "size": "function",
+   "cause": "all pointer sessions unconditionally clear shared ghost state",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/46-chart/StencilPalette.tsx"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "Hiding a page in Paint order leaves its paper visible",
+   "where": "apps/guide-stoat/src/steps/46-chart/TreePanel.tsx:66 (TreePanel)",
+   "severity": "low",
+   "scenario": "Uncheck an initial page's visibility in Paint order or Alt-click a page to solo it. The tree toggle marks the other page hidden and stops its scene content painting, but Stoat's independent Paper layer still draws its white rectangle from the unfiltered placed pages. The hidden page should disappear from the canvas as a whole or its toggle should explicitly apply only to content.",
+   "fix": [
+    "apps/guide-stoat/src/steps/46-chart/Stoat.tsx"
+   ],
+   "size": "function",
+   "cause": "separate paper layer ignores effective page visibility",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The paste status applies the first omission's reason to every omitted node",
+   "where": "apps/guide-stoat/src/steps/46-chart/clipboard.ts:18 (omissionNote)",
+   "severity": "low",
+   "scenario": "Paste a snapshot containing a link omitted for a missing dependency and a child omitted because its container was skipped. The status reports the total followed by the first reason, making it appear that both nodes were skipped for that reason. It should report the distinct causes or identify the reason as applying to the first omission.",
+   "size": "function",
+   "cause": "total count paired with a single entry's reason",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Hidden boxes still attract connector snapping",
+   "where": "apps/guide-stoat/src/steps/46-chart/centers.ts:13 (BOX_CENTERS.collect)",
+   "severity": "medium",
+   "scenario": "Hide a box or its parent using the Order panel, then drag a connector endpoint through the box's former center. Render order still includes the node and the drawn-box reader still provides its bounds, so the pointer snaps to an invisible target.",
+   "size": "line",
+   "cause": "missing effective visibility check",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/46-chart/centers.ts"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "Escape can turn a canceled stencil drag into an insertion",
+   "where": "apps/guide-stoat/src/steps/46-chart/StencilPalette.tsx:100 (StencilPalette.press)",
+   "severity": "medium",
+   "scenario": "Press a stencil, drag beyond the threshold, move back over the stencil, and press Escape before releasing the mouse. Escape ends the carry and removes the ghost, but releasing over the pressed row still produces a click that inserts a stencil. Canceling the carry should leave the document alone.",
+   "size": "function",
+   "cause": "click suppression only on normal carry end",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "StencilPalette.tsx"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "Chart edits discard visibility changes made in the Order panel",
+   "where": "apps/guide-stoat/src/steps/46-chart/TreePanel.tsx:66 (TreePanel)",
+   "severity": "medium",
+   "scenario": "Add a chart, hide a chart mark such as the title from the Order panel, then drag a bar's value handle. The plot edit replaces the generated title node with a fresh node that has no hidden flag, so the title reappears.",
+   "fix": [
+    "packages/plot/src/plotScene.ts"
+   ],
+   "size": "function",
+   "cause": "generated marks rebuilt without their row flags",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Fit page is enabled in a document with no pages",
+   "where": "apps/guide-stoat/src/steps/46-chart/commands.ts:83 (useCommands)",
+   "severity": "low",
+   "scenario": "Open a page-less document and invoke Fit page through the toolbar or menu. The control is enabled but the handler returns without fitting anything or giving a reason. The page requirement used by Add chart and the single-page exports should also apply here.",
+   "size": "line",
+   "cause": "missing enabled predicate",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The 100% command jumps away from the current page",
+   "where": "apps/guide-stoat/src/steps/46-chart/commands.ts:86 (useCommands)",
+   "severity": "medium",
+   "scenario": "Go to the second page with the page strip and choose 100%. Assigning HOME_VIEW changes both the scale and the translation to the world origin, so the first page replaces the second. Changing magnification should keep the current part of the document in view, as the adjacent zoom commands do.",
+   "fix": [
+    "apps/guide-stoat/src/steps/46-chart/commands.ts"
+   ],
+   "size": "line",
+   "cause": "full view reset used for a scale command",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A pending Open can overwrite a newer document",
+   "where": "apps/guide-stoat/src/steps/46-chart/commands.ts:44 (useCommands)",
+   "severity": "medium",
+   "scenario": "Choose a large saved Stoat JSON file and run New while its asynchronous file read is still pending. New replaces the scene, then the older Open loads into that same scene and replaces the new document. A later document replacement should supersede the pending Open.",
+   "fix": [
+    "apps/guide-stoat/src/steps/46-chart/file.ts"
+   ],
+   "size": "function",
+   "cause": "asynchronous load has no supersession check before mutating the scene",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "New documents show a last history step from the previous document",
+   "where": "apps/guide-stoat/src/steps/46-chart/HistoryPanel.tsx:15 (HistoryPanel)",
+   "severity": "low",
+   "scenario": "Draw a box, undo it, and choose New. The scene loads in place and clears its history, while the panel retains its observed undo label. The new document shows Start of history beside the old document's last step.",
+   "fix": [
+    "apps/guide-stoat/src/steps/46-chart/Stoat.tsx",
+    "apps/guide-stoat/src/steps/46-chart/Panels.tsx"
+   ],
+   "size": "function",
+   "cause": "last-step state follows scene identity across document replacement",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "apps.guide-stoat.src.steps.46-chart",
+ "lines": 1683
+}

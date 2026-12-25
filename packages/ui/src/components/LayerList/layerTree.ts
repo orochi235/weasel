@@ -88,6 +88,16 @@ export function findLayer(items: Items, id: string): LayerListItem | undefined {
   return undefined;
 }
 
+/** The layers holding `id`'s, outermost first; empty at the top level or when `id` is not in `items`. */
+export function ancestorIds(items: Items, id: string, path: readonly string[] = []): string[] {
+  for (const it of items) {
+    if (it.id === id) return [...path];
+    const hit = it.children && ancestorIds(it.children, id, [...path, it.id]);
+    if (hit && hit.length > 0) return hit;
+  }
+  return [];
+}
+
 /** Whether `id`'s layer is locked or sits inside one that is. */
 export function underLock(items: Items, id: string): boolean {
   for (const it of items) {
@@ -109,11 +119,43 @@ export function moveOf(items: Items, ids: readonly string[], target: TreeDropTar
 }
 
 /**
- * Whether dropping `ids` at `target` would cross a fixed row, a wall in the list it stands in. A row moving among
- * its own siblings stays between the walls it started between; a row from elsewhere lands between the outermost
- * walls, never past a fixed row at either end.
+ * Whether dropping `ids` at `target` would cross a fixed row: a wall no drop crosses, at any depth.
+ *
+ * In the list the drop lands in, a row moving among its own siblings stays between the walls it started between,
+ * and a row from elsewhere lands between the outermost walls, never past a fixed row at either end. A row from
+ * another list is also held by the walls of the deepest list holding both its place and the drop's: there, the row
+ * holding the source (or the source) and the row holding the drop (or the drop's gap) may have no fixed row between
+ * them. An end inside a fixed row of that list is exempt, so a layer moves from one page (a fixed row with children)
+ * to another past a third, or from the pasteboard onto a page.
  */
 export function crossesWall(items: Items, ids: readonly string[], target: TreeDropTarget): boolean {
+  if (crossesWallIn(items, ids, target)) return true;
+  const to = target.parentId === null ? [] : [...ancestorIds(items, target.parentId), target.parentId];
+  return ids.some((id) => {
+    const from = findLayer(items, id) ? ancestorIds(items, id) : undefined;
+    return from !== undefined && crossesWallAbove(items, id, from, to, target.index);
+  });
+}
+
+/** The walls of the deepest list common to `id`'s place (inside the layers `from`) and a drop at `index` of the
+ *  list inside the layers `to`, for a row whose list is not the drop's. */
+function crossesWallAbove(items: Items, id: string, from: readonly string[], to: readonly string[], index: number): boolean {
+  if (from.length === to.length && from.every((up, i) => up === to[i])) return false;
+  let depth = 0;
+  while (depth < from.length && depth < to.length && from[depth] === to[depth]) depth++;
+  const list = siblingsAt(items, depth === 0 ? null : from[depth - 1]!);
+  const at = (rowId: string) => list.findIndex((it) => it.id === rowId);
+  const source = depth < from.length ? at(from[depth]!) : at(id);
+  const holder = depth < to.length ? at(to[depth]!) : -1;
+  // An end inside a fixed row of this list: a page, which holds what is moved between pages.
+  if ((depth < from.length && list[source]?.fixed) || (holder >= 0 && list[holder]?.fixed)) return false;
+  const between = (lo: number, hi: number) => list.slice(lo, hi).some((it) => it.fixed);
+  if (holder >= 0) return between(Math.min(source, holder) + 1, Math.max(source, holder));
+  return index > source ? between(source + 1, index) : between(index, source);
+}
+
+/** The walls of the list the drop lands in. */
+function crossesWallIn(items: Items, ids: readonly string[], target: TreeDropTarget): boolean {
   const sibs = siblingsAt(items, target.parentId);
   const walls = sibs.flatMap((it, i) => (it.fixed ? [i] : []));
   if (walls.length === 0) return false;

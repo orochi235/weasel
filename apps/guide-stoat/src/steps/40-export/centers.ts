@@ -13,11 +13,12 @@ export const BOX_CENTERS: SnapSource = {
   *collect(q) {
     const { scene, drawnBox } = q;
     if (!scene || !drawnBox) return;
-    // The drop picks no hidden or locked box, so neither is offered. A flag on a group or a layer counts.
+    // The drop picks no hidden or locked box, nor one this view leaves undrawn in a collapsed group, so none is
+    // offered. A flag on a group or a layer counts.
     const gates = nodeGates(scene);
     for (const node of scene.renderOrderNodes()) {
       if ((node.data as { role?: string } | undefined)?.role !== 'box' || q.exclude.includes(node.id)) continue;
-      if (gates.hidden(node.id) || gates.locked(node.id)) continue;
+      if (gates.hidden(node.id) || gates.locked(node.id) || q.drawnAs?.(node.id) === null) continue;
       const box = drawnBox(node.id);
       if (!box) continue;
       const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };

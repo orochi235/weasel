@@ -13,6 +13,9 @@ import { chartPrefs } from './prefs';
 import { reportFailure } from './reportFailure';
 import { withIcons } from './testIcons';
 
+// Mounting the app takes up to ~1.2 s a test alone, and blows the 5 s default under a full fleet run.
+vi.setConfig({ testTimeout: 20_000 });
+
 beforeAll(() => {
   const proto = HTMLCanvasElement.prototype as unknown as { getContext: (...args: unknown[]) => unknown };
   proto.getContext = vi.fn(() => null);

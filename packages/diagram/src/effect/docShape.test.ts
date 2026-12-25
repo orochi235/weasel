@@ -46,3 +46,12 @@ describe('readEffectDoc sizes', () => {
       .toThrow(expect.objectContaining({ path: 'doc.clusterBoxes.outer.height' }));
   });
 });
+
+describe('readEffectDoc labels', () => {
+  it('reads where a dragged label stood before, and checks it as a placement', () => {
+    const labels = { w1: { at: 0.7, offset: -12, dodge: false as const, draggedFrom: { at: 'end' as const, offset: 4, inset: 4 } } };
+    expect(readEffectDoc({ ...current, labels }).labels).toEqual(labels);
+    expect(() => readEffectDoc({ ...current, labels: { w1: { at: 0.7, draggedFrom: { at: 'side' } } } }))
+      .toThrow(expect.objectContaining({ path: 'doc.labels.w1.draggedFrom.at' }));
+  });
+});

@@ -1,16 +1,23 @@
 import { act, renderHook } from '@testing-library/react';
-import { getImageBitmap } from '@weasel-js/core';
+import { bitmapSrc, getImageBitmap, imageStatus } from '@weasel-js/core';
 import { __setImageLoaderForTests, _resetImageCacheForTests } from '@weasel-js/renderer/test-seams';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SLOT_FRAME, diagramScene, type DataNode } from './fromData';
 import { imagesNeeded, useHeldImages, useReleasedImages, withPreviousImages } from './imageRelease';
 
 const released = vi.hoisted(() => [] as string[]);
-vi.mock('@weasel-js/core', async (original) => ({
-  ...(await original<typeof import('@weasel-js/core')>()),
-  releaseImage: (src: string) => { released.push(src); },
+const texturesFreed = vi.hoisted(() => [] as object[]);
+const realRelease = vi.hoisted(() => ({ current: (_src: string) => {} }));
+vi.mock('@weasel-js/core', async (original) => {
+  const core = await original<typeof import('@weasel-js/core')>();
+  realRelease.current = core.releaseImage;
+  return { ...core, releaseImage: (src: string) => { released.push(src); } };
+});
+vi.mock('@weasel-js/core/renderer', async (original) => ({
+  ...(await original<typeof import('@weasel-js/core/renderer')>()),
+  releaseImageSource: (key: object) => { texturesFreed.push(key); },
 }));
-afterEach(() => { released.length = 0; });
+afterEach(() => { released.length = 0; texturesFreed.length = 0; });
 
 const SRC = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="48" height="48"/%3E';
 const node = (rows: DataNode['rows']): DataNode => ({ id: 'n', at: { x: 0, y: 0 }, width: 100, padding: 8, gap: 4, verticalAlign: 'top', rows });
@@ -69,6 +76,18 @@ describe('a swapped picture', () => {
     unmount();
   });
 
+  it('carries no released picture into the next swap after a replacement failed', async () => {
+    __setImageLoaderForTests((src) => (src === 'b' ? Promise.reject(new Error('gone')) : Promise.resolve(bmp)));
+    getImageBitmap('a');
+    await flush();
+    getImageBitmap('b');
+    await flush();
+    // `a` was freed when `b` failed; swapped on to `c`, it no longer stands in.
+    realRelease.current('a');
+    expect(withPreviousImages([spec('c')], new Map([['n/0', { src: 'b', previous: 'a' }]]))[0]!.data.image).toEqual({ src: 'c' });
+    expect(withPreviousImages([spec('b')], new Map([['n/0', { src: 'b', previous: 'a' }]]))[0]!.data.image).toEqual({ src: 'b' });
+  });
+
   it('frees the old picture once the new one fails, which the painter no longer draws it for', async () => {
     __setImageLoaderForTests((src) => (src === 'b' ? Promise.reject(new Error('gone')) : Promise.resolve(bmp)));
     const { rerender, unmount } = renderHook(({ specs }) => useReleasedImages(useHeldImages(specs)), {
@@ -103,6 +122,26 @@ describe('useReleasedImages', () => {
     unmount();
     await Promise.resolve();
     expect(released).toEqual(['a']);
+  });
+
+  it('frees only the texture of a bitmapSrc name, so another view or a remount still draws it', async () => {
+    const bitmap = { width: 2, height: 2, close() {} } as unknown as ImageBitmap;
+    const name = bitmapSrc(bitmap);
+    const one = renderHook(() => useReleasedImages(specsWith(name)));
+    const two = renderHook(() => useReleasedImages(specsWith(name)));
+    one.unmount();
+    await Promise.resolve();
+    expect(released).toEqual([]);
+    expect(texturesFreed).toEqual([bitmap]);
+    expect(imageStatus(name)).toBe('ready');
+    expect(getImageBitmap(name)).toBe(bitmap);
+    two.unmount();
+    await Promise.resolve();
+    const again = renderHook(() => useReleasedImages(specsWith(name)));
+    expect(getImageBitmap(name)).toBe(bitmap);
+    again.unmount();
+    await Promise.resolve();
+    expect(released).toEqual([]);
   });
 
   it('reads the sources from specs that draw images, and no others', () => {

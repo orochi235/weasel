@@ -17,20 +17,25 @@ function unspaced(cp: number): boolean {
     || (cp >= 0xa9e0 && cp <= 0xa9ff) || (cp >= 0xaa60 && cp <= 0xaa7f); // Myanmar extensions
 }
 
+/** Least recently used first. A tag is the document's to write, so the count is bounded. */
 const segmenters = new Map<string, Intl.Segmenter>();
+const SEGMENTER_LIMIT = 32;
 
 function wordSegmenter(lang: string | undefined): Intl.Segmenter | null {
   if (typeof Intl === 'undefined' || !('Segmenter' in Intl)) return null;
   const key = lang ?? '';
   let seg = segmenters.get(key);
-  if (seg === undefined) {
+  if (seg !== undefined) {
+    segmenters.delete(key);
+  } else {
     try {
       seg = new Intl.Segmenter(lang, { granularity: 'word' });
     } catch {
       seg = new Intl.Segmenter(undefined, { granularity: 'word' });
     }
-    segmenters.set(key, seg);
+    if (segmenters.size >= SEGMENTER_LIMIT) segmenters.delete(segmenters.keys().next().value!);
   }
+  segmenters.set(key, seg);
   return seg;
 }
 

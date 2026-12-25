@@ -1,7 +1,8 @@
 import type { OngoingHandle } from '@weasel-js/routing';
 import type { EditAnchorsDep, FinishedEditFrame } from '@weasel-js/core';
-import type { PointOrigin, PolygonPath } from '@weasel-js/geom';
+import { samePolygon, type PointOrigin, type PolygonPath } from '@weasel-js/geom';
 import { storeEditablePath, type EditableShape } from '@weasel-js/core';
+import { deepEqual, getOwn } from '@weasel-js/registry';
 
 /** Where the edited polygon lives on its node: the pose itself, or `data.path`
  *  under a rect pose. */
@@ -21,9 +22,15 @@ export interface PathEditPreview {
 export interface PathEditFrame {
   path: PolygonPath;
   origins?: readonly (PointOrigin | null)[];
+  /** The frame as its commit hands it to `applyEdit`, where `path` is that frame already finished by the drag. */
+  committed?: PolygonPath;
 }
 
-type ShownFrame = { path: PolygonPath; others: readonly { id: string; path: PolygonPath }[] };
+type ShownFrame = {
+  path: PolygonPath;
+  others: readonly { id: string; path: PolygonPath }[];
+  origins?: readonly (PointOrigin | null)[];
+};
 
 /** `path`, a frame of an edit of `id`, finished by the dep's `finishEdit` as
  *  committing it would be: its path and the other nodes' that move with it.
@@ -38,6 +45,49 @@ export function finishPathEditFrame(
 }
 
 /**
+ * `path`, an edit of `id`, finished as committing it would be, when committing it would change what the node
+ * stores: its own path or form, data an extension sets, or another node the edit moves. Null when an extension
+ * cannot finish it, the node cannot store it, or storing it leaves the node as it is, as when a representation that
+ * solves only through anchor positions drops an edit that only adds or changes handles. With no node shape from the
+ * dep to judge against, the finished frame counts as a change.
+ */
+export function finishedChange(
+  dep: EditAnchorsDep,
+  id: string,
+  path: PolygonPath,
+  origins?: readonly (PointOrigin | null)[],
+): FinishedEditFrame | null {
+  const done = finishPathEditFrame(dep, id, path, origins);
+  if (!done) return null;
+  const node = dep.getNodeShape(id);
+  if (!node || done.others.length > 0) return done;
+  const data = (node.data ?? {}) as Record<string, unknown>;
+  if (done.data && Object.entries(done.data).some(([k, v]) => !sameValue(v, getOwn(data, k)))) return done;
+  const stored = storeEditablePath(node, done.path as PolygonPath, dep.extensions, origins);
+  if (!stored) return null;
+  return sameShape(stored, node) ? null : done;
+}
+
+/** Whether two stored shapes are alike: their poses, and each key of their data, compared as {@link sameValue}. */
+function sameShape(a: EditableShape, b: EditableShape): boolean {
+  if (!sameValue(a.pose, b.pose)) return false;
+  if (a.data === b.data) return true;
+  const da = (a.data ?? {}) as Record<string, unknown>, db = (b.data ?? {}) as Record<string, unknown>;
+  const keys = new Set([...Object.keys(da), ...Object.keys(db)]);
+  for (const k of keys) if (!sameValue(getOwn(da, k), getOwn(db, k))) return false;
+  return true;
+}
+
+/** Polygons by their geometry, anything else structurally. A typed array outside a polygon compares by identity, so
+ *  a form holding one reads as changed: the safe side. */
+function sameValue(a: unknown, b: unknown): boolean {
+  if (isPolygon(a) && isPolygon(b)) return samePolygon(a, b);
+  return deepEqual(a, b);
+}
+
+const isPolygon = (v: unknown): v is PolygonPath => (v as { kind?: unknown } | null | undefined)?.kind === 'polygon';
+
+/**
  * Preview ghosts for a drag that reshapes the path in edit mode. `current`
  * answers the frame to show, or null while there is nothing to preview yet.
  * Each frame is finished as committing it would be
@@ -48,9 +98,12 @@ export function finishPathEditFrame(
  * moves, and its frames are shown as they are. Null when the node stores its
  * path in neither supported place.
  *
- * The ghost is what committing the frame would store (`storeEditablePath`),
- * so a path drawn from a form is drawn again from the edited form on every
- * move.
+ * The ghost is what committing the frame would store, so a path drawn from a
+ * form is drawn again from the edited form on every move. A dep that answers
+ * `editedShapes` gives it, data and all, from the code its commit runs, so
+ * per-anchor data (stroke widths, vertex colors, a skin, constraints) shows
+ * renumbered as it will commit; without it the ghost is
+ * `storeEditablePath`'s.
  */
 export function createPathEditPreview(
   dep: EditAnchorsDep,
@@ -60,6 +113,7 @@ export function createPathEditPreview(
 ): PathEditPreview | null {
   const storageKind = dep.getStorageKind(id);
   if (storageKind !== 'pose' && storageKind !== 'data') return null;
+  if (dep.editedShapes) return writtenPreview(dep, id, storageKind, current);
   // The node as it was at the press, which every ghost is stored from. A dep
   // that hands out no shape still says a pose-stored polygon is the pose.
   const origin = dep.getNodeShape(id)
@@ -72,17 +126,20 @@ export function createPathEditPreview(
   const shown = (): ShownFrame | null => {
     const frame = current();
     if (!frame) return null;
-    if (finished) return { path: frame.path, others: finished() };
+    if (finished) return { path: frame.path, others: finished(), origins: frame.origins };
     if (frame.path !== lastFrame) {
       lastFrame = frame.path;
-      lastFinished = finishPathEditFrame(dep, id, frame.path, frame.origins) as ShownFrame | null;
+      const done = finishPathEditFrame(dep, id, frame.path, frame.origins);
+      lastFinished = done && { path: done.path as PolygonPath, others: done.others as ShownFrame['others'], origins: frame.origins };
     }
     return lastFinished;
   };
   const others = () => shown()?.others ?? [];
   // `origin` is in world; the ghost a preview hands out is what the node stores.
-  const storedFrom = (pid: string, from: EditableShape, path: PolygonPath): EditableShape | null => {
-    const next = storeEditablePath(from, path, dep.extensions);
+  const storedFrom = (
+    pid: string, from: EditableShape, path: PolygonPath, origins?: readonly (PointOrigin | null)[],
+  ): EditableShape | null => {
+    const next = storeEditablePath(from, path, dep.extensions, origins);
     const stored = next && dep.storedPose ? { ...next, pose: dep.storedPose(pid, next.pose) } : next;
     return stored && dep.quantized ? { ...stored, ...dep.quantized(pid, stored) } : stored;
   };
@@ -91,11 +148,12 @@ export function createPathEditPreview(
   let lastPath: PolygonPath | null = null;
   let lastStored: EditableShape | null = null;
   const stored = (pid: string): EditableShape | null => {
-    const path = pid === id ? shown()?.path : null;
+    const frame = pid === id ? shown() : null;
+    const path = frame?.path;
     if (!path) return null;
     if (path !== lastPath) {
       lastPath = path;
-      lastStored = storedFrom(id, origin, path);
+      lastStored = storedFrom(id, origin, path, frame.origins);
     }
     return lastStored;
   };
@@ -130,5 +188,63 @@ export function createPathEditPreview(
       const next = stored(pid);
       return next && next.data !== origin.data ? next.data : null;
     },
+  };
+}
+
+/** {@link createPathEditPreview} through the dep's `editedShapes`: each frame's shapes asked once, however many times
+ *  the dispatcher asks for them, each passed through `quantized` as the commit stores it. */
+function writtenPreview(
+  dep: EditAnchorsDep, id: string, storageKind: PathStorageKind, current: () => PathEditFrame | null,
+): PathEditPreview {
+  type Shape = { pose: unknown; data: unknown };
+  // Each node as the press found it, which tells data a frame changed from data it leaves.
+  const pressed = new Map<string, Shape | null>();
+  const pressedShape = (pid: string): Shape | null => {
+    if (!pressed.has(pid)) pressed.set(pid, dep.getNodeShape(pid));
+    return pressed.get(pid) ?? null;
+  };
+  pressedShape(id);
+  let lastFrame: PathEditFrame | null = null;
+  let lastShapes: ReadonlyMap<string, Shape> | null = null;
+  const shapes = (): ReadonlyMap<string, Shape> | null => {
+    const frame = current();
+    if (!frame) return null;
+    if (frame.path !== lastFrame?.path || frame.origins !== lastFrame.origins || frame.committed !== lastFrame.committed) {
+      lastFrame = frame;
+      const written = dep.editedShapes!(id, frame.committed ?? frame.path, frame.origins);
+      const quantized = (pid: string, s: Shape): [string, Shape] => [pid, dep.quantized ? dep.quantized(pid, s) : s];
+      lastShapes = written && new Map([...written].map(([pid, s]) => quantized(pid, s)));
+    }
+    return lastShapes;
+  };
+  return {
+    storageKind,
+    previewIds: () => {
+      const now = shapes();
+      return now ? [id, ...[...now.keys()].filter((pid) => pid !== id)] : null;
+    },
+    previewPose: (pid: string): unknown | null => shapes()?.get(pid)?.pose ?? null,
+    previewData: (pid: string): unknown | null => {
+      const next = shapes()?.get(pid);
+      return next && next.data !== pressedShape(pid)?.data ? next.data : null;
+    },
+  };
+}
+
+/**
+ * Whether the path `id` holds is still the one a drag pressed: a drag that commits a whole path from its press-time
+ * copy writes nothing once another writer (an undo, an inspector, another canvas) changed the path or removed the
+ * node, so that change stands. Rebasing is not defined, since the drag's indices, origins and targets all number
+ * the pressed path. Once false it stays false until the drag ends. It reads the document (`getEditablePath`), so
+ * the drag's own preview does not trip it.
+ */
+export function pressedPathHolds(dep: EditAnchorsDep, id: string): () => boolean {
+  const pressed = dep.getEditablePath(id) as PolygonPath | null | undefined;
+  let holds = pressed?.kind === 'polygon';
+  return () => {
+    if (!holds) return false;
+    const now = dep.getEditablePath(id) as PolygonPath | null | undefined;
+    holds = now?.kind === 'polygon' && samePolygon(now, pressed!);
+    return holds;
   };
 }

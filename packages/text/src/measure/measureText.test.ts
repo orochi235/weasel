@@ -140,6 +140,14 @@ describe('measuredWidth — tracking per grapheme cluster', () => {
     expect(measuredWidth(ctx, '\u{1F600}x', style)).toBe(2 * 4);
   });
 
+  it.each(['\u200b', '\u2060', '\ufeff', '\u00ad'])('does not track a cluster of only %j, which draws nothing', (mark) => {
+    expect(measuredWidth(ctx, `a${mark}b`, style)).toBe(2 * 4);
+  });
+
+  it('tracks a visible cluster that ends in a zero-width joiner', () => {
+    expect(measuredWidth(ctx, 'A\u200d', style)).toBe(4);
+  });
+
   it('tracks a ZWJ sequence once', () => {
     expect(measuredWidth(ctx, '\u{1F468}\u200D\u{1F469}', style)).toBe(4);
   });

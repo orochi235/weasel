@@ -249,12 +249,13 @@ keeps its authored pose rather than snapping to the origin.
 | `inset?` | For `'start'` and `'end'`: distance along the route from the end. Default 0. |
 | `placed?` | `LabelSpot` (`{ at, offset }`) where placement moved it; read in place of `at` and `offset`. |
 | `dodge?` | `false` keeps placement off it. |
+| `draggedFrom?` | Where the label stood before a drag first moved it, as its author placed it; Reset label puts it back. Absent: no drag moved it. |
 
 `LABEL_PLACEMENT` is `{ at: 'mid', offset: 9 }`; `END_LABEL_PLACEMENT` is `{ at: 'start', offset: 4, inset: 4 }`.
 `edgeLabelSpec(edgeId, text, opts)` makes a label's node spec, id `edgeLabelIdOf(edgeId)` (`<edge>/label`), or
 `endLabelIdOf(edgeId, end)` for an end label. `createEditEdgeLabelAction` (`EDIT_EDGE_LABEL_ACTION_ID`) adds or edits
 a label on a double-click of an edge, and `createDiagramLabelsContribution` carries the label drag
-(`MOVE_LABEL_ACTION_ID`), a click selecting the edge, and that double-click. `RESET_LABEL_ACTION_ID` resets one.
+(`MOVE_LABEL_ACTION_ID`), a click selecting the edge, and that double-click. `RESET_LABEL_ACTION_ID` puts a dragged one back at its `draggedFrom`.
 
 **Labels that dodge.** `placeLabels(input, opts?)` moves each moving label, in id order, to the cheapest station
 along its route or across the line: area over shapes ×1000, over placed labels ×100, routes covered ×10, plus

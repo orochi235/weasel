@@ -48,12 +48,13 @@ export function useAskedSchema<S extends ResolvedConfig | undefined>(
   trialId: string | null,
 ): S {
   const version = useAnswersVersion(answers, trialId);
-  // Held beside the schema, so a moved `version` makes a new one.
+  // Held beside the schema, so a moved `version`, or another source whose version happens to match, makes a new one.
   return useMemo(
     () => ({
+      answers,
       version,
       asked: schema && trialId !== null ? (askedBy(schema, trialId) as S) : schema,
     }),
-    [schema, trialId, version],
+    [schema, trialId, answers, version],
   ).asked;
 }

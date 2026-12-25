@@ -259,6 +259,15 @@ describe('layoutRuns — baseline from the face ascent and descent', () => {
     expect(out.lines[1].baselineY - out.lines[0].baselineY).toBeCloseTo(32 * 1.2, 6);
   });
 
+  it('keeps the line box when the baseline falls above its top, as a blank line does', async () => {
+    await registerAtlas('deep', { ascent: 0.2, descent: 0.8 });
+    const out = layoutAndPaint([{ ...RUN_PLAIN('A\n\nA'), fontFamily: 'deep' }], { ...OPTS, lineHeight: 0.5 });
+    for (const l of out.lines) {
+      expect(l.y1 - l.y0).toBeCloseTo(16, 6);
+      expect(l.baselineY - l.y0).toBeCloseTo(32 * cssBaseline(0.5, 0.2, 0.8), 6);
+    }
+  });
+
   it('shares one baseline across sizes, set by the run reaching highest above it', async () => {
     await registerAtlas('stated', { ascent: 0.9, descent: 0.2 });
     const small = { ...RUN_PLAIN('A'), fontFamily: 'stated', fontSize: 16 };

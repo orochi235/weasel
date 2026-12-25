@@ -18,6 +18,10 @@
  *     actually being edited with anchors selected, and the dispatcher
  *     moves on to the node-level twin. That needs the keyboard actions
  *     registered ahead of their twins, which `useStandardActions` does.
+ *     The twins (`deleteAction`, `nudge.*`) in turn stand aside while
+ *     anchors or a mark are selected in an open path, so a delete or nudge
+ *     the path refuses does nothing rather than act on the whole node. With
+ *     a path open and nothing selected in it, the key is the node's.
  *
  * Relying on eligibility alone would break every non-modal consumer;
  * relying on `enabled` alone would let a node-level action fire inside
@@ -39,9 +43,9 @@ import {
 import { pathToAnchors, type PointOrigin, type PolygonPath } from '@weasel-js/geom';
 import { rectBetween } from '@weasel-js/geom';
 import { selectionAfterAnchorPress } from './editAnchors/editAnchors';
-import { finishPathEditFrame } from './editAnchors/preview';
+import { finishedChange } from './editAnchors/preview';
 import { canDeleteSelectedMark, deleteSelectedMark, markUnder } from './pathEditMarks';
-import { editingLayer, inPlane, pathOperationTags } from '@weasel-js/core';
+import { editingLayer, finiteThroughout, inPlane, pathOperationTags } from '@weasel-js/core';
 import { BETWEEN_GESTURES } from '@weasel-js/routing';
 import type {} from '../actionParamSchema';
 
@@ -64,8 +68,9 @@ function worldPathOf(dep: EditAnchorsDep): PolygonPath | null {
  * leaving `anchors` selected where given: an edit that adds or removes anchors
  * passes the selection that numbers what it leaves, and the entry carries the
  * change, so undo puts back the selection from before it.
- * Returns false when it commits nothing: no edit, or one an extension
- * cannot finish.
+ * Returns false when it commits nothing: no edit, one an extension cannot
+ * finish, one that would leave what the node stores as it is
+ * ({@link finishedChange}), or one the dep declines.
  */
 export function commitAnchorFrame(
   dep: EditAnchorsDep,
@@ -73,9 +78,8 @@ export function commitAnchorFrame(
   next: { path: PolygonPath; origins: readonly (PointOrigin | null)[] } | null,
   anchors?: Iterable<number>,
 ): boolean {
-  if (!next || !finishPathEditFrame(dep, dep.editingId, next.path, next.origins)) return false;
-  dep.applyEdit(dep.editingId, next.path, label, next.origins, undefined, anchors);
-  return true;
+  if (!next || !finishedChange(dep, dep.editingId, next.path, next.origins)) return false;
+  return dep.applyEdit(dep.editingId, next.path, label, next.origins, undefined, anchors) !== false;
 }
 
 /** Decode → mutate → encode → commit, in one history entry
@@ -92,12 +96,21 @@ export function commitAnchorEdit(
   return next !== null && commitAnchorFrame(dep, label, next, anchors?.());
 }
 
-/** Whether `edit` would change the edited path, tried on a scratch decode, and its extensions could finish it. */
+/** Whether `edit` would change the edited path, tried on a scratch decode, and committing it would change what the
+ *  node stores ({@link anchorFrameWouldChange}). */
 export function anchorEditWouldChange(deps: ActionDeps | undefined, edit: (set: AnchorSet) => boolean | void): boolean {
   const dep = openPathEditOf(deps);
   const path = dep ? worldPathOf(dep) : null;
-  const next = path ? editAnchorSetTracked(path, edit) : null;
-  return next !== null && finishPathEditFrame(dep!, dep!.editingId, next.path, next.origins) !== null;
+  return anchorFrameWouldChange(dep, path ? editAnchorSetTracked(path, edit) : null);
+}
+
+/** Whether committing `next`, an edit of the open path, would change what the node stores: the same question
+ *  {@link commitAnchorFrame} asks before it commits, so an action's `enabled` and its run agree. */
+export function anchorFrameWouldChange(
+  dep: EditAnchorsDep | null,
+  next: { path: PolygonPath; origins: readonly (PointOrigin | null)[] } | null,
+): boolean {
+  return dep !== null && next !== null && finishedChange(dep, dep.editingId, next.path, next.origins) !== null;
 }
 
 /** Enabled while a path is open. */
@@ -123,13 +136,9 @@ export function requiresAnchorSelection(deps?: ActionDeps): true | ActionDisable
  * `pointerdown` only), so this resolves the anchor from the click's world
  * coords.
  *
- * **Non-modal caveat:** `useSelectTool` binds `clearSelection` to
- * `{ click, target: 'empty', mods: {} }` at active scope, which outranks
- * this ambient binding. In path-edit mode that action is filtered out by
- * capability, so anchor clicks win. In a consumer with no mode registry
- * every capability is allowed, so nothing filters it, and clicking an anchor that happens to sit over
- * empty canvas clears the node selection instead of selecting the anchor.
- * Anchors over the path body are unaffected.
+ * **Without a mode registry:** `useSelectTool`'s active-scope `clearSelection`
+ * outranks this ambient binding on a click over empty canvas, but its
+ * `enabled` declines while a path is open, so the click falls through to here.
  */
 export const selectAnchorAction: Action = inPlane(defineAction({
   id: 'selectAnchor',
@@ -246,11 +255,12 @@ export const cutPathAtAnchorAction: Action = inPlane(defineAction({
       commitAnchorEdit(dep, 'Cut path', (set) => openSubpathAt(set, nearest), () => []);
     },
   },
-  // An edit that would change nothing is disabled (ruled 2026-11-10): a click off every anchor, or on an open subpath.
+  // An edit that would change nothing is disabled (ruled 2026-11-10): a click off every anchor, or on an open subpath,
+  // or with no point at all, since the run needs one.
   enabled: (deps, at) => {
     const dep = openPathEditOf(deps);
     if (!dep) return ActionDisabledReason.SelectionRequired;
-    if (!at) return true;
+    if (!at) return ActionDisabledReason.NotApplicable;
     const nearest = dep.anchorUnder(at);
     return nearest !== -1 && anchorEditWouldChange(deps, (set) => openSubpathAt(set, nearest))
       ? true : ActionDisabledReason.NotApplicable;
@@ -297,19 +307,31 @@ export const areaSelectAnchorsAction: Action & { requires: string[] } = inPlane(
 
       const rectFrom = (cx: number, cy: number) => rectBetween(start.x, start.y, cx, cy);
 
+      // Each frame is derived from the press-time state, so a band that swept an anchor and pulled back off it
+      // leaves the selection as it began.
+      const frame = (world: { x: number; y: number }) => {
+        const rect = rectFrom(world.x, world.y);
+        dep.setMarquee(rect);
+        // Live selection preview: the user sees anchors light up as the
+        // band sweeps them, rather than only on release.
+        const hits = anchorsOfPathInRect(worldPath, rect);
+        const next = additive ? new Set([...base, ...hits]) : new Set(hits);
+        dep.setSelectedAnchors(next);
+        // Replacing the selection with what the band holds replaces a mark too, as a bare click away does. An
+        // additive band that holds nothing keeps the mark it started with (setting anchors cleared it).
+        if (!additive) dep.setSelectedMark?.(null);
+        else if (next.size === 0 && baseMark) dep.setSelectedMark?.(baseMark);
+      };
+
       return {
         kind: 'marquee-anchors',
         onMove(moveCtx: InvocationCtx): void {
-          const rect = rectFrom(moveCtx.world.x, moveCtx.world.y);
-          dep.setMarquee(rect);
-          // Live selection preview: the user sees anchors light up as the
-          // band sweeps them, rather than only on release.
-          const hits = anchorsOfPathInRect(worldPath, rect);
-          dep.setSelectedAnchors(additive ? new Set([...base, ...hits]) : hits);
-          // Replacing the selection with what the band holds replaces a mark too, as a bare click away does.
-          if (!additive) dep.setSelectedMark?.(null);
+          if (!finiteThroughout(moveCtx.world)) return;
+          frame(moveCtx.world);
         },
-        onEnd(_endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
+        onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
+          // A release past the last move takes the band to where it let go; an end with no drag carries no pointer.
+          if (reason === 'commit' && endCtx.drag && finiteThroughout(endCtx.world)) frame(endCtx.world);
           dep.setMarquee(null);
           if (reason !== 'cancel') return;
           dep.setSelectedAnchors(base);

@@ -95,6 +95,11 @@ function strokeReach(stroke: Stroke, ctx: NodeInkCtx | undefined): number {
   return scale > 0 ? width.px / scale : Infinity;
 }
 
+/** Whether a stroke puts anything down: it has a paint and a width above zero. */
+function drawsStroke({ paint, width = 1 }: Stroke): boolean {
+  return paint !== undefined && (typeof width === 'number' ? width : width.px) > 0;
+}
+
 /** The painter for Stoat's boxes: a rounded rect in the box's fill and stroke. */
 export const BOX_PAINTER: NodeShapeEntry<StoatData, RectPose> = {
   id: 'stoat:box',
@@ -120,7 +125,8 @@ export const BOX_PAINTER: NodeShapeEntry<StoatData, RectPose> = {
     return { x: pose.x - reach, y: pose.y - reach, width: pose.width + 2 * reach, height: pose.height + 2 * reach };
   },
   // Two ways to draw a box, by its size on screen. A box a few pixels across shows little but its outline's color, so
-  // below `FULL_FROM_PX` it is one plain rect in that color: no corners to round and no stroke to build.
+  // below `FULL_FROM_PX` it is one plain rect in that color, or in its fill's when it draws no outline: no corners to
+  // round and no stroke to build.
   ladder: {
     rungs: [
       {
@@ -129,7 +135,8 @@ export const BOX_PAINTER: NodeShapeEntry<StoatData, RectPose> = {
         paint(node, pose) {
           if (node.data?.role !== 'box') return [];
           const { x, y, width, height } = pose;
-          const fill = commandFill({ paint: node.data.stroke.paint ?? node.data.fill.paint }, pose);
+          const { fill: body, stroke } = node.data;
+          const fill = commandFill(drawsStroke(stroke) ? { paint: stroke.paint } : body, pose);
           return [{ kind: 'path', path: { kind: 'rect', x, y, width, height }, ...(fill ? { fill } : {}) }];
         },
       },

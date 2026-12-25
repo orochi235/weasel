@@ -1,15 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-  AUTO_POSE_DESCRIPTOR, createScene, documentDepOf, effectivePose,
+  AUTO_POSE_DESCRIPTOR, createScene, documentDepOf, documentPose, effectivePose,
   type ActionDeps, type InvocationCtx, type OngoingHandle, type Scene,
 } from '@weasel-js/core';
 import type { Path, Vec2 } from '@weasel-js/core/math';
 import { EDGE_DERIVE_PATH } from './edge';
 import { edgeLabelSpec, createEditEdgeLabelAction } from './edgeLabel';
-import { diagramLabelOf, type DiagramLabel } from './labelTrait';
+import { LABEL_PLACEMENT, diagramLabelOf, type DiagramLabel } from './labelTrait';
 import { labelCenter, labelSpotAt } from './labels/station';
 import { createMoveLabelAction, type MoveLabelOptions } from './moveLabelAction';
-import { LABEL_DRAG_AFFORDANCE_KIND, labelUnder, type LabelScratch } from './labelDragLayer';
+import { LABEL_DRAG_AFFORDANCE_KIND, draggableLabels, labelUnder, type LabelScratch } from './labelDragLayer';
 
 interface Rect { x: number; y: number; width: number; height: number }
 type Sc = Scene<unknown, 'main', Rect>;
@@ -53,7 +53,7 @@ function drag(scene: Sc, press: Vec2, opts?: MoveLabelOptions) {
 }
 
 describe('createMoveLabelAction', () => {
-  it('previews the label under the pointer and commits at, offset and dodge: false', () => {
+  it('previews the label under the pointer and commits at, offset, dodge: false, and where it came from', () => {
     const scene = load();
     const size = boxOf(scene, LABEL);
     const press = centerOf(size);
@@ -65,7 +65,7 @@ describe('createMoveLabelAction', () => {
     const pose = handle.previewPose!(LABEL) as Rect;
     expect(centerOf(pose)).toEqual(labelCenter(pathOf(scene), previewed, size));
     handle.onEnd!(ctxAt(to), 'commit');
-    expect(labelOf(scene)).toEqual({ ...labelSpotAt(pathOf(scene), to, size)!, dodge: false });
+    expect(labelOf(scene)).toEqual({ ...labelSpotAt(pathOf(scene), to, size)!, dodge: false, draggedFrom: LABEL_PLACEMENT });
     expect(labelOf(scene)).not.toHaveProperty('placed');
   });
 
@@ -107,7 +107,7 @@ describe('createMoveLabelAction', () => {
     handle.onMove!(ctxAt(to));
     scene.setPose('b' as never, { x: 300, y: 200, width: 100, height: 40 });
     const previewed = (handle.previewData!(LABEL) as { diagram: { label: DiagramLabel } }).diagram.label;
-    expect(previewed).toEqual({ ...labelSpotAt(pathOf(scene), to, size)!, dodge: false });
+    expect(previewed).toEqual({ ...labelSpotAt(pathOf(scene), to, size)!, dodge: false, draggedFrom: LABEL_PLACEMENT });
     expect(centerOf(handle.previewPose!(LABEL) as Rect)).toEqual(labelCenter(pathOf(scene), previewed, size));
     handle.onEnd!(ctxAt(to), 'commit');
     expect(labelOf(scene)).toEqual(previewed);
@@ -194,6 +194,59 @@ describe('labelUnder', () => {
     expect(labelUnder(scene as never, at)).toBeNull();
     scene.setLocked('ab' as never, false);
     expect(labelUnder(scene as never, at)).toEqual({ targetId: LABEL, labelId: LABEL, edgeId: 'ab' });
+  });
+});
+
+describe('a label inside a group', () => {
+  const G = { x: 50, y: 70, width: 400, height: 100 };
+  const C = centerOf(G);
+  /** The scene of `load`, its label moved into group `g` at `G`, turned by `turn`. */
+  function grouped(turn: number): Sc {
+    const scene = load();
+    scene.add({ id: 'g' as never, kind: 'group', layer: 'main', pose: { ...G, ...(turn !== 0 ? { rotation: turn } : {}) } as Rect, data: {} } as never);
+    scene.remove(LABEL as never);
+    scene.add({ ...(edgeLabelSpec('ab', 'Yes', { layer: 'main' }) as object), parent: 'g' } as never);
+    return scene;
+  }
+  /** A point of `g`'s frame in world: moved by the group's corner, then turned about its center. */
+  const worldOf = (turn: number, p: Vec2): Vec2 => {
+    const x = p.x + G.x - C.x;
+    const y = p.y + G.y - C.y;
+    return { x: C.x + x * Math.cos(turn) - y * Math.sin(turn), y: C.y + x * Math.sin(turn) + y * Math.cos(turn) };
+  };
+  const storedBox = (scene: Sc) => documentPose(scene as never, scene.get(LABEL as never)! as never) as Rect;
+
+  it.each([['translated', 0], ['turned', Math.PI / 2]] as const)('is hit where it is drawn, %s', (_, turn) => {
+    const scene = grouped(turn);
+    const box = storedBox(scene);
+    const drawn = worldOf(turn, centerOf(box));
+    expect(labelUnder(scene as never, drawn)).toEqual({ targetId: LABEL, labelId: LABEL, edgeId: 'ab' });
+    expect(labelUnder(scene as never, centerOf(box))).toBeNull();
+    const [shown] = [...draggableLabels(scene as never)];
+    expect(centerOf(shown!.box).x).toBeCloseTo(drawn.x);
+    expect(centerOf(shown!.box).y).toBeCloseTo(drawn.y);
+    expect(shown!.box.rotation ?? 0).toBeCloseTo(turn);
+    // Along the label's own width, and across it, where turning it puts its short side.
+    const along = worldOf(turn, { x: centerOf(box).x + box.width / 2 - 1, y: centerOf(box).y });
+    expect(labelUnder(scene as never, along)).not.toBeNull();
+    if (turn !== 0) expect(labelUnder(scene as never, { x: drawn.x + box.width / 2 - 1, y: drawn.y })).toBeNull();
+  });
+
+  it.each([['translated', 0], ['turned', Math.PI / 2]] as const)('follows a small drag without a jump, and commits where it previewed, %s', (_, turn) => {
+    const scene = grouped(turn);
+    const box = storedBox(scene);
+    const press = worldOf(turn, centerOf(box));
+    const to = { x: press.x + 3, y: press.y - 2 };
+    const { handle, ctxAt } = drag(scene, press);
+    handle.onMove!(ctxAt(to));
+    const previewed = centerOf(handle.previewPose!(LABEL) as Rect);
+    const shown = worldOf(turn, previewed);
+    expect(shown.x).toBeCloseTo(to.x);
+    expect(shown.y).toBeCloseTo(to.y);
+    handle.onEnd!(ctxAt(to), 'commit');
+    const committed = centerOf(storedBox(scene));
+    expect(committed.x).toBeCloseTo(previewed.x);
+    expect(committed.y).toBeCloseTo(previewed.y);
   });
 });
 

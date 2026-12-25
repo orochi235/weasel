@@ -14,7 +14,7 @@ import {
 import { editingLayer, inPlane, pathOperationTags } from '@weasel-js/core';
 import { DEFAULT_SIMPLIFY_TOLERANCE, SIMPLIFY_PATH_PARAMS } from '../pathCommands/simplifyOffset';
 import { openPathEditOf } from '../pathEdit/anchorEditing';
-import { createPathEditPreview } from '../pathEdit/editAnchors/preview';
+import { createPathEditPreview, pressedPathHolds } from '../pathEdit/editAnchors/preview';
 import type {} from '../actionParamSchema';
 
 /** The brush's radius on screen when no param names one. */
@@ -118,16 +118,19 @@ export const sandAction = inPlane(defineAction({
 
       const preview = createPathEditPreview(dep, id, () => current);
       if (!preview) return {};
+      // A path something else changed mid-drag is no longer the one sanded: nothing previews and nothing commits.
+      const holds = pressedPathHolds(dep, id);
       sweepTo(ctx.world);
 
       return {
         kind: 'sand',
         cursor: () => brushRing(radiusPx()),
         onMove(moveCtx): void {
-          sweepTo(moveCtx.world);
+          if (holds()) sweepTo(moveCtx.world);
+          else current = null;
         },
         onEnd(endCtx, reason): void {
-          if (reason === 'commit') {
+          if (reason === 'commit' && holds()) {
             sweepTo(endCtx.world);
             commit(gathered, toleranceOf(params()));
           }

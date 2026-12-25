@@ -125,15 +125,16 @@ describe('DiagramView editing', () => {
 
   it('reports which end label a double-click lands on', () => {
     const data: DiagramData = { ...DATA, edges: [{ from: 'a', to: 'b', endLabels: { to: '0..*' } }] };
+    const ab = edgeIdOf(data.edges[0]!);
     const specs = diagramScene(data, { layout: 'none' });
     const scene = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }], initial: specs as never, registry: withDiagramRegistry() });
-    const box = AUTO_POSE_DESCRIPTOR.getBounds(effectivePose(scene as never, scene.get(endLabelIdOf(AB, 'to') as never)! as never));
+    const box = AUTO_POSE_DESCRIPTOR.getBounds(effectivePose(scene as never, scene.get(endLabelIdOf(ab, 'to') as never)! as never));
     const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     const onEditLabel = vi.fn();
     const { canvas } = mount({ specs, onEditLabel });
     click(canvas, at.x, at.y);
     click(canvas, at.x, at.y);
-    expect(onEditLabel).toHaveBeenCalledWith(AB, 'to');
+    expect(onEditLabel).toHaveBeenCalledWith(ab, 'to');
   });
 
   it.each([['alone', {}], ['with label dragging', { onMoveLabel: () => {} }]])('reports a double-click on a label clear of its edge once, %s', (_, extra) => {

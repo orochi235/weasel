@@ -1,13 +1,14 @@
+import type { ThemeDefinition } from '@weasel-js/theme';
 import { derive, type LightnessRampDef } from '@weasel-js/theme/engine';
 import { describe, expect, it } from 'vitest';
 import { deriveDraft } from './draft';
 import { lookupOf, weasel } from './fixtures';
-import { countTokens } from './model';
+import { countTokens, setPin } from './model';
 import { rampView, readParam, writeParam } from './ramps';
 
 describe('rampView', () => {
   const d = deriveDraft(weasel, lookupOf(), {});
-  const gray = rampView('gray', d.merged.ramps!.gray, d.primary.result, d.primary.resolved, d.merged);
+  const gray = rampView('gray', d.merged.ramps!.gray, d.primary.result, d.primary.resolved, d.merged, d.primary.selection);
 
   it('lists each step with its final color, and the generated one under a pin', () => {
     expect(gray.steps.map((s) => s.step)).toEqual(['50', '100', '200', '300', '400', '500', '600', '700', '800', '900']);
@@ -22,12 +23,60 @@ describe('rampView', () => {
   });
 });
 
+describe('rampView of a step pinned to shorthand hex', () => {
+  it('measures its lightness and both gaps beside it', () => {
+    const def = setPin(weasel, 'gray-800', { value: '#fff', type: 'color' });
+    const d = deriveDraft(def, lookupOf(), {});
+    const view = rampView('gray', d.merged.ramps!.gray, d.primary.result, d.primary.resolved, d.merged, d.primary.selection);
+    const at = view.steps.findIndex((s) => s.step === '800');
+    expect(view.steps[at]!.L).toBeCloseTo(1, 3);
+    expect(Number.isFinite(view.dL[at - 1]!)).toBe(true);
+    expect(Number.isFinite(view.dL[at]!)).toBe(true);
+  });
+});
+
+describe('rampView spread', () => {
+  it('reads a collapsed gap beside real ones as unbounded, not hidden', () => {
+    const d0 = deriveDraft(weasel, lookupOf(), {});
+    const same = d0.primary.resolved['--wzl-gray-400' as keyof typeof d0.primary.resolved] as string;
+    const def = setPin(weasel, 'gray-500', { value: same, type: 'color' });
+    const d = deriveDraft(def, lookupOf(), {});
+    const view = rampView('gray', d.merged.ramps!.gray, d.primary.result, d.primary.resolved, d.merged, d.primary.selection);
+    expect(view.dL).toContain(0);
+    expect(view.spread).toBe(Number.POSITIVE_INFINITY);
+  });
+});
+
+describe('rampView at the selection shown', () => {
+  const ordered: ThemeDefinition = {
+    name: 'ordered',
+    axes: { mode: { default: 'light', values: { light: {}, dark: {} } } },
+    ramps: { gray: { kind: 'lightness', steps: { by: 'mode', light: ['a', 'b', 'c'], dark: ['c', 'a', 'b'] }, lightness: [0.95, 0.15] } },
+  } as unknown as ThemeDefinition;
+
+  it("orders the steps as that selection's ramp does, and measures the gaps between them", () => {
+    const d = deriveDraft(ordered, lookupOf(ordered), {});
+    const dark = d.views.find((v) => v.mode === 'dark')!;
+    const view = rampView('gray', d.merged.ramps!.gray, dark.result, dark.resolved, d.merged, dark.selection);
+    expect(view.steps.map((s) => s.step)).toEqual(['c', 'a', 'b']);
+    expect(view.dL[0]).toBeCloseTo(Math.abs(view.steps[1]!.L - view.steps[0]!.L), 6);
+  });
+
+  it("leaves out a step a child's semantic of the same name replaced", () => {
+    const kid: ThemeDefinition = { name: 'kid', extends: 'weasel', semantics: { 'gray-500': { value: '#ff0000', type: 'color' } } };
+    const d = deriveDraft(kid, lookupOf(kid), {});
+    const view = rampView('gray', d.merged.ramps!.gray, d.primary.result, d.primary.resolved, d.merged, d.primary.selection);
+    expect(view.steps.map((s) => s.step)).not.toContain('500');
+    expect(view.dL).toHaveLength(view.steps.length - 1);
+  });
+});
+
 describe('rampView of a step a seed names', () => {
   it('lists it, as derive does', () => {
     const gray = weasel.ramps!.gray as LightnessRampDef;
     const def = { ...weasel, seeds: { ...weasel.seeds, mid: '450' }, ramps: { ...weasel.ramps, gray: { ...gray, steps: [...(gray.steps as string[]), '{seeds.mid}'] } } };
     const d = deriveDraft(def, lookupOf(), {});
-    expect(rampView('gray', d.merged.ramps!.gray, d.primary.result, d.primary.resolved, d.merged).steps.map((s) => s.step)).toContain('450');
+    expect(rampView('gray', d.merged.ramps!.gray, d.primary.result, d.primary.resolved, d.merged, d.primary.selection).steps.map((s) => s.step)).toContain('450');
     expect(countTokens(def, d.primary.result, d.merged, d.primary.selection).total).toBe(countTokens(weasel, deriveDraft(weasel, lookupOf(), {}).primary.result, weasel, {}).total + 1);
   });
 });

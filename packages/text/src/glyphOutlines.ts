@@ -90,12 +90,16 @@ function canInk(text: string): boolean {
   return false;
 }
 
-export function runNeedsFace(run: ResolvedRun): boolean {
+/** Whether `run` might put down ink, before layout says: a filled decoration rule, or a character other than
+ *  a space, a tab or a hard break. Only layout settles it: a soft hyphen draws only where a line wraps at it,
+ *  and a face may draw nothing for a no-break space. */
+export function runMayInk(run: ResolvedRun): boolean {
   return run.text.length > 0 && (hasFilledDecoration(run) || canInk(run.text));
 }
 
-export function runHasSpacing(run: ResolvedRun): boolean {
-  return /[ \t]/.test(run.text);
+/** Whether a face can measure `run` now: layout drops a run it cannot measure, line breaks and all. */
+export function runHasMetrics(run: ResolvedRun): boolean {
+  return hasMetrics(cachedFontVariant(run.fontFamily, run.fontWeight, run.fontStyle));
 }
 
 /** Checks a run's outlines, or only its metrics when establishing the first line. */
@@ -136,23 +140,32 @@ export function assertOutlinable(run: ResolvedRun, caller: string, metricsOnly =
   if (!hasMetrics(r)) fail('no-outlines', 'no font face can measure this run.');
 }
 
-export function assertRunsOutlinable(runs: readonly ResolvedRun[], caller: string): void {
-  for (const run of runs) {
-    if (runNeedsFace(run)) {
-      assertOutlinable(run, caller, !canInk(run.text));
-    } else if (runHasSpacing(run)) {
-      const face = cachedFontVariant(run.fontFamily, run.fontWeight, run.fontStyle);
-      assertAtlasReady(run, face, caller);
-    }
-  }
+/** Before layout: checks every run of `runs` with text has metrics, since layout drops a run it cannot
+ *  measure whole, line breaks included. */
+export function assertRunsMeasurable(runs: readonly ResolvedRun[], caller: string): void {
+  for (const run of runs) if (run.text.length > 0) assertOutlinable(run, caller, true);
 }
 
-export function assertRunsMeasurable(runs: readonly ResolvedRun[], end: number, caller: string): void {
-  let start = 0;
-  for (const run of runs) {
-    if (start >= end) return;
-    if (run.text.length > 0) assertOutlinable(run, caller, true);
-    start += run.srcMap ? run.srcMap.length : run.text.length;
+/** Whether `g`, in a cell that draws ink, is a glyph that really draws: its face has its outline, an atlas
+ *  quad, or a bake still to land. A blank glyph, such as a face's no-break space, does not. */
+function glyphDraws(g: PlacedGlyph): boolean {
+  return faceOutlineD(g) !== null || hasGlyphQuad(g) || bakePending(g);
+}
+
+/** After layout: checks the outlines of every run with a glyph on `lines` that really draws, color glyphs
+ *  aside, which no outline stands for. */
+export function assertDrawnRunsOutlinable(
+  runs: readonly ResolvedRun[],
+  lines: readonly { glyphs: readonly PlacedGlyph[]; cells: readonly { drawsInk: boolean }[] }[],
+  caller: string,
+): void {
+  const checked = new Set<number>();
+  for (const line of lines) {
+    for (const g of line.glyphs) {
+      if (checked.has(g.run) || g.glyph?.color || !line.cells[g.cell]!.drawsInk || !glyphDraws(g)) continue;
+      checked.add(g.run);
+      assertOutlinable(runs[g.run]!, caller);
+    }
   }
 }
 

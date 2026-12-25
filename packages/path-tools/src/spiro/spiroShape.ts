@@ -12,6 +12,7 @@ import {
   spiroContoursOf,
   spiroControlPath,
   spiroToPath,
+  type PointOrigin,
   type PolygonPath,
   type SpiroContour,
   type SpiroKind,
@@ -78,17 +79,19 @@ export function spiroEditPath(path: PolygonPath, spiro: SpiroShape): PolygonPath
 /**
  * The curve an edit of the control path makes, solved through its anchors:
  * `control` is the edited control path, `path` the curve it was edited from.
- * Each point keeps its kind (`spiroContoursFromControl`). Null when `spiro`
+ * Each point keeps its kind (`spiroContoursFromControl`), by `origins` where
+ * the edit tracked them. Null when `spiro`
  * does not describe `path`.
  */
 export function respiro(
   path: PolygonPath,
   spiro: SpiroShape,
   control: PolygonPath,
+  origins?: readonly (PointOrigin | null)[],
 ): { path: PolygonPath; spiro: SpiroShape } | null {
   const before = spiroContours(path, spiro);
   if (!before) return null;
-  const solved = spiroNodeData(spiroContoursFromControl(control, before), path);
+  const solved = spiroNodeData(spiroContoursFromControl(control, before, 'smooth', origins), path);
   return { path: solved.path, spiro: solved.representation };
 }
 

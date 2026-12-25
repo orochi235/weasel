@@ -18,8 +18,10 @@ const CLICK: Omit<NoteOptions, 'when'> = {
   bus: 'ui',
 };
 
-/** Books one click on `engine`, `CLICK_LEAD_MS` ahead of its clock, and answers the booking for the log. */
-export function bookClick(engine: AudioEngine): NewBooking {
+/** Books one click on `engine`, `CLICK_LEAD_MS` ahead of its clock, and answers the booking for the log, or `null`
+ *  while the engine's context is not running, when it would drop the click. */
+export function bookClick(engine: AudioEngine): NewBooking | null {
+  if (engine.state() !== 'running') return null;
   const now = engine.now();
   const when = now + CLICK_LEAD_MS;
   engine.playNote({ ...CLICK, when });

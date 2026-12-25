@@ -26,6 +26,14 @@ export interface ShapedGlyph {
   rtl: boolean;
 }
 
+/** The text on either side of a stretch being shaped, which its letters join to and which is not shaped itself. */
+export interface ShapingContext {
+  /** What comes before it, in logical order. */
+  before?: string;
+  /** What comes after it. */
+  after?: string;
+}
+
 /**
  * A shaping engine: registered with `registerShaper` or passed to
  * `layoutRuns` as `opts.shaper`. `@weasel-js/text-shaping`'s `loadShaper()`
@@ -36,8 +44,13 @@ export interface TextShaper {
   /** Glyphs in logical order: clusters by ascending `cluster`, and the glyphs
    *  of one cluster in the order they are drawn, left to right. `language` is
    *  a BCP 47 tag selecting the face's forms for that language; absent draws
-   *  its default forms. */
-  shape(face: ArrayBuffer, text: string, features?: readonly string[], language?: string): readonly ShapedGlyph[];
+   *  its default forms. `context` is the text around `text`, which layout
+   *  passes where a letter joins one across a run boundary: it changes the
+   *  forms `text` takes and adds no glyph, and every `cluster` still counts
+   *  from the start of `text`. */
+  shape(
+    face: ArrayBuffer, text: string, features?: readonly string[], language?: string, context?: ShapingContext,
+  ): readonly ShapedGlyph[];
   /** Em-space path data for glyph `gid`, moved by `(dx, dy)`; null for one
    *  with no contours. */
   glyphD(face: ArrayBuffer, gid: number, dx?: number, dy?: number): string | null;

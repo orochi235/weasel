@@ -5,6 +5,7 @@ import { dashForStrokeStyle, mixOklab, type ColorSource, solidFill } from '@weas
 import { TINT_REF, type Emphasis, type Grade, type Stance } from '@weasel-js/theme';
 import type { HudDrawCtx, WidgetBounds } from '../../widget';
 import { windowLook } from './windowLook';
+import { collapseLabelWhitespace } from '@weasel-js/ui-logic';
 import { ellipsize } from '../../menu/textWidth';
 import { closeBoxOf, type WindowMetrics } from './zones';
 import { roundInset } from './roundZones';
@@ -41,12 +42,17 @@ function casedTitle(title: string, textCase: string): string {
   return title;
 }
 
+const GRIP_DOT_R = 1.1;
+const GRIP_ROW = 2;
+/** How tall the grip's dots draw: two rows `GRIP_ROW` above and below the center, each dot `GRIP_DOT_R` round. */
+export const GRIP_DOTS_HEIGHT = 2 * (GRIP_ROW + GRIP_DOT_R);
+
 /** `<DragGrip>`'s six dots turned on their side, centered on `(cx, cy)`. */
 function gripDots(cx: number, cy: number, color: string): PathDrawCommand {
-  const r = 1.1;
+  const r = GRIP_DOT_R;
   let d = '';
   for (const dx of [-5, 0, 5]) {
-    for (const dy of [-2, 2]) {
+    for (const dy of [-GRIP_ROW, GRIP_ROW]) {
       const px = cx + dx - r, py = cy + dy;
       d += `M ${px} ${py} A ${r} ${r} 0 1 0 ${px + 2 * r} ${py} A ${r} ${r} 0 1 0 ${px} ${py} Z `;
     }
@@ -99,9 +105,11 @@ export function drawWindowFrame(
   // Border ring: stroked, no fill, so the interior stays a hole
   // for the content painter drawn beneath this widget.
 
-  const ringW = Number.parseFloat(look['border-width']) || 0;
+  // CSS draws no border for `none` or `hidden`, whatever the width says.
+  const borderStyle = look['border-style'];
+  const ringW = borderStyle === 'none' || borderStyle === 'hidden' ? 0 : Number.parseFloat(look['border-width']) || 0;
   if (ringW > 0) {
-    const style = look['border-style'] === 'dashed' || look['border-style'] === 'dotted' ? look['border-style'] : 'solid';
+    const style = borderStyle === 'dashed' || borderStyle === 'dotted' ? borderStyle : 'solid';
     const dash = dashForStrokeStyle(style, ringW);
     const ring: PathDrawCommand = {
       kind: 'path',
@@ -115,10 +123,10 @@ export function drawWindowFrame(
   if (gripped) out.push(gripDots(x + w / 2, y + (m.edge + m.grip) / 2, look['title-color']));
   if (!chrome) return out;
 
-  // One line, reserving the close box: a long title ends in an ellipsis rather than wrapping out of the bar or
+  // One line, reserving the close box, its line breaks collapsed: a long title ends in an ellipsis rather than wrapping out of the bar or
   // running under the ✕. (A text command's `maxWidth` wraps; it does not cut.)
   const titleFont = { fontFamily: ctx.defaultFont, fontSize: 12 };
-  const title = ellipsize(casedTitle(a.title, look['title-case']), w - m.edge * 2 - m.closeSize - 4, 12, ctx.defaultFont);
+  const title = ellipsize(casedTitle(collapseLabelWhitespace(a.title), look['title-case']), w - m.edge * 2 - m.closeSize - 4, 12, ctx.defaultFont);
   out.push(textCommandFromRuns(
     x + m.edge + 2, y,
     [{ text: title, fill: solidFill(look['title-color']) }],

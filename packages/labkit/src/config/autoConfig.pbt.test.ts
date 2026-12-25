@@ -15,30 +15,48 @@ import { resolveConfigSchema } from './resolve';
 const RUNS = 300;
 const KEYS = ['a', 'b', 'c', 'd', '__proto__', 'constructor'] as const;
 
+/** How a resolver reads the config: a key at a time, or the whole of it first, by a spread or a clone. */
+type ReadMode = 'get' | 'in' | 'spread' | 'clone';
+
 interface LeafPlan {
   key: string;
   pinned: number;
   auto: boolean;
   /** The keys its resolver sums, or null for a leaf auto with no resolver. */
   reads: readonly string[] | null;
+  mode: ReadMode;
 }
 
-const plan = fc.tuple(
-  ...KEYS.map((key) =>
-    fc.record({
-      key: fc.constant(key),
-      pinned: fc.integer({ min: 0, max: 9 }),
-      auto: fc.constantFrom(true, true, false),
-      reads: fc.option(fc.subarray([...KEYS], { maxLength: 4 }), { nil: null, freq: 4 }),
-    }),
-  ),
-) as fc.Arbitrary<LeafPlan[]>;
+const plan = fc
+  .tuple(
+    ...KEYS.map((key) =>
+      fc.record({
+        key: fc.constant(key),
+        pinned: fc.integer({ min: 0, max: 9 }),
+        auto: fc.constantFrom(true, true, false),
+        reads: fc.option(fc.subarray([...KEYS], { maxLength: 4 }), { nil: null, freq: 4 }),
+        mode: fc.constantFrom<ReadMode>('get', 'get', 'in', 'spread', 'clone'),
+      }),
+    ),
+  )
+  // Declared in any order: no answer may depend on it.
+  .chain((leaves) => fc.shuffledSubarray(leaves, { minLength: leaves.length })) as fc.Arbitrary<
+  LeafPlan[]
+>;
 
 /** `c[k]` as a resolver reads it, which forces an unpinned `k` first; 0 for one `c` holds nothing at. */
 const read = (c: Record<string, unknown>, k: string): number => {
   const v = c[k];
   return Object.hasOwn(c, k) ? ((v as number | undefined) ?? 0) : 0;
 };
+
+/** The config as `mode` has a resolver see it: whole, after a spread or a clone, which read every value in it. */
+const seen = (c: Record<string, unknown>, mode: ReadMode): Record<string, unknown> =>
+  mode === 'spread' ? { ...c } : mode === 'clone' ? structuredClone(c) : c;
+
+/** `c[k]` read as `mode` reads it; `in` asks presence first, which forces nothing. */
+const readAs = (c: Record<string, unknown>, k: string, mode: ReadMode): number =>
+  mode === 'in' && !(k in c) ? 0 : read(c, k);
 
 /** What each leaf comes to, or the cycle that stops it, worked out from the plan alone. A resolver reading its own key
  *  finds nothing there, which is no cycle. */
@@ -54,6 +72,9 @@ function expected(leaves: readonly LeafPlan[]): Map<string, number | undefined> 
     if (out.has(k)) return out.get(k);
     if (visiting.has(k)) throw new Error('cycle');
     visiting.add(k);
+    // A spread or a clone reads every auto leaf with a resolver but its own, whatever it goes on to sum.
+    if (l.mode === 'spread' || l.mode === 'clone')
+      for (const o of leaves) if (o.key !== k && o.auto && o.reads !== null) value(o.key);
     const v = 1 + l.reads.reduce((sum, d) => sum + (d === k ? 0 : (value(d) ?? 0)), 0);
     visiting.delete(k);
     out.set(k, v);
@@ -83,7 +104,10 @@ describe('resolveAutoConfig', () => {
                   l.key,
                   reads === null
                     ? node.auto()
-                    : node.auto((c) => 1 + reads.reduce((sum, d) => sum + read(c, d), 0)),
+                    : node.auto((c) => {
+                        const whole = seen(c, l.mode);
+                        return 1 + reads.reduce((sum, d) => sum + readAs(whole, d, l.mode), 0);
+                      }),
                 ] as const;
               }),
             ),
@@ -129,37 +153,84 @@ describe('resolveAutoConfig', () => {
   );
 });
 
+describe('resolveAutoConfig, nested', () => {
+  it(
+    'hands a resolver a nested auto value however it reads the group, whether or not the config holds it',
+    async () => {
+      await fc.assert(
+        fc.property(
+          fc.boolean(),
+          fc.boolean(),
+          fc.constantFrom<ReadMode>('get', 'in', 'spread', 'clone'),
+          (countFirst, held, mode) => {
+            const count = f.number(0).auto((c) => {
+              const whole = seen(c, mode);
+              if (mode === 'in' && !('g' in whole)) return -1;
+              const g = whole.g as { x?: number; z?: number } | undefined;
+              return (g?.x ?? 0) + (g?.z ?? 0);
+            });
+            const g = f.group({ x: f.number(0).auto(() => 8), z: f.number(1) });
+            const resolved = resolveConfigSchema(
+              f.schema(countFirst ? { count, g } : { g, count }),
+            );
+            const config = held ? { g: { z: 1 } } : {};
+            const out = resolveAutoConfig(resolved, config, new Set(['count', 'g.x']));
+            expect(out).toEqual({ count: held ? 9 : 8, g: held ? { z: 1, x: 8 } : { x: 8 } });
+          },
+        ),
+        runs(RUNS),
+      );
+    },
+    timeoutFor(RUNS, 2),
+  );
+});
+
 describe('applyConfigWrite', () => {
   it(
-    'unpins a path written auto and pins one written a value, writing nothing for auto',
+    'unpins a leaf that can be auto written auto, pins one written a value or written into, writing nothing for auto',
     async () => {
       const schema = resolveConfigSchema(
-        f.schema({ a: f.number(0), b: f.number(0), g: f.group({ c: f.number(0) }) }),
+        f.schema({
+          a: f.number(0).auto(),
+          b: f.number(0),
+          g: f.group({ c: f.number(0).auto() }),
+          o: f.object({ x: f.number(0), y: f.number(0) }).auto(),
+        }),
         [],
       );
+      const canAuto = new Set(['a', 'g.c', 'o']);
       const writes = fc.array(
         fc.tuple(
-          fc.constantFrom('a', 'b', 'g.c'),
+          fc.constantFrom('a', 'b', 'g.c', 'o', 'o.x'),
           fc.oneof(fc.integer({ min: 0, max: 3 }), fc.constant(AUTO)),
         ),
         { maxLength: 12 },
       );
       await fc.assert(
         fc.property(writes, (list) => {
-          let config: Record<string, unknown> = { a: 0, b: 0, g: { c: 0 } };
+          let config: Record<string, unknown> = { a: 0, b: 0, g: { c: 0 }, o: { x: 0, y: 0 } };
           let autoPaths: readonly string[] = [];
           const model = new Map<string, number>([
             ['a', 0],
             ['b', 0],
             ['g.c', 0],
+            ['o.x', 0],
+            ['o.y', 0],
           ]);
           const unpinned = new Set<string>();
-          for (const [path, value] of list) {
+          for (const [path, n] of list) {
+            // The object is written whole, a record of its fields.
+            const value = path === 'o' && n !== AUTO ? { x: n, y: n } : n;
             ({ config, autoPaths } = applyConfigWrite(schema, config, autoPaths, path, value));
-            if (value === AUTO) unpinned.add(path);
-            else {
+            if (n === AUTO) {
+              if (canAuto.has(path)) unpinned.add(path);
+            } else {
               unpinned.delete(path);
-              model.set(path, value);
+              if (path === 'o.x') unpinned.delete('o');
+              if (path === 'o') {
+                model.set('o.x', n);
+                model.set('o.y', n);
+              } else model.set(path, n);
             }
             expect(new Set(autoPaths)).toEqual(unpinned);
             expect(autoPaths.length).toBe(unpinned.size);

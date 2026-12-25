@@ -4,84 +4,39 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## The prefs schema on its own, and a quantity kind (2026-12-24, msb account, from 15:56 EST): ready for the batch
+## Before the next release: `@weasel-js/prefs-kernel`'s first npm publish (2026-12-24)
 
-Worktree `.claude/worktrees/prefs-kernel`, branch `worktree-prefs-kernel`. `git log --oneline main..worktree-prefs-kernel`
-lists its commits. Nothing is pushed. Delete this section when the branch merges.
+Mike does it, by hand, before the next weasel release: the prefs schema's core is a package of its own now, and 14 packages
+depend on it. The name is a placeholder. It is meant to move to a repository of its own later. Delete this section once
+it is on npm.
+
+## Prefs options that follow a parent (2026-12-24, pw account, from ~15:55 EST)
 
 Mike, word for word, in order:
 
-- 15:56 "how hard would it be to chisel the prefs schema stuff into its own standalone repo and just import that? it seems widely applicable enough outside of weasel's scope to make sense"
-- 16:07 "that's messy if quantity, history and storage have to go with it", then "registry too"
-- 16:08 "ok let's do that" (to: first make the schema core dependency-free inside weasel, and split the repo later)
-- 16:10 "we should still be able to pass things like quantity through as a pref type, right?"
-- 17:02 "go" (to the design below)
+- "also add a p1 todo to add skulkr-style grouping and inheritance to prefs if we don't already have it"
+- "actually let's design that p1"
+- "ok. show me an example of an implementation, presuming A" (A: options have parents and storage stays flat)
+- "write the spec", then "approved" (the spec), then "hand off and then do subagents" (his go on the plan)
 
-**The design Mike approved.** `@weasel-js/prefs-kernel` (a placeholder name) takes nearly all of `prefs-schema`'s source and
-has no runtime dependencies; it is what would become the separate repo. `@weasel-js/prefs-schema` keeps its name and
-exports, and binds weasel's units, colors, and icons. The kernel builds in only the plain kinds. A layer above adds a kind
-with its value type, stored-value check, condition tests, and form layout; `prefs-schema` adds `color`, `paint`, and a new
-`quantity` that way, with a form control, and an app could add `date`. Code that asked "is this built in?" asks "is this
-known?". Existing schemas work as written. The store in `prefs` stays out of it. Mike does the new package's first npm
-publish, before the next weasel release.
+**Plan:** `docs/superpowers/plans/2026-12-24-prefs-lineage.md`, six tasks in order. **Spec:**
+`docs/superpowers/specs/2026-12-24-prefs-lineage-design.md`. Run it with superpowers:subagent-driven-development, a fresh agent per
+task and a fresh reviewer after each.
 
-**Done when:** the kernel builds and passes its tests with no weasel dependency; a check enforces that; `prefs-schema`'s
-existing tests pass unchanged; `repairPrefValue`, which runs on every read, is benchmarked before and after. The work goes
-as far as ready for the next batch. If the type slots do not survive the `.d.ts` build, stop and tell Mike.
+- **Nothing is built:** no branch or worktree yet. It goes on `prefs-lineage` in `.worktrees/prefs-lineage`, its install from
+  `node scripts/link-workspaces.mjs`, never `npm ci`.
+- **Done when** a pref resolves through three levels in the store, and the `StopGates` story has skulkr's Gates tab behavior from
+  `PrefsForm` with no inheritance code of its own.
+- **Stop for Mike after Task 5:** he sees the story, light and dark, before the branch merges. The dashed row and the notes are a
+  proposed look he has only seen as text.
+- **Told to Mike in the plan message, not objected to:** `store.resetReading`, which the spec lacks and the form needs.
+- **`ramps` is open at the same time** (next section) and touches paint and enum `ramp` swatches; this one adds `parent` and `groups` beside
+  them in `packages/prefs-schema/src/schema.ts`, so expect a small conflict there.
+- kouhai: t-1470 #build-prefs-lineage. Settle it when it lands.
 
-**Calls made since, to put in the report:**
-
-- Kinds live in a global registry (`registerPrefKind`, in `prefs-kernel/src/kinds.ts`), after I had told Mike there would
-  not be one. Low-level kernel functions need a kind's check, its nullness, and whether it is opaque.
-- `prefs-schema` therefore declares `sideEffects`, so a bundler keeps the registrations.
-- The slots are interfaces in the kernel's `index.ts` (`PrefHostTypes`, `PrefHostKinds`), filled by module augmentation in
-  `prefs-schema/src/kinds.ts`. An app adding a kind's type must be able to resolve `@weasel-js/prefs-kernel`.
-- The kernel inlines `@weasel-js/registry` at build (`inlineRegistry`), and keeps its own copy of quantity's number
-  formatting in `numbers.ts`, held equal by `prefs-schema/src/unit.drift.pbt.test.ts`.
-- One existing assertion changed: the kind list in `prefs-schema`'s `schema.test.ts` gained `'quantity'`. The other tests
-  that stayed there had only their imports rewritten.
-- A quantity's `min` and `max` are in its base unit, conditions compare the base unit, and picking another unit keeps the
-  amount. A bare number stays bare while it is in the base unit. CSS leaves out a quantity whose unit CSS lacks.
-- `lacks.test.ts` in `prefs-schema` gained a `['units', leaf('quantity')]` row, the second existing test edited: a quantity
-  cannot be read without its `units`.
-- `ui` and `editor` declare the kernel in place of `prefs-schema`, which nothing they ship names (both still depend on
-  `prefs`). `hud`'s `quantity` moved to devDependencies for the same reason.
-- `tests/consumers/prefs-kernel-app` is left out of the root `tsconfig.json`: it types the kernel's `icon` slot its own way,
-  which would clash with weasel's there. `smoke-consumer-install.mjs` typechecks it, installed alone from a tarball.
-
-**The slots question is answered: they survive.** A walk of the built `.d.ts` files (fleet job `6760c6d8`) found 303 type
-entries, 114 reaching the kernel, and every one of those reaching `prefs-schema` too, except the kernel's own two and the
-non-public `prefs-schema/internal`. So the approved stop does not apply, and the 14 packages whose types import the kernel
-(`prefs-schema` among them) declare it. Nothing in CI repeats the walk.
-
-**State: the work is written and committed; the next step is the batch.** Mike has not been asked to merge or push.
-
-**Benchmark** (studio, 15 rounds, fleet job `82d1651d`; median ns per `repairPrefValue` call; "before" is the merge-base,
-run twice; rows in `scripts/bench-repair-pref.runs.jsonl`). Plain kinds are unchanged.
-
-| | before | right after the split | now |
-|---|---|---|---|
-| color | 34, 31 | 117 | 34 |
-| paint | 29, 28 | 93 | 30 |
-| an app's own kind | 21, 21 | 34 | 17 |
-| list of 100 colors | 7711, 7478 | 16723 | 8312 |
-| minified bundle, bytes | 115,985 | 118,552 | 118,754 |
-
-The list is about 11% slower and the bundle 2.8 KB larger, the quantity kind included. Accepted by me, not ruled on.
-
-**Found in the last pass and fixed:** the quantity field cut its unit short ("mm" read "m") when its row was tight, and has
-a story at four widths and `QuantityControl.browser.test.tsx`; `check:reexported-deps` told `labkit` and `text-tools` to
-import the kernel instead of `prefs-schema`, which would lose the kinds and types it adds, so it is an exception there.
-
-**Two additions Mike approved on 2026-12-24 ("ok to both"):** `@weasel-js/font` depends on `@types/opentype.js`, because its
-published types name `opentype.js`, which ships none; and the root `tsconfig.json` includes `packages/*/src`, which had
-left out `editor` and `select`. The second touches a `triggers` path, so the batch holding this branch gets a full run.
-
-**Next:** fold the branch into a batch. Mike does `@weasel-js/prefs-kernel`'s first npm publish before the next weasel release.
-A typecheck sent to a node by hand needs the note in `docs/fleet.md` about a node's own `~/src/weasel`.
-
-**Overlaps:** the ramp arc below changes `prefs-schema/src/build.ts`, and
-`docs/superpowers/specs/2026-12-24-prefs-lineage-design.md` (unbuilt, waiting on Mike's review) covers the same packages.
+**Also open on this account:** `fix/stroke-tiny-dash` is ready but unmerged. 1689 has landed, so what's left is to reapply the stroke half of
+1917df7704 (the dash merge, taken out in f830f5d50e) on a new branch, then batch both. Not started, and Mike hasn't been asked to
+rank it.
 
 ## One ramp under gradients, color ramps, and data scales (2026-12-24, msb account, from ~14:55 EST)
 
@@ -100,28 +55,24 @@ superpowers:subagent-driven-development, a fresh agent per task and a fresh revi
 `.worktrees/ramps/.superpowers/sdd/2026-12-24-ramps/progress.md` holds the pre-flight table, the rulings, and each task's state.
 Read it before dispatching anything; the next task is the first one it has no "complete" line for.
 
-- **Branch `ramps`, worktree `.worktrees/ramps`** (blits' `ramps` is merged and released). Its install comes from
-  `node scripts/link-workspaces.mjs`, never `npm ci`, and it is already done.
-- **Task 1 is done and on npm in blits 3.1.0**, with everything on blits' `main` and the companion packages on it. The type is
-  called `Ease`, which blits already had, not the plan's `RampEase`. The DevTools extension's build in `~/src/blits` still needs
-  redoing for 3.1.0 (`npm run build -w @blits/devtools`): the release ran in a clone, whose copy nobody loads.
-- **blits 3.1.0 copies a plain object that goes through `last()`,** so `scene.overrides.read` answered a new pose and path each
-  time, and caches keyed on them missed. Fixed on the branch (6e2bdf2400) by giving those channels a `copy` of their own.
-  **The published 2.1.0 packages have this fault with 3.1.0,** since their peer range admits it, until weasel's next release.
-- **weasel passes against blits' `main` as of f8f3bd1f2 with that fix**: typecheck, all of core, and the editing, kernel3d,
-  renderer, ui, diagram, and rig tests. The site, draw, forge, and browser projects have not run against it.
-- **Told to Mike and not objected to:** gradient paints keep `stops` and `interpolate` rather than nesting a ramp, and OKLab and
-  OKLCH gradients may shift slightly, since the byte rounding goes.
-- **Next:** move the branch to blits 3.1.0 (peers `^3.1.0` where paint's new code needs it, dev pins exact, the lockfile by
-  `npm install --package-lock-only --ignore-scripts`), then Task 2. `~/src/blits`, which weasel is subscribed to, had a `dist`
-  from 2026-12-18 with no `sampler`, so a local test that needs it wants 3.1.0 unpacked into
-  `.worktrees/ramps/node_modules/@msb235/blits` and `CI=1`.
-- **Another session edits `~/src/blits` directly** ("Handoff status check"). Leave that tree alone; it was told to merge
-  `origin/main` after the release.
-- **To check after the merge:** `ColorRamp`'s `colors` becomes `stops`, so any project subscribed to weasel's checkout that writes
-  one (skulkr) breaks when `main` moves. Fix it in the same pass.
-- **skulkr:** done, a P2 in its `docs/TODO.md` (`ab62cc53`): size classes apart from their colors, which can be done now, and heat
-  schemes as `ColorRamp`s once weasel ships them.
+- **Branch `ramps`, worktree `.worktrees/ramps`.** Its install comes from `node scripts/link-workspaces.mjs`, never `npm ci`, and is
+  done, with blits 3.1.0 unpacked into its `node_modules/@msb235/blits`. A local test there needs `CI=1`, or it reads an old blits.
+- **Tasks 1 to 3 are done and reviewed clean:** `Ramp` in blits 3.1.0 (released), `ColorRamp` and the one color blend in paint, and
+  the renderer drawing from it. The branch is on blits 3.1.0: core, animator, and paint take `^3.1.0` as a peer.
+- **Next: merge `main` into `ramps`** (main has moved theme's files into `src/apply` and `src/engine`, which Task 5's file list
+  predates), then Task 4 (SVG, PDF, and the gradient editor), Task 5 (`rampScale`, `themeColorRamp`, the demo), and Task 6 (landing).
+  Each is a fresh implementer and then a fresh reviewer. The ledger lists what Task 4 owes beyond its brief.
+- **`.superpowers/sdd/2026-12-24-ramps/agent-rules.md`** is the rules file every brief points to: this machine, the fleet, commits.
+- Mike, 2026-12-24 ~19:45 EST, word for word: "pass the baton as needed between steps". So hand off between tasks without asking.
+- **Told to Mike and not objected to:** gradient paints keep `stops` and `interpolate` rather than nesting a ramp; OKLab and OKLCH
+  gradients may shift slightly (only a clear-to-translucent OKLCH one did, by up to 4 of 255); mesh gradients ignore `hue` and
+  `ease`; one OKLCH blend alone is dearer (about 0.36 to 0.63 us, rough); gradient frame time is unchanged within noise.
+- **The published 2.1.0 packages have a fault with blits 3.1.0,** whose `last()` copies a plain object, so `scene.overrides.read` answers
+  a new pose each time. Fixed on the branch (6e2bdf2400), and out with weasel's next release.
+- **Not run yet on blits 3.1.0:** the site, draw, and forge projects. The batch run covers them.
+- **Pushing `main` needs Mike's word.** Merging to `main` goes through a batch whose fleet run is green.
+- Done elsewhere: skulkr has its TODO entry (`ab62cc53`); its code uses no `ColorRamp` as of 2026-12-24, so nothing breaks there when
+  `main` moves. `~/src/blits` belongs to another session ("Handoff status check"): leave that tree alone.
 - kouhai: t-1450 #build-the-ramps is this arc. Settle it when it lands.
 
 ## Shared source for Stoat's guide steps, and subscribe-blits (2026-12-24, msb account, from ~13:05 EST)
@@ -183,10 +134,48 @@ its commit. 1693 (ui.components.LayerList with Along.lab, 18 defects) was landin
 first verify went red on stale node blits; check `skulkr scour drive ls`. Not landed means take the area up again with `skulkr scour drive <area>` and `--land`.
 `fix/stroke-tiny-dash` is unblocked now that 1689 landed (reapply the stroke half of 1917df7704 on a new branch);
 asked Mike whether this account takes it or leaves it for the pw account.
-Next drives: pick non-guide areas from `skulkr scour fix ls --tenant weasel` that no run holds (`hybrid.mjs --plan`
-offers only guide chapters, still off until `guide-shared` lands), `skulkr scour drive <area>`, one subagent per drive
-(at most two at once), then `drive --land`. A fixer brief: no local vitest/tsc/build/install, one `onto do --kind test`
-call, eslint via `onto do` (gestures, stroke and geom have no `lint` script), no browser, no merge or push.
+**Standing order (Mike, 2026-12-24 evening): "we should be running multiple parallel guided fix rounds and passing the
+baton until the queue is empty", then "keep the fix runs going, 4 at a time. landing doesn't count" and "kill the
+landing drain, we'll land them from here".** The automatic fix drain is stopped. Fixers don't land: each subagent stops
+green on its branch, and the controlling session runs `skulkr scour drive <N> --land --tenant weasel` itself, several at
+once (they share landing trains). Keep four drives FIXING (a repair of a red verify counts); landings don't count.
+The fixer brief is `/private/tmp/claude-501/s/825697267327/scratchpad/fixer-brief.md` (copy it forward; it now also
+asks for `check:part-caches`, `check:proto-index`, no hand lerp, a `canvas` on 2D-context stand-ins, and `sh -c` around
+onto's vitest call when the file list arrives as one filter). A repair brief: the brief's machine rules, the failing
+lines from `~/.local/state/weasel-skulkr/scour/fix-<N>/jobs/<area>~b<k>/verify-guided-<sha>/verify.log` (grep
+`^onto: fail` and `FAIL .*ci-checks`), take the drive back up, fix, fleet-run what failed, report the new tip.
+
+**Launch landings under setsid**, never `nohup … &`: `perl -e 'use POSIX; setsid(); exec @ARGV' skulkr scour drive <N>
+--land --tenant weasel >> <scratchpad>/land-<N>.log 2>&1 < /dev/null &`. A nohup'd landing dies with the shell's session
+or Monitor: 1710, 1713, 1717 and 1718 went `orphaned` when the session before this one closed. After any baton pass,
+`skulkr scour drive ls` and relaunch every `orphaned` drive with `--land`. A verify that "timed out" (GUI nodes are
+scarce while many land at once) just needs `--land` again: `<scratchpad>/retry-timeouts.sh` does that up to 3 times
+per drive, run as a Monitor. A stale `.git/index.lock` (no process in `lsof`, minutes old) failed 1722's final
+fast-forward at 22:10; removed, relaunched.
+
+State at the 2026-12-24 ~22:35 pass (`skulkr scour drive ls`; this session's landing logs are `land-<N>.log` in
+`/private/tmp/claude-501/s/825697267327/scratchpad/`, older ones in `/private/tmp/claude-501/s/914385021829/scratchpad/`):
+- Landed and pushed earlier: 1688, 1689, 1692. Landed, not pushed: 1693, 1699-1701, 1703, 1706, 1707, 1709 and since.
+  skulkr HOLDS each landing's push while main carries commits it didn't make; nothing reaches origin until Mike says.
+- Landing (setsid'd `--land` running, check its log): 1710, 1713, 1714, 1715, 1716, 1718, 1719, 1720, 1722, 1723,
+  1724, 1725, 1726, 1727, 1728, 1729. 1710+1713+1714+1723 rode one train; 1722's batch passed its gate and was
+  fast-forwarding again at the pass.
+- Repairs in flight (subagents of this session; they report to it, it stays open and forwards): 1721 (part-caches in
+  `Along/runTextMask.ts`), 1717 (stray `1e-9` in `viewportZoom.ts` vs kitActionParams, stale generated `engine.ts`).
+- Fixing (subagents of this session): 1730 svg.smil, path-tools.shared, text-shaping, apps.site.FrontPage.
+- Asked of Mike (skulkr `ask`s, answer with `skulkr scour drive <area> ...` rulings): 1715 text-dom.overlay D14 (pre-wrap
+  hang doesn't work in Chromium: build zero-width hang spans, ink-measure only single/longest lines, or leave it);
+  1726 diagram.body D24 (labeled tall bar strip: thread label presence through ~38 outline callers, accept a geometry
+  proxy, or keep diagram.outlines D16's beside-the-bar layout); 1717 D4 (rehomedFollowers under landed roots).
+- Also waiting on Mike: push main?; 1709's unexplained +13-15% on wrapped non-kerning `textLineBounds`; whether this
+  account takes `fix/stroke-tiny-dash`.
+- Worth his look once landed: 1724's custom-snap drop-target listing 5-9 s on a ~16.5k-position grid (guides' own
+  snaps unchanged; numbers in docs/unruled.md); 1721's per-badge ResizeObserver (estimated cost); 1720 D30 (a Lab
+  camera with a context menu keeps its pointer channel on).
+Next drives: non-guide areas with an empty blocking column in `skulkr scour fix ls --tenant weasel` that no run holds
+(guide chapters stay off until `guide-shared` lands). Picked
+so far, top of that list down: svg.part1, labkit.loupe_2, guides.layout.tiles, editing.presets, diagram.body,
+core.import-shims, select, brush, svg.smil, path-tools.shared, text-shaping, apps.site.FrontPage.
 
 **Area splits.** Mike: "can we split text.layout either before or after the current batch lands?" and "theme.dtcg also
 should be split into several pieces, no?". Splitting means moving files into topic directories (skulkr's onboard skill,
@@ -212,8 +201,8 @@ The windease 3 upgrade is landed and pushed (labkit and ui take `^3.0.0`).
 ## This account's guided rounds (2026-12-24, pw account, from 12:25 EST): 1686 and 1687
 
 Mike: "let's start doing guided fix sessions, making sure we're not stepping on the other account's". 1678 and 1679 landed and are
-recorded (968c8fbd69), not pushed by this session. This session holds 1686 (pdf.objects, pdf.resources) and 1687 (labkit.undo,
-labkit.dragging). `skulkr scour drive ls --json` names each run's holder. `hybrid.mjs --open` offers guide chapters first, which
+recorded (968c8fbd69). 1686 (pdf.objects, pdf.resources) and 1687 (labkit.undo, labkit.dragging) landed and are recorded
+(8e559514fd). This account holds no guided run. `skulkr scour drive ls --json` names each run's holder. `hybrid.mjs --open` offers guide chapters first, which
 the msb account is unifying on `guide-shared`, so pick areas by hand with `group.sh`. To record a hand-landed guided run:
 `record-guided.mjs <session> <run>:<first area>` (path under "Open" below), then `skulkr scour land --hand`.
 

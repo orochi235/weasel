@@ -1,0 +1,738 @@
+{
+ "area": "apps.guide-stoat.src.steps.36-large",
+ "commit": "afb20b7ad65c28d6eb288d80da352019dcf950d0",
+ "files": [
+  "apps/guide-stoat/src/steps/36-large/ActionButton.tsx",
+  "apps/guide-stoat/src/steps/36-large/BoxInsert.tsx",
+  "apps/guide-stoat/src/steps/36-large/CommandDialogs.tsx",
+  "apps/guide-stoat/src/steps/36-large/DispatchLog.tsx",
+  "apps/guide-stoat/src/steps/36-large/FrameReadout.tsx",
+  "apps/guide-stoat/src/steps/36-large/GridField.tsx",
+  "apps/guide-stoat/src/steps/36-large/HistoryPanel.tsx",
+  "apps/guide-stoat/src/steps/36-large/Inspector.css",
+  "apps/guide-stoat/src/steps/36-large/Inspector.tsx",
+  "apps/guide-stoat/src/steps/36-large/Panels.tsx",
+  "apps/guide-stoat/src/steps/36-large/SelectionList.tsx",
+  "apps/guide-stoat/src/steps/36-large/StencilPalette.tsx",
+  "apps/guide-stoat/src/steps/36-large/Stoat.css",
+  "apps/guide-stoat/src/steps/36-large/Stoat.tsx",
+  "apps/guide-stoat/src/steps/36-large/StylePanel.tsx",
+  "apps/guide-stoat/src/steps/36-large/TreePanel.tsx",
+  "apps/guide-stoat/src/steps/36-large/arrange.ts",
+  "apps/guide-stoat/src/steps/36-large/centers.ts",
+  "apps/guide-stoat/src/steps/36-large/clipboard.ts",
+  "apps/guide-stoat/src/steps/36-large/commands.ts",
+  "apps/guide-stoat/src/steps/36-large/connect.ts",
+  "apps/guide-stoat/src/steps/36-large/cursors.ts",
+  "apps/guide-stoat/src/steps/36-large/document.ts",
+  "apps/guide-stoat/src/steps/36-large/drawBox.ts",
+  "apps/guide-stoat/src/steps/36-large/edits.ts",
+  "apps/guide-stoat/src/steps/36-large/file.ts",
+  "apps/guide-stoat/src/steps/36-large/fonts.ts",
+  "apps/guide-stoat/src/steps/36-large/handle.ts",
+  "apps/guide-stoat/src/steps/36-large/icons.ts",
+  "apps/guide-stoat/src/steps/36-large/label.ts",
+  "apps/guide-stoat/src/steps/36-large/lane.ts",
+  "apps/guide-stoat/src/steps/36-large/large.ts",
+  "apps/guide-stoat/src/steps/36-large/link.ts",
+  "apps/guide-stoat/src/steps/36-large/menus.ts",
+  "apps/guide-stoat/src/steps/36-large/paint.ts",
+  "apps/guide-stoat/src/steps/36-large/prefs.ts",
+  "apps/guide-stoat/src/steps/36-large/preset.ts",
+  "apps/guide-stoat/src/steps/36-large/properties.ts",
+  "apps/guide-stoat/src/steps/36-large/rulers.ts",
+  "apps/guide-stoat/src/steps/36-large/shell.ts",
+  "apps/guide-stoat/src/steps/36-large/stencilDrop.ts",
+  "apps/guide-stoat/src/steps/36-large/stencilHandler.ts",
+  "apps/guide-stoat/src/steps/36-large/stencils.ts",
+  "apps/guide-stoat/src/steps/36-large/theme.ts",
+  "apps/guide-stoat/src/steps/36-large/toolbars.tsx",
+  "apps/guide-stoat/src/steps/36-large/tools.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.3320019,
+   "minutes": 1.7289666666666668,
+   "at": "2026-12-24T10:03:12.936Z",
+   "findings": 12
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4302508,
+   "minutes": 1.7358833333333334,
+   "at": "2026-12-24T10:05:05.164Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.5081751,
+   "minutes": 2.156716666666667,
+   "at": "2026-12-24T10:07:17.122Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 14
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.48802979999999996,
+   "minutes": 1.9779833333333332,
+   "at": "2026-12-24T10:09:16.951Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.6718142,
+   "minutes": 2.8016666666666667,
+   "at": "2026-12-24T10:12:06.946Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Drawing a box inside an entered group puts it outside the group",
+   "where": "apps/guide-stoat/src/steps/36-large/BoxInsert.tsx:31 (BoxInsert)",
+   "severity": "medium",
+   "scenario": "Enter the opening group and draw a box in it. The insert session uses the entered group for its parent, but the custom commit resolves only the drag point and adds the box directly to the page. Moving the group leaves the new box behind.",
+   "size": "function",
+   "cause": "commit omits the insertInto dependency",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     5
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/36-large/BoxInsert.tsx"
+   ]
+  },
+  {
+   "id": "D2",
+   "claim": "Move group and Turn group can edit a different kind of object",
+   "where": "apps/guide-stoat/src/steps/36-large/commands.ts:69 (canPoseGroup)",
+   "severity": "low",
+   "scenario": "Open another editor's scene document with an unlocked mark whose ID is group. Both commands enable and change the mark's pose even though the opening group is absent.",
+   "size": "line",
+   "cause": "existence check without a kind check",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Opening a file can overwrite a document created while it was being read",
+   "where": "apps/guide-stoat/src/steps/36-large/file.ts:35 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Choose a large saved file, then invoke New or Open large document while the asynchronous file read is pending. When that read resolves it replaces the newer document, clears its history, and refits the view.",
+   "fix": [
+    "apps/guide-stoat/src/steps/36-large/commands.ts",
+    "apps/guide-stoat/src/steps/36-large/file.ts"
+   ],
+   "size": "design",
+   "cause": "asynchronous load has no supersession check",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A valid scene document can load incompatible data into Boxes",
+   "where": "apps/guide-stoat/src/steps/36-large/file.ts:35 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Open a scene document from another consumer with a boxes-layer mark whose data is a string. The generic decoder checks the snapshot structure, then casts the payload to StoatData. The Boxes tab applies the in operator to that string in isPicture and throws. The file should be rejected before replacing the current document.",
+   "size": "design",
+   "cause": "missing application-level document validation",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/36-large/document.ts",
+    "packages/core/src/core/persistence/sceneDocument.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "The overview cannot fit the generated large document",
+   "where": "apps/guide-stoat/src/steps/36-large/Stoat.tsx:233 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Choose Open large document. A single page is 4,816 world units wide and therefore still 481.6 CSS pixels wide at the fit helper's default 10% minimum. The entire run cannot fit the 240-pixel overview, which clips even the width of one page.",
+   "size": "line",
+   "cause": "overview fit uses the default zoom floor",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Add box enables for a locked lane and throws when used",
+   "where": "apps/guide-stoat/src/steps/36-large/edits.ts:32 (canAddBox)",
+   "severity": "medium",
+   "scenario": "Lock the opening lane in Paint order with a free slot and press B or click Add box. The command remains enabled, but scene.add refuses to add under the locked parent.",
+   "size": "line",
+   "cause": "eligibility only checks capacity",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/36-large/edits.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "The Start color slider attempts writes to a locked box",
+   "where": "apps/guide-stoat/src/steps/36-large/toolbars.tsx:95 (HistoryBar)",
+   "severity": "medium",
+   "scenario": "Lock Start in Paint order and move the color slider. The slider still calls setBoxColor, whose scene.update throws on a locked node.",
+   "fix": [
+    "apps/guide-stoat/src/steps/36-large/edits.ts",
+    "apps/guide-stoat/src/steps/36-large/toolbars.tsx"
+   ],
+   "size": "function",
+   "cause": "slider and write path omit lock eligibility",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The Start color slider stays enabled when the document has no Start box",
+   "where": "apps/guide-stoat/src/steps/36-large/toolbars.tsx:90 (HistoryBar)",
+   "severity": "medium",
+   "scenario": "Open the generated large document or delete Start. The slider still reports the first swatch as Start's color and accepts input, though every write returns without changing the document.",
+   "size": "function",
+   "cause": "missing target is coerced to the first swatch",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/36-large/toolbars.tsx"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "Recolor silently fails when one box is locked",
+   "where": "apps/guide-stoat/src/steps/36-large/edits.ts:59 (recolor)",
+   "severity": "medium",
+   "scenario": "Lock Work and invoke Recolor. The paint-order walk still includes Work and the batch attempts to write it. The lock guard refuses that write and the command does not surface the refusal, so the other boxes do not recolor either.",
+   "fix": [
+    "apps/guide-stoat/src/steps/36-large/commands.ts",
+    "apps/guide-stoat/src/steps/36-large/edits.ts"
+   ],
+   "size": "function",
+   "cause": "unconditional batch includes locked nodes",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A modified click on a connection handle has no binding",
+   "where": "apps/guide-stoat/src/steps/36-large/connect.ts:120 (connectContribution)",
+   "severity": "low",
+   "scenario": "Shift-click a connection handle without crossing the drag threshold. The handle exclusively claims the pointer, but the grab binding matches only an unmodified click. The press is dropped instead of absorbed by the grab action, with an unhandled-claim warning in development.",
+   "size": "line",
+   "cause": "missing modifiers on the click binding",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/36-large/connect.ts"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "Sidebar resizing can push its controls outside the workspace",
+   "where": "apps/guide-stoat/src/steps/36-large/Stoat.css:72 (.stoat-side)",
+   "severity": "medium",
+   "scenario": "In a 900-pixel-wide frame, drag the sidebar toward its allowed 480-pixel width. The main column needs 560 pixels for the canvas and the sidebar cannot shrink, so the sidebar extends beyond the workspace and controls toward its far edge require scrolling the containing page or are clipped by its frame.",
+   "fix": [
+    "apps/guide-stoat/src/steps/36-large/prefs.ts",
+    "apps/guide-stoat/src/steps/36-large/Stoat.css"
+   ],
+   "size": "design",
+   "cause": "sidebar width is unconstrained by available workspace",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Last step can show an edit from the previous document",
+   "where": "apps/guide-stoat/src/steps/36-large/HistoryPanel.tsx:15 (HistoryPanel)",
+   "severity": "low",
+   "scenario": "Recolor and then choose New. The scene stays mounted and loadState replaces its history, but the panel's last-step state is only set by the step observer and still describes the old document's edit.",
+   "fix": [
+    "apps/guide-stoat/src/steps/36-large/Panels.tsx",
+    "apps/guide-stoat/src/steps/36-large/Stoat.tsx",
+    "apps/guide-stoat/src/steps/36-large/HistoryPanel.tsx"
+   ],
+   "size": "function",
+   "cause": "last-step state is keyed to scene identity rather than document identity",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Hiding the rulers also removes existing guides and their snapping",
+   "where": "apps/guide-stoat/src/steps/36-large/Stoat.tsx:209 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Show rulers, drag a guide onto the workspace, then turn off Show rulers. The guide disappears and drags stop snapping to it until the rulers are shown again. The editor ruler contract keeps the guides and their snap source active while the ruler strips are hidden.",
+   "fix": [
+    "apps/guide-stoat/src/steps/36-large/Stoat.tsx",
+    "apps/guide-stoat/src/steps/36-large/rulers.ts"
+   ],
+   "size": "function",
+   "cause": "ruler visibility gates the whole guide preset",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A link reverses direction when its boxes partially overlap",
+   "where": "apps/guide-stoat/src/steps/36-large/link.ts:31 (endsOf)",
+   "severity": "medium",
+   "scenario": "Connect two 120-wide boxes aligned on the same row and move the destination until its center is 90 units to the right of the source center. Both centers remain outside the other box, but the source exit is at x=60 and the destination entry is at x=30 relative to the source center. The link doubles back and its arrow points left instead of suppressing the segment between overlapping boxes.",
+   "fix": [
+    "apps/guide-stoat/src/steps/36-large/link.ts"
+   ],
+   "size": "function",
+   "cause": "endpoint clipping never checks whether the clipped segment is reversed",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A zero-width outline becomes the box's fill at low zoom",
+   "where": "apps/guide-stoat/src/steps/36-large/drawBox.ts:114 (BOX_PAINTER block rung)",
+   "severity": "low",
+   "scenario": "Set a box's stroke width to zero in the inspector, keep its stroke paint, and zoom out until the box is below 12 device pixels across. The full rendition has no visible outline, but the simplified rendition paints the whole box in the disabled outline's color.",
+   "fix": [
+    "apps/guide-stoat/src/steps/36-large/drawBox.ts"
+   ],
+   "size": "function",
+   "cause": "simplified paint ignores stroke width",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Drawn and duplicated boxes change the numbering of boxes added to the lane",
+   "where": "apps/guide-stoat/src/steps/36-large/edits.ts:22 (addedBoxesOf)",
+   "severity": "low",
+   "scenario": "In a new document, click a stencil and then run Add box for the first time. It adds Box 2 in the second slot color although no box has previously been added by the command. The helper counts all boxes outside the four opening IDs rather than the boxes it is documented to count.",
+   "fix": [
+    "apps/guide-stoat/src/steps/36-large/edits.ts"
+   ],
+   "size": "design",
+   "cause": "command provenance inferred from exclusion of opening IDs",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Resizing a box leaves its label centered in its old bounds",
+   "where": "apps/guide-stoat/src/steps/36-large/BoxInsert.tsx:50 (BoxInsert)",
+   "severity": "medium",
+   "scenario": "Draw a labeled box, then drag its right resize handle to double its width. The text stays centered in the original rectangle because it lives in a child with an independently stored width. Opening and lane-added boxes have the same fixed child geometry.",
+   "fix": [
+    "apps/guide-stoat/src/steps/36-large/document.ts",
+    "apps/guide-stoat/src/steps/36-large/edits.ts",
+    "apps/guide-stoat/src/steps/36-large/preset.ts"
+   ],
+   "size": "design",
+   "cause": "label dimensions captured only at creation",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A non-box on top of a target box blocks a connection to it",
+   "where": "apps/guide-stoat/src/steps/36-large/connect.ts:62 (boxAt)",
+   "severity": "medium",
+   "scenario": "Drop a small picture over the center of an existing target box, then drag a connector to that center. The center is offered for snapping, but the single topmost hit is the picture and the action silently makes no link. The lookup should search for the topmost eligible box, or the snap pass should omit targets that the release cannot accept.",
+   "fix": [
+    "apps/guide-stoat/src/steps/36-large/centers.ts"
+   ],
+   "size": "function",
+   "cause": "target role tested after single-hit picking",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Hidden boxes still offer connection snap centers",
+   "where": "apps/guide-stoat/src/steps/36-large/centers.ts:17 (BOX_CENTERS.collect)",
+   "severity": "medium",
+   "scenario": "Hide Work in Paint order and drag a connection past its old center. The source still offers that center because the scene's pose lookup can resolve hidden nodes. The pointer and snap mark can land on an invisible box that the release picker cannot accept.",
+   "fix": [
+    "apps/guide-stoat/src/steps/36-large/centers.ts"
+   ],
+   "size": "line",
+   "cause": "snap source omits scene visibility gate",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The 100% command moves the viewport back to the document origin",
+   "where": "apps/guide-stoat/src/steps/36-large/commands.ts:65 (useCommands)",
+   "severity": "medium",
+   "scenario": "Navigate to the second page and choose 100%. The command replaces the pan and zoom with HOME_VIEW, taking the user back to the first page, whereas the other zoom commands keep the canvas center anchored. The actual-size command should retain the point being viewed while setting the scale to one.",
+   "fix": [
+    "apps/guide-stoat/src/steps/36-large/commands.ts"
+   ],
+   "size": "line",
+   "cause": "actual size implemented as full view reset",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Ending one stencil carry clears another carry's ghost",
+   "where": "apps/guide-stoat/src/steps/36-large/StencilPalette.tsx:84 (StencilPalette)",
+   "severity": "low",
+   "scenario": "On a touch screen drag one stencil with each finger. Release either finger while the other is stationary. Its completion removes the single shared ghost, including when the remaining finger most recently supplied the ghost. The other pointer's carry stays active without its preview until it moves again.",
+   "fix": [
+    "apps/guide-stoat/src/steps/36-large/StencilPalette.tsx"
+   ],
+   "size": "function",
+   "cause": "independent pointer sessions share unowned ghost state",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A hidden lane remains an active destination for Add box",
+   "where": "apps/guide-stoat/src/steps/36-large/edits.ts:27 (laneOf)",
+   "severity": "low",
+   "scenario": "Hide Lane in Paint order, then click Add box. The command spends a slot and adds an undo entry for a child that cannot be seen. Its availability and destination should account for the effective visibility of the lane.",
+   "fix": [
+    "apps/guide-stoat/src/steps/36-large/edits.ts"
+   ],
+   "size": "line",
+   "cause": "lane search includes hidden nodes",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Canceling a stencil drag can still insert a stencil",
+   "where": "apps/guide-stoat/src/steps/36-large/StencilPalette.tsx:101 (StencilPalette)",
+   "severity": "medium",
+   "scenario": "Start dragging a stencil with the mouse, press Escape while holding the button, and release over the original palette cell. The cancel path clears the ghost but leaves the cell's click handler armed, so the release can insert the stencil in the main canvas despite cancellation.",
+   "size": "function",
+   "cause": "click suppression only on normal drag end",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "The Start color slider reports blue when the Start box's fill is a gradient",
+   "where": "apps/guide-stoat/src/steps/36-large/toolbars.tsx:102 (HistoryBar)",
+   "severity": "low",
+   "scenario": "Run Recolor twice in the opening document to rotate Done's gradient through Later to Start. The slider announces the first preset color even though Start has a gradient and no preset matches.",
+   "size": "function",
+   "cause": "unmatched paint forced to the first preset",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Resizing a box from the overview bypasses Stoat's minimum dimensions",
+   "where": "apps/guide-stoat/src/steps/36-large/Stoat.tsx:318 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Resize Start below 60 by 40 using its handles in the overview. The overview shares the editable scene and selection, but only the main canvas receives the clamp behavior, so the two canvases enforce different limits on the same box.",
+   "size": "line",
+   "cause": "resize options passed only to the main canvas",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "The Boxes list treats locked and hidden rows as selection targets",
+   "where": "apps/guide-stoat/src/steps/36-large/SelectionList.tsx:76 (SelectionList)",
+   "severity": "medium",
+   "scenario": "Lock Work, select Start, then click Work in the Boxes tab. The list presents Work as an ordinary actionable row and sends a replace-selection request. The scene drops Work because it is locked, so the click silently clears Start. The row should indicate that it cannot be selected and leave the existing selection intact.",
+   "size": "function",
+   "cause": "list activation bypasses scene eligibility before replacing selection",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": null,
+ "lines": 3117
+}

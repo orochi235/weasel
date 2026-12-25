@@ -4,6 +4,7 @@
  */
 import { graphemeEnds, trackedEnd } from './measure/graphemes';
 import type { LineOrder } from './layout/bidiLines';
+import type { RunCluster } from './markdownText';
 
 /** The code points of a layout's runs in one sequence. */
 export interface RunSequence {
@@ -16,6 +17,8 @@ export interface RunSequence {
   runBase: number[];
   /** Per UTF-16 offset into the texts joined, how many tracked grapheme clusters close at or before it. */
   closed: Uint32Array;
+  /** Per UTF-16 offset into the texts joined, whether a grapheme cluster closes there: 0 none, 1 an untracked one, 2 a tracked one. */
+  ends: Uint8Array;
 }
 
 /** A UTF-16 span of one run's text, set on a line; `hyphen` when it closes a
@@ -45,9 +48,31 @@ export function sequenceOf(runs: readonly { text: string }[]): RunSequence {
     }
   });
   const closed = new Uint32Array(joined.length + 1);
-  for (const end of graphemeEnds(joined)) if (trackedEnd(joined, end)) closed[end] = 1;
+  const ends = new Uint8Array(joined.length + 1);
+  let start = 0;
+  for (const end of graphemeEnds(joined)) {
+    const tracked = trackedEnd(joined, start, end);
+    ends[end] = tracked ? 2 : 1;
+    if (tracked) closed[end] = 1;
+    start = end;
+  }
   for (let i = 1; i < closed.length; i++) closed[i] += closed[i - 1];
-  return { cps, runOf, startOf, endOf, runBase, closed };
+  return { cps, runOf, startOf, endOf, runBase, closed, ends };
+}
+
+/** The grapheme clusters closing in `p`, as offsets into its text, the last at its end: a cluster
+ *  the next run continues ends there untracked. A hyphen it closes on is tracked. */
+export function clustersOf(seq: RunSequence, p: Piece): RunCluster[] {
+  const base = seq.runBase[p.run] + p.start;
+  const length = p.end - p.start;
+  const out: RunCluster[] = [];
+  for (let o = 1; o <= length; o++) {
+    const at = seq.ends[base + o];
+    if (at !== 0) out.push({ end: o, tracked: at === 2 });
+  }
+  if (out.length === 0 || out[out.length - 1].end !== length) out.push({ end: length, tracked: false });
+  if (p.hyphen) out[out.length - 1].tracked = true;
+  return out;
 }
 
 /** How many tracked grapheme clusters close inside `p`: how many times its run's

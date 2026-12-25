@@ -5,6 +5,8 @@
  * a DOM overlay agree on how many gaps a string has.
  */
 
+import { isDefaultIgnorable } from '@weasel-js/font';
+
 let segmenter: Intl.Segmenter | null | undefined;
 
 const NEEDS_SEGMENTING = /[\r\u0300-\uffff]/;
@@ -82,14 +84,30 @@ function segmentedEnds(seg: Intl.Segmenter, text: string, out: number[]): number
   return n;
 }
 
-/** Whether the cluster of `text` closing at `end` is tracked: every one but a
- *  soft hyphen, a cluster of its own that takes no room until a line wraps at
- *  it and it draws a hyphen in its place. */
-export const trackedEnd = (text: string, end: number): boolean => text.charCodeAt(end - 1) !== 0xad;
+/**
+ * Whether the cluster `text.slice(start, end)` is tracked: every one but a
+ * cluster made only of default-ignorable code points (a soft hyphen, a
+ * zero-width space, a word joiner, a BOM), which draws nothing, so CSS
+ * `letter-spacing` leaves it out. A soft hyphen tracks once a line wraps at it
+ * and it draws a hyphen in its place, but that hyphen is counted where it is
+ * drawn. A visible cluster ending in one, `A` and a ZWJ, is tracked.
+ */
+export function trackedEnd(text: string, start: number, end: number): boolean {
+  for (let i = start; i < end; i++) {
+    const cp = text.codePointAt(i)!;
+    if (cp < 0xad || !isDefaultIgnorable(cp)) return true;
+    if (cp > 0xffff) i++;
+  }
+  return false;
+}
 
-/** How many times `text` is tracked: its grapheme clusters, less its soft hyphens. */
+/** How many times `text` is tracked: its grapheme clusters, less those that draw nothing. */
 export function trackedClusterCount(text: string): number {
   let n = 0;
-  for (const end of graphemeEnds(text)) if (trackedEnd(text, end)) n++;
+  let start = 0;
+  for (const end of graphemeEnds(text)) {
+    if (trackedEnd(text, start, end)) n++;
+    start = end;
+  }
   return n;
 }

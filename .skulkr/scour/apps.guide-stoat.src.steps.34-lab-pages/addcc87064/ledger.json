@@ -1,0 +1,404 @@
+{
+ "area": "apps.guide-stoat.src.steps.34-lab-pages",
+ "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "files": [
+  "apps/guide-stoat/src/steps/34-lab-pages/BoxHandles.tsx",
+  "apps/guide-stoat/src/steps/34-lab-pages/RouteLength.tsx",
+  "apps/guide-stoat/src/steps/34-lab-pages/RoutingLab.css",
+  "apps/guide-stoat/src/steps/34-lab-pages/RoutingLab.tsx",
+  "apps/guide-stoat/src/steps/34-lab-pages/config.ts",
+  "apps/guide-stoat/src/steps/34-lab-pages/layers.ts",
+  "apps/guide-stoat/src/steps/34-lab-pages/pages.ts",
+  "apps/guide-stoat/src/steps/34-lab-pages/route.ts",
+  "apps/guide-stoat/src/steps/34-lab-pages/routeInstrument.tsx",
+  "apps/guide-stoat/src/steps/34-lab-pages/routeMarks.ts",
+  "apps/guide-stoat/src/steps/34-lab-pages/routingScene.ts",
+  "apps/guide-stoat/src/steps/34-lab-pages/sceneInstrument.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1640794,
+   "minutes": 1.1185,
+   "at": "2026-12-24T09:56:34.031Z",
+   "findings": 5
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.31928579999999995,
+   "minutes": 1.2381666666666666,
+   "at": "2026-12-24T09:57:53.944Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.31546949999999996,
+   "minutes": 1.35005,
+   "at": "2026-12-24T09:59:22.000Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2875499,
+   "minutes": 1.2065000000000001,
+   "at": "2026-12-24T10:00:35.837Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2727688,
+   "minutes": 1.135,
+   "at": "2026-12-24T10:01:45.464Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Auto stub jumps past the destination at small positive gaps",
+   "where": "apps/guide-stoat/src/steps/34-lab-pages/route.ts:95 (route)",
+   "severity": "medium",
+   "scenario": "Start with the route page's boxes and move the second to x=166, y=100. The boxes still face horizontally and their facing sides are 16 units apart. Auto runs 24 units from x=150 to x=174, then doubles back to x=166. The documented half-gap would run 8 units to x=158. Moving the second box one unit farther right drops the auto stub from 24 to 9.",
+   "fix": [
+    "apps/guide-stoat/src/steps/34-lab-pages/route.ts"
+   ],
+   "size": "line",
+   "cause": "fallback replaces the half-gap for positive gaps up to 16",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Two touch drags overwrite each other's box positions",
+   "where": "apps/guide-stoat/src/steps/34-lab-pages/BoxHandles.tsx:38 (BoxHandle)",
+   "severity": "medium",
+   "scenario": "On the route page, put one finger on each box before moving either, then drag both. Each pointer has a separate session and writes a full state built from its press snapshot. Moving or releasing either finger restores the other box's old position. Canceling one drag after releasing the other can also erase the completed move.",
+   "fix": [
+    "apps/guide-stoat/src/steps/34-lab-pages/BoxHandles.tsx"
+   ],
+   "size": "function",
+   "cause": "concurrent sessions replace the entire state from independent press snapshots",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Clicking a box fails to focus its arrow-key control",
+   "where": "apps/guide-stoat/src/steps/34-lab-pages/BoxHandles.tsx:37 (BoxHandle)",
+   "severity": "medium",
+   "scenario": "Click the first box and then press ArrowRight. Canceling the pointerdown default prevents the browser from focusing the tab-focusable handle, and the handler never focuses it explicitly. The arrow therefore does not move the clicked box unless it already had focus.",
+   "fix": [
+    "apps/guide-stoat/src/steps/34-lab-pages/BoxHandles.tsx"
+   ],
+   "size": "line",
+   "cause": "pointer press suppresses default focus",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Rotating a scene box leaves its link attached to the old edge",
+   "where": "apps/guide-stoat/src/steps/34-lab-pages/routingScene.ts:22 (routeOf)",
+   "severity": "medium",
+   "scenario": "Use the scene page's select tool and the draw preset's rotate handle to turn box a by 90 degrees. The right-side midpoint of its original 80-by-48 rectangle is now outside the drawn box, yet the a-b link still starts there. The link should meet the painted box after the edit.",
+   "fix": [
+    "apps/guide-stoat/src/steps/34-lab-pages/routingScene.ts",
+    "apps/guide-stoat/src/steps/34-lab-pages/route.ts",
+    "apps/guide-stoat/src/steps/34-lab-pages/sceneInstrument.tsx"
+   ],
+   "size": "design",
+   "cause": "a rotatable pose is passed to an axis-aligned routing model",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Pinning the scene page's auto levers changes the links immediately",
+   "where": "apps/guide-stoat/src/steps/34-lab-pages/sceneInstrument.tsx:17 (SceneBody)",
+   "severity": "medium",
+   "scenario": "Open a fresh scene page and pin Leaves by. With auto the b-c link leaves left, but the panel has no reported route value and pinning uses the schema's right default, flipping the link. Pinning Stub likewise uses the schema default of 40 even though a-b runs 48. The page needs a control that represents the per-link auto values so a pin does not silently substitute an unrelated fallback.",
+   "fix": [
+    "apps/guide-stoat/src/steps/34-lab-pages/sceneInstrument.tsx",
+    "apps/guide-stoat/src/steps/34-lab-pages/config.ts"
+   ],
+   "size": "design",
+   "cause": "a shared auto control has no scene-derived reading for independently routed links",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Routing settings skip duplicated links",
+   "where": "apps/guide-stoat/src/steps/34-lab-pages/routingScene.ts:74 (routeLinksWith)",
+   "severity": "medium",
+   "scenario": "Select the scene's boxes and links and duplicate them with the draw preset's Duplicate action. The copied links have fresh IDs and retain their derivations. Change Style to Straight. Only the two original links change, while the copies retain their old style even though they are in the same trial.",
+   "size": "function",
+   "cause": "settings writes enumerate seed IDs instead of live links",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Returning Leaves by to Auto can leave its resolved value blank",
+   "where": "apps/guide-stoat/src/steps/34-lab-pages/BoxHandles.tsx:83 (BoxHandles)",
+   "severity": "medium",
+   "scenario": "With the opening boxes, Auto resolves to Right. Pin Right, then return to Auto. The report from the previous Auto stretch expires, but the effect dependencies still contain the same side and stub, so the panel loses the quoted Right value until geometry changes the result. It should quote Right immediately.",
+   "size": "design",
+   "cause": "report effect does not track Auto transitions",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Zooming during a box drag detaches the box from the pointer",
+   "where": "apps/guide-stoat/src/steps/34-lab-pages/BoxHandles.tsx:40 (BoxHandle)",
+   "severity": "medium",
+   "scenario": "Hold a box with the mouse, zoom the trial with the wheel, and continue dragging or release. The handle is drawn with the new camera, but the session converts the entire displacement using the press-time zoom and ignores any change in pan. The grabbed world point should stay under the pointer, or the camera change should end the drag.",
+   "size": "function",
+   "cause": "drag conversion freezes the camera at pointer-down",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "An elbow can double back through the source when its departure side is pinned",
+   "where": "apps/guide-stoat/src/steps/34-lab-pages/route.ts:108 (route)",
+   "severity": "medium",
+   "scenario": "Move the second box to the same y coordinate as the first while it remains to the right. Choose Elbow, pin Leaves by to Left, and set radius to zero. The route goes left from the first box and then reverses along the same horizontal line, passing through the source to reach the target. It should turn around the source while honoring the pinned departure side.",
+   "size": "design",
+   "cause": "three-leg construction has no clearance leg for a reverse departure",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Corner radius changes leave marks on the old elbow looking current",
+   "where": "apps/guide-stoat/src/steps/34-lab-pages/routeMarks.ts:25 (ROUTE_MARKS)",
+   "severity": "medium",
+   "scenario": "Set the radius to zero, pin a Kink mark to a sharp elbow vertex, then raise the radius. The rendered route no longer goes through that vertex, but the mark stays current because radius is absent from the position dependencies. A mark on the old route should become stale when the corner is reshaped.",
+   "size": "line",
+   "cause": "staleness tracks construction vertices instead of the rendered corner",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The scene page requests Auto readouts that it never supplies",
+   "where": "apps/guide-stoat/src/steps/34-lab-pages/sceneInstrument.tsx:27 (sceneInstrument)",
+   "severity": "low",
+   "scenario": "Open the scene page with the default elbow configuration. Both Leaves by and Stub request quoted Auto values, but only the route page reports values. In the scene, A to B leaves right and B to C leaves left, with different computed stubs, so a single quoted value could not describe them. The scene's controls should either identify each link's result or omit the single-value quote.",
+   "fix": [
+    "apps/guide-stoat/src/steps/34-lab-pages/config.ts"
+   ],
+   "size": "function",
+   "cause": "single-route quote settings reused for independently routed links",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Route handles bypass the dispatcher that arbitrates competing gestures",
+   "where": "apps/guide-stoat/src/steps/34-lab-pages/BoxHandles.tsx:35 (BoxHandle)",
+   "severity": "low",
+   "scenario": "Begin dragging a box, then use the trackpad or wheel to zoom the trial while the pointer remains down. The camera can change independently, while the box handler keeps converting screen deltas with the zoom captured at press time. The grabbed point can move away from the pointer. The reference example should bind the move through the gesture system and arbitrate or account for camera changes during the drag.",
+   "fix": [
+    "apps/guide-stoat/src/steps/34-lab-pages/BoxHandles.tsx",
+    "apps/guide-stoat/src/steps/34-lab-pages/routeInstrument.tsx"
+   ],
+   "size": "design",
+   "cause": "standalone drag session uses a press-time camera transform",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Route picture exports crop boxes moved past the starting frame",
+   "where": "apps/guide-stoat/src/steps/34-lab-pages/routeMarks.ts:22 (ROUTE_MARKS.targets)",
+   "severity": "medium",
+   "scenario": "Pan or zoom for room and move the second box to x=480. It and its link are still visible in the live trial, but the picture compositor clips the layers at world x=460. The exported figure cuts off the destination and the final part of the route.",
+   "fix": [
+    "apps/guide-stoat/src/steps/34-lab-pages/routeMarks.ts"
+   ],
+   "size": "design",
+   "cause": "fixed annotation and export bounds for movable geometry",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Changes to hidden levers mark an unchanged route stale",
+   "where": "apps/guide-stoat/src/steps/34-lab-pages/routeMarks.ts:25 (ROUTE_MARKS.targets)",
+   "severity": "low",
+   "scenario": "Mark a Straight route, switch to Curved, change Tension, and switch back to Straight. The route is identical to the marked one because the Straight branch ignores Tension, but the mark remains stale. Stub likewise participates in stale checks for styles that ignore it.",
+   "size": "function",
+   "cause": "unconditional position dependencies for style-specific settings",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "lines": 632
+}

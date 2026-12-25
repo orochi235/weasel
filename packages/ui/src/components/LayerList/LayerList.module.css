@@ -9,8 +9,10 @@
   gap: var(--wzl-space-4);
 }
 
+/* Both wrap, so in a narrow panel the palette drops under the title and then wraps its own buttons. */
 .head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--wzl-space-4);
@@ -26,6 +28,8 @@
 
 .palette {
   display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
   gap: var(--wzl-space-2);
 }
 

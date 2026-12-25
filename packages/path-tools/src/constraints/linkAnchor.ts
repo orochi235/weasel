@@ -24,7 +24,7 @@ import {
   type Point,
 } from '@weasel-js/geom';
 import {
-  annotationLayerIds, commitOps, pathOperationTags, planeMap, planeMatrix, planeToPlane, type PlaneMap, type EditAnchorsDep, type NodeId,
+  annotationLayerIds, commitOps, finiteThroughout, pathOperationTags, planeMap, planeMatrix, planeToPlane, type PlaneMap, type EditAnchorsDep, type NodeId,
   type SceneNode, type AnyScene,
 } from '@weasel-js/core';
 import { editAnchorsAction, type LinkableAnchorDrag } from '../pathEdit/editAnchors/editAnchors';
@@ -240,6 +240,8 @@ export const linkAnchorAction = defineAction({
         ...move,
         kind: 'link-anchor',
         onEnd(endCtx, reason): void {
+          // A release past the last move is a frame of its own: take it before reading where the drag left the path.
+          if (reason === 'commit' && endCtx.drag && finiteThroughout(endCtx.world)) move.onMove?.(endCtx);
           const path = reason === 'commit' ? move.editedPath!() : null;
           const params = resolveParams(opts?.params);
           const camera = deps.view?.get();

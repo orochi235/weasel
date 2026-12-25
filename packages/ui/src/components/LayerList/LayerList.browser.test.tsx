@@ -54,3 +54,20 @@ test('a row with no remove button keeps the remove column a themed button height
   const left = (name: string) => screen.getByRole('checkbox', { name }).getBoundingClientRect().left;
   expect(left('Show Beta')).toBe(left('Show Alpha'));
 });
+
+test('a narrow panel keeps every add button inside the list', () => {
+  for (const width of [240, 160]) {
+    const { unmount } = renderWithIcons(
+      <div style={{ width }}>
+        <LayerList items={[]} title="Layers" addKinds={['Rectangle', 'Ellipse', 'Polygon']} onAdd={() => {}} />
+      </div>,
+    );
+    const box = screen.getByRole('heading', { name: 'Layers' }).parentElement!.parentElement!.getBoundingClientRect();
+    for (const kind of ['Rectangle', 'Ellipse', 'Polygon']) {
+      const add = screen.getByRole('button', { name: `Add ${kind}` }).getBoundingClientRect();
+      expect(add.left, `${kind} at ${width}`).toBeGreaterThanOrEqual(box.left);
+      expect(add.right, `${kind} at ${width}`).toBeLessThanOrEqual(box.right);
+    }
+    unmount();
+  }
+});

@@ -23,6 +23,12 @@ describe('window widget', () => {
     expect(textWidth(shown, 12, ctx.defaultFont)).toBeLessThanOrEqual(160 - M.edge * 2 - M.closeSize - 4);
   });
 
+  it('draws a title holding a line break as one line', () => {
+    const win = createWindow({ ...opts, width: 400, title: 'Preview\nDetails' });
+    const text = win.draw(ctx).find((c): c is TextDrawCommand => c.kind === 'text')!;
+    expect(text.runs.map((r) => r.text).join('')).toBe('Preview Details');
+  });
+
   it('draws a titlebar, a border ring, a title and a close glyph', () => {
     const win = createWindow(opts);
     const cmds = win.draw(ctx);
@@ -106,6 +112,19 @@ describe('window widget', () => {
     it('drops the ring where a stance sets no border width, and dashes it where it says dashed', () => {
       expect(ring(createWindow({ ...opts, stance: 'clarify' }).draw(ctx))).toBeUndefined();
       expect(ring(createWindow({ ...opts, stance: 'debug' }).draw(ctx))?.stroke.dash?.length).toBeGreaterThan(0);
+    });
+
+    it('drops the ring where a stance sets border-style none or hidden beside a positive width, rect and round', () => {
+      const stroked = (cmds: Cmd[]) => cmds.filter((c) => c.kind === 'path' && c.stroke !== undefined && c.stroke.width === 3);
+      for (const style of ['none', 'hidden']) {
+        const tokens = { ...ctx.tokens, '--wzl-stance-debug-border-width': '3px', '--wzl-stance-debug-border-style': style };
+        const c = { ...ctx, tokens };
+        expect(stroked(createWindow({ ...opts, stance: 'debug' }).draw(c))).toHaveLength(0);
+        expect(stroked(createWindow({ ...opts, stance: 'debug', shape: 'round', height: 200 }).draw(c))).toHaveLength(0);
+      }
+      const solid = { ...ctx, tokens: { ...ctx.tokens, '--wzl-stance-debug-border-width': '3px', '--wzl-stance-debug-border-style': 'solid' } };
+      expect(stroked(createWindow({ ...opts, stance: 'debug' }).draw(solid))).toHaveLength(1);
+      expect(stroked(createWindow({ ...opts, stance: 'debug', shape: 'round', height: 200 }).draw(solid))).toHaveLength(1);
     });
 
     it('resolves a tint through the draw context: an index as the tint ref, a color source as given', () => {
@@ -282,6 +301,16 @@ describe('window widget', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('closes from the top pixel of the close box, inside the north band', () => {
+    const onClose = vi.fn(), onResize = vi.fn();
+    const win = createWindow({ ...opts, onClose, onResize });
+    const x = 300 - M.edge - M.closeSize / 2, y = 100 + (M.titleH - M.closeSize) / 2 + 0.5;
+    win.onPointer({ type: 'down', x, y, native: null });
+    win.onPointer({ type: 'up', x, y, native: null });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onResize).not.toHaveBeenCalled();
+  });
+
   it('a press and release in the interior fires onContentClick', () => {
     const onContentClick = vi.fn();
     const win = createWindow({ ...opts, onContentClick });
@@ -394,6 +423,61 @@ describe('window widget stays on the host', () => {
     expect(win.bounds.x).toBe(300);
     win.draw(ctx);
     expect(win.bounds).toEqual({ x: 300, y: 200, width: 200, height: 150 });
+  });
+
+  it('stops a north resize at the canvas top, its bottom held, through the release', () => {
+    const onResize = vi.fn();
+    const win = createWindow({ ...opts, onResize });
+    win.draw(ctx);
+    win.onPointer({ type: 'down', x: 200, y: 101, native: null });
+    win.onPointer({ type: 'move', x: 200, y: -80, native: null });
+    expect(win.bounds).toEqual({ x: 100, y: 0, width: 200, height: 250 });
+    win.onPointer({ type: 'up', x: 200, y: -120, native: null });
+    expect(win.bounds).toEqual({ x: 100, y: 0, width: 200, height: 250 });
+    expect(onResize).toHaveBeenLastCalledWith({ x: 100, y: 0, width: 200, height: 250 });
+  });
+
+  it('stops a round window\'s north rim pull at the canvas top', () => {
+    const win = createWindow({ id: 'r', title: 'R', shape: 'round', x: 100, y: 50, width: 200, height: 200 });
+    win.draw(ctx);
+    win.onPointer({ type: 'down', x: 200, y: 52, native: null });
+    win.onPointer({ type: 'move', x: 200, y: -100, native: null });
+    expect(win.bounds).toEqual({ x: 75, y: 0, width: 250, height: 250 });
+  });
+
+  it('puts a canceled move back onto a canvas that narrowed under the drag', () => {
+    const onMove = vi.fn();
+    const win = createWindow({ ...opts, x: 400, width: 100, onMove });
+    win.draw({ ...ctx, dims: { width: 500, height: 600 } });
+    win.onPointer({ type: 'down', x: 450, y: 100 + M.titleH / 2, native: null });
+    win.onPointer({ type: 'move', x: 440, y: 100 + M.titleH / 2, native: null });
+    win.draw({ ...ctx, dims: { width: 350, height: 600 } });
+    win.onPointer({ type: 'cancel', native: null });
+    expect(win.bounds).toEqual({ x: 250, y: 100, width: 100, height: 150 });
+    expect(onMove).toHaveBeenLastCalledWith({ x: 250, y: 100, width: 100, height: 150 });
+  });
+
+  it('puts a canceled edge resize back onto a canvas that narrowed under the drag', () => {
+    const win = createWindow({ ...opts, x: 400, width: 100 });
+    win.draw({ ...ctx, dims: { width: 500, height: 600 } });
+    win.onPointer({ type: 'down', x: 401, y: 175, native: null });
+    win.onPointer({ type: 'move', x: 381, y: 175, native: null });
+    win.draw({ ...ctx, dims: { width: 350, height: 600 } });
+    win.onPointer({ type: 'cancel', native: null });
+    expect(win.bounds).toEqual({ x: 250, y: 100, width: 100, height: 150 });
+  });
+
+  it('puts a canceled drag back exactly where it began on an unchanged canvas, overhang and all', () => {
+    const win = drawn();
+    win.onPointer({ type: 'down', x: 299, y: 175, native: null });
+    win.onPointer({ type: 'move', x: 1000, y: 175, native: null });
+    win.onPointer({ type: 'up', x: 1000, y: 175, native: null });
+    const overhanging = win.bounds;
+    expect(overhanging.x + overhanging.width).toBeGreaterThan(800);
+    win.onPointer({ type: 'down', x: 150, y: 100 + M.titleH / 2, native: null });
+    win.onPointer({ type: 'move', x: 160, y: 100 + M.titleH / 2, native: null });
+    win.onPointer({ type: 'cancel', native: null });
+    expect(win.bounds).toEqual(overhanging);
   });
 
   it('does not fight a resize drag that crosses the host edge', () => {

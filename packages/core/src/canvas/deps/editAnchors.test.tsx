@@ -168,17 +168,17 @@ describe('useEditAnchorsDepSource', () => {
 
   describe('anchorUnder', () => {
     /** Triangle (0,0)-(10,0)-(10,10) open for edit, under a view of scale `at.scale` and kit settings `at.kit`. */
-    function openTriangle(at: { scale?: number; kit?: KitSettingsStore }) {
+    function openTriangle(at: { scale?: number; kit?: KitSettingsStore; parallax?: { pan: number; zoom: number } }) {
       const path = {
         kind: 'polygon',
         commands: new Uint8Array([0, 1, 1]),
         coords: new Float32Array([0, 0, 10, 0, 10, 10]),
       };
       const scene = {
-        layers: [{ id: 'default' }],
+        layers: [{ id: 'default', ...(at.parallax ? { parallax: at.parallax } : {}) }],
         overrides: { read: () => undefined },
         renderOrder: () => ['tri'] as NodeId[],
-        get: (id: NodeId) => (id === 'tri' ? { id: 'tri', kind: 'mark', pose: path, data: null } : undefined),
+        get: (id: NodeId) => (id === 'tri' ? { id: 'tri', kind: 'mark', layer: 'default', pose: path, data: null } : undefined),
         update: () => {},
       } as unknown as Scene<unknown, string, unknown>;
       const sel = { current: ['tri'] as NodeId[], set: () => {} } as unknown as SelectionApi;
@@ -217,6 +217,12 @@ describe('useEditAnchorsDepSource', () => {
     it('measures its reach in screen pixels: zoomed in, 5 world units (40 px) misses; zoomed out, 50 (5 px) hits', () => {
       expect(openTriangle({ scale: 8 }).dep().anchorUnder({ x: 15, y: 0 })).toBe(-1);
       expect(openTriangle({ scale: 0.1 }).dep().anchorUnder({ x: 60, y: 0 })).toBe(1);
+    });
+
+    it("measures its reach at the scale the path's parallax layer is drawn with, not the camera's", () => {
+      // A layer that does not zoom, under a camera at 4x: six plane units are six pixels, inside the default reach.
+      expect(openTriangle({ scale: 4, parallax: { pan: 1, zoom: 0 } }).dep().anchorUnder({ x: 16, y: 0 })).toBe(1);
+      expect(openTriangle({ scale: 4 }).dep().anchorUnder({ x: 16, y: 0 })).toBe(-1);
     });
 
     it('takes its reach from targets.anchorClickPx', () => {

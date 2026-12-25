@@ -424,3 +424,15 @@ describe("a leaf inside another's value", () => {
     expect(() => f.list([], f.number(0).auto())).toThrow(/an item.*\.auto/);
   });
 });
+
+describe('an empty key', () => {
+  it('is refused, since the empty path names the whole config', () => {
+    expect(() => resolveConfigSchema(f.schema({ '': f.number(1) }))).toThrow(
+      /config key "" is empty/,
+    );
+    expect(() => resolveConfigSchema(f.schema({ view: f.group({ '': f.number(1) }) }))).toThrow(
+      /under "view"/,
+    );
+    expect(() => f.object({ '': f.number(0) })).toThrow(/f\.object field "" is empty/);
+  });
+});

@@ -10,25 +10,48 @@ import { layoutTextPose } from './layout/textPoseLayout';
 import type { TextPose } from './pose';
 
 /**
+ * A caret cell by its two stops: where the caret sits before its source characters (`start`, at `startX`) and
+ * after them (`end`, at `endX`). A left-to-right cell's start is its pen and its end the pen plus its advance; a
+ * right-to-left cell's are the other way round. Tracking tighter than the glyph can put the end on either side.
+ */
+interface CaretCell {
+  start: number;
+  end: number;
+  startX: number;
+  endX: number;
+  /** Whether a cell with an advance made it: one with none, a combining mark, sits where the pen was before
+   *  kerning pulled the next glyph back, so it places no stop. */
+  wide: boolean;
+  clusterEnd: boolean;
+}
+
+function caretCell(c: LaidOutCell): CaretCell {
+  const rtl = c.level % 2 === 1;
+  const far = c.x + c.advance;
+  return {
+    start: c.srcIndex, end: c.srcEnd, startX: rtl ? far : c.x, endX: rtl ? c.x : far,
+    wide: c.advance !== 0, clusterEnd: c.clusterEnd,
+  };
+}
+
+/**
  * Merge neighboring cells a caret cannot stop between into one cell spanning
  * them: the cells of one grapheme cluster (a letter and its combining mark,
  * the parts of a joined emoji), and cells drawn from one source character
- * (the two `S`s an uppercased `ß` becomes).
+ * (the two `S`s an uppercased `ß` becomes). The merged cell starts where its
+ * first cell with an advance starts and ends where its last one ends.
  */
-function caretCells(cells: readonly LaidOutCell[]): LaidOutCell[] {
-  const out: LaidOutCell[] = [];
-  for (const c of cells) {
+function caretCells(cells: readonly LaidOutCell[]): CaretCell[] {
+  const out: CaretCell[] = [];
+  for (const cell of cells) {
     const prev = out[out.length - 1];
-    if (prev && (!prev.clusterEnd || (prev.srcIndex === c.srcIndex && prev.srcEnd === c.srcEnd))) {
-      // A zero-width cell (a combining mark) sits where the pen was before
-      // kerning pulled the next glyph back, so it must not stretch the span.
-      const [x0, x1] = c.advance === 0 ? [prev.x, prev.x + prev.advance]
-        : prev.advance === 0 ? [c.x, c.x + c.advance]
-        : [Math.min(prev.x, c.x), Math.max(prev.x + prev.advance, c.x + c.advance)];
+    const c = caretCell(cell);
+    if (prev && (!prev.clusterEnd || (prev.start === c.start && prev.end === c.end))) {
+      const startX = prev.wide || !c.wide ? prev.startX : c.startX;
+      const endX = c.wide || !prev.wide ? c.endX : prev.endX;
       out[out.length - 1] = {
-        ...prev, x: x0, advance: x1 - x0,
-        srcIndex: Math.min(prev.srcIndex, c.srcIndex), srcEnd: Math.max(prev.srcEnd, c.srcEnd),
-        clusterEnd: c.clusterEnd,
+        start: Math.min(prev.start, c.start), end: Math.max(prev.end, c.end),
+        startX, endX: prev.wide || c.wide ? endX : startX, wide: prev.wide || c.wide, clusterEnd: c.clusterEnd,
       };
     } else {
       out.push(c);
@@ -69,8 +92,9 @@ export interface CaretIndexAtOptions {
 /**
  * Map a world-space point inside `pose` to a character offset into the pose's
  * text (0..length). Clicks above the first line clamp to 0; clicks below the
- * last line clamp to the end. Within a line, the caret lands on whichever
- * side of the character under `x` its advance cell's midpoint puts it.
+ * last line clamp to the end. Within a line, the caret takes the nearest
+ * stop of the cells under `x`: where cells tile, whichever side of the
+ * character under `x` its midpoint puts it on.
  *
  * Honors `pose.runs` (a mixed-size line snaps on the cells each run actually
  * produced) and `pose.verticalAlign`. The offset is into the runs'
@@ -82,7 +106,7 @@ export function caretIndexAt(x: number, y: number, pose: TextPose, opts: CaretIn
   if (lines.length === 0) return 0;
 
   const last = lines[lines.length - 1];
-  if (y < dy + lines[0].y0) return lines[0].cells[0]?.srcIndex ?? lines[0].srcEnd;
+  if (y < dy + lines[0].y0) return 0;
   if (y >= dy + last.y1) return pose.text.length;
 
   let line = last;
@@ -90,32 +114,39 @@ export function caretIndexAt(x: number, y: number, pose: TextPose, opts: CaretIn
     if (y < dy + candidate.y1) { line = candidate; break; }
   }
 
-  // Cells are in logical order and their x values need not ascend, so the
-  // sweep has to be in visual order and each cell's own extent is what it is
-  // tested against — the next cell along is not its right edge.
   if (line.cells.length === 0) return line.srcEnd;
-  const stops = caretCells(line.cells).map(caretStops).sort((a, b) => a.left - b.left);
-
-  for (const s of stops) {
-    // The right half answers from the cell itself, not from the next one
-    // along: where the direction changes, the two name different offsets.
-    if (x < dx + (s.left + s.right) / 2) return s.atLeft;
-    if (x < dx + s.right) return s.atRight;
-  }
-  let trailing = stops[0]!;
-  for (const s of stops) if (s.right >= trailing.right) trailing = s;
-  return trailing.atRight;
+  return offsetAt(x - dx, caretCells(line.cells));
 }
 
-/** A cell's two edges, left to right, and the offset the caret takes at each. Its pen
- *  starts at `x` on the character's logical start, or its end in a right-to-left cell,
- *  and tracking tighter than the glyph can carry its other edge back to the left. */
-function caretStops(c: LaidOutCell): { left: number; right: number; atLeft: number; atRight: number } {
-  const rtl = c.level % 2 === 1;
-  const atPen = rtl ? c.srcEnd : c.srcIndex;
-  const atEnd = rtl ? c.srcIndex : c.srcEnd;
-  const end = c.x + c.advance;
-  return end >= c.x
-    ? { left: c.x, right: end, atLeft: atPen, atRight: atEnd }
-    : { left: end, right: c.x, atLeft: atEnd, atRight: atPen };
+/**
+ * The offset of the caret stop nearest `x` among the cells whose extent holds it: where cells tile, the side of
+ * the character under `x` its midpoint puts it on, and where tracking sets cells back over each other, a stop
+ * inside another cell stays reachable. On a tie the stop farther along the left-to-right sweep wins, so a point on
+ * the edge between two cells answers from the one it opens. Outside every cell: before the first, its left stop;
+ * in a gap, the left stop of the cell after it; past the line, the stop of the edge reaching farthest right.
+ */
+function offsetAt(x: number, cells: readonly CaretCell[]): number {
+  // Cells are in logical order and their x values need not ascend, so the sweep is in visual order and each
+  // cell is tested against its own extent.
+  const sorted = cells.map((c) => {
+    const startLeft = c.startX <= c.endX;
+    return {
+      left: Math.min(c.startX, c.endX), right: Math.max(c.startX, c.endX),
+      atLeft: startLeft ? c.start : c.end, atRight: startLeft ? c.end : c.start,
+    };
+  }).sort((a, b) => a.left - b.left);
+  let best: number | undefined;
+  let bestDistance = Infinity;
+  for (const s of sorted) {
+    if (x < s.left || x > s.right) continue;
+    for (const [stopX, at] of [[s.left, s.atLeft], [s.right, s.atRight]] as const) {
+      const d = Math.abs(x - stopX);
+      if (d <= bestDistance) { bestDistance = d; best = at; }
+    }
+  }
+  if (best !== undefined) return best;
+  for (const s of sorted) if (x < s.left) return s.atLeft;
+  let trailing = sorted[0]!;
+  for (const s of sorted) if (s.right >= trailing.right) trailing = s;
+  return trailing.atRight;
 }

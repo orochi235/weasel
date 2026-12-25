@@ -58,8 +58,8 @@ export interface DataNode {
 /** One edge of a {@link DiagramData}, between two nodes or clusters by id. */
 export interface DataEdge {
   /** The scene node id this edge gets, for an editor that must find it again
-   *  after its ends, ports or label change. Unset, {@link edgeIdOf} derives
-   *  one from those. */
+   *  after its ends, ports, label or end labels change. Unset,
+   *  {@link edgeIdOf} derives one from those. */
   id?: string;
   /** A node's id, or a cluster's: an edge naming a cluster meets its box. */
   from: string;

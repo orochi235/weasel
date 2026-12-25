@@ -6,7 +6,7 @@ import {
 import type { DocPages } from '@weasel-js/editor';
 import { useCommands } from './commands';
 import { ID, createFirstScene } from './document';
-import { addBox, addedBoxesOf } from './edits';
+import { addBox } from './edits';
 
 const disk = vi.hoisted(() => ({ picks: [] as unknown[] }));
 vi.mock('@weasel-js/storage', async (original) => ({
@@ -47,7 +47,7 @@ function commands(scale = 1) {
   }, { wrapper: WeaselProvider });
   const run = (id: string) => act(async () => { result.current!.trigger(dynamicActionId(id)); });
   const settle = (finish: () => void) => act(async () => { finish(); });
-  return { scene, report, onDocument, run, settle, scale: () => view.scale.x, boxes: () => addedBoxesOf(scene).length };
+  return { scene, report, onDocument, run, settle, scale: () => view.scale.x, boxes: () => scene.childrenOf(ID.lane).length };
 }
 
 it.each([

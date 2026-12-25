@@ -4,7 +4,7 @@ import type { AxisDefs, Varying } from '@weasel-js/theme';
 import type { SemanticRule } from '@weasel-js/theme/engine';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
-import type { SemanticRowView } from '../theme/semantics';
+import { NO_TARGETS, type SemanticRowView } from '../theme/semantics';
 import { SemanticDrawer } from './SemanticDrawer';
 
 const axes = {
@@ -21,7 +21,7 @@ const type = (text: string) => {
 
 function renderDrawer(rule: Varying<SemanticRule>, ramps: Readonly<Record<string, readonly string[]>> = {}) {
   const onRule = vi.fn();
-  const props = { name: 'x', row, axes, ramps: () => ramps, semantics: ['x'], issues: [], onRule, onRevert: vi.fn(), onClose: vi.fn() };
+  const props = { name: 'x', row, axes, ramps: () => ramps, semantics: ['x'], targets: () => NO_TARGETS, issues: [], onRule, onRevert: vi.fn(), onClose: vi.fn() };
   const view = renderWithIcons(<SemanticDrawer {...props} rule={rule} />);
   const rerender = (next: Varying<SemanticRule>) => view.rerender(<SemanticDrawer {...props} rule={next} />);
   return { onRule, rerender };
@@ -129,7 +129,7 @@ describe('<SemanticDrawer>', () => {
     const stepsBy = { light: ['500', '700'], dark: ['500', '300'] };
     const ramps = (where: Readonly<Record<string, string>>) => ({ gray: where.mode === 'light' ? stepsBy.light : where.mode === 'dark' ? stepsBy.dark : ['500'] });
     const light = { ramp: 'gray', step: '900' } as SemanticRule;
-    const props = { name: 'x', row, axes, ramps, semantics: ['x'], issues: [], onRule, onRevert: vi.fn(), onClose: vi.fn() };
+    const props = { name: 'x', row, axes, ramps, semantics: ['x'], targets: () => NO_TARGETS, issues: [], onRule, onRevert: vi.fn(), onClose: vi.fn() };
     renderWithIcons(<SemanticDrawer {...props} rule={{ by: 'mode', light, dark: { ramp: 'gray', step: '500' } } as Varying<SemanticRule>} />);
     await userEvent.click(screen.getByRole('radio', { name: 'light' }));
     await userEvent.click(screen.getByRole('button', { name: /Step$/ }));
@@ -139,7 +139,7 @@ describe('<SemanticDrawer>', () => {
 
   it('shows a dash for what the rule produced under a pin with no rule beneath it', () => {
     const cell = { mode: 'dark', hex: '#ffffff', step: undefined, produced: undefined, pin: '#ffffff', checks: [] };
-    const props = { name: 'x', axes, ramps: () => ({}), semantics: ['x'], issues: [], onRule: vi.fn(), onRevert: vi.fn(), onClose: vi.fn() };
+    const props = { name: 'x', axes, ramps: () => ({}), semantics: ['x'], targets: () => NO_TARGETS, issues: [], onRule: vi.fn(), onRevert: vi.fn(), onClose: vi.fn() };
     renderWithIcons(<SemanticDrawer {...props} rule={{ value: '#ffffff' } as SemanticRule} row={{ ...row, cells: [cell] }} />);
     const cells = within(screen.getByRole('row', { name: /^dark/ })).getAllByRole('cell');
     expect(cells[0]).toHaveTextContent('—');

@@ -19,9 +19,9 @@ import {
   bendSegmentSymmetric, editAnchorSetTracked, pathToAnchors, type AnchorSet, type PointOrigin, type PolygonPath,
 } from '@weasel-js/geom';
 import {
-  editingLayer, inPlane, pathOperationTags, type PathRepresentation, representationOf, segmentUnder,
+  editingLayer, finiteThroughout, inPlane, pathOperationTags, type PathRepresentation, representationOf, segmentUnder,
 } from '@weasel-js/core';
-import { createPathEditPreview, finishPathEditFrame } from './editAnchors/preview';
+import { createPathEditPreview, finishPathEditFrame, pressedPathHolds } from './editAnchors/preview';
 import { editedPathSymmetries } from './editAnchors/symmetry';
 import { icon } from '../icons.gen';
 
@@ -59,26 +59,39 @@ export const bendSegmentAction: Action & { requires: string[] } = inPlane({
       let current: { path: PolygonPath; origins?: readonly (PointOrigin | null)[] } | null = null;
       const preview = createPathEditPreview(dep, id, () => current);
       if (!preview) return {};
+      const holds = pressedPathHolds(dep, id);
+
+      const frame = (world: { x: number; y: number }) => {
+        // A path something else changed is no longer the one bent: nothing previews and nothing commits.
+        if (!holds()) {
+          current = null;
+          return;
+        }
+        const dx = world.x - press.x;
+        const dy = world.y - press.y;
+        // Back on the press point is no bend: a straight segment stays straight and nothing commits.
+        if (dx === 0 && dy === 0) {
+          current = null;
+          return;
+        }
+        const next = editAnchorSetTracked(originPath, (set) => bendSegmentSymmetric(set, hit, dx, dy, symmetries));
+        // A frame no extension can finish is dropped, as the anchor drag drops one.
+        if (next && finishPathEditFrame(dep, id, next.path, next.origins)) current = next;
+      };
 
       return {
         kind: 'bend-segment',
         autoPan: true,
         onMove(moveCtx: InvocationCtx): void {
-          const dx = moveCtx.world.x - press.x;
-          const dy = moveCtx.world.y - press.y;
-          // Back on the press point is no bend: a straight segment stays straight and nothing commits.
-          if (dx === 0 && dy === 0) {
-            current = null;
-            return;
-          }
-          const next = editAnchorSetTracked(originPath, (set) => bendSegmentSymmetric(set, hit, dx, dy, symmetries));
-          // A frame no extension can finish is dropped, as the anchor drag drops one.
-          if (next && finishPathEditFrame(dep, id, next.path, next.origins)) current = next;
+          if (!finiteThroughout(moveCtx.world)) return;
+          frame(moveCtx.world);
         },
-        onEnd(_endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
+        onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
+          // A release past the last move bends to where it let go; an end with no drag carries no pointer.
+          if (reason === 'commit' && endCtx.drag && finiteThroughout(endCtx.world)) frame(endCtx.world);
           const done = current;
           current = null;
-          if (reason === 'cancel' || !done) return;
+          if (reason === 'cancel' || !done || !holds()) return;
           dep.applyEdit(id, done.path, 'Bend segment', done.origins);
         },
         previewIds: preview.previewIds,

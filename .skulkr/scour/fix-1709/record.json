@@ -1,0 +1,368 @@
+{
+ "run": 1709,
+ "areas": [
+  {
+   "area": "text.measure",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 10,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fb64275f1f12a2a0d3e58d2ce09c00319dee6d92",
+     "defects": [
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/measure/lineBounds.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/measure/lineBounds.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/measure/lineBounds.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/measure/lineBounds.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/markdownLines.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/markdownLines.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/layout/layoutEntries.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/measure/measureText.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/layout/tabStops.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/renderLabel.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed 6de50637e8 (guided)",
+       "sha": "6de50637e8"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] (scour): fixed 6de50637e8 (guided)",
+       "sha": "6de50637e8"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed 6de50637e8 (guided)",
+       "sha": "6de50637e8"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] (scour): fixed 6de50637e8 (guided)",
+       "sha": "6de50637e8"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] (scour): fixed 0ffba7455b (guided)",
+       "sha": "0ffba7455b"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed 82212f8560 (guided)",
+       "sha": "82212f8560"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] (scour): fixed 6de50637e8 (guided)",
+       "sha": "6de50637e8"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] (scour): fixed 88651f88ad (guided)",
+       "sha": "88651f88ad"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] (scour): fixed 933e7b3e99 (guided)",
+       "sha": "933e7b3e99"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed 2002221dc2 (guided)",
+       "sha": "2002221dc2"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour1709-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 52,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4472,
+       "total": 4472
+      },
+      "gui": true,
+      "tip": "435a2dc0ba24174999672079b23b5d50dc596a1f"
+     },
+     "repairs": 0,
+     "costUsd": 6.472228454545456,
+     "minutes": 62.75516666666667,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "text.glyphs",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 12,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fb64275f1f12a2a0d3e58d2ce09c00319dee6d92",
+     "defects": [
+      {
+       "id": "D14",
+       "recurrent": true,
+       "files": [
+        "packages/text/src/markdownText.ts",
+        "packages/text/src/markdownLines.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/markdownRenderer.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": true,
+       "files": [
+        "packages/text/src/markdownRenderer.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/markdownLines.ts",
+        "packages/text/src/markdownText.ts",
+        "packages/text/src/markdownSequence.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/markdownLines.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/textToPath.ts",
+        "packages/text/src/glyphOutlines.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/glyphOutlines.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/textToPath.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/textClusters.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/hitTest.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/hitTest.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/hitTest.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed 0ffba7455b (guided)",
+       "sha": "0ffba7455b"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed 3696bf3f0a (guided)",
+       "sha": "3696bf3f0a"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed 3696bf3f0a (guided)",
+       "sha": "3696bf3f0a"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed 3696bf3f0a (guided)",
+       "sha": "3696bf3f0a"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] (scour): fixed 3696bf3f0a (guided)",
+       "sha": "3696bf3f0a"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed a74efe39fe (guided)",
+       "sha": "a74efe39fe"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed a74efe39fe (guided)",
+       "sha": "a74efe39fe"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed a74efe39fe (guided)",
+       "sha": "a74efe39fe"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed a74efe39fe (guided)",
+       "sha": "a74efe39fe"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed c4d00885ce (guided)",
+       "sha": "c4d00885ce"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] (scour): fixed c4d00885ce (guided)",
+       "sha": "c4d00885ce"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed db129de310 (guided)",
+       "sha": "db129de310"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour1709-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 52,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4472,
+       "total": 4472
+      },
+      "gui": true,
+      "tip": "435a2dc0ba24174999672079b23b5d50dc596a1f"
+     },
+     "repairs": 0,
+     "costUsd": 7.766674145454547,
+     "minutes": 62.75828333333333,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "fb64275f1f12a2a0d3e58d2ce09c00319dee6d92",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-24T23:27:00.254Z",
+ "verifyRefused": "2026-12-25T00:25:37.600Z",
+ "relanded": "2026-12-25T00:29:48.621Z"
+}

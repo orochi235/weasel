@@ -2,6 +2,7 @@ import { ActionDisabledReason, type Action } from '@weasel-js/routing';
 import { requiresContent, operandContent, moveLead, moveNodesOps, nudgeSpec, NUDGE_LABEL, nudgeDelta, type NudgeDirection, recordTransform } from '@weasel-js/core';
 import { NUDGE_GROUP } from '../../actionGroups';
 import { commitTransform, transformAnswer } from '../lockedWrites';
+import { keyAddressesAnchors, unlessAnchorsAddressed } from '../anchorKeys';
 
 /**
  * The nudge descriptor for one direction: bare arrow (magnitude='small') and
@@ -17,10 +18,12 @@ function makeNudgeAction(dir: NudgeDirection): Action & { requires: string[] } {
       { spec: nudgeSpec(dir, true), opts: { id: `nudge.${dir}.big`, params: { magnitude: 'big' } } },
     ],
     eligible: { capability: 'selection.transform' },
-    requires: ['operands', 'scene', 'applyOps', 'geometryProjection', 'poseDescriptor', 'transformFollowers'],
+    // `editAnchors` for the gate below: with anchors or a mark selected in an open path, the arrows are theirs.
+    requires: ['operands', 'scene', 'applyOps', 'geometryProjection', 'poseDescriptor', 'transformFollowers', 'editAnchors'],
     invoker: {
       timing: 'immediate',
       run: (deps, params) => {
+        if (keyAddressesAnchors(deps)) return;
         const { dx, dy } = nudgeDelta(dir, params?.magnitude);
         const selection = deps.operands;
         const scene = deps.scene;
@@ -34,13 +37,14 @@ function makeNudgeAction(dir: NudgeDirection): Action & { requires: string[] } {
       },
     },
     // On while some selected node would move: a step rounding absorbs moves nothing (2026-11-10 ruling).
-    enabled: (deps, _at, _carried, params) => {
+    // Off while the arrows address the anchors of an open path, even where their nudge is refused.
+    enabled: (deps, _at, _carried, params) => unlessAnchorsAddressed(deps, () => {
       const given = requiresContent(1)(deps);
       if (given !== true) return given;
       if (!deps?.scene) return ActionDisabledReason.NotApplicable;
       const { dx, dy } = nudgeDelta(dir, params?.magnitude);
       return transformAnswer(deps, deps.scene, moveNodesOps(deps.scene, operandContent(deps), { dx, dy }, deps, 'Nudge'), 'Nudge');
-    },
+    }),
   };
 }
 

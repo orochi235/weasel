@@ -29,6 +29,7 @@ export { svgNeeds, warmSvg } from './warm';
 export { svgTextOutlines } from './textOutlines';
 export { specificity, compareSpecificity, type Specificity } from './specificity';
 export { splitTopLevel } from './cssScan';
+export { CascadeLayers } from './stylesheet';
 export { evaluateMediaQuery, DEFAULT_MEDIA_ENVIRONMENT, type SvgMediaEnvironment } from './media';
 export { evaluateSupports, type SupportsOptions } from './supports';
 export { unpackSvgFiles } from './unpackFiles';

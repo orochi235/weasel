@@ -1,0 +1,426 @@
+{
+ "run": 1706,
+ "areas": [
+  {
+   "area": "path-tools.pathEdit.anchors",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 12,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fb64275f1f12a2a0d3e58d2ce09c00319dee6d92",
+     "defects": [
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pathEdit/anchorEditing.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pathEdit/anchorEditing.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pathEdit/anchorEditing.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pathEdit/bendSegment.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/deps/editAnchors.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pathEdit/anchorJoin.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/deps/editAnchors.ts",
+        "packages/core/src/interactions/actions/editAnchorsDep.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/delete/delete.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/anchorFields.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pathEdit/anchorFields.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/deps/pathEditCommits.ts",
+        "packages/core/src/domains/paths/pathRepresentation.ts",
+        "packages/path-tools/src/spiro/spiroRepresentation.ts",
+        "packages/path-tools/src/spiro/spiroShape.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/pathAwayFromAnchors.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed f24644ef85 (guided)",
+       "sha": "f24644ef85"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed f24644ef85 (guided)",
+       "sha": "f24644ef85"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed f24644ef85 (guided)",
+       "sha": "f24644ef85"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed f24644ef85 (guided)",
+       "sha": "f24644ef85"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed a1570fba02 (guided)",
+       "sha": "a1570fba02"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed a1570fba02 (guided)",
+       "sha": "a1570fba02"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed dd845544e0 (guided)",
+       "sha": "dd845544e0"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed c7bf783b03 (guided)",
+       "sha": "c7bf783b03"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed f28a2982f5 (guided)",
+       "sha": "f28a2982f5"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed f1d55bf7f8 (guided)",
+       "sha": "f1d55bf7f8"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed 60948ea0ea (guided)",
+       "sha": "60948ea0ea"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed 004e1135a5 (guided)",
+       "sha": "004e1135a5"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour1706-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 93,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5864,
+       "total": 5864
+      },
+      "gui": true,
+      "tip": "5ed06d34a2d901198f9b4c6c220f13ebbcebe4c4"
+     },
+     "repairs": 0,
+     "costUsd": 8.94742901538461,
+     "minutes": 64.05585,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "path-tools.pathEdit.handles",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 14,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fb64275f1f12a2a0d3e58d2ce09c00319dee6d92",
+     "defects": [
+      {
+       "id": "D4",
+       "recurrent": true,
+       "files": [
+        "packages/path-tools/src/pathEdit/editAnchors/dragSnap.ts",
+        "packages/path-tools/src/pathEdit/editAnchors/editAnchors.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pathEdit/editAnchors/editAnchors.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pathEdit/editAnchors/extensionDrags.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/deps/editAnchors.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/deps/editAnchors.ts",
+        "packages/core/src/interactions/actions/editAnchorsDep.ts",
+        "packages/path-tools/src/pathEdit/editAnchors/editAnchors.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/spiro/spiroRepresentation.ts",
+        "packages/path-tools/src/spiro/spiroInsertPoint.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pathEdit/insertPathAnchor.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pathEdit/insertPathAnchor.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": true,
+       "files": [
+        "packages/geom/src/paths/anchorEdits.ts",
+        "packages/path-tools/src/pathEdit/editAnchors/handleDrag.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pathEdit/editAnchors/handleDrag.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/affordances/pathAnchors.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pathEdit/editAnchors/editAnchors.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/actionParamSchema.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/constraints/constraintsExtension.ts",
+        "packages/core/src/domains/paths/pathEditState.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed 65139ed1b3 (guided)",
+       "sha": "65139ed1b3"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed 3431419221 (guided)",
+       "sha": "3431419221"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed 3431419221 (guided)",
+       "sha": "3431419221"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed ade08d9974 (guided)",
+       "sha": "ade08d9974"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed d518b02ea4 (guided)",
+       "sha": "d518b02ea4"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed e397abfeb1 (guided)",
+       "sha": "e397abfeb1"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed e397abfeb1 (guided)",
+       "sha": "e397abfeb1"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed e397abfeb1 (guided)",
+       "sha": "e397abfeb1"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed 5b8db9fef3 (guided)",
+       "sha": "5b8db9fef3"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed bfab7fe462 (guided)",
+       "sha": "bfab7fe462"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed 6c56d234e1 (guided)",
+       "sha": "6c56d234e1"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed 6c56d234e1 (guided)",
+       "sha": "6c56d234e1"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed 1be29dbff1 (guided)",
+       "sha": "1be29dbff1"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed a99a34ecd2 (guided)",
+       "sha": "a99a34ecd2"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour1706-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 93,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5864,
+       "total": 5864
+      },
+      "gui": true,
+      "tip": "5ed06d34a2d901198f9b4c6c220f13ebbcebe4c4"
+     },
+     "repairs": 0,
+     "costUsd": 10.43866718461538,
+     "minutes": 64.05925,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "fb64275f1f12a2a0d3e58d2ce09c00319dee6d92",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-24T23:26:19.853Z",
+ "verifyRefused": "2026-12-25T00:24:01.455Z",
+ "relanded": "2026-12-25T00:30:24.634Z"
+}

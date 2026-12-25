@@ -128,6 +128,11 @@ export class LayoutColumns {
     this.num[i * NUM + STEP] += by;
   }
 
+  /** Move code point `i` by `by`, its step unchanged. */
+  shift(i: number, by: number): void {
+    this.num[i * NUM + X] += by;
+  }
+
   /** Record that the `slot`-th code point the pen reaches on the line starting
    *  at `start` is the line's `pos`-th in logical order. */
   setVisual(start: number, slot: number, pos: number): void {

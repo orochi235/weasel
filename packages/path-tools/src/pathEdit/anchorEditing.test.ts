@@ -190,6 +190,51 @@ describe('areaSelectAnchors', () => {
     expect(canceled.selectedMark).toBe(mark);
   });
 
+  it('keeps the mark under an additive band that swept an anchor and pulled back off it', () => {
+    const mark = { owner: 'x', id: 'm' } as never;
+    const withMark = () => {
+      const { dep } = depOverPath(triangle());
+      let selectedMark: unknown = mark;
+      Object.defineProperty(dep, 'selectedMark', { get: () => selectedMark });
+      const setAnchors = dep.setSelectedAnchors.bind(dep);
+      Object.assign(dep, {
+        setSelectedAnchors: (next: Iterable<number>) => { const set = new Set(next); if (set.size > 0) selectedMark = null; setAnchors(set); },
+        setSelectedMark: (next: unknown) => { if (next) setAnchors([]); selectedMark = next; },
+      });
+      return dep as typeof dep & { selectedMark: unknown };
+    };
+    const shift = { alt: false, ctrl: false, meta: false, shift: true };
+    const none = { alt: false, ctrl: false, meta: false, shift: false };
+    const sweep = (modifiers: typeof shift, reason: 'commit' | 'cancel') => {
+      const dep = withMark();
+      const handle = ongoing(areaSelectAnchorsAction).start(ctxWith({ editAnchors: dep }, { world: { x: -1, y: -1 }, modifiers }), undefined);
+      handle.onMove?.(ctxWith({ editAnchors: dep }, { world: { x: 11, y: 1 } }));
+      expect(dep.selectedMark).toBeNull();
+      handle.onMove?.(ctxWith({ editAnchors: dep }, { world: { x: -5, y: -5 } }));
+      handle.onEnd?.(ctxWith({ editAnchors: dep }), reason);
+      return dep;
+    };
+    expect(sweep(shift, 'commit').selectedMark).toBe(mark);
+    expect(sweep(none, 'commit').selectedMark).toBeNull();
+    expect(sweep(shift, 'cancel').selectedMark).toBe(mark);
+    expect(sweep(none, 'cancel').selectedMark).toBe(mark);
+  });
+
+  it('takes the band to where a release past the last move let go', () => {
+    const { dep } = depOverPath(triangle());
+    const handle = ongoing(areaSelectAnchorsAction).start(ctxWith({ editAnchors: dep }, { world: { x: -1, y: -1 } }), undefined);
+    handle.onMove?.(ctxWith({ editAnchors: dep }, { world: { x: 5, y: 1 } }));
+    expect([...dep.selectedAnchors]).toEqual([0]);
+    handle.onEnd?.(ctxWith({ editAnchors: dep }, { world: { x: 11, y: 1 }, drag: {} as never }), 'commit');
+    expect([...dep.selectedAnchors].sort()).toEqual([0, 1]);
+    // An end with no drag carries no pointer, so it keeps the last frame.
+    const b = depOverPath(triangle()).dep;
+    const h2 = ongoing(areaSelectAnchorsAction).start(ctxWith({ editAnchors: b }, { world: { x: -1, y: -1 } }), undefined);
+    h2.onMove?.(ctxWith({ editAnchors: b }, { world: { x: 5, y: 1 } }));
+    h2.onEnd?.(ctxWith({ editAnchors: b }, { world: { x: 11, y: 1 } }), 'commit');
+    expect([...b.selectedAnchors]).toEqual([0]);
+  });
+
   it('adds to the existing selection when shift is held', () => {
     const { dep } = depOverPath(triangle(), [2]);
     const handle = ongoing(areaSelectAnchorsAction).start(
@@ -284,10 +329,11 @@ describe('enabled gates (the non-modal fall-through)', () => {
     expect(deleteAnchorsAction.enabled?.(dep2(over({ deleteMark }, {})))).toBe(true);
   });
 
-  it('cutPathAtAnchor only needs an edit target, not a selection', () => {
+  it('cutPathAtAnchor needs an edit target and a point, not a selection', () => {
     const { dep } = depOverPath(triangle(), []);
-    expect(cutPathAtAnchorAction.enabled?.(dep2(dep))).toBe(true);
-    expect(cutPathAtAnchorAction.enabled?.(dep2(makeEditAnchorsDep({ editingId: '' })))).not.toBe(true);
+    expect(cutPathAtAnchorAction.enabled?.(dep2(dep), { x: 10, y: 0 })).toBe(true);
+    expect(cutPathAtAnchorAction.enabled?.(dep2(dep))).toBe(ActionDisabledReason.NotApplicable);
+    expect(cutPathAtAnchorAction.enabled?.(dep2(makeEditAnchorsDep({ editingId: '' })), { x: 10, y: 0 })).not.toBe(true);
   });
 
   it('cutPathAtAnchor is off where its click would cut nothing', () => {

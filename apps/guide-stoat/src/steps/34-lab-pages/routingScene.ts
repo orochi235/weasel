@@ -69,10 +69,12 @@ export function createRoutingScene(settings: RouteSettings): RoutingScene {
   });
 }
 
-/** Writes `settings` onto every link, which the scene routes again with them. */
+/** Writes `settings` onto every link in the scene, copies and locked links included, and the scene routes each again. */
 export function routeLinksWith(scene: RoutingScene, settings: RouteSettings): void {
-  for (const { id } of LINKS) {
-    const data = scene.get(id)?.data;
-    if (data?.role === 'link') scene.update(id, { data: { ...data, route: settings } });
-  }
+  // The settings are the trial's, so a lock on a link does not hold them.
+  scene.unlocked(() => {
+    for (const { id, data } of scene.renderOrderNodes()) {
+      if (data.role === 'link') scene.update(id, { data: { ...data, route: settings } });
+    }
+  });
 }

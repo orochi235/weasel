@@ -37,6 +37,9 @@ export interface AnchorStateBase {
    *  `getPose`'s: a path drawn from a form, edited through the form's edit
    *  path. */
   getOutline?(id: string): unknown;
+  /** The editable path as the `editAnchors` dep gives it, before `getPose` carries it into the asking camera's
+   *  world: what an anchor press records, so the drag that follows can tell whether the path changed under it. */
+  getEditablePath?(id: string): unknown;
 }
 
 /** Options for the path-anchor affordances. */
@@ -57,6 +60,10 @@ export interface AnchorScratch extends CommonAffordanceScratch {
   anchorIndex: number;
   /** Which of the anchor's three grabbable points this is. */
   part: 'anchor' | 'controlIn' | 'controlOut';
+  /** The edited path as the `editAnchors` dep gave it at the press (`AnchorState.getEditablePath`), so a drag that
+   *  starts later can decline when the path changed since, rather than grab whatever anchor holds the index now.
+   *  Absent when the anchor state does not give it. */
+  pressedPath?: PolygonPath;
 }
 
 /** Chrome-caps id gating the anchor, control, and segment affordances. */
@@ -96,6 +103,12 @@ export function createPathAnchorAffordances(
     return out;
   };
 
+  /** `{ pressedPath }` for a press on `id`'s anchors; empty when the state does not give it. */
+  const pressedPathOf = (id: string): { pressedPath?: PolygonPath } => {
+    const raw = getAnchorState()?.getEditablePath?.(id) as PolygonPath | null | undefined;
+    return raw?.kind === 'polygon' ? { pressedPath: raw } : {};
+  };
+
   const point = (
     id: string,
     targetId: string,
@@ -110,7 +123,8 @@ export function createPathAnchorAffordances(
     targetId: null,
     shape: { kind: 'point', x, y, hitRadiusPx: hitRadius },
     hitKind,
-    bind: (): AffordanceBinding => ({ initialScratch: { ...scratch, targetId } }),
+    // Read at the press, for the one region it lands on.
+    bind: (): AffordanceBinding => ({ initialScratch: { ...scratch, targetId, ...pressedPathOf(targetId) } }),
   });
 
   const anchors: Affordance = {

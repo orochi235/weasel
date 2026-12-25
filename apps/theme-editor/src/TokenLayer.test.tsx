@@ -150,11 +150,13 @@ describe('<TokenLayer>', () => {
     expect(nextDef(onChange).pins?.['brand-ink']).toEqual({ by: 'mode', light: { value: '#eeeeee', type: 'color' } });
   });
 
-  it('records nothing when the by-axis pin has no branch at the row to reset', () => {
+  it("offers no reset where a by-axis pin has no branch and the parent's pin shows through", () => {
     const def = { name: 'leaf', extends: 'tiny', pins: { 'brand-ink': { by: 'mode', light: { value: '#eeeeee', type: 'color' } } } } as ThemeDefinition;
-    const onChange = renderLayer('pins', def, [], { mode: 'dark' }, lookupOf(tiny, def));
-    fireEvent.click(screen.getByRole('button', { name: 'Reset brand-ink' }));
-    expect(onChange).not.toHaveBeenCalled();
+    renderLayer('pins', def, [], { mode: 'dark' }, lookupOf(tiny, def));
+    expect(screen.queryByRole('button', { name: 'Reset brand-ink' })).toBeNull();
+    cleanup();
+    renderLayer('pins', def, [], { mode: 'light' }, lookupOf(tiny, def));
+    expect(screen.getByRole('button', { name: 'Reset brand-ink' })).toBeInTheDocument();
   });
 
   it('edits only the branch of a by-axis seed the row shows', () => {
