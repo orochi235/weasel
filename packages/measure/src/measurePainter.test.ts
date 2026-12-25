@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { pathToD, type Path } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
-import type { RectPose, SceneNode } from '@weasel-js/core';
+import { asNodeId, type RectPose, type SceneNode } from '@weasel-js/core';
 import { MEASURE_PAINTER, MEASURE_TICK_PX, measureDrawCommands } from './measurePainter';
 import { measureEndsOf, measureNode } from './measurement';
 
@@ -59,7 +59,7 @@ describe('MEASURE_PAINTER', () => {
     });
     const start = { x: 10, y: 20 };
     const end = { x: 40, y: 50 };
-    const m = measureNode('m', 'notes', start, end) as unknown as SceneNode<unknown, string, unknown>;
+    const m = measureNode(asNodeId('m'), 'notes', start, end) as unknown as SceneNode<unknown, string, unknown>;
     for (const scale of [{ x: 4, y: 1 }, { x: -4, y: 1 }, { x: 1, y: -3 }, { x: 0.5, y: 2 }]) {
       const toScreen = (p: { x: number; y: number }) => ({ x: p.x * scale.x, y: p.y * scale.y });
       const draft = pts(measureDrawCommands(toScreen(start), toScreen(end), { x: 1, y: 1 }));
