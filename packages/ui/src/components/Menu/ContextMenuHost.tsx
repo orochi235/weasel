@@ -97,8 +97,13 @@ export function OpenPanels({ open, close, takeFocus = true, labelledBy, inside, 
   // Each panel's answer to Enter or Space on a value row, by level.
   const [editors] = useState(() => new Map<number, (index: number) => void>());
   const rootPanel = useRef<HTMLElement | null>(null);
+  // The last root panel drawn, kept past its unmount: a link row closes the menu before it runs, and an action that
+  // flushes React commits that close, so the window to navigate is read from the panel the menu had.
+  const linkFrom = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => { if (rootPanel.current) linkFrom.current = rootPanel.current; });
   const navigate = useCallback((href: string) => {
-    if (rootPanel.current) navigateMenuLink(rootPanel.current, href);
+    const from = rootPanel.current ?? linkFrom.current;
+    if (from) navigateMenuLink(from, href);
   }, []);
   const drawn = useRef<readonly MenuEntry[] | null>(null);
   // One controller per menu, built where it is disposed, so StrictMode's rerun of this effect gets a live one.
