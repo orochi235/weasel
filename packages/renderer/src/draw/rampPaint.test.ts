@@ -26,12 +26,16 @@ const SQUARE = stencilledEvenOdd({
 
 const TEXELS = RAMPS.map((ramp) => new Uint8Array(buildGradientRamp(ramp)));
 
-/** The ramps a frame of `commands` bakes, as texels in the order they were written. */
-function baked(commands: DrawCommand[]): Uint8Array[] {
-  const recorder = createGLRecorder();
+/** The ramps a frame of `commands` bakes, as texels in the order they were written. A frame that throws leaves in
+ *  `recorder` what it wrote before it did. */
+function baked(commands: DrawCommand[], recorder = createGLRecorder()): Uint8Array[] {
   const r = new WeaselRenderer({ gl: recorder.gl, width: 100, height: 100, dpr: 1 });
   recorder.reset();
   r.render(commands);
+  return rowsWritten(recorder);
+}
+
+function rowsWritten(recorder: ReturnType<typeof createGLRecorder>): Uint8Array[] {
   return recorder.calls.filter((c) => c.name === 'texSubImage2D' && c.args[4] === 256 && c.args[5] === 1).map((c) => new Uint8Array(c.args[8] as Uint8Array));
 }
 
@@ -67,7 +71,11 @@ it('stages a gradient paint as its own ramp, with nothing copied', () => {
   expect((batchPaint(ctx, paint, false) as { ramp: ColorRamp }).ramp).toBe(paint);
 });
 
-it('names a color it cannot read, drawing nothing for the ramp', () => {
-  const fill = { paint: gradient({ stops: [{ offset: 0, color: 'var(--a)' }, { offset: 1, color: '#fff' }] }) };
-  expect(() => baked([{ kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 10, height: 10 }, fill }])).toThrow(/var\(--a\)/);
+it('names a color it cannot read, writing no row for the ramp', () => {
+  const recorder = createGLRecorder();
+  const fill = (color: string) => ({ paint: gradient({ stops: [{ offset: 0, color }, { offset: 1, color: '#fff' }] }) });
+  const draw = (color: string) => baked([{ kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 10, height: 10 }, fill: fill(color) }], recorder);
+  expect(() => draw('var(--a)')).toThrow(/var\(--a\)/);
+  expect(rowsWritten(recorder)).toEqual([]);
+  expect(draw('#f00')).toHaveLength(1);
 });
