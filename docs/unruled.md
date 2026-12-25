@@ -25,6 +25,10 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   has the points its unchanged skin indexes. The cost is float32 rounding for such a path once it moves more than
   `ORIGIN_THRESHOLD` from its origin, about 1/512 unit there and growing with distance.
 
+- 2026-12-25 (the ruling's direction, scour fix 1821): animator's `skinPath` scales each corner's radius by the mean
+  scale of its anchor's blended motion, keeping one editable radius under an uneven scale as `transformPath` does by
+  default, rather than expanding corners into curves, which would change the points the skin indexes.
+
 ## Audit scour fix 1799 (2026-12-25): p-touch
 
 - 2026-12-25 (the ruling's direction, scour fix 1799): p-touch's `printableBand`, and so `labelRenderPlan`, `labelGrid`

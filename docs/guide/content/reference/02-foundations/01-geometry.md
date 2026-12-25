@@ -124,7 +124,9 @@ interface PolygonPath {
   tests all ask.
 - **`corners` are specs, not geometry.** Each non-null slot, by flat anchor index, cuts that anchor in a corner
   shape, and `resolveCorners(path)` expands them. Bounds, hit tests, length tables, tessellation, and
-  `pathToD` read the expanded shape.
+  `pathToD` read the expanded shape. `flatAnchorIndices(path)` answers, for each `M`, `L`, `C`, or `Q`, the flat
+  anchor index it draws (a closing curve folded onto its subpath's first anchor reads that one's; one folded onto
+  the pen of a subpath opened without an `M` reads -1).
 - **A subpath can open without an `M`**: after a `Z`, at the closed subpath's start; before any `M`, at the
   path's origin.
 

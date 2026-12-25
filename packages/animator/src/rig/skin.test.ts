@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  PATH_C, PATH_L, PATH_M, PATH_Z, PathBuilder, polygonFromPoints, worldCoords, type PolygonPath,
+  PATH_C, PATH_L, PATH_M, PATH_Z, PathBuilder, polygonFromPoints, transformPath, worldCoords, type PolygonPath,
 } from '@weasel-js/geom';
 import { resolveSkeleton } from './resolveSkeleton';
 import { motionsFromRest, skinPath, toSkinPolygon } from './skin';
@@ -208,4 +208,42 @@ it('keeps the bind origin of a path that draws before its first M, however far i
     expect(out.coords).toHaveLength(4);
   }
   expect(Array.from(worldCoords(far))).toEqual([50_110, 0, 50_120, 0]);
+});
+
+describe('skinPath on a path with corners', () => {
+  const ROUND = { shape: 'round', radius: 10 } as const;
+  const square: PolygonPath = {
+    kind: 'polygon',
+    commands: new Uint8Array([PATH_M, PATH_L, PATH_L, PATH_L, PATH_Z]),
+    coords: new Float32Array([110, -20, 150, -20, 150, 20, 110, 20]),
+    fillRule: 'nonzero',
+    corners: [ROUND, null, ROUND, { shape: 'bevel', radius: 4 }],
+  };
+  const radii = (path: PolygonPath) => (path.corners ?? []).map((c) => c && c.radius);
+
+  it.each([
+    ['uniform', { scaleX: 2, scaleY: 2 }],
+    ['uneven', { scaleX: 3, scaleY: 0.5, rotation: 0.4 }],
+    ['mirrored', { scaleX: -1.5, scaleY: 1.5 }],
+  ])('scales the radii of a path weighed wholly to one joint as transformPath does by its motion (%s)', (_name, delta) => {
+    const m = motions({ elbow: delta }).get('elbow')!;
+    const out = skinPath(square, { elbow: [1, 1, 1, 1] }, motions({ elbow: delta }));
+    const want = transformPath(square, [m[0], m[1], m[3], m[4], m[6], m[7]]) as PolygonPath;
+    const got = radii(out);
+    radii(want).forEach((r, i) => (r === null ? expect(got[i]).toBeNull() : expect(got[i]).toBeCloseTo(r, 9)));
+    expect(out.corners!.map((c) => c?.shape ?? null)).toEqual(['round', null, 'round', 'bevel']);
+  });
+
+  it('leaves the radii as they are at the bind pose, and on a point no joint weighs', () => {
+    expect(skinPath(square, { elbow: [1, 1, 1, 1] }, motions({})).corners).toBe(square.corners);
+    const out = skinPath(square, { elbow: [0, 1, 1, 1] }, motions({ elbow: { scaleX: 2, scaleY: 2 } }));
+    expect(radii(out)).toEqual([10, null, 20, 8]);
+  });
+
+  it('scales a corner by the blend of its joints\' motions', () => {
+    // Half on a joint scaled 3, half on one not scaled: the blended map scales by 2.
+    const out = skinPath(square, { shoulder: [0, 0, 1, 0], elbow: [0, 0, 1, 0] }, motions({ elbow: { scaleX: 3, scaleY: 3 } }));
+    expect(radii(out)[2]).toBeCloseTo(20, 9);
+    expect(radii(out)[0]).toBe(10);
+  });
 });

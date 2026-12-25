@@ -205,7 +205,9 @@ A `Skin` is `Readonly<Record<string, readonly number[]>>`: one array per joint, 
 `skinPath` does not modify `path`, and answers the same commands and points, so its skin still fits a baked result. A
 point no joint weighs stays where it is. The result keeps the bind origin while its points fit near it, else takes
 one of its own; a path that draws before its first `M` starts at its origin, which no weight moves, so it keeps the
-bind origin, or none, however far its points go. It throws an `Error` for a joint that
+bind origin, or none, however far its points go. Each corner's radius scales by the mean scale, `sqrt(|det|)`, of
+its anchor's blended motion, as `transformPath` scales one by its map's, and stays one editable radius under an uneven
+scale; a corner on a point no joint weighs keeps its radius. It throws an `Error` for a joint that
 weighs some point above 0 and has no motion, which includes one `motionsFromRest` left out as singular at the bind
 pose; a joint that weighs none needs none, as with `bindRig`, which inverts only the joints its members follow.
 
