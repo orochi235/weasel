@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createBusGraph } from './buses';
 import {
   createCompressorEffect, createDelayEffect, createFilterEffect, createReverbEffect,
 } from './effects';
@@ -142,12 +143,28 @@ describe('createDelayEffect', () => {
     expect(fx.delay.delayTime.value).toBeCloseTo(0.1);
   });
 
-  it('breaks its feedback loop on dispose', () => {
+  it('breaks its feedback loop on dispose, leaving the consumer\'s own wiring of the delay', () => {
     const ctx = setup();
     const fx = createDelayEffect(ctx as never);
     const d = fx.delay as never as FakeDelay;
+    const loop = d.connectedTo.find((n) => n.connectedTo.includes(d))!;
+    const analyser = ctx.createGain();
+    fx.delay.connect(analyser as never);
     fx.dispose();
-    expect(d.connectedTo).toEqual([]);
+    expect(d.connectedTo).not.toContain(loop);
+    expect(loop.connectedTo).toEqual([]);
+    expect(d.connectedTo).toContain(analyser);
+    expect(() => fx.dispose()).not.toThrow();
+  });
+
+  it('keeps an analyser on the delay wired after the slot holding the effect is removed', () => {
+    const ctx = createFakeAudioContext(); // not running: the slot's edits land at once
+    const graph = createBusGraph(ctx as never, ['sfx']);
+    const fx = createDelayEffect(ctx as never);
+    const analyser = ctx.createGain();
+    fx.delay.connect(analyser as never);
+    graph.bus('sfx').inserts.add(fx).remove();
+    expect((fx.delay as never as FakeDelay).connectedTo).toContain(analyser);
   });
 });
 

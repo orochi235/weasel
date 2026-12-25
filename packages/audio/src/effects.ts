@@ -180,7 +180,9 @@ export function createDelayEffect(ctx: BaseAudioContext, opts: DelayEffectOption
       fb = value;
     },
     dispose() {
-      delay.disconnect();
+      // Targeted, not bare: `delay` is the consumer's, and may be wired to things besides this effect (an analyser
+      // watching the repeats). Guarded, since a second dispose finds the edge already cut.
+      try { delay.disconnect(loop); } catch { /* already cut */ }
       loop.disconnect();
     },
   };
