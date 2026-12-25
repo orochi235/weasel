@@ -12,6 +12,7 @@ import { pref } from '@weasel-js/prefs-schema';
 import { icon } from '../icons.gen';
 import type {} from '../actionParamSchema';
 import { isFiniteNumber } from '@weasel-js/registry';
+import { editAnchorSetTracked, samePolygon, type PolygonPath } from '@weasel-js/geom';
 import * as groups from '@weasel-js/core/groups';
 
 /** How long Bridge makes each handle, as a fraction of the gap, when its
@@ -52,10 +53,21 @@ export const bridgePathsAction: Action & { requires: string[] } = {
   params: BRIDGE_PARAMS,
 };
 
+/** The open node's editable path with the `selected` anchors bridged at `tension`, or null when they cannot be. */
+function bridgedAt(dep: EditAnchorsDep, selected: readonly number[], tension: number): PolygonPath | null {
+  const path = dep.getEditablePath(dep.editingId) as PolygonPath | null;
+  if (path?.kind !== 'polygon') return null;
+  const bridge = joinSelectedAnchors({ tension });
+  return editAnchorSetTracked(path, (set) => bridge(set, selected))?.path ?? null;
+}
+
 /** Whether the open node is drawn through a representation, which rebuilds its curve from the anchors and so keeps
- *  no handle a bridge of `tension` would add. */
-function dropsBridgeHandles(dep: EditAnchorsDep, tension: number): boolean {
-  return tension > 0 && representationOf(dep.extensions, dep.getNodeShape(dep.editingId)?.data) !== null;
+ *  no handle a bridge, and the bridge of `selected` at `tension` adds one: it differs from the same join at 0, as
+ *  ends that meet do not, being merged with no handle made. */
+function dropsBridgeHandles(dep: EditAnchorsDep, selected: readonly number[], tension: number): boolean {
+  if (tension <= 0 || representationOf(dep.extensions, dep.getNodeShape(dep.editingId)?.data) === null) return false;
+  const at = bridgedAt(dep, selected, tension), flat = bridgedAt(dep, selected, 0);
+  return !(at && flat && samePolygon(at, flat));
 }
 
 /**
@@ -63,8 +75,9 @@ function dropsBridgeHandles(dep: EditAnchorsDep, tension: number): boolean {
  * subpath, as `joinAnchors` does, but with a curve leaving each end along the
  * direction its path was heading, each handle `params.tension` times the gap
  * long (`bridgePaths`'s default when absent). The anchor selection is
- * cleared. Unavailable above a tension of 0 on a node drawn through a
- * representation, such as a spiro, which keeps no handles.
+ * cleared. Unavailable on a node drawn through a representation, such as a
+ * spiro, which keeps no handles, wherever the bridge would add one: above a
+ * tension of 0, unless the two ends meet and merge.
  */
 export const bridgeAnchorsAction = defineAction({
   id: 'bridgeAnchors',
@@ -81,7 +94,7 @@ export const bridgeAnchorsAction = defineAction({
     run: (deps, params) => {
       const dep = openPathEditOf(deps);
       const tension = bridgeTensionOf(params);
-      if (!dep || dep.selectedAnchors.size !== 2 || dropsBridgeHandles(dep, tension)) return;
+      if (!dep || dep.selectedAnchors.size !== 2 || dropsBridgeHandles(dep, [...dep.selectedAnchors], tension)) return;
       commitAnchorJoin(dep, 'Bridge anchors', [...dep.selectedAnchors], { tension });
     },
   },
@@ -89,8 +102,8 @@ export const bridgeAnchorsAction = defineAction({
     const dep = openPathEditOf(deps);
     if (!dep || dep.selectedAnchors.size !== 2) return ActionDisabledReason.SelectionRequired;
     const tension = bridgeTensionOf(params);
-    if (dropsBridgeHandles(dep, tension)) return ActionDisabledReason.NotApplicable;
     const selected = [...dep.selectedAnchors];
+    if (dropsBridgeHandles(dep, selected, tension)) return ActionDisabledReason.NotApplicable;
     const bridge = joinSelectedAnchors({ tension });
     return anchorEditWouldChange(deps, (set) => bridge(set, selected)) ? true : ActionDisabledReason.NotApplicable;
   },

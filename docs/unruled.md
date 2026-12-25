@@ -5498,7 +5498,8 @@ Calls the lanes made without a ruling:
 - 2026-12-07 (the fixer's call): Bridge Anchors is unavailable above a tension of 0 on a node drawn through a path
   representation, such as a spiro, which rebuilds its curve from the anchors and keeps no handle the bridge adds; at
   0 it joins with a straight segment as before. Carrying the tension into the representation's own form was the
-  alternative.
+  alternative. Since scour fix 1710 (2026-12-24) it is refused only where the bridge would add a handle, read as the
+  join at its tension differing from the same join at 0: ends that meet merge with none, at any tension.
 ## Audit scour fix 1710 (2026-12-24): path-tools' pen and constraints
 
 - 2026-12-24 (the ruling's direction, scour fix 1710): `EditPathEffectParams` is a union discriminated by `kind`: a
