@@ -129,7 +129,8 @@ function eventsByStep(events: readonly PatternEvent[]): Map<number, PatternEvent
 }
 
 /** Play every event of the step at `when` into `voices`, less those that have ended, each on its own: the first
- *  that throws is returned, not thrown, so one bad event costs neither the rest of its step nor the step after it. */
+ *  that throws is returned, not thrown, so one bad event costs neither the rest of its step nor the step after it.
+ *  A detune function is the caller's code and may stop the player: once `live()` says so, nothing more is booked. */
 function playStep(
   engine: AudioEngine,
   events: readonly PatternEvent[],
@@ -138,12 +139,14 @@ function playStep(
   drift: PatternDetune,
   stepMs: number,
   voices: Set<VoiceHandle>,
+  live: () => boolean,
 ): { err: unknown } | null {
   for (const v of voices) if (!v.isPlaying()) voices.delete(v);
   let failure: { err: unknown } | null = null;
   for (const e of events) {
     try {
       const detune = (e.detune ?? 0) + (typeof drift === 'function' ? drift(e.step) : drift);
+      if (!live()) break;
       voices.add(playEvent(engine, e, when + (e.step - step) * stepMs, detune, stepMs));
     } catch (err) {
       failure ??= { err };
@@ -243,11 +246,17 @@ export function createPatternPlayer(engine: AudioEngine, opts: PatternPlayerOpti
       return;
     }
     const step = count % length;
-    const played = playStep(engine, byStep.get(step) ?? [], step, when, drift, stepMs(), voices);
-    failure ??= played;
-    // Read before `onStep`: a tempo set there starts with the next step, and
-    // this one keeps the length its events were gated by.
+    // Read once, after `beforeStep`, whose tempo applies to this step: a tempo set while the events are booked, or
+    // in `onStep`, starts with the next step, and this one keeps the length its events were gated by.
     const ms = stepMs();
+    const live = (): boolean => running && run === ran;
+    const played = playStep(engine, byStep.get(step) ?? [], step, when, drift, ms, voices, live);
+    failure ??= played;
+    // A detune function that stopped the player, or stopped and started it, ends this step here.
+    if (!live()) {
+      if (failure) throw failure.err;
+      return;
+    }
     try {
       opts.onStep?.(step, when, count);
     } finally {
