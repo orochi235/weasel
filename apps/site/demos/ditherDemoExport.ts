@@ -95,7 +95,8 @@ export async function exportPage(scene: DitherScene, s: ExportSettings, signal?:
     const art = renderSceneToPixels(artArgs);
     const marks = renderSceneToPixels(marksArgs(scene, s.grid));
     ({ width, height } = art);
-    mask = ditherPixels(art, { method: s.method, threshold: s.threshold });
+    // The art under the marks and their quiet zones is thresholded too: a Bayer cutoff past 255 would ink blank paper there.
+    mask = ditherPixels(art, { method: s.method, threshold: s.threshold, protect: readMarksMask(scene, s.grid).mask });
     const crisp = ditherPixels(marks, { method: 'threshold', threshold: s.threshold });
     for (let i = 0; i < mask.length; i++) mask[i] = mask[i]! | crisp[i]!;
   } else {

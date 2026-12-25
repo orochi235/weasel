@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { OUTPUT_GRID_KEY, createScene, type RectPose } from '@weasel-js/core';
 import { exportPage, type ExportImage } from '../ditherDemoExport';
 import {
-  BARS, DOT_RULE, INITIAL_NODES, MODULE, outputGrid,
+  BARS, DOT_RULE, INITIAL_NODES, MODULE, QUIET, outputGrid,
   type DitherLayer, type DitherNodeData,
 } from '../ditherDemoScene';
 
@@ -45,5 +45,27 @@ describe('the dither export of a document on the output grid', () => {
     const runs = barRuns(image, grid.pitch);
     expect(runs).toHaveLength(barModules.length);
     expect(new Set(runs.filter((_, i) => barModules[i] === 1)).size).toBeGreaterThan(1);
+  });
+});
+
+describe('the dither export with marks kept crisp by layer', () => {
+  it('leaves the barcode\'s quiet zones blank and its bars as they were under a threshold past Bayer\'s top cutoff', async () => {
+    const grid = outputGrid(180);
+    const scene = sceneOn(180);
+    const bars = scene.get(barcode.id)!.pose;
+    const high = await exportPage(scene, { grid, method: 'bayer', threshold: 160, crisp: 'layer' });
+    const plain = await exportPage(scene, { grid, method: 'threshold', threshold: 128, crisp: 'layer' });
+    const inked: [number, number][] = [];
+    // Whole dots inside each zone, clear of the bars' edges and the zone's own.
+    const zones = [[bars.x - QUIET + 1, bars.x - 1], [bars.x + bars.width + 1, bars.x + bars.width + QUIET - 1]];
+    for (let y = Math.ceil(bars.y / grid.pitch); y < Math.floor((bars.y + bars.height) / grid.pitch); y++) {
+      for (const [from, to] of zones) {
+        for (let x = Math.ceil(from! / grid.pitch); x < Math.floor(to! / grid.pitch); x++) {
+          if (high.data[(y * high.width + x) * 4]! < 128) inked.push([x, y]);
+        }
+      }
+    }
+    expect(inked).toEqual([]);
+    expect(barRuns(high, grid.pitch)).toEqual(barRuns(plain, grid.pitch));
   });
 });
