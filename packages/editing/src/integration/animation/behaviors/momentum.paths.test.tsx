@@ -4,7 +4,7 @@ import { createScene, effectivePose } from '@weasel-js/core/engine';
 import type { RectPose, GestureContext, MoveAdapter } from '@weasel-js/core/engine';
 import { moveGestureAdapter } from '../../../actions/move/gestureAdapter';
 import { moveEndForTests as moveEnd } from '@weasel-js/core/test-seams';
-import { momentum, type MomentumOptions } from '@weasel-js/core';
+import { momentum, tweenPose, type MomentumOptions } from '@weasel-js/core';
 import { useAnimator } from '@weasel-js/animator/react';
 
 function makeClock() {
@@ -73,7 +73,7 @@ function setup(path: Path, count = 1, opts: Partial<MomentumOptions> = {}) {
   const stored = (id: string) => scene.get(id as never)!.pose;
   const shown = (id: string) => effectivePose(scene, scene.get(id as never)!);
   const recorded = () => scene.historyEntries().slice(entries).map((e) => e.label);
-  return { clock, animator: result.current, scene, ids, beh, flick, settle, stored, shown, recorded };
+  return { clock, animator: result.current, scene, ids, adapter, beh, flick, settle, stored, shown, recorded };
 }
 
 describe('momentum: a coast canceled as its decay starts', () => {
@@ -168,4 +168,24 @@ describe('momentum over pose targets, stopped after another writer', () => {
     expect(stored(a)).toEqual(at(0));
     expect(stored(b)).toEqual(at(300, 50));
   });
+});
+
+describe('momentum: a tween of a coasting node back to where the drag began', () => {
+  for (const path of ['targets', 'preview'] as const) {
+    for (const recordOp of [false, true]) {
+      it(`ends the coast over the ${path} adapter, recordOp ${String(recordOp)}`, () => {
+        const { clock, animator, scene, ids, adapter, flick, settle, stored, shown, recorded } = setup(path);
+        const a = ids[0]!;
+        flick();
+        clock.advance(16);
+        clock.advance(16);
+        tweenPose(animator, adapter as never, { id: a, to: at(0), ms: 100, recordOp });
+        settle();
+        expect(stored(a)).toEqual(at(0));
+        expect(shown(a)).toEqual(at(0));
+        expect(scene.overrides.has(a as never)).toBe(false);
+        expect(recorded()).not.toContain('flick');
+      });
+    }
+  }
 });

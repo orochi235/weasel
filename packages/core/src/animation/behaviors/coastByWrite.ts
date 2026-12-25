@@ -4,6 +4,7 @@ import { translatePoseViaDescriptor } from 'core/geometry/poseDescriptor';
 import { samePoseValue, snapshotPose } from 'core/scene/poseSnapshot';
 import type { AnimationHandle } from '@weasel-js/animator';
 import { startWatched } from '../watchedStart';
+import { poseKey } from '../poseHelpers';
 import { clampCorner, coastKey, type Coast, type CoastArgs } from './coast';
 
 interface Delta { x: number; y: number }
@@ -34,10 +35,16 @@ export function coastByWrite<TPose>(a: CoastArgs<TPose>): void {
   // A dragged node with no release pose was never moved, so it neither rides nor holds up a 'stop'.
   const riding = new Set(ctx.draggedIds.filter((id) => startPoses.has(id)));
   const lastSeen = new Map<string, TPose>();
+  /** Nodes another move has started on: it has them now, even one that writes nothing new yet. */
+  const taken = new Set<string>();
   const stillOurs = (id: string): boolean => {
-    return lastSeen.has(id) && adapter.getNode(id) !== undefined
+    return !taken.has(id) && lastSeen.has(id) && adapter.getNode(id) !== undefined
       && samePoseValue(lastSeen.get(id), adapter.getPose(id));
   };
+  const unwatchStarts = animator.watch((event) => {
+    if (event.type !== 'start' || event.animation.key === undefined) return;
+    for (const id of riding) if (event.animation.key === poseKey(id)) taken.add(id);
+  });
   // Where each node was last put, which under bounds is not its start plus the decay's travel.
   const finalPositions = new Map<string, Delta>();
   /** Under 'stop', the nodes that have met an edge and stay where they met it. */
@@ -92,6 +99,7 @@ export function coastByWrite<TPose>(a: CoastArgs<TPose>): void {
       for (const id of riding) lastSeen.set(id, snapshotPose(adapter.getPose(id)));
       if (riding.size === 0) {
         coasts.delete(coast);
+        unwatchStarts();
         unwatchDecay();
         decayHandle?.cancel();
         return;
@@ -105,6 +113,7 @@ export function coastByWrite<TPose>(a: CoastArgs<TPose>): void {
 
   function commitFlick(): void {
     unwatchDecay();
+    unwatchStarts();
     if (!coasts.delete(coast)) return;
     const ops: Op[] = [];
     const press: [string, TPose][] = [];

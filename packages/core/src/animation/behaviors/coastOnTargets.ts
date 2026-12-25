@@ -5,7 +5,7 @@ import type { Target, TargetAxes } from '@weasel-js/animator';
 import type { AnimationHandle, Animator } from '@weasel-js/animator';
 import { poseKey } from '../poseHelpers';
 import { samePoseValue } from 'core/scene/poseSnapshot';
-import { startWatched } from '../watchedStart';
+import { startWatched, type WatchedEnd } from '../watchedStart';
 import { clampCorner, type Coast, type CoastArgs } from './coast';
 
 interface Rider<TPose> {
@@ -17,6 +17,8 @@ interface Rider<TPose> {
   handle: AnimationHandle | null;
   /** Where its decay last had the node: its last tick, or where it started before one. */
   last: TPose;
+  /** Set once another animation starts on the node: it has taken the node, and the next frame lets it go. */
+  taken: boolean;
   /** Counts its launches and the coast's own ends of them, so the end of a decay the coast replaced or ended itself is not heard as another's. */
   run: number;
   /** The corner and velocity its running decay started with. */
@@ -114,7 +116,20 @@ export function coastOnTargets<TPose>(a: CoastArgs<TPose>, targets: ReadonlyMap<
   const riders = new Map<string, Rider<TPose>>();
 
   const ours = (r: Rider<TPose>): boolean =>
-    adapter.getNode(r.id) !== undefined && samePoseValue(r.seen, r.target.committed());
+    !r.taken && adapter.getNode(r.id) !== undefined && samePoseValue(r.seen, r.target.committed());
+  /** The rider whose decay is starting now: its start event comes before its handle does. */
+  let launching: Rider<TPose> | null = null;
+  // A move started on a coasting node takes it, even one to where the node already stands, which
+  // changes nothing committed: a tween back to where the drag began.
+  const unwatchStarts = animator.watch((event) => {
+    if (event.type !== 'start' || event.animation.key === undefined) return;
+    for (const r of riders.values()) {
+      if (event.animation.key !== poseKey(r.id)) continue;
+      // The first start on the node while its decay is launching is that decay's own.
+      if (r === launching) launching = null;
+      else r.taken = true;
+    }
+  });
 
   const launch = (r: Rider<TPose>, from: TPose | undefined, vx: number, vy: number): void => {
     const at = from ?? r.target.committed();
@@ -127,8 +142,7 @@ export function coastOnTargets<TPose>(a: CoastArgs<TPose>, targets: ReadonlyMap<
     r.last = at;
     const run = ++r.run;
     let over = false;
-    // Heard however it ends, a start listener's cancel included, which comes before the handle does.
-    const { handle } = startWatched(animator, () => animator.decay<TPose>({
+    const decay = (): AnimationHandle => animator.decay<TPose>({
       target: r.target,
       from,
       velocity,
@@ -136,15 +150,25 @@ export function coastOnTargets<TPose>(a: CoastArgs<TPose>, targets: ReadonlyMap<
       cancelKey: poseKey(r.id),
       interrupt: false,
       onTick: (own) => tick(r, own),
-    }), (how) => {
+    });
+    const ended = (how: WatchedEnd): void => {
       over = true;
       if (r.run !== run) return;
       r.run++;
       // One interrupted by a move claiming the key leaves the node to that move; any other end halts it there.
       if (how === 'interrupt') yielded(r);
       else halted(r, how !== 'end');
-    });
-    if (!over && r.run === run) r.handle = handle;
+    };
+    // Heard however it ends, a start listener's cancel included, which comes before the handle does.
+    const outer = launching;
+    launching = r;
+    let started: { handle: AnimationHandle };
+    try {
+      started = startWatched(animator, decay, ended);
+    } finally {
+      launching = outer;
+    }
+    if (!over && r.run === run) r.handle = started.handle;
   };
 
   /** Whether every rider has been launched: until then, one that stops does not end the flick. */
@@ -209,6 +233,7 @@ export function coastOnTargets<TPose>(a: CoastArgs<TPose>, targets: ReadonlyMap<
       // Canceled from outside (cancelAll, unmount), it stopped long ago and somewhere else.
       if (![...riders.values()].some((r) => r.handle)) {
         coasts.delete(coast);
+        unwatchStarts();
         return;
       }
       for (const r of [...riders.values()]) {
@@ -230,6 +255,7 @@ export function coastOnTargets<TPose>(a: CoastArgs<TPose>, targets: ReadonlyMap<
   };
   coasts.add(coast);
   function commitFlick(): void {
+    unwatchStarts();
     if (!coasts.delete(coast) || !adapter.applyOps) return;
     const ops = flickOps(riders.values(), ctx.origin, ours);
     if (ops.length > 0) adapter.applyOps(ops, 'flick');
@@ -237,7 +263,7 @@ export function coastOnTargets<TPose>(a: CoastArgs<TPose>, targets: ReadonlyMap<
 
   for (const [id, target] of targets) {
     const seen = target.committed();
-    riders.set(id, { id, target, seen, last: seen, handle: null, run: 0, startX: 0, startY: 0, vx: 0, vy: 0 });
+    riders.set(id, { id, target, seen, last: seen, taken: false, handle: null, run: 0, startX: 0, startY: 0, vx: 0, vy: 0 });
   }
   // Each starts from its release pose, which the document does not hold: the drag was a preview. A decay
   // canceled as it started (a canvas unloading on its start) halts its node; a cancel from outside
