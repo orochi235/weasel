@@ -87,6 +87,18 @@ describe('nearestStrokeEdge', () => {
     expect(at('round', 110, 4, { vertexWidths: [NaN, { left: 2, right: 10 }] })).toEqual([106, 4]);
   });
 
+  it('measures past a round cap between unlike edges from the middle of the two, naming the side of it a point is on', () => {
+    const sided: Stroke = { ...stroke, cap: 'round', vertexWidths: [{ left: 2, right: 8 }, { left: 2, right: 8 }] };
+    // The caps are 5 around (0, 3) and (100, 3).
+    for (const x of [-7, 107]) {
+      expect(nearestStrokeEdge(LINE, sided, x, 3)!.gap).toBeCloseTo(2, 6);
+      const above = nearestStrokeEdge(LINE, sided, x, 1)!;
+      expect(above.side).toBe('left');
+      expect(above.gap).toBeCloseTo(Math.hypot(7, 2) - 5, 6);
+      expect(nearestStrokeEdge(LINE, sided, x, 5)!.side).toBe('right');
+    }
+  });
+
   describe('an aligned stroke', () => {
     // Clockwise on screen (y down): the right of each edge is inside.
     const SQUARE = new PathBuilder().moveTo(0, 0).lineTo(100, 0).lineTo(100, 100).lineTo(0, 100).close().build();

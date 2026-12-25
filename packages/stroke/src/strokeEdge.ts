@@ -113,13 +113,16 @@ export function nearestStrokeEdge(
       const turn = f > 0 && f < 1 ? 0 : turnAt(P, pl.closed, i, f > 0 ? 1 : -1, x, y);
       // Short of a neighboring segment's end, that segment measures the point.
       if (turn === null) continue;
-      const on: StrokeSide = (turn || -d) <= 0 ? 'right' : 'left';
-      const side = inked ?? on;
+      const past = pl.closed ? 0 : pastEnd(x - ax, y - ay, dx, dy, len, i === first, i === last);
       const scale = inked ? 2 : 1;
+      // Past an open end a round cap is one arc about the middle of its two edges, so the point names the side of
+      // that middle it is on; elsewhere, the side of the path.
+      const on: StrokeSide = past > 0 && cap === 'round' ? (d >= scale * o ? 'right' : 'left')
+        : (turn || -d) <= 0 ? 'right' : 'left';
+      const side = inked ?? on;
       const left = inked === 'right' ? 0 : scale * (w / 2 - o);
       const right = inked === 'left' ? 0 : scale * (w / 2 + o);
       const edge = side === 'right' ? right : left;
-      const past = pl.closed ? 0 : pastEnd(x - ax, y - ay, dx, dy, len, i === first, i === last);
       const sign = side === 'right' ? 1 : -1;
       const { gap, ...outline } = edgePointNear(x, y, {
         fx, fy, nx: rx * sign, ny: ry * sign, edge, acrossInk: on !== side,
