@@ -8,9 +8,17 @@
   min-inline-size: 0;
   font-size: var(--wzl-params-text-size, var(--wzl-font-size-sm));
   color: var(--wzl-fg);
-  white-space: nowrap;
+  /* Capped at its cell, a long name, label or font wraps inside it: a read-only value has no caret to scroll with,
+     so an ellipsis would hide part of the only thing the field shows. */
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
   -webkit-user-select: text;
   user-select: text;
+}
+
+/* A number and its unit stay on one line. */
+.number {
+  white-space: nowrap;
 }
 
 /* A glyph that attaches (`°`, `%`) hangs past the number, so the readout keeps a digit's room for it, as a boxed
