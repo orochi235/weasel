@@ -227,27 +227,32 @@ function underOwnName(drawn: PrefLeaf | undefined, leaf: PrefLeaf): PrefLeaf {
 /** `root` with no `showIf` on the leaf at `path` or a group or section above it: an open dialog keeps its own leaf
  *  drawn while its draft turns off the condition its row is shown by, and applies every condition inside it. A
  *  section's key is no step of a path, a group's is. */
-function withRowShown<T extends PrefGroup | PrefSection>(root: T, path: string): T {
+function withRowShown(root: PrefGroup, path: string): PrefGroup;
+function withRowShown(root: PrefGroup | PrefSection, path: string): PrefGroup | PrefSection;
+function withRowShown(root: PrefGroup | PrefSection, path: string): PrefGroup | PrefSection {
   if ('members' in root) {
     const { showIf: _showIf, ...node } = root;
     const members = { ...root.members };
     for (const [key, child] of Object.entries(root.members)) {
       if (isPrefLeaf(child) ? key !== path : prefNodeAt(child, path) === undefined) continue;
-      setOwn(members, key, isPrefLeaf(child) ? withoutShowIf(child) : withRowShown(child, path));
+      setOwn(
+        members,
+        key,
+        isPrefLeaf(child) ? withoutShowIf(child) : (withRowShown(child, path) as PrefSection),
+      );
     }
-    return { ...node, members } as T;
+    return { ...node, members };
   }
-  const group = root as PrefGroup;
   const [key, ...rest] = path.split('.');
-  const { showIf: _showIf, ...node } = group;
-  if (key === undefined || !Object.hasOwn(group.children, key)) return node as T;
-  const child = ownAt(group.children, key) as PrefLeaf | PrefGroup;
+  const { showIf: _showIf, ...node } = root;
+  if (key === undefined || !Object.hasOwn(root.children, key)) return node;
+  const child = ownAt(root.children, key) as PrefLeaf | PrefGroup;
   let next: PrefLeaf | PrefGroup = child;
   if (isPrefLeaf(child)) next = withoutShowIf(child);
   else if (rest.length > 0) next = withRowShown(child, rest.join('.'));
-  const children = { ...group.children };
+  const children = { ...root.children };
   setOwn(children, key, next);
-  return { ...node, children } as T;
+  return { ...node, children };
 }
 
 const withoutShowIf = (leaf: PrefLeaf): PrefLeaf => {
