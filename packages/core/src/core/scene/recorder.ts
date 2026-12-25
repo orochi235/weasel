@@ -76,6 +76,10 @@ export interface Recorder {
    *  something, and those applied outside a batch that wrote no scene state,
    *  for the caller to take back if the edit fails. */
   applyPassOps(ops: readonly Op[], adapter: unknown): { applied: number; outer: Op[] };
+  /** Mark how much the open `batch` has collected, ops and outside writes alike; the answer takes back the
+   *  outside writes collected since, newest first, and drops what was collected since. Every `atomically` takes
+   *  one, so a throw it catches leaves the batch as it was when it opened. */
+  savepoint(): () => void;
   /** Run `step`, and answer with the kit ops applied during it. */
   capturing<T>(step: () => T): { result: T; ops: Op[] };
   /** Run `fn` as a history engine's step: the ops it applies may re-enter
@@ -121,29 +125,22 @@ interface Collecting {
 }
 
 /** `Recorder.join` into `into`, all or none: answers how many of `ops`
- *  changed something. */
+ *  changed something. An op that wrote outside the scene goes straight into
+ *  `into.outer`, where a throw's savepoint finds it to take back. */
 function joinBatch(env: RecorderEnv, into: Collecting, ops: readonly Op[], adapter: unknown): number {
-  const mark = into.ops.length;
-  const outer: Op[] = [];
   let applied = 0;
-  try {
-    env.log.atomically(() => {
-      for (const op of ops) {
-        const before = into.ops.length;
-        const result = op.apply(adapter);
-        if (result === false || result === 'noop') continue;
-        applied++;
-        if (into.ops.length > before) continue;
-        outer.push(bindOpToAdapter(op, adapter));
-        into.ops.push(...asRecorded(outer[outer.length - 1]!));
-      }
-    }, () => false);
-  } catch (err) {
-    unwind(outer);
-    into.ops.length = mark;
-    throw err;
-  }
-  appendAll(into.outer, outer);
+  env.log.atomically(() => {
+    for (const op of ops) {
+      const before = into.ops.length;
+      const result = op.apply(adapter);
+      if (result === false || result === 'noop') continue;
+      applied++;
+      if (into.ops.length > before) continue;
+      const bound = bindOpToAdapter(op, adapter);
+      into.outer.push(bound);
+      appendAll(into.ops, asRecorded(bound));
+    }
+  }, () => false);
   return applied;
 }
 
@@ -169,6 +166,8 @@ function applyCapturing(ops: readonly Op[], adapter: unknown, captured: Op[] | n
   }
   return { applied, outer };
 }
+
+const NOTHING_TO_RESTORE = (): void => {};
 
 export function createRecorder(env: RecorderEnv): Recorder {
   const { notifier, mode, engine, log, arrivals, passes } = env;
@@ -209,8 +208,8 @@ export function createRecorder(env: RecorderEnv): Recorder {
         if (settled !== null) arrivals.emitReflow(settled);
         return result;
       } catch (err) {
-        // Reverted already; the half-built entry must not reach history.
-        unwind(collecting?.outer ?? []);
+        // Reverted already, outside writes included, by the savepoint `atomically` took; the half-built entry must
+        // not reach history.
         collecting = null;
         throw err;
       }
@@ -274,6 +273,17 @@ export function createRecorder(env: RecorderEnv): Recorder {
     applyPassOps(ops, adapter) {
       if (mode.records() && collecting !== null) return { applied: joinBatch(env, collecting, ops, adapter), outer: [] };
       return applyCapturing(ops, adapter, mode.untracked() ? null : captured);
+    },
+    savepoint() {
+      const into = collecting;
+      if (into === null) return NOTHING_TO_RESTORE;
+      const ops = into.ops.length;
+      const outer = into.outer.length;
+      return () => {
+        unwind(into.outer.slice(outer));
+        into.outer.length = outer;
+        into.ops.length = ops;
+      };
     },
     capturing(step) {
       const enclosing = captured;

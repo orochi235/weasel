@@ -118,10 +118,14 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
     lifted,
     eachSelection: env.eachSelection,
     notify, touched: env.touched, touching: env.touching,
+    // One savepoint for everything the open edit has collected: its batch's ops and outside writes, its arrivals,
+    // its passes' summary.
     savepoint() {
+      const restoreBatch = recorder.savepoint();
       const arrivalMark = arrivals.mark();
       const passMark = passes.mark();
       return () => {
+        restoreBatch();
         arrivals.restore(arrivalMark);
         passes.restore(passMark);
       };
