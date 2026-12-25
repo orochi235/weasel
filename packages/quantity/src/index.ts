@@ -9,6 +9,7 @@ export {
   type InfinityText,
   type Quantity,
   type Retagged,
+  type WithInfinity,
   type Tagged,
 } from './quantity';
 export {

@@ -24,9 +24,20 @@ export type InfinityText =
   | { readonly text: string; readonly spoken?: string; readonly negative?: string | { readonly text: string; readonly spoken?: string } };
 
 /** `display` with `text` as its word for infinity: `withInfinity(unit('ms'), 'never')`. */
-export function withInfinity<D extends Display>(display: D, text: InfinityText): D {
-  return { ...display, infinity: text };
+export function withInfinity<D extends Display>(display: D, text: InfinityText): WithInfinity<D> {
+  return { ...display, infinity: text } as unknown as WithInfinity<D>;
 }
+
+/**
+ * What {@link withInfinity} hands back for a `D`: `D` itself where its `infinity` can hold any word or it declares
+ * none, and otherwise `D` with `infinity` widened to {@link InfinityText}, since the new word need not be the old
+ * one's literal. Mapped key by key rather than through `Omit`, which would lose `kind` to `Display`'s index signature.
+ */
+export type WithInfinity<D extends Display> = 'infinity' extends keyof D
+  ? InfinityText extends NonNullable<D['infinity']>
+    ? D
+    : { [K in keyof D]: K extends 'infinity' ? InfinityText : D[K] }
+  : D;
 
 /** A number that carries its unit, its display, or both. */
 export interface Tagged {
@@ -59,14 +70,14 @@ export function retag<Q extends Quantity>(q: Q, next: number): Retagged<Q> {
 }
 
 /**
- * What {@link retag} hands back for a `Q`: `Q` itself where its value may be any number, and the same shape with the
- * value widened to `number` where `Q` narrows it to a literal (`1`, `{ value: 1 }`), which the new value need not be.
+ * What {@link retag} hands back for a `Q`: `number` for a number, and for a tagged one the plain data a spread copies,
+ * its value widened to `number` (`{ value: 1 }` need not stay 1). Function-valued and private members are left out, so
+ * a class instance's result is not typed as the class: the spread copies no prototype, and a {@link Tagged} is plain
+ * data that survives JSON and `structuredClone`. A plain shape such as `Tagged` comes out as it went in.
  */
 export type Retagged<Q extends Quantity> = Q extends number
   ? number
-  : Q extends { value: infer V }
-    ? number extends V ? Q : Omit<Q, 'value'> & Tagged
-    : never;
+  : { [K in keyof Q as Q[K] extends (...args: never[]) => unknown ? never : K]: K extends 'value' ? number : Q[K] } & Tagged;
 
 /** A tagged quantity. `display` and `unit` are left off when absent, so the
  *  JSON carries only what was set. */

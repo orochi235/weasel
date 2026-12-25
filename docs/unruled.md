@@ -27,6 +27,12 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   with the display's origin and unit, lies past `MAX_DATE_MS` reads as that number, and any other bare number (`2026`,
   `1700000000`) stays NaN. NaN for every bare number, so the display could not read its own text, was what it did.
 
+- 2026-12-25 (the ruling's direction, scour fix 1791): `retag` stays a spread, and `Retagged<Q>` says so: a tagged
+  quantity comes back typed as the plain data the spread copies, its function-valued and private members left out,
+  so a class instance's result is not typed as the class. Copying the prototype at runtime was the alternative, and
+  was refused: `#private` fields would still be missing, and `Tagged` is plain data that survives JSON and
+  `structuredClone`. `withInfinity` likewise widens a literal `infinity` to `InfinityText` (`WithInfinity<D>`).
+
 ## Audit scour fix 1781 (2026-12-25): TokenPanel
 
 - 2026-12-25 (the ruling's direction, scour fix 1781): refitting a `TokenPanel` scale to factors when neither its base
