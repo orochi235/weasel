@@ -31,6 +31,12 @@ interface CommandsOf {
  *  name them by id, and neither holds a click handler. One with a glyph is drawn by it on a toolbar. A command reads
  *  its callback afresh each time it runs, so it acts on the pages as they are then. */
 export function useCommands({ scene, onView, pages, group, report, onDocument }: CommandsOf): void {
+  // A load keeps the selected ids the new document has too, and every Stoat document starts from the same ones. Each
+  // is another node now, so nothing stays selected.
+  const replaced = () => {
+    scene.setSelection([]);
+    onDocument();
+  };
   // The frame's file hooks are `useCommand` with the usual key bound: Alt+N, Mod+O, and Mod+S. What each command
   // does is still Stoat's: the frame knows nothing of the file's format, or of where it is kept.
   useNewCommand('stoat.new', 'New', () => {
@@ -38,13 +44,13 @@ export function useCommands({ scene, onView, pages, group, report, onDocument }:
     dropOpens(scene);
     loadFirstDocument(scene);
     report('New document');
-    onDocument();
+    replaced();
   }, { icon: icon('ui:page') });
   useOpenCommand('stoat.open', 'Open', () => void openFromFile(scene).then((opened) => {
     // Another document has been asked for since, and it reports for itself.
     if (!opened) return;
     report(opened.status);
-    if (opened.loaded) onDocument();
+    if (opened.loaded) replaced();
   }), { icon: icon('ui:open') });
   useSaveCommand('stoat.save', 'Save', () => saveToFile(scene), { icon: icon('ui:save') });
   // The zoom commands zoom about the canvas's center.

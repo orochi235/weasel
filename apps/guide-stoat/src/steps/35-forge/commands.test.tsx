@@ -80,3 +80,30 @@ it('still loads the first file when a second picker is canceled', async () => {
   await settle(only.read);
   expect(boxes()).toBe(2);
 });
+
+/** Opens a file, readable or not. */
+const openOne = async ({ run, settle }: ReturnType<typeof commands>, how: 'read' | 'fail') => {
+  const file = queueFile('next.json', 1);
+  await run('stoat.open');
+  await settle(file[how]);
+};
+
+it.each([
+  ['New', (stoat: ReturnType<typeof commands>) => stoat.run('stoat.new')],
+  ['Open', (stoat: ReturnType<typeof commands>) => openOne(stoat, 'read')],
+])('selects nothing in the document %s puts in place, though it has a box with the selected id', async (_, replace) => {
+  const stoat = commands();
+  stoat.scene.setSelection([ID.work]);
+  await replace(stoat);
+  expect(stoat.onDocument).toHaveBeenCalledTimes(1);
+  expect(stoat.scene.get(ID.work)).toBeDefined();
+  expect(stoat.scene.getSelection()).toEqual([]);
+});
+
+it('keeps the selection when an Open fails', async () => {
+  const stoat = commands();
+  stoat.scene.setSelection([ID.work]);
+  await openOne(stoat, 'fail');
+  expect(stoat.report).toHaveBeenCalledWith('Could not open next.json: unreadable');
+  expect(stoat.scene.getSelection()).toEqual([ID.work]);
+});
