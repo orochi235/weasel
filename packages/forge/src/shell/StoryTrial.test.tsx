@@ -32,6 +32,9 @@ const [counter] = loadNativeModule(
           <button type="button" onClick={() => setConfig('$globals.mode', 'dark')}>
             pin
           </button>
+          <button type="button" onClick={() => setConfig('', { label: 'fresh', $globals: { mode: 'dark' } })}>
+            reset
+          </button>
           <output>{String(globals.mode)}</output>
         </>
       ),
@@ -108,6 +111,13 @@ describe('StoryTrial', () => {
     expect(screen.getByRole('button', { name: 'taps: 6' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'pin' }));
     expect(JSON.parse(screen.getByTestId('setConfig').textContent ?? '[]')).toEqual([['label', 'taps']]);
+  });
+
+  it("keeps the trial's pins through a story's write of its whole config, in one write", async () => {
+    renderWithIcons(<Harness />);
+    await screen.findByRole('button', { name: 'clicks: 6' });
+    fireEvent.click(screen.getByRole('button', { name: 'reset' }));
+    expect(JSON.parse(screen.getByTestId('setConfig').textContent ?? '[]')).toEqual([['', { label: 'fresh', $globals: { mode: 'lab' } }]]);
   });
 
   it('keeps a render throw inside the boundary, reports it, and retries on the next input', async () => {

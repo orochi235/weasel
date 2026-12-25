@@ -9,7 +9,7 @@ import type { LoadedStory } from '../story/types';
 import { ClockContext } from '../timeline/context';
 import { frameDecorators } from '../frame/frameDecorators';
 import { useTrialGlobals } from './StoryGlobalsContext';
-import { GLOBALS_KEY, isForgePath, storyConfig } from './globals';
+import { GLOBALS_KEY, storyConfig, writeStoryConfig } from './globals';
 import { LiveCopies, StoryCopy } from './loupe/LiveCopies';
 import { StoryBody } from './StoryBody';
 import { TrialHost } from './TrialHost';
@@ -57,7 +57,8 @@ export function StoryTrial({ story, setup, ctx, hostRef, onRendered, onError }: 
   // Stable, as the frame's were: a story may list them as effect dependencies.
   // The pins belong to the trial; a story cannot see them, so it cannot set them either.
   const setConfig = useCallback((path: string, value: unknown) => {
-    if (!isForgePath(path)) latestRef.current.setConfig(path, value);
+    const { config: trialConfig, setConfig: write } = latestRef.current;
+    writeStoryConfig(trialConfig, write, path, value);
   }, [latestRef]);
   const setState = useCallback((next: unknown) => latestRef.current.setState(next), [latestRef]);
 

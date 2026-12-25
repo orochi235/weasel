@@ -15,7 +15,7 @@ import type { IndexEntry } from '../story/types';
 import type { AnswerBook } from './answers';
 import { changedOverrides } from './cssVars/changedOverrides';
 import type { CssOverrides } from './cssVars/overrides';
-import { isForgePath, storyConfig } from './globals';
+import { storyConfig, writeStoryConfig } from './globals';
 import { forgetFrameScroll, reportFrameScroll } from './loupe/frameScroll';
 import { type FrameReady, readyKey } from './readyKey';
 import type { A11yOutcome, TrialFrames } from './trialFrames';
@@ -204,7 +204,7 @@ function receive(deps: LinkDeps, current: Link, msg: FromFrame): void {
       break;
     case 'setConfig':
       // The pins and forge's other keys belong to the trial; a story cannot see them, so it cannot set them either.
-      if (!isForgePath(msg.path)) live.setConfig(msg.path, msg.value);
+      writeStoryConfig(live.config, live.setConfig, msg.path, msg.value);
       break;
     case 'setState':
       if (current.sent) current.sent.state = msg.state;

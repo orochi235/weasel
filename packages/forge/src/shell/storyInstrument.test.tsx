@@ -567,6 +567,17 @@ describe('FrameView with declared globals', () => {
     expect(config()).toEqual({ label: 'clicks', $globals: { theme: 'lab' } });
     expect(received.map((m) => m.type)).toEqual(['init']);
   });
+
+  it("keeps the trial's pins through a frame's write of the story's whole config", async () => {
+    const { frame } = await mountGlobals();
+    frame.send(ready);
+    await flush();
+    act(() => ctx?.setConfig('$globals.theme', 'light'));
+    await flush();
+    frame.send({ type: 'setConfig', path: '', value: { label: 'fresh', $globals: { theme: 'dark' } } });
+    await flush();
+    expect(config()).toEqual({ label: 'fresh', $globals: { theme: 'light' } });
+  });
 });
 
 describe('FrameView under a story registry', () => {
