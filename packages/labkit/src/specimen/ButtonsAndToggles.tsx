@@ -42,7 +42,11 @@ function useStyleHistory() {
       setHistory((h) =>
         h.past.length === 0
           ? h
-          : { past: h.past.slice(0, -1), now: h.past.at(-1) as TextStyle, future: [h.now, ...h.future] },
+          : {
+              past: h.past.slice(0, -1),
+              now: h.past.at(-1) as TextStyle,
+              future: [h.now, ...h.future],
+            },
       ),
     redo: () =>
       setHistory((h) =>
@@ -165,9 +169,7 @@ export function ButtonsAndToggles() {
       <Cell label="MenuButton, Disclosure">
         <div className="lk-specimen__row">
           <MenuButton label="Add trial…" onAction={setAdded} items={TRIAL_KINDS} />
-          {added !== null && (
-            <span>Added {TRIAL_KINDS.find((k) => k.value === added)?.label}</span>
-          )}
+          {added !== null && <span>Added {TRIAL_KINDS.find((k) => k.value === added)?.label}</span>}
           <Disclosure open={open} onOpenChange={setOpen} label="Shapes" aria-controls={shapesId} />
         </div>
         <ul id={shapesId} hidden={!open} aria-label="Shapes">

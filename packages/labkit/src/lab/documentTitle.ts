@@ -29,13 +29,15 @@ export function useDocumentTitle(title: string | undefined): void {
   latest.current = title;
   const claiming = title !== undefined;
   useEffect(() => {
-    if (!claiming) return;
+    const title = latest.current;
+    if (!claiming || title === undefined) return;
     if (!titles.has(TITLE)) untitled = document.title;
-    const release = titles.push(TITLE, latest.current!);
+    titles.push(TITLE, title);
     claim.current = titles.stack(TITLE).at(-1);
     show();
     return () => {
-      release();
+      // The claim as it stands now: a retitle replaced the one `push` made, whose own release no longer finds it.
+      if (claim.current) titles.release(TITLE, claim.current);
       claim.current = undefined;
       show();
     };

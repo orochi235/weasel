@@ -40,8 +40,11 @@ function locate(url: string): Located {
   const trim = (part: string) => part.replace(/\?.*$/, '').replace(/\/$/, '');
   const route = hash < 0 ? '' : trim(url.slice(hash + 1));
   const path = trim(hash < 0 ? url : url.slice(0, hash));
-  if (path.endsWith('.html')) return { doc: path.slice(0, -'.html'.length).replace(/\/index$/, ''), route };
-  return path.endsWith('/index') ? { doc: path, alias: path.slice(0, -'/index'.length), route } : { doc: path, route };
+  if (path.endsWith('.html'))
+    return { doc: path.slice(0, -'.html'.length).replace(/\/index$/, ''), route };
+  return path.endsWith('/index')
+    ? { doc: path, alias: path.slice(0, -'/index'.length), route }
+    : { doc: path, route };
 }
 
 /** The URL a page's link opens: `href` with a trailing `.html` dropped, and a
@@ -99,8 +102,14 @@ export function currentPage(path: string, pages: readonly LabPage[]): number {
    *  no match. */
   const docScore = (page: Located): number | null => {
     let top: number | null = null;
-    for (const [at, atExact] of [[here.doc, true], [here.alias, false]] as const) {
-      for (const [doc, docExact] of [[page.doc, true], [page.alias, false]] as const) {
+    for (const [at, atExact] of [
+      [here.doc, true],
+      [here.alias, false],
+    ] as const) {
+      for (const [doc, docExact] of [
+        [page.doc, true],
+        [page.alias, false],
+      ] as const) {
         if (at === undefined || doc === undefined || !onDoc(at, doc)) continue;
         const score = doc.length * 2 + (atExact && docExact ? 1 : 0);
         if (top === null || score > top) top = score;

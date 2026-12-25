@@ -91,8 +91,16 @@ describe('LabShell', () => {
   test('hands the title between overlapping shells in either release order', () => {
     for (const first of ['a', 'b'] as const) {
       document.title = 'before';
-      const a = render(<LabShell title="t" documentTitle="A">x</LabShell>);
-      const b = render(<LabShell title="t" documentTitle="B">x</LabShell>);
+      const a = render(
+        <LabShell title="t" documentTitle="A">
+          x
+        </LabShell>,
+      );
+      const b = render(
+        <LabShell title="t" documentTitle="B">
+          x
+        </LabShell>,
+      );
       expect(document.title).toBe('B');
       (first === 'a' ? a : b).unmount();
       expect(document.title).toBe(first === 'a' ? 'B' : 'A');
@@ -103,11 +111,27 @@ describe('LabShell', () => {
 
   test('a covered shell retitled keeps its place under the newer one', () => {
     document.title = 'before';
-    const a = render(<LabShell title="t" documentTitle="A">x</LabShell>);
-    const b = render(<LabShell title="t" documentTitle="B">x</LabShell>);
-    a.rerender(<LabShell title="t" documentTitle="A2">x</LabShell>);
+    const a = render(
+      <LabShell title="t" documentTitle="A">
+        x
+      </LabShell>,
+    );
+    const b = render(
+      <LabShell title="t" documentTitle="B">
+        x
+      </LabShell>,
+    );
+    a.rerender(
+      <LabShell title="t" documentTitle="A2">
+        x
+      </LabShell>,
+    );
     expect(document.title).toBe('B');
-    b.rerender(<LabShell title="t" documentTitle="B2">x</LabShell>);
+    b.rerender(
+      <LabShell title="t" documentTitle="B2">
+        x
+      </LabShell>,
+    );
     expect(document.title).toBe('B2');
     b.unmount();
     expect(document.title).toBe('A2');

@@ -21,12 +21,16 @@ const TOOLS = [
  * more than once, and a bare R must neither take the host's key nor switch every copy. A key with a modifier, a
  * repeat, or one already taken passes.
  */
-function useToolKeys(scope: { readonly current: HTMLElement | null }, select: (id: string) => void) {
+function useToolKeys(
+  scope: { readonly current: HTMLElement | null },
+  select: (id: string) => void,
+) {
   useEffect(() => {
     const el = scope.current;
     if (!el) return;
     const onKey = (e: KeyboardEvent): void => {
-      if (e.defaultPrevented || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (e.defaultPrevented || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey)
+        return;
       const tool = TOOLS.find((t) => t.key === e.key.toUpperCase());
       if (!tool) return;
       e.preventDefault();

@@ -25,6 +25,20 @@ test('fits a host narrower than one track: the grid and its plots stay inside th
     </div>,
   );
   await frame();
+  // Every cell's content inside the cell, so a control too wide for the room is named.
+  const overruns: string[] = [];
+  for (const cell of container.querySelectorAll('.lk-specimen__cell')) {
+    const label = cell.querySelector('.lk-specimen__label')?.textContent;
+    for (const el of cell.querySelectorAll('*')) {
+      const by = overrun(el, cell);
+      if (by > 0.5 && el.getClientRects().length > 0) {
+        overruns.push(
+          `${label}: <${el.tagName.toLowerCase()} class="${el.getAttribute('class')}"> by ${by}`,
+        );
+      }
+    }
+  }
+  expect(overruns).toEqual([]);
   for (const grid of container.querySelectorAll('.lk-specimen__grid')) {
     expect(grid.scrollWidth).toBeLessThanOrEqual(grid.clientWidth);
     const section = grid.closest('.lk-specimen') as HTMLElement;
@@ -50,7 +64,9 @@ test('draws its plots at their own size in a wide host', async () => {
   );
   await frame();
   for (const name of ['Plot2D', 'Curve', 'Points']) {
-    const box = (container.querySelector(`svg[aria-label="${name}"]`) as SVGSVGElement).getBoundingClientRect();
+    const box = (
+      container.querySelector(`svg[aria-label="${name}"]`) as SVGSVGElement
+    ).getBoundingClientRect();
     expect(box.width, name).toBe(260);
     expect(box.height, name).toBe(130);
   }

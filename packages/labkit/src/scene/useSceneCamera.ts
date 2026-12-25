@@ -28,7 +28,9 @@ export function useSceneCamera(
   zoom?: SceneCanvasViewport['zoom'],
 ): void {
   const options = useLatest(zoom);
-  const rangeChanges = useRangeChanges(() => rangeOf(api.current?.getView() ?? HOME, limitsOf(options.current)));
+  const rangeChanges = useRangeChanges(() =>
+    rangeOf(api.current?.getView() ?? HOME, limitsOf(options.current)),
+  );
   const camera = useMemo<CameraView>(() => {
     const get = (): View => api.current?.getView() ?? HOME;
     const limits = (): ZoomLimits => limitsOf(options.current);

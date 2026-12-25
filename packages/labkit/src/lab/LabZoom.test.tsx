@@ -292,8 +292,9 @@ describe("the lab header's zoom controls", () => {
       [2, 4],
     ] as const) {
       const fixed = defineInstrument<Record<string, never>, Record<string, never>>({
-        ...staged,
         name: `Fixed ${minZoom}-${maxZoom}`,
+        initialState: () => ({}),
+        render: () => <div data-testid="art" />,
         stage: {
           size: { width: 240, height: 160 },
           initialView: { zoom: 2, pan: { x: 0, y: 0 } },
@@ -334,22 +335,23 @@ describe("the lab header's zoom controls", () => {
     );
     const registry = grabbed.registry as ActionsRegistry;
     let ran = false;
-    await act(async () => {
-      ran = registry.trigger('lab.zoom');
-    });
+    const trigger = (params?: object) =>
+      act(async () => {
+        ran = params
+          ? registry.trigger('lab.zoom', params as { kind: 'in' })
+          : registry.trigger('lab.zoom');
+      });
+    await trigger();
     expect(ran).toBe(true);
     expect(stageZoom(container)).toBeCloseTo(1.25);
-    await act(async () => {
-      ran = registry.trigger('lab.zoom');
-    });
-    expect(stageZoom(container)).toBe(1.5);
-    await act(async () => {
-      ran = registry.trigger('lab.zoom');
-    });
+    // A kind core's zoom has and this one does not offer, as a caller outside the schema could send.
+    await trigger({ kind: 'fit' });
     expect(ran).toBe(false);
-    await act(async () => {
-      ran = registry.trigger('lab.zoom', { kind: 'pinch', scale: 0.5 });
-    });
+    expect(stageZoom(container)).toBeCloseTo(1.25);
+    // Params naming no kind zoom in, as core runs them.
+    await trigger({});
+    expect(stageZoom(container)).toBe(1.5);
+    await trigger();
     expect(ran).toBe(false);
     expect(stageZoom(container)).toBe(1.5);
   });

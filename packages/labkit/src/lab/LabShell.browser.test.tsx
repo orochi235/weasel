@@ -132,9 +132,7 @@ test('every action and menu stays inside the header at phone width', async () =>
           title="A lab with a long title"
           menuBar={<MenuBar schema={MENUS} label="Menus" />}
           header={['Add trial', 'Reset all', 'Snapshot', 'Export', 'Share', 'Settings'].map(
-            (label) => (
-              <Button key={label}>{label}</Button>
-            ),
+            (label) => <Button key={label}>{label}</Button>,
           )}
         >
           body
@@ -143,7 +141,9 @@ test('every action and menu stays inside the header at phone width', async () =>
     </div>,
   );
   await frame();
-  const header = (container.querySelector('.lk-shell-header') as HTMLElement).getBoundingClientRect();
+  const header = (
+    container.querySelector('.lk-shell-header') as HTMLElement
+  ).getBoundingClientRect();
   const controls = [
     ...screen.getAllByRole('button').filter((b) => b.closest('.lk-shell-header-actions')),
     ...screen.getAllByRole('menuitem'),
@@ -196,8 +196,8 @@ test("takes a size container's height, and leaves the viewport's to a shell with
     );
     const [inside, outside] = container.querySelectorAll<HTMLElement>('.lk-shell-probe');
     const matched = (el: HTMLElement) => getComputedStyle(el).getPropertyValue('--lk-probe').trim();
-    expect(matched(inside!)).toBe('on');
-    expect(matched(outside!)).toBe('');
+    expect(inside && matched(inside)).toBe('on');
+    expect(outside && matched(outside)).toBe('');
     const shell = container.querySelector('.lk-shell-sized .lk-shell') as HTMLElement;
     expect(shell.getBoundingClientRect().height).toBe(300);
   } finally {

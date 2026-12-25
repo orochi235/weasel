@@ -56,8 +56,12 @@ function useTrialEdits() {
   const [edits, setEdits] = useState<TrialEdits>({ done: 1, undone: 0, saved: false });
   return {
     ...edits,
-    undo: () => setEdits((e) => (e.done > 0 ? { done: e.done - 1, undone: e.undone + 1, saved: false } : e)),
-    redo: () => setEdits((e) => (e.undone > 0 ? { done: e.done + 1, undone: e.undone - 1, saved: false } : e)),
+    undo: () =>
+      setEdits((e) => (e.done > 0 ? { done: e.done - 1, undone: e.undone + 1, saved: false } : e)),
+    redo: () =>
+      setEdits((e) =>
+        e.undone > 0 ? { done: e.done + 1, undone: e.undone - 1, saved: false } : e,
+      ),
     save: () => setEdits((e) => ({ ...e, saved: true })),
   };
 }

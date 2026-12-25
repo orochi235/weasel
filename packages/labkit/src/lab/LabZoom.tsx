@@ -182,10 +182,18 @@ function LabZoomControls() {
         />
         <ActionButton
           label={
-            shown ? (canReset ? `Zoom ${shown} — reset to actual size` : `Zoom ${shown}`) : 'Zoom unavailable'
+            shown
+              ? canReset
+                ? `Zoom ${shown} — reset to actual size`
+                : `Zoom ${shown}`
+              : 'Zoom unavailable'
           }
           tooltip={
-            !live ? 'This trial has no camera' : canReset ? hint('Actual size', 'reset') : `Zoom ${shown}`
+            !live
+              ? 'This trial has no camera'
+              : canReset
+                ? hint('Actual size', 'reset')
+                : `Zoom ${shown}`
           }
           disabled={!canReset}
           onPress={run('reset')}

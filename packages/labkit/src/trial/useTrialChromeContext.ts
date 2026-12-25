@@ -136,7 +136,8 @@ export function useTrialChromeContext({
   const lightbox = useLightboxControl();
 
   return useMemo<TrialChromeContext>(() => {
-    const zoomRange = zoomMin !== undefined && zoomMax !== undefined ? { min: zoomMin, max: zoomMax } : undefined;
+    const zoomRange =
+      zoomMin !== undefined && zoomMax !== undefined ? { min: zoomMin, max: zoomMax } : undefined;
     const view2d = chromeView(record.view, cameraKind);
     const setZoom = (z: number): void => {
       if (Number.isNaN(z)) return;
