@@ -196,7 +196,7 @@ function sampledToClip(track: SampledTrack<any>, where: string): ClipSampledTrac
     target: track.targetName,
     keys: track.keys.map((k) => {
       if (!isClipValue(k.value, true)) throw new Error(`toClip: ${where} holds a value JSON cannot round-trip, at t = ${k.t}.`);
-      return defined<ClipKey>({ t: finiteOrThrow(k.t, `${where} has a key at t = #`), value: tagTypedArrays(k.value) as ClipValue, easing: easingOf(k.easing, where), handles: handlesOf(k.handles, where, k.t), back: k.back });
+      return defined<ClipKey>({ t: finiteOrThrow(k.t, `${where} has a key at t = #`), value: tagTypedArrays(k.value) as ClipValue, easing: easingOf(k.easing, where), handles: handlesOf(k.handles, where, k.t), back: k.back, id: k.id });
     }),
     interpolate: track.interpolateName,
     weight: typeof track.weight === 'function' ? track.weightName

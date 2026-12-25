@@ -24,6 +24,8 @@ export interface ClipKey {
   handles?: KeyHandles;
   /** `Keyframe.back`. */
   back?: boolean;
+  /** `Keyframe.id`. */
+  id?: string;
 }
 
 /** A `SampledTrack` as data: what it moves and how it interpolates are names. */

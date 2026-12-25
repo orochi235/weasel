@@ -9,6 +9,10 @@ export interface ControlPoint {
   /** When true, this control point can't be moved or deleted by the
    *  user. Render as a smaller diamond with locked styling. */
   locked?: boolean;
+  /** Names this point across a consumer's edits: a drag follows the point with this id through a list that was copied
+   *  or reordered, and ends when none has it. Without one, a drag follows the point object, else its place while the
+   *  list keeps its length. */
+  id?: string;
 }
 
 /**

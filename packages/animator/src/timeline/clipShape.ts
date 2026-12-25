@@ -91,6 +91,7 @@ function sampled(track: Raw, where: string): void {
     handles((key as Raw).handles, `${at}'s handles`);
     const { back } = key as Raw;
     need(back === undefined || typeof back === 'boolean', `${at}'s back`, 'is neither true nor false');
+    optionalString((key as Raw).id, `${at}'s id`);
   });
   inOrder(keys as unknown[], where, 'key');
 }

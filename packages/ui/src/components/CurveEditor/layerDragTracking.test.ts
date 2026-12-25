@@ -66,6 +66,50 @@ describe('a key drag the consumer edits the keys under', () => {
   });
 });
 
+describe('a drag whose target the consumer replaces at its place, keeping the list\'s length', () => {
+  it('edits nothing for a key with an id', () => {
+    const start = keyframeLayerState([{ t: 0.1, value: 0.1, id: 'a' }, { t: 0.5, value: 0.5, id: 'b' }, { t: 0.9, value: 0.9, id: 'c' }]);
+    const { gesture, pressed } = pressOn<KeyframeLayerState>(createKeyframeLayer(), start, { kind: 'key', payload: { index: 1 } }, { x: 0.5, y: 0.5 });
+    const replaced = { ...pressed, keys: [pressed.keys[0], { t: 0.5, value: 0.2, id: 'd' }, pressed.keys[2]] };
+    const moved = gesture.onMove(replaced, { x: 0.6, y: 0.4 }, moveEvent, ctx);
+    expect(moved.drag).toBeNull();
+    expect(gesture.onCommit!(moved, ctx).keys).toBe(replaced.keys);
+  });
+
+  it('follows a key with an id through a copied, reordered list', () => {
+    const start = keyframeLayerState([{ t: 0.1, value: 0.1, id: 'a' }, { t: 0.5, value: 0.5, id: 'b' }, { t: 0.9, value: 0.9, id: 'c' }]);
+    const { gesture, pressed } = pressOn<KeyframeLayerState>(createKeyframeLayer(), start, { kind: 'key', payload: { index: 1 } }, { x: 0.5, y: 0.5 });
+    const copied = { ...pressed, keys: [{ t: 0.05, value: 0, id: 'z' }, ...pressed.keys.map((k) => ({ ...k }))] };
+    const next = gesture.onCommit!(gesture.onMove(copied, { x: 0.6, y: 0.4 }, moveEvent, ctx), ctx);
+    expect(next.keys.map((k) => k.id)).toEqual(['z', 'a', 'b', 'c']);
+    expect(next.keys[2]).toMatchObject({ t: 0.6, value: 0.4 });
+  });
+
+  it('still follows a key with no id by its place, for a consumer that copies', () => {
+    const start = keyframeLayerState([{ t: 0.1, value: 0.1 }, { t: 0.5, value: 0.5 }, { t: 0.9, value: 0.9 }]);
+    const { gesture, pressed } = pressOn<KeyframeLayerState>(createKeyframeLayer(), start, { kind: 'key', payload: { index: 1 } }, { x: 0.5, y: 0.5 });
+    const copied = { ...pressed, keys: pressed.keys.map((k) => ({ ...k })) };
+    const next = gesture.onCommit!(gesture.onMove(copied, { x: 0.6, y: 0.4 }, moveEvent, ctx), ctx);
+    expect(next.keys[1]).toEqual({ t: 0.6, value: 0.4 });
+  });
+
+  it('edits nothing for an anchor with an id', () => {
+    const start = functionLayerState([{ x: 0.1, y: 0.1, id: 'a' }, { x: 0.5, y: 0.5, id: 'b' }, { x: 0.9, y: 0.9, id: 'c' }]);
+    const { gesture, pressed } = pressOn<FunctionLayerState>(createFunctionLayer(), start, { kind: 'anchor', payload: { index: 1 } }, { x: 0.5, y: 0.5 });
+    const replaced = { ...pressed, points: [pressed.points[0], { x: 0.5, y: 0.2, id: 'd' }, pressed.points[2]] };
+    const next = gesture.onMove(replaced, { x: 0.6, y: 0.4 }, moveEvent, ctx);
+    expect(next.points).toBe(replaced.points);
+    expect(next.activeIndex).toBeNull();
+  });
+
+  it('still follows an anchor with no id by its place', () => {
+    const start = functionLayerState([{ x: 0.1, y: 0.1 }, { x: 0.5, y: 0.5 }, { x: 0.9, y: 0.9 }]);
+    const { gesture, pressed } = pressOn<FunctionLayerState>(createFunctionLayer(), start, { kind: 'anchor', payload: { index: 1 } }, { x: 0.5, y: 0.5 });
+    const copied = { ...pressed, points: pressed.points.map((p) => ({ ...p })) };
+    expect(gesture.onMove(copied, { x: 0.6, y: 0.4 }, moveEvent, ctx).points[1]).toEqual({ x: 0.6, y: 0.4 });
+  });
+});
+
 describe('a drag whose pointer returns to its press', () => {
   it('puts a key pressed off its center back where it was', () => {
     const start = keyframeLayerState([{ t: 0.2, value: 0.2 }, { t: 0.5, value: 0.5 }]);
