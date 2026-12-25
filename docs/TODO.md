@@ -1048,7 +1048,8 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   drawn stroke but not the pick reach (path and derived painters), a miter tip past the round envelope is unpickable,
   and a large arrowhead's reach is applied along the whole line.** Pick a stroked outline against the ribbon
   strokeToPath builds in the renderer's stroke spaces, cached per framed path as derivedPainter's FRAMED is, with
-  heads at their placements, keeping the envelope only as a broad phase. Closes when each of these picks exactly as
+  heads at their placements, keeping the envelope only as a broad phase. Leave the dash out of that ribbon: a dash
+  gap stays grabbable as part of the line (ruled on scour core.canvas.nodeShapes.outlines D12). Closes when each of these picks exactly as
   painted: a stretched stroke, a miter tip, the side of a thin line far from its arrowhead, a head on the inward side of
   a painted stroke, an absolute-length trim under a stretching pose, a square cap's corner, a narrow stretch of a
   vertexWidths stroke, and a point beside a bar marker (scour core.canvas.nodeShapes.outlines D16, D18-D21).
