@@ -186,6 +186,16 @@ describe('usePresentation', () => {
     widget.remove();
   });
 
+  it('presents a trial added in the same handler as the enter', async () => {
+    const { container } = await mountLab({ opening: [] });
+    expect(lab?.trials).toHaveLength(0);
+    await act(async () => {
+      lab?.addTrial('Stub');
+      presentation?.enter();
+    });
+    expect(presented(container)).toHaveLength(1);
+  });
+
   it('does nothing in a lab with no trial to present', async () => {
     const { container } = await mountLab({ instruments: [] });
     await act(async () => presentation?.enter());

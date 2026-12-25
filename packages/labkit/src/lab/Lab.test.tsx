@@ -360,6 +360,19 @@ describe('swapTrial', () => {
     expect(screen.getByTestId('stub-b-content')).toBeInTheDocument();
   });
 
+  it('focuses the replacement of a trial focused in the same handler', async () => {
+    await mountLab();
+    await act(async () => labRef?.addTrial('Stub'));
+    await act(async () => labRef?.focusTrial(labRef?.trials[0]?.id ?? ''));
+    const second = labRef?.trials[1]?.id ?? '';
+    let swapped: string | null | undefined;
+    await act(async () => {
+      labRef?.focusTrial(second);
+      swapped = labRef?.swapTrial(second, 'StubB');
+    });
+    expect(labRef?.focusedTrialId).toBe(swapped);
+  });
+
   it('leaves focus where it was when the swapped trial did not have it', async () => {
     await mountLab();
     await act(async () => labRef?.addTrial('Stub'));

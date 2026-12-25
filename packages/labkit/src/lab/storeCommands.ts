@@ -23,6 +23,8 @@ export interface StoreCommandsOptions {
   instruments: InstrumentList;
   clocks: ClockRegistry;
   focusedTrialId: string | null;
+  /** The focused trial as it stands when called, a `focus` made since the last render included. */
+  focusedNow(): string | null;
   /** Move the focus to a trial: one a command opened, or put in the focused one's place. */
   focus(id: string): void;
   configRules?: readonly ConfigRule[] | undefined;
@@ -37,6 +39,7 @@ export function useStoreCommands(
     instruments,
     clocks,
     focusedTrialId,
+    focusedNow,
     focus,
     configRules,
     renderers,
@@ -83,11 +86,13 @@ export function useStoreCommands(
         const next = swapTrialOp(current.trials, instruments, id, instrumentName, options);
         if (next === current.trials) return null;
         const record = next[current.trials.findIndex((w) => w.id === id)] as TrialRecord;
+        // Read before the swap, while `id` is still one of the trials.
+        const focused = focusedNow() === id;
         // Written before the tile registers, which is when the grid reads it.
         const { [id]: extent, ...layoutRest } = current.layout as TrialLayout;
         if (extent) current.setLayout({ ...layoutRest, [record.id]: extent });
         replaceTrials(next);
-        if (focusedTrialId === id) focus(record.id);
+        if (focused) focus(record.id);
         return record.id;
       },
       focusedTrialId,
@@ -122,6 +127,7 @@ export function useStoreCommands(
     loadHolds,
     instruments,
     focusedTrialId,
+    focusedNow,
     focus,
     savedSnapshots,
     mode,

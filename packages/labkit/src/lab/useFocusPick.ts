@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { LabStore } from '../state/store';
 import { owningTrial } from './owningTrial';
 
@@ -42,15 +42,30 @@ export function useFocusPick(
   }, [labBody, store, pick]);
 }
 
-/** The trial input last landed in while it is still one of `trialIds`, otherwise the first of them; and `focus`,
- *  which moves it. */
+/** The trial input last landed in while it is still one of `trialIds`, otherwise the first of them; `focus`, which
+ *  moves it; and `focusedNow`, the same answer read when called, against the store's trials then and every `focus`
+ *  made since the last render. */
 export function useFocusedTrial(
   labBody: HTMLElement | null,
   store: LabStore,
   trialIds: readonly string[],
-): { focusedTrialId: string | null; focus: (trialId: string) => void } {
+): {
+  focusedTrialId: string | null;
+  focus: (trialId: string) => void;
+  focusedNow: () => string | null;
+} {
   const [focusPick, setFocusPick] = useState<string | null>(null);
-  useFocusPick(labBody, store, setFocusPick);
+  // The pick as set, ahead of the render that shows it, so a handler that focuses and then acts reads its own focus.
+  const picked = useRef<string | null>(null);
+  const focus = useCallback((trialId: string) => {
+    picked.current = trialId;
+    setFocusPick(trialId);
+  }, []);
+  useFocusPick(labBody, store, focus);
+  const focusedNow = useCallback(() => {
+    const ids = store.getState().trials.map((t) => t.id);
+    return ids.find((id) => id === picked.current) ?? ids[0] ?? null;
+  }, [store]);
   const focusedTrialId = trialIds.find((id) => id === focusPick) ?? trialIds[0] ?? null;
-  return { focusedTrialId, focus: setFocusPick };
+  return { focusedTrialId, focus, focusedNow };
 }

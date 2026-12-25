@@ -215,9 +215,17 @@ function LabRuntime({
   const [labBody, setLabBody] = useState<HTMLDivElement | null>(null);
   useLabFitWarning(labBody);
 
-  const { focusedTrialId, focus } = useFocusedTrial(labBody, store, trialIds);
+  const { focusedTrialId, focus, focusedNow } = useFocusedTrial(labBody, store, trialIds);
   const options = { transport, messages };
-  const presentation = useLabPresentation(start, focusedTrialId, labBody, clocks, store, options);
+  const presentation = useLabPresentation(
+    start,
+    focusedTrialId,
+    focusedNow,
+    labBody,
+    clocks,
+    store,
+    options,
+  );
 
   const labMarks = useLabMarks(opened.records, marks);
   const chromeAll = useLabChromeAll({
@@ -234,6 +242,7 @@ function LabRuntime({
     instruments,
     clocks,
     focusedTrialId,
+    focusedNow,
     focus,
     configRules,
     renderers,

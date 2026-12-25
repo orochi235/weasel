@@ -105,10 +105,12 @@ const NO_OPTIONS: PresentationMessageOptions = {};
 
 /** A lab's presentation mode, for its context: started at mount when `start`
  *  says so, presenting the focused trial while active. A still shows no play
- *  controls and answers no messages. */
+ *  controls and answers no messages. `focusedNow` reads the focused trial when
+ *  called, for an `enter` made in the same handler as the change that focused it. */
 export function useLabPresentation(
   start: PresentationStart,
   focusedTrialId: string | null,
+  focusedNow: () => string | null,
   labBody: HTMLElement | null,
   clocks: ClockRegistry,
   store: LabStore,
@@ -150,7 +152,7 @@ export function useLabPresentation(
     () => ({
       active: presenting,
       enter: () => {
-        if (focusedTrialId !== null) setPresentedBy((by) => by ?? 'enter');
+        if (focusedNow() !== null) setPresentedBy((by) => by ?? 'enter');
       },
       exit: () => setPresentedBy(null),
       trialId: presenting ? focusedTrialId : null,
@@ -165,6 +167,7 @@ export function useLabPresentation(
       presenting,
       presentedBy,
       focusedTrialId,
+      focusedNow,
       minWidth,
       formatRate,
       still,
