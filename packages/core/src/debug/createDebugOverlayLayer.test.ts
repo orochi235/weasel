@@ -93,6 +93,31 @@ describe('createDebugOverlayLayer', () => {
     expect(texts(tree).some((t) => t.includes('+100.0') && t.includes('+40.0'))).toBe(true);
   });
 
+  it('keeps the outline of the viewport a pan started from after the canvas shrinks', () => {
+    const sink = createDebugSink({ viewport: true });
+    const layer = createDebugOverlayLayer({ sink, config: { viewport: true } });
+    const from = { x: 0, y: 0, scale: { x: 2, y: 2 } };
+    const to = { x: -50, y: 0, scale: { x: 2, y: 2 } };
+    sink.beginFrame({ width: 800, height: 600 });
+    sink.recordViewport('pan', from, to);
+    sink.beginFrame({ width: 400, height: 600 });
+    const outline = layer.draw(null, to, { width: 400, height: 600, dpr: 1 })[0] as PathDrawCommand;
+    expect(outline.path).toMatchObject({ kind: 'rect', x: 100, y: 0, width: 800, height: 600 });
+  });
+
+  it('keeps the size a drag started at when the canvas is resized in the middle of it', () => {
+    const sink = createDebugSink({ viewport: true });
+    const from = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+    sink.beginFrame({ width: 800, height: 600 });
+    sink.recordViewport('pan', from, { x: -10, y: 0, scale: { x: 1, y: 1 } });
+    sink.beginFrame({ width: 400, height: 300 });
+    sink.recordViewport('pan', from, { x: -20, y: 0, scale: { x: 1, y: 1 } });
+    expect(sink.snapshot().viewport!.size).toEqual({ width: 800, height: 600 });
+    // The next gesture starts from another view, at the canvas's size then.
+    sink.recordViewport('zoom', { x: -20, y: 0, scale: { x: 1, y: 1 } }, { x: -20, y: 0, scale: { x: 2, y: 2 } });
+    expect(sink.snapshot().viewport!.size).toEqual({ width: 400, height: 300 });
+  });
+
   it('reads a zoom as a factor and the scale it moved between', () => {
     const sink = createDebugSink({ viewport: true });
     const from = { x: 0, y: 0, scale: { x: 1, y: 1 } };

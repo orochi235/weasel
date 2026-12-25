@@ -135,6 +135,11 @@ export interface RecordedViewport {
   to: View;
   /** World point the gesture held fixed, when it had one. */
   anchor?: { x: number; y: number };
+  /** The canvas's size in CSS pixels when the gesture started from `from`, so
+   *  the outline keeps the viewport that was there after a resize. Absent from
+   *  a record made before the sink saw a paint; the overlay then uses the
+   *  canvas's current size. */
+  size?: { width: number; height: number };
 }
 
 /** What one render layer cost in a paint. */
@@ -180,6 +185,9 @@ export interface DebugSnapshot {
  *  half — the frame stats only the painter knows — and the read the overlay
  *  draws from. */
 export interface CanvasDebugSink extends DebugSink {
+  /** Open a paint, as `DebugSink.beginFrame`, of a canvas `size` CSS pixels
+   *  big: the size a viewport record made from here is stamped with. */
+  beginFrame(size?: { width: number; height: number }): void;
   recordFrame(stats: FrameStats): void;
   /** Close the paint `beginFrame` opened. What is recorded until the next
    *  `beginFrame` is held for that paint to show. A sink without one keeps a

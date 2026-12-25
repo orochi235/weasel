@@ -5,11 +5,15 @@ import type {
   HandleKind,
   HitShape,
 } from './types';
+import type { View } from '@weasel-js/routing';
 import { stampPaint } from './frameStats';
 
 /** The records a paint shows once and the next paint drops. */
 type PerPaint = 'hitboxes' | 'handles' | 'bounds' | 'origins' | 'layers';
 const PER_PAINT: readonly PerPaint[] = ['hitboxes', 'handles', 'bounds', 'origins', 'layers'];
+
+const sameView = (a: View, b: View): boolean =>
+  a.x === b.x && a.y === b.y && a.scale.x === b.scale.x && a.scale.y === b.scale.y;
 
 const now = (): number => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
@@ -44,6 +48,8 @@ export function createDebugSink(config: DebugFlags): CanvasDebugSink {
     paints: [],
   };
   let painting = false;
+  // The canvas's size at the last paint, which a viewport record is stamped with.
+  let size: { width: number; height: number } | null = null;
   // Per list, where the records made since the last paint closed start; null when there are none.
   const heldFrom: Record<PerPaint, number | null> = { hitboxes: null, handles: null, bounds: null, origins: null, layers: null };
   const isHighlighted = (id: string): boolean => config.highlight?.includes(id) ?? false;
@@ -88,13 +94,17 @@ export function createDebugSink(config: DebugFlags): CanvasDebugSink {
     },
     recordViewport(kind, from, to, anchor) {
       if (!config.viewport) return;
-      snap.viewport = anchor ? { kind, from, to, anchor } : { kind, from, to };
+      // A gesture's later records start from the same view; they keep the size its first one saw.
+      const prev = snap.viewport;
+      const at = prev && sameView(prev.from, from) ? prev.size : size ?? undefined;
+      snap.viewport = { kind, from, to, ...(anchor ? { anchor } : {}), ...(at ? { size: at } : {}) };
     },
     recordFrame(stats) {
       if (!config.fps) return;
       snap.frame = stats;
     },
-    beginFrame() {
+    beginFrame(at) {
+      if (at) size = { width: at.width, height: at.height };
       // A feature turned off forgets what it kept, so turning it back on shows nothing stale.
       if (!config.viewport) snap.viewport = null;
       if (!config.snap) snap.snap.length = 0;

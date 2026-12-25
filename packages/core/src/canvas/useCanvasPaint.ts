@@ -112,7 +112,7 @@ export function useCanvasPaint(
     if (w === 0 || h === 0) return false;
 
     const { layerVisibility: vis, layerOrder: order } = gateRef.current;
-    const debugFrame = beginDebugFrame(sink, timed, paintLayers, vis ?? NO_LAYER_VISIBILITY, order);
+    const debugFrame = beginDebugFrame(sink, timed, paintLayers, vis ?? NO_LAYER_VISIBILITY, order, { width: w, height: h });
     try {
       const renderer = lease.bind(c, { width: w, height: h, dpr: dprIn }, {
         tile: rect,

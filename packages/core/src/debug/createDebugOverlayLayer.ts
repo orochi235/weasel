@@ -309,11 +309,13 @@ function emitViewport(
   const t = viewToTransform(view);
   const stroke = strokeOf(strokes.viewport, theme.viewport);
   // Where the viewport the gesture started from sits in the current camera.
+  // Sized as the canvas was when the gesture started, not as it is now.
   const { from, to } = rec;
+  const { width, height } = rec.size ?? dims;
   const [fx, fy] = worldToScreen(from.x, from.y, t);
   out.push({
     kind: 'path',
-    path: rectPath(fx, fy, (dims.width / from.scale.x) * view.scale.x, (dims.height / from.scale.y) * view.scale.y),
+    path: rectPath(fx, fy, (width / from.scale.x) * view.scale.x, (height / from.scale.y) * view.scale.y),
     stroke,
   });
   if (rec.anchor) {

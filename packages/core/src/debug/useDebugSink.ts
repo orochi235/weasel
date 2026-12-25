@@ -77,7 +77,9 @@ export interface DebugFrame {
  * Open a paint's recording: drop the per-frame records the previous paint
  * showed and note the stack about to be drawn, bottom first: the layers `visibility` and `order`
  * leave painted, as `drawLayers` reads them. Returns `null` with no sink.
- * Every frame opened is closed with `close`, on every return.
+ * `size` is the canvas's in CSS pixels, which a viewport record made from
+ * here is stamped with. Every frame opened is closed with `close`, on every
+ * return.
  */
 export function beginDebugFrame(
   sink: CanvasDebugSink | null,
@@ -85,9 +87,10 @@ export function beginDebugFrame(
   layers: readonly RenderLayer<unknown>[],
   visibility: Record<string, boolean>,
   order: readonly string[] | undefined,
+  size?: { width: number; height: number },
 ): DebugFrame | null {
   if (!sink) return null;
-  sink.beginFrame();
+  sink.beginFrame(size);
   const painted = paintedLayers(layers, visibility, order);
   for (let i = 0; i < painted.length; i++) {
     const layer = painted[i]!;

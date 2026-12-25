@@ -95,7 +95,7 @@ kind, so pointer moves with no repaint cannot grow it.
 | `recordOrigin(id, point)` | A node's transform origin. | `origins` |
 | `recordSnapCandidate(point, accepted)` | A snap candidate, and whether it won. | `snap` |
 | `recordLayer(id, label, space, index)` | A render layer that drew, with its place in the stack. | `layers` |
-| `recordViewport(kind, from, to, anchor?)` | A viewport change a gesture made. `kind` is a `ViewportMoveKind`: `'pan'` or `'zoom'`. | `viewport` |
+| `recordViewport(kind, from, to, anchor?)` | A viewport change a gesture made. `kind` is a `ViewportMoveKind`: `'pan'` or `'zoom'`. The record carries the canvas's size at the last `beginFrame`, kept from the first record made from the same `from`, so the outline keeps the viewport that was there after a resize. | `viewport` |
 | `beginFrame()` | Opens a paint: drops the hitboxes, handles, bounds, origins, and layers the previous paint showed, keeping those recorded since. The canvas calls it at the start of each paint. | |
 | `clearSnap()` | Clears the snap candidates. Called when a gesture ends. | |
 
@@ -104,6 +104,7 @@ kind, so pointer moves with no repaint cannot grow it.
 | `CanvasDebugSink` adds | Meaning |
 |---|---|
 | `recordFrame(stats)` | What a paint cost, as a `FrameStats`. Kept when `fps` is on. |
+| `beginFrame(size?)` | `DebugSink.beginFrame`, given the canvas's size in CSS pixels for viewport records to carry. |
 | `endFrame()` | Optional. Closes the paint `beginFrame` opened, on every return of the paint. A sink without one keeps a paint open from one `beginFrame` to the next. |
 | `snapshot()` | Everything collected, as a `DebugSnapshot`. Its optional `paints` are the `performance.now()` stamps of the recent paints opened while `fps` is on, oldest first. |
 
