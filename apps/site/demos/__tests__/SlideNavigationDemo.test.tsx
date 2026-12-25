@@ -74,6 +74,13 @@ describe('SlideNavigationDemo', () => {
     expect(firstSlideInView(400, 360)).toBe(true);
   });
 
+  it('refits the slide in view when a collapsed stage reopens at another size', () => {
+    render(<SlideNavigationDemo />);
+    resize(0, 0);
+    resize(400, 360);
+    expect(firstSlideInView(400, 360)).toBe(true);
+  });
+
   it('pans with the wheel, keeps a panned view through a resize, and steps on from the slide then showing', () => {
     const { container } = render(<SlideNavigationDemo />);
     const canvas = container.querySelector('canvas')!;

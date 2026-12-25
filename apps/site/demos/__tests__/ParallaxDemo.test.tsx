@@ -1,5 +1,5 @@
 import { createElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { worldPoseOf, type CanvasSize, type Scene, type View } from '@weasel-js/core';
 import { ParallaxDemo } from '../ParallaxDemo';
@@ -26,9 +26,16 @@ vi.mock('@weasel-js/core', async (importOriginal) => {
   };
 });
 
+// jsdom lays nothing out: the canvas measures the stage the demo opens at.
+beforeEach(() => {
+  vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockImplementation(
+    () => ({ x: 0, y: 0, left: 0, top: 0, right: 600, bottom: 400, width: 600, height: 400, toJSON() {} }) as DOMRect,
+  );
+});
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe('ParallaxDemo', () => {
