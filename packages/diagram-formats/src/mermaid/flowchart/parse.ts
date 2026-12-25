@@ -110,6 +110,18 @@ class FlowParser {
     return t.value;
   }
 
+  /** The `accTitle` and `accDescr` statements before the header, which Mermaid reads wherever they stand. */
+  accStatements(): MermaidStmt[] {
+    const out: MermaidStmt[] = [];
+    for (;;) {
+      while (this.peek()?.kind === 'sep') this.i++;
+      const t = this.peek();
+      if (t?.kind !== 'word' || (t.value !== 'accTitle' && t.value !== 'accDescr')) return out;
+      this.i++;
+      out.push(statementOf(t.value, this.restOf(), t.line));
+    }
+  }
+
   /** The header's direction, as written: at most one word after its keyword. */
   header(): string {
     while (this.peek()?.kind === 'sep') this.i++;
@@ -234,8 +246,9 @@ class FlowParser {
 export function parseFlowchart(text: string): MermaidFlowchart {
   const { tokens, title, frontConfig, directives, lastLine } = lexFlowchart(text);
   const parser = new FlowParser(tokens, lastLine);
+  const acc = parser.accStatements();
   const direction = parser.header();
-  const stmts = parser.block(null);
+  const stmts = [...acc, ...parser.block(null)];
   return {
     ...(title !== undefined ? { title } : {}),
     ...(frontConfig !== undefined ? { frontConfig } : {}),

@@ -12,6 +12,20 @@ describe('headerWord', () => {
     expect(frontMatter('---\nflowchart TD').lines).toBe(0);
     expect(headerWord('---\nflowchart TD')).toEqual({ word: '---', text: '---', line: 1 });
   });
+
+  it('passes over accessibility statements before the header, as every reader does, so detection and reading agree', () => {
+    const lead = 'accTitle: Release schedule\naccDescr {\n  Two\n  lines\n}\n';
+    expect(headerWord(`${lead}gantt\n  A :a, 2024-01-01, 1d`)).toEqual({ word: 'gantt', text: 'gantt', line: 6 });
+    expect(headerWord('accDescr {\n never closed\ngantt')).toBeNull();
+    for (const [body, kind] of [['gantt\n  A :a, 2024-01-01, 1d', 'plot'], ['erDiagram\n  A ||--o{ B : has', 'graph'], ['flowchart TD\n  A --> B', 'graph']] as const) {
+      const text = `${lead}${body}`;
+      expect(DIAGRAM_MERMAID.detect(text)).toBe(true);
+      const { document, warnings } = DIAGRAM_MERMAID.read!(text) as unknown as { document: { pages: { kind: string; name?: string }[] }; warnings: string[] };
+      expect(document.pages[0]).toMatchObject({ kind, name: 'Release schedule' });
+      expect(warnings).toContain('Mermaid accessible descriptions were dropped.');
+    }
+    expect((readFlowchart(`${lead}flowchart TD\n  A --> B`).document.pages[0] as GraphPage).data.nodes.map((n) => n.id)).toEqual(['A', 'B']);
+  });
 });
 
 describe('a file opening with a byte order mark', () => {
