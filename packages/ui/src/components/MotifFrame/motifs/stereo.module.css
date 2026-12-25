@@ -116,11 +116,11 @@
   margin-block-start: var(--wzl-space-2);
 }
 
-/* A side bar's title can outgrow the rows it labels; the rows then sit mid-height. */
-.stereo:where([data-side='left'], [data-side='right']) > .body {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
+/* A side bar's title can outgrow the rows it labels; the rows then sit mid-height. The body stays a block, so
+   inline content flows as it does under a top bar, and the centering is safe: rows taller than the body start at
+   its top rather than past the scroll origin. */
+.stereo:where([data-side='left'], [data-side='right']):has(> .bar) > .body {
+  align-content: safe center;
 }
 
 /* The rows keep a little more room on the bar's side, so they do not crowd its edge. A
