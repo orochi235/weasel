@@ -18,6 +18,9 @@ export interface TokenLayerProps {
   /** Tokens click-to-inspect jumped to; the first is scrolled into view. */
   readonly highlight: readonly string[];
   readonly onChange: (next: ThemeDefinition, key: string, label?: string) => void;
+  /** An edit in flight (a slider's drag): drawn but not a step, until `onChange` commits it or `onCancelInput` takes it back. */
+  readonly onInput?: (next: ThemeDefinition, key: string, label?: string) => void;
+  readonly onCancelInput?: () => void;
 }
 
 const isPinObject = (v: unknown): v is PinObject =>
@@ -55,7 +58,7 @@ function withChange(
 }
 
 /** Seeds, Components and Pins, edited by token type through weasel-ui's `TokenPanel`. */
-export function TokenLayer({ layer, draft, result, merged, selection, highlight, onChange }: TokenLayerProps) {
+export function TokenLayer({ layer, draft, result, merged, selection, highlight, onChange, onInput = onChange, onCancelInput }: TokenLayerProps) {
   const ref = useRef<HTMLDivElement>(null);
   const entries = layerEntries(layer, draft, result, selection, merged);
   const label = LAYERS.find((l) => l.id === layer)!.label;
@@ -87,13 +90,17 @@ export function TokenLayer({ layer, draft, result, merged, selection, highlight,
     found.scrollIntoView?.({ block: 'nearest' });
   });
 
-  const write: OnTokenChange = (changes) => {
+  // A drag previews through `onInput` and ends through `onChange`, which is told even of an end that changes nothing, so
+  // the edit in flight closes; with nothing in flight, such a call does nothing.
+  const writer = (send: NonNullable<TokenLayerProps['onInput']>, always: boolean): OnTokenChange => (changes) => {
     const next = changes.reduce((def, change) => withChange(def, change, { layer, result, merged, selection }), draft);
-    if (next === draft) return;
+    if (next === draft && !always) return;
     const verb = changes.every(({ value }) => value === null) ? 'Reset' : 'Edit';
     const names = changes.map(({ name }) => name);
-    onChange(next, `${layer}:${verb}:${names.join(' ')}`, `${verb} ${names.length === 1 ? names[0] : `${names.length} tokens`}`);
+    send(next, `${layer}:${verb}:${names.join(' ')}`, `${verb} ${names.length === 1 ? names[0] : `${names.length} tokens`}`);
   };
+  const write = writer(onChange, true);
+  const preview = writer(onInput, false);
 
   if (entries.length === 0) {
     return (
@@ -106,8 +113,9 @@ export function TokenLayer({ layer, draft, result, merged, selection, highlight,
     <div ref={ref} className={styles.tableScroll}>
       <TokenPanel
         tokens={entries}
-        onInput={write}
+        onInput={preview}
         onChange={write}
+        onCancel={onCancelInput}
         collapsed={collapsed}
         onCollapsedChange={(category, closed) => setCollapsed((c) => ({ ...c, [category]: closed }))}
         namePrefix={layer === 'seeds' ? 'seeds.' : ''}

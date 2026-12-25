@@ -32,6 +32,9 @@ export interface RampsLayerProps {
   readonly focused: string | null;
   readonly onFocus: (ramp: string | null) => void;
   readonly onChange: (next: ThemeDefinition, key: string, label?: string) => void;
+  /** A slider's drag in flight: drawn but not a step, until `onChange` commits it or `onCancelInput` takes it back. */
+  readonly onInput?: (next: ThemeDefinition, key: string, label?: string) => void;
+  readonly onCancelInput?: () => void;
   /** Draw `next` without committing it, as an anchor's color pick in flight does. */
   readonly onPreview?: (next: ThemeDefinition) => void;
   /** Drop the preview: the pick ended with nothing to commit. */
@@ -73,7 +76,19 @@ interface EditorProps<T> {
   readonly readOnly: boolean;
 }
 
-function LightnessParams({ name, entry, draft, merged, lookup, onChange, readOnly }: EditorProps<LightnessRampDef> & { readonly merged: ThemeDefinition }) {
+type Drag = Pick<RampsLayerProps, 'onInput' | 'onCancelInput'>;
+
+function LightnessParams({
+  name,
+  entry,
+  draft,
+  merged,
+  lookup,
+  onChange,
+  onInput = onChange,
+  onCancelInput,
+  readOnly,
+}: EditorProps<LightnessRampDef> & Drag & { readonly merged: ThemeDefinition }) {
   // Only a chromatic anchor, at every selection, supplies hue and peak; a neutral one or none leaves them in use.
   const anchored = anchorSetsHueAndPeakEverywhere(entry, merged);
   return (
@@ -101,7 +116,8 @@ function LightnessParams({ name, entry, draft, merged, lookup, onChange, readOnl
               step={p.step}
               format={(v) => v.toFixed(p.digits)}
               onChange={(v) => onChange(setRamp(draft, lookup, name, (e) => writeParam(e as LightnessRampDef, p.key, v)), `ramps.${name}.${p.key}`)}
-              onInput={(v) => onChange(setRamp(draft, lookup, name, (e) => writeParam(e as LightnessRampDef, p.key, v)), `ramps.${name}.${p.key}`)}
+              onInput={(v) => onInput(setRamp(draft, lookup, name, (e) => writeParam(e as LightnessRampDef, p.key, v)), `ramps.${name}.${p.key}`)}
+              onCancel={onCancelInput}
             />
           );
         })}
@@ -198,7 +214,7 @@ function GatesEditor({
   );
 }
 
-export function RampsLayer({ draft, derived, lookup, highlight, focused, onFocus, onChange, onPreview, onCancelPreview }: RampsLayerProps) {
+export function RampsLayer({ draft, derived, lookup, highlight, focused, onFocus, onChange, onInput, onCancelInput, onPreview, onCancelPreview }: RampsLayerProps) {
   const [confirming, setConfirming] = useState<string | null>(null);
   const [editingGates, setEditingGates] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
@@ -343,7 +359,7 @@ export function RampsLayer({ draft, derived, lookup, highlight, focused, onFocus
                 </tbody>
               </table>
             </div>
-            {entry.kind === 'lightness' && <LightnessParams name={name} entry={entry} draft={draft} merged={chain} lookup={lookup} onChange={onChange} readOnly={!own} />}
+            {entry.kind === 'lightness' && <LightnessParams name={name} entry={entry} draft={draft} merged={chain} lookup={lookup} onChange={onChange} onInput={onInput} onCancelInput={onCancelInput} readOnly={!own} />}
             {entry.kind === 'categorical' && editingGates === name && (
               <GatesEditor name={name} entry={entry} draft={draft} merged={chain} lookup={lookup} onChange={onChange} onPreview={onPreview} onCancelPreview={onCancelPreview} readOnly={!own} selection={derived.primary.selection} infeasibleAt={infeasibleAt} viewCount={derived.views.length} />
             )}

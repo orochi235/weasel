@@ -342,13 +342,13 @@ export function ThemeWorkbench({ api, themes, stored, start, onPick, onSaved, on
   const layerEditor = (() => {
     switch (layer) {
       case 'ramps':
-        return <RampsLayer draft={draft} derived={derived} lookup={lookup} highlight={highlight} focused={comparing} onFocus={setFocusRamp} onChange={history.update} onPreview={history.preview} onCancelPreview={history.cancelPreview} />;
+        return <RampsLayer draft={draft} derived={derived} lookup={lookup} highlight={highlight} focused={comparing} onFocus={setFocusRamp} onChange={history.update} onInput={history.input} onCancelInput={history.cancelInput} onPreview={history.preview} onCancelPreview={history.cancelPreview} />;
       case 'scales':
         return <ScalesLayer draft={draft} derived={derived} lookup={lookup} highlight={highlight} onChange={history.update} />;
       case 'semantics':
         return <SemanticsLayer draft={draft} derived={derived} lookup={lookup} highlight={highlight} onChange={history.update} />;
       default:
-        return <TokenLayer layer={layer} draft={draft} result={derived.primary.result} merged={derived.merged} selection={derived.primary.selection} highlight={highlight} onChange={history.update} />;
+        return <TokenLayer layer={layer} draft={draft} result={derived.primary.result} merged={derived.merged} selection={derived.primary.selection} highlight={highlight} onChange={history.update} onInput={history.input} onCancelInput={history.cancelInput} />;
     }
   })();
 
