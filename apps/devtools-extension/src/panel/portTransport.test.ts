@@ -281,15 +281,17 @@ describe('a reconnect', () => {
     ['the top frame', 'a', 'frame5/b'],
     ['the subframe', 'frame5/b', 'a'],
   ])('holds the roots until every frame that had some answers, when %s answers first', (_name, first, second) => {
-    const { client, backgrounds } = connected(root('a'), root('frame5/b'));
+    const { client, transport, backgrounds, session } = connected(root('a'), root('frame5/b'));
     backgrounds[0]!.disconnect();
     const wire = yoOf(backgrounds[1]!).session!;
-    const seen: string[][] = [];
-    client.subscribe(() => seen.push(client.state().roots.map((r) => r.id)));
+    const told: unknown[] = [];
+    transport.onMessage((m) => told.push(m));
     backgrounds[1]!.postMessage({ ...sup, roots: [root(first)], session: wire });
-    expect(seen).toEqual([]);
+    expect(told).toEqual([]);
+    expect(client.state().roots.map((r) => r.id)).toEqual(['a', 'frame5/b']);
     backgrounds[1]!.postMessage({ type: 'root-added', protocol: PROTOCOL, root: root(second), session: wire });
-    expect(seen).toEqual([[first, second]]);
+    expect(told).toEqual([{ ...sup, roots: [root(first), root(second)], session }]);
+    expect(client.state().roots.map((r) => r.id).sort()).toEqual(['a', 'frame5/b']);
     client.close();
   });
 

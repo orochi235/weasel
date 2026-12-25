@@ -4,6 +4,7 @@
  * popup asks for one more whenever it opens. Tabs already open when the extension installs or reloads
  * get no update, so each is probed then.
  */
+import { createLatest, type Latest } from '@weasel-js/registry';
 import type { ExtensionApi } from '../browserApi';
 import { refreshBadge, type TabWeasel } from '../tabWeasel';
 
@@ -20,7 +21,7 @@ export interface Badges {
 
 /** A tab's probes: the newest started, and the navigations and closing that overtake them. */
 interface TabProbes {
-  started: number;
+  latest: Latest;
   navigations: number;
   closed: boolean;
   /** The newest probe's answer. */
@@ -34,16 +35,16 @@ export function watchBadges(api: ExtensionApi, refresh: Refresh = (tabId, curren
   const pending = new Map<number, Set<ReturnType<typeof setTimeout>>>();
   const probe = (tabId: number): Promise<TabWeasel | null> => {
     let t = probes.get(tabId);
-    if (!t) probes.set(tabId, (t = { started: 0, navigations: 0, closed: false, newest: null }));
+    if (!t) probes.set(tabId, (t = { latest: createLatest(), navigations: 0, closed: false, newest: null }));
     const tp = t;
-    const mine = ++tp.started;
+    const mine = tp.latest.take();
     const navigations = tp.navigations;
-    const current = (): boolean => !tp.closed && tp.started === mine && tp.navigations === navigations;
+    const current = (): boolean => !tp.closed && mine() && tp.navigations === navigations;
     const answer = Promise.resolve(refresh(tabId, current)).then((tab): TabWeasel | null | Promise<TabWeasel | null> => {
       if (current()) return tab;
       if (tp.closed) return null;
       // A later probe took over: what it shows is the answer.
-      if (tp.started !== mine) return tp.newest;
+      if (!mine()) return tp.newest;
       // The page this probe read has gone: read the one there now.
       return probe(tabId);
     });
