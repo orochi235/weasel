@@ -23,7 +23,7 @@ const kindOf = (token: TokenEntry, was: ItemKind | undefined): FamilyKind | null
 
 /** A section's tokens as it draws them: a row each, but for a group's colors or sizes drawn together, and a group
  *  `scales` generates, drawn as its scale where any of the tokens it generates is in the section. A token named in
- *  `kept` stays in what that says it was drawn in. */
+ *  `kept` stays in what that says it was drawn in, a family or a scale however few of its group are left. */
 export function itemsOf(
   tokens: readonly TokenEntry[],
   familySize: number,
@@ -44,7 +44,8 @@ export function itemsOf(
     const kind = kindOf(token, kept?.get(token.name));
     const key = `${kind}:${token.group}`;
     const generated = kind === 'scale' && generators.has(token.group);
-    if (!kind || (!generated && (counts.get(key) ?? 0) < familySize)) {
+    const held = kind !== null && kept?.get(token.name) === kind;
+    if (!kind || (!generated && !held && (counts.get(key) ?? 0) < familySize)) {
       items.push({ kind: 'row', token });
       continue;
     }

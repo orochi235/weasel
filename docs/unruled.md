@@ -7499,9 +7499,10 @@ Calls the lanes made without a ruling:
   long as its row is drawn, once the token has had it. A free-text weight field was the alternative.
 - 2026-12-23 (the fixer's call): retyping the text a `TokenPanel` number field shows commits the amount shown, so 1.23456,
   shown as 1.2346, becomes 1.2346. A field focused and left untouched still commits nothing.
-- 2026-12-23 (the fixer's call): while focus is in a `TokenPanel` group's rows, or its swatch family, each of the group's
-  tokens stays in the section and the arrangement it was drawn in, whatever its value or type now says, until focus leaves
-  them. A window that loses focus does not end this.
+- 2026-12-23 (the fixer's call): while focus is in a `TokenPanel` group's rows, its swatch family, or (since 2026-12-25,
+  scour fix 1781) its scale, each of the group's tokens stays in the section and the arrangement it was drawn in,
+  whatever its value or type now says, and a family or scale stays one however few of its tokens are left, until focus
+  leaves them. A scale still lets go of a step that is no amount. A window that loses focus does not end this.
 - 2026-12-23 (the fixer's call): `TokenPanel`'s `onChange` and `onInput` take a list of `{ name, value }` changes, one call
   per edit, rather than a call per token. A second, optional callback for group resets was the alternative, and would have
   left the per-token path losing resets in a host that writes from its rendered state.
