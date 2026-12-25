@@ -200,8 +200,7 @@ State at 2026-12-25 ~00:05:
 - The first hand batch (1710, 1713-1729, 1731-1733) is on main at 061a5f0e0b, ledgers written, NOT pushed. The
   `--land` processes are stopped; launch no `--land` and no `fix drain` (Mike: "kill the merge drain for weasel and just
   do the merges manually"). Merges happen by hand in batches, from this file's first section, in its own worktree
-  (`.worktrees/batch-2026-12-24-hand2`). The train worktrees `batch-2026-12-25-scour1710/1713/1714` hold only record
-  commits that cff2231615 superseded; drop them once Mike agrees.
+  (`.worktrees/batch-2026-12-24-hand2`).
 - Green, waiting for the next hand batch: 1730 svg.smil (conflicts with main in `smilFades.ts` and its test), 1734 history,
   1735 renderer draw.text/webgpu/paints (3 major changesets; svg now depends on renderer, so a full run), 1736
   renderer.retain+text, 1737 geom.part2_2, 1738 theme+theme.model (tip 10b192f042; 3 browser tests unrun; its type-only fix
