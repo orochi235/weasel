@@ -7,9 +7,11 @@ const DOCUMENT_UNITS: UnitScope = { system: PIXELS };
 
 /** Rulers for one canvas, and the preset that puts them on it: the rulers' entry, which turns a drag off a ruler
  *  into a guide, the layer that draws the guides, and the snap source that makes them targets. The guides live in a
- *  store of their own, outside the document. */
-export function useRulers(): { rulers: Rulers; preset: FeaturePreset } {
-  const { addGuide, removeGuide, getGuides, subscribe } = useGuides();
+ *  store of their own, outside the document, so `clearGuides` is how the app drops them when it opens another
+ *  document: placed over one document, they would go on drawing and snapping in the next, and the load has already
+ *  dropped the history entries that would undo them. Clearing them is not itself an entry. */
+export function useRulers(): { rulers: Rulers; preset: FeaturePreset; clearGuides: () => void } {
+  const { addGuide, removeGuide, getGuides, clearGuides, subscribe } = useGuides();
   return useMemo(() => {
     const rulers = createRulers({ guides: { addGuide, removeGuide, getGuides }, root: DOCUMENT_UNITS });
     // The guide a drag is moving is drawn by the rulers, where it is going, and left out here.
@@ -21,6 +23,6 @@ export function useRulers(): { rulers: Rulers; preset: FeaturePreset } {
       layers: { guides: { layer, after: 'scene' } },
       snapSources: [guideSnapSource({ getGuides })],
     };
-    return { rulers, preset };
-  }, [addGuide, removeGuide, getGuides, subscribe]);
+    return { rulers, preset, clearGuides };
+  }, [addGuide, removeGuide, getGuides, clearGuides, subscribe]);
 }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import {
   BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, WeaselProvider, asNodeId, createPagesLayer, createToolOptionValues,
   defaultCommitAdapter, defineAction, fitViewToPage, key, useAction, useDepSource, useScene, useYoke, type AddNodeSpec, type NodeId,
@@ -24,7 +24,7 @@ import { Rulers } from '@weasel-js/ui-canvas/components/Rulers';
 import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import { ActionButton } from '../16-tools/ActionButton';
 import { ARRANGE } from '../15-keys/arrange';
-import { useCommands, useOpeningFit } from '../20-schemas/commands';
+import { useCommands, useOpeningFit } from '../18-picking/commands';
 import { GROUP_BORDER } from '../19-snapping/drawBox';
 import type { StoatData, StoatLayer } from '../18-picking/model';
 import { BoxColorSlider } from '../18-picking/BoxColorSlider';
@@ -41,8 +41,8 @@ import { PREFS_ID, Preferences } from './Preferences';
 import { stoatPreset } from './preset';
 import { useRulers } from '../21-surfaces/rulers';
 import { SelectionList, listedOf } from '../18-picking/SelectionList';
-import { StylePanel } from './StylePanel';
 import { useSideFit } from '../21-surfaces/sideFit';
+import { StylePanel } from './StylePanel';
 import { STOAT_TOOLS } from '../21-surfaces/tools';
 import { TreePanel } from '../06-ops/TreePanel';
 import { PAGE } from '../03-view/page';
@@ -147,7 +147,7 @@ function StoatEditor() {
     ],
     [spacing, accentEvery, snap.toBoxes],
   );
-  const { rulers, preset: rulersPreset, guides } = useRulers();
+  const { rulers, preset: rulersPreset, guides, clearGuides } = useRulers();
   // The guides stay, drawn and snapped to, while the rulers are hidden.
   const mainFeatures = useMemo(
     () => [...features, guides, ...(showRulers ? [rulersPreset] : [])],
@@ -176,9 +176,16 @@ function StoatEditor() {
   const [canvas, setCanvas] = useState<SceneCanvasApi | null>(null);
   // Both canvases join one yoke, so they have one active tool between them.
   const yoke = useYoke();
+  // Open replaces the document in the same scene. What React holds about the last one is keyed by `documentKey`, and
+  // the guides placed over it are dropped, outside the history.
+  const [documentKey, setDocumentKey] = useState(0);
+  const didLoad = useCallback(() => {
+    setDocumentKey((k) => k + 1);
+    clearGuides();
+  }, [clearGuides]);
   // The rest of Stoat's commands: saving and opening, zooming, fitting, recoloring, and moving the group, each an
   // action. Open reports what it did to the status line.
-  useCommands({ scene, canvas, group: ID.group, report: setFileStatus });
+  useCommands({ scene, canvas, group: ID.group, report: setFileStatus, didLoad });
   useOpeningFit(canvas);
   // The sidebar's width, which the seam beside it sets: a preference, so a reload keeps it. The frame may leave it
   // less, which only what is shown follows, and the seam goes no narrower than the overview the sidebar holds.
@@ -224,7 +231,7 @@ function StoatEditor() {
         </Bar.Group>
         <ColorField aria-label="Paint color" value={paintColor} onChange={setPaintColor} />
         <Field orientation="row" label="Start's color">
-          <BoxColorSlider scene={scene} id={ID.start} />
+          <BoxColorSlider key={documentKey} scene={scene} id={ID.start} />
         </Field>
         <GridField spacing={spacing} onSpacing={setSpacing} />
         {/* What the last Open did: last on the toolbar, so its changing words move nothing. */}
@@ -312,7 +319,7 @@ function StoatEditor() {
             <TreePanel scene={scene} />
           </SidebarPanel>
           <SidebarPanel title="History">
-            <HistoryPanel scene={scene} />
+            <HistoryPanel key={documentKey} scene={scene} />
           </SidebarPanel>
         </Sidebar>
       </div>

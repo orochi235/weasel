@@ -47,11 +47,19 @@ export const connectAction = defineAction({
       const from = (ctx.drag?.affordance?.payload as ConnectScratch | undefined)?.from;
       const start = scene && from ? centerOf(scene, from) : null;
       if (!scene || !nodeAtPoint || !from || !start) return {};
-      // The topmost box under a point, the source left out: a pick, so it lands on what is drawn there.
+      // The topmost box under a point, the source left out: a pick, so it lands on what is drawn there. Anything else
+      // drawn over a box, such as a link brought to the front, is passed through.
       const boxAt = (at: At): NodeId | null => {
-        const id = nodeAtPoint(at, [from]);
-        return id && scene.get(id)?.data.role === 'box' ? id : null;
+        const passed = [from];
+        let id = nodeAtPoint(at, passed);
+        while (id && scene.get(id)?.data.role !== 'box') {
+          passed.push(id);
+          id = nodeAtPoint(at, passed);
+        }
+        return id;
       };
+      // The source's center now: it may have moved, or gone, since the press. Gone, or no longer a box, it links nothing.
+      const source = () => (scene.get(from)?.data.role === 'box' ? centerOf(scene, from) : null);
       // --8<-- [start:snap]
       // A point gesture drawn from the source box's center, which offers no target. It asks the canvas's sources
       // and the box centers, but not the grid.
@@ -68,14 +76,18 @@ export const connectAction = defineAction({
       return {
         kind: 'connect',
         onMove: follow,
-        overlay: () => ({ kind: 'polyline', points: [start, at], role: 'connector' }),
+        overlay: () => {
+          const a = source();
+          return a ? { kind: 'polyline', points: [a, at], role: 'connector' } : null;
+        },
         onEnd(end, reason) {
           try {
             if (reason === 'cancel') return;
             follow(end);
-            const to = boxAt(at);
+            const a = source();
+            const to = a ? boxAt(at) : null;
             const toCenter = to ? centerOf(scene, to) : null;
-            if (to && toCenter) addLink(scene, from, to, start, toCenter);
+            if (a && to && toCenter) addLink(scene, from, to, a, toCenter);
           } finally {
             // Ending the session clears its marks from the readout.
             snap?.end();

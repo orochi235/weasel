@@ -1,6 +1,7 @@
 import '@weasel-js/theme/tokens.css';
 import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
+import { page } from 'vitest/browser';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
 import { Stoat } from './Stoat';
 
@@ -29,6 +30,8 @@ const ON_HANDLE = { x: 180, y: 80 };
 /** Stoat at 100%, where a world unit is a CSS pixel, with ways to press, move, and drag on the canvas, turn
  *  snapping off and on, and read the history and the canvas's pixels. */
 async function atHome() {
+  // Wide enough for the whole 560 by 320 canvas beside the sidebar, so canvas points are the ones below.
+  await page.viewport(1280, 800);
   const view = render(<Stoat />);
   const canvas = view.container.querySelector('canvas')!;
   const button = (name: string) => view.getByRole('button', { name });

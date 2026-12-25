@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { WeaselProvider, asNodeId, createScene, dynamicActionId, useActionsRegistry, type RectPose } from '@weasel-js/core';
-import { useCommands } from './commands';
+import { useCommands } from '../18-picking/commands';
 import type { StoatData, StoatLayer } from '../18-picking/model';
 
 const GROUP = asNodeId('group');
@@ -14,7 +14,7 @@ function commands(kind: 'group' | 'mark') {
     ? { id: GROUP, kind: 'group', layer: 'boxes', pose: { x: 0, y: 0, width: 120, height: 80 }, data: { role: 'group' } }
     : { id: GROUP, kind: 'mark', layer: 'boxes', pose: { x: 0, y: 0, width: 120, height: 80 }, data: BOX });
   const { result } = renderHook(() => {
-    useCommands({ scene, canvas: null, group: GROUP, report: vi.fn() });
+    useCommands({ scene, canvas: null, group: GROUP, report: vi.fn(), didLoad: vi.fn() });
     return useActionsRegistry();
   }, { wrapper: WeaselProvider });
   const run = (id: string) => act(async () => { result.current!.trigger(dynamicActionId(id)); });

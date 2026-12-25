@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useElementSize } from '@weasel-js/routing/react';
 import {
   BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, WeaselProvider, asNodeId, createPagesLayer, defaultCommitAdapter, defineAction,
   fitViewToPage, key, useAction, useDepSource, useScene, useYoke, type AddNodeSpec, type NodeId,
@@ -22,7 +23,7 @@ import { Rulers } from '@weasel-js/ui-canvas/components/Rulers';
 import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import { ActionButton } from '../16-tools/ActionButton';
 import { ARRANGE } from '../15-keys/arrange';
-import { useCommands } from './commands';
+import { useCommands, useOpeningFit } from '../18-picking/commands';
 import { GROUP_BORDER } from './drawBox';
 import type { StoatData, StoatLayer } from '../18-picking/model';
 import { BoxColorSlider } from '../18-picking/BoxColorSlider';
@@ -38,8 +39,8 @@ import { useRulers } from './rulers';
 import { SelectionList, listedOf } from '../18-picking/SelectionList';
 import { STOAT_TOOLS } from '../18-picking/tools';
 import { TreePanel } from '../06-ops/TreePanel';
-import { CANVAS, PAGE } from '../03-view/page';
-import './Stoat.css';
+import { PAGE } from '../03-view/page';
+import '../16-tools/Stoat.css';
 
 /** The overview's size in CSS pixels: a second canvas on the same scene, showing the whole page. */
 const OVERVIEW = { width: 240, height: 130 };
@@ -53,8 +54,6 @@ const DONE_FILL: Paint = {
   stops: [{ offset: 0, color: '#fdd0a2' }, { offset: 1, color: '#fd8d3c' }],
   units: 'bounds',
 };
-/** The view that shows the whole page. */
-const FIT = fitViewToPage(PAGE, CANVAS, HOME_VIEW) ?? HOME_VIEW;
 const OVERVIEW_FIT = fitViewToPage(PAGE, OVERVIEW, HOME_VIEW) ?? HOME_VIEW;
 
 const pageLayer = createPagesLayer([PAGE], { fill: '#ffffff' });
@@ -77,8 +76,19 @@ const SNAP_ON = { enabled: true };
 const SNAP_OFF = { enabled: false };
 // --8<-- [end:snap-on]
 
-/** How narrow and how wide the sidebar may be dragged, in CSS pixels. */
-const SIDE = { min: 200, max: 480 };
+/** How wide the sidebar may be dragged, in CSS pixels: no narrower than the overview it holds, beside whatever its
+ *  border and scrollbar take, and no wider than leaves the canvas `stage` across and the seam its own width. */
+const SIDE = { max: 480, stage: 160, seam: 4 };
+
+/** The sidebar's width bounds in a body `bodyWidth` wide, given the width its border and scrollbar take, and whether
+ *  the body is too narrow for them beside the least canvas, so the panels go under it. A body not measured yet, at
+ *  0, gives the full range. */
+function sideBounds(bodyWidth: number, chrome: number) {
+  const min = OVERVIEW.width + chrome;
+  const room = bodyWidth - SIDE.stage - SIDE.seam;
+  const max = bodyWidth === 0 ? SIDE.max : Math.min(SIDE.max, Math.max(min, room));
+  return { min, max, stacked: bodyWidth > 0 && room < min };
+}
 /** The kit's resize holds a box to at least 60 by 40: a behavior folded into every frame of the drag. */
 const DRAG_OPTIONS: SceneCanvasSelectTool<RectPose> = {
   resize: { behaviors: [clampMinSize({ minWidth: 60, minHeight: 40 })] },
@@ -143,7 +153,7 @@ function StoatEditor() {
   );
   // --8<-- [end:canvas-features]
   // --8<-- [start:main-features]
-  const { rulers, preset: rulersPreset } = useRulers();
+  const { rulers, preset: rulersPreset, clearGuides } = useRulers();
   const mainFeatures = useMemo(() => [...features, rulersPreset], [features, rulersPreset]);
   // --8<-- [end:main-features]
   const [snapping, setSnapping] = useState(true);
@@ -169,11 +179,29 @@ function StoatEditor() {
   const [canvas, setCanvas] = useState<SceneCanvasApi | null>(null);
   // Both canvases join one yoke, so they have one active tool between them.
   const yoke = useYoke();
+  // Open replaces the document in the same scene. What React holds about the last one is keyed by `documentKey`, and
+  // the guides placed over it are dropped, outside the history.
+  const [documentKey, setDocumentKey] = useState(0);
+  const didLoad = useCallback(() => {
+    setDocumentKey((k) => k + 1);
+    clearGuides();
+  }, [clearGuides]);
   // The rest of Stoat's commands: saving and opening, zooming, fitting, recoloring, and moving the group, each an
   // action. Open reports what it did to the status line.
-  useCommands({ scene, canvas, group: ID.group, report: setFileStatus });
-  // The sidebar's width, which the seam beside it sets.
+  useCommands({ scene, canvas, group: ID.group, report: setFileStatus, didLoad });
+  useOpeningFit(canvas);
+  // The sidebar's width, which the seam beside it sets, held between the overview it holds and the room the canvas
+  // leaves as the frame narrows.
   const [side, setSide] = useState(260);
+  const body = useRef<HTMLDivElement>(null);
+  const bodyWidth = useElementSize(body).width;
+  const [sideChrome, setSideChrome] = useState(0);
+  useLayoutEffect(() => {
+    const panels = body.current?.querySelector<HTMLElement>('.stoat-side');
+    if (panels) setSideChrome(panels.offsetWidth - panels.clientWidth);
+  }, [bodyWidth]);
+  const bounds = sideBounds(bodyWidth, sideChrome);
+  const sideWidth = Math.min(Math.max(side, bounds.min), bounds.max);
   return (
     <div className="stoat">
       {/* File, Edit, Arrange, and View: every command Stoat has, each row an action's label and its state. */}
@@ -211,7 +239,7 @@ function StoatEditor() {
         </Bar.Group>
         <ColorField aria-label="Paint color" value={paintColor} onChange={setPaintColor} />
         <Field orientation="row" label="Start's color">
-          <BoxColorSlider scene={scene} id={ID.start} />
+          <BoxColorSlider key={documentKey} scene={scene} id={ID.start} />
         </Field>
         <Field orientation="row" label="Grid">
           <Select
@@ -227,7 +255,7 @@ function StoatEditor() {
           <output aria-label="File status">{fileStatus}</output>
         </Bar.Readout>
       </Bar>
-      <div className="stoat-body">
+      <div className="stoat-body" ref={body} data-stacked={bounds.stacked || undefined}>
         <div className="stoat-main">
           {/* The kit's palette: a button for each tool in the set, from the tools the canvases in scope mount. */}
           <ToolPalette include={STOAT_TOOLS} orientation="horizontal" />
@@ -236,8 +264,6 @@ function StoatEditor() {
             <SceneCanvas
               ref={setCanvas}
               className="stoat-workspace"
-              width={CANVAS.width}
-              height={CANVAS.height}
               scene={scene}
               selection={selection}
               features={mainFeatures}
@@ -245,7 +271,6 @@ function StoatEditor() {
               snap={snapping ? SNAP_ON : SNAP_OFF}
               // --8<-- [end:snap-prop]
               selectTool={DRAG_OPTIONS}
-              defaultView={FIT}
               viewBounds={PAN_LIMIT}
               layers={{ page: { layer: pageLayer, before: 'grid' } }}
               claimKeys
@@ -264,8 +289,10 @@ function StoatEditor() {
           <DispatchLog />
         </div>
         {/* The seam between the canvas and the panels: a drag or the arrow keys set the sidebar's width. */}
-        <ResizeHandle invert value={side} {...SIDE} onInput={setSide} aria-label="Resize panels" />
-        <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${side}px` } as CSSProperties}>
+        <ResizeHandle
+          className="stoat-seam" invert value={sideWidth} min={bounds.min} max={bounds.max} onInput={setSide} aria-label="Resize panels"
+        />
+        <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${sideWidth}px` } as CSSProperties}>
           <SidebarPanel title="Overview">
             {/* A second canvas: an input scope of its own, with the scene, selection, history, and active tool shared. */}
             <div aria-label="Overview" role="group">
@@ -291,7 +318,7 @@ function StoatEditor() {
             <TreePanel scene={scene} />
           </SidebarPanel>
           <SidebarPanel title="History">
-            <HistoryPanel scene={scene} />
+            <HistoryPanel key={documentKey} scene={scene} />
           </SidebarPanel>
         </Sidebar>
       </div>
