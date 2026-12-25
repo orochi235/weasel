@@ -4,7 +4,7 @@ import { downloadExport, useNewCommand, useOpenCommand, useSaveCommand, type Doc
 import { icon } from '../../icons.gen';
 import type { StoatLayer, StoatData } from './model';
 import { autoLayout } from './autoLayout';
-import { addChart } from './chart';
+import { addChart, canAddChart } from './chart';
 import { loadFirstDocument } from './document';
 import { canRecolor, recolor } from './edits';
 import { exportBoxes, type StoatFormat } from './exporting';
@@ -74,10 +74,11 @@ export function useCommands({ scene, onView, canvasSize, pages, group, report, o
     if (pages.shown) download('png', [pages.shown]);
   }, { enabled: shown });
   useCommand('stoat.export.pdf', 'Pages as PDF', () => download('pdf', pages.placed));
-  // A chart in the middle of the page in view: its root, holding the spec, and the marks under it, in one entry.
+  // A chart in the middle of the page in view: its root, holding the spec, and the marks under it, in one entry. It
+  // refuses a locked page, and the boxes layer locked, which exporting a page does not, since it writes nothing.
   useCommand('stoat.addChart', 'Add chart', () => {
     if (pages.shown) addChart(scene, pages.shown);
-  }, { enabled: shown });
+  }, { enabled: () => (pages.shown ? canAddChart(scene, pages.shown) : shown()) });
   // --8<-- [start:auto-layout-command]
   // The boxes on the page in view, and the connectors between them, placed by the diagram package's layout: every
   // pose it writes is one entry, so one Undo puts every box back. An answer that would leave the page or cover the
