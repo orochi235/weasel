@@ -36,7 +36,8 @@ export interface TransformedRunText {
 }
 
 /** Title-case mappings that differ from the uppercase one (UnicodeData and
- *  SpecialCasing). Everything absent titlecases as it uppercases. */
+ *  SpecialCasing). Everything absent titlecases as it uppercases, except
+ *  Georgian Mkhedruli, whose titlecase is itself (see {@link titlecase}). */
 const TITLE: ReadonlyMap<number, string> = new Map<number, string>([
   [0x00df, 'Ss'],
   [0x01c4, 'ǅ'], [0x01c5, 'ǅ'], [0x01c6, 'ǅ'],
@@ -56,24 +57,32 @@ const TITLE: ReadonlyMap<number, string> = new Map<number, string>([
   [0x1ff2, 'Ὼͅ'], [0x1ff4, 'Ώͅ'], [0x1ff7, 'ῼ͂'],
 ]);
 
-function titlecase(ch: string, locale: string | undefined): string {
+/** `ch` titlecased; `ch` itself where it has no titlecase form to change to. */
+function titlecase(ch: string, locale: string): string {
   const cp = ch.codePointAt(0)!;
   // Greek with ypogegrammeni: the titlecase form keeps the iota subscript,
   // where uppercase spells it out as a capital iota.
   if (cp >= 0x1f80 && cp <= 0x1faf) return String.fromCodePoint(cp | 0x8);
+  // Georgian Mkhedruli uppercases to Mtavruli but titlecases to itself.
+  if ((cp >= 0x10d0 && cp <= 0x10fa) || (cp >= 0x10fd && cp <= 0x10ff)) return ch;
   return TITLE.get(cp) ?? ch.toLocaleUpperCase(locale);
 }
 
+/** The root locale: case mapping under it is the locale-independent one. */
+const ROOT_LOCALE = 'und';
+
 /**
- * `lang` as a locale case mapping accepts: undefined for none, and for a tag
- * `Intl` rejects, which `toLocaleUpperCase` would throw on.
+ * `lang` as a locale case mapping accepts. No tag, an empty one, and a tag
+ * `Intl` rejects (which `toLocaleUpperCase` would throw on) all give the root
+ * locale `'und'`, never `undefined`, which would select the host's default
+ * locale and uppercase `i` to `İ` on a Turkish machine.
  */
-export function caseLocale(lang: string | undefined): string | undefined {
-  if (!lang) return undefined;
+export function caseLocale(lang: string | undefined): string {
+  if (!lang) return ROOT_LOCALE;
   try {
-    return Intl.getCanonicalLocales(lang)[0];
+    return Intl.getCanonicalLocales(lang)[0] ?? ROOT_LOCALE;
   } catch {
-    return undefined;
+    return ROOT_LOCALE;
   }
 }
 
@@ -111,11 +120,14 @@ function piecesOf(texts: readonly string[], whole: string, map: (s: string) => s
 const SPACE = /\s/u;
 
 /**
+ * `whole`, the code points `cps` mapped by `map` as one string, cut into the
+ * piece each code point produced, or null where they cannot be told apart.
+ *
  * The context a case mapping reads never crosses white space, so a paragraph
  * is read word by word and only a word whose length changed pays for prefix
  * mapping; a mapping that does read across is caught and read whole.
  */
-function mappedPieces(cps: readonly string[], whole: string, map: (s: string) => string): string[] | null {
+export function mappedPieces(cps: readonly string[], whole: string, map: (s: string) => string): string[] | null {
   const words: string[][] = [];
   let word: string[] = [];
   for (const ch of cps) {
@@ -172,9 +184,13 @@ function prefixPieces(cps: readonly string[], whole: string, map: (s: string) =>
  *
  * Mappings are JavaScript's `toLocaleUpperCase` / `toLocaleLowerCase` under
  * `langs[i]`, a BCP 47 tag, so `i` uppercases to `İ` under `tr`; absent is
- * the locale-independent mapping. Both include `ß` → `SS` and final sigma.
- * `capitalize` titlecases the first code point of each word when it has a
- * case to change, and leaves every other character as it was.
+ * the locale-independent mapping, whatever the host's own locale. Both include
+ * `ß` → `SS` and final sigma. The paragraph is mapped whole once per locale
+ * its runs ask for, and each run takes its characters from its own locale's
+ * mapping, so context (final sigma, a dropped dot) holds inside a run and
+ * across runs beside it in another language. `capitalize` titlecases the
+ * first code point of each word, where it has a titlecase form to change to,
+ * and leaves every other character as it was.
  */
 export function transformRunTexts(
   texts: readonly string[],
@@ -184,18 +200,18 @@ export function transformRunTexts(
   if (transforms.every((t) => t === 'none')) return texts.map((text) => ({ text }));
 
   const locales = texts.map((_, i) => caseLocale(langs[i]));
-  // The paragraph is mapped whole under one locale; a run in another maps
-  // code point by code point under its own.
-  const shared = locales.every((l) => l === locales[0]) ? locales[0] : undefined;
-  const upper = (ch: string, l = shared): string => ch.toLocaleUpperCase(l);
-  const lower = (ch: string, l = shared): string => ch.toLocaleLowerCase(l);
   const full = texts.join('');
-  // Lowercasing is contextual (final sigma), so the per-code-point pieces are
-  // read out of the whole paragraph's mapping wherever the two align.
-  const upperPieces = transforms.includes('uppercase')
-    ? piecesOf(texts, full.toLocaleUpperCase(shared), (ch) => upper(ch)) : null;
-  const lowerPieces = transforms.includes('lowercase')
-    ? piecesOf(texts, full.toLocaleLowerCase(shared), (ch) => lower(ch)) : null;
+  /** The paragraph's per-code-point pieces under one case mapping and locale, null where they cannot be cut. */
+  const mapped = new Map<string, string[] | null>();
+  const piecesFor = (t: 'uppercase' | 'lowercase', locale: string): string[] | null => {
+    const key = `${t} ${locale}`;
+    if (!mapped.has(key)) {
+      const map = t === 'uppercase'
+        ? (s: string) => s.toLocaleUpperCase(locale) : (s: string) => s.toLocaleLowerCase(locale);
+      mapped.set(key, piecesOf(texts, map(full), map));
+    }
+    return mapped.get(key)!;
+  };
   const starts = transforms.includes('capitalize') ? wordStarts(full) : null;
 
   const out: TransformedRunText[] = [];
@@ -206,7 +222,7 @@ export function transformRunTexts(
     const source = texts[i];
     const t = transforms[i] ?? 'none';
     const locale = locales[i];
-    const own = locale === shared;
+    const pieces = t === 'uppercase' || t === 'lowercase' ? piecesFor(t, locale) : null;
     let text = '';
     const srcStarts: number[] = [];
     const srcEnds: number[] = [];
@@ -217,10 +233,10 @@ export function transformRunTexts(
     for (const ch of source) {
       let piece = ch;
       if (t === 'uppercase') {
-        piece = upperPieces && own ? upperPieces[cp] : upper(ch, locale);
+        piece = pieces ? pieces[cp] : ch.toLocaleUpperCase(locale);
       } else if (t === 'lowercase') {
-        piece = lowerPieces && own ? lowerPieces[cp] : lower(ch, locale);
-      } else if (t === 'capitalize' && starts!.has(base + local) && upper(ch, locale) !== ch) {
+        piece = pieces ? pieces[cp] : ch.toLocaleLowerCase(locale);
+      } else if (t === 'capitalize' && starts!.has(base + local)) {
         piece = titlecase(ch, locale);
       }
       cp++;
