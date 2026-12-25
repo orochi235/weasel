@@ -59,7 +59,13 @@ const HELD = {
   onKeyDown: (e: KeyboardEvent<HTMLInputElement>) => {
     if (VALUE_KEYS.has(e.key)) e.preventDefault();
   },
-  onMouseDown: (e: MouseEvent<HTMLInputElement>) => e.preventDefault(),
+  // The default would move the thumb, and takes focus with it, which a held range keeps: it focuses itself, as
+  // `Slider`'s thumbs do after their own preventDefault.
+  onMouseDown: (e: MouseEvent<HTMLInputElement>) => {
+    e.preventDefault();
+    const el = e.currentTarget;
+    if (e.button === 0 && el.ownerDocument.activeElement !== el) el.focus();
+  },
 };
 
 /**

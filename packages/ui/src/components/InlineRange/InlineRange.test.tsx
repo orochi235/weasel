@@ -128,6 +128,24 @@ describe('InlineRange held', () => {
     for (const fn of Object.values(kept)) expect(fn).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ['read-only', (n: ReactNode) => <ReadOnly>{n}</ReadOnly>],
+    ['disabled for a reason', (n: ReactNode) => <Disabled reason="Locked">{n}</Disabled>],
+  ])('%s takes focus from a press, and keeps its value', (_, wrap) => {
+    const onFocus = vi.fn();
+    const onChange = vi.fn();
+    render(<><button type="button">Before</button>{wrap(<InlineRange aria-label="Width" min={0} max={20} value={5} onFocus={onFocus} onChange={onChange} />)}</>);
+    screen.getByRole('button').focus();
+    const input = screen.getByLabelText<HTMLInputElement>('Width');
+    expect(fireEvent.mouseDown(input, { button: 0 })).toBe(false);
+    expect(document.activeElement).toBe(input);
+    expect(onFocus).toHaveBeenCalledTimes(1);
+    expect(fireEvent.mouseDown(input, { button: 2 })).toBe(false);
+    expect(onFocus).toHaveBeenCalledTimes(1);
+    expect(input.value).toBe('5');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('nested scopes hold it, the nearest reason told', () => {
     expect(renderHeld((n) => <Disabled reason="Outer"><Disabled reason="Inner">{n}</Disabled></Disabled>)).toHaveAccessibleDescription('Inner');
   });
