@@ -84,9 +84,10 @@ export function useUnitTyping({ value, read, readOffset, bounds, disabled, mixed
     if (text?.trim() === '' && !Number.isNaN(at) && onClear) {
       edit?.cancel();
       onClear();
-    } else if (by !== null && Number.isFinite(by) && onOffset) {
+    } else if (by !== null && onOffset) {
+      // A caller taking offsets gets one or nothing: an amount it cannot use commits no absolute value instead.
       edit?.cancel();
-      onOffset(by);
+      if (Number.isFinite(by)) onOffset(by);
     } else {
       const n = text === null ? Number.NaN : settled(by !== null ? at + by : read(text), bounds);
       if (Number.isNaN(n)) edit?.cancel();

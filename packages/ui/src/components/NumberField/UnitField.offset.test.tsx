@@ -41,6 +41,14 @@ describe('UnitField offsets', () => {
     expect(field).toHaveValue('5');
   });
 
+  it('commits nothing for an infinite offset when the caller takes offsets', () => {
+    const onOffset = vi.fn();
+    const { onChange, field } = type('+=∞', { onOffset, maxValue: 10 });
+    expect(onOffset).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(field).toHaveValue('5');
+  });
+
   it('steps each value of a mixed field by its own amount through onOffset', () => {
     const onOffset = vi.fn();
     const onChange = vi.fn();
