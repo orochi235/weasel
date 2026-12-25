@@ -1,4 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
+import type { PresetBuildContext } from '@weasel-js/core';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { drawPrefs } from './prefs';
 import { useSpacingHints } from './useSpacingHints';
@@ -10,7 +11,8 @@ describe('useSpacingHints', () => {
     const { result } = renderHook(() => useSpacingHints());
     expect(result.current?.id).toBe('spacingHints');
     expect(result.current?.snapSources?.map((s) => s.id)).toEqual(['spacing']);
-    expect(result.current?.contributions?.map((c) => c.id)).toContain('distanceReadout');
+    const built = result.current?.build?.({} as PresetBuildContext);
+    expect(built?.contributions?.map((c) => c.id)).toContain('distanceReadout');
   });
 
   it('offers nothing while the preference is off', () => {
