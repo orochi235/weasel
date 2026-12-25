@@ -105,6 +105,18 @@ describe('<RampsLayer>', () => {
     expect(nextDef(onChange).ramps?.gray).toBeDefined();
   });
 
+  it('keeps the generated row for a pinned step beside a step authored with nothing generated', () => {
+    const lookup = lookupOf();
+    const derived = deriveDraft(weasel, lookup, {});
+    // gray-50 as a pin standing alone, where the ramp generated nothing; gray-800 stays pinned over its generated color.
+    const provenance = { ...derived.primary.result.provenance, 'gray-50': { layer: 'pins', rule: 'value', pinned: false } } as const;
+    const primary = { ...derived.primary, result: { ...derived.primary.result, provenance } };
+    renderWithIcons(<RampsLayer draft={weasel} derived={{ ...derived, primary }} lookup={lookup} highlight={[]} focused={null} onFocus={vi.fn()} onChange={vi.fn()} />);
+    const gray = within(screen.getByRole('region', { name: 'gray ramp' }));
+    expect(gray.getByRole('rowheader', { name: 'Generated' })).toBeInTheDocument();
+    expect(gray.getAllByText('#1a1c21').length).toBeGreaterThan(0);
+  });
+
   it('keeps Compare in preview on a focused ramp with no pins left', () => {
     const lookup = lookupOf();
     const adopted = adoptGenerated(weasel, lookup, 'gray');

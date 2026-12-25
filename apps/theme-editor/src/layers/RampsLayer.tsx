@@ -225,6 +225,8 @@ export function RampsLayer({ draft, derived, lookup, highlight, focused, onFocus
         const lit = (token: string) => highlight.includes(token);
         const issues = issuesOf(name);
         const authored = view.steps.some((s) => getOwn(derived.primary.result.provenance, s.token)?.layer === 'pins');
+        // Each step answers for itself: one authored with nothing generated beside it hides no other step's comparison.
+        const compared = view.steps.some((s) => s.generated !== undefined);
         const own = Object.hasOwn(draft.ramps ?? {}, name);
         // Generated drops only the draft's own pins, at every selection, so a ramp pinned only by a parent has nothing to
         // compare or adopt, and one pinned only in another mode does. Adopting answers it: it changes the draft or it doesn't.
@@ -277,14 +279,14 @@ export function RampsLayer({ draft, derived, lookup, highlight, focused, onFocus
               <table className={styles.strip}>
                 <tbody>
                   <tr>
-                    <th scope="row">{authored ? 'Authored' : view.anyPinned ? 'Pinned' : 'Generated'}</th>
+                    <th scope="row">{view.anyPinned ? 'Pinned' : authored ? 'Authored' : 'Generated'}</th>
                     {view.steps.map((s) => (
                       <td key={s.step} className={lit(s.token) ? styles.highlight : undefined} data-highlight={lit(s.token) || undefined}>
                         <Swatch hex={s.hex} caption={s.step} />
                       </td>
                     ))}
                   </tr>
-                  {view.anyPinned && !authored && (
+                  {compared && (
                     <tr>
                       <th scope="row">Generated</th>
                       {view.steps.map((s) => (
