@@ -8712,3 +8712,7 @@ Calls the lanes made without a ruling:
 - 2026-12-25 (the ruling's direction, scour fix 1779): a `UnitField` given both `label` and `aria-label` is named by
   the `aria-label`, input and steppers alike; its visible label keeps `htmlFor`, so a click on it still focuses the
   input, and an `aria-labelledby` still outranks both (NumberField_1 D38).
+- 2026-12-25 (the ruling's direction, scour fix 1779): a form reset returns a `NumberField` to its `defaultValue`, or
+  for a controlled field to the caller's value at mount, even when it mounted mixed; it never resets to the NaN mixed
+  shows. The wrapper hands that baseline to React Aria as `defaultValue` beside its controlled value, which
+  `useNumberFieldState` prefers as its reset value (NumberField_1 D32).

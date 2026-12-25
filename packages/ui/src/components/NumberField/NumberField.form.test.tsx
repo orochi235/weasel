@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import { fireEvent, render } from '@testing-library/react';
 import { NumberField } from './NumberField';
@@ -69,5 +70,31 @@ describe('a required field standing for mixed values', () => {
     rerender(<form>{field(false)}</form>);
     expect(form.checkValidity()).toBe(false);
     expect(inputOf(container).required || inputOf(container).getAttribute('aria-required') === 'true').toBe(true);
+  });
+});
+
+describe('a form reset after mixed clears', () => {
+  it('puts an uncontrolled field back to its default', async () => {
+    const field = (mixed: boolean) => <form><NumberField aria-label="Width" name="w" defaultValue={5} mixed={mixed} /></form>;
+    const { container, rerender } = render(field(true));
+    rerender(field(false));
+    type(inputOf(container), '7');
+    fireEvent.reset(container.querySelector('form')!);
+    await Promise.resolve();
+    expect(inputOf(container).value).toBe('5');
+  });
+
+  it('puts a controlled field back to its value at mount', async () => {
+    function Form({ mixed }: { mixed: boolean }) {
+      const [value, setValue] = useState(5);
+      return <form><NumberField aria-label="Width" name="w" value={value} onChange={setValue} mixed={mixed} /></form>;
+    }
+    const { container, rerender } = render(<Form mixed />);
+    rerender(<Form mixed={false} />);
+    type(inputOf(container), '7');
+    expect(inputOf(container).value).toBe('7');
+    fireEvent.reset(container.querySelector('form')!);
+    await Promise.resolve();
+    expect(inputOf(container).value).toBe('5');
   });
 });

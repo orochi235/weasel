@@ -87,6 +87,9 @@ export const NumberField = forwardRef(function NumberField(
   // uncontrolled field holds its own value and React Aria always sees a controlled one.
   const controlled = rest.value !== undefined;
   const [own, setOwn] = useState(defaultValue ?? Number.NaN);
+  // What a form reset returns to: the field's own default, or the caller's value at mount, never mixed's NaN. React
+  // Aria resets to `defaultValue` where it has one, else to the first value it saw.
+  const [baseline] = useState(controlled ? rest.value : defaultValue);
   const { locale } = useLocale();
   const labels = useMemo(() => stepperLabelsFor(locale), [locale]);
   const sized = useFieldSizeClass(size, className);
@@ -98,6 +101,7 @@ export const NumberField = forwardRef(function NumberField(
       {...hold.rac}
       {...field}
       value={mixed ? Number.NaN : controlled ? rest.value : own}
+      defaultValue={baseline}
       onChange={(v) => {
         if (!controlled) setOwn(v);
         onChange?.(v);
