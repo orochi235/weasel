@@ -152,13 +152,13 @@ function shiftStates(routes: readonly string[]): Map<string, Set<boolean>> {
   for (const raw of routes) {
     const r = parseRoute(raw);
     const folded = foldKeyRoute(r);
-    const { shift, ...rest } = folded.modifiers;
+    const { shift } = folded.modifiers;
     const arg = folded.arg === undefined ? ''
       : isKeyGesture(r.gesture) ? folded.arg.toLowerCase()
         : isMimeGesture(r.gesture) ? [...new Set(decodeMimeList(folded.arg).map((g) => g.toLowerCase()))].sort().join('|')
           : folded.arg;
     const phases = [...new Set(r.phases.map(formatPhaseAtom))].sort().join(',');
-    const name = JSON.stringify([r.gesture, arg, r.target ?? '', phases, VALID_MOD_NAMES.map((m) => rest[m] ?? ''), r.held ?? '']);
+    const name = JSON.stringify([r.gesture, arg, r.target ?? '', phases, VALID_MOD_NAMES.map((m) => (m === 'shift' ? '' : folded.modifiers[m] ?? '')), r.held ?? '']);
     const states = out.get(name) ?? new Set<boolean>();
     if (shift !== 'required') states.add(false);
     if (shift !== undefined) states.add(true);
