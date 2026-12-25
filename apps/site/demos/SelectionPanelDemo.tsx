@@ -1,6 +1,7 @@
 import { solid, solidStroke } from '@weasel-js/paint';
 import { SceneCanvas, useScene, defaultNodeRouting, defaultNodeProperties, asNodeId } from '@weasel-js/core';
 import type { Stroke, Fill, RectPose } from '@weasel-js/core';
+import { InlineMarkdown } from '@weasel-js/ui/components/InlineMarkdown';
 import { SelectionPanel } from '@weasel-js/ui-canvas/components/inspector/SelectionPanel';
 import { DemoStage } from './DemoStage';
 import { useSelection } from '@weasel-js/editing';
@@ -39,7 +40,7 @@ export function SelectionPanelDemo() {
         selection={selection}
         properties={defaultNodeProperties}
         routing={defaultNodeRouting}
-        emptyState={<em>Click a shape (Cmd-click for multi)</em>}
+        emptyState={<em><InlineMarkdown text="Click a shape (<kbd>Mod</kbd>-click for multi)" /></em>}
         className="ckd-panel ckd-panel-plain"
       />
     </div>
