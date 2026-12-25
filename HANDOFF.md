@@ -4,31 +4,33 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## Land `guide-shared-2`, then a round of delves (2026-12-25, msb account, from 12:15 EST), start here
+## A round of delves by priority and what is left to find (2026-12-25, msb account, from 12:15 EST), start here
 
-Mike, word for word, 2026-12-25: 12:11 "push main and kill the stray yes on studio" (done); "tidy" (done); ~12:15 "if we run out of work to do and
-this account is below 60% weekly usage, do a round of delves on the weasel codebase, ordered by priority * saturation, descending"
-(kouhai t-1492, settle it when the round is done). Asked at ~12:20, they chose "Land guide-shared-2 first" (finish and land that branch, then the
-delves if usage is still under 60%), and "Most left to find" as what saturation means: priority weight times estimated unseen defects per
-thousand lines, not the share already found. Nothing here approves another push of `main`.
+Mike, word for word, 2026-12-25: ~12:15 "if we run out of work to do and this account is below 60% weekly usage, do a round of delves on the weasel codebase,
+ordered by priority * saturation, descending" (kouhai t-1492, settle it when the round is done); ~12:20, asked what that meant, they chose "Land guide-shared-2 first" and
+"Most left to find" (priority weight times estimated unseen defects per thousand lines). To the guided session, ~12:41: "let's also start the delve drain for weasel using this
+account", then "there are like 9 items in the queue and they're not moving so i assume it was stopped". ~12:53 to this one: "what happened to the map colors? did our saturation metric change?" (answered, below),
+then "pass the baton as needed" (a standing yes; `baton.mjs auto` is on). Nothing here approves another push of `main`: it is pushed through 08ca07895c.
 
-**1. `guide-shared-2`** (worktree `.worktrees/guide-shared-2`; background in "Shared source for Stoat's guide steps" below). `main` is merged in as of 4a3a184975,
-and 1798's fix and tests are carried: `steps/link.test.ts`, `editLocks.test.ts`, and `BoxColorSlider.test.tsx` run over every step. That turned up step
-40's links stopping at square corners, fixed in fb382f10f6. Its preflight runs detached at that commit: gate on keiei, jsdom on studio, browser on msb-uai, logs and exits in
-`/private/tmp/claude-501/s/418705042028/scratchpad/gs-{gate,jsdom,browser}.{log,exit}`; `pre.sh` there starts one job.
-Green: run `npm run test:fleet` and `npm run test:fleet:postbuild` from that worktree on two nodes, detached (it is the only thing to land, so it is its own batch; take a green call
-from the guided session in with it if one has come), `git merge --no-ff` it on `main`, then step 5 of the list below (the TODO P2, ruling the 17-presets and
-18-picking defects with the commits, `skulkr tier apps.guide-stoat on --tenant weasel`), delete both `guide-shared` branches and worktrees, and tell the guided session, since eight pools of guide chapters open up.
-**Left after that, not a reason to hold the landing:** `ResizeHandle invert` is hardcoded in most steps where 10, 30, and 36 use `invert={!rtl}`; steps 31 and 40's
-`StencilPalette` swallow the release click only after Escape, not a lost window focus; step 31's canvas and sidebar are a fixed width; and check `DispatchLog.tsx` in 13 to 17 for an effect that sets state
-(25-followers_1 D5, D11). Each is one edit per version of the file now.
+**`guide-shared-2` landed** at 9a96132b55, not pushed. Its full half passed but for one load timeout (`streamScene.test.ts`), which passed on a rerun of the same commit; post-build green. Step 5's Move group and Turn group
+are now off while the group is locked (a713f50a08), the TODO P2 is retired, the nineteen filed 17-presets and 18-picking defects are ruled fixed, and both `guide-shared` branches and worktrees are deleted (shas in
+`~/.local/state/weasel-skulkr/deleted-branches-2026-12-25.txt`). `skulkr tier apps.guide-stoat on` was not run: the area was never off, only priority 5. Guide chapters are open again, and both sessions that were holding know.
+Left there, given to the guided session for its guide pools: `ResizeHandle invert` hardcoded in most steps where 10, 30, and 36 use `invert={!rtl}`; steps 31 and 40's `StencilPalette` swallow the release
+click only after Escape, not a lost window focus; step 31's canvas and sidebar are a fixed width; `DispatchLog.tsx` in 13 to 17 may set state in an effect (25-followers_1 D5, D11).
 
-**2. The delves.** Check `skulkr quota` (MSB was at 21% for the week at 12:15; the limit Mike set is 60%). Codex is at 100% until 2026-12-26 22:11 UTC, so they review with Claude on this account.
-Rank with `skulkr scour ls --json > x.json; node /private/tmp/claude-501/s/418705042028/scratchpad/rank.mjs x.json`, list B: (6 - priority) times `unseenPerKloc`, over areas in the delve queue with an estimate.
-The first twelve were quantity.units, ui.components.Menu, animator.rig, forge.shell.tree, guides.guides, storage, ui.components.GradientEditor, routing.interactions, clock, ui.components.part2_1, diagram-elk, and
-icons-plugin; twelve areas, three at a time, is the round Mike was offered. Delves are paused (`skulkr scour pause delve --clear` lifts it). The weasel delve drain that is live (pid 43031) predates this: see which account it runs under first,
-since the pw account is at 96% of its 5 hours and held, and `delve run` starts no second drain while one lives. `skulkr scour delve run <areas> --sources claude` replaces the cut, which held geom.part2_3, apps.theme-editor.src.theme_1 and _2,
-apps.guide-stoat.src.steps.36-large.part1_1, part1_2, and part2, ui.components.Transport, and storage for Codex: put those back after.
+**The delves run on one drain, shared with the guided session** ("Weasel skulkr guided fix drives", pid 63148, uds:/tmp/cc-socks/63148.sock), agreed at ~12:46. Never start a second round: it would double the load on one account.
+- Drain pid 43031, 3 at a time, Claude opus medium on msb, from weasel's own agents row (`~/.local/state/weasel-skulkr/agents.json`, set by the guided session). That session's watcher checks `skulkr quota` every 10 minutes and pauses delves at 60% for MSB's week.
+- The round is twelve areas: storage, quantity.units, ui.components.Menu, animator.rig, forge.shell.tree, guides.guides, ui.components.GradientEditor, routing.interactions, clock, ui.components.part2_1, diagram-elk, and icons-plugin.
+  **The number to move:** how many of the twelve are done, from `grep started ~/.local/state/weasel-skulkr/scour/delve-drain.log` and `skulkr scour delve ls --tenant weasel` (those still above the cut). At 12:55, storage was started and eleven waited.
+- The guided session was asked to put the three `apps.guide-stoat.src.steps.36-large` areas back after the twelve, under their ids after the carry. Check that it did.
+- When all twelve have ended: report what each found, then settle t-1492. If the watcher pauses first, report how far it got and leave t-1492 owed.
+
+**Why the map changed color (q-1493, answered):** not the metric. A tile places the next defect's price between the going rate (0%) and four times it (100%), priced by the delve row's sources. Moving that row from Codex to Claude took the
+going rate from $0.08 to $0.64 a defect, and the median tile from 52% to 0%. The price and yield stop gates are judged at Claude's rates too until the row goes back (Codex is out until 2026-12-26 22:11 UTC). Mike was not asked whether to
+change anything.
+
+**Waiting on Mike:** 1786's stroke.markers D7, 1797's labkit.canvas.camera D38, 1801's ui.components.Tree D33, and 1758's diagram.body D24, one question each; the ruling departures and breaking changes the next section lists. Triage has since ruled two that were on this list to fix:
+text-dom.overlay D14 (33a4f29a83) and 1770's drawXml D13, now diagram-formats.drawXml_1 D7 (d6e14e3e05).
 
 ## Merging weasel by hand (2026-12-25, msb account): the twenty-first batch landed and none is open
 
@@ -50,8 +52,7 @@ Mike, word for word:
 **On `main`, pushed through the twenty-first:** the third batch (5cbec00955), the fourth (efb3dfa199), the fifth (31f27442fa), the sixth (2a0c3e1a43), the seventh (896348efd3: 1764 and
 1768), the eighth (aa48514a83: 1769, 1770, and 1771), the ninth (e44b553343: 1772 and 1774), the tenth (24f7c10298: 1773 and 1776), the eleventh (7cb3b33019: 1775 and 1778), the twelfth (f9aacbce67: 1777 and 1779), the thirteenth (ad2e2c674a: 1780 and 1781), the fourteenth (3ae3ec4fde: 1782 and 1783), the fifteenth (1dcc9039da: 1784 and 1785), the sixteenth (e2e249087c: 1786, 1763, 1789, and 1787), the seventeenth (1aa903fff8: 1791), the eighteenth (d1af4b5903: 1793, 1794, and 1792), the nineteenth (dfefe74bdf: 1790, 1796, 1795, and 1798), the twentieth (96b0e25c81: 1797, 1801, and 1799), and the twenty-first (5f8114256c: 1800), all with ledgers recorded. The seventh's full run found nine failures, all from 1764, fixed in 22dedc328f and 11ff2cb4b6 and confirmed green at 4d75f9bf0a.
 
-**Waiting on Mike:** 1786's stroke.markers D7, 1796's text-dom.overlay D14, 1797's labkit.canvas.camera D38, and 1801's ui.components.Tree D33 (each asks one question), 1770's D13 (should draw-style XML warn that a header band and its dividers are lost,
-draw them, or stay silent as DOT and Mermaid do), and the departures from rulings in `docs/unruled.md`: 1751 D33, 1757 D27 and D22, 1758 D24 (asks Mike outright),
+**Waiting on Mike:** 1786's stroke.markers D7, 1797's labkit.canvas.camera D38, and 1801's ui.components.Tree D33 (each asks one question), and the departures from rulings in `docs/unruled.md`: 1751 D33, 1757 D27 and D22, 1758 D24 (asks Mike outright),
 1759 D4 and D20, 1762's two, 1773's D43 and F32, 1783's (react.testing D20 paints in the same frame, ui-input D12 has `at(1)` return the end as given, and ui-input D15), 1786's (D10 and D3), and 1789's D17 and D10 (unstyled sequence fragments stay solid, 1 unit wide, since the theme's container style is dashed and the ruling taken literally would dash every fragment). 1786 also asks one question, stroke.markers D7: where a fixed-orient head with an inset should sit. 1775's scene recording costs more on a no-op `update(data)` over 300 nodes, 0.374 to 0.743 ms (runs in
 `tests/perf/recorded/scene-samevalue-2026-12-25/`), argued in its changeset as the price of comparing correctly: tell him when it lands.
 
@@ -155,64 +156,7 @@ task and a fresh reviewer after each.
 1917df7704 (the dash merge, taken out in f830f5d50e) on a new branch, then batch both. Not started, and Mike hasn't been asked to
 rank it.
 
-## Shared source for Stoat's guide steps, and subscribe-blits (2026-12-24, msb account, from ~13:05 EST)
-
-**1798 meets this branch (2026-12-25, in the nineteenth hand batch).** `guide-shared-2` deletes `apps/guide-stoat/src/steps/30-kit/edits.ts` and `link.ts` and moves `BoxColorSlider.tsx` to `23-containers/`. 1798 edits `30-kit/edits.ts` (D8, Add box refuses a full lane, b3110ab880) and adds `edits.test.ts`, `link.test.ts`, `file.test.ts`, and `BoxColorSlider.test.tsx` beside it. Merging this branch has to carry D8 and those tests into the shared source.
-
-Mike, word for word: "start it now in a worktree and reconcile later. if anything you'll have some bugfixes you can apply if
-needed" (about the P2 "Give Stoat's guide steps one source for the code they share", while guide runs 1677, 1680, 1682, and 1683
-were open); then "also can we merge subscribe-blits to main as soon as practical?".
-
-**Shared source: branch `guide-shared`, worktree `.worktrees/guide-shared`** (`git log --oneline main..guide-shared`). Done:
-- Each step's data model (`StoatData`, node types, `StoatLayer`) moved out of `drawBox.ts`/`Stoat.tsx` into a `model.ts`, one per
-  real model change (10 versions). `CANVAS` and `PAGE` live in `03-view/page.ts`. Chapters 3 and 5 now quote those files; 46 and 47
-  name `model.ts`.
-- Every file that was the same module as an earlier step's (same text *and* every relative import reaching the same module) is
-  deleted and imported from the earliest step: the steps went from 1,086 files to 660. `HistoryPanel`, `TreePanel`, and
-  `useShownPages` are generic over the scene's data and layer types.
-- `npm run check:guide-step-copies` (in ci.yml, so in the gate) fails a new copy. Same text over a different `model.ts` is allowed
-  on purpose: the closing condition's "identical copies" is read as identical *modules*. About 45 files read the same as an earlier
-  step's but check against another model (`file.ts`, `paint.ts`, `StylePanel.tsx`...); they are legitimately separate. CHAPTER-BRIEF
-  tells a new step to import what it leaves alone.
-- Defect fixes, one commit each: step 8's slot ids; lane boxes numbered by lowest free number (23, 26, 27, 36, 40, 46, 47);
-  every inline Start color slider shows a gradient as outside the palette (-1) and is disabled with `canSetBoxColor`'s reason;
-  step 6's tree panel batches an Alt-click (the batched panel moved from 07 to 06, Chapter 6 quotes its `write` section);
-  `canRecolor` and `canAddBox` (locked box, locked layer or lane) everywhere they were missing; step 26's `link.ts` got
-  c115903025's outline fix. Already fixed before this branch, verified: list indent, failed Open's status, group lock.
-
-**Rebuilt on 2026-12-25 as `guide-shared-2`, worktree `.worktrees/guide-shared-2`; use that one.** `guide-shared` was 2,413 commits behind
-`main` and conflicted in 111 files, so the moves were replayed on `main` (924d32369b) with the same scripts instead of merging. The steps
-went from 1,177 files to 763, and `check:guide-step-copies` passes. `guide-shared` stays as the reference for its hand-written fixes; never merge it.
-`main` had already fixed the link outlines (step 40 included), the lowest-free-number boxes, and steps 6 to 15's lock checks. Left:
-- Items 2, 4, and 5 below, on the new branch. Items 1 and 3 are done by the rebuild.
-
-Done since, at 0e019d0896: Add box's and Recolor's lock checks from step 16 on; `BoxColorSlider` in steps 19, 22, 23, and 26 to 28; step 6's
-Alt-click as one undo entry, which Chapter 6 now shows. `steps/editLocks.test.ts` and `steps/BoxColorSlider.test.tsx` run every step's edits and
-slider, in place of per-step copies. `check:guide-step-copies` now compares what an import reaches, not its spelling, which turned up more
-copies: 744 files now. Green on the fleet: root typecheck, eslint, 396 guide includes, the copy check, 656 jsdom tests, and 351 browser tests
-(the two test suites at 50d59f0992; only two tests' types changed after, and those were rerun).
-Other sessions sync into the same `weasel-wt1` tree on a node: two typechecks failed with hundreds of errors in other packages that way. Print
-`git rev-parse HEAD` before and after a job, and rerun one whose tree moved. The dedupe script to use is
-`/private/tmp/claude-501/s/957010529273/scratchpad/dedupe2.mjs <absolute repo path> --write`; given `.` it deletes copies without repointing imports.
-`/private/tmp/claude-501/s/957010529273/scratchpad/job.sh <name> <node> <kind> <expect> <command>` runs one job on the branch.
-
-**Next on `guide-shared`, in order:**
-1. Step 40's `link.ts`: apply c115903025 by hand (`git apply --3way` conflicted; the diff is that commit's `link.ts` hunk, and
-   40's `drawBox.ts` must export `CORNER`).
-2. The rest of the handoff test list below in "1. Next": `DispatchLog.tsx` in step 16 (25-followers_1 D5, D11), `ResizeHandle invert`
-   (30-kit_1 D11), steps 31 and 40's release click after a lost focus, step 31's fixed width (30-kit_1 D8), and the 1581/1583/1606/
-   1614/1628 follow-ups. With the copies gone, each is now one edit per real version.
-3. Merge `main` in: the drain landed 1677 (and 1680 may follow) on guide step files since the branch point. Re-run the copy
-   check after, since a fix there may have recreated copies (`node scripts/check-guide-step-copies.mjs`), and dedupe any.
-4. Verify: `npm run test:fleet` on the branch (detached, log to scratchpad), eslint on the changed files via `onto do --kind lint`
-   (382+ files: too many for this machine), the root typecheck. Locally only the app program was checked:
-   `node node_modules/typescript-7/bin/tsc -p apps/guide-stoat/tsconfig.json --noEmit --rootDir .` (its CSS-import and
-   `import.meta.env` errors are always there). No browser test of any step has run since the dedupe.
-5. Then: rewrite or retire the TODO P2 (line ~603) against its closing condition, rule the 17-presets and 18-picking defects with
-   the commits, `skulkr tier apps.guide-stoat on --tenant weasel`, and batch it as `batch/2026-12-24-msb<N>`.
-
-The one-off scripts that did the moves are in `/private/tmp/claude-501/s/005951217519/scratchpad/` (`extract-model2.mjs`,
-`dedupe-steps.mjs <repo> --write`, `tidy-imports.mjs`, `why-split.mjs <repo>` lists same-text files and the import that splits them).
+## Guided drives, area splits, and subscribe-blits (2026-12-24, msb account, from ~13:05 EST)
 
 **Landed (msb account, ~15:45 EST):** subscribe-blits, guided 1682 and 1683, through batch `msb6` (full `test:batch` green,
 then a `--since` run over `main`'s later commits), at 0cc5523686; recorded at 786a916586. Not pushed. The batch's first run
@@ -266,8 +210,7 @@ open until 1800 reports and forwards it; the controller checks levels and calls.
   editing.actions.edit, serialization, routing matching, camera, plot.part1_1, stroke.markers, drawXml) have only asks
   left, so a drive refuses them. `skulkr scour fix <area> --dry` shows which. Fixable non-guide defects left: diagram.body
   D24, core.canvas.nodeShapes.painters D20, pdf.text D41 D42, text-dom.overlay D14 (asked of Mike): 5, no pool of 16.
-  Slots 2-4 stay empty. The bulk left is guide-stoat chapters, off until guide-shared-2 lands (merger put 1798's
-  30-kit/edits.ts D8 conflict note in this file); prefs-editor (21) skipped, transport parked.
+  Slots 2-4 stay empty. The bulk left is guide-stoat chapters, open since guide-shared-2 landed; prefs-editor (21) skipped, transport parked.
 - **Levels standard used this session:** a changeset is major when an exported function returns something different for
   input callers already pass (including behavior/visual output and newly refused input), or a required member is added to
   an exported interface; new features are minor. Raised: 1791 x2, 1794 x7, 1792 x2, 1790 x1, 1796 x8, 1795 x9, 1797 (5 major,
@@ -327,7 +270,7 @@ re-call from what is committed.
   listing; windease RO-callback layout (1742's cause).
 **Pool every drive (Mike, 2026-12-24 ~23:50: "we're supposed to be batching by default").** skulkr widens a named area only to small siblings in its own family, so a lone area like `history` or `geom.part2_2` opened as a 1-defect round. Hand each fixer several areas and have it open them as ONE group, `skulkr scour drive <a> <b> <c>… --tenant weasel`, pooled to about 16 open defects (at most 10 areas). Never brief one area per fixer, and **never spawn a group under 12 open defects** (Mike, same evening: "make sure we don't spawn any more small batches"): when the free areas can't reach 12, leave the slot empty until a landing frees more. Before pooling, drop areas whose open defects are all asks already waiting in `skulkr scour rule`: the drive refuses those with `nothing to fix`.
 Next drives: non-guide areas in `skulkr scour fix ls --tenant weasel` that no run holds; a non-empty blocking column
-(asks waiting) is normal and still opens, unless every open defect is an ask (guide chapters stay off until `guide-shared` lands). `node scripts/audit/guided/hybrid.mjs --plan 8` lists pooled groups; take the non-guide ones.
+(asks waiting) is normal and still opens, unless every open defect is an ask. `node scripts/audit/guided/hybrid.mjs --plan 8` lists pooled groups; take the non-guide ones.
 
 **Area splits.** Mike: "can we split text.layout either before or after the current batch lands?" and "theme.dtcg also
 should be split into several pieces, no?". Splitting means moving files into topic directories (skulkr's onboard skill,
@@ -341,24 +284,15 @@ land (kouhai t-1448).
 
 The automatic fix drain runs (pid 19347, 4 lanes, started ~14:16 EST by another session) and pushes what it lands.
 
-## Failing tests and guided rounds (2026-12-24, from about 09:45 EST): shared source next, start here
+## Failing tests and guided rounds (2026-12-24, from about 09:45 EST)
 
 Mike's requests, word for word: "fix the failing tests"; "it also looks like we have some orphaned guided fixes. keep driving guided
 fix rounds"; "also tell the handoff to make sure anything we fixed or merged manually is squared in the ledger"; "1. do shared"; "and yeah
 start the automatic fix drain up. i don't see anything landing now".
 
-### 1. Next: one shared source for Stoat's guide steps
+### 1. The shared source for Stoat's guide steps landed 2026-12-25 (the first section)
 
-The P2 entry "Give Stoat's guide steps one source for the code they share" in `docs/TODO.md` has the constraints and the closing condition.
-Nothing has been started. What it waited for has landed: 1657, 1658, and the drain's 1660. Work in a worktree of its own. When it lands,
-rule the guide defects it closes with the commit, then `skulkr tier apps.guide-stoat on --tenant weasel` (guide areas are off so the drain
-leaves them alone). Open no guided rounds on guide chapters before then. Its test list:
-
-- **Copies 1657 and 1658 left broken in other steps** (a test list for the shared source): `link.ts` in steps 26, 27, 28, 30, 31, 32, 35,
-  36, and 46 (25-followers_2 D1, D2), and step 40 (D2 only); `edits.ts` numbering added boxes by count in step 40, unread in those nine (D3);
-  step 16's effect-based `DispatchLog.tsx` (25-followers_1 D5, D11); `ResizeHandle invert` hardcoded in most steps with a panel seam (30-kit_1 D11);
-  steps 31 and 40 swallow the release click only after Escape, not a lost window focus; step 31's fixed-width canvas and sidebar (30-kit_1 D8).
-- Follow-ups from 1581, 1583, 1606, 1614, and 1628: the same bugs in other chapters' copies of about a dozen files, and 1583's backward arrows in
+- Not checked against it: the follow-ups from 1581, 1583, 1606, 1614, and 1628, the same bugs in other chapters' copies of about a dozen files, and 1583's backward arrows in
   ten chapters. The lists are in the fixers' reports, in `~/.claude-pw/projects/-Users-mike-src-weasel/f226f583-4dff-4324-8e0b-ee362f225d31.jsonl`.
 
 ### 2. Done 2026-12-24
