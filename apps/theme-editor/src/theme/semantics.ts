@@ -1,6 +1,6 @@
 import { getOwn } from '@weasel-js/registry';
 import { isByAxis, type AxisChoice, type ThemeDefinition, type Varying } from '@weasel-js/theme';
-import { contrast, refTarget, solidHex, type SemanticRule } from '@weasel-js/theme/engine';
+import { contrast, declaredSteps, refTarget, solidHex, type SemanticRule } from '@weasel-js/theme/engine';
 import type { ModeView } from './draft';
 import { leafAt, pinApplies, ruleSummary, stepOf } from './model';
 import { stepsWhere } from './ramps';
@@ -49,13 +49,27 @@ export const NO_TARGETS: RuleTargets = { offsetFrom: [], surfaces: [], refs: [] 
 const leavesOf = <T>(v: Varying<T> | undefined): T[] =>
   v === undefined ? [] : isByAxis(v) ? Object.entries(v).flatMap(([k, x]) => (k === 'by' ? [] : leavesOf(x as Varying<T>))) : [v as T];
 
-/** The tokens `name`'s own entries in `chain` read directly: its semantic rule's targets, and what its pin or component refers to. */
+/** The token a reference names as derive follows it: `color.a` names `a`. */
+const refName = (ref: string): string => refTarget(`{${ref}}`) ?? ref;
+
+/**
+ * The tokens `name`'s own entries in `chain` read directly, as derive follows them: its semantic rule's targets (a
+ * reference, a literal that is an alias, an offset's origin, a contrast's surfaces, and the ramp steps a step or contrast
+ * rule can land on, whose pins may read further), and what its pin or component refers to.
+ */
 function readsOf(chain: ThemeDefinition, name: string): string[] {
   const out: string[] = [];
+  const stepsOf = (ramp: string) => declaredSteps(getOwn(chain.ramps ?? {}, ramp), chain).map((step) => `${ramp}-${step}`);
   for (const r of leavesOf(getOwn(chain.semantics ?? {}, name))) {
-    if ('ref' in r) out.push(r.ref);
-    if ('from' in r) out.push(r.from);
-    if ('contrast' in r) out.push(...r.contrast.against);
+    if (typeof r !== 'object' || r === null) continue;
+    if ('ref' in r && typeof r.ref === 'string') out.push(refName(r.ref));
+    if ('value' in r && typeof r.value === 'string' && refTarget(r.value) !== null) out.push(refTarget(r.value)!);
+    if ('from' in r && typeof r.from === 'string') out.push(refName(r.from));
+    if ('contrast' in r && Array.isArray(r.contrast?.against)) out.push(...r.contrast.against.map(refName));
+    if ('ramp' in r && typeof r.ramp === 'string') {
+      if ('contrast' in r) out.push(...stepsOf(r.ramp));
+      else if ('step' in r) out.push(...leavesOf<unknown>(r.step as Varying<unknown>).filter((s): s is string => typeof s === 'string').map((s) => `${r.ramp}-${s}`));
+    }
   }
   for (const v of [...leavesOf<unknown>(getOwn(chain.pins ?? {}, name)), ...leavesOf<unknown>(getOwn(chain.components ?? {}, name))]) {
     const value = v !== null && typeof v === 'object' && 'value' in v ? (v as { value: unknown }).value : v;

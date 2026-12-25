@@ -169,6 +169,27 @@ describe('ruleTargets', () => {
     expect(targetsIn(def, 'a').refs).toEqual(['c']);
   });
 
+  it('follows every edge derive follows: a literal alias, a group-qualified reference, and a ramp step pinned to the edited one', () => {
+    const gray = { kind: 'lightness', steps: ['100', '500', '900'], hue: 0, lightness: [0.95, 0.15] };
+    const def = {
+      name: 'edges',
+      ramps: { gray },
+      semantics: {
+        a: { value: '#111111', type: 'color' },
+        lit: { value: '{a}', type: 'color' },
+        grouped: { ref: 'color.a' },
+        stepped: { ramp: 'gray', step: '500' },
+        measured: { ramp: 'gray', contrast: { min: 1, against: ['c'] } },
+        c: { value: '#eeeeee', type: 'color' },
+      },
+      pins: { 'gray-500': { value: '{a}', type: 'color' } },
+    } as unknown as ThemeDefinition;
+    const t = targetsIn(def, 'a');
+    expect(t.refs).toEqual(['c']);
+    expect(t.surfaces).toEqual(['c']);
+    expect(t.offsetFrom).toEqual([]);
+  });
+
   it('leaves out a surface that is not a solid color', () => {
     const def: ThemeDefinition = { name: 'clear', semantics: { a: { value: 'transparent', type: 'color' }, b: { value: '#eeeeee', type: 'color' } } };
     expect(targetsIn(def, 'b').surfaces).toEqual([]);
