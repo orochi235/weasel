@@ -4,7 +4,7 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## Merging weasel by hand (2026-12-25, msb account): the fifth batch landed, the sixth is being assembled, start here
+## Merging weasel by hand (2026-12-25, msb account): the sixth batch landed, the seventh is being assembled, start here
 
 Mike, word for word:
 
@@ -13,22 +13,22 @@ Mike, word for word:
 - 2026-12-25 ~00:06 "y", to pushing `main` once the second batch landed. That is pushed; the yes does not cover the third or later.
 - ~00:35 "keep things flowing"
 
-**The number this moves:** scour branches not on `main`, `git branch --no-merged main | grep -c ' scour17'`: 27 before the fifth batch, 9 after. Two of the
-9 are 1705's old `-b1` and `-b2`, which never merge.
+**The number this moves:** scour branches not on `main`, `git branch --no-merged main | grep -c ' scour17'`: 27 before the fifth batch, 6 after the sixth. Two of the
+6 are 1705's old `-b1` and `-b2`, which never merge.
 
-**On `main`, not pushed:** the third batch (5cbec00955), the fourth (efb3dfa199), and the fifth (31f27442fa: 1742, 1746 to 1762, 1765, and `ramps`), all with
-ledgers recorded. The fifth's full run had 64,343 passes and 2 failures, both tests that had not followed 1746's and 1750's fixes; fixed, and the
-confirming run passed. The fourth's file-watcher flakes in `packages/icons-plugin` did not come back.
+**On `main`, not pushed:** the third batch (5cbec00955), the fourth (efb3dfa199), the fifth (31f27442fa: 1742, 1746 to 1762, 1765, and `ramps`), and the sixth
+(2a0c3e1a43: 1766, 1767, and 1750's repair), all with ledgers recorded. The sixth's full and post-build runs passed with no failure.
 
 **Waiting on Mike:** whether to push `main` (asked at ~00:55 and in every report since), and the departures from rulings in `docs/unruled.md`:
 1751 D33, 1757 D27 and D22, 1758 D24 (asks Mike outright), 1759 D4 and D20, and 1762's two.
 
-**Sixth batch**: `batch/2026-12-25-hand6`, worktree `.worktrees/batch-2026-12-25-hand6`. In it: 1767 (9e1b5a8a6f), `scour1750-pbt-repair` (f4648e8b77), and 1766
-(92a8a0241d), whose conflicts with 1765 in `packages/diagram-formats` are resolved as its fixer advised; that package's tests, lint, and the root typecheck pass on
-the merge. Still to come: 1763 and 1764, once "Weasel skulkr guided fix rounds [00f45b]" calls them green and names their tips. 1768 and 1769 are for the seventh.
+**Seventh batch**: `batch/2026-12-25-hand7`, worktree `.worktrees/batch-2026-12-25-hand7`. In it: 1764 (4c8a1c4c31), whose one conflict, in core's
+`renderWorker/serveSceneRender.ts`, takes 1767's side. Still to come: 1763, 1768, and 1769, once "Weasel skulkr guided fix rounds [00f45b]" calls them green and names
+their tips. 1763 conflicts in `packages/diagram-formats/src/mermaid/class/write.ts` and `mermaid/er/er.test.ts`.
 S6 = `/private/tmp/claude-501/s/573614024991/scratchpad/`; S0 = `/private/tmp/claude-501/s/928290618151/scratchpad/`.
-`$S6/mergeall.sh <branch>@<sha>...`, run in the batch worktree, merges pinned tips; `$S6/half6.sh <name> <command...>` runs a command there with `$S6/<name>.log` and `.exit`;
-`$S6/r6.sh <name> <expect> <dir> <command>` runs one fleet job and prints its failures.
+`$S6/mergeall7.sh <branch>@<sha>...`, run in the batch worktree, merges pinned tips; `$S6/half7.sh <name> <command...>` runs a command there with `$S6/<name>.log` and `.exit`;
+`$S6/pre7.sh <jsdom|browser>` runs its changed tests on the fleet; `$S6/r7.sh <name> <expect> <dir> <command>` runs one fleet job and prints its failures. `checks:gate`
+goes to keiei (`--node keiei`), after a vitest start: teitou fails four of its checks for reasons of its own.
 
 **Next, for each batch:**
 
