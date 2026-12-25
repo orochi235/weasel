@@ -80,11 +80,11 @@ export function CheckboxGroup<V extends string | number = string>(props: Checkbo
       })}</FieldScope>
     </div>
   );
-  if (!props.sweep) return holdScope(props, set);
+  // One tree whether or not the set sweeps, so turning `sweep` on or off keeps its focus.
   return (
     <>
       {holdScope(props, set)}
-      <SegmentSweeper rootRef={root} values={values} sweepable={usable} model={model} sweep={props.sweep} swept={guard.swept} />
+      {props.sweep && <SegmentSweeper rootRef={root} values={values} sweepable={usable} model={model} sweep={props.sweep} swept={guard.swept} />}
     </>
   );
 }

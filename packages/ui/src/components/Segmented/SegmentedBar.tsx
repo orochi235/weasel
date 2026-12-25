@@ -265,11 +265,11 @@ export function SegmentedBar<V extends string | number = string>(props: Segmente
       })}
     />
   );
-  if (!sweep || !behavior.model) return holdScope(props, row);
+  // One tree whether or not the bar sweeps, so turning `sweep` on or off keeps the row and its focus.
   return (
     <>
       {holdScope(props, row)}
-      <SegmentSweeper key={curved ? 'curved' : 'straight'} rootRef={roving.rootRef} values={items.map((it) => it.value)} sweepable={usable} model={behavior.model} sweep={sweep} refill={'refill' in props && props.refill} edit={'sweepEdit' in props ? props.sweepEdit : undefined} swept={guard.swept} />
+      {sweep && behavior.model && <SegmentSweeper key={curved ? 'curved' : 'straight'} rootRef={roving.rootRef} values={items.map((it) => it.value)} sweepable={usable} model={behavior.model} sweep={sweep} refill={'refill' in props && props.refill} edit={'sweepEdit' in props ? props.sweepEdit : undefined} swept={guard.swept} />}
     </>
   );
 }

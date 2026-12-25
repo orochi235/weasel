@@ -77,11 +77,11 @@ export function ToggleChips<V extends string | number = string>(props: ToggleChi
       })}
     </div>
   );
-  if (!props.sweep) return holdScope(props, set);
+  // One tree whether or not the set sweeps, so turning `sweep` on or off keeps its focus.
   return (
     <>
       {holdScope(props, set)}
-      <SegmentSweeper rootRef={roving.rootRef} values={values} sweepable={usable} model={model} sweep={props.sweep} refill={props.refill} swept={guard.swept} />
+      {props.sweep && <SegmentSweeper rootRef={roving.rootRef} values={values} sweepable={usable} model={model} sweep={props.sweep} refill={props.refill} swept={guard.swept} />}
     </>
   );
 }
