@@ -186,6 +186,34 @@ describe('useHashLink', () => {
     expect(hash()).toBe(packLink({ hue: 7 }, spec));
   });
 
+  it('hands over a link whose state is undefined', async () => {
+    const optional: LinkSpec<string | undefined> = {
+      version: 1,
+      codec: {
+        pack: (value) => new TextEncoder().encode(value ?? ''),
+        unpack: (bytes) => new TextDecoder().decode(bytes) || undefined,
+      },
+    };
+    const seen: (string | undefined)[] = [];
+    function Selection() {
+      const [state, setState] = useState<string | undefined>('a');
+      useHashLink(
+        state,
+        (next) => {
+          seen.push(next);
+          setState(next);
+        },
+        optional,
+      );
+      return <output>{state ?? 'none'}</output>;
+    }
+    const { container } = render(<Selection />);
+    act(() => vi.advanceTimersByTime(250));
+    await pasteHash(packLink(undefined, optional));
+    expect(seen).toEqual([undefined]);
+    expect(container.textContent).toBe('none');
+  });
+
   it('hands a stored state the link at mount when they differ', () => {
     history.replaceState(null, '', `#${packLink({ hue: 33 }, spec)}`);
     const state: Shape = { hue: 1 };

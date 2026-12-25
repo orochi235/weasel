@@ -107,10 +107,15 @@ export function useHashLink<T>(
         return;
       }
       if (read && (!read.ok || read.dropped.length > 0)) opts.onReport?.(read);
-      const next = read?.ok ? read.value : opts.fallback;
-      const text = packLink(next === undefined ? current : next, format);
+      // A read value is a value even when it is `undefined`; only a missing fallback is absence.
+      const next = read?.ok
+        ? { value: read.value }
+        : opts.fallback !== undefined
+          ? { value: opts.fallback }
+          : null;
+      const text = packLink(next ? next.value : current, format);
       synced.current = text;
-      if (next !== undefined && text !== packLink(current, format)) write(next);
+      if (next && text !== packLink(current, format)) write(next.value);
     };
     take(true);
     const onChange = (): void => take(false);
