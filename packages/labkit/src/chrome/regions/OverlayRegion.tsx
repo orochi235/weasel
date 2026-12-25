@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 import { contributionsIn, useLabChromeContext } from '../LabChrome';
 import type { LabContribution } from '../labTypes';
+import { inLayoutOrder } from './groupsOf';
 
 /** Props for `<OverlayRegion>`. */
 export interface OverlayRegionProps {
@@ -21,8 +22,9 @@ function OverlayItems({ items }: { items: readonly LabContribution[] }) {
 
 /** The lab's overlay contributions, over the trials and inside the lab's
  *  surface, so a contribution can paint into its buffers and portal into its
- *  container. Each one lays itself out; the region adds no box. */
+ *  container. Each one lays itself out; the region adds no box. They render in
+ *  layout order, groups together and `end` ones last, so a later one paints over an earlier one at the same level. */
 export function OverlayRegion({ contributions }: OverlayRegionProps) {
-  const items = contributionsIn(contributions, 'overlay');
+  const items = inLayoutOrder(contributionsIn(contributions, 'overlay'));
   return items.length === 0 ? null : <OverlayItems items={items} />;
 }

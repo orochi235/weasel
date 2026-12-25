@@ -1,7 +1,11 @@
 import { screen } from '@testing-library/react';
-import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
+import { renderSettled } from '@weasel-js/react/testing/renderSettled';
+import { renderWithIcons, withIcons } from '@weasel-js/ui/testing/withIcons';
 import { describe, expect, it, vi } from 'vitest';
 import { icon } from '../../icons.gen';
+import type { Instrument } from '../../instrument/types';
+import { Lab } from '../../lab/Lab';
+import type { LabContribution } from '../labTypes';
 import type { TrialChromeContext, TrialContribution } from '../types';
 import { PaletteRegion } from './PaletteRegion';
 import { SidebarRegion } from './SidebarRegion';
@@ -93,6 +97,33 @@ describe('every region lays its groups out together, end groups last', () => {
     );
     const order = [...container.querySelectorAll('[data-section]')].map((el) =>
       el.getAttribute('data-section'),
+    );
+    expect(order).toEqual(['A', 'D', 'C', 'B']);
+  });
+
+  it('overlay, so a later one paints over an earlier one', async () => {
+    const bare: Instrument = { name: 'Bare', initialState: () => ({}), render: () => <div /> };
+    const overlay = (id: string, over: Partial<LabContribution> = {}): LabContribution => ({
+      id,
+      region: 'overlay',
+      render: () => <i data-overlay={id} />,
+      ...over,
+    });
+    const { container } = await renderSettled(
+      <Lab
+        title="T"
+        instruments={[bare]}
+        labChrome={[
+          overlay('A', { group: 'g' }),
+          overlay('B', { end: true }),
+          overlay('C'),
+          overlay('D', { group: 'g' }),
+        ]}
+      />,
+      { wrapper: withIcons },
+    );
+    const order = [...container.querySelectorAll('[data-overlay]')].map((el) =>
+      el.getAttribute('data-overlay'),
     );
     expect(order).toEqual(['A', 'D', 'C', 'B']);
   });
