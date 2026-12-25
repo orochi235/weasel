@@ -182,11 +182,12 @@ export function SegmentSweeper<V>(props: SegmentSweeperProps<V>): null {
       const run = ctx.modifiers.alt
         ? soloSweepFrom(model, key, p.values.length, sweepable)
         : sweepFrom(model, key);
-      // The run counts segments by their place at the press. Once the bar's values move, it reaches no more, and a
-      // cancel puts each segment back by its value.
+      // The run counts segments by their place at the press. Once the bar's values move, it reaches no more, even
+      // after they move back, and a cancel puts each segment back by its value.
       const pressed = p.values;
       const was = new Map(pressed.map((v, i) => [v, p.model.stateOf(i) === 'on']));
-      const moved = (): boolean => !sameValues(latest.current.values, pressed);
+      let left = false;
+      const moved = (): boolean => (left ||= !sameValues(latest.current.values, pressed));
       const undo = (): void => (moved() ? revertByValue(was, latest.current) : run.revert());
       const by = pointer.current.id;
       // The consumer's edit, begun at the sweep's first step, since a press that never travels opens no sweep and

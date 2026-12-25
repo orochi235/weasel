@@ -62,4 +62,16 @@ describe('SegmentedBar each-mode sweep over items that change mid-drag', () => {
     pressEscape();
     expect(calls).toEqual(['a:true', 'b:false', 'a:false', 'b:true']);
   });
+
+  it('reaches nothing more after a reorder, even once the items move back to the order pressed', () => {
+    const calls: string[] = [];
+    const { utils, fire } = setup(calls);
+    fire('pointerdown', 5);
+    fire('pointermove', 9);
+    expect(calls).toEqual(['a:true']);
+    utils.rerender(<Bar order={['a', 'c', 'b']} calls={calls} />);
+    utils.rerender(<Bar order={['a', 'b', 'c']} calls={calls} />);
+    fire('pointermove', 25);
+    expect(calls).toEqual(['a:true']);
+  });
 });
