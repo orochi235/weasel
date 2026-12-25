@@ -107,6 +107,19 @@ describe('the history a clock with a mix keeps', () => {
     expect(m.now).toBe(clock.elapsed);
   });
 
+  it('tells subscribers when playing backward stops it at the earliest time its history keeps', () => {
+    const { clock } = trial(undefined, 500);
+    let t = 0;
+    while (t < 1500) clock.sync((t += 16));
+    clock.rate = -1;
+    const rates: number[] = [];
+    clock.subscribe(() => rates.push(clock.rate));
+    for (let i = 0; i < 100 && clock.rate !== 0; i++) clock.sync((t += 16));
+    expect(clock.rate).toBe(0);
+    expect(clock.elapsed).toBeGreaterThan(0);
+    expect(rates).toEqual([0]);
+  });
+
   it('pauses at once though a host read its mix as inert', () => {
     const { clock, m } = trial();
     clock.sync(100);

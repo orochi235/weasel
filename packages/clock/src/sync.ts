@@ -38,7 +38,8 @@ function stopAtEnd(run: Run, before: number): boolean {
   return true;
 }
 
-/** Moves the run to `timestamp`; whether the run ended or a ramp settled, which subscribers hear of. */
+/** Moves the run to `timestamp`; whether the run ended, a ramp settled or the transport stopped, which subscribers
+ *  hear of. */
 function advance(run: Run, timestamp: number, before: number): boolean {
   const wasRamping = run.t.ramping !== null;
   const counts = !Number.isNaN(run.last) && !run.slept && timestamp >= run.last;
@@ -59,7 +60,10 @@ function advance(run: Run, timestamp: number, before: number): boolean {
       run.t.ramp(rate, 0);
       if (ramping) run.t.ramp(ramping.to, ramping.left);
     }
-    return counts && (stopAtEnd(run, before) || (wasRamping && run.t.ramping === null));
+    // A transport that stopped itself, as one with history does where it keeps nothing further back, changed the
+    // rate as surely as an end of the run does.
+    const stopped = !wasRamping && run.t.rate !== rate;
+    return counts && (stopAtEnd(run, before) || (wasRamping && run.t.ramping === null) || stopped);
   }
   // Stopped where it crosses the end rather than seeking back from past it, which a history kept `keep` ms back
   // may no longer reach.
