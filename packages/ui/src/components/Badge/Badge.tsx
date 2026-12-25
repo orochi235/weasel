@@ -203,7 +203,8 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
   const [focused, setFocusOwner] = useFocusOwner();
   const { shapeModule, resolvedShape, params } = resolveShape(shape, shapeParams);
 
-  const phase = useCrawlPhase(crawl);
+  const rootRef = useObjectRef(ref);
+  const phase = useCrawlPhase(crawl, rootRef);
   // Unsplit, the root is the element that takes the action, so it carries what the label would.
   const own = split ? undefined : labelProps;
   const cls = [s.badge, className, own?.className].filter(Boolean).join(' ');
@@ -228,7 +229,6 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
     contentRef,
     composeBase ? { effects: resolvedEffects, bloat: bloat ?? 0 } : undefined,
   );
-  const rootRef = useObjectRef(ref);
   // Unsplit, the label's style is the root's, under the badge's own, so its padding lifts like any other.
   const ownStyle = own?.style === undefined ? styleOverride : { ...own.style, ...styleOverride };
   // A split pill or plain label's hit area maps the root's physical padding onto its logical sides.
