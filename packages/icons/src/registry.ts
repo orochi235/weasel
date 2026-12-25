@@ -70,6 +70,10 @@ export function createIconRegistry(initial?: IconTable | readonly IconTable[]): 
   // How many live tables hold each namespace, and whose it is while any do.
   const claims = new Map<string, { owner: string; count: number }>();
   let snapshot: { from: readonly ReflectedEntry<IconGlyph>[]; entries: readonly IconEntry[] } | null = null;
+  // Dropped on every notice, so a removed glyph is not kept reachable until the next `entries()`.
+  glyphs.subscribe(() => {
+    snapshot = null;
+  });
 
   const unclaim = (namespace: string) => {
     const held = claims.get(namespace);
