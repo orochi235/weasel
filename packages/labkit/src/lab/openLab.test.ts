@@ -120,6 +120,66 @@ describe('presenting with an empty opening and no seeded instrument', () => {
   });
 });
 
+describe('a presentation whose records are read late', () => {
+  /** `backing`'s storage, unable to list at the first try. */
+  function away(backing: Map<string, unknown>): StorageAdapter {
+    const memory = createMemoryAdapter(backing);
+    let failed = false;
+    return {
+      ...memory,
+      list: async (prefix) => {
+        if (failed) return memory.list(prefix);
+        failed = true;
+        throw new Error('storage is away');
+      },
+    };
+  }
+  const settle = () => new Promise((r) => setTimeout(r, 0));
+
+  it('keeps the stored trial opened on this same seed, and drops the provisional one', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const backing = new Map<string, unknown>();
+    const seed = { config: { n: 2 } };
+    const first = await openStoredLab(base, 'lab', createMemoryAdapter(backing), seed);
+    const id = first.store.getState().trials[0]?.id as string;
+    first.store.getState().updateTrialState(id, { count: 99 });
+    await first.close();
+
+    const late = await openStoredLab(base, 'lab', away(backing), seed);
+    await late.records.read();
+    await settle();
+    expect(late.store.getState().trials).toHaveLength(1);
+    expect(late.store.getState().trials[0]).toMatchObject({ id, state: { count: 99 } });
+    await late.close();
+    vi.restoreAllMocks();
+  });
+
+  it('keeps only the trial opened on a changed seed, and stores that seed', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const backing = new Map<string, unknown>();
+    const first = await openStoredLab(base, 'lab', createMemoryAdapter(backing), {
+      config: { n: 2 },
+    });
+    const old = first.store.getState().trials[0]?.id;
+    await first.close();
+
+    const late = await openStoredLab(base, 'lab', away(backing), { config: { n: 3 } });
+    const provisional = late.store.getState().trials[0]?.id;
+    await late.records.read();
+    await settle();
+    expect(late.store.getState().trials.map((t) => t.id)).toEqual([provisional]);
+    expect(provisional).not.toBe(old);
+    await late.close();
+
+    const again = await openStoredLab(base, 'lab', createMemoryAdapter(backing), {
+      config: { n: 3 },
+    });
+    expect(again.store.getState().trials.map((t) => t.id)).toEqual([provisional]);
+    await again.close();
+    vi.restoreAllMocks();
+  });
+});
+
 describe('a seed that gives `state` as undefined', () => {
   it('is a different seed from one that leaves it out', async () => {
     const storage = createMemoryAdapter();

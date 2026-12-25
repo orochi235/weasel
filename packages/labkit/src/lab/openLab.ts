@@ -8,7 +8,7 @@ import {
 import type { InstrumentList } from '../instrument/types';
 import { valueRecord } from '../state/labRecords';
 import { defaultStorage } from '../state/labStorage';
-import { type OpenedLabStore, openLabStore } from '../state/openLabStore';
+import { type OpenedLabStore, openLab as openLabRecords } from '../state/openLabStore';
 import { createLabStore, type LabStore } from '../state/store';
 import type { LabMode } from '../state/types';
 import { addTrial as addTrialOp } from '../trial/trialOps';
@@ -55,34 +55,61 @@ export function checkStorageKey(storageKey: string | undefined): void {
 
 const SEED_RECORD = valueRecord(null, 'lk-present-seed');
 
+/** The trial a presented lab opened on its seed, and that seed as stored. */
+interface Seeded {
+  fingerprint: string;
+  /** The trial opened, or null where the seed opens none. */
+  trialId: string | null;
+}
+
 /** Open a presented lab's one trial on `seed`, unless the store already holds
  *  a trial opened on this same seed — a returning visitor keeps theirs until
- *  the seed itself changes. */
+ *  the seed itself changes. With `read` false, the records are not read yet: the
+ *  trial opened is provisional, and its seed is not stored until
+ *  {@link settleSeed} has seen what the records hold. */
 function seedPresentedTrial(
   store: LabStore,
   records: RecordCache,
   { instruments, opening }: OpenLabOptions,
   seed: PresentationSeed,
-): void {
+  read = true,
+): Seeded | null {
   const instrument = seed.instrument ?? opening[0];
   const fingerprint = seedFingerprint(instrument === undefined ? seed : { ...seed, instrument });
   const trials = store.getState().trials;
-  if (instruments.length === 0 || (trials.length > 0 && records.get(SEED_RECORD) === fingerprint))
-    return;
+  if (instruments.length === 0) return null;
+  if (trials.length > 0 && records.get(SEED_RECORD) === fingerprint) return null;
   // An empty `opening` and a seed naming no instrument open nothing, as an unpresented lab's empty `opening` does.
-  if (instrument === undefined) {
+  let trialId: string | null = null;
+  if (instrument === undefined) store.setState({ trials: [] });
+  else {
+    const record = addTrialOp([], instruments, instrument, { config: seed.config })[0];
+    if (!record) return null;
     store.setState({ trials: [] });
-    records.set(SEED_RECORD, fingerprint);
+    store.getState().addTrial({
+      ...record,
+      ...('state' in seed ? { state: seed.state } : {}),
+      ...('view' in seed ? { view: seed.view } : {}),
+    });
+    trialId = record.id;
+  }
+  // A write queued before the first read lands would replace the stored seed unread.
+  if (read) records.set(SEED_RECORD, fingerprint);
+  return { fingerprint, trialId };
+}
+
+/** Once records read late are merged in, apply the seed's rule to them: a store opened on this same seed keeps its
+ *  trial and drops the provisional one; any other keeps only the trial opened on this seed, and stores the seed. */
+function settleSeed(store: LabStore, records: RecordCache, { fingerprint, trialId }: Seeded): void {
+  // Closed, or the late read could not be merged.
+  if (!records.writable) return;
+  const trials = store.getState().trials;
+  const stored = trials.filter((t) => t.id !== trialId);
+  if (stored.length > 0 && records.get(SEED_RECORD) === fingerprint) {
+    store.setState({ trials: stored });
     return;
   }
-  const record = addTrialOp([], instruments, instrument, { config: seed.config })[0];
-  if (!record) return;
-  store.setState({ trials: [] });
-  store.getState().addTrial({
-    ...record,
-    ...('state' in seed ? { state: seed.state } : {}),
-    ...('view' in seed ? { view: seed.view } : {}),
-  });
+  if (stored.length > 0) store.setState({ trials: trials.filter((t) => t.id === trialId) });
   records.set(SEED_RECORD, fingerprint);
 }
 
@@ -124,15 +151,19 @@ export async function openStoredLab(
   // built, so they go in with it rather than being pushed onto it afterwards.
   // A lab still open on this key, one a remount replaces in the same commit, shares its records with this one, which
   // so reads its last edits; one still closing is read only once its writes have landed (`holdRecords`).
-  const opened = await openLabStore({
+  const { readAtOpen, whenRead, ...opened } = await openLabRecords({
     storageKey,
     storage: adapter,
     initialMode: mode ?? 'auto',
     instruments,
   });
   try {
-    if (seed) seedPresentedTrial(opened.store, opened.records, options, seed);
-    else seedDefaultTrials(opened.store, options);
+    if (!seed) seedDefaultTrials(opened.store, options);
+    else {
+      const seeded = seedPresentedTrial(opened.store, opened.records, options, seed, readAtOpen);
+      if (seeded && !readAtOpen)
+        void whenRead().then(() => settleSeed(opened.store, opened.records, seeded));
+    }
   } catch (error) {
     // Nobody is handed the close of a lab whose open failed.
     await opened.close();
