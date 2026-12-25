@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { deepEqual } from '@weasel-js/registry';
 import { createScene } from './scene';
 import { sameValue } from './sameValue';
 
@@ -16,6 +17,18 @@ describe('sameValue', () => {
     expect(sameValue({ a: [1, { b: 2 }] }, { a: [1, { b: 2 }] })).toBe(true);
     expect(sameValue({ constructor: Object }, { other: 1 })).toBe(false);
     expect(sameValue({ toString: Object.prototype.toString }, { x: 1 })).toBe(false);
+  });
+
+  it('answers a flat plain object as deepEqual does', () => {
+    const sym = Symbol('s');
+    const fn = () => {};
+    const pairs: [unknown, unknown][] = [
+      [{ x: 1, y: 2 }, { x: 1, y: 2 }], [{ x: 1, y: 2 }, { x: 1, y: 3 }], [{ x: 1 }, { x: 1, y: undefined }],
+      [{ [sym]: 1, x: 1 }, { [sym]: 2, x: 1 }], [{ f: fn }, { f: fn }], [{ f: fn }, { f: () => {} }],
+      [{ x: NaN }, { x: NaN }], [{ x: 0 }, { x: -0 }], [{ d: new Date(0) }, { d: new Date(0) }],
+      [Object.defineProperty({}, 'x', { value: 1, enumerable: false }), {}], [{ x: 1 }, Object.create(null, { x: { value: 1, enumerable: true } })],
+    ];
+    for (const [a, b] of pairs) expect(sameValue(a, b)).toBe(deepEqual(a, b));
   });
 
   it('tells a hole from a value', () => {
