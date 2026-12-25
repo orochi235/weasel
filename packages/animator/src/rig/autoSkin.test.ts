@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { polygonFromPoints } from '@weasel-js/geom';
+import { PathBuilder, polygonFromPoints } from '@weasel-js/geom';
 import { autoSkin } from './autoSkin';
 import { IDENTITY_JOINT, type Skeleton } from './types';
 import type { Skin } from './skin';
@@ -80,5 +80,54 @@ describe('autoSkin', () => {
     const near = polygonFromPoints([{ x: 90, y: -10 }]);
     expect(w(autoSkin(near, ARM, { power: 8 }), 'shoulder', 0))
       .toBeGreaterThan(w(autoSkin(near, ARM, { power: 2 }), 'shoulder', 0));
+  });
+});
+
+describe('autoSkin ties within rounding', () => {
+  const arm = (elbow: number, rotation = 0, root = 0): Skeleton => ({
+    joints: [
+      { name: 'shoulder', parent: null, bind: { ...IDENTITY_JOINT, x: root, rotation } },
+      j('elbow', 'shoulder', elbow), j('wrist', 'elbow', 100),
+    ],
+  });
+
+  it.each([100.1, 100.25])('shares a point drawn on an elbow at %s evenly between its bones', (elbow) => {
+    const s = autoSkin(polygonFromPoints([{ x: elbow, y: 0 }]), arm(elbow));
+    expect(w(s, 'shoulder', 0)).toBe(0.5);
+    expect(w(s, 'elbow', 0)).toBe(0.5);
+  });
+
+  it('shares a point on the elbow of a turned bind, where cos and sin round', () => {
+    const turn = 0.3;
+    const s = autoSkin(polygonFromPoints([{ x: 100.1 * Math.cos(turn), y: 100.1 * Math.sin(turn) }]), arm(100.1, turn));
+    expect(w(s, 'shoulder', 0)).toBe(0.5);
+    expect(w(s, 'elbow', 0)).toBe(0.5);
+  });
+
+  it('shares a point on the elbow of a path measured from an origin far out', () => {
+    const path = new PathBuilder().setOrigin(1_000_000, 0).moveTo(1_000_100.1, 0).build();
+    const s = autoSkin(path, arm(100.1, 0, 1_000_000));
+    expect(w(s, 'shoulder', 0)).toBe(0.5);
+    expect(w(s, 'elbow', 0)).toBe(0.5);
+  });
+
+  it('shares a point where three bones meet among `max` of them, nearest the root first', () => {
+    const three: Skeleton = { joints: [...arm(100.1).joints, j('pin', null, 100.1)] };
+    const point = polygonFromPoints([{ x: 100.1, y: 0 }]);
+    const all = autoSkin(point, three, { max: 3 });
+    for (const joint of ['shoulder', 'elbow', 'pin']) expect(w(all, joint, 0)).toBeCloseTo(1 / 3, 12);
+    const two = autoSkin(point, three);
+    expect([w(two, 'shoulder', 0), w(two, 'elbow', 0), w(two, 'pin', 0)]).toEqual([0.5, 0.5, 0]);
+  });
+
+  it('puts each point wholly on its nearest bone with `power: Infinity`, sharing a tie', () => {
+    const points = polygonFromPoints([{ x: 50, y: 0 }, { x: 60, y: -10 }, { x: 100.1, y: -10 }, { x: 150, y: 3 }]);
+    const s = autoSkin(points, arm(100.1), { power: Infinity });
+    // On a bone, between bones nearer one, and equidistant from two.
+    expect([w(s, 'shoulder', 0), w(s, 'elbow', 0)]).toEqual([1, 0]);
+    expect([w(s, 'shoulder', 1), w(s, 'elbow', 1)]).toEqual([1, 0]);
+    expect([w(s, 'shoulder', 2), w(s, 'elbow', 2)]).toEqual([0.5, 0.5]);
+    expect([w(s, 'shoulder', 3), w(s, 'elbow', 3)]).toEqual([0, 1]);
+    for (const weights of Object.values(s)) for (const v of weights) expect(Number.isNaN(v)).toBe(false);
   });
 });

@@ -213,12 +213,15 @@ pose; a joint that weighs none needs none, as with `bindRig`, which inverts only
 
 | `AutoSkinOptions` field | Default | Meaning |
 |---|---|---|
-| `power` | `4` | Falloff: a weight goes as `1 / distance ** power`. Higher keeps a bend nearer its joint. |
+| `power` | `4` | Falloff: a weight goes as `1 / distance ** power`. Higher keeps a bend nearer its joint; `Infinity` puts each point wholly on its nearest bone. |
 | `max` | `2` | The most joints a point follows, the nearest kept; at least 1. |
 
 A **bone** runs from a joint to each of its children, so a joint with no child has none, unless it is also a root,
 which gets a bone of zero length at its position. A tie goes to the bone nearer the root. Each point's weights sum
-to 1, and a point lying on bones is split evenly among the kept bones it lies on.
+to 1, and a point lying on bones is split evenly among the kept bones it lies on. Distances within rounding of the
+nearest count as tied with it: a few float32 steps at the magnitude of the path's stored coordinates, plus double
+rounding at the magnitude of the points and joints. So a point drawn on a joint is on both its bones wherever the
+joint is, and tied bones share a point equally.
 
 `brushWeights`, `jointShares`, and `setJointWeights` are what the weight brush paints with; their rules are in
 [§6.14](../06-editing/14-rigging.md#the-brush).
