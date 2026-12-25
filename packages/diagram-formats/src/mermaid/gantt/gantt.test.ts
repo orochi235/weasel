@@ -85,6 +85,15 @@ describe('writing a Mermaid gantt', () => {
     }
   });
 
+  it('spells a duration that would read as a date in the chart\'s format so it reads back as the duration', () => {
+    const data: GanttData = {
+      kind: 'gantt', dateFormat: 'YYYY[d]', sections: [{ tasks: [{ name: 't', start: { kind: 'date', date: '2026d' }, end: { kind: 'duration', amount: 2027, unit: 'd' } }] }],
+    };
+    const { text } = writeMermaidGantt(pageOf(data));
+    expect(text).toContain('2027.0d');
+    expect(ganttOf(text).sections[0]!.tasks[0]!.end).toEqual({ kind: 'duration', amount: 2027, unit: 'd' });
+  });
+
   it('writes settings, then each task\'s tags, id, start and end', () => {
     expect(writeMermaidGantt(plotOf(fixture('release.mmd'))).text).toBe([
       'gantt',

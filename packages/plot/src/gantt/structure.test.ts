@@ -142,6 +142,18 @@ describe('gantt structure', () => {
     expect(end.set(d, [0], 0, '2027d').sections[0]!.tasks[0]!.end).toEqual({ kind: 'date', date: '2027d' });
   });
 
+  it('writes a duration whose plain text would read as a date in the chart\'s format so it reads back as the duration', () => {
+    const d: GanttData = { kind: 'gantt', dateFormat: 'YYYY[d]', sections: [{ tasks: [{ name: 't', start: { kind: 'date', date: '2026d' }, end: { kind: 'duration', amount: 2027, unit: 'd' } }] }] };
+    const end = ganttSchema.tables[0]!.children![0]!.columns(d, [0]).find((c) => c.key === 'end')!;
+    const text = end.get(d, [0], 0) as string;
+    expect(text).toBe('2027.0d');
+    expect(end.set(d, [0], 0, text)).toBe(d);
+    expect(formatGanttEnd({ kind: 'duration', amount: 1.5, unit: 'd' }, 'YYYY[d]')).toBe('1.5d');
+    expect(formatGanttEnd({ kind: 'duration', amount: 1.5, unit: 'd' }, 'X[d]')).toBe('1.5d');
+    expect(formatGanttEnd({ kind: 'duration', amount: 5, unit: 'd' }, 'D[d]')).toBe('5.0d');
+    expect(parseGanttEnd('5.0d', 'D[d]')).toEqual({ kind: 'duration', amount: 5, unit: 'd' });
+  });
+
   it('rewrites the dates in a new date format, so the tasks stay put, and leaves a date that did not read as typed', () => {
     const d: GanttData = {
       kind: 'gantt', excludes: ['weekends', '2024-01-03'],

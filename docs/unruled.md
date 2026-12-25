@@ -8349,3 +8349,7 @@ Calls the lanes made without a ruling:
   as it was where the new format drops a time, does not read a date's year (`YY`, `MM-DD`), or writes a date as text
   that reads as another (`YYYYMD`). Applying the change and moving the tasks, or leaving dates that no longer read, were
   the alternatives; dates that did not read before still stay as typed and do not block it (plot.gantt D38).
+- 2026-12-25 (the ruling's direction, scour fix 1768): a gantt duration whose plain text reads as a date in the chart's
+  `dateFormat` (`2027d` under `YYYY[d]`) is written in a spelling that does not, the same amount with a decimal point
+  (`2027.0d`) or a leading zero, by the End column and the Mermaid writer alike, since text that reads in the format is
+  a date first. A format that reads every spelling as a date (`X[d]`) keeps the plain text (plot.gantt D39).
