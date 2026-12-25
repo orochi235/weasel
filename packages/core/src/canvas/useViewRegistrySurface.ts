@@ -52,12 +52,13 @@ export function useViewRegistrySurface(
       worldX, worldY, viewRef.current, dimsRef.current, helpersRef.current, stack,
       (layer) => viewRegistry.markerHit(null, layer, { x: worldX, y: worldY }),
     );
-    const pressAt: SurfaceHandle['pressAt'] = (worldX, worldY, under) => {
-      const stack = painted(composed());
+    /** The walk over what `stack` paints over `under`, or all of it; `undefined` when `under` is not in it. */
+    const over = (worldX: number, worldY: number, stack: readonly RenderLayer<unknown>[], under?: RenderLayer<unknown>) => {
       if (!under) return walk(worldX, worldY, stack);
       const at = stack.indexOf(under);
-      return at < 0 ? null : walk(worldX, worldY, stack.slice(at + 1));
+      return at < 0 ? undefined : walk(worldX, worldY, stack.slice(at + 1));
     };
+    const pressAt: SurfaceHandle['pressAt'] = (worldX, worldY, under) => over(worldX, worldY, painted(composed()), under) ?? null;
     return viewRegistry.attachSurface({
       view: () => viewRef.current,
       dims: () => dimsRef.current,
@@ -70,12 +71,13 @@ export function useViewRegistrySurface(
       setView,
       canSetView,
       painted,
-      claimsAbove: (x, y, over) => {
+      claimsAbove: (x, y, under) => {
         const view = viewRef.current;
         const world = viewScreenToWorld(view, { x, y });
         // A view the surface paints is occluded by whatever is painted over it; a host-drawn one has no place in
         // the stack, so only the registered layers, which paint over everything, can claim its pixels.
-        if (over && painted(composed()).includes(over)) return pressAt(world.x, world.y, over) !== null;
+        const claim = under ? over(world.x, world.y, painted(composed()), under) : undefined;
+        if (claim !== undefined) return claim !== null;
         return hitTestExtrasIn(world.x, world.y, view, dimsRef.current, helpersRef.current, paintedExtras()) !== null;
       },
     });
