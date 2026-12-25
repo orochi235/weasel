@@ -4,7 +4,7 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## Merging weasel by hand (2026-12-25, msb account): the sixth batch landed, the seventh is being assembled, start here
+## Merging weasel by hand (2026-12-25, msb account): the seventh batch landed, the eighth is next, start here
 
 Mike, word for word:
 
@@ -13,32 +13,35 @@ Mike, word for word:
 - 2026-12-25 ~00:06 "y", to pushing `main` once the second batch landed. That is pushed; the yes does not cover the third or later.
 - ~00:35 "keep things flowing"
 
-**The number this moves:** scour branches not on `main`, `git branch --no-merged main | grep -c ' scour17'`: 27 before the fifth batch, 6 after the sixth. Two of the
-6 are 1705's old `-b1` and `-b2`, which never merge.
+**The number this moves:** scour branches not on `main`, `git branch --no-merged main | grep -c ' scour17'`: 27 before the fifth batch, 6 after the seventh
+(1771 is new). Two of the 6 are 1705's old `-b1` and `-b2`, which never merge.
 
-**On `main`, not pushed:** the third batch (5cbec00955), the fourth (efb3dfa199), the fifth (31f27442fa: 1742, 1746 to 1762, 1765, and `ramps`), and the sixth
-(2a0c3e1a43: 1766, 1767, and 1750's repair), all with ledgers recorded. The sixth's full and post-build runs passed with no failure.
+**On `main`, not pushed:** the third batch (5cbec00955), the fourth (efb3dfa199), the fifth (31f27442fa), the sixth (2a0c3e1a43), and the seventh (896348efd3: 1764 and
+1768), all with ledgers recorded. The seventh's full run found nine failures, all from 1764, fixed in 22dedc328f and 11ff2cb4b6 and confirmed green at 4d75f9bf0a.
 
-**Waiting on Mike:** whether to push `main` (asked at ~00:55 and in every report since), and the departures from rulings in `docs/unruled.md`:
-1751 D33, 1757 D27 and D22, 1758 D24 (asks Mike outright), 1759 D4 and D20, and 1762's two.
+**Waiting on Mike:** whether to push `main` (asked at ~00:55 and in every report since), 1770's D13 (should draw-style XML warn that a header band and its dividers are lost,
+draw them, or stay silent as DOT and Mermaid do), and the departures from rulings in `docs/unruled.md`: 1751 D33, 1757 D27 and D22, 1758 D24 (asks Mike outright),
+1759 D4 and D20, and 1762's two.
 
-**Seventh batch**: `batch/2026-12-25-hand7`, worktree `.worktrees/batch-2026-12-25-hand7`, tip 0af17a062b. In it: 1764 (4c8a1c4c31, plus its perf runs, `scour1764-perf-runs`
-66bf2d4cf6) and 1768 (eeaf21154c). Its preflight: every changed jsdom test passes at that tip, every browser test passed at 591e4bb7fa and 1768 changed none, and
-all 35 checks passed at 591e4bb7fa. The checks were rerunning on keiei with 1768 in when this was written; the verdict is at the end of `$S6/hand7-gate2.log` ("all 35 passed").
-**It waits only for 1769, until about 05:05 on 2026-12-25.** 1769's tip then merged clean. If "Weasel skulkr guided fix rounds [00f45b]" has called it
-green, merge the tip it names and run its changed tests; if not, run the batch without it. That session messages the hand-batch session as each branch is green.
-**Eighth:** 1763, which had no commit after 03:15 and may have stalled (the guided session is asking), 1769 if it missed the seventh, and 1770 when called. 1763 conflicts in
-`packages/diagram-formats/src/mermaid/class/write.ts` and `mermaid/er/er.test.ts`; ask for its fixer's notes, which settled 1766's conflicts.
-S6 = `/private/tmp/claude-501/s/573614024991/scratchpad/`; S0 = `/private/tmp/claude-501/s/928290618151/scratchpad/`.
-`$S6/mergeall7.sh <branch>@<sha>...`, run in the batch worktree, merges pinned tips; `$S6/half7.sh <name> <command...>` runs a command there with `$S6/<name>.log` and `.exit`;
-`$S6/pre7.sh <jsdom|browser>` runs its changed tests on the fleet; `$S6/r7.sh <name> <expect> <dir> <command>` runs one fleet job and prints its failures. Copy them with
-`sed s/hand7/hand8/g` for the next batch. `checks:gate` goes to keiei (`--node keiei`), after a vitest start: teitou fails four of its checks for reasons of its own.
-Start a half detached with `nohup perl -e 'use POSIX; fork and exit; POSIX::setsid(); exec @ARGV' $S6/half7.sh hand7-full npm run test:fleet`, and `hand7-postbuild` with
-`test:fleet:postbuild`.
+**Eighth batch:** no branch or worktree yet. Make `batch/2026-12-25-hand8` from `main` in `.worktrees/batch-2026-12-25-hand8`.
+
+- **1770** is green and frozen at 9f0ea066e0 (Mermaid sequence, draw-style XML). Its D13 is asked, not fixed: df522a917d still carries the trailer and 02524d9658 reverts it,
+  so when the ledger is recorded, see that `record.mjs`'s preview doesn't list D13 as fixed. `@weasel-js/registry` gains `xmlParseError`.
+- **1763** and **1769** are not called yet. "Weasel skulkr guided fix rounds [00f45b]" sends each call. 1763's fixer merges `main` in first, and overlaps 1770 in Mermaid's gantt
+  and timeline code. 1771 is newer still.
+- Don't hold 1770 long for them: merge it, run its preflight, and take whichever others are called by the time that is green.
+
+S8 = `/private/tmp/claude-501/s/943538855979/scratchpad/`; S0 = `/private/tmp/claude-501/s/928290618151/scratchpad/`.
+`$S8/mergeall8.sh <branch>@<10-digit sha>...`, run in the batch worktree, merges pinned tips; `$S8/half8.sh <name> <command...>` runs a command there with `$S8/<name>.log` and `.exit`;
+`$S8/pre8.sh <gen|gate|jsdom|browser>` runs its preflight on the fleet; `$S8/r8.sh <name> <expect> <dir> <command>` runs one fleet job and prints its failures;
+`$S8/start-halves8.sh` starts both halves detached; `$S8/watch.sh $S8 half8.sh hand8-full hand8-postbuild`, under a Monitor, prints each new failure and then the exits. For the
+next batch, copy them with `sed s/hand8/hand9/g`. `checks:gate` goes to keiei (`--node keiei`), after a vitest start: teitou fails four of its checks for reasons of its own.
+A batch worktree has no install, so no vitest runs in it here: send even one file to the fleet with `r8.sh`.
 
 **For the report to Mike, the breaking changes a release would carry:** `LodSkips.rungOf` names every rung but full (1767, on `main`); `ViewMarkerHost.canSetAim` is required
-(1764), and `TimeScale.tickUnit` is required, a backward or fractional packet field throws, and a gantt date-format change that would lose information is refused (1768), those
-in the seventh. Their changesets say major. The release level is his call.
+(1764), and `TimeScale.tickUnit` is required, a backward or fractional packet field throws, and a gantt date-format change that would lose information is refused (1768), both on `main`
+since the seventh; and three from 1770, each refusing input that used to import: sequence metadata that isn't `key: value` pairs, text after `sequenceDiagram` that isn't a
+statement, and an xychart list that leaves a quote open. Their changesets say major. The release level is his call.
 
 **Next, for each batch:**
 
@@ -51,7 +54,8 @@ in the seventh. Their changesets say major. The release level is his call.
    list those runs, then without `--dry`.
 5. Remove the batch's worktree and branch, and tell the guided session.
 
-**Traps met.** `npm run test:batch` stops one half when the other fails, so the halves run apart, each started in a session of its own so `/clear` cannot take it. A
+**Traps met.** A filling canvas reports a measured 0 × 0 to `onResize` since 1764, so a jsdom test of anything that reads it stubs the canvas's
+`getBoundingClientRect`. `net::ERR_NETWORK_CHANGED` in a browser log means the node's network changed: the runner reruns those files itself. `npm run test:batch` stops one half when the other fails, so the halves run apart, each started in a session of its own so `/clear` cannot take it. A
 `/src/weasel/packages` in `node_modules/@msb235/alpo/dist/tsconfig.json` first; a vitest start under `CI=1` earlier in the same job clears that one. On 2026-12-25 teitou
 failed `check:engine-boundary`, `check:token-reads`, `check:proto-index`, and `typecheck:packages` that way, and the first three passed on keiei after a vitest start (`$S/gen5b.sh`); the
 batch's own gate is the first trustworthy run of `typecheck:packages`. A package's `.d.ts` build can do it too with that count at 0 (`check:unnameable -- --build` on teitou read an old `history`), so
