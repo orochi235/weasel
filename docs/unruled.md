@@ -8694,3 +8694,11 @@ Calls the lanes made without a ruling:
   start on, as a key held through some stroke rather than a step. The ruling asked for order with `Ctrl L` still
   finding Alt+L then Ctrl+2, which strict order cannot give, since Ctrl is pressed only in the later stroke; `R G`
   still does not find G then R (ui.components.part7 D89).
+
+## Audit scour fix 1778 (2026-12-25): ui components
+
+- 2026-12-25 (the ruling's direction, scour fix 1778): a recent-colors store's `limit` bounds what its `get` answers,
+  not what storage keeps. A write keeps the larger of its own limit and the length of the list already stored, so a
+  compact picker sharing a key with a 12-color one never shortens the larger one's history, and the stored list never
+  outgrows the largest limit asked of it; `clear` still empties it. A write builds on a fresh read of storage and is
+  skipped only when storage already holds that list (ui.components.part7 D99, D83, D93).
