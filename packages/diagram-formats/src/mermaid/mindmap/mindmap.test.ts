@@ -110,6 +110,48 @@ describe('writing a Mermaid mind map', () => {
   });
 });
 
+describe('writing a mind map whose first connectors to a shape make a loop', () => {
+  const graph = (ids: string[], edges: [string, string][]) => ({ pages: [{
+    kind: 'graph' as const, id: 'p', width: 100, height: 100,
+    data: { nodes: ids.map((id) => ({ id, lines: [id.toUpperCase()] })), edges: edges.map(([from, to]) => ({ from, to, colors: { markerEnd: null } })) },
+  }] });
+
+  it('places every shape the root reaches, dropping only the connector that closes the loop', () => {
+    const out = writeMindmap(graph(['root', 'a', 'b'], [['b', 'a'], ['a', 'b'], ['root', 'a']]));
+    expect(out.text).toBe('mindmap\n  ROOT\n    A\n      B\n');
+    expect(out.warnings).not.toContain('Mermaid mind maps hold one tree; shapes outside the first root\'s were dropped.');
+    expect(out.warnings).toContain('Mermaid mind maps hold a tree; connectors that would join a shape to a second parent, or close a loop, were dropped.');
+  });
+});
+
+describe('writing a mind map\'s ids', () => {
+  const doc = (nodes: object[], edges: [string, string][] = []) => ({ pages: [{
+    kind: 'graph' as const, id: 'p', width: 100, height: 100,
+    data: { nodes, edges: edges.map(([from, to]) => ({ from, to, colors: { markerEnd: null } })) } as never,
+  }] });
+  const ids = (text: string) => page(text).data.nodes.map((n) => n.id);
+
+  it('writes a shaped node\'s id where the reader would number another node with it, so a plain one keeps its own', () => {
+    const out = writeMindmap(doc([{ id: 'n1_2', lines: ['Root'] }, { id: 'n1', outline: 'rect', lines: ['Child'] }], [['n1_2', 'n1']]));
+    expect(out.warnings).toEqual([]);
+    expect(ids(out.text)).toEqual(['n1_2', 'n1']);
+  });
+
+  it('still warns of a plain node\'s id that is lost', () => {
+    const out = writeMindmap(doc([{ id: 'kept', lines: ['Root'] }, { id: 'n1', outline: 'rect', lines: ['Child'] }], [['kept', 'n1']]));
+    expect(out.warnings).toEqual(['Mermaid mind map nodes with no shape hold no id; their ids were dropped.']);
+  });
+
+  it('leaves off a shaped node\'s numbered id the reader gives back, and writes one it would not', () => {
+    const out = writeMindmap(doc([{ id: 'n2', outline: 'rect', lines: ['A'] }, { id: 'n2_2', outline: 'rect', lines: ['B'] }], [['n2', 'n2_2']]));
+    expect(out.text).toBe('mindmap\n  n2[A]\n    [B]\n');
+    expect(out.warnings).toEqual([]);
+    expect(ids(out.text)).toEqual(['n2', 'n2_2']);
+    expect(writeMindmap(doc([{ id: 'n1', outline: 'rect', lines: ['A'] }, { id: 'n2', outline: 'rect', lines: ['B'] }], [['n1', 'n2']])).text)
+      .toBe('mindmap\n  [A]\n    [B]\n');
+  });
+});
+
 describe('writing a mind map\'s cloud', () => {
   it('writes a cloud in a cloud\'s brackets, not a bang\'s', () => {
     const doc = { pages: [{ kind: 'graph' as const, id: 'p', width: 100, height: 100, data: { nodes: [{ id: 'sky', outline: 'cloud', lines: ['Sky'] }], edges: [] } as never }] };
