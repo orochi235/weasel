@@ -13,7 +13,7 @@ import type { PacketData } from './types';
 function drawableEdit(before: PacketData, after: PacketData): PacketData {
   const end = (data: PacketData) => data.fields.reduce((max, field) => Math.max(max, packetFieldBits(field).last), -1);
   const next = end(after);
-  return next <= PACKET_MAX_BIT || next < end(before) ? after : before;
+  return next <= PACKET_MAX_BIT || next <= end(before) ? after : before;
 }
 
 export const packetSchema: PlotSchema<PacketData> = {
