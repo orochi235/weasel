@@ -54,7 +54,9 @@ export function inkStroke(stroke: Stroke | null): Pick<NodeInk, 'stroke'> {
  *  `scale`: {@link inkReach}'s outset with its screen part resolved. */
 export function strokeOutset(stroke: Stroke | null, scale: number): number {
   const r = inkReach(stroke, scale);
-  return r.outset + (r.outsetPx ?? 0) / (scale > 0 ? scale : 1);
+  // A mirrored view (negative scale) is as many pixels per unit as its magnitude.
+  const k = Math.abs(scale);
+  return r.outset + (r.outsetPx ?? 0) / (k > 0 && Number.isFinite(k) ? k : 1);
 }
 
 /** {@link strokeOutset} per axis of the frame `ctx.screen` maps from: `x` past

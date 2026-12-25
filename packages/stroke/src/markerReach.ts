@@ -74,7 +74,9 @@ function headReach(entry: MarkerEntry, size: number, resolved: Stroke, source: S
  * in world, and as a stretching view builds it, on screen at its pixel size.
  * Culling and a path node's grab reach both measure through here.
  */
-export function markerReach(stroke: Stroke, scale = 1): { world: number; px: number } {
+export function markerReach(stroke: Stroke, signedScale = 1): { world: number; px: number } {
+  // A mirrored view (negative scale) is as many pixels per unit as its magnitude.
+  const scale = Math.abs(signedScale);
   const reach = { world: 0, px: 0 };
   const width = stroke.width ?? 1;
   const resolved = withResolvedWidth(stroke, resolveScreenLength(width, scale));
