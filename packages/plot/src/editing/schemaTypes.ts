@@ -48,6 +48,9 @@ export interface PlotColumn<D extends PlotData = PlotData> {
   get(data: D, scope: PlotScope, row: number): PlotValue;
   /** `data` with the cell set to `value`; `data` itself when that changes nothing or does not read. */
   set(data: D, scope: PlotScope, row: number, value: PlotValue): D;
+  /** A set that changes `data` takes the row out of this table, into the end of another (a gantt task's section),
+   *  so a host tracking rows treats it as a removal of `row`. Absent, a set leaves the rows where they are. */
+  takesRowOut?: boolean;
 }
 
 /** A collection a chart holds: slices, series, tasks, links. Each missing edit is one the collection does not allow. */

@@ -33,7 +33,11 @@ export function PlotTableView({ data, table, scope, edit }: PlotTableViewProps):
     render: ({ index }) => {
       if (column.applies?.(data, scope, index) === false) return null;
       const spec = { ...column, value: column.get(data, scope, index) };
-      const set = (value: PlotValue) => edit((d) => column.set(d, scope, index, value), `Edit ${column.label.toLowerCase()}`);
+      const set = (value: PlotValue) => {
+        const change = (d: PlotData) => column.set(d, scope, index, value);
+        // A set that takes the row into another table is this table's removal of it, so the rows after keep their ids.
+        edit(column.takesRowOut ? track(change, removedAt(index)) : change, `Edit ${column.label.toLowerCase()}`);
+      };
       return <PropertyControl {...valueControl(spec, `${column.label} of ${rowName(index)}`, set)} className={s.cell} />;
     },
   }));
