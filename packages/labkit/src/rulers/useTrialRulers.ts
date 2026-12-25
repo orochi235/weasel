@@ -59,19 +59,21 @@ export function useCameraRulers(
 ): { rulers: Rulers; contribution: SurfaceContribution } | null {
   const rulers = useOfferedRulers(option, yAxis, guides);
   const shownNow = guides?.shownNow;
+  const subscribeShown = guides?.subscribeShown;
   const snapping = guides?.snapping;
   const getGuides = guides?.getGuides;
   const commit = guides?.commit;
   return useMemo(() => {
-    if (!rulers || !shownNow || !snapping || !getGuides || !commit) return null;
+    if (!rulers || !shownNow || !subscribeShown || !snapping || !getGuides || !commit) return null;
     const snapDep = createPointSnapDep(
       [guideSnapSource({ getGuides })],
       () => rulers.get().view ?? null,
     );
-    const contribution = trialRulersEntry(rulers, shownNow, {
+    const shown = { now: shownNow, subscribe: subscribeShown };
+    const contribution = trialRulersEntry(rulers, shown, {
       snap: (below) => (snapping() ? snapDep : below()) as typeof snapDep,
       applyOps: () => commit,
     });
     return { rulers, contribution };
-  }, [rulers, shownNow, snapping, getGuides, commit]);
+  }, [rulers, shownNow, subscribeShown, snapping, getGuides, commit]);
 }

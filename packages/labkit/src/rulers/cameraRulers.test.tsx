@@ -147,4 +147,42 @@ describe('rulers on a labkit camera', () => {
     expect(guides().snap({ x: 5, y: -78 })).toEqual({ x: 5, y: -80 });
     expect(guides().snap({ x: 5, y: -40 })).toEqual({ x: 5, y: -40 });
   });
+
+  describe('ends a drag of the rulers the moment they are turned off', () => {
+    const press = (el: Element, from: { x: number; y: number }, to: { x: number; y: number }) =>
+      act(() => {
+        pointer(el, 'pointerdown', from.x, from.y);
+        pointer(el, 'pointermove', from.x, (from.y + to.y) / 2);
+        pointer(el, 'pointermove', to.x, to.y);
+      });
+    const release = (el: Element, to: { x: number; y: number }) =>
+      act(() => {
+        pointer(el, 'pointermove', to.x, to.y + 20);
+        pointer(el, 'pointerup', to.x, to.y + 20, 0);
+      });
+
+    it('places nothing on release when the rulers went off mid-drag', () => {
+      const { host, guides, recorded, views } = mount();
+      act(() => guides().toggle('rulers'));
+      press(host, { x: 100, y: 10 }, { x: 120, y: 80 });
+      act(() => guides().toggle('rulers'));
+      release(host, { x: 120, y: 80 });
+      expect(guides().getGuides()).toEqual([]);
+      expect(guides().shown.guides).toBe(false);
+      expect(recorded).toEqual([]);
+      // Nor does the rest of the drag pan.
+      expect(views).toEqual([]);
+    });
+
+    it('leaves a placed guide where it was when the guides went off while moving it', () => {
+      const { host, guides, recorded } = mount();
+      act(() => guides().toggle('rulers'));
+      drag(host, { x: 100, y: 10 }, { x: 120, y: 80 });
+      press(host, { x: 200, y: 80 }, { x: 200, y: 140 });
+      act(() => guides().toggle('guides'));
+      release(host, { x: 200, y: 140 });
+      expect(guides().getGuides()).toMatchObject([{ axis: 'y', offset: 80 }]);
+      expect(recorded).toHaveLength(1);
+    });
+  });
 });
