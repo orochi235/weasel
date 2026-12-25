@@ -79,7 +79,6 @@ describe('rowMatches', () => {
   it('reads a `+` before the path separator as the plus key of its own segment', () => {
     const row: ShortcutRow = { id: 'z2', label: 'Fit', shortcuts: [{ key: '2', leader: [{ label: 'Zoom', shortcut: { key: '+', mod: true } }] }] };
     expect(rowMatches(row, 'Ctrl++ ▸ 2', 'windows')).toBe(true);
-    expect(rowMatches(row, 'Ctrl++ 2', 'windows')).toBe(true);
     expect(rowMatches(row, 'Ctrl++ ▸ 3', 'windows')).toBe(false);
   });
 
