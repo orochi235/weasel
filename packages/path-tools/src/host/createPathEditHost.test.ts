@@ -158,4 +158,12 @@ describe('createPathEditHost', () => {
     host.setEditingId('curve');
     expect(host.editingId()).toBe('curve');
   });
+  it('takes no exit mode or starting id beside a target, which decides both', () => {
+    const target = { get: () => null, open: () => {}, close: () => {} };
+    // @ts-expect-error -- the target, not the host, decides where closing leaves the machine.
+    createPathEditHost({ target, exitMode: 'inspect' });
+    // @ts-expect-error -- the target holds the open path.
+    createPathEditHost({ target, id: 'a' });
+    expect(createPathEditHost({ target, exitMode: undefined }).editingId()).toBeNull();
+  });
 });

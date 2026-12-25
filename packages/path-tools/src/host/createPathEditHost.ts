@@ -43,19 +43,19 @@ export interface PathEditModeTarget {
 
 /** Options for {@link createPathEditHost}. */
 export type PathEditHostOptions = {
-  /** The path open at the start. Default none. Ignored with `target`. */
-  id?: string | null;
   /** Flat indices of the anchors selected in it at the start. */
   anchors?: Iterable<number>;
   /** The path-edit mode's id. Default `'path-edit'`, as `@weasel-js/modes`' `PATH_EDIT`. */
   mode?: string;
-  /** Where closing the open path leaves the registry. Default `'normal'`. */
-  exitMode?: string;
   /** Whether `id` has anchors to edit. The mode can sit on a node that has none, and then no
    *  path is open. Default every id. */
   editable?: (id: string) => boolean;
 } & (
   | {
+    /** The path open at the start. Default none. */
+    id?: string | null;
+    /** Where closing the open path leaves the registry. Default `'normal'`. */
+    exitMode?: string;
     /**
      * Makes path edit a mode: a path counts as open only while `modes` is in `mode`, opening one
      * enters it, and closing the open one leaves it for `exitMode`. A mode left some other way
@@ -65,6 +65,10 @@ export type PathEditHostOptions = {
     target?: undefined;
   }
   | {
+    /** The target holds the open path; give none here. */
+    id?: never;
+    /** The target decides where closing leaves the machine; give none here. */
+    exitMode?: never;
     /** Says when the machine is in `mode`; `target` is what enters and leaves it. */
     modes?: PathEditModeReader;
     /** Takes the open path from a mode machine instead of holding it; it then enters and leaves
