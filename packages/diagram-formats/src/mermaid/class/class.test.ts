@@ -313,3 +313,31 @@ describe('a class annotation holding a line break', () => {
     expect(back).toMatchObject({ annotations: ['service internal'], name: 'Customer', attributes: [], methods: [] });
   });
 });
+
+describe('a note connector written as note for', () => {
+  const NOTE_LOSS = 'Mermaid joins a class note to its class by a plain dashed line; note connectors\' labels, end labels, arrowheads, and other lines were dropped.';
+  const write = (edge: object) => writeClassDiagram({ pages: [{ kind: 'graph', id: 'p', width: 100, height: 100, data: {
+    nodes: [{ id: 'A' }, { id: 'n', outline: 'note', lines: ['hi'] }], edges: [{ from: 'n', to: 'A', ...edge }],
+  } }] });
+
+  it('warns that its label, end labels, arrowheads, or line were dropped', () => {
+    const plain = { colors: { dash: [4, 4], markerEnd: null } };
+    for (const edge of [
+      { ...plain, label: 'review before release' },
+      { ...plain, endLabels: { to: '1' } },
+      { colors: { dash: [4, 4] } },
+      { colors: { dash: [4, 4], markerEnd: null, markerStart: 'diamond' } },
+      { colors: { markerEnd: null } },
+      {},
+    ]) {
+      const { text, warnings } = write(edge);
+      expect(text).toContain('  note for A "hi"');
+      expect(warnings).toContain(NOTE_LOSS);
+    }
+    expect(write(plain).warnings).not.toContain(NOTE_LOSS);
+  });
+
+  it('gives no warning for one read from Mermaid', () => {
+    expect(writeClassDiagram(readClassDiagram('classDiagram\n  class A\n  note for A "hi"').document).warnings).toEqual([]);
+  });
+});

@@ -5,7 +5,7 @@ import { getOwn } from '@weasel-js/registry';
 import type { DiagramDocument, ExportResult, WriteOptions } from '../../document';
 import { edgeStyleIn, graphOut, nodeLines, type Cluster, type GraphOut } from '../../graphWrite';
 import { readsAsStatement, titleLines } from '../common/lines';
-import { dashed, markerKey, styleProps, warnDash } from '../common/styles';
+import { MERMAID_DASH, dashed, markerKey, styleProps, warnDash } from '../common/styles';
 import { mermaidIds, oneLine, spelledBreaks } from '../common/text';
 import { labelRows } from '../../rowLines';
 import { CLASS_COVERAGE, UNSTYLED } from './coverage';
@@ -68,6 +68,19 @@ const HEADS: Readonly<Record<string, readonly [string, string]>> = {
   'triangle-hollow': ['<|', '|>'], diamond: ['*', '*'], 'diamond-hollow': ['o', 'o'], arrow: ['<', '>'], 'arrow-open': ['<', '>'],
 };
 
+/** What a note connector loses when it is written as `note for`, which reads back as a plain dashed line. */
+const NOTE_CONNECTOR = 'Mermaid joins a class note to its class by a plain dashed line; note connectors\' labels, end labels, arrowheads, and other lines were dropped.';
+
+/** Whether `e`, a note's connector, is drawn as the one the reader makes of `note for`: dashed as Mermaid dashes, with no
+ *  end, label, or end label. */
+function readsAsNoteFor(out: GraphOut, e: DataEdge): boolean {
+  const style = edgeStyleIn(out, e);
+  const text = (t: string | undefined) => t !== undefined && t !== '';
+  return dashed(style.dash) && style.dash.length === MERMAID_DASH.length && style.dash.every((d, i) => d === MERMAID_DASH[i])
+    && style.markerStart == null && style.markerEnd == null
+    && !text(e.label) && !text(e.endLabels?.from) && !text(e.endLabels?.to);
+}
+
 /** The end of `e` that is not `id`. */
 const otherEnd = (e: DataEdge, id: string): string => (e.from === id ? e.to : e.from);
 
@@ -86,6 +99,7 @@ class ClassWriter {
       const to = own.length === 1 ? out.byId.get(otherEnd(own[0]!, n.id)) : undefined;
       const target = to !== undefined && to.outline !== 'note' ? own[0]! : null;
       if (own.length > (target !== null ? 1 : 0)) out.warnings.add('Mermaid notes join one class; their other connectors were dropped.');
+      if (target !== null && !readsAsNoteFor(out, target)) out.warnings.add(NOTE_CONNECTOR);
       this.notes.set(n.id, target);
     }
   }
