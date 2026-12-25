@@ -45,7 +45,7 @@ function Editor({ c }: { c: Case }) {
     setText: () => {},
   });
   const { startEdit } = edit;
-  useEffect(() => { startEdit('n', { caret: c.caret ?? 0 }); }, [startEdit, c.caret]);
+  useEffect(() => { startEdit('n', { caret: c.caret ?? 0 }); }, [startEdit]);
   return null;
 }
 
