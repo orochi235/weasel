@@ -208,7 +208,7 @@ scarce while many land at once) just needs `--land` again: `<scratchpad>/retry-t
 per drive, run as a Monitor. A stale `.git/index.lock` (no process in `lsof`, minutes old) failed 1722's final
 fast-forward at 22:10; removed, relaunched.
 
-**State at 2026-12-25 ~15:00 (supersedes the ~09:20 block below for live state).** Controller: "Weasel skulkr guided fix
+**State at 2026-12-25 ~15:45 (supersedes the ~09:20 block below for live state).** Controller: "Weasel skulkr guided fix
 drives" (ccm), scratchpad `/private/tmp/claude-501/s/072171656102/scratchpad/` (copy forward: `fixer-brief.md`,
 `green-ledger.md` (read its tail), `next-pools.md` (its end), `held-areas.txt`, `repair-*.md`, `ctl/`, `found/`).
 - **Mike, 2026-12-25 ~10:10: "you can batch areas into one fix round"** (cross-family pools are fine). **~10:15: "12? i
@@ -222,12 +222,13 @@ drives" (ccm), scratchpad `/private/tmp/claude-501/s/072171656102/scratchpad/` (
   fix queue: pool what they file once each area's delve ends (a drive can't open an area under a live delve).
 - **Merger "Weasel hand batches 19 and 20"** (uds:/tmp/cc-socks/76740.sock) unless a newer one messages. Per call: branch,
   10-digit tip, fixed/asked, what ran at which sha, majors, departures, moved files, **packages whose behavior changed**.
-  Batches 20-23 landed (main 5729139e1c, not pushed). Twenty-fourth: 1815 (1905b45780), 1813 (7df8820d37), 1817
-  (1e4d978784), 1821 (f8f14d72d3) all called; first three merged and frozen; it was holding its run for 1821. When it
-  says landed: `git worktree remove` clean worktrees, keep branches.
-- **In flight (this session's background subagents):** GradientEditor+guides.guides+routing.interactions (33),
-  clock+ui.components.part2_1 (28). Two slots free. Next pools: icons-plugin 19 (+ diagram-elk 9) and guide-stoat
-  36-large 31 once their delves end. Guide drives merge current main before final runs and never move step files.
+  Batches 20-24 landed (main 71ec16e3bf, ledgers cc53123472, not pushed). Twenty-fifth: 1824 (58ef66178d) frozen,
+  waiting for 1827, 1829, and 1831 so one full run covers them. When it says landed: `git worktree remove` clean
+  worktrees, keep branches.
+- **In flight (this session's background subagents):** 1827 ui.components.part2_1 (16), 1829 icons-plugin+diagram-elk
+  (34), 1831 guide-stoat 36-large (28). Slot 4 empty: clock 15 is one short of 16, nothing pairs with it, and the delve
+  cut is empty (Mike's t-1492 round done; ask before queueing another). Brief now also: run *.pbt.test.* (WEASEL_PBT=1)
+  of changed and using packages; never a bare `skulkr scour drive`.
 - **Asked of Mike (new today):** quantity.units D79 (U+2212 in plain-text unit formatters, as one breaking change);
   animator.rig D67 (solveIk breadth-first restarts from every reached stall); text-dom.overlay D14; ui.components.Tree D33.
 - **Levels standard used this session:** a changeset is major when an exported function returns something different for
