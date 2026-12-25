@@ -49,8 +49,8 @@ describe('a field an object leaf lifts into a section heading', () => {
     cleanup();
     const onMark = vi.fn();
     panel({ onMark });
-    const cast = screen.getByRole('switch', { name: 'Shadow' });
-    fireEvent.pointerDown(cast);
+    // The switch keeps its own press, so the press lands on what holds it, as one beside the switch would.
+    fireEvent.pointerDown(holder(screen.getByRole('switch', { name: 'Shadow' })));
     expect(onMark).toHaveBeenLastCalledWith('data.box.cast', expect.anything());
     cleanup();
     const onFocus = vi.fn();
