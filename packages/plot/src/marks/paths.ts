@@ -25,7 +25,7 @@ export interface LineMarkOptions {
   datum?: PlotDatum;
 }
 
-/** A line through `points`, in order. */
+/** A line through `points`, in order. Throws on no points. */
 export function lineMark(opts: LineMarkOptions): PlotMark {
   const [first, ...rest] = opts.points;
   if (first === undefined) throw new Error(`lineMark "${opts.key}": no points`);
@@ -61,7 +61,7 @@ export function ruleMark(opts: RuleMarkOptions): PlotMark {
 /** Options for {@link areaMark}. */
 export interface AreaMarkOptions {
   key: string;
-  /** The upper edge, in order. */
+  /** The upper edge, in order. At least one. */
   top: readonly PlotPoint[];
   /** The lower edge, in the same order as `top`. Default a baseline at `baseline` under each top point. */
   bottom?: readonly PlotPoint[];
@@ -72,7 +72,7 @@ export interface AreaMarkOptions {
   datum?: PlotDatum;
 }
 
-/** The region between two edges, as an area chart or a radar's polygon fills it. */
+/** The region between two edges, as an area chart or a radar's polygon fills it. Throws on a `top` with no points. */
 export function areaMark(opts: AreaMarkOptions): PlotMark {
   if (opts.top.length === 0) throw new Error(`areaMark "${opts.key}": no points`);
   const bottom = opts.bottom ?? (opts.baseline !== undefined ? opts.top.map((p) => ({ x: p.x, y: opts.baseline! })) : []);

@@ -8333,3 +8333,6 @@ Calls the lanes made without a ruling:
 - 2026-12-25 (the ruling's direction, scour fix 1768): a packet field's label too wide or tall for the piece it is drawn
   in is set smaller until it fits, and written whole, never cut, as a chart title is; one that would come out under
   1 px is not drawn, and the table still edits it (plot.marks D26).
+- 2026-12-25 (the ruling's direction, scour fix 1768): `lineMark` and `areaMark` keep plain arrays for their points
+  and throw, naming the mark's key, on none; their docs say "At least one". A nonempty tuple type was the
+  alternative, and it would make every caller cast an array it built or clipped (plot.marks D33).

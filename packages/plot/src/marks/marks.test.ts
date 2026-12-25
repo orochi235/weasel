@@ -56,6 +56,7 @@ describe('path marks', () => {
     const a = areaMark({ key: 'a', top: [{ x: 0, y: 10 }, { x: 40, y: 0 }], baseline: 50, color: '#0f0' });
     expect(a.pose).toEqual({ x: 0, y: 0, width: 40, height: 50 });
     expect(a.data.fill).toEqual({ paint: { color: '#0f0', opacity: 0.35 } });
+    expect(() => areaMark({ key: 'a', top: [], baseline: 50, color: '#0f0' })).toThrow(/"a": no points/);
   });
 
   it('arc: a quarter pie slice from twelve o\'clock to three', () => {
