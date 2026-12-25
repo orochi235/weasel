@@ -122,17 +122,6 @@ export function LabSurface({ bodyRef, children, contributions }: LabSurfaceProps
     [attachOwnSurface],
   );
 
-  // Stable, as every ref here is: a Suspense fallback hiding the lab detaches its refs, and one made afresh each
-  // render would be detached again by the render its own state update asks for, without end.
-  const underCanvasRef = useCallback((el: HTMLCanvasElement | null) => {
-    ownUnderRef.current = el;
-    setOwnUnder(el);
-  }, []);
-  const overCanvasRef = useCallback((el: HTMLCanvasElement | null) => {
-    ownOverRef.current = el;
-    setOwnOver(el);
-  }, []);
-
   const surface = outerSurface ?? ownSurface;
   // A host that offers no `top` gets one from the lab, or the lab's lenses paint nothing.
   const lendTop = outerSurface !== null && !outerCanvases.claimTop;
@@ -150,7 +139,10 @@ export function LabSurface({ bodyRef, children, contributions }: LabSurfaceProps
         <div className="lk-lab__layer lk-lab__layer--under" ref={setUnderLayer}>
           <canvas
             className="lk-lab__surface"
-            ref={underCanvasRef}
+            ref={(el) => {
+              ownUnderRef.current = el;
+              setOwnUnder(el);
+            }}
           />
         </div>
       )}
@@ -163,7 +155,10 @@ export function LabSurface({ bodyRef, children, contributions }: LabSurfaceProps
         <div className="lk-lab__layer lk-lab__layer--over" ref={overLayerRef}>
           <canvas
             className="lk-lab__surface"
-            ref={overCanvasRef}
+            ref={(el) => {
+              ownOverRef.current = el;
+              setOwnOver(el);
+            }}
           />
           {top.claims > 0 ? (
             <canvas className="lk-lab__surface lk-lab__surface--top" ref={top.attach} />
