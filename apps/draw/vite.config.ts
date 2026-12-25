@@ -19,6 +19,7 @@ import { VITE_CACHE_ENV } from '../../scripts/lib/e2e-vite-cache.ts';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 assertOwnInstall(repoRoot);
+const callbackSource = !!process.env.WEASEL_CALLBACK_SOURCE;
 
 export default defineConfig({
   root: import.meta.dirname,
@@ -40,12 +41,14 @@ export default defineConfig({
     react(),
     devWatch(),
     devSourcemaps(),
-    prebundleWorkspace(repoRoot, [resolve(import.meta.dirname, 'src'), resolve(repoRoot, 'apps/shared')]),
+    // The callback-source transform below must see every package's source, which bundles hide from it (the
+    // optimizer builds them with its own plugins), so turning it on serves the packages from source.
+    prebundleWorkspace(repoRoot, [resolve(import.meta.dirname, 'src'), resolve(repoRoot, 'apps/shared')], { fromSource: callbackSource }),
     // Opt-in: it AST-rewrites every package's and draw's source modules on
     // every serve transform, and it exists only to put source links on the dev
     // inspector's callback rows. `sourceOf` degrades to no link without it.
-    // Run `WEASEL_CALLBACK_SOURCE=1 npm run dev:draw` when you want them.
-    ...(process.env.WEASEL_CALLBACK_SOURCE
+    // Run `WEASEL_CALLBACK_SOURCE=1 npm run dev:draw` when you want them; it also turns prebundling off.
+    ...(callbackSource
       ? [callbackSourcePlugin({
           includeDirs: [...packageSourceDirs(repoRoot), resolve(repoRoot, 'apps/draw/src')],
         })]
