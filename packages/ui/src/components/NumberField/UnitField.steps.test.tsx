@@ -40,3 +40,19 @@ describe('UnitField, whether a step is available', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 });
+
+describe('UnitField, stepping from a typed infinity', () => {
+  it('steps from the bound an infinity settles to, as blur reads it', () => {
+    const { onChange, field } = setup({ value: 5, minValue: 0, maxValue: 10 });
+    fireEvent.change(field, { target: { value: '∞' } });
+    fireEvent.keyDown(field, { key: 'ArrowDown' });
+    expect(onChange).toHaveBeenLastCalledWith(9);
+  });
+
+  it('steps from the value where no bound settles the infinity', () => {
+    const { onChange, field } = setup({ value: 5 });
+    fireEvent.change(field, { target: { value: '∞' } });
+    fireEvent.keyDown(field, { key: 'ArrowDown' });
+    expect(onChange).toHaveBeenLastCalledWith(4);
+  });
+});
