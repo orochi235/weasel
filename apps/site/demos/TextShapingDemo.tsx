@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { DrawCanvas } from '@weasel-js/core';
 import { pathFromD } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
@@ -11,6 +11,10 @@ import { visualOrder, type ShapedString } from './shapedVisualOrder';
 import s from './TextShapingDemo.module.css';
 
 const W = 520, H = 260, EM = 72;
+/** Each row's baseline, in ems below the stage's top edge (the view's y is 0). */
+const APART_BASELINE = 1.1, WORD_BASELINE = 2.7;
+/** A label's place beside its row: `baseline` ems down the stage, in CSS pixels. */
+const rowAt = (baseline: number) => ({ '--row-baseline': `${baseline * EM}px` }) as CSSProperties;
 type Face = 'arabic' | 'devanagari';
 const FACE_URLS: Record<Face, string> = { arabic: arabicUrl, devanagari: devanagariUrl };
 
@@ -73,8 +77,8 @@ export function TextShapingDemo() {
   const shaped = ready ? ready.shaper.shape(ready.face, text) : [];
   const apart = ready ? [...text].map((c) => ({ text: c, glyphs: ready.shaper.shape(ready.face, c) })) : [];
   const commands = ready ? [
-    ...line(ready.shaper, ready.face, apart, 1.1),
-    ...line(ready.shaper, ready.face, [{ text, glyphs: shaped }], 2.7),
+    ...line(ready.shaper, ready.face, apart, APART_BASELINE),
+    ...line(ready.shaper, ready.face, [{ text, glyphs: shaped }], WORD_BASELINE),
   ] : [];
   /** A count once both are loaded, a loading note before, and no number for a sample that cannot shape. */
   const count = (n: number) => (ready ? n : failure === null ? 'loading…' : '—');
@@ -87,8 +91,8 @@ export function TextShapingDemo() {
       </div>
       <div className={s.stage}>
         <dl className={s.rows}>
-          <div><dt>each character shaped alone</dt><dd className={s.count}>{count(apart.flatMap((a) => a.glyphs).length)}</dd></div>
-          <div><dt>shaped as a word</dt><dd className={s.count} aria-label="shaped glyphs">{count(shaped.length)}</dd></div>
+          <div style={rowAt(APART_BASELINE)}><dt>each character shaped alone</dt><dd className={s.count}>{count(apart.flatMap((a) => a.glyphs).length)}</dd></div>
+          <div style={rowAt(WORD_BASELINE)}><dt>shaped as a word</dt><dd className={s.count} aria-label="shaped glyphs">{count(shaped.length)}</dd></div>
         </dl>
         <DemoStage width={W} height={H}>
           <DrawCanvas
