@@ -1,0 +1,347 @@
+{
+ "run": 1785,
+ "areas": [
+  {
+   "area": "ui-canvas.panels",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 15,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0d84cabba6af2986e714e7c476448e16aadc6090",
+     "defects": [
+      {
+       "id": "D7",
+       "recurrent": true,
+       "files": [
+        "packages/ui-canvas/src/components/SceneLayerList/useSceneLayerList.ts",
+        "packages/core/src/core/scene/layerStack.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/ui-canvas/src/components/SceneLayerList/useSceneLayerList.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/ui-canvas/src/components/SceneLayerList/useSceneLayerList.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/ui-canvas/src/components/SceneLayerList/useSceneLayerList.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/ui-canvas/src/components/SceneGradientHandles/SceneGradientHandles.tsx"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/ui-canvas/src/components/SceneGradientHandles/SceneGradientHandles.tsx"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/ui-canvas/src/components/SceneGradientHandles/SceneGradientHandles.tsx"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/ui-canvas/src/components/inspector/CharacterOptions/CharacterOptions.tsx"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/ui-canvas/src/components/inspector/CharacterOptions/CharacterOptions.tsx"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": true,
+       "files": [
+        "packages/ui-canvas/src/components/PlotDataPanel/PlotDataPanel.tsx"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/ui-canvas/src/components/PlotDataPanel/PlotDataPanel.tsx"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": true,
+       "files": [
+        "packages/ui-canvas/src/components/inspector/AnchorFields/AnchorFields.stories.tsx"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/ui-canvas/src/components/inspector/AnchorFields/AnchorFields.tsx"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/ui-canvas/src/components/PlotDataPanel/rowIds.ts",
+        "packages/plot/src/gantt/schema.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/ui-canvas/src/components/Rulers/Rulers.module.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 7e203f5507 (guided)",
+       "sha": "7e203f5507"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed 36a5ba7465 (guided)",
+       "sha": "36a5ba7465"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed d560eb90d4 (guided)",
+       "sha": "d560eb90d4"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed 887409a9a1 (guided)",
+       "sha": "887409a9a1"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed a71f1bee33 (guided)",
+       "sha": "a71f1bee33"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed 8947a86255 (guided)",
+       "sha": "8947a86255"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed 8947a86255 (guided)",
+       "sha": "8947a86255"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed 4ba1732d6c (guided)",
+       "sha": "4ba1732d6c"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed d80d22276f (guided)",
+       "sha": "d80d22276f"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed ce6cabcfb8 (guided)",
+       "sha": "ce6cabcfb8"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed ce6cabcfb8 (guided)",
+       "sha": "ce6cabcfb8"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed 2cba5351a7 (guided)",
+       "sha": "2cba5351a7"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed 420a557868 (guided)",
+       "sha": "420a557868"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed 7d38228a59 (guided)",
+       "sha": "7d38228a59"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed 9ca6ffd269 (guided)",
+       "sha": "9ca6ffd269"
+      }
+     ],
+     "commits": 26,
+     "branch": "scour1785-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 77.69541666666667,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "ui-canvas.inspector",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 7,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0d84cabba6af2986e714e7c476448e16aadc6090",
+     "defects": [
+      {
+       "id": "D21",
+       "recurrent": true,
+       "files": [
+        "packages/ui-canvas/src/components/inspector/SelectionPanel/leafWrites.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/ui-canvas/src/components/inspector/SelectionPanel/SelectionPanel.tsx"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/ui-canvas/src/components/inspector/SelectionPanel/SelectionPanel.tsx"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/ui-canvas/src/components/inspector/CharacterOptions/CharacterOptions.tsx"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/ui-canvas/src/components/inspector/SelectionPanel/commitLeaf.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/editingSession.ts",
+        "packages/core/src/core/scene/readOnlyGate.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/PanelCells/panelCells.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed d4f75bed77 (guided)",
+       "sha": "d4f75bed77"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed d4f75bed77 (guided)",
+       "sha": "d4f75bed77"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed 497730400c (guided)",
+       "sha": "497730400c"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed ba41a6a728 (guided)",
+       "sha": "ba41a6a728"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed c7a6a182d8 (guided)",
+       "sha": "c7a6a182d8"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] (scour): fixed 628f6b038b (guided)",
+       "sha": "628f6b038b"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed 216ee78c9b (guided)",
+       "sha": "216ee78c9b"
+      }
+     ],
+     "commits": 26,
+     "branch": "scour1785-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 77.69565,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "0d84cabba6af2986e714e7c476448e16aadc6090",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T12:40:50.506Z",
+ "landing": "main merged cd87d5b8e8 by hand",
+ "landedAt": "2026-12-25T13:06:09.000Z"
+}

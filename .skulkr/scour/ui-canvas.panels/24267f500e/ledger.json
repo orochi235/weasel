@@ -1,0 +1,548 @@
+{
+ "area": "ui-canvas.panels",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/ui-canvas/src/components/LastOperationPanel/LastOperationPanel.module.css",
+  "packages/ui-canvas/src/components/LastOperationPanel/LastOperationPanel.stories.tsx",
+  "packages/ui-canvas/src/components/LastOperationPanel/LastOperationPanel.tsx",
+  "packages/ui-canvas/src/components/LastOperationPanel/index.ts",
+  "packages/ui-canvas/src/components/PlotDataPanel/PlotDataPanel.module.css",
+  "packages/ui-canvas/src/components/PlotDataPanel/PlotDataPanel.stories.tsx",
+  "packages/ui-canvas/src/components/PlotDataPanel/PlotDataPanel.tsx",
+  "packages/ui-canvas/src/components/PlotDataPanel/PlotTableView.tsx",
+  "packages/ui-canvas/src/components/PlotDataPanel/index.ts",
+  "packages/ui-canvas/src/components/PlotDataPanel/rowIds.ts",
+  "packages/ui-canvas/src/components/PlotDataPanel/valueControl.ts",
+  "packages/ui-canvas/src/components/Rulers/Rulers.module.css",
+  "packages/ui-canvas/src/components/Rulers/Rulers.stories.module.css",
+  "packages/ui-canvas/src/components/Rulers/Rulers.stories.tsx",
+  "packages/ui-canvas/src/components/Rulers/Rulers.tsx",
+  "packages/ui-canvas/src/components/Rulers/index.ts",
+  "packages/ui-canvas/src/components/SceneGradientHandles/SceneGradientHandles.tsx",
+  "packages/ui-canvas/src/components/SceneGradientHandles/index.ts",
+  "packages/ui-canvas/src/components/SceneLayerList/index.ts",
+  "packages/ui-canvas/src/components/SceneLayerList/useSceneLayerList.ts",
+  "packages/ui-canvas/src/components/inspector/AnchorFields/AnchorFields.stories.tsx",
+  "packages/ui-canvas/src/components/inspector/AnchorFields/AnchorFields.tsx",
+  "packages/ui-canvas/src/components/inspector/AnchorFields/index.ts",
+  "packages/ui-canvas/src/components/inspector/CharacterOptions/CharacterOptions.stories.tsx",
+  "packages/ui-canvas/src/components/inspector/CharacterOptions/CharacterOptions.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1427452,
+   "minutes": 0.12101666666666666,
+   "at": "2026-12-23T23:34:45.416Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.47437929999999995,
+   "minutes": 2.3750833333333334,
+   "at": "2026-12-23T23:37:11.230Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4329067,
+   "minutes": 1.8922333333333334,
+   "at": "2026-12-23T23:39:10.729Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.416938,
+   "minutes": 1.8661,
+   "at": "2026-12-23T23:41:15.498Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3195281,
+   "minutes": 1.2946166666666667,
+   "at": "2026-12-23T23:42:34.631Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.43931509999999996,
+   "minutes": 2.0105666666666666,
+   "at": "2026-12-23T23:44:37.039Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Declined table edits keep their proposed chart snapshots in `pending`, which grows while the host keeps the same `data` object",
+   "where": "packages/ui-canvas/src/components/PlotDataPanel/rowIds.ts:39",
+   "severity": "low",
+   "scenario": "A controlled host declines edits by keeping the same `data` object; each insert, removal or move attempt adds to `pending`, which grows for as long as the panel stays mounted with that chart",
+   "fix": [
+    "packages/ui-canvas/src/components/PlotDataPanel/rowIds.ts"
+   ],
+   "cause": "pending is cleared only when the data identity changes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui-canvas",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Rejected plot table edits retain proposed data snapshots, which accumulate while the host keeps the same `data` reference",
+   "where": "packages/ui-canvas/src/components/PlotDataPanel/rowIds.ts:39",
+   "severity": "",
+   "scenario": "A host repeatedly declines changes and retains the same data; proposals accumulate for the lifetime of the mounted panel",
+   "cause": "snapshots recorded before host acceptance and cleared only on a `data` reference change",
+   "recurs": "D1",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Failed chart edits reappear after returning to the same chart snapshot",
+   "where": "packages/ui-canvas/src/components/PlotDataPanel/PlotDataPanel.tsx:25 (PlotDataPanel)",
+   "severity": "low",
+   "scenario": "Set Y from equal to Y to, switch to another chart, then select the original unchanged chart held by the host. The original error returns because the failed snapshot is still in state, although switching charts is supposed to drop it.",
+   "size": "function",
+   "cause": "error masked by identity without being cleared",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/ui-canvas/src/components/PlotDataPanel/PlotDataPanel.tsx"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "A rejected grid cell edit can put its error out of sight",
+   "where": "packages/ui-canvas/src/components/PlotDataPanel/PlotTableView.tsx:36 (PlotTableView)",
+   "severity": "medium",
+   "scenario": "In a Git graph with enough commands to scroll, change a lower commit's ID to an existing commit ID. The setter throws, but the edit supplies no cell identity and the message appears in the chart field list above all tables. The offending input has no invalid state and the message can be outside the scrolled viewport.",
+   "fix": [
+    "packages/ui-canvas/src/components/PlotDataPanel/PlotDataPanel.tsx"
+   ],
+   "size": "design",
+   "cause": "cell location omitted from edit error state",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Moving a Gantt task to another section transfers its row identity to the next task",
+   "where": "packages/ui-canvas/src/components/PlotDataPanel/PlotTableView.tsx:36 (PlotTableView)",
+   "severity": "medium",
+   "scenario": "In a section with tasks A and B, use A's Section picker to transfer it to another section. The source table becomes one row and keeps A's grid identity for B, so focus associated with A's old control now points to B and B's old row is unmounted. Removing A with the row button preserves B's row identity.",
+   "fix": [
+    "packages/ui-canvas/src/components/PlotDataPanel/rowIds.ts",
+    "packages/plot/src/gantt/schema.ts"
+   ],
+   "size": "design",
+   "cause": "a structural edit through a column bypasses row tracking",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Gradient drags change world-anchored paint into node-relative paint",
+   "where": "packages/ui-canvas/src/components/SceneGradientHandles/SceneGradientHandles.tsx:89 (TargetGradientHandles)",
+   "severity": "medium",
+   "scenario": "Edit a gradient with units 'world', drag an endpoint, then move the painted node. The drag writes a bounds gradient and the gradient now moves with the node. The endpoint edit should preserve the world anchor or the overlay should decline to edit this coordinate space.",
+   "size": "design",
+   "cause": "unconditional conversion to bounds units on write",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "One visibility or lock solo gesture can require several undos",
+   "where": "packages/ui-canvas/src/components/SceneLayerList/useSceneLayerList.ts:60 (commitToggle)",
+   "severity": "medium",
+   "scenario": "With a visible annotation layer and two visible content rows, Alt-click one content row's visibility toggle. The annotation layer is hidden via a scene call that records its own history entry and the other content row is hidden in a separate batch. One undo restores only part of the gesture even though the hook promises one undo step.",
+   "size": "design",
+   "cause": "layer setters record history outside the node batch",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/ui-canvas/src/components/SceneLayerList/useSceneLayerList.ts",
+    "packages/core/src/core/scene/layerStack.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "A mixed-parent drag changes the relative order of dragged rows",
+   "where": "packages/ui-canvas/src/components/SceneLayerList/useSceneLayerList.ts:216 (useSceneLayerList)",
+   "severity": "medium",
+   "scenario": "With root A above group G in the list, expand G, select A and G's child B, and drop them together at a root gap. B joins the roots at the front of paint order and moveToIndex preserves that intermediate sibling order, so B now appears above A. The move should keep A above B within the dragged block.",
+   "size": "function",
+   "cause": "order of resident and joining nodes follows intermediate sibling order",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The anchor story shows stale polar values after Cartesian edits",
+   "where": "packages/ui-canvas/src/components/inspector/AnchorFields/AnchorFields.stories.tsx:24 (Stand)",
+   "severity": "low",
+   "scenario": "In OneAnchor, change In X from 80 to 60, then switch Handles to Angle / length. The displayed length stays 22.36 instead of increasing to about 41.23. Editing the length and switching back similarly leaves the displayed Cartesian position unchanged.",
+   "size": "function",
+   "cause": "redundant coordinate representations are stored and edited independently",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/ui-canvas/src/components/inspector/AnchorFields/AnchorFields.stories.tsx"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "The left ruler can display readings under the wrong unit label",
+   "where": "packages/ui-canvas/src/components/Rulers/Rulers.tsx:60 (Rulers)",
+   "severity": "medium",
+   "scenario": "Give an imperial ruler a stretched view with scale.x = 10 and scale.y = 200. The ruler model chooses tick units independently for the axes, giving feet on top and inches on the left for those scales. The only unit badge shows feet, so the left ruler's bare numbers appear to be feet as well.",
+   "fix": [
+    "packages/ui-canvas/src/components/Rulers/Rulers.module.css"
+   ],
+   "size": "function",
+   "cause": "shared corner badge reads only the horizontal unit",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Replacing the scene can carry a held gradient drag into a different document",
+   "where": "packages/ui-canvas/src/components/SceneGradientHandles/SceneGradientHandles.tsx:61 (SceneGradientHandles)",
+   "severity": "medium",
+   "scenario": "Start dragging a linear gradient handle, then replace the scene and actions provider with a second document whose selected node has the same ID and also has a linear gradient. The overlay key is unchanged. Its layout cleanup does not run because the ongoing action wrapper is stable across registry changes. The wrapper commits the old registry's open edit on the source change, and subsequent callbacks from the held drag can open a new edit on the replacement document. The drag should be canceled when its scene target changes.",
+   "fix": [
+    "packages/ui-canvas/src/components/SceneGradientHandles/SceneGradientHandles.tsx"
+   ],
+   "size": "function",
+   "cause": "target identity omits the scene and action source",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Unrelated popovers are treated as part of the character editor",
+   "where": "packages/ui-canvas/src/components/inspector/CharacterOptions/CharacterOptions.tsx:41 (isCharacterChrome)",
+   "severity": "medium",
+   "scenario": "Wire the predicate to useTextEdit as documented, then click a control inside an unrelated kit dialog while editing text. The dialog also sets data-weasel-overlay, so the predicate identifies the click as editor chrome and suppresses outside-click handling.",
+   "size": "design",
+   "cause": "generic overlay selector has no ownership check",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The layer list accepts drops that violate the scene's layer ordering",
+   "where": "packages/ui-canvas/src/components/SceneLayerList/useSceneLayerList.ts:194 (useSceneLayerList)",
+   "severity": "medium",
+   "scenario": "Drag a shape on a lower content layer into a group on a higher content layer. Both are content, so canMove approves the drop. The default adapter calls Scene.move, which rejects the child below its parent's layer. The list should reject the target during the drag.",
+   "size": "function",
+   "cause": "drop eligibility checks annotation membership without checking scene layer order",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The handle mode control disappears when a supplied field set only has polar values",
+   "where": "packages/ui-canvas/src/components/inspector/AnchorFields/AnchorFields.tsx:82 (AnchorFields)",
+   "severity": "low",
+   "scenario": "A host supplying its own fields for an anchor exposes x, y, outAngle and outLength. With the default XY mode, the panel neither shows the handle fields nor offers the switch to polar mode, so those supplied controls are unreachable.",
+   "size": "line",
+   "cause": "handle presence inferred exclusively from X fields",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Mixed font faces can yield a falsely definite script baseline shift",
+   "where": "packages/ui-canvas/src/components/inspector/CharacterOptions/CharacterOptions.tsx:107 (scriptPresets)",
+   "severity": "low",
+   "scenario": "Select superscript runs that share a family but have different weights with different registered superscript metrics, and no explicit baseline shift. A mixed fontWeight falls through to one concrete weight and the strip shows that face's shift as a shared number even though the renderer calculates each run's shift from its own face.",
+   "size": "function",
+   "cause": "mixed face inputs collapsed to a single preset",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Screen-space gradients are projected through the viewport again",
+   "where": "packages/ui-canvas/src/components/SceneGradientHandles/SceneGradientHandles.tsx:105 (TargetGradientHandles)",
+   "severity": "medium",
+   "scenario": "Show handles for a screen-space linear gradient from (20, 20) to (100, 20) on an unrotated node with the view zoomed to 2×. The renderer keeps those coordinates in screen pixels. paintToLocalUnits leaves screen paint untouched, then the handles project the endpoints to (40, 40) and (200, 40). The handles should line up with the rendered gradient, or be omitted for unsupported units.",
+   "size": "function",
+   "cause": "unconditional node-space projection",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Empty groups cannot receive a drop in the layers list",
+   "where": "packages/ui-canvas/src/components/SceneLayerList/useSceneLayerList.ts:157 (useSceneLayerList)",
+   "severity": "medium",
+   "scenario": "Drag the last item out of a group, then drag it back over the group's row. The hook drops the children property when the group empties, so LayerList treats it as a leaf and offers no drop inside. Empty groups should still accept children.",
+   "size": "line",
+   "cause": "container detection based on child count",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Bold cannot be turned off for a range inheriting a bold node weight",
+   "where": "packages/ui-canvas/src/components/inspector/CharacterOptions/CharacterOptions.tsx:80 (characterPatch)",
+   "severity": "medium",
+   "scenario": "Edit a text node with fontWeight 700, select a range that inherits that weight, and turn off the active Bold button. The output patch is only { bold: false }, which clears the run's own weight and leaves the renderer falling back to the node's 700. The range remains bold and the button stays active. Turning Bold off should apply a regular weight to the range.",
+   "size": "function",
+   "cause": "negative bold flag does not override inherited weight",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "ui-canvas",
+ "carried": {
+  "area": "ui-canvas",
+  "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.2138836,
+    "minutes": 0.18705,
+    "at": "2026-11-27T00:15:49.334Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   }
+  ],
+  "lines": 2254
+ },
+ "firstArea": "ui-canvas_1",
+ "reviewAt": "231a95a17b7ef3dd58bfcb7aaf8ae7a0bd7bd20b",
+ "fixMoves": [
+  {
+   "run": 762,
+   "after": 0,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "a746021177754f604e980e5eb0ef5475f557fd8b",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 0,
+   "from": "a746021177754f604e980e5eb0ef5475f557fd8b",
+   "to": "231a95a17b7ef3dd58bfcb7aaf8ae7a0bd7bd20b",
+   "kept": 0.981,
+   "gained": 4
+  }
+ ],
+ "lines": 1189
+}

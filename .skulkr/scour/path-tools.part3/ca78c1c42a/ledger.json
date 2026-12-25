@@ -2,6 +2,8 @@
  "area": "path-tools.part3",
  "commit": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
  "files": [
+  "packages/path-tools/src/shapeBuilder/index.ts",
+  "packages/path-tools/src/shapeBuilder/shapeBuilder.ts",
   "packages/path-tools/src/shapeBuilder/shapeBuilderActions.ts",
   "packages/path-tools/src/shapeBuilder/useShapeBuilderTool.ts",
   "packages/path-tools/src/shared/handBackOperands.ts",
@@ -149,6 +151,73 @@
    "at": "2026-11-29T15:18:45.134Z",
    "matcher": "claude-opus-5-5",
    "findings": 4
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.1512172,
+   "minutes": 0.09513333333333333,
+   "at": "2026-12-23T22:12:17.314Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.43222839999999996,
+   "minutes": 1.7249833333333333,
+   "at": "2026-12-23T22:14:03.804Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.4911713,
+   "minutes": 1.8504666666666667,
+   "at": "2026-12-23T22:15:57.025Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.5214229,
+   "minutes": 1.9354833333333334,
+   "at": "2026-12-23T22:17:54.141Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.583314,
+   "minutes": 2.2925166666666668,
+   "at": "2026-12-23T22:20:13.059Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.48027069999999994,
+   "minutes": 1.7181333333333333,
+   "at": "2026-12-23T22:21:57.675Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -198,6 +267,10 @@
     "claude": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "path-tools.shared",
+    "id": "D1"
    }
   },
   {
@@ -281,7 +354,11 @@
    },
    "fix": [
     "packages/path-tools/src/shared/outlineSession.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "path-tools.shared",
+    "id": "D2"
+   }
   },
   {
    "id": "D6",
@@ -325,6 +402,10 @@
      3,
      6
     ]
+   },
+   "movedTo": {
+    "area": "path-tools.shared",
+    "id": "D3"
    }
   },
   {
@@ -455,6 +536,10 @@
      9,
      10
     ]
+   },
+   "movedTo": {
+    "area": "path-tools.shared",
+    "id": "D4"
    }
   },
   {
@@ -503,6 +588,10 @@
      7,
      10
     ]
+   },
+   "movedTo": {
+    "area": "path-tools.shared",
+    "id": "D5"
    }
   },
   {
@@ -572,6 +661,10 @@
     "claude": [
      8
     ]
+   },
+   "movedTo": {
+    "area": "path-tools.shared",
+    "id": "D6"
    }
   },
   {
@@ -635,6 +728,672 @@
    },
    "sightings": [],
    "sources": {}
+  },
+  {
+   "id": "D21",
+   "claim": "Finishing a one-point Knife cut resets the pending cut before checking it has the two points a commit needs, so the starting point is silently discarded with no cut or feedback",
+   "where": "packages/path-tools/src/slice/slicePendingCut.ts:111",
+   "severity": "low",
+   "scenario": "Place only the first Knife point, then press Enter: Finish is enabled, the starting point is removed, and no cut or feedback results",
+   "cause": "Finish is enabled at one point and the finish helper resets the pending cut before checking the point count",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Holding Alt bypasses the marquee fallback when Shape Builder has too few operands",
+   "where": "packages/path-tools/src/shapeBuilder/useShapeBuilderTool.ts:58 (useShapeBuilderTool)",
+   "severity": "low",
+   "scenario": "Hold Alt and drag with one operand selected. The face drag is disabled and the marquee binding only allows Shift, so the documented marquee fallback does not run.",
+   "fix": [
+    "packages/path-tools/src/shapeBuilder/useShapeBuilderTool.ts"
+   ],
+   "size": "line",
+   "cause": "mismatched modifier matching",
+   "confidence": "likely",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Snip uses an oversized hit radius along the more zoomed axis when the view scales its axes differently",
+   "where": "packages/path-tools/src/snip/snip.ts:33 (planSnip)",
+   "severity": "medium",
+   "scenario": "With view scale x=4 and y=1, click 16 screen pixels horizontally from a vertical snippable stroke at the default 6px reach. The scalar world-space reach includes the stroke even though it lies outside the configured screen-space reach.",
+   "fix": [
+    "packages/path-tools/src/snip/snip.ts",
+    "packages/path-tools/src/shared/scenePaths.ts",
+    "packages/geom/src/paths/snipPath.ts"
+   ],
+   "size": "function",
+   "cause": "isotropic world-space hit test",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Warp drag commits the last move's position instead of the release position",
+   "where": "packages/path-tools/src/warp/warpActions.ts:181 (createWarpDragAction)",
+   "severity": "medium",
+   "scenario": "Drag a corner and release at a different coordinate from the last delivered move. The commit and its replay use the last move, so the corner lands short of the release.",
+   "fix": [
+    "packages/path-tools/src/warp/warpActions.ts"
+   ],
+   "size": "function",
+   "cause": "release context ignored",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Tug commits the last move's position instead of the release position",
+   "where": "packages/path-tools/src/tug/tugPath.ts:128 (tugPathAction)",
+   "severity": "medium",
+   "scenario": "Drag an open end and release beyond the last move. Tug uses the preview made at that move and drops the release coordinate and final Shift state.",
+   "fix": [
+    "packages/path-tools/src/tug/tugPath.ts"
+   ],
+   "size": "function",
+   "cause": "release context omitted from move history",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Shape Builder's plan cache reuses stale faces after an outlined child moves with its parent",
+   "where": "packages/path-tools/src/shapeBuilder/shapeBuilderActions.ts:26 (createPlanCache)",
+   "severity": "medium",
+   "scenario": "Hover overlapping operands including a shape stored through the adapter's outline fallback, then move its parent through another scene edit while keeping the same operands and relative stack. The child's raw record is unchanged, so the tool can show and commit faces at their old positions even though the adapter now supplies a different world outline.",
+   "fix": [
+    "packages/path-tools/src/shapeBuilder/shapeBuilderActions.ts"
+   ],
+   "size": "function",
+   "cause": "raw node used as world outline cache key",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Holding the warp control still can keep text whose font has since loaded from joining the edit",
+   "where": "packages/path-tools/src/warp/warpActions.ts:175 (createWarpDragAction)",
+   "severity": "medium",
+   "scenario": "Warp a selection containing a path and text whose font starts loading during the drag. Move the control, wait for the font, then release at that position. The release commits the existing shapes without a conversion retry, and even an intervening move event at the same coordinate returns before retargeting. The text stays unwarped despite its font being ready when the edit commits.",
+   "fix": [
+    "packages/path-tools/src/warp/warpActions.ts"
+   ],
+   "size": "function",
+   "cause": "conversion retries gated on coordinate changes",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Far from the origin, a small independent move leaves warp controls incorrectly shared between nodes",
+   "where": "packages/path-tools/src/warp/warpTargets.ts:135 (samePlacement)",
+   "severity": "medium",
+   "scenario": "Warp two paths together around world x=10000, then translate one by five world units and select both. The roughly ten-unit tolerance considers their different controls coincident. The layer draws one set, and dragging it drives both, pulling the independently moved path toward the other's controls.",
+   "fix": [
+    "packages/path-tools/src/warp/warpTargets.ts"
+   ],
+   "size": "function",
+   "cause": "control tolerance grows with absolute world position",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Slice sets the replacement selection outside its undo entry",
+   "where": "packages/path-tools/src/slice/slicePaths.ts:82 (slicePaths)",
+   "severity": "medium",
+   "scenario": "Use a host with its own operands dep, select a path, and slice it. Slice sets operands to the new piece IDs after committing. Undo restores the original path through the recorded ops but has no recorded operands change to restore its ID, so the host can be left pointing at removed pieces.",
+   "fix": [
+    "packages/path-tools/src/slice/slicePaths.ts"
+   ],
+   "size": "line",
+   "cause": "operands update outside the batch",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Setting the same preview path again cannot refresh a piece preview that has been invalidated",
+   "where": "packages/path-tools/src/snip/piecePreview.ts:29 (createPiecePreview)",
+   "severity": "low",
+   "scenario": "A caller shows a path, an unrelated scene edit increments the version, and the caller shows the same path object again after confirming it still applies. The identical-path guard skips the new version, so current still returns null.",
+   "fix": [
+    "packages/path-tools/src/snip/piecePreview.ts"
+   ],
+   "size": "line",
+   "cause": "deduplication ignores scene and version",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Shape Builder can commit obsolete faces after an operand changes during the drag",
+   "where": "packages/path-tools/src/shapeBuilder/shapeBuilderActions.ts:153 (createShapeBuilderActions)",
+   "severity": "medium",
+   "scenario": "Start dragging across two selected paths, then move one through a separate document update before releasing. The release commits pieces from the old outlines and replaces the moved path with its old geometry. Releasing should reject a plan whose source geometry changed.",
+   "size": "function",
+   "cause": "captured plan committed without revalidation",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Shape Builder's plan cache keeps a failed text outline after the font becomes available",
+   "where": "packages/path-tools/src/shapeBuilder/shapeBuilderActions.ts:29 (createPlanCache)",
+   "severity": "medium",
+   "scenario": "Hover a selection of a shape and text while its outline font is loading. Resolution returns an outline failure and caches null. Once parsing completes, hover and click keep using null while the serialized node, paint and view remain identical. The same selection should become usable once its outline is ready.",
+   "size": "function",
+   "cause": "outline readiness absent from cache invalidation",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Spiro previews a smooth point while Alt-click will place a corner",
+   "where": "packages/path-tools/src/spiro/useSpiroTool.ts:64 (spiroActions)",
+   "severity": "low",
+   "scenario": "Place several points, hold Alt and aim at the next point. The preview solves the curve through a smooth point, while the Alt-click binding places a corner, which changes the incoming curve. The preview should use the kind the click will place.",
+   "size": "function",
+   "cause": "preview hardcodes the cursor point kind",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Snipping an entire stroke also deletes its dependent nodes",
+   "where": "packages/path-tools/src/snip/snip.ts:63 (snipPathAction)",
+   "severity": "medium",
+   "scenario": "Snip an open stroke that touches a cutter only at its endpoint and which another mark depends on. The whole stroke is removed and the scene cascades the deletion to the dependent mark. The neighboring Slice behavior explicitly skips leaves with a larger removal closure, preserving geometry outside the cut.",
+   "size": "function",
+   "cause": "whole-stroke deletion lacks a removal-closure guard",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Spiro insertion misses presses on straight segments",
+   "where": "packages/path-tools/src/spiro/spiroInsertPoint.ts:44 (spiroInsertAt)",
+   "severity": "medium",
+   "scenario": "Press exactly a quarter of the way along a 100 px straight span between spiro corners. nearestSegmentT reports 0.25 as a linear fraction, but cubicPointAt with controls coincident with the ends evaluates at 15.625 px. The resulting 9.375 px error exceeds the 8 px hit radius, so the tool refuses to insert a point on the curve.",
+   "size": "function",
+   "cause": "linear parameter evaluated as a cubic parameter",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Snip can erase a line that only touches another outline at its endpoint",
+   "where": "packages/path-tools/src/snip/snip.ts:31 (planSnip)",
+   "severity": "medium",
+   "scenario": "Click in the middle of an open line whose endpoint touches the middle of another line, with no interior crossing. The geometry routine finds a touch, filters it out of the usable stops, then returns the entire line as removed. The snip action deletes the line although there was no usable cut.",
+   "fix": [
+    "packages/geom/src/paths/snipPath.ts"
+   ],
+   "size": "line",
+   "cause": "empty stop check precedes endpoint filtering",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Adding a pin to one selected warp also adds pins to separate selected warps",
+   "where": "packages/path-tools/src/warp/warpActions.ts:237 (createAddPinAction)",
+   "severity": "medium",
+   "scenario": "Select two distant paths with independent pin warps and click inside only the left path to place a pin. The action adds a pin to every returned target, so the right warp gains a control at the left path and a new constraint far outside its shape. Subsequent control presses at that location can pick the unintended warp.",
+   "size": "function",
+   "cause": "selected-body target is discarded before choosing a warp group",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Warp commits stale shape data after a concurrent edit on a target",
+   "where": "packages/path-tools/src/warp/warpActions.ts:84 (commitTargets)",
+   "severity": "medium",
+   "scenario": "Start a plane drag and have a host update the target's fill while it is held. The final setData op is assembled from the captured target and an entire data object based on that target, so releasing restores the old fill and undo also has the old data as its baseline.",
+   "size": "function",
+   "cause": "gesture writes a full press-time node snapshot",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Snip can edit a derived node whose drawing ignores that edit",
+   "where": "packages/path-tools/src/shared/scenePaths.ts:76 (scenePathNodes)",
+   "severity": "medium",
+   "scenario": "Put a mark whose shape is computed with derivePath above an ordinary stroke, with a stored editable path as well. The stored path qualifies as a Snip target and can be rewritten while the derived drawing remains intact. The eligible-stroke scan should exclude geometry owned by a derivation, as Slice's leaf scan does.",
+   "size": "function",
+   "cause": "path eligibility checks visibility and lock state only",
+   "confidence": "likely",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   },
+   "movedTo": {
+    "area": "path-tools.shared",
+    "id": "D7"
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Spiro insert can miss the closest span on screen",
+   "where": "packages/path-tools/src/spiro/spiroInsertPoint.ts:38 (spiroInsertAt)",
+   "severity": "medium",
+   "scenario": "With 3x horizontal and 1x vertical zoom, press four world units horizontally from one nearly vertical span and five world units vertically from another nearly horizontal span. The first wins the world-distance search but fails the 8px screen check at 12px. The other span is 5px away and is never tried.",
+   "size": "function",
+   "cause": "nearest span ranked in world units before screen hit test",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Cloth guide lines miss their handles over a horizontal stroke",
+   "where": "packages/path-tools/src/warp/warpHandles.ts:112 (guideLines)",
+   "severity": "medium",
+   "scenario": "Select a horizontal open path, activate Cloth Warp, and drag a control from a row other than the first upward. The source box has zero height. The guide samples convert their row parameter to the same source y for every row, and the warp resolves all of them at v=0. The moved handle lies off the guide grid even though it is one of the grid's control points.",
+   "fix": [
+    "packages/geom/src/warp/pathWarp.ts"
+   ],
+   "size": "function",
+   "cause": "guide sampling round-trips mesh parameters through a degenerate source box",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Shape Builder uses the raw operand list in place of the adapter's filtered selection",
+   "where": "packages/path-tools/src/shapeBuilder/shapeBuilderActions.ts:24 (createPlanCache)",
+   "severity": "medium",
+   "scenario": "A host supplies operands containing a path plus a page-structure mark with a path. The stock Boolean adapter strips page structure from getSelection(), but Shape Builder supplies the raw ids to resolveBooleanOperands. The structure mark can become a face source and be deleted during commit even though Pathfinder excludes it.",
+   "size": "function",
+   "cause": "raw operands override adapter selection filtering",
+   "confidence": "likely",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Shape Builder undo can restore an earlier canvas selection",
+   "where": "packages/path-tools/src/shapeBuilder/shapeBuilderActions.ts:26 (createPlanCache)",
+   "severity": "medium",
+   "scenario": "A host supplies fixed operands A and B independently of the canvas selection. Hover to build the plan, change the selection from C to D with the keyboard, then click a face. The cached Boolean plan captured C, which its selection op restores on undo instead of D.",
+   "size": "function",
+   "cause": "cached commit captures an unkeyed selection",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Sand omits the last span to the release point",
+   "where": "packages/path-tools/src/sand/sand.ts:129 (sandAction)",
+   "severity": "medium",
+   "scenario": "Drag the brush along a path and release beyond the last delivered move, with simplifiable anchors covered only along the final span. The dispatcher supplies the release position to onEnd, but Sand commits only the anchors collected through onMove. Those final anchors are omitted both on commit and on replay.",
+   "size": "line",
+   "cause": "release position is never gathered",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "path-tools.part2_2",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D10",
+    "sightings": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Resampling can leave stroke widths attached to the wrong positions",
+   "where": "packages/path-tools/src/resample/resample.ts:70 (resamplePathAction)",
+   "severity": "medium",
+   "scenario": "Resample a variable-width path with unevenly spaced anchors using its existing anchor count and Keep Corners off. An interior anchor carrying a width peak can move far along the path. reshapeOps keeps the width array because its length still fits, so the peak moves to the new anchor's position. With a different count the width array is discarded instead of being sampled along the new path.",
+   "fix": [
+    "packages/geom/src/paths/resamplePath.ts"
+   ],
+   "size": "design",
+   "cause": "changed anchors have no provenance and data retention checks only array length",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "path-tools.part2_2",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D11",
+    "sightings": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Changing only Sand tolerance can also change which anchors the brush touched",
+   "where": "packages/path-tools/src/sand/sand.ts:136 (sandAction)",
+   "severity": "medium",
+   "scenario": "Make a Sand stroke with a small radius, then enlarge the brush using its live options before finishing the stroke. Earlier samples gather at the small radius. Change only tolerance in the last-operation panel and replay gathers every sample with one radius, so either the early or late part of the stroke is reinterpreted even though the size field was untouched.",
+   "size": "function",
+   "cause": "sample history drops the live radius",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "path-tools.part2_2",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D12",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Sand treats an explicit replay radius as variable if it matches the last sample",
+   "where": "packages/path-tools/src/sand/sand.ts:138 (sandAction replay)",
+   "severity": "medium",
+   "scenario": "A live radius thunk starts at 30 px and ends at 12 px. Replay explicitly at 12 px. The action reuses the original gathered set, including anchors swept only by the 30 px portion, instead of applying 12 px to the full saved trail.",
+   "size": "function",
+   "cause": "comparing the override to only the final sample",
+   "confidence": "sure",
+   "fix": [
+    "packages/path-tools/src/sand/sand.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "path-tools.part2_2",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D19",
+    "sightings": [
+     5,
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Resample can discard a shape generator even when every anchor stays put",
+   "where": "packages/path-tools/src/resample/resample.ts:71 (resamplePathAction)",
+   "severity": "medium",
+   "scenario": "Select a four-sided polygon made with the Polygon tool and run Resample with the default count and Keep corners on. The four fixed corners and straight sides already satisfy the request. The action still passes the result to reshapeOps, which strips the shape generator, so the polygon loses its generator controls despite the unchanged outline.",
+   "size": "function",
+   "cause": "reshaping is unconditional even for geometrically unchanged output",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "path-tools.part2_2",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D22",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Resample's anchor count field promises an exact result even when corners force a higher count",
+   "where": "packages/path-tools/src/resample/resample.ts:31 (RESAMPLE_PARAMS)",
+   "severity": "low",
+   "scenario": "Select a four-corner rectangle, leave Keep corners enabled, and set Anchors to 3. The form says this is how many anchors the result has, but the allocator must keep all four fixed corners and returns four. Explain the minimum imposed by retained corners and required endpoints in the form and parameter docs.",
+   "fix": [
+    "packages/path-tools/src/resample/resample.ts"
+   ],
+   "size": "line",
+   "cause": "requested count documented as an unconditional result",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "path-tools.part2_2",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D23",
+    "sightings": [
+     7
+    ]
+   }
   }
  ],
  "lines": 3597,
@@ -648,5 +1407,23 @@
    "to": "3fedb805e807eff905c88dc3f7d92742c9d16b48"
   }
  ],
- "reviewAt": "3fedb805e807eff905c88dc3f7d92742c9d16b48"
+ "reviewAt": "9579736f3fc17e2147b2940fb5fe477951a07898",
+ "fixMoves": [
+  {
+   "run": 761,
+   "after": 10,
+   "from": "3fedb805e807eff905c88dc3f7d92742c9d16b48",
+   "to": "2df492f229af44a5cede92de566cc0cc23b101a8",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 10,
+   "from": "2df492f229af44a5cede92de566cc0cc23b101a8",
+   "to": "9579736f3fc17e2147b2940fb5fe477951a07898",
+   "kept": 0.975,
+   "gained": 2
+  }
+ ]
 }

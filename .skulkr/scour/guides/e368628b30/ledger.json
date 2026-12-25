@@ -36,6 +36,73 @@
    "minutes": 0.08538333333333334,
    "at": "2026-11-25T21:19:05.708Z",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.1444892,
+   "minutes": 0.1007,
+   "at": "2026-12-23T23:45:15.957Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "41b79be53fe0747c2bb511a86edd4a503f632ad3",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3532964,
+   "minutes": 1.4907166666666667,
+   "at": "2026-12-23T23:46:48.172Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3109481,
+   "minutes": 1.253,
+   "at": "2026-12-23T23:48:04.953Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.36505529999999997,
+   "minutes": 1.4167666666666665,
+   "at": "2026-12-23T23:49:37.367Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.31474,
+   "minutes": 1.25915,
+   "at": "2026-12-23T23:50:54.723Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3481573,
+   "minutes": 1.4162166666666667,
+   "at": "2026-12-23T23:52:21.064Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -53,6 +120,517 @@
      1
     ]
    }
+  },
+  {
+   "id": "D2",
+   "claim": "Containment branch places both dimension lines at the inner box's cross-axis midpoint, which can fall outside the shared extent and the outer box, so the lines end in empty space without a leader",
+   "where": "packages/guides/src/spacingHints/distance.ts (measureAxis)",
+   "severity": "low",
+   "scenario": "One box contains the other along the measurement axis while their cross-axis extents partly overlap; the inner box's cross-axis midpoint falls outside the outer box, so the dimension lines end in empty space, obscuring which edges they reference",
+   "cause": "containment branch uses the inner box's cross-axis midpoint instead of the shared extent",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Cross-container grid snapping invents a world lattice from matching local pitch",
+   "where": "packages/guides/src/sources/grid.ts:70 (gridSnapSource)",
+   "severity": "medium",
+   "scenario": "Select children across two containers with identical 10-unit grids, one at x=3 and the other at x=7. Their local line definitions stringify identically, so the selection snaps to world x=0,10,… even though neither displayed grid has those lines. Compare the actual frames and origins before offering a shared lattice.",
+   "fix": [
+    "packages/guides/src/sources/grid.ts"
+   ],
+   "size": "function",
+   "cause": "local rules compared without their frames",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Snap target filters stay stale during a drag",
+   "where": "packages/guides/src/sources/targets.ts:51 (cachedPerScene)",
+   "severity": "medium",
+   "scenario": "A caller's filter accepts only shapes of the currently enabled target category, read from an app setting. Toggle the category during an active gesture while the scene and drawn generation remain unchanged. Alignment and spacing keep using the old candidates, so a switched-off category still attracts the drag.",
+   "fix": [
+    "packages/guides/src/sources/targets.ts"
+   ],
+   "size": "function",
+   "cause": "cache omits the predicate's current decisions",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Moving a guide shifts it by the pointer's grab offset",
+   "where": "packages/guides/src/rulers/actions.ts:123 (createRulersGuideAction)",
+   "severity": "medium",
+   "scenario": "At 1× zoom with snapping off, grab a vertical guide at x=100 from x=103, within its 4 px hit tolerance. Drag 20 px to x=123. The guide jumps to the pointer and is committed at x=123 instead of moving by 20 px to x=120.",
+   "fix": [
+    "packages/guides/src/rulers/actions.ts"
+   ],
+   "size": "function",
+   "cause": "absolute pointer position used for existing guides",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Releasing outside the canvas can delete a guide as if dropped on a ruler",
+   "where": "packages/guides/src/rulers/actions.ts:122 (createRulersGuideAction)",
+   "severity": "medium",
+   "scenario": "On a 600×400 canvas, drag a placed guide to screen (650, 10) and release. The top ruler ends at x=600, but rulerPartAt returns top for any nonnegative x in that y strip. A captured drag commits a remove op even though the release missed both rulers.",
+   "fix": [
+    "packages/guides/src/rulers/hit.ts",
+    "packages/guides/src/rulers/actions.ts"
+   ],
+   "size": "function",
+   "cause": "ruler strip classification ignores its far end",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A guide returns to its original position during its removal preview",
+   "where": "packages/guides/src/rulers/createRulers.ts:146 (settled)",
+   "severity": "low",
+   "scenario": "Drag a placed guide over a ruler. The action sets the draft to null to preview removal, and settled then returns the original guide, so it flashes back at its old position until release. The actively moved guide should stay suppressed while the drag previews an empty destination.",
+   "fix": [
+    "packages/guides/src/rulers/actions.ts",
+    "packages/guides/src/rulers/layout.ts",
+    "packages/guides/src/rulers/createRulers.ts"
+   ],
+   "size": "design",
+   "cause": "moving identity stored only in the optional destination",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Excluded nodes can redirect alignment and spacing to the wrong container",
+   "where": "packages/guides/src/sources/targets.ts:16 (targetIds)",
+   "severity": "medium",
+   "scenario": "Start a move of a child in group A with ids set to that child and an explicit exclude list containing that child and an unrelated child in group B. SnapBegin supports overriding exclusions. The source treats group B's excluded child as an additional subject, so it snaps to group B's remaining children. Additional exclusions should only remove targets and leave the moving child's sibling scope intact.",
+   "fix": [
+    "packages/guides/src/sources/targets.ts"
+   ],
+   "size": "function",
+   "cause": "exclusion list used as subject list",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Moving a group exposes stationary targets inside its moving subtree",
+   "where": "packages/guides/src/sources/targets.ts:18 (targetIds)",
+   "severity": "low",
+   "scenario": "Move a group G containing subgroup H, which contains a leaf. The snap session expands exclude to G, H and the leaf. Passing this expanded list to siblingIds makes it inspect G's and H's children as additional sibling scopes. With the entire subtree still present all those children are excluded, but a child inserted into G mid-drag is then offered as a stationary target even though it moves with G. Use the real subject and derive its moving subtree from the current scene.",
+   "fix": [
+    "packages/guides/src/sources/targets.ts"
+   ],
+   "size": "function",
+   "cause": "press-time descendant list used for sibling discovery",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Unlimited reach disables equal-spacing candidates",
+   "where": "packages/guides/src/sources/spacing.ts:80 (spacingSnapSource)",
+   "severity": "low",
+   "scenario": "Give spacingSnapSource reachPx: Infinity, the unlimited reach value used by gridSnapSource and covered by the core reach tests. Both half extents are infinite, and each translation rate has one zero component. Multiplying it by Infinity makes the hypot result NaN, so the ordinary comparisons in spacingOffers reject every placement.",
+   "fix": [
+    "packages/guides/src/sources/spacing.ts"
+   ],
+   "size": "line",
+   "cause": "inactive axis multiplied by infinite reach",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Fine custom ruler steps repeat labels that differ on the scale bar",
+   "where": "packages/guides/src/rulers/ticks.ts:84 (rulerTicks)",
+   "severity": "medium",
+   "scenario": "On an inch-based drawing, supply lengths: [0.0005] and zoom so this step occupies 50 px. The scale bar preserves the four decimal places in the given length, but the ruler rounds every reading to three places. The 0.0005 and 0.001 marks can both read 0.001 even though they are separate labeled ticks.",
+   "fix": [
+    "packages/guides/src/rulers/ticks.ts"
+   ],
+   "size": "function",
+   "cause": "fixed label precision ignores custom step",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Framed grids apply the gesture plane's scale to already-local spacing",
+   "where": "packages/guides/src/sources/grid.ts:91 (gridSnapSource)",
+   "severity": "medium",
+   "scenario": "Move a child in a container whose own grid is spaced 10 units apart and whose pose is on a parallax plane with scale 2. The grid layer draws 10 local units through the container's frame. Snap also uses that frame but first doubles local pitch, so the visible line at local x=10 offers no snap on that axis.",
+   "fix": [
+    "packages/guides/src/sources/grid.ts"
+   ],
+   "size": "line",
+   "cause": "camera-to-plane scaling applied to container-local lengths",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Detaching one distance readout clears the marks another readout owns",
+   "where": "packages/guides/src/spacingHints/distanceReadout.ts:92 (createDistanceReadoutContribution)",
+   "severity": "medium",
+   "scenario": "Install two named spacing presets with different readout modifiers, as the preset API allows. Hover while holding both and both actions can write to the same snapReadout store. Removing the first preset invokes its cleanup and empties the shared store even if the surviving preset wrote the visible marks last and still reports them through read().",
+   "fix": [
+    "packages/guides/src/spacingHints/distanceReadout.ts",
+    "packages/core/src/domains/snap/outcomeStore.ts"
+   ],
+   "size": "design",
+   "cause": "store writes and teardown have no mark ownership",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Snap marks remain at the last canvas position while a dragged guide is over a ruler",
+   "where": "packages/guides/src/rulers/actions.ts:123 (createRulersGuideAction)",
+   "severity": "medium",
+   "scenario": "Drag a guide through a position with an alignment mark and then back over a ruler. The guide draft disappears but the previous alignment mark remains until another snap evaluation or drag end. The mark should clear as soon as the draft does.",
+   "size": "function",
+   "cause": "returning to the ruler bypasses snap evaluation without clearing its marks",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Dragging a bounded guide previews a full-canvas line instead of its bounded extent",
+   "where": "packages/guides/src/rulers/createRulers.ts:118 (createRulers)",
+   "severity": "low",
+   "scenario": "Drag a vertical guide with span 30–60. The draft takes over from the settled segment and extends across the whole canvas until release, when the committed guide goes back to the same bounded span.",
+   "size": "line",
+   "cause": "draft layer forces full extent",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Moving nodes across two grid owners loses snapping on the axis their grids share",
+   "where": "packages/guides/src/sources/grid.ts:70 (gridSnapSource)",
+   "severity": "medium",
+   "scenario": "Select children of two containers at the same grid origin with x spacing 10 in both and y spacing 10 and 20 respectively. The source rejects both axes because the complete grid differs, so the selection cannot snap to the common x lattice.",
+   "size": "function",
+   "cause": "compares both grid axes as one value",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Containment distances disappear for a zero-width or zero-height subject",
+   "where": "packages/guides/src/spacingHints/distance.ts:59 (measureAxis)",
+   "severity": "low",
+   "scenario": "Measure from a horizontal 20-unit line with bounds x=30 through 50, y=20, height=0, to a rectangle x=0 through 100, y=0 through 40. The line is inside the rectangle on both axes. The readout can show the vertical margins but drops the horizontal margins of 30 and 50 even though both run through the shared y=20 coordinate.",
+   "size": "function",
+   "cause": "positive-length intersection required for containment on the cross axis",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Alignment and spacing reuse stale cached targets when the host cannot report a drawing generation",
+   "where": "packages/guides/src/sources/targets.ts:52 (cachedPerScene)",
+   "severity": "medium",
+   "scenario": "A host supplies LOD records without a generation callback. During a drag, zoom changes which siblings are drawn while the scene version and drawnBox callback stay fixed. Core supplies NaN specifically to invalidate caches on each frame, but Object.is(NaN, NaN) reuses the old targets, so hidden siblings can still snap and newly visible ones cannot.",
+   "size": "line",
+   "cause": "NaN invalidation sentinel compared equal",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A class-based guide store loses its receiver (this) during hit testing",
+   "where": "packages/guides/src/rulers/createRulers.ts:131 (createRulers)",
+   "severity": "medium",
+   "scenario": "Pass a class implementing GuideStore whose getGuides returns this.guides. Off the ruler strips, hit testing calls the extracted method as a bare function, so an ordinary canvas press throws instead of testing the guide list.",
+   "size": "line",
+   "cause": "unbound store method passed as callback",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Insertion alignment uses root nodes instead of the destination container's children as targets",
+   "where": "packages/guides/src/sources/targets.ts:31 (targetBoxes)",
+   "severity": "medium",
+   "scenario": "With alignment enabled, use the insert place action inside a container with a child rect. The action passes the destination as the point session's parent. With no excluded ids, the source offers root edges and centers and misses the existing child's edges and centers.",
+   "fix": [
+    "packages/guides/src/sources/targets.ts"
+   ],
+   "size": "function",
+   "cause": "target lookup ignores the insertion parent",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A guide draft can become a placed guide when released inside the ruler corner",
+   "where": "packages/guides/src/rulers/actions.ts:113 (createRulersGuideAction)",
+   "severity": "medium",
+   "scenario": "Press at screen (30, 10) on a 20-pixel top ruler, drag left, and release at (10, 10) without entering the canvas area below the ruler. The corner is classified separately from the top strip, so release creates a horizontal guide even though the drag stayed on the ruler chrome.",
+   "size": "line",
+   "cause": "a new guide's return test omits the corner",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Reusing a spacing preset across canvases leaves distance marks on the previous canvas",
+   "where": "packages/guides/src/spacingHints/distanceReadout.ts:86 (createDistanceReadoutContribution)",
+   "severity": "medium",
+   "scenario": "Install the same spacing hints preset on two simultaneously mounted canvases. Show a distance on A and then show a distance on B before A's readout is cleared, for example through distinct dispatcher surfaces. The action overwrites its store reference with B's store. Cleanup of A now clears B and leaves A's marks in its store. Both instances also share the measured distances returned by read().",
+   "fix": [
+    "packages/guides/src/spacingHints/preset.ts"
+   ],
+   "size": "design",
+   "cause": "readout state and the last store are shared across attachments",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
   }
- ]
+ ],
+ "reviewAt": "ed77b2a108741fd89e05b96c658246f94df473c8",
+ "fixMoves": [
+  {
+   "run": 754,
+   "after": 1,
+   "from": "e368628b3040756c18b348d5f430643e730b71cb",
+   "to": "3040fa5412fbb9179ff39c1349a25bf08735e04e",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "3040fa5412fbb9179ff39c1349a25bf08735e04e",
+   "to": "ed77b2a108741fd89e05b96c658246f94df473c8",
+   "kept": 0.982
+  }
+ ],
+ "lines": 1532
 }
