@@ -4,7 +4,33 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## Merging weasel by hand (2026-12-25, msb account): the twenty-first batch landed and none is open, start here
+## Land `guide-shared-2`, then a round of delves (2026-12-25, msb account, from 12:15 EST), start here
+
+Mike, word for word, 2026-12-25: 12:11 "push main and kill the stray yes on studio" (done); "tidy" (done); ~12:15 "if we run out of work to do and
+this account is below 60% weekly usage, do a round of delves on the weasel codebase, ordered by priority * saturation, descending"
+(kouhai t-1492, settle it when the round is done). Asked at ~12:20, they chose "Land guide-shared-2 first" (finish and land that branch, then the
+delves if usage is still under 60%), and "Most left to find" as what saturation means: priority weight times estimated unseen defects per
+thousand lines, not the share already found. Nothing here approves another push of `main`.
+
+**1. `guide-shared-2`** (worktree `.worktrees/guide-shared-2`; background in "Shared source for Stoat's guide steps" below). `main` is merged in as of 4a3a184975,
+and 1798's fix and tests are carried: `steps/link.test.ts`, `editLocks.test.ts`, and `BoxColorSlider.test.tsx` run over every step. That turned up step
+40's links stopping at square corners, fixed in fb382f10f6. Its preflight runs detached at that commit: gate on keiei, jsdom on studio, browser on msb-uai, logs and exits in
+`/private/tmp/claude-501/s/418705042028/scratchpad/gs-{gate,jsdom,browser}.{log,exit}`; `pre.sh` there starts one job.
+Green: run `npm run test:fleet` and `npm run test:fleet:postbuild` from that worktree on two nodes, detached (it is the only thing to land, so it is its own batch; take a green call
+from the guided session in with it if one has come), `git merge --no-ff` it on `main`, then step 5 of the list below (the TODO P2, ruling the 17-presets and
+18-picking defects with the commits, `skulkr tier apps.guide-stoat on --tenant weasel`), delete both `guide-shared` branches and worktrees, and tell the guided session, since eight pools of guide chapters open up.
+**Left after that, not a reason to hold the landing:** `ResizeHandle invert` is hardcoded in most steps where 10, 30, and 36 use `invert={!rtl}`; steps 31 and 40's
+`StencilPalette` swallow the release click only after Escape, not a lost window focus; step 31's canvas and sidebar are a fixed width; and check `DispatchLog.tsx` in 13 to 17 for an effect that sets state
+(25-followers_1 D5, D11). Each is one edit per version of the file now.
+
+**2. The delves.** Check `skulkr quota` (MSB was at 21% for the week at 12:15; the limit Mike set is 60%). Codex is at 100% until 2026-12-26 22:11 UTC, so they review with Claude on this account.
+Rank with `skulkr scour ls --json > x.json; node /private/tmp/claude-501/s/418705042028/scratchpad/rank.mjs x.json`, list B: (6 - priority) times `unseenPerKloc`, over areas in the delve queue with an estimate.
+The first twelve were quantity.units, ui.components.Menu, animator.rig, forge.shell.tree, guides.guides, storage, ui.components.GradientEditor, routing.interactions, clock, ui.components.part2_1, diagram-elk, and
+icons-plugin; twelve areas, three at a time, is the round Mike was offered. Delves are paused (`skulkr scour pause delve --clear` lifts it). The weasel delve drain that is live (pid 43031) predates this: see which account it runs under first,
+since the pw account is at 96% of its 5 hours and held, and `delve run` starts no second drain while one lives. `skulkr scour delve run <areas> --sources claude` replaces the cut, which held geom.part2_3, apps.theme-editor.src.theme_1 and _2,
+apps.guide-stoat.src.steps.36-large.part1_1, part1_2, and part2, ui.components.Transport, and storage for Codex: put those back after.
+
+## Merging weasel by hand (2026-12-25, msb account): the twenty-first batch landed and none is open
 
 Mike, word for word:
 
