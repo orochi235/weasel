@@ -53,6 +53,28 @@ describe('extractOps', () => {
     expect(index.ops.createSetHiddenOp?.params.map((p) => p.name)).toContain('id');
   });
 
+  it("lists a factory's parameters after the args object apart from the args' fields", () => {
+    const arrange = index.ops.createArrangeOp!;
+    expect(arrange.params.map((p) => p.name)).not.toContain('compute');
+    expect(arrange.trailingParams).toEqual([
+      expect.objectContaining({ name: 'compute', type: '() => ArrangedPose[]', optional: true }),
+    ]);
+    expect(index.ops.createSetHiddenOp?.trailingParams).toEqual([]);
+  });
+
+  it('reads further parameters with their defaults and @param docs', () => {
+    const project = new Project({ useInMemoryFileSystem: true });
+    project.createSourceFile('/repo/packages/core/src/core/ops/index.ts', "export { createFooOp } from './foo';\n");
+    project.createSourceFile('/repo/packages/core/src/core/ops/foo.ts', [
+      '/** @param scale How far to grow. */',
+      'export function createFooOp(args: { id: string }, scale = 2, then?: () => void): unknown { return args; }',
+    ].join('\n'));
+    expect(extractOps(project, '/repo').createFooOp?.trailingParams).toEqual([
+      { name: 'scale', type: 'number', optional: true, defaultLiteral: '2', doc: 'How far to grow.' },
+      { name: 'then', type: '() => void', optional: true },
+    ]);
+  });
+
   it('reads the params of an args type written as a type alias', () => {
     const project = new Project({ useInMemoryFileSystem: true });
     project.createSourceFile('/repo/packages/core/src/core/ops/index.ts', "export { createFooOp } from './foo';\n");

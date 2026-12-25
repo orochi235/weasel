@@ -39,7 +39,10 @@ export interface ShapeSchema {
 
 export interface OpFactorySchema {
   readonly id: string;
+  /** The fields of the factory's first parameter, its args object. */
   readonly params: readonly PropertyDescriptor[];
+  /** Every parameter after the args object, in order, each by its own name. */
+  readonly trailingParams: readonly PropertyDescriptor[];
   readonly returnType: string;
   readonly jsdoc?: string;
   readonly source: SourceRef;

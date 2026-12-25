@@ -47,7 +47,7 @@ export function OpKindDetail({ entry }: { entry: OpKindEntry; onNavigate: Props[
   );
 }
 
-/** Args-object property table for the `@weasel-js/core/ops` factory `factoryId`. Pulled from the kit's
+/** Args-object property table for the `@weasel-js/core/ops` factory `factoryId`, and its further parameters. Pulled from the kit's
  *  TypeScript source by the trait-schemas Vite plugin, so it stays current
  *  without per-op handwritten docs. */
 export function OpSchemaPanel({ factoryId }: { factoryId: string }) {
@@ -57,6 +57,12 @@ export function OpSchemaPanel({ factoryId }: { factoryId: string }) {
     <>
       <h3 className={s.subHeading}>Arguments</h3>
       <SchemaTable rows={schema.params} empty="Factory takes no arguments." />
+      {schema.trailingParams.length > 0 && (
+        <>
+          <h3 className={s.subHeading}>Further parameters</h3>
+          <SchemaTable rows={schema.trailingParams} />
+        </>
+      )}
       <DetailList>
         <DetailRow label="returns"><Code variant="plain" emphasis="high" size="xs">{schema.returnType}</Code></DetailRow>
       </DetailList>
