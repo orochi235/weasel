@@ -48,7 +48,7 @@ export interface WriteQueue {
   /** For a cache that has begun to close: take what is queued now and send it after any batch on its way, stop both
    *  timers, and resolve as `flush` does. Anything queued after is left for `closed()` to refuse. */
   close(): Promise<boolean>;
-  /** Drop every queued write and every timer. */
+  /** Drop every queued write and every timer. Dropping a write makes every flush and close asked for after answer false. */
   discard(): void;
 }
 
@@ -70,7 +70,18 @@ export function createWriteQueue(options: WriteQueueOptions): WriteQueue {
   const state = createWriteState(options.settled);
   const { queued, inFlight, take } = state;
   const answers = createAnswers(state);
-  const write = createWriter(options, state, answers.landed);
+  // Set once a write left the queue without landing and will never be sent, with no newer write to its record on its
+  // way: dropped by `discard`, rejected after the stop, or held back from a closing batch. A flush or close asked for
+  // after answers false; one asked for before already waits on that write, unless it did not cover it.
+  let lost = false;
+  const loseOne = (): void => {
+    lost = true;
+  };
+  const write = createWriter(options, state, answers.landed, loseOne);
+  const answered = async (answer: Promise<boolean>): Promise<boolean> => {
+    const lostBefore = lost;
+    return (await answer) && !lostBefore;
+  };
   const backoff = createRetryTimer(retryMs === false ? 0 : retryMs, retryMaxMs);
   const stopRetrying = backoff.stop;
   const batches = createBatches(tellDrained);
@@ -125,6 +136,7 @@ export function createWriteQueue(options: WriteQueueOptions): WriteQueue {
   async function sendClosing(batch: Batch, attempt: Attempt): Promise<void> {
     if (batch.length > 0 && !stopped()) await deliver(batch, attempt);
     else {
+      if (batch.length > 0) loseOne();
       for (const [name] of batch) state.release(name);
       end(attempt);
     }
@@ -155,7 +167,7 @@ export function createWriteQueue(options: WriteQueueOptions): WriteQueue {
       const answer = answers.after(state.owned(), sendNext());
       // With nothing to send, no batch ends to say so.
       if (!batches.busy()) queueMicrotask(tellDrained);
-      return answer;
+      return answered(answer);
     },
     leave: () => {
       timer.stop();
@@ -169,9 +181,11 @@ export function createWriteQueue(options: WriteQueueOptions): WriteQueue {
       const batch = writable() ? take() : [];
       const attempt: Attempt = { ended: false };
       batches.whenIdle(() => void sendClosing(batch, attempt));
-      return answers.after(wanted, attempt);
+      return answered(answers.after(wanted, attempt));
     },
     discard: () => {
+      // What is queued is the newest write to its record, and never leaves.
+      if (queued.size > 0) loseOne();
       queued.clear();
       timer.stop();
       stopRetrying();
@@ -187,6 +201,7 @@ function createWriter(
   { storage, prefix, stopped, closed, retryMs }: WriteQueueOptions,
   { queued, inFlight, release }: WriteState,
   landed: (name: string, revision: number) => void,
+  lost: () => void,
 ): { send(name: string, entry: PendingWrite): Promise<SendOutcome>; warnAgain(): void } {
   let warned = false;
   /** What becomes of a write storage rejected with `error`, as the queue's retry decides it. */
@@ -215,7 +230,10 @@ function createWriter(
         }
         // A write queued or sent since is newer, and stands. One that fails once the cache is closing is never sent
         // again, but stays queued so the cache still says it did not land.
-        if (!queued.has(name) && inFlight.get(name)?.newest === entry && !stopped()) queued.set(name, entry);
+        if (!queued.has(name) && inFlight.get(name)?.newest === entry) {
+          if (stopped()) lost();
+          else queued.set(name, entry);
+        }
         return isStorageAbsent(error) ? 'absent' : 'failed';
       } finally {
         release(name);
