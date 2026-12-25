@@ -2,8 +2,13 @@ import '@weasel-js/theme/tokens.css';
 import 'windease/styles.css';
 import '../styles.less';
 import './LabShell.browser.test.less';
-import { cleanup } from '@testing-library/react';
+import { cleanup, screen } from '@testing-library/react';
 import { Lab, LabShell } from '@weasel-js/labkit';
+import { ActionButton } from '@weasel-js/ui/components/ActionButton';
+import { Bar } from '@weasel-js/ui/components/Bar';
+import { Button } from '@weasel-js/ui/components/Button';
+import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
+import { Select } from '@weasel-js/ui/components/Select';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { afterEach, expect, test } from 'vitest';
 import type { Instrument } from '../instrument/types';
@@ -57,4 +62,51 @@ test("zeroes the body's margin under a shell with its bar, and leaves it under o
     </div>,
   );
   expect(margin()).toBe('8px');
+});
+
+test("the header's controls share one height and one middle", () => {
+  renderWithIcons(
+    <div className="lk-shell-frame lk-shell-frame--wide">
+      <LabShell
+        title="My Lab"
+        header={
+          <>
+            <Button>Add</Button>
+            <SegmentedBar
+              aria-label="Mode"
+              items={[
+                { value: 'a', label: 'A' },
+                { value: 'b', label: 'B' },
+              ]}
+              value="a"
+              onChange={() => {}}
+            />
+            <Select
+              aria-label="Font"
+              width="fit"
+              selectedKey="oswald"
+              options={[{ value: 'oswald', label: 'Oswald' }]}
+            />
+            <Bar label="Actions" roving>
+              <Bar.Group>
+                <ActionButton label="Undo" onPress={() => {}} />
+              </Bar.Group>
+            </Bar>
+          </>
+        }
+      >
+        body
+      </LabShell>
+    </div>,
+  );
+  const boxes = [
+    screen.getByRole('button', { name: 'Add' }),
+    screen.getByRole('radiogroup', { name: 'Mode' }),
+    screen.getByRole('button', { name: /Font/ }),
+    screen.getByRole('button', { name: 'Undo' }),
+  ].map((el) => el.getBoundingClientRect());
+  const heights = boxes.map((box) => Math.round(box.height * 2) / 2);
+  const middles = boxes.map((box) => Math.round((box.top + box.height / 2) * 2) / 2);
+  expect(heights).toEqual(heights.map(() => heights[0]));
+  expect(middles).toEqual(middles.map(() => middles[0]));
 });
