@@ -1,0 +1,358 @@
+{
+ "area": "apps.guide-stoat.src.steps.30-kit_3",
+ "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "files": [
+  "apps/guide-stoat/src/steps/30-kit/edits.ts",
+  "apps/guide-stoat/src/steps/30-kit/file.ts",
+  "apps/guide-stoat/src/steps/30-kit/fonts.ts",
+  "apps/guide-stoat/src/steps/30-kit/handle.ts",
+  "apps/guide-stoat/src/steps/30-kit/label.ts",
+  "apps/guide-stoat/src/steps/30-kit/lane.ts",
+  "apps/guide-stoat/src/steps/30-kit/link.ts",
+  "apps/guide-stoat/src/steps/30-kit/menus.ts",
+  "apps/guide-stoat/src/steps/30-kit/pages.ts",
+  "apps/guide-stoat/src/steps/30-kit/paint.ts",
+  "apps/guide-stoat/src/steps/30-kit/prefs.ts",
+  "apps/guide-stoat/src/steps/30-kit/preset.ts",
+  "apps/guide-stoat/src/steps/30-kit/properties.ts",
+  "apps/guide-stoat/src/steps/30-kit/rulers.ts",
+  "apps/guide-stoat/src/steps/30-kit/shell.ts",
+  "apps/guide-stoat/src/steps/30-kit/stencilDrop.ts",
+  "apps/guide-stoat/src/steps/30-kit/stencilHandler.ts",
+  "apps/guide-stoat/src/steps/30-kit/stencils.ts",
+  "apps/guide-stoat/src/steps/30-kit/toolbars.tsx",
+  "apps/guide-stoat/src/steps/30-kit/tools.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.20386189999999998,
+   "minutes": 1.3132333333333333,
+   "at": "2026-12-24T09:40:01.620Z",
+   "findings": 6
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.37714349999999996,
+   "minutes": 1.53675,
+   "at": "2026-12-24T09:41:35.880Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.35136579999999995,
+   "minutes": 1.2414833333333335,
+   "at": "2026-12-24T09:42:54.158Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.31100479999999997,
+   "minutes": 1.1369833333333332,
+   "at": "2026-12-24T09:44:03.994Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2874819,
+   "minutes": 0.9939333333333333,
+   "at": "2026-12-24T09:45:06.517Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Opening a foreign Weasel document can install data Stoat cannot render",
+   "where": "apps/guide-stoat/src/steps/30-kit/file.ts:29 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Open a valid Weasel scene envelope with a rectangular mark tagged `role: 'box'` but without Stoat's fill and stroke. The generic decoder checks the envelope and scene structure, and its type parameters only cast the validated result. Stoat replaces the live document and subsequently treats the mark as a box. The color control calls `colorIndexOf`, which dereferences `data.fill.paint` if the mark has id `start`. The command should reject incompatible application data before replacing the current scene.",
+   "fix": [
+    "apps/guide-stoat/src/steps/30-kit/drawBox.ts"
+   ],
+   "size": "function",
+   "cause": "unchecked application data at the file boundary",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A link reverses direction when its boxes partially overlap",
+   "where": "apps/guide-stoat/src/steps/30-kit/link.ts:30 (endsOf)",
+   "severity": "medium",
+   "scenario": "Drag the destination of a horizontal link until two 120-unit-wide boxes have centers 90 units apart. Each center is outside the other box, so both edge tests pass. The source endpoint is 60 units right of its center and the destination endpoint is only 30 units right of that same center. The arrow now points back at the source across the overlap. There is no exposed segment between the facing edges, so the link should be suppressed until the boxes separate.",
+   "size": "function",
+   "cause": "checks center containment without checking endpoint order",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/30-kit/link.ts"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "Add box counts boxes made by unrelated tools and reuses surviving labels",
+   "where": "apps/guide-stoat/src/steps/30-kit/edits.ts:43 (addBox)",
+   "severity": "low",
+   "scenario": "Draw a box with the box tool, then use Add box for the first time. The first lane box is labeled Box 2 and uses the second slot paint because the unrelated drawn box counts as an Add box result. Even without drawing, add Box 1 and Box 2, delete Box 1, then add again. Two live boxes are now labeled Box 2. The sequence should identify the boxes made by Add box and avoid reusing a surviving ordinal.",
+   "fix": [
+    "apps/guide-stoat/src/steps/30-kit/drawBox.ts"
+   ],
+   "size": "design",
+   "cause": "live count of every non-opening box used as an insertion ordinal",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Canceling the color slider can replace a custom fill with blue",
+   "where": "apps/guide-stoat/src/steps/30-kit/toolbars.tsx:107 (HistoryBar)",
+   "severity": "medium",
+   "scenario": "Use Paint to give Start a custom color outside the slider palette, then drag the color slider and cancel the pointer gesture. Slider replays the initial thumb through onInput on cancellation. The initial thumb was coerced to index zero, so replay writes blue instead of restoring the custom fill. Cancellation also skips onChange, the only callback that seals the coalescing group.",
+   "fix": [
+    "apps/guide-stoat/src/steps/30-kit/edits.ts",
+    "apps/guide-stoat/src/steps/30-kit/toolbars.tsx"
+   ],
+   "size": "function",
+   "cause": "live history writes use a lossy slider index as cancellation state",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Start's color slider stays interactive after Start is deleted",
+   "where": "apps/guide-stoat/src/steps/30-kit/toolbars.tsx:94 (HistoryBar)",
+   "severity": "low",
+   "scenario": "Delete Start and move the still-enabled Start's color slider with the keyboard or pointer. It announces the first palette color, writes nothing because setBoxColor finds no box, and continues to show that color. The control should indicate that it has no target and decline input.",
+   "size": "function",
+   "cause": "absent target shares the first color fallback",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/30-kit/toolbars.tsx"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "An earlier Open can overwrite a later Open",
+   "where": "apps/guide-stoat/src/steps/30-kit/file.ts:29 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Choose a large Stoat file, such as one containing pasted images, then invoke Open again and choose a small file while the first file is still being read. The picker releases its guard as soon as it returns a File. If the small read finishes first, it loads successfully, then the older read replaces the new scene and history and overwrites the status. The most recent Open should determine the resulting document and status.",
+   "fix": [
+    "apps/guide-stoat/src/steps/30-kit/commands.ts",
+    "apps/guide-stoat/src/steps/30-kit/file.ts"
+   ],
+   "size": "function",
+   "cause": "async file reads have no request ordering",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Duplicate can put a fifth box in a four-slot lane",
+   "where": "apps/guide-stoat/src/steps/30-kit/lane.ts:26 (LaneDrops)",
+   "severity": "medium",
+   "scenario": "Add boxes until the lane contains four, select one of those boxes, and click Duplicate in the Edit toolbar. Duplicate retains the original's parent through copyOps and never calls canDropInto, so the lane gets a fifth child even though Add box and drag/drop refuse the same capacity increase.",
+   "fix": [
+    "apps/guide-stoat/src/steps/30-kit/lane.ts",
+    "packages/editing/src/actions/edit/duplicate.ts"
+   ],
+   "size": "design",
+   "cause": "lane capacity enforced only on individual entry points",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Direct Add box calls can overfill a lane past its slot capacity",
+   "where": "apps/guide-stoat/src/steps/30-kit/edits.ts:42 (addBox)",
+   "severity": "low",
+   "scenario": "Call the exported Add box helper five times on the opening scene. The fifth call inserts a fifth child into the lane even though canAddBox returns The lane is full and the drop policy refuses a fifth box.",
+   "size": "line",
+   "cause": "insertion checks lane existence only",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A canceled color slider drag can merge with the next drag's history entry",
+   "where": "apps/guide-stoat/src/steps/30-kit/toolbars.tsx:108 (HistoryBar)",
+   "severity": "low",
+   "scenario": "Drag Start's color from blue to another swatch and press Escape, then start and finish another color drag. The first drag applies history-producing writes through onInput, but Escape bypasses the sole seal callback. The next drag can coalesce with that canceled edit using the same color key. Cancel should discard its preview and end its history scope.",
+   "fix": [
+    "apps/guide-stoat/src/steps/30-kit/edits.ts"
+   ],
+   "size": "function",
+   "cause": "live history writes with no cancellation lifecycle",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Stoat cannot open documents saved before the Boxes rename",
+   "where": "apps/guide-stoat/src/steps/30-kit/file.ts:29 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Save the opening document in the previous Boxes chapter app and open the JSON in Stoat. The opening lane stores layout key `boxes:lane`, while Stoat registers only `stoat:lane`. The envelope decodes, then loadState rejects the unknown registry key. The renamed app should still open that saved document.",
+   "fix": [
+    "apps/guide-stoat/src/steps/30-kit/document.ts"
+   ],
+   "size": "function",
+   "cause": "persisted registry keys changed with the app name",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Start's color slider reports the first swatch when Start's fill is not in the palette",
+   "where": "apps/guide-stoat/src/steps/30-kit/toolbars.tsx:94 (HistoryBar)",
+   "severity": "low",
+   "scenario": "Select Start and paint it with a custom color outside BOX_COLORS. The slider displays and announces the first swatch even though Start has a different fill. Pressing Home at that apparent minimum cannot apply the first swatch because the slider sees no change. The control should represent the unmatched fill and let users choose the first swatch directly.",
+   "size": "function",
+   "cause": "unmatched fill index clamped to first swatch",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "apps.guide-stoat.src.steps.30-kit",
+ "lines": 918
+}

@@ -48,6 +48,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
    "findings": 0
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.29334550000000004,
+   "minutes": 1.2217333333333333,
+   "at": "2026-12-24T08:02:02.700Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2978708,
+   "minutes": 1.0418666666666667,
+   "at": "2026-12-24T08:03:06.573Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2637694,
+   "minutes": 0.9437833333333334,
+   "at": "2026-12-24T08:04:04.576Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3032776,
+   "minutes": 1.2865333333333333,
+   "at": "2026-12-24T08:05:22.800Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3005099,
+   "minutes": 1.1505333333333334,
+   "at": "2026-12-24T08:06:32.944Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -105,7 +160,250 @@
      2
     ]
    }
+  },
+  {
+   "id": "D4",
+   "claim": "Character conformance rows accept visual indices outside the row instead of rejecting them",
+   "where": "packages/bidi/src/__fixtures__/parseConformance.ts:131 (parseBidiCharacterTest)",
+   "severity": "low",
+   "scenario": "Enter `0061;0;0;0;1` in a character fixture. The parser supplies index 1 for a one-character row, so the conformance harness reports a reordering failure. The malformed row should be diagnosed at parse time. Duplicate indices, missing kept indices, and indices of X9-removed characters also pass.",
+   "size": "function",
+   "cause": "visual order tokens are checked as numbers without checking the kept-index permutation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/bidi/src/__fixtures__/parseConformance.test.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "pairedBracket returns a shared mutable bracket record, so editing a returned record changes later analyses",
+   "where": "packages/bidi/src/tables.ts:194 (pairedBracket)",
+   "severity": "medium",
+   "scenario": "A typed caller reads `pairedBracket(0x28)` and assigns `pair = 0x5d` on the returned record. Subsequent lookups now identify the closing square bracket as the partner for an opening parenthesis. In a forced LTR analysis of `א(ב)c`, N0 can no longer pair the parentheses and the closing parenthesis resolves to level 0 instead of level 1.",
+   "fix": [
+    "packages/bidi/src/types.ts",
+    "packages/bidi/scripts/gen-bidi-tables.mjs",
+    "packages/bidi/src/tables.ts"
+   ],
+   "size": "design",
+   "cause": "mutable public object aliases a cached table entry",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The deep-run override of the run count can make the property tests' coverage requirements impossible to meet",
+   "where": "packages/bidi/src/pbt.fixture.ts:12 (runs)",
+   "severity": "low",
+   "scenario": "Set `WEASEL_PBT_RUNS=1` while running `resolve.pbt.test.ts`. The fixture lowers the property run count from 400 to 1, then the suite requires at least 200 samples in its `text` bucket and fails even when every generated assertion passes. The deep-run setting should preserve the normal run count when it cannot raise it.",
+   "size": "line",
+   "cause": "the deep-run override replaces the baseline without a lower bound",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Overrides erase the isolate boundaries needed to resolve surrounding brackets",
+   "where": "packages/bidi/src/sequences.ts:40 (buildSequences)",
+   "severity": "medium",
+   "scenario": "Analyze the LTR paragraph `\\u202Aא(ב\\u202C\\u202D\\u2067ג\\u2069\\u202C\\u202A)ד\\u202C`. After X9, the opener and RLI are in the first level-2 run, and the PDI and closer are in the second. The override gives RLI and PDI class L, so matching on rewritten classes splits the outer runs. The opener between Hebrew letters becomes level 3 by N1. Linking the runs by the original isolate boundaries lets N0 see the full pair and the enclosed L classes, keeping the opener at level 2.",
+   "fix": [
+    "packages/bidi/src/sequences.ts",
+    "packages/bidi/src/resolve.ts",
+    "packages/bidi/src/explicit.ts"
+   ],
+   "size": "function",
+   "cause": "isolate topology is rebuilt from override-rewritten classes",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The deep-paragraph generator reaches depth only if enough pushes accumulate at random, so depth coverage is not guaranteed",
+   "where": "packages/bidi/src/pbt.fixture.ts:74 (deepParagraph)",
+   "severity": "low",
+   "scenario": "The default 400-run analysis property in `resolve.pbt.test.ts` requires at least ten cases to reach explicit level 124 or 125. The deep generator samples length and every formatting character independently, so a valid seed can generate many deep inputs without producing ten near-limit cases. An otherwise correct resolver then fails the tally. The generator should deliberately produce inputs in the near-limit and overflow cases the property requires.",
+   "size": "function",
+   "cause": "required boundary coverage is left to unconditioned random sampling",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The canonical bracket example uses an opening bracket that is not canonically equivalent to the one it is paired with",
+   "where": "packages/bidi/src/tables.ts:218 (canonicalBracket)",
+   "severity": "low",
+   "scenario": "A reader takes the documented example `a⟨b.1〉` and expects U+27E8 and U+3009 to pair. The opening bracket expects U+27E9 and the closing bracket canonicalizes to U+232A. An opening U+2329 would demonstrate the mixed pair described by the comment.",
+   "size": "line",
+   "cause": "wrong opening angle bracket in the example",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "packages/bidi/scripts/gen-bidi-tables.mjs"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "parseBidiTest accepts visual orders whose indices fall outside the row instead of rejecting them",
+   "where": "packages/bidi/src/__fixtures__/parseConformance.ts:191 (parseBidiTest)",
+   "severity": "low",
+   "scenario": "A one-character fixture is edited to read `0061;0;0;0;1`, or a one-class block uses `@Levels: 0`, `@Reorder: 1`, and `L; 2`. Both parsers accept index 1 even though the only valid index is 0. They also accept duplicate indices and indices whose levels are `x`. The expected visual order should be a permutation of the kept indices, with malformed expectations rejected at parse time.",
+   "fix": [
+    "packages/bidi/src/__fixtures__/parseConformance.test.ts"
+   ],
+   "size": "function",
+   "cause": "index parsing checks numeric syntax and range without validating against the levels",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Importing the fixture parsers requires the compressed fixtures to be on disk, because the fixture directory is resolved at module load",
+   "where": "packages/bidi/src/__fixtures__/parseConformance.ts:207 (fixture directory initializer)",
+   "severity": "low",
+   "scenario": "A downstream test harness compiles the documented pure parser into an output tree that omits test assets and imports it to parse synthetic rows. With neither candidate directory containing `BidiTest.txt.gz`, the import throws before the harness can call either parser. Fixture discovery should run only when a caller requests an on-disk fixture.",
+   "fix": [
+    "packages/bidi/src/__fixtures__/parseConformance.test.ts"
+   ],
+   "size": "function",
+   "cause": "fixture discovery runs during module initialization",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The L4 mirroring interface loses characters that require a mirrored glyph but have no code-point substitute",
+   "where": "packages/bidi/src/index.ts:66 (BidiEngine.mirror), packages/bidi/src/tables.ts:204 (mirrorOf)",
+   "severity": "low",
+   "scenario": "Hebrew text with U+222B INTEGRAL between Hebrew letters puts the integral at an odd level. It has Bidi_Mirrored=Yes and no Bidi_Mirroring_Glyph mapping, so the engine returns the same null it returns for an ordinary unmirrored letter. The text glyph substitution path in packages/text/src/visualGraphemes.ts leaves it unchanged and cannot request a mirrored glyph for that character.",
+   "fix": [
+    "packages/bidi/scripts/gen-bidi-tables.mjs",
+    "packages/text/src/visualGraphemes.ts",
+    "packages/text/src/layout/bidiSeam.ts",
+    "packages/text/src/layout/mirrorEntries.ts"
+   ],
+   "size": "design",
+   "cause": "code-point substitutions alone cannot represent the Bidi_Mirrored property",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
- "lines": 1380
+ "lines": 1380,
+ "reviewAt": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "fixMoves": [
+  {
+   "run": 894,
+   "after": 3,
+   "from": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "to": "fa029a271b16b8752f1720add360aae5baf941d7",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "fa029a271b16b8752f1720add360aae5baf941d7",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "kept": 1
+  }
+ ]
 }
