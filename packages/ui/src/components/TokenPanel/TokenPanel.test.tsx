@@ -194,7 +194,8 @@ describe('TokenPanel', () => {
     };
 
     cancelDrag('--s-md', 16, 20);
-    expect(onScaleInput.mock.calls.at(-1)).toEqual(['s', byFactors]);
+    expect(onScaleInput.mock.calls.at(-1)).toEqual(['s', byFactors, [{ name: '--s-sm', value: null }, { name: '--s-md', value: null }]]);
+    expect(onInput).not.toHaveBeenCalled();
     cancelDrag('--s-lg', 32, 40);
     expect(onInput.mock.calls.at(-1)).toEqual([[{ name: '--s-lg', value: '32px' }]]);
     expect(onChange).not.toHaveBeenCalled();

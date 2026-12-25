@@ -28,6 +28,12 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   edit with `onCancel`. A factor rounded to four places, with a drag falling back to an override where it rounded to
   nothing, was what it did.
 
+- 2026-12-25 (the ruling's direction, scour fix 1781): `TokenPanel`'s `onScaleInput` is `(group, scale, steps?)`. When a
+  drag puts the rule back where it began, on a cancel or a drag back to its start, `steps` carries each generated step's
+  state from the drag's start, to apply in the same preview, and `onInput` is no longer sent that list: each callback
+  hears only its own part. Breaking for a host that relied on `onInput` to put its steps back. Requiring `onInput` beside
+  `onScaleInput`, or restoring through `onChange`, were the alternatives.
+
 ## Audit scour fix 1774 (2026-12-25): labkit lens routing
 
 - 2026-12-25 (the ruling's direction, scour fix 1774): a routed lens source no longer guesses the document a slotless

@@ -268,7 +268,7 @@ describe('Scale slider', () => {
 
 /** A host like forge's: its steps stand where `scale` puts them, and every callback, the rule's included, writes overrides
  *  into one map, a rule's regenerating each of its steps. */
-function forgeHost(scale: TokenScale) {
+function forgeHost(scale: TokenScale, { previewsSteps = true } = {}) {
   const names = scale.tokens;
   const group = names[0]!.replace(/^--|-\d+$/g, '');
   return function Forge() {
@@ -286,12 +286,17 @@ function forgeHost(scale: TokenScale) {
         }
         return next;
       });
-    const regenerate = (_: string, next: TokenScale) => {
+    const regenerate = (_: string, next: TokenScale, steps?: readonly TokenChange[]) => {
       if (next.rule.kind !== 'factors') return;
       const { base, rule } = next;
       setOver((was) => ({ ...was, ...Object.fromEntries(names.map((n, i) => [n, `${base * rule.factors[i]!}px`])) }));
+      if (steps) write(steps);
     };
-    return <TokenPanel tokens={tokens} scales={{ [group]: scale }} onInput={write} onChange={write} onScaleInput={regenerate} onScaleChange={regenerate} />;
+    return (
+      <TokenPanel
+        tokens={tokens} scales={{ [group]: scale }} onInput={previewsSteps ? write : undefined} onChange={write} onScaleInput={regenerate} onScaleChange={regenerate}
+      />
+    );
   };
 }
 
@@ -351,18 +356,21 @@ describe('Scale slider on a generated scale', () => {
     expect(onChange.mock.calls).toEqual([[[{ name: '--f-2', value: '19px' }]]]);
   });
 
-  it('leaves no step overridden when Escape cancels a factor drag of a stock scale', () => {
-    const Forge = forgeHost(stock);
-    renderWithIcons(<Forge />);
-    const at = rail(slider('f', '--f-1'), 6, 27);
-    fireEvent.pointerDown(slider('f', '--f-1'), { ...at(12), button: 0 });
-    fireEvent.pointerMove(document, at(14));
-    expect(screen.getAllByRole('button', { name: /^Reset --f-/ })).toHaveLength(3);
-    fireEvent.keyDown(slider('f', '--f-1'), { key: 'Escape' });
-    fireEvent.pointerUp(document, at(14));
-    expect(screen.queryAllByRole('button', { name: /^Reset --f-/ })).toHaveLength(0);
-    expect(slider('f', '--f-1')).toHaveAttribute('aria-valuetext', '12px');
-  });
+  it.each([['with onInput', true], ['given onScaleInput alone', false]] as const)(
+    'leaves no step overridden when Escape cancels a factor drag of a stock scale, %s',
+    (_, previewsSteps) => {
+      const Forge = forgeHost(stock, { previewsSteps });
+      renderWithIcons(<Forge />);
+      const at = rail(slider('f', '--f-1'), 6, 27);
+      fireEvent.pointerDown(slider('f', '--f-1'), { ...at(12), button: 0 });
+      fireEvent.pointerMove(document, at(14));
+      expect(screen.getAllByRole('button', { name: /^Reset --f-/ })).toHaveLength(3);
+      fireEvent.keyDown(slider('f', '--f-1'), { key: 'Escape' });
+      fireEvent.pointerUp(document, at(14));
+      expect(screen.queryAllByRole('button', { name: /^Reset --f-/ })).toHaveLength(0);
+      expect(slider('f', '--f-1')).toHaveAttribute('aria-valuetext', '12px');
+    },
+  );
 
   it('keeps a factor drag a factor edit through amounts whose factor a field would round to nothing', () => {
     const coarse: TokenScale = { tokens: ['--c-0', '--c-1', '--c-2'], base: 100000, rule: { kind: 'factors', factors: [0.00004, 0.0002, 0.0004] } };

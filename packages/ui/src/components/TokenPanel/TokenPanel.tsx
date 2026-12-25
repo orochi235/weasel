@@ -16,6 +16,7 @@ import {
   type OnTokenChange as OnChange,
   TOKEN_CATEGORIES,
   type TokenCategory,
+  type TokenChange,
   type TokenEntry,
   type TokenScale,
   tokenCategory,
@@ -44,8 +45,11 @@ export interface TokenPanelProps extends HoldProps {
    */
   onInput?: OnChange;
   /** A scale's rule to preview while its slider is dragged, as `onInput` is for a step. Each is told of its own part of a
-   *  drag, and without this one the slider draws a rule's drag itself. */
-  onScaleInput?: (group: string, scale: TokenScale) => void;
+   *  drag, and without this one the slider draws a rule's drag itself. When the rule is back where the drag began, on a
+   *  cancel or a drag back to its start, `steps` holds each generated step's state from the drag's start (its override,
+   *  or null for none), to apply with the rule in the same preview: a host that regenerates steps as overrides puts
+   *  them back this way. */
+  onScaleInput?: (group: string, scale: TokenScale, steps?: readonly TokenChange[]) => void;
   /** A scale slider's edit ended with nothing to keep, after its previews are put back. */
   onCancel?: () => void;
   /** Files a token under a section. Defaults to `tokenCategory`. */

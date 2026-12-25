@@ -12,6 +12,7 @@ import {
   shownAlike,
   splitUnit,
   standsIn,
+  type TokenChange,
   type TokenEntry,
   type TokenScale,
 } from './tokenTypes';
@@ -19,10 +20,12 @@ import {
 /** A scale step's thumb, its `id` the token's name. */
 export type StepThumb = Thumb & { id: string };
 
-/** What a scale's slider previews while it drags, and is told of a drag abandoned; see `TokenPanelProps`. */
+/** What a scale's slider previews while it drags, and is told of a drag abandoned; see `TokenPanelProps`. Each preview
+ *  callback is told only of its own part: `onScaleInput` of the rule, with `steps`, the generated steps' state at the
+ *  drag's start, when the rule is back where the drag began; `onInput` of the step's override. */
 export interface ScaleDragCallbacks {
   onInput?: OnTokenChange;
-  onScaleInput?: (group: string, scale: TokenScale) => void;
+  onScaleInput?: (group: string, scale: TokenScale, steps?: readonly TokenChange[]) => void;
   onCancel?: () => void;
 }
 
@@ -157,11 +160,12 @@ export function useScaleEdits(a: ScaleEditArgs) {
     const override = overrideOf(next, name);
     if (a.onScaleInput && factor !== factorAt(told, name)) {
       was.echoes = true;
-      a.onScaleInput(group, next.rule!);
-      if (factor === factorAt(start, name)) {
-        // A host regenerates a refit scale's steps as overrides, so the rule put back puts back their own state too.
+      if (factor !== factorAt(start, name)) {
+        a.onScaleInput(group, next.rule!);
+      } else {
+        // A host regenerates a refit scale's steps as overrides, so the rule put back carries their own state with it.
         const steps = next.rule!.tokens.filter((step) => Object.hasOwn(start.overrides, step));
-        a.onInput?.(steps.map((step) => ({ name: step, value: step === name ? override : overrideOf(start, step) })));
+        a.onScaleInput(group, next.rule!, steps.map((step) => ({ name: step, value: step === name ? override : overrideOf(start, step) })));
         return;
       }
     }

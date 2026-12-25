@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWithIcons } from '../../testing/withIcons';
 import { TokenPanel } from './TokenPanel';
-import type { OnTokenChange, TokenEntry, TokenScale } from './tokenTypes';
+import type { OnTokenChange, TokenChange, TokenEntry, TokenScale } from './tokenTypes';
 
 const NAMES = ['--space-sm', '--space-lg'];
 const scale: TokenScale = { tokens: NAMES, base: 4, rule: { kind: 'factors', factors: [1, 3] } };
@@ -76,8 +76,9 @@ describe('a scale split across sections', () => {
       const [over, setOver] = useState<Record<string, string>>({});
       const write: OnTokenChange = (changes) =>
         setOver((was) => ({ ...Object.fromEntries(Object.entries(was).filter(([name]) => !changes.some((c) => c.name === name))), ...Object.fromEntries(changes.flatMap((c) => (c.value === null ? [] : [[c.name, c.value]]))) }));
-      const regenerate = (_: string, { base, rule }: TokenScale) => {
+      const regenerate = (_: string, { base, rule }: TokenScale, steps?: readonly TokenChange[]) => {
         if (rule.kind === 'factors') setOver(Object.fromEntries(NAMES.map((name, i) => [name, `${base * rule.factors[i]!}px`])));
+        if (steps) write(steps);
       };
       const tokens = NAMES.map((name, i) => token(name, over[name] ?? `${[4, 12][i]}px`, name in over));
       return <TokenPanel tokens={tokens} categorize={apart} scales={{ space: scale }} onInput={write} onChange={write} onScaleInput={regenerate} onScaleChange={regenerate} />;
