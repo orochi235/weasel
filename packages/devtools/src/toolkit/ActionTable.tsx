@@ -1,4 +1,6 @@
-import { type Action, actionBindings, type ActionItem, type GestureSpec, keySpecShortcut } from '@weasel-js/core';
+import { type Action, actionBindings, type ActionItem, type GestureSpec } from '@weasel-js/core';
+import { buildRouteRegistry, getGestureDescriptor } from '@weasel-js/core/routing';
+import { keySpecShortcuts } from '@weasel-js/routing';
 import { type ActionState, useActionStates } from '@weasel-js/ui/components/ActionBar';
 import { Code } from '@weasel-js/ui/components/Code';
 import { DataGrid, type DataGridColumn } from '@weasel-js/ui/components/DataGrid';
@@ -80,8 +82,21 @@ const MOD_ORDER = ['mod', 'ctrl', 'meta', 'shift', 'alt'] as const;
 
 function renderSpec(spec: GestureSpec): ReactNode {
   // The chip has no optional modifier, so a spec with one takes the long label.
-  const shortcut = 'mods' in spec && spec.mods && Object.values(spec.mods).includes('optional') ? undefined : keySpecShortcut(spec);
-  if (shortcut) return <KeySequence keys={keyLegendsFromShortcut(shortcut)} variant="inverse" />;
+  const optional = 'mods' in spec && spec.mods !== undefined && Object.values(spec.mods).includes('optional');
+  const chips = optional ? [] : keySpecShortcuts(spec);
+  if (chips.length > 0) {
+    return (
+      <>
+        {spec.kind === 'keyHeld' && <Code size="sm">held</Code>}
+        {chips.map((chip, i) => (
+          <span key={i} className={own.bindingItem}>
+            {i > 0 && <span className={own.bindingSep}>or</span>}
+            <KeySequence keys={keyLegendsFromShortcut(chip)} variant="inverse" />
+          </span>
+        ))}
+      </>
+    );
+  }
   const mods: LogicalModSpec[] = [];
   const forbidden: LogicalModSpec[] = [];
   if ('mods' in spec && spec.mods) {
@@ -92,19 +107,9 @@ function renderSpec(spec: GestureSpec): ReactNode {
       else if (held === false) forbidden.push({ name });
     }
   }
-  let label: string = spec.kind;
-  if (spec.kind === 'drag' && spec.button && spec.button !== 'primary') label = `drag:${spec.button}`;
-  if (spec.kind === 'key' || spec.kind === 'keyHeld') {
-    label = `${label}(${[spec.key].flat().map(keyRouteName).join(' | ')})`;
-  } else if ('target' in spec) {
-    const t = spec.target;
-    if (typeof t === 'string') label = `${label}(${t})`;
-  } else if (spec.kind === 'multiTouch') {
-    label = `multiTouch(${spec.fingers})`;
-  }
   return (
     <>
-      <Code size="sm">{label}</Code>
+      <Code size="sm">{specLabel(spec)}</Code>
       {mods.length > 0 && (
         <>
           <span className={own.bindingSep}>+</span>
@@ -119,6 +124,22 @@ function renderSpec(spec: GestureSpec): ReactNode {
       )}
     </>
   );
+}
+
+/**
+ * A spec's label from routing's projection of it onto gesture, arg and target, so every filter that decides a match
+ * shows: a key binding's keys (`key(Delete | Backspace)`), any other arg that is not its gesture's default
+ * (`drag:middle`, `wheel:up`, `hover:leave`, `multiTouch:3`), a target (`(empty)`), and a hover's held button.
+ */
+function specLabel(spec: GestureSpec): string {
+  const [row] = buildRouteRegistry([{ id: '', bindings: [{ spec, actionId: '' }] }]);
+  if (!row) return spec.kind;
+  const args = row.argAlternatives ?? (row.arg === undefined ? [] : [row.arg]);
+  if (spec.kind === 'key' || spec.kind === 'keyHeld') return `${spec.kind}(${args.map(keyRouteName).join(' | ')})`;
+  const fallback = getGestureDescriptor(row.gesture).arg?.default;
+  const arg = args.filter((a) => a !== fallback).join(' | ');
+  const held = spec.kind === 'hover' && spec.held !== undefined ? (spec.held === true ? ' held' : ' held?') : '';
+  return `${spec.kind}${arg ? `:${arg}` : ''}${row.target !== undefined ? `(${row.target})` : ''}${held}`;
 }
 
 function renderEnabled({ action, state }: ActionRow): ReactNode {

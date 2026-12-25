@@ -115,3 +115,26 @@ describe('ActionTable binding column', () => {
     expect(bindingCell(bound('move', { kind: 'drag', button: 'primary', target: 'empty' }))).toContain('drag(empty)');
   });
 });
+
+describe('ActionTable binding label', () => {
+  it('draws a chip for each key a key binding names', () => {
+    const cell = bindingCell(bound('del', { kind: 'key', key: ['Delete', 'Backspace'] }));
+    expect(cell).toContain('or');
+  });
+
+  it('marks a held key apart from a keystroke', () => {
+    expect(bindingCell(bound('hold', { kind: 'keyHeld', key: 'h' }))).toContain('held');
+    expect(bindingCell(bound('tap', { kind: 'key', key: 'h' }))).not.toContain('held');
+  });
+
+  it('names the filters that decide a match', () => {
+    const label = (spec: unknown): string => bindingCell(bound('x', spec));
+    expect(label({ kind: 'wheel', direction: 'up' })).toContain('wheel:up');
+    expect(label({ kind: 'wheel', direction: 'down' })).toContain('wheel:down');
+    expect(label({ kind: 'hover', motion: 'leave', target: 'affordance:anchor' })).toContain('hover:leave(affordance:anchor)');
+    expect(label({ kind: 'hover' })).not.toContain('hover:');
+    expect(label({ kind: 'hover', held: true })).toContain('hover held');
+    expect(label({ kind: 'hover', held: 'optional' })).toContain('hover held?');
+    expect(label({ kind: 'multiTouch', fingers: 3 })).toContain('multiTouch:3');
+  });
+});
