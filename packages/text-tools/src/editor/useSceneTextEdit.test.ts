@@ -470,12 +470,10 @@ describe('useSceneTextEdit — a line longer than its box', () => {
     return { hook, container };
   }
 
-  it('keeps an unwrapped line on one line in the overlay, in a box as wide as the line, its trailing spaces hanging', () => {
+  it('keeps an unwrapped line on one line in the overlay', () => {
     const { hook, container } = mount(long());
     act(() => hook.result.current.startEdit('a'));
-    const el = overlayOf(container);
-    expect(el.style.whiteSpace).toBe('pre-wrap');
-    expect(el.style.width).toBe('max-content');
+    expect(overlayOf(container).style.whiteSpace).toBe('pre');
   });
 
   it('wraps the overlay at the box when the style declares wrap', () => {

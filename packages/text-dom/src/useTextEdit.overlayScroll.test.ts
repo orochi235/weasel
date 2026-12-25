@@ -142,8 +142,7 @@ describe('useTextEdit — a clipped node scrolls in its box', () => {
   });
 
   it('opens an unwrapped centered line wider than the box scrolled to its middle', () => {
-    // `offsetWidth` rounds, so the line is set a pixel wider than it reports: 300.
-    const spy = stubSizes({ width: 299, height: 0 });
+    const spy = stubSizes({ width: 300, height: 0 });
     const { box, el } = open(POSE, { fontSize: 16, align: 'center' });
     spy.mockRestore();
     expect(el.style.width).toBe('320px');
