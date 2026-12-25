@@ -5,8 +5,9 @@ import type { BadgeShape } from './types';
 
 // Checked by the typecheck: each `@ts-expect-error` fails it when the line it covers starts to typecheck.
 
-declare const anyShape: BadgeShape;
-declare const anyBase: BadgeBase;
+// Typed as the whole union, whatever they hold.
+const anyShape = 'pill' as BadgeShape;
+const anyBase = 'rounded-rect' as BadgeBase;
 
 const accepted: BadgeProps[] = [
   { children: 'a' },
