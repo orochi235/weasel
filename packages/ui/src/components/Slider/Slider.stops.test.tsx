@@ -239,6 +239,29 @@ describe('Slider stop labels', () => {
     expect(track.querySelector('[data-slider-stop-labels]')).not.toBeNull();
   });
 
+  it('speaks the label of the stop a thumb rests on, read from the stop list rather than the labels drawn', () => {
+    const text = (props: Partial<Parameters<typeof Slider>[0]>, value: number) => {
+      const { getByRole, unmount } = render(<Slider min={0} max={100} stops={STOPS} thumbs={[{ value }]} onInput={() => {}} {...props} />);
+      const got = getByRole('slider').getAttribute('aria-valuetext');
+      unmount();
+      return got;
+    };
+    expect(text({}, 25)).toBe('low');
+    expect(text({ stopLabels: 'ends' }, 25)).toBe('low');
+    expect(text({ stops: [{ value: 25, label: <b>very <i>low</i></b> }] }, 25)).toBe('very low');
+    // Between stops, on a stop with no label, or on one whose label has no text: nothing.
+    expect(text({}, 10)).toBeNull();
+    expect(text({}, 50)).toBeNull();
+    expect(text({ stops: [{ value: 25, label: <span /> }] }, 25)).toBeNull();
+  });
+
+  it('speaks a stop label only where the thumb, spokenAt and display say nothing', () => {
+    const { getAllByRole } = render(
+      <Slider min={0} max={100} stops={STOPS} display={undefined} thumbs={[{ value: 25, valueText: 'quarter' }, { value: 0 }]} onInput={() => {}} />,
+    );
+    expect(getAllByRole('slider').map(t => t.getAttribute('aria-valuetext'))).toEqual(['quarter', 'off']);
+  });
+
   it('keeps the labels out of the accessibility tree', () => {
     const { container } = render(<Slider min={0} max={100} stops={STOPS} thumbs={[{ value: 10 }]} onInput={() => {}} />);
     expect(container.querySelector('[data-slider-stop-labels]')!.getAttribute('aria-hidden')).toBe('true');

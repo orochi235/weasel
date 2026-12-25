@@ -215,7 +215,8 @@ export type SliderProps<T extends Thumb<Quantity> = Thumb> = HoldProps & {
   renderReadout?: (thumb: T, index: number) => ReactNode;
   /** How a thumb's value shows in the default readout and is spoken as its
    *  `aria-valuetext` when the thumb gives no `valueText` of its own. Default:
-   *  three decimals shown, nothing spoken beyond `aria-valuenow`. */
+   *  three decimals shown; a thumb resting on a labeled stop speaks the stop's
+   *  label, and one elsewhere nothing beyond `aria-valuenow`. */
   display?: Display;
   /** Where each thumb's value shows. On a curved track `'inline-after'` is drawn as `'below-thumb'`, there being no row beside a curve. */
   readoutPlacement?: 'none' | 'inline-after' | 'below-thumb';

@@ -15,7 +15,8 @@ import { READOUT, type BoundsView } from './stops';
 import { dragSpanOf } from './thumbDrags';
 import { reachOf } from './thumbDragValues';
 import { thumbKey } from './thumbKey';
-import { thumbBoxOf, type SliderProps, type Thumb } from './types';
+import { thumbBoxOf, type SliderProps, type SliderStop, type Thumb } from './types';
+import { nodeText } from '../../nodeText';
 import { useBoxes } from './useBoxes';
 import { trackCtxOf, useSliderGeometry } from './useSliderGeometry';
 import { useScale, useSpan } from './useSpan';
@@ -23,6 +24,13 @@ import { useSliderEdits } from './useSliderEdits';
 import { useSliderInput } from './useSliderInput';
 
 const length = (v: number | string) => (typeof v === 'number' ? `${v}px` : v);
+
+/** The text of the label of the stop at `value`, from every stop, drawn or not: a label hidden for room still names its
+ *  stop. Undefined between stops, or for a label with no text. */
+function stopTextOf(stopList: readonly SliderStop[], value: number): string | undefined {
+  const label = stopList.find(stop => stop.value === value)?.label;
+  return (label === undefined ? '' : nodeText(label).trim()) || undefined;
+}
 
 /** The custom properties the track and thumb metrics, and the tallest shown stop label's measured height, set on the root. */
 function rootVarsOf({ trackHeight, thumbSize }: Pick<SliderProps, 'trackHeight' | 'thumbSize'>, stopLabelsH: number | null): CSSProperties | undefined {
@@ -114,6 +122,7 @@ export function SliderBody<T extends Thumb = Thumb>(
           display={display}
           locale={locale}
           spoken={props.spokenAt?.(thumb.value, thumb)}
+          stopText={stopTextOf(stopList, thumb.value)}
           active={dragged === i}
           box={{ width: boxes[i + 3]?.width ?? 0, height: boxes[i + 3]?.height ?? 0 }}
           elRef={(el) => { thumbEls.current[i] = el; }}
