@@ -9,7 +9,7 @@
 import type { DrawCommand } from '@weasel-js/renderer';
 import { nearestOnCubic, PathBuilder, viewWorldToScreen, type ConstraintPoint, type View, type Point } from '@weasel-js/geom';
 import { chromeColorFrom, fromPlane, planeMap, type CanvasExtensionApi, type ContributionDepReader, type RenderLayer, type SurfaceContribution, type AnyScene, type NodeId } from '@weasel-js/core';
-import { PATH_TOOL_COLORS } from '../chromeColors';
+import { laidOver, PATH_TOOL_COLORS } from '../chromeColors';
 import { constraintGlyphs, type ConstraintGlyphStyle } from './constraintGlyphs';
 import { pointsOnScreen } from './constraintMarkPlaces';
 import { brokenConstraintLinks, type BrokenConstraintLink } from './constraintLinks';
@@ -85,11 +85,10 @@ function linkMarksLayer(scene: AnyScene, style: Partial<ConstraintGlyphStyle>, d
     draw: (data, view) => {
       // The root pass covers the whole canvas; a view pass drawing it too would double it.
       if ((data as { viewId?: string | null } | null)?.viewId) return [];
-      const colors: ConstraintGlyphStyle = {
+      const colors = laidOver<ConstraintGlyphStyle>({
         stroke: chromeColorFrom(data, PATH_TOOL_COLORS.constraint),
         conflictStroke: chromeColorFrom(data, PATH_TOOL_COLORS.constraintConflict),
-        ...style,
-      };
+      }, style);
       return broken().flatMap((link) => {
         const node = link.referenceNode ? scene.get(link.referenceNode as NodeId) : undefined;
         const parallax = node && scene.layers.find((layer) => layer.id === node.layer)?.parallax;
