@@ -83,6 +83,8 @@ const defined = <T extends object>(o: { [K in keyof T]?: T[K] | undefined }): Pa
 
 /** The colors and outline width a vertex's style names. A text cell draws no fill or stroke unless it says otherwise. */
 function paintOf(style: ColoredStyle, warn: Warn) {
+  // By its bare name, whatever `shape` overrides it: the named `text` style sets fill and stroke to none, and those keys
+  // hold under another shape.
   const bare = hasStyleName(style, 'text') ? 'transparent' : undefined;
   return {
     fill: colorOf(style, 'fillColor', warn, bare), stroke: colorOf(style, 'strokeColor', warn, bare), text: colorOf(style, 'fontColor', warn),

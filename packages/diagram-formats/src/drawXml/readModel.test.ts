@@ -200,3 +200,14 @@ describe('reading where a shape\'s text sits', () => {
     expect(data.nodes.map((n) => [n.id, n.verticalAlign])).toEqual([['moved', 'top'], ['own', undefined]]);
   });
 });
+
+describe('telling a cell\'s kind by the shape it draws', () => {
+  it('reads a swimlane whose shape pair overrides it as that shape, and a group under a painted shape as a shape', async () => {
+    const { data } = await page(box('lane', 0, 0, 'swimlane;shape=ellipse;') + box('in', 5, 5, '', 'lane')
+      + box('painted', 100, 0, 'group;shape=ellipse;fillColor=#ff0000;') + box('kid', 5, 5, '', 'painted')
+      + box('plain', 200, 0, 'group;shape=ellipse;') + box('held', 5, 5, '', 'plain'));
+    expect(data.containers ?? []).toEqual([]);
+    expect(data.nodes.map((n) => n.id).sort()).toEqual(['held', 'in', 'kid', 'lane', 'painted']);
+    expect(data.clusters?.map((c) => [c.id, c.members])).toEqual([['plain', ['held']]]);
+  });
+});

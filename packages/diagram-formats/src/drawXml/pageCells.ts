@@ -4,7 +4,7 @@
  */
 import type { Vec2 } from '@weasel-js/core/math';
 import { ROLE_KEY, cellsOf, geometryOf, offsetOf, type RawCell } from './cells';
-import { hasStyleName, styleFlag, styleNumber } from './style';
+import { drawsShape, styleFlag, styleNumber } from './style';
 import type { Rect } from '@weasel-js/geom';
 
 /** What a cell is to a diagram. `layer` covers the root and the layers, which hold the rest. */
@@ -31,7 +31,20 @@ export interface PageCells {
 /** Lanes span a pool's body across its stack; a swimlane holding swimlanes that do not is a container of containers. */
 const SPAN = 0.9;
 
-const isSwimlane = (cell: RawCell): boolean => hasStyleName(cell.style, 'swimlane');
+/** A swimlane is told by the shape it draws, so `swimlane;shape=ellipse` is an ellipse. */
+const isSwimlane = (cell: RawCell): boolean => drawsShape(cell.style, 'swimlane');
+
+/** A group is told by the shape it draws, or by its bare name under a `shape` that draws nothing: the group style sets
+ *  fill and stroke to none, so `group;shape=ellipse` stays a group unless it paints a fill or stroke of its own. */
+function isGroup(cell: RawCell): boolean {
+  if (drawsShape(cell.style, 'group')) return true;
+  if (!cell.style.names.includes('group')) return false;
+  const paints = (key: string): boolean => {
+    const value = cell.parsed.values.get(key);
+    return value !== undefined && value !== 'none';
+  };
+  return !paints('fillColor') && !paints('strokeColor');
+}
 
 /** The header depth a draw app gives a swimlane whose style names no `startSize` (mxGraph's `DEFAULT_STARTSIZE`). */
 const DEFAULT_START_SIZE = 40;
@@ -104,7 +117,7 @@ export function pageCells(model: Element): PageCells {
     if (!cell.vertex) return 'layer';
     const parent = cell.parent === null ? undefined : byId.get(cell.parent);
     if (parent?.edge === true) return 'label';
-    if (hasStyleName(cell.style, 'group')) return 'group';
+    if (isGroup(cell)) return 'group';
     if (isSwimlane(cell)) {
       const role = cell.style.values.get(ROLE_KEY);
       if (role === 'pool' || role === 'container') return role;
