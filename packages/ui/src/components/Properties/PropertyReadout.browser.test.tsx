@@ -86,7 +86,8 @@ test('a short read-only value in an inline row stays on one line', () => {
   for (const name of ['Name', 'Size']) {
     const words = document.createRange();
     words.selectNodeContents(screen.getByRole('status', { name }));
-    const tops = new Set([...words.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top)));
-    expect(tops.size).toBe(1);
+    // One line: every box overlaps the first across the block axis, whatever its size (a unit's is smaller).
+    const [first, ...rest] = [...words.getClientRects()].filter((r) => r.width > 0);
+    for (const r of rest) expect(r.top < first!.bottom && first!.top < r.bottom).toBe(true);
   }
 });
