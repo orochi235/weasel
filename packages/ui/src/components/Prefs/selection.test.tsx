@@ -80,6 +80,36 @@ describe('scrolling to the selection', () => {
     });
   });
 
+  it('scrolls to a row selected from outside after the owner ignored a pick here and kept its selection, once the reader went on', () => {
+    for (const go of [() => fireEvent.pointerDown(document.body), () => fireEvent.keyDown(document.body, { key: 'Tab' })]) {
+      scrolls((scrolled) => {
+        const kept = ['a'];
+        const view = (selected: string[]) => <PrefsForm schema={FLAT} onChange={() => {}} selected={selected} onSelect={vi.fn()} />;
+        const { rerender, unmount } = render(view(kept));
+        fireEvent.pointerDown(screen.getByText('B'));
+        rerender(view(kept));
+        go();
+        scrolled.length = 0;
+        rerender(view(['b']));
+        expect(scrolled).toEqual(['b']);
+        unmount();
+      });
+    }
+  });
+
+  it('scrolls nowhere for an owner that answers a pick late, before the reader goes on', () => {
+    scrolls((scrolled) => {
+      const kept = ['a'];
+      const view = (selected: string[]) => <PrefsForm schema={FLAT} onChange={() => {}} selected={selected} onSelect={vi.fn()} />;
+      const { rerender } = render(view(kept));
+      fireEvent.pointerDown(screen.getByText('B'));
+      rerender(view(kept));
+      scrolled.length = 0;
+      rerender(view(['b']));
+      expect(scrolled).toEqual([]);
+    });
+  });
+
   it('scrolls to the first row with a box when a selected fragment opens with another fragment', () => {
     scrolls((scrolled) => {
       const schema: PrefGroup = {
@@ -121,17 +151,19 @@ describe('a form nested in a row', () => {
 describe('a press', () => {
   it('leaves no listener on the document once the form unmounts, however many presses lost their release', () => {
     const live = new Set<unknown>();
+    const watched = ['pointerup', 'pointercancel', 'pointerdown', 'keydown'];
     const add = vi.spyOn(document, 'addEventListener').mockImplementation(function (this: Document, type, fn) {
-      if (type === 'pointerup' || type === 'pointercancel') live.add(fn);
+      if (watched.includes(type)) live.add(fn);
     });
     const remove = vi.spyOn(document, 'removeEventListener').mockImplementation(function (this: Document, type, fn) {
-      if (type === 'pointerup' || type === 'pointercancel') live.delete(fn);
+      if (watched.includes(type)) live.delete(fn);
     });
     try {
       const { unmount } = render(<PrefsForm schema={FLAT} onChange={() => {}} onSelect={vi.fn()} />);
       fireEvent.pointerDown(screen.getByText('A'));
       fireEvent.pointerDown(screen.getByText('B'));
-      expect(live.size).toBe(1);
+      // The last press's release, and the expiry of the report it made.
+      expect(live.size).toBe(2);
       unmount();
       expect(live.size).toBe(0);
     } finally {

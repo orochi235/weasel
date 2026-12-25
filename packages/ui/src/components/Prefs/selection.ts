@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FocusEvent, type MouseEvent, type PointerEvent, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type FocusEvent, type MouseEvent, type PointerEvent, type RefObject } from 'react';
 import { isPrefLeaf, type PrefGroup } from '@weasel-js/prefs';
 import { isContextPress, modHeld, onPointerEnd, ownClosest, ownMatches } from '@weasel-js/gestures';
 import { prefersReducedMotion } from '@weasel-js/react';
@@ -174,7 +174,15 @@ export function useSelectedRow(
 ): SelectionRoot {
   const ref = useRef<HTMLDivElement | null>(null);
   const pending = useRef(false);
+  // A report answers a change that arrives before the reader's next input: it expires at the next press or keystroke
+  // anywhere in the document, so an owner that ignores a pick leaves nothing to stop a later selection scrolling.
   const reported = useRef<string | null>(null);
+  const expire = useRef<(() => void) | null>(null);
+  const forget = useCallback((): void => {
+    expire.current?.();
+    expire.current = null;
+    reported.current = null;
+  }, []);
   const lead = selected.at(-1);
   // `null` until the first selection is seen, so one given at mount scrolls into view.
   const shownLead = useRef<string | undefined | null>(null);
@@ -186,8 +194,8 @@ export function useSelectedRow(
     if (lead !== shownLead.current) pending.current = lead !== undefined && !ours;
     shownLead.current = lead;
     before.current = selected;
-    reported.current = null;
-  }, [selected, lead]);
+    forget();
+  }, [selected, lead, forget]);
   // A press on one of several selected rows waits for the click: it may be the start of a drag of them all.
   const held = useRef<string | null>(null);
   // The focus that follows a press is the same pick, not a second one.
@@ -196,7 +204,10 @@ export function useSelectedRow(
   // A press whose release never reaches the document, as when the window loses it, is let go by the next press or
   // when the form unmounts.
   const letGo = useRef<(() => void) | null>(null);
-  useEffect(() => () => letGo.current?.(), []);
+  useEffect(() => () => {
+    letGo.current?.();
+    forget();
+  }, [forget]);
   // Every render, because the element may arrive a render late: a rail opens the group that holds it first.
   useEffect(() => {
     if (!pending.current || shown === null || ref.current === null) return;
@@ -214,8 +225,22 @@ export function useSelectedRow(
     const el = ref.current && ownClosest(ref.current, e.target, PICKABLE, `[${FORM_ATTR}]`);
     return el?.getAttribute(PATH_ATTR) ?? el?.getAttribute(RAIL_ATTR) ?? null;
   };
-  const report = (path: string, toggle: boolean, range?: readonly string[] | null): void => {
+  /** Reports `path`, picked by the input `made`. */
+  const report = (made: Event, path: string, toggle: boolean, range?: readonly string[] | null): void => {
+    forget();
     reported.current = path;
+    const doc = ref.current?.ownerDocument;
+    if (doc) {
+      const input = (e: Event): void => {
+        if (e !== made) forget();
+      };
+      doc.addEventListener('pointerdown', input, true);
+      doc.addEventListener('keydown', input, true);
+      expire.current = () => {
+        doc.removeEventListener('pointerdown', input, true);
+        doc.removeEventListener('keydown', input, true);
+      };
+    }
     onSelect(path, range ? { toggle, range } : { toggle });
   };
   const press = (e: PointerEvent): void => {
@@ -233,9 +258,9 @@ export function useSelectedRow(
     // Only the primary button picks: a secondary press opens a context menu on the selection as it stands.
     if (path === null || e.button !== 0 || isContextPress(e)) return;
     // With Alt as well the press is the start of an alias drag, not a toggle.
-    if (modHeld(e) && !e.altKey) report(path, true);
-    else if (e.shiftKey && !e.altKey) report(path, false, drawnRange(ref.current, selected[0], path));
-    else if (!selected.includes(path)) report(path, false);
+    if (modHeld(e) && !e.altKey) report(e.nativeEvent, path, true);
+    else if (e.shiftKey && !e.altKey) report(e.nativeEvent, path, false, drawnRange(ref.current, selected[0], path));
+    else if (!selected.includes(path)) report(e.nativeEvent, path, false);
     else if (selected.length > 1) held.current = path;
   };
   return {
@@ -252,12 +277,12 @@ export function useSelectedRow(
       const path = held.current;
       held.current = null;
       pressed.current = null;
-      if (path !== null && pathAt(e) === path) report(path, false);
+      if (path !== null && pathAt(e) === path) report(e.nativeEvent, path, false);
     },
     onFocus: (e) => {
       const path = pathAt(e);
       if (path === null || path === pressed.current || selected.includes(path)) return;
-      report(path, false);
+      report(e.nativeEvent, path, false);
     },
   };
 }
