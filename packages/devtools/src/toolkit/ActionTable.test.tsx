@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { DepRegistryProvider, useDepRegistry, type Action } from '@weasel-js/core';
+import { ActionsProvider, ActiveToolContextProvider, InputScope } from '@weasel-js/routing/react';
 import { useEffect } from 'react';
 import { describe, expect, it } from 'vitest';
 import { ActionTable } from './ActionTable';
@@ -46,6 +47,31 @@ describe('ActionTable', () => {
     );
     expect(await screen.findByText('ineligible')).toBeTruthy();
     expect(screen.getByText('disabled')).toBeTruthy();
+  });
+});
+
+describe('ActionTable beside a canvas under a shared ActionsProvider', () => {
+  /** A canvas scope whose eligibility context rejects the gated action, published through its own dep registry. */
+  function CanvasScope() {
+    const reg = useDepRegistry();
+    useEffect(() => reg.register('ruleCtx' as never, (() => () => ({ viewId: 'canvas' })) as never), [reg]);
+    return null;
+  }
+
+  it('says ineligible for an action the active scope’s eligibility rejects, with no dep provider of its own', async () => {
+    const gated = { id: 'gated', eligible: { when: (ctx: { viewId?: string }) => ctx.viewId === 'minimap' }, invoker: { timing: 'immediate', run: () => {} } } as unknown as Action;
+    render(
+      <DepRegistryProvider>
+        <ActiveToolContextProvider>
+          <ActionsProvider>
+            <ActionTable actions={[gated]} />
+            <InputScope><CanvasScope /></InputScope>
+          </ActionsProvider>
+        </ActiveToolContextProvider>
+      </DepRegistryProvider>,
+    );
+    expect(await screen.findByText('ineligible')).toBeTruthy();
+    expect(screen.queryByText('disabled')).toBeNull();
   });
 });
 

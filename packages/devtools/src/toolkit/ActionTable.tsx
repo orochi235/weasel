@@ -1,4 +1,4 @@
-import { type Action, actionBindings, type ActionItem, eligibleNow, type GestureSpec, keySpecShortcut, useOptionalDepRegistry } from '@weasel-js/core';
+import { type Action, actionBindings, type ActionItem, type GestureSpec, keySpecShortcut } from '@weasel-js/core';
 import { type ActionState, useActionStates } from '@weasel-js/ui/components/ActionBar';
 import { Code } from '@weasel-js/ui/components/Code';
 import { DataGrid, type DataGridColumn } from '@weasel-js/ui/components/DataGrid';
@@ -11,7 +11,7 @@ import { panelClassFor } from './gridCells';
 import s from './tables.module.css';
 import own from './ActionTable.module.css';
 
-interface ActionRow { id: string; action: Action; state: ActionState; eligible: boolean }
+interface ActionRow { id: string; action: Action; state: ActionState }
 
 /** Props for {@link ActionTable}. */
 export interface ActionTableProps {
@@ -22,13 +22,13 @@ export interface ActionTableProps {
 
 /**
  * The registered actions: each one's icon, id, group, bindings, required deps, and whether it is enabled
- * now, asked of its predicates with the deps of the nearest `DepRegistryProvider`.
+ * now, as `useActionStates` asks it: where the actions registry in scope would run it, its active scope, else
+ * through the nearest `DepRegistryProvider`. Its verdict says whether eligibility or the predicate refused.
  */
 export function ActionTable({ actions, className }: ActionTableProps): ReactElement {
   const items = useMemo(() => actions.map((action): ActionItem => ({ key: action.id, action, label: action.label ?? action.id, tags: action.tags ?? [] })), [actions]);
   const states = useActionStates(items);
-  const ruleCtx = useOptionalDepRegistry()?.get('ruleCtx');
-  const rows = actions.map((action, i): ActionRow => ({ id: action.id, action, state: states[i]!, eligible: eligibleNow(action, ruleCtx) }));
+  const rows = actions.map((action, i): ActionRow => ({ id: action.id, action, state: states[i]! }));
   return (
     <PropertyPanel stance="debug" className={panelClassFor(className)} title={`Actions · ${actions.length}`}>
       <div className={s.scrollY}>
@@ -121,8 +121,8 @@ function renderSpec(spec: GestureSpec): ReactNode {
   );
 }
 
-function renderEnabled({ action, state, eligible }: ActionRow): ReactNode {
-  if (state.disabled) return <span className={own.enabledNo}>{state.disabledReason || (eligible ? 'disabled' : 'ineligible')}</span>;
+function renderEnabled({ action, state }: ActionRow): ReactNode {
+  if (state.disabled) return <span className={own.enabledNo}>{state.disabledReason || (state.ineligible ? 'ineligible' : 'disabled')}</span>;
   if (!action.enabled && !action.eligible) return <span className={s.empty}>—</span>;
   return <span className={own.enabledOk}>yes</span>;
 }

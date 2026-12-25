@@ -137,3 +137,21 @@ it("agrees with trigger, as the palette does, on the point and view an action's 
   act(() => { reg.tune('dropPin', { params: viewed }); });
   expect(asked()).toEqual(all(true));
 });
+
+it('says an action is ineligible when its eligibility refuses, and not when its predicate does', () => {
+  const states: { disabled: boolean; ineligible?: true }[] = [];
+  const gated: Action = { id: 'elig', label: 'Elig', eligible: { when: () => false }, invoker: { timing: 'immediate', run: () => {} } } as Action;
+  const off: Action = { id: 'off', label: 'Off', enabled: () => ActionDisabledReason.NotApplicable, invoker: { timing: 'immediate', run: () => {} } };
+  function Probe() {
+    useDepSource('ruleCtx', () => () => ({ viewId: null }) as never);
+    states.splice(0, states.length, ...useActionStates([
+      { key: 'elig', action: gated, label: 'Elig', tags: [] },
+      { key: 'off', action: off, label: 'Off', tags: [] },
+    ]));
+    return null;
+  }
+  render(<DepRegistryProvider><Probe /></DepRegistryProvider>);
+  expect(states[0]).toMatchObject({ disabled: true, ineligible: true });
+  expect(states[1]!.disabled).toBe(true);
+  expect(states[1]!.ineligible).toBeUndefined();
+});
