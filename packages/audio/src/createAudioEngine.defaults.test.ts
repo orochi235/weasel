@@ -33,7 +33,7 @@ describe('createAudioEngine shipped timer defaults', () => {
 
       worker._reply((worker.posted[0] as { id: number }).id);
       expect(ctx._sources).toHaveLength(1);
-      expect(worker.posted[1]).toEqual({ id: expect.any(Number), ms: 25 });
+      expect(worker.posted[1]).toEqual({ id: expect.any(Number), at: expect.any(Number), ms: 25 });
 
       engine.dispose();
       expect(worker.terminated).toBe(true);

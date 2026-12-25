@@ -434,6 +434,18 @@ describe('createAudioEngine', () => {
     expect(a.isPlaying()).toBe(true);
   });
 
+  it('steals the quieter voice, not an inverted one at full level, under quietest', async () => {
+    const { engine, tick } = engineHarness({ voiceLimit: 2, steal: 'quietest' });
+    await engine.unlock();
+    const sound = await engine.load('/a.wav');
+    const inverted = engine.play(sound, { loop: true, gain: -1 });
+    const quiet = engine.play(sound, { loop: true, gain: 0.1 });
+    tick();
+    engine.play(sound, { loop: true });
+    tick();
+    expect([inverted.isPlaying(), quiet.isPlaying()]).toEqual([true, false]);
+  });
+
   it('reports its bus names, first one first', () => {
     const { engine } = engineHarness({ buses: ['master-ish', 'music'] });
     expect(engine.busNames()).toEqual(['master-ish', 'music']);

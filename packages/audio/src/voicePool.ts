@@ -43,6 +43,48 @@ export interface VoicePool {
   active(): number;
 }
 
+/** What `steal` ranks a voice by, the lowest stolen first: when it started, or the magnitude of its level, a
+ *  negative gain being a polarity inversion as loud as its positive; one on its way out (`leaving`) ranks 0. The
+ *  pool and the voice processor's guard both rank by this. */
+export function stealRank(steal: StealPolicy, startedAt: number, level: number, leaving: boolean): number {
+  if (steal === 'oldest') return startedAt;
+  return leaving ? 0 : Math.abs(level);
+}
+
+/**
+ * Cut voices sounding at one instant until one more fits under `limit`: the rule the engine's slots and the voice
+ * processor's guard both decide a steal by. `fixed` voices sound then and cannot be cut. Of the `voices` that
+ * `sounds` accepts, the lowest `rank` goes first, and of equal rank the one `first` puts ahead; `cut` must leave
+ * `sounds` false for it. False when the fixed voices alone fill the limit, so no cut makes room.
+ */
+export function makeRoom<V>(
+  voices: readonly V[],
+  limit: number,
+  fixed: number,
+  sounds: (v: V) => boolean,
+  rank: (v: V) => number,
+  first: (a: V, b: V) => boolean,
+  cut: (v: V) => void,
+): boolean {
+  let count = fixed;
+  for (const v of voices) if (sounds(v)) count += 1;
+  for (; count >= limit; count -= 1) {
+    let victim: V | undefined;
+    let low = 0;
+    for (const v of voices) {
+      if (!sounds(v)) continue;
+      const r = rank(v);
+      if (victim === undefined || r < low || (r === low && first(v, victim))) {
+        victim = v;
+        low = r;
+      }
+    }
+    if (victim === undefined) return false;
+    cut(victim);
+  }
+  return true;
+}
+
 /** Throws a `RangeError` on a steal policy other than `'oldest'` or `'quietest'`. */
 export function checkSteal(steal: StealPolicy | undefined): void {
   if (steal !== undefined && steal !== 'oldest' && steal !== 'quietest') {
@@ -81,7 +123,7 @@ export function createVoicePool(opts: VoicePoolOptions): VoicePool {
     let worstScore = Infinity;
     for (const [slot, rec] of live) {
       if (eligible && !eligible(rec.token)) continue;
-      const score = steal === 'quietest' ? rec.gain : rec.startedAt;
+      const score = stealRank(steal, rec.startedAt, rec.gain, false);
       if (worst < 0 || score < worstScore) { worstScore = score; worst = slot; }
     }
     return worst;

@@ -18,7 +18,8 @@ export interface PlayOptions {
   pan?: number;
   /** World position; spatialized against the engine listener. */
   position?: SpatialPoint;
-  /** Engine time in ms (see `engine.now()`). Default: as soon as possible. Throws when not finite. */
+  /** Engine time in ms (see `engine.now()`). Default: as soon as possible; a time already past, negative
+   *  included, is now. Throws when not finite. */
   when?: number;
   /** `cancelKey(key)` stops every voice sharing this key. */
   cancelKey?: string;
@@ -37,7 +38,7 @@ export interface PlayOptions {
  * - `disposed` — the engine was disposed, before the play or while it waited.
  * - `stopped` — stopped, released or `cancelKey`ed before it came due.
  * - `unready` — its sound was not loaded in this engine when it came due.
- * - `failed` — its node threw as it started.
+ * - `failed` — its node threw as it started, or its bus's voice worklet failed while it waited.
  * - `stale` — it came due while the context was suspended.
  */
 export type VoiceDropReason = 'locked' | 'disposed' | 'stopped' | 'unready' | 'failed' | 'stale';
@@ -177,7 +178,14 @@ export interface StreamOptions extends Omit<PlayOptions, 'when' | 'detune'> {
   /** Where to start, in ms into the media. Default: wherever the element is. Throws on one that
    *  is negative or not finite. */
   offset?: number;
-  /** Set on an element made from a URL. A cross-origin URL needs CORS and
+  /** Only with a URL: see {@link StreamUrlOptions}. An element of your own takes its `crossOrigin` from you,
+   *  set before its `src`, and streaming one with this set throws. */
+  crossOrigin?: undefined;
+}
+
+/** Options for `AudioEngine.stream` from a URL: {@link StreamOptions}, and the element's `crossOrigin`. */
+export interface StreamUrlOptions extends Omit<StreamOptions, 'crossOrigin'> {
+  /** Set on the element made from the URL. A cross-origin URL needs CORS and
    *  `'anonymous'`, or the graph receives silence. */
   crossOrigin?: '' | 'anonymous' | 'use-credentials';
 }
@@ -230,7 +238,9 @@ export interface AudioEngineOptions {
    *
    * The processor loads from a `blob:` URL, which a CSP must allow under
    * `script-src`. Until it has loaded — `unlock()` waits for it — and on a
-   * context with no `audioWorklet`, synth voices play on nodes.
+   * context with no `audioWorklet`, synth voices play on nodes. A bus whose
+   * processor fails (`processorerror`) plays its synth voices on nodes from then
+   * on: a voice it was playing ends, and one waiting to start drops as `'failed'`.
    */
   synthVoices?: 'nodes' | 'worklet';
 }

@@ -32,10 +32,13 @@ export type ToProcessor =
   | { kind: 'pan'; id: number; value: number }
   | { kind: 'retune'; id: number; rate: number; detune: number }
   | { kind: 'release'; id: number }
-  /** Silence the voice at `at`, or before it starts if that is earlier. `by`
-   *  is the voice stealing its place: if that one has already started, the
-   *  processor made room for it then, and answers `kept` instead. */
-  | { kind: 'stop'; id: number; at: number; by?: number }
+  /** Silence the voice at `at`, or before it starts if that is earlier: a fade's end, or a stop. A later stop
+   *  replaces it; it leaves a cut alone. */
+  | { kind: 'stop'; id: number; at: number }
+  /** Cut the voice at `at` for another to take its place, replacing any cut before; `at` null withdraws the cut.
+   *  `by` is the worklet voice stealing it: if that one has already started, the processor made room for it then,
+   *  and answers `kept` instead. The voice ends at the earlier of its stop and its cut. */
+  | { kind: 'cut'; id: number; at: number | null; by?: number }
   /** A node voice holds one of the bus's slots from `at` to `until`, `Infinity`
    *  when its end is not known. Sent again when either changes. */
   | { kind: 'hold'; id: number; at: number; until: number }
@@ -46,8 +49,9 @@ export type ToProcessor =
 /** What a voice processor posts back about voice `id`. */
 export type FromProcessor =
   /** It has stopped making sound, for good: it played out, reached its stop,
-   *  or was stolen as another started. */
-  | { kind: 'ended'; id: number }
+   *  or was stolen as another started. `unheard` when it was cut before its
+   *  first sample, which the engine reports as a drop rather than an end. */
+  | { kind: 'ended'; id: number; unheard?: true }
   /** It started past the voice limit, because node voices fill the bus and
    *  only the main thread can stop one. */
   | { kind: 'over'; id: number }

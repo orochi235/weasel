@@ -1,93 +1,202 @@
-import type { LiveVoice } from './liveVoice';
+import type { LiveVoice, Slots } from './liveVoice';
+import { makeRoom, stealRank } from './voicePool';
+
+/**
+ * A voice holds its bus for an interval: from `when` to `until`. A steal is decided by who sounds at the incoming
+ * voice's start, by the rule the voice processor's guard uses (`makeRoom`), and stays revocable until then: every
+ * steal still to come is decided again, in start order, whenever a voice is seated or freed, or an end moves.
+ */
+
+/** Seconds far enough past any context's clock to stand for no stop: a source node takes no `stop(Infinity)`, so a
+ *  cut withdrawn from a voice with no end of its own is moved here. */
+const NEVER_S = Number.MAX_SAFE_INTEGER;
 
 /** The gain the 'quietest' policy ranks a voice by: one on its way out goes first. */
 export const stealGain = (voice: LiveVoice): number =>
-  voice.fading || voice.releasing ? 0 : voice.baseGain * voice.spatialGain;
+  stealRank('quietest', voice.when, voice.baseGain * voice.spatialGain, voice.fading || voice.releasing);
+
+/** When `voice` will have ended, engine ms: the least of its own end, its fade's, and its cut. */
+const endOf = (voice: LiveVoice): number => Math.min(voice.ends, voice.fadeEnd, voice.cut?.at ?? Infinity);
+
+/** Whether `voice` sounds at `at`, engine ms. */
+const soundsAt = (voice: LiveVoice, at: number): boolean =>
+  voice.when <= at && endOf(voice) > at && voice.source?.ended !== true;
+
+/** Which of two voices began first. */
+const first = (a: LiveVoice, b: LiveVoice): boolean => a.when < b.when || (a.when === b.when && a.id < b.id);
+
+const sameCut = (a: LiveVoice['cut'], b: LiveVoice['cut']): boolean => a?.at === b?.at && a?.by === b?.by;
 
 /** Tell the bus's voice processor when a node voice holds its slot, if it has one to tell. */
-export function rehold(voice: LiveVoice): void {
+function rehold(voice: LiveVoice): void {
   if (voice.slot !== null && !voice.remote) voice.slots.watch?.hold(voice);
 }
 
-/** Run `change`, and report the voice's slot again if that moved its end. */
+/** Write `voice`'s deadlines where they take effect: its source's stop or cut, `until`, and the processor's hold.
+ *  Nothing else writes any of them, so a fade, a release and a steal each move only their own. */
+export function settle(voice: LiveVoice): void {
+  const { source, written } = voice;
+  if (source?.cut) {
+    // A worklet voice ends at its own end, and the processor keeps a stop and a cut apart.
+    if (voice.fadeEnd !== written.stop && Number.isFinite(voice.fadeEnd)) {
+      written.stop = voice.fadeEnd;
+      source.stop(voice.fadeEnd / 1000);
+    }
+    if (!sameCut(voice.cut, written.cut)) {
+      written.cut = voice.cut;
+      const { cut } = voice;
+      source.cut(cut ? cut.at / 1000 : null, cut?.by.remote ? cut.by.id : undefined);
+    }
+  } else if (source) {
+    const stop = Math.min(voice.fadeEnd, voice.cut?.at ?? Infinity, voice.endsItself ? Infinity : voice.ends);
+    if (stop !== written.stop) {
+      try {
+        source.stop(Number.isFinite(stop) ? stop / 1000 : NEVER_S);
+        written.stop = stop;
+      } catch { /* already ended */ }
+    }
+  }
+  const until = endOf(voice);
+  if (until !== voice.until) {
+    voice.until = until;
+    rehold(voice);
+  }
+}
+
+/**
+ * Decide every steal on `slots`'s bus still to come: each seated voice yet to start, and `newcomer`, in start order,
+ * cuts what it must of the voices sounding at its start. A cut already past stands. Returns the voices `newcomer`
+ * cuts at once, for the caller to tear down.
+ */
+function plan(slots: Slots, now: number, newcomer: LiveVoice | null): LiveVoice[] {
+  const seated = [...slots.byToken.values()];
+  const was = seated.map((v) => v.cut);
+  for (const v of seated) if (v.cut && v.cut.at > now) v.cut = null;
+  const placed = seated.filter((v) => v !== newcomer && v.when <= now);
+  const thieves = seated.filter((v) => v === newcomer || v.when > now).sort((a, b) => (first(a, b) ? -1 : 1));
+  for (const thief of thieves) {
+    const at = Math.max(thief.when, now);
+    // One with no length never sounds, so it takes no one's place.
+    if (endOf(thief) > at) {
+      makeRoom(
+        placed,
+        slots.limit,
+        0,
+        (v) => soundsAt(v, at),
+        (v) => stealRank(slots.steal, v.when, v.baseGain * v.spatialGain, v.fading || v.releasing),
+        first,
+        (v) => { v.cut = { at, by: thief }; },
+      );
+    }
+    placed.push(thief);
+  }
+  const doomed: LiveVoice[] = [];
+  seated.forEach((v, i) => {
+    if (sameCut(v.cut, was[i])) return;
+    if (v.cut && v.cut.at <= now) doomed.push(v);
+    else settle(v);
+  });
+  return doomed;
+}
+
+/** Decide the bus's steals again; `newcomer` is a voice just seated, which tears down what it cuts at once. */
+function replan(slots: Slots, newcomer: LiveVoice | null = null, teardown?: (voice: LiveVoice) => void): void {
+  if (slots.planning) {
+    slots.dirty = true;
+    return;
+  }
+  slots.planning = true;
+  try {
+    let doomed = plan(slots, slots.clock(), newcomer);
+    for (;;) {
+      // Freeing each replans, which the flag defers to the next pass here.
+      for (const v of doomed) teardown?.(v);
+      if (!slots.dirty) break;
+      slots.dirty = false;
+      doomed = plan(slots, slots.clock(), null);
+    }
+  } finally {
+    slots.planning = false;
+    slots.dirty = false;
+  }
+}
+
+/** Run `change`, which moves `voice`'s own end or fade, then write it and decide the bus's steals again. */
 export function holding(voice: LiveVoice, change: () => void): void {
-  const before = voice.until;
+  const before = endOf(voice);
   change();
-  if (voice.until !== before) rehold(voice);
+  settle(voice);
+  if (voice.slot !== null && endOf(voice) !== before) replan(voice.slots);
 }
 
 const recordOf = (voice: LiveVoice) => ({ startedAt: voice.when, gain: stealGain(voice) });
 
-function seat(voice: LiveVoice, { slot, token }: { slot: number; token: number }): void {
+function seat(voice: LiveVoice): void {
+  const { slot, token } = voice.slots.pool.admit(recordOf(voice));
   voice.slot = slot;
   voice.token = token;
   voice.slots.byToken.set(token, voice);
-}
-
-/** Give a stolen voice's place to `voice`: cut now, or at `voice`'s start when only that is still to come. */
-function stealFrom(victim: LiveVoice, voice: LiveVoice, now: number, teardown: (voice: LiveVoice) => void): void {
-  if (!victim.source || victim.when > now || voice.when <= now) {
-    teardown(victim);
-    return;
-  }
-  const at = voice.when / 1000;
-  try {
-    if (voice.remote && victim.source.cede) victim.source.cede(at, voice.id);
-    else victim.source.stop(at);
-  } catch {
-    teardown(victim);
-    return;
-  }
-  holding(victim, () => { victim.until = Math.min(victim.until, voice.when); });
-}
-
-/** Take a slot for a voice about to start, stealing one from a full bus. */
-export function claimSlot(voice: LiveVoice, now: number, teardown: (voice: LiveVoice) => void): void {
-  const { slots } = voice;
-  const acquired = slots.pool.acquire(recordOf(voice));
-  seat(voice, acquired);
-  const victim = acquired.stolen === null ? undefined : slots.byToken.get(acquired.stolen);
-  if (victim) stealFrom(victim, voice, now, teardown);
   rehold(voice);
 }
 
-/** Take a slot for a worklet voice that is already sounding. Its processor made
- *  room for it when it started, so nothing is stolen here: until the `ended` of
- *  whatever it cut arrives, the pool can be past its limit. */
-export function admitSlot(voice: LiveVoice): void {
-  seat(voice, voice.slots.pool.admit(recordOf(voice)));
+/** Seat a voice about to start, cutting what it must of the voices sounding at its start: at once, by tearing them
+ *  down, when that is now. */
+export function claimSlot(voice: LiveVoice, teardown: (voice: LiveVoice) => void): void {
+  seat(voice);
+  replan(voice.slots, voice, teardown);
 }
 
-/** Seat a worklet voice again, after a steal that came too late to be carried out. */
+/** Seat a worklet voice that is already sounding. Its processor made room for it when it started, so it cuts no
+ *  one: until the `ended` of whatever it cut arrives, more can sound than the limit. */
+export function admitSlot(voice: LiveVoice): void {
+  seat(voice);
+  replan(voice.slots);
+}
+
+/** The processor did not carry out `voice`'s cut, its thief having started already: it plays on. */
 export function readmitSlot(voice: LiveVoice): void {
-  if (!voice.source || voice.source.ended) return;
-  voice.slots.byToken.delete(voice.token);
-  voice.until = Infinity;
-  admitSlot(voice);
+  if (!voice.source || voice.source.ended || !voice.cut) return;
+  voice.cut = null;
+  // The processor never applied it, so there is nothing to withdraw.
+  voice.written.cut = null;
+  settle(voice);
 }
 
 export function freeSlot(voice: LiveVoice): void {
   if (voice.slot === null) return;
-  voice.slots.byToken.delete(voice.token);
-  // Safe on the steal path too: the pool has already reissued this slot
-  // under a new token, and it ignores a release carrying the old one.
-  voice.slots.pool.release(voice.slot, voice.token);
-  if (!voice.remote) voice.slots.watch?.free(voice);
+  const { slots } = voice;
+  slots.byToken.delete(voice.token);
+  slots.pool.release(voice.slot, voice.token);
+  if (!voice.remote) slots.watch?.free(voice);
   voice.slot = null;
+  // What it was to cut plays on, and what it would have been cut for may now fit.
+  replan(slots);
 }
 
-/** Stop the node voice the policy picks, if more are sounding than the bus's
- *  limit: the processor started one past it, having no voice of its own to cut. */
-export function stealNode(slots: LiveVoice['slots'], now: number, teardown: (voice: LiveVoice) => void): void {
-  const sounding = (v: LiveVoice): boolean =>
-    v.source !== null && !v.source.ended && v.when <= now && v.until > now;
+/** How many voices on the bus sound now. */
+export function soundingNow(slots: Slots): number {
+  const now = slots.clock();
   let count = 0;
-  for (const v of slots.byToken.values()) if (sounding(v)) count += 1;
-  if (count <= slots.limit) return;
-  const token = slots.pool.evict((t) => {
-    const v = slots.byToken.get(t);
-    return v !== undefined && !v.remote && sounding(v);
-  });
-  const victim = token === null ? undefined : slots.byToken.get(token);
-  if (victim) teardown(victim);
+  for (const v of slots.byToken.values()) if (soundsAt(v, now)) count += 1;
+  return count;
+}
+
+/** Stop the node voice the policy picks, if more sound than the bus's limit: the processor started one past it,
+ *  having no voice of its own to cut. One for each such start, as it reports each. */
+export function stealNode(slots: Slots, teardown: (voice: LiveVoice) => void): void {
+  const now = slots.clock();
+  let count = 0;
+  let victim: LiveVoice | undefined;
+  let low = 0;
+  for (const v of slots.byToken.values()) {
+    if (!v.source || !soundsAt(v, now)) continue;
+    count += 1;
+    if (v.remote) continue;
+    const r = stealRank(slots.steal, v.when, v.baseGain * v.spatialGain, v.fading || v.releasing);
+    if (victim === undefined || r < low || (r === low && first(v, victim))) {
+      victim = v;
+      low = r;
+    }
+  }
+  if (count > slots.limit && victim) teardown(victim);
 }

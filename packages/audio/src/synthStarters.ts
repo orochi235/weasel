@@ -2,7 +2,7 @@ import { resolveEnvelope, type Envelope } from './envelope';
 import { periodicWave } from './periodicWave';
 import { sourceGroup, type LiveVoice, type SourceLike, type Starter } from './liveVoice';
 import {
-  checkNoise, envelopeOnParam, noiseBuffer, resolveNote, voiceFilter, type ResolvedNote,
+  envelopeOnParam, noiseBuffer, ownNoise, ownNote, voiceFilter, type OwnedNote, type ResolvedNote,
 } from './synthVoice';
 import type { Inharmonic, NoiseOptions, NoteOptions, VoiceFilter, Waveform } from './types';
 
@@ -44,20 +44,17 @@ function synthStart(
   const { nodes, retune } = make(t0, filter?.node ?? shaper);
   voice.retune = retune;
   retune();
-  const stopAll = (at: number): void => { for (const n of nodes) n.stop(at); };
+  // Oscillators never end by themselves: the engine writes the voice's end to them as a stop (`settle`).
+  voice.endsItself = false;
   voice.release = () => {
     const at = Math.max(ctx.currentTime, t0);
-    // Already past its gate: the release is running and the stop is booked.
+    // Already past its gate: the release is running and its end is known.
     if (gate !== undefined && (at - t0) * 1000 >= gate) return;
     amp.release(at);
     filter?.release(at);
-    stopAll(at + env.release / 1000);
-    voice.until = at * 1000 + env.release;
+    voice.ends = at * 1000 + env.release;
   };
-  if (gate !== undefined) {
-    stopAll(t0 + (gate + env.release) / 1000);
-    voice.until = t0 * 1000 + gate + env.release;
-  }
+  if (gate !== undefined) voice.ends = t0 * 1000 + gate + env.release;
   return nodes.length === 1 ? nodes[0] : sourceGroup(nodes);
 }
 
@@ -65,7 +62,7 @@ function synthStart(
  *  wave, or one sine per partial of an inharmonic wave. */
 function noteOscillators(
   ctx: BaseAudioContext,
-  note: NoteOptions,
+  note: OwnedNote,
   { from, glideTo, partials }: ResolvedNote,
   applyWave: (osc: OscillatorNode, wave: Exclude<Waveform, Inharmonic>) => void,
   t0: number,
@@ -75,9 +72,10 @@ function noteOscillators(
   const tone = (ratio: number): OscillatorNode => {
     const osc = ctx.createOscillator();
     osc.frequency.setValueAtTime(from * ratio, t0);
-    if (glideTo !== undefined) {
-      const end = t0 + (note.glide!.ms ?? note.duration ?? 100) / 1000;
-      if (note.glide!.curve === 'linear') osc.frequency.linearRampToValueAtTime(glideTo * ratio, end);
+    const { glide } = note;
+    if (glideTo !== undefined && glide) {
+      const end = t0 + (glide.ms ?? note.duration ?? 100) / 1000;
+      if (glide.curve === 'linear') osc.frequency.linearRampToValueAtTime(glideTo * ratio, end);
       else osc.frequency.exponentialRampToValueAtTime(glideTo * ratio, end);
     }
     return osc;
@@ -114,12 +112,14 @@ export function createSynthStarters(ctx: BaseAudioContext, random: () => number)
   };
 
   return {
+    // Each reads only what it owns from the call, so an edit to the caller's object before the voice starts
+    // reaches nothing that was checked.
     note(note) {
-      const resolved = resolveNote(note);
+      const { patch, resolved } = ownNote(note);
       return {
         ready: () => true,
-        start: (voice, whenMs) => synthStart(ctx, voice, whenMs, note, (t0, into) => {
-          const oscs = noteOscillators(ctx, note, resolved, applyWave, t0, into);
+        start: (voice, whenMs) => synthStart(ctx, voice, whenMs, patch, (t0, into) => {
+          const oscs = noteOscillators(ctx, patch, resolved, applyWave, t0, into);
           return {
             nodes: oscs,
             retune: () => {
@@ -131,12 +131,12 @@ export function createSynthStarters(ctx: BaseAudioContext, random: () => number)
     },
 
     noise(noise) {
-      checkNoise(noise);
+      const patch = ownNoise(noise);
       return {
         ready: () => true,
-        start: (voice, whenMs) => synthStart(ctx, voice, whenMs, noise, (t0, into) => {
+        start: (voice, whenMs) => synthStart(ctx, voice, whenMs, patch, (t0, into) => {
           const source = ctx.createBufferSource();
-          source.buffer = noiseBuffer(ctx, noise.noise);
+          source.buffer = noiseBuffer(ctx, patch.noise);
           source.loop = true;
           source.connect(into);
           // A random point in the loop, so two hits in a row are not the same hit.

@@ -57,6 +57,97 @@ describe("synthVoices: 'worklet'", () => {
     }]);
   });
 
+  it('posts a note played with a time already past for now', async () => {
+    const { ctx, engine, posted } = await harness();
+    ctx._advance(40);
+    engine.playNote({ pitch: 440, when: -50 });
+    engine.playNote({ pitch: 440, when: 20 });
+    const at = posted('note').map((m) => (m as { at: number }).at);
+    expect(at).toHaveLength(2);
+    for (const t of at) expect(t).toBeCloseTo(ctx.currentTime, 9);
+  });
+
+  it('ramps the gain of a voice still waiting to start from the call, as on nodes', async () => {
+    const { ctx, engine, posted } = await harness();
+    const voice = engine.playNote({ pitch: 440, when: 2000, gain: 0.2 });
+    voice.setGain(1, 3000);
+    voice.setGain(1, 1000);
+    expect(posted('level')).toEqual([
+      { kind: 'level', id: 1, value: 1, end: ctx.currentTime + 3 },
+      { kind: 'level', id: 1, value: 1, end: ctx.currentTime + 1 },
+    ]);
+  });
+
+  it('leaves a sounding voice alone when an immediate booking on a full bus throws', async () => {
+    let fail = false;
+    const { engine, run, posted } = await harness({
+      voiceLimit: 1,
+      random: () => { if (fail) throw new Error('no entropy'); return 0.5; },
+    });
+    const held = engine.playNote({ pitch: 440 });
+    await run(25);
+    fail = true;
+    expect(() => engine.playNoise({ noise: 'white' })).toThrow('no entropy');
+    expect(posted('stop')).toEqual([]);
+    expect(posted('noise')).toEqual([]);
+    expect(held.isPlaying()).toBe(true);
+    expect(engine.activeVoices()).toBe(1);
+  });
+
+  it('builds no half-made bus when its processor cannot be wired in, and tries afresh next time', async () => {
+    const { engine, worklet, run } = await harness();
+    const Real = globalThis.AudioWorkletNode;
+    let refuse = true;
+    globalThis.AudioWorkletNode = function Refusing(...args: ConstructorParameters<typeof AudioWorkletNode>) {
+      const n = new Real(...args) as unknown as { connect: () => void };
+      if (refuse) n.connect = () => { throw new Error('refused'); };
+      return n;
+    } as never;
+    try {
+      expect(() => engine.playNote({ pitch: 440 })).toThrow('refused');
+      expect(worklet.nodes[0].port.onmessage).toBeNull();
+      expect(engine.activeVoices()).toBe(0);
+      refuse = false;
+      const note = engine.playNote({ pitch: 440 });
+      await run(25);
+      expect(worklet.nodes).toHaveLength(2);
+      expect(worklet.nodes[1].connectedTo).toHaveLength(1);
+      expect(worklet.nodes[1].posted.map((m) => m.kind)).toEqual(['note']);
+      expect(note.isPlaying()).toBe(true);
+    } finally {
+      globalThis.AudioWorkletNode = Real;
+    }
+  });
+
+  it('plays a bus on nodes once its processor fails, settling what it had booked', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { ctx, engine, run, node, worklet, flush } = await harness();
+    const sounding = { onDone: vi.fn(), onDrop: vi.fn() };
+    const waiting = { onDone: vi.fn(), onDrop: vi.fn() };
+    engine.playNote({ pitch: 440, ...sounding });
+    engine.playNote({ pitch: 440, when: 500, ...waiting });
+    await run(25);
+    const dead = node();
+    (dead as unknown as { onprocessorerror: () => void }).onprocessorerror();
+    await flush();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(sounding.onDone).toHaveBeenCalledTimes(1);
+    expect(waiting.onDrop).toHaveBeenCalledWith('failed');
+    expect(waiting.onDone).not.toHaveBeenCalled();
+    expect(engine.activeVoices()).toBe(0);
+    expect(dead.connectedTo).toEqual([]);
+    const posts = dead.posted.length;
+    const later = engine.playNote({ pitch: 440 });
+    await run(25);
+    expect(ctx._oscillators).toHaveLength(1);
+    expect(worklet.nodes).toHaveLength(1);
+    expect(dead.posted).toHaveLength(posts);
+    expect(later.isPlaying()).toBe(true);
+    await run(1000);
+    expect(waiting.onDone).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
   it('runs one processor per bus, wired into that bus', async () => {
     const { engine, worklet } = await harness();
     engine.playNote({ pitch: 440 });
@@ -85,10 +176,11 @@ describe("synthVoices: 'worklet'", () => {
     engine.playNote({ pitch: 660, when: 200 });
     await run(25);
     expect(engine.activeVoices()).toBe(1);
-    expect(posted('stop')).toEqual([]);
+    expect(posted('cut')).toEqual([]);
     await run(75);
     expect(engine.activeVoices()).toBe(1);
-    expect(posted('stop')).toEqual([{ kind: 'stop', id: 1, at: 0.2, by: 2 }]);
+    expect(posted('stop')).toEqual([]);
+    expect(posted('cut')).toEqual([{ kind: 'cut', id: 1, at: 0.2, by: 2 }]);
     expect(first.isPlaying()).toBe(true);
   });
 
@@ -116,8 +208,8 @@ describe("synthVoices: 'worklet'", () => {
   it('reports no lateness for a worklet voice whose pass came late, as it was not', async () => {
     const onLate = vi.fn();
     const { ctx, engine, run } = await harness({ onLate });
-    engine.playNote({ pitch: 440, when: 300, duration: 20 });
-    engine.playNote({ pitch: 440, when: 300, duration: 20, bus: 'music' });
+    engine.playNote({ pitch: 440, when: 300 });
+    engine.playNote({ pitch: 440, when: 300, bus: 'music' });
     ctx._advance(600);
     await run(25);
     expect(engine.activeVoices()).toBe(2);
@@ -137,7 +229,7 @@ describe("synthVoices: 'worklet'", () => {
     await run(25);
     voice.stop(50);
     expect(posted('level').at(-1)).toEqual({ kind: 'level', id: 1, value: 0, end: ctx.currentTime + 0.05 });
-    expect(posted('stop')).toEqual([{ kind: 'stop', id: 1, at: ctx.currentTime + 0.05 }]);
+    expect(posted('stop')).toEqual([{ kind: 'stop', id: 1, at: expect.closeTo(ctx.currentTime + 0.05, 9) }]);
     expect(voice.isPlaying()).toBe(true);
     node()._ended(1);
     await Promise.resolve();

@@ -46,6 +46,33 @@ describe('the voice limit on the audio clock, while the main thread is stalled',
       expect(notes.map((n) => n.isPlaying())).toEqual([true, false, false, true]);
     });
 
+    it(`drops, not ends, a voice cut on its first frame by one due with it; ${order}`, async () => {
+      const { engine, stall, wake, processor } = await harness({ voiceLimit: 1 });
+      const first = { onDone: vi.fn(), onDrop: vi.fn() };
+      const second = { onDone: vi.fn(), onDrop: vi.fn() };
+      engine.playNote(held({ when: 300, ...first }));
+      const last = engine.playNote(held({ when: 300, ...second }));
+      stall(400);
+      expect(processor().sounding()).toEqual([2]);
+      await wake(order);
+      expect(first.onDone).not.toHaveBeenCalled();
+      expect(first.onDrop).toHaveBeenCalledWith('stopped');
+      expect(second.onDrop).not.toHaveBeenCalled();
+      expect(last.isPlaying()).toBe(true);
+      expect(engine.activeVoices()).toBe(1);
+    });
+
+    it(`ends, not drops, a zero-length note nobody cut; ${order}`, async () => {
+      const { engine, stall, wake } = await harness({ voiceLimit: 1 });
+      const onDone = vi.fn();
+      const onDrop = vi.fn();
+      engine.playNote(held({ when: 300, duration: 0, onDone, onDrop }));
+      stall(400);
+      await wake(order);
+      expect(onDone).toHaveBeenCalledTimes(1);
+      expect(onDrop).not.toHaveBeenCalled();
+    });
+
     it(`steals no second voice for a note whose room a finished one had made; ${order}`, async () => {
       const { engine, stall, wake, run, processor } = await harness({ voiceLimit: 2 });
       const long = engine.playNote(held({}));
@@ -73,6 +100,16 @@ describe('the voice limit on the audio clock, while the main thread is stalled',
     expect(processor().sounding()).toEqual([2, 3]);
   });
 
+  it('ranks an inverted voice by its level, not below silence, under quietest', async () => {
+    const { engine, stall, run, processor } = await harness({ voiceLimit: 2, steal: 'quietest' });
+    engine.playNote(held({ gain: -1 }));
+    engine.playNote(held({ gain: 0.1 }));
+    await run(50);
+    engine.playNote(held({ when: 200, gain: 0.5 }));
+    stall(300);
+    expect(processor().sounding()).toEqual([1, 3]);
+  });
+
   it('ranks a voice by the gain it was last set to', async () => {
     const { engine, stall, run, processor } = await harness({ voiceLimit: 2, steal: 'quietest' });
     const first = engine.playNote(held({ gain: 0.2 }));
@@ -90,10 +127,10 @@ describe('the voice limit on the audio clock, while the main thread is stalled',
     await run(900);
     expect(processor().peak()).toBe(1);
     expect(processor().sounding()).toEqual([4]);
-    expect(node().posted.filter((m) => m.kind === 'stop' && m.by !== undefined)).toEqual([
-      { kind: 'stop', id: 1, at: 0.35, by: 2 },
-      { kind: 'stop', id: 2, at: 0.5, by: 3 },
-      { kind: 'stop', id: 3, at: 0.65, by: 4 },
+    expect(node().posted.filter((m) => m.kind === 'cut')).toEqual([
+      { kind: 'cut', id: 1, at: 0.35, by: 2 },
+      { kind: 'cut', id: 2, at: 0.5, by: 3 },
+      { kind: 'cut', id: 3, at: 0.65, by: 4 },
     ]);
   });
 
@@ -106,27 +143,36 @@ describe('the voice limit on the audio clock, while the main thread is stalled',
     expect(engine.activeVoices()).toBe(1);
   });
 
-  it('keeps a voice whose steal arrived after its thief had started', async () => {
-    const { engine, run, stall, wake, ctx, node, processor } = await harness({ voiceLimit: 2 });
+  it('steals nothing for a note that starts after a booked one has played out', async () => {
+    const { engine, run, stall, wake, node, processor } = await harness({ voiceLimit: 2 });
     const a = engine.playNote(held({}));
     await run(25);
     engine.playNote(held({ when: 60, duration: 15 }));
     await run(25);
     const late = engine.playNote(held({ when: 120 }));
-    // The engine picks on a clock reading the audio thread has already left behind.
-    const { currentTime } = ctx;
-    stall(100);
-    const reached = ctx.currentTime;
-    ctx.currentTime = currentTime;
-    await Promise.resolve();
-    ctx.currentTime = reached;
-    expect(node().posted.at(-1)).toEqual({ kind: 'stop', id: 1, at: 0.12, by: 3 });
-    expect(processor().sounding()).toEqual([1, 3]);
-    stall(25);
+    stall(125);
     await wake();
+    expect(node().posted.filter((m) => m.kind === 'cut')).toEqual([]);
     expect(processor().sounding()).toEqual([1, 3]);
     expect(a.isPlaying() && late.isPlaying()).toBe(true);
     expect(engine.activeVoices()).toBe(2);
+  });
+
+  it('keeps a voice whose steal arrived after its thief had started, with the end of its fade', async () => {
+    const { engine, run, ctx, node } = await harness({ voiceLimit: 1 });
+    const a = engine.playNote(held({}));
+    await run(25);
+    engine.playNote(held({ when: 100 }));
+    await run(50);
+    expect(node().posted.filter((m) => m.kind === 'cut')).toEqual([{ kind: 'cut', id: 1, at: 0.1, by: 2 }]);
+    a.stop(500);
+    ctx._advance(50);
+    // The processor's answer: the thief had begun, and it made its own room.
+    node().port.onmessage?.({ data: { kind: 'kept', id: 1 } });
+    expect(a.isPlaying()).toBe(true);
+    expect(engine.activeVoices()).toBe(2);
+    ctx._advance(500);
+    expect(engine.activeVoices()).toBe(1);
   });
 });
 

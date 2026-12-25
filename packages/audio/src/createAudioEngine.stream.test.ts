@@ -5,6 +5,7 @@ import {
   type FakeGain, type FakeMediaElement, type FakeMediaSource, type FakeNode, type FakePanner,
 } from './testing/fakeAudioContext';
 import { allPaths } from './testing/graphWalk';
+import { createStreamStarters } from './streamStarter';
 
 async function harness(over: Record<string, unknown> = {}) {
   const ctx = createFakeAudioContext();
@@ -63,6 +64,31 @@ describe('engine.stream', () => {
     // input → (empty insert chain's link) → fader → master → destination.
     const routes = allPaths(chainOf(sources[0]).bus, ctx.destination);
     expect(routes.map((r) => r.length)).toEqual([5]);
+  });
+
+  it('refuses crossOrigin with an element of its own, leaving its earlier stream playing', async () => {
+    const { engine, tick } = await harness();
+    const el = createFakeMediaElement();
+    const first = engine.stream(el as never);
+    tick();
+    const opts = { crossOrigin: 'anonymous' } as const;
+    // @ts-expect-error crossOrigin goes only with a URL.
+    expect(() => engine.stream(el as unknown as HTMLMediaElement, opts)).toThrow(/crossOrigin before its src/);
+    tick();
+    await flush();
+    expect([first.isPlaying(), el.paused, el.crossOrigin]).toEqual([true, false, null]);
+    expect(engine.activeVoices()).toBe(1);
+  });
+
+  it('starts at the offset and loop it was called with, whatever the caller does to its options after', async () => {
+    const { engine, tick } = await harness();
+    const el = createFakeMediaElement();
+    const opts = { offset: 1500, loop: true };
+    engine.stream(el as never, opts);
+    opts.offset = -1;
+    opts.loop = false;
+    tick();
+    expect([el.currentTime, el.loop]).toEqual([1.5, true]);
   });
 
   it('opens a URL as a new media element', async () => {
@@ -255,6 +281,56 @@ describe('engine.stream', () => {
     el._fire('pause');
     await flush();
     expect(second.isPlaying()).toBe(true);
+  });
+
+  it('keeps a restream playing through the ended event its earlier voice left queued', async () => {
+    const { engine, tick } = await harness();
+    for (const opts of [{ offset: 0 }, {}]) {
+      const el = createFakeMediaElement();
+      engine.stream(el as never);
+      tick();
+      el._settle('ended');
+      // From its start, or played at its end, which seeks it back there: either way still seeking.
+      const second = engine.stream(el as never, opts);
+      tick();
+      el._deliver('ended');
+      await flush();
+      expect(second.isPlaying()).toBe(true);
+      el._fire('seeked');
+      el._fire('ended');
+      await flush();
+      expect(second.isPlaying()).toBe(false);
+    }
+  });
+
+  it('lets go of an ended stream from the element it played, however it ended', async () => {
+    const { ctx, engine, tick } = await harness();
+    const { streaming } = createStreamStarters(ctx as never, { setTimer: () => 0, clearTimer: () => {} });
+    const ends: ((el: ReturnType<typeof createFakeMediaElement>, voice: { stop(): void }) => void)[] = [
+      (_el, voice) => voice.stop(),
+      (el) => el._fire('ended'),
+      (el) => { el.pause(); el._fire('pause'); },
+      () => engine.stopAll(),
+    ];
+    for (const end of ends) {
+      const el = createFakeMediaElement();
+      const voice = engine.stream(el as never);
+      tick();
+      expect(streaming.get(el as never)).toBe(voice);
+      end(el, voice);
+      await flush();
+      expect(streaming.has(el as never)).toBe(false);
+    }
+    const el = createFakeMediaElement();
+    engine.stream(el as never);
+    tick();
+    const second = engine.stream(el as never);
+    tick();
+    await flush();
+    expect(streaming.get(el as never)).toBe(second);
+    engine.dispose();
+    await flush();
+    expect(streaming.has(el as never)).toBe(false);
   });
 
   it('stops with its cancelKey', async () => {

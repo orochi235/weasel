@@ -1,7 +1,10 @@
 import { after, LONGEST_TIMER_MS } from '@weasel-js/registry';
 
 /** Runs in the worker. A message with `ms` books timer `id`; one without clears
- *  it. Each timer posts its id back once, when it elapses, as `after` waits. */
+ *  it. Each timer posts its id back once, when it elapses, as `after` waits.
+ *  `at` is when the main thread booked it, on the clock both threads share
+ *  (`timeOrigin + now()`, since each has its own origin): the worker waits what
+ *  is left of `ms`, so its startup and the message's trip count against it. */
 const WORKER_SOURCE = `const timers = new Map();
 const LONGEST = ${LONGEST_TIMER_MS};
 self.onmessage = (e) => {
@@ -16,7 +19,8 @@ self.onmessage = (e) => {
       self.postMessage(id);
     }, Math.min(left, LONGEST)));
   };
-  wait(e.data.ms);
+  const spent = e.data.at === undefined ? 0 : performance.timeOrigin + performance.now() - e.data.at;
+  wait(Math.max(0, e.data.ms - Math.max(0, spent)));
 };
 `;
 
@@ -99,7 +103,7 @@ export function createTickTimer(): TickTimer {
       const id = nextId++;
       const p: Pending = { cb, ms, at: performance.now() };
       pending.set(id, p);
-      if (spawned) spawned.worker.postMessage({ id, ms });
+      if (spawned) spawned.worker.postMessage({ id, ms, at: performance.timeOrigin + p.at });
       else arm(id, p);
       return id;
     },
