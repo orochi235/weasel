@@ -1,8 +1,8 @@
 ---
 '@weasel-js/prefs-kernel': minor
-'@weasel-js/ui': minor
-'@weasel-js/prefs': patch
-'@weasel-js/labkit': patch
+'@weasel-js/ui': major
+'@weasel-js/prefs': major
+'@weasel-js/labkit': major
 ---
 
 An alias in a list's or a map's entry is disabled while the leaf it shows is, where variants of the item point it at different leaves.

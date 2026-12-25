@@ -1,5 +1,5 @@
 ---
-'@weasel-js/ui': patch
+'@weasel-js/ui': major
 ---
 
 A map editor keeps a stored entry when another row's key is typed through it, and stores that row once its key is its own

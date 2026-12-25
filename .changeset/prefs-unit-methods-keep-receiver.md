@@ -1,5 +1,5 @@
 ---
-'@weasel-js/prefs-kernel': patch
+'@weasel-js/prefs-kernel': major
 ---
 
 A function unit written as an object literal can read `this` in `toDisplay`, `fromDisplay`, and `format`, however the resolved unit's functions are called.

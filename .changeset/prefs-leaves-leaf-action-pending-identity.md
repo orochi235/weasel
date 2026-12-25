@@ -1,5 +1,5 @@
 ---
-'@weasel-js/ui': patch
+'@weasel-js/ui': major
 ---
 
 An action leaf that replaces another at the same path is not disabled by the other's `run` still pending

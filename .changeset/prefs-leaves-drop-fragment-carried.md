@@ -1,5 +1,5 @@
 ---
-'@weasel-js/ui': patch
+'@weasel-js/ui': major
 ---
 
 A row inside a fragment slides with the group that moves it on a drop, rather than overshooting by the group's move

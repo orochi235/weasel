@@ -1,5 +1,5 @@
 ---
-'@weasel-js/prefs': patch
+'@weasel-js/prefs': major
 ---
 
 A Bundles asset refuses a section where a bundle goes and a setting inside a bundle, rows its readers never read

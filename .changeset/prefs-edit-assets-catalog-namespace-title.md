@@ -1,5 +1,5 @@
 ---
-'@weasel-js/prefs': patch
+'@weasel-js/prefs': major
 ---
 
 An action catalog files `edit.undo` and `edit:compact` under two groups, even though both groups are titled Edit

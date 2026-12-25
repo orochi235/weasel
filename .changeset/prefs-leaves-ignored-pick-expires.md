@@ -1,5 +1,5 @@
 ---
-'@weasel-js/ui': patch
+'@weasel-js/ui': major
 ---
 
 A preferences form scrolls to a row selected from another control even after its owner ignored a pick made in the form
