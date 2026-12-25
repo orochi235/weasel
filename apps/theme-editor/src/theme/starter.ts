@@ -33,7 +33,9 @@ export function starterDefinition(name: string, parent: string | null = 'weasel'
       accent: {
         kind: 'lightness',
         steps: ['soft', 'base', 'strong'],
-        lightness: [0.252, 0.471],
+        // Around the brand's lightness (about 0.5 for the default seed), so `strong`, which accent text and hover read on
+        // the dark surface, ends lighter than `base`, as weasel's own pins do.
+        lightness: [0.28, 0.69],
         anchor: { base: '{seeds.brand}' },
         chroma: { peak: 0, lightBias: 1, darkBias: 1 },
       },

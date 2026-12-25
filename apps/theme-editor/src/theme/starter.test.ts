@@ -1,4 +1,4 @@
-import { derive, toLch } from '@weasel-js/theme/engine';
+import { contrast, derive, toLch } from '@weasel-js/theme/engine';
 import { describe, expect, it } from 'vitest';
 import { lookupOf } from './fixtures';
 import { countTokens } from './model';
@@ -13,6 +13,13 @@ describe('starterDefinition', () => {
     expect(result.issues).toEqual([]);
     expect(result.provenance['gray-800']).toMatchObject({ layer: 'ramps', pinned: false });
     expect(countTokens(harbor, result, harbor, { mode: 'dark' }).overridden).toBe(0);
+  });
+
+  it('ends its accent lighter than the brand, so accent text reads on the dark surface', () => {
+    const L = (token: string) => toLch(String(result.tokens[token].value)).L;
+    expect(L('accent-soft')).toBeLessThan(L('accent-base'));
+    expect(L('accent-strong')).toBeGreaterThan(L('accent-base'));
+    expect(contrast(String(result.tokens['accent-strong'].value), String(result.tokens['gray-800'].value))).toBeGreaterThanOrEqual(4.5);
   });
 
   it('keeps chroma at both ends of its accent', () => {
