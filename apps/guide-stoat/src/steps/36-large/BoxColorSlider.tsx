@@ -6,11 +6,19 @@ import { BOX_COLORS, boxWithColor, colorIndexOf } from './edits';
 
 type StoatScene = Scene<StoatData, StoatLayer>;
 
+/** A swatch as the slider says it: its color, and the fill's opacity when that is not whole, so a faded fill is not
+ *  announced as the plain swatch. */
+function swatchText(scene: StoatScene, id: NodeId, index: number): string {
+  const data = scene.get(id)?.data;
+  const opacity = data?.role === 'box' ? data.fill.paint?.opacity ?? 1 : 1;
+  return opacity === 1 ? BOX_COLORS[index] : `${BOX_COLORS[index]} at ${Math.round(opacity * 100)}% opacity`;
+}
+
 /** What the color slider shows for a box, read from the box each render: the swatch, what it says, and why it is
  *  held, if it is. A fill outside the palette sits at -1, below the first swatch, and says so. */
 export function boxColorOf(scene: StoatScene, id: NodeId): { value: number; valueText: string; held?: string } {
   const index = colorIndexOf(scene, id);
-  const shown = { value: index, valueText: index < 0 ? 'A fill outside the palette' : BOX_COLORS[index] };
+  const shown = { value: index, valueText: index < 0 ? 'A fill outside the palette' : swatchText(scene, id, index) };
   if (scene.get(id) === undefined) return { ...shown, held: 'The box is gone' };
   return scene.isLocked(id) ? { ...shown, held: 'The box is locked' } : shown;
 }

@@ -9126,3 +9126,8 @@ Calls the lanes made without a ruling:
   when neither does; None, a width of 0, opacity 0, and a transparent color all show nothing. Filling the block with
   the outline's color, on the reading that a small box shows little but its outline, was the alternative, and is false
   for an outline in world units (apps.guide-stoat.src.steps.36-large D40).
+- 2026-12-25 (the ruling's direction): Chapter 36's color slider and Paint change a box's fill color and keep its
+  opacity, through `paintWithColor`, so a 30% `#9ecae1` sits on the first swatch, choosing that swatch changes
+  nothing, and the slider announces the opacity beside the swatch. Reading a faded fill as outside the palette was the
+  alternative, and would send the thumb to -1 for every swatch chosen on a faded box
+  (apps.guide-stoat.src.steps.36-large D49, D61).
