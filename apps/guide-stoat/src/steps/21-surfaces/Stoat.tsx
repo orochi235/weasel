@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import {
   BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, WeaselProvider, asNodeId, createPagesLayer, createToolOptionValues,
   defaultCommitAdapter, defineAction, fitViewToPage, key, useAction, useDepSource, useScene, useYoke, type AddNodeSpec, type NodeId,
@@ -146,7 +146,7 @@ function StoatEditor() {
     ],
     [spacing, accentEvery, snap.toBoxes],
   );
-  const { rulers, preset: rulersPreset, guides } = useRulers();
+  const { rulers, preset: rulersPreset, guides, clearGuides } = useRulers();
   // --8<-- [start:main-features]
   // The guides stay, drawn and snapped to, while the rulers are hidden.
   const mainFeatures = useMemo(
@@ -177,9 +177,16 @@ function StoatEditor() {
   const [canvas, setCanvas] = useState<SceneCanvasApi | null>(null);
   // Both canvases join one yoke, so they have one active tool between them.
   const yoke = useYoke();
+  // Open replaces the document in the same scene. What React holds about the last one is keyed by `documentKey`, and
+  // the guides placed over it are dropped, outside the history.
+  const [documentKey, setDocumentKey] = useState(0);
+  const didLoad = useCallback(() => {
+    setDocumentKey((k) => k + 1);
+    clearGuides();
+  }, [clearGuides]);
   // The rest of Stoat's commands: saving and opening, zooming, fitting, recoloring, and moving the group, each an
   // action. Open reports what it did to the status line.
-  useCommands({ scene, canvas, group: ID.group, report: setFileStatus });
+  useCommands({ scene, canvas, group: ID.group, report: setFileStatus, didLoad });
   useOpeningFit(canvas);
   // The sidebar's width, which the seam beside it sets: a preference, so a reload keeps it. The frame may leave it
   // less, which only what is shown follows.
@@ -225,7 +232,7 @@ function StoatEditor() {
         </Bar.Group>
         <ColorField aria-label="Paint color" value={paintColor} onChange={setPaintColor} />
         <Field orientation="row" label="Start's color">
-          <BoxColorSlider scene={scene} id={ID.start} />
+          <BoxColorSlider key={documentKey} scene={scene} id={ID.start} />
         </Field>
         <GridField spacing={spacing} onSpacing={setSpacing} />
         {/* What the last Open did: last on the toolbar, so its changing words move nothing. */}
@@ -315,7 +322,7 @@ function StoatEditor() {
             <TreePanel scene={scene} />
           </SidebarPanel>
           <SidebarPanel title="History">
-            <HistoryPanel scene={scene} />
+            <HistoryPanel key={documentKey} scene={scene} />
           </SidebarPanel>
         </Sidebar>
       </div>

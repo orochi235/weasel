@@ -132,7 +132,9 @@ placed guide moves it, and dropping it back on a ruler removes it.
 **Guides live outside the document.** They are kept in a `GuideStore`, here the one `useGuides()` holds in React
 state, and they are not scene nodes, so they are not saved with the file. Placing, moving, and removing one is
 still one undo step each, "Add Guide", "Move Guide", and "Remove Guide", because the rulers commit an op that
-writes to the store and joins the canvas's history.
+writes to the store and joins the canvas's history. Opening a file clears them, outside the history: guides
+placed over one document would go on drawing and snapping in the next, and the load has already dropped the
+entries that would undo them.
 
 Stoat wraps the rulers in a hook that returns them with a preset:
 
