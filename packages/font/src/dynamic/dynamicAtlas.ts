@@ -78,6 +78,8 @@ interface Face extends DynamicFace {
    * never holds a record a later emptying of the pages skips.
    */
   retired: false | 'evicted' | 'unregistered';
+  /** Its family was auto-enrolled and lost that enrollment when this, its last face, was retired. */
+  lapsedEnrollment: boolean;
 }
 
 /** How many clusters with no color glyph a face remembers. A miss takes no atlas room, so emptying the pages never
@@ -103,6 +105,31 @@ let faces = new Map<string, Face>();
 /** Faces retired from `faces`, by key, while something may still hold them, so asking for that face again revives
  *  the one held rather than making a second. Weak, or retiring would not bound memory. */
 let retiredFaces = new Map<string, WeakRef<Face>>();
+/** How many faces of each family `faces` holds, for a family's last face to know it is the last. */
+let familyFaces = new Map<string, number>();
+
+function addFace(key: string, face: Face): void {
+  faces.set(key, face);
+  familyFaces.set(face.family, (familyFaces.get(face.family) ?? 0) + 1);
+}
+
+/** Take `face` out of `faces`. An auto-enrolled family whose last face this was is enrolled no longer: the `'canvas'`
+ *  policy enrolls it again, at no cost, on its next miss. */
+function removeFace(key: string, face: Face): void {
+  faces.delete(key);
+  const left = (familyFaces.get(face.family) ?? 1) - 1;
+  if (left > 0) {
+    familyFaces.set(face.family, left);
+    return;
+  }
+  familyFaces.delete(face.family);
+  if (!autoEnrolledFamilies.has(face.family)) return;
+  canvasFamilies.delete(face.family);
+  autoEnrolledFamilies.delete(face.family);
+  face.lapsedEnrollment = true;
+  // `listCanvasFonts` names it no longer.
+  notifyGlyphReadySoon();
+}
 /** How many faces the tier keeps measured. Past it the oldest is dropped, as
  *  `unregisterCanvasFont` drops one, so a weight tween or a font field typed
  *  into cannot grow the map, and the remeasure on every font load, without end. */
@@ -228,7 +255,7 @@ const faceKey = (family: string, weight: number, style: FontStyle): string => `$
 
 /** Take `face` out of `faces`, its bakes abandoned and its glyphs forgotten, for a holder to bring back. */
 function retireFace(key: string, face: Face, why: 'evicted' | 'unregistered'): void {
-  faces.delete(key);
+  removeFace(key, face);
   const dropped = new Set<BmFontChar>();
   collectGlyphs(face, dropped);
   dropBakes(dropped);
@@ -254,8 +281,12 @@ function reenterFace(face: Face): boolean {
   else if (faces.size >= MAX_DYNAMIC_FACES) dropOldestFace();
   retiredFaces.delete(key);
   face.retired = false;
+  if (face.lapsedEnrollment) {
+    face.lapsedEnrollment = false;
+    autoEnrollCanvasFont(face.family);
+  }
   measureFace(face);
-  faces.set(key, face);
+  addFace(key, face);
   return true;
 }
 
@@ -331,7 +362,7 @@ export function getDynamicFace(
   const live = (): boolean => !face.retired || reenterFace(face);
 
   const face: Face = {
-    family, weight, style, font, clusters, missedClusters, shaped, retired: false,
+    family, weight, style, font, clusters, missedClusters, shaped, retired: false, lapsedEnrollment: false,
     requestGlyph(cp: number): BmFontChar {
       if (!live()) return record(cp, r.rasterize(family, weight, style, cp));
       const cached = font.charMap.get(cp);
@@ -388,7 +419,7 @@ export function getDynamicFace(
   };
   measureFace(face);
   if (faces.size >= MAX_DYNAMIC_FACES) dropOldestFace();
-  faces.set(key, face);
+  addFace(key, face);
   stopWatchingLoads ??= watchFontLoads(refreshFamilies);
   return face;
 }
@@ -453,6 +484,7 @@ export function _resetDynamicFontsForTests(): void {
   autoEnrolledFamilies.clear();
   faces = new Map();
   retiredFaces = new Map();
+  familyFaces = new Map();
   _resetPagesForTests();
   _resetBakeQueueForTests();
   stopWatchingLoads?.();

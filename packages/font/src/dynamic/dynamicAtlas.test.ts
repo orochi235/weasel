@@ -500,6 +500,48 @@ describe('how many faces it keeps', () => {
   });
 });
 
+describe('a family the canvas policy enrolled', () => {
+  /** What resolving a family under the `'canvas'` policy does. */
+  const resolveAuto = (family: string) => {
+    const face = getDynamicFace(family, 400, 'normal');
+    autoEnrollCanvasFont(family);
+    return face;
+  };
+
+  it('is enrolled no longer once its last face leaves the cache, so a font field typed into stays bounded', () => {
+    setFontFallbackPolicy('canvas');
+    registerCanvasFont('Kept');
+    getDynamicFace('Kept', 400, 'normal');
+    for (let i = 0; i < MAX_DYNAMIC_FACES + 40; i++) resolveAuto(`Typed ${i}`);
+    const listed = listCanvasFonts();
+    expect(listed.length).toBeLessThanOrEqual(MAX_DYNAMIC_FACES + 1);
+    expect(listed.some((f) => f.family === 'Typed 0')).toBe(false);
+    expect(listed.some((f) => f.family === `Typed ${MAX_DYNAMIC_FACES + 39}`)).toBe(true);
+    expect(isCanvasFont('Kept')).toBe(true);
+  });
+
+  it('says so once the code running now returns', async () => {
+    setFontFallbackPolicy('canvas');
+    for (let i = 0; i < MAX_DYNAMIC_FACES; i++) resolveAuto(`Typed ${i}`);
+    await Promise.resolve();
+    const notified = vi.fn();
+    subscribeGlyphReady(notified);
+    getDynamicFace('Other', 400, 'normal');
+    expect(notified).not.toHaveBeenCalled();
+    await Promise.resolve();
+    expect(notified).toHaveBeenCalledTimes(1);
+  });
+
+  it('is enrolled again when a face of it still held comes back', () => {
+    setFontFallbackPolicy('canvas');
+    const held = resolveAuto('Typed');
+    for (let i = 0; i < MAX_DYNAMIC_FACES; i++) getDynamicFace('Other', 100 + i, 'normal');
+    expect(isCanvasFont('Typed')).toBe(false);
+    held.requestGlyph(65);
+    expect(listCanvasFonts()).toContainEqual({ family: 'Typed', enrollment: 'auto' });
+  });
+});
+
 describe('the test reset', () => {
   it('cancels an emptying still waiting, and forgets what each texture cache was sent', async () => {
     pageSizedGlyphs();
