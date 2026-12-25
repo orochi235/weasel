@@ -13,19 +13,31 @@ export const BADGE_BASES: readonly BadgeBase[] = Object.keys(BASES) as BadgeBase
 /** Every treatment a composed badge's `effects` can name. */
 export const BADGE_EFFECTS: readonly BadgeEffect[] = Object.keys(EFFECTS) as BadgeEffect[];
 
+/**
+ * A copy of `value` no caller can reach the registry through: arrays and plain objects copied all the way down, and
+ * anything else, a function such as an edge cap included, as it is.
+ */
+function detached<T>(value: T): T {
+  if (Array.isArray(value)) return value.map(detached) as T;
+  if (value !== null && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype) {
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, detached(item)])) as T;
+  }
+  return value;
+}
+
 /** The params `shape` draws with where a badge's `shapeParams` sets none; empty for a shape that takes none. */
 export function badgeShapeDefaults(shape: BadgeShape): Readonly<Record<string, unknown>> {
-  return { ...requireRegistryEntry(SHAPES, shape, 'shape').defaults };
+  return detached({ ...requireRegistryEntry(SHAPES, shape, 'shape').defaults });
 }
 
 /** The params `base` draws with where a composed badge's `baseParams` sets none; empty for a base that takes none. */
 export function badgeBaseDefaults(base: BadgeBase): Readonly<Record<string, unknown>> {
-  return { ...requireRegistryEntry(BASES, base, 'base').defaults };
+  return detached({ ...requireRegistryEntry(BASES, base, 'base').defaults });
 }
 
 /** The params `effect` draws with where its spec's `params` sets none; empty for an effect that takes none. */
 export function badgeEffectDefaults(effect: BadgeEffect): Readonly<Record<string, unknown>> {
-  return { ...requireRegistryEntry(EFFECTS, effect, 'effect').defaults };
+  return detached({ ...requireRegistryEntry(EFFECTS, effect, 'effect').defaults });
 }
 
 /**
@@ -61,8 +73,8 @@ export function badgeShapeComposition<S extends BadgeShape>(
   const spec = entry.compose(params ?? {});
   return {
     base: spec.base as BadgeBase,
-    baseParams: { ...spec.baseParams },
-    effects: (spec.effects ?? []).map((effect) => ({ ...effect, params: { ...effect.params } }) as BadgeEffectSpec),
+    baseParams: detached({ ...spec.baseParams }),
+    effects: (spec.effects ?? []).map((effect) => ({ ...effect, params: detached({ ...effect.params }) }) as BadgeEffectSpec),
   };
 }
 
