@@ -35,10 +35,17 @@ export type PathEffectKindParams<K extends PathEffect['kind']> = K extends 'twee
   ? TweenParams
   : PathEffectParams<Extract<PathEffect, { kind: K }>>;
 
-type IntersectionOf<U> = (U extends unknown ? (u: U) => void : never) extends (i: infer I) => void ? I : never;
-
 /** Edit Path Effect's params naming `kind`: which nodes, and that kind's settings only. */
-type EditKindParams<K extends PathEffect['kind']> = Omit<PathEffectKindParams<K>, 'hideSources'> & { ids?: readonly string[]; kind: K };
+export type EditPathEffectKindParams<K extends PathEffect['kind']> =
+  Omit<PathEffectKindParams<K>, 'hideSources'> & { ids?: readonly string[]; kind: K };
+
+/** Edit Path Effect's params naming no kind, for a mixed selection: which nodes, and every kind's settings together,
+ *  each effect taking the fields it has. */
+export type EditPathEffectMixedParams = Omit<
+  // Every kind's settings intersected: a union turned into an intersection through contravariant inference.
+  (PathEffectKindParams<PathEffect['kind']> extends infer U ? (U extends unknown ? (u: U) => void : never) extends (i: infer I) => void ? I : never : never),
+  'hideSources'
+> & { ids?: readonly string[]; kind?: undefined };
 
 /**
  * The `editPathEffect` action's params: which nodes and effect kind they edit, and the settings. Naming a `kind`
@@ -46,8 +53,8 @@ type EditKindParams<K extends PathEffect['kind']> = Omit<PathEffectKindParams<K>
  * every kind's settings are taken together. Not `hideSources`, which only a new effect takes.
  */
 export type EditPathEffectParams =
-  | { [K in PathEffect['kind']]: EditKindParams<K> }[PathEffect['kind']]
-  | (Omit<IntersectionOf<PathEffectKindParams<PathEffect['kind']>>, 'hideSources'> & { ids?: readonly string[]; kind?: undefined });
+  | { [K in PathEffect['kind']]: EditPathEffectKindParams<K> }[PathEffect['kind']]
+  | EditPathEffectMixedParams;
 
 /** `offsetPath`'s params: how far to grow each outline (a negative distance shrinks it), and how its corners join. */
 export type OffsetPathParams = { distance?: number; join?: OffsetPathOptions['join']; miterLimit?: number };
