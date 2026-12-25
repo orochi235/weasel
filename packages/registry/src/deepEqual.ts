@@ -1,3 +1,4 @@
+import { getOwn } from './getOwn';
 import { isPlainObject } from './isPlainObject';
 
 /** Options for {@link deepEqual}. */
@@ -12,7 +13,59 @@ export interface DeepEqualOptions {
  * value — a function, a class instance (an `Array` subclass's included), a `Date`, a `Map` — equals only itself
  * (`Object.is`). Values that hold themselves compare by shape: two cycles that unfold alike are equal.
  */
-export function deepEqual(a: unknown, b: unknown, opts: DeepEqualOptions = {}): boolean {
+export function deepEqual(a: unknown, b: unknown, opts?: DeepEqualOptions): boolean {
+  if (Object.is(a, b)) return true;
+  if (!opts?.undefinedAsAbsent) {
+    const quick = quickCompare(a, b, QUICK_BUDGET);
+    if (quick !== UNDECIDED) return quick !== UNEQUAL;
+  }
+  return fullCompare(a, b, opts ?? {});
+}
+
+/** How many containers {@link quickCompare} opens before it hands the comparison on. It bounds the recursion's
+ *  depth, and the work a cycle costs before it reaches {@link fullCompare}, which can tell it apart. */
+const QUICK_BUDGET = 256;
+const UNEQUAL = -1;
+const UNDECIDED = -2;
+
+/**
+ * `deepEqual` for the shapes nearly every caller passes — plain objects keyed by strings, dense plain arrays with
+ * no other keys, nested within `budget` containers — by plain recursion, with none of {@link fullCompare}'s
+ * bookkeeping. Returns the budget left when they are equal, {@link UNEQUAL} when they are not, and
+ * {@link UNDECIDED} for a shape it leaves to `fullCompare`: a hole, a symbol key, an array's own non-index key, or
+ * more containers than `budget`, which is how a cycle arrives there.
+ */
+function quickCompare(a: unknown, b: unknown, budget: number): number {
+  if (Object.is(a, b)) return budget;
+  if (typeof a !== 'object' || a === null || typeof b !== 'object' || b === null) return UNEQUAL;
+  if (budget === 0) return UNDECIDED;
+  budget--;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    if (!isPlainArray(a) || !isPlainArray(b) || a.length !== b.length) return UNEQUAL;
+    if (!isDense(a) || !isDense(b)) return UNDECIDED;
+    for (let i = 0; i < a.length && budget >= 0; i++) budget = quickCompare(a[i], b[i], budget);
+    return budget;
+  }
+  if (!isPlainObject(a) || !isPlainObject(b)) return UNEQUAL;
+  if (Object.getOwnPropertySymbols(a).length > 0 || Object.getOwnPropertySymbols(b).length > 0) return UNDECIDED;
+  const keys = Object.keys(a);
+  if (keys.length !== Object.keys(b).length) return UNEQUAL;
+  for (let i = 0; i < keys.length && budget >= 0; i++) {
+    const k = keys[i]!;
+    budget = isOwnEnumerable(b, k) ? quickCompare(a[k], getOwn(b, k), budget) : UNEQUAL;
+  }
+  return budget;
+}
+
+/** Whether every index of `a` holds an own enumerable value and it has no other enumerable key, symbols aside. */
+function isDense(a: unknown[]): boolean {
+  if (Object.getOwnPropertySymbols(a).length > 0 || Object.keys(a).length !== a.length) return false;
+  for (let i = 0; i < a.length; i++) if (!isOwnEnumerable(a, i)) return false;
+  return true;
+}
+
+/** `deepEqual` for any input: a work list with every pair of containers it has met. */
+function fullCompare(a: unknown, b: unknown, opts: DeepEqualOptions): boolean {
   const pairs = new Map<object, Set<object>>();
   // A work list rather than recursion, so input nested however deep cannot overflow the stack.
   const todo: [unknown, unknown][] = [[a, b]];
@@ -87,7 +140,7 @@ function isIndex(k: string): boolean {
   return Number.isInteger(n) && n >= 0 && n < 2 ** 32 - 1 && String(n) === k;
 }
 
-function isOwnEnumerable(o: object, k: Key): boolean {
+function isOwnEnumerable(o: object, k: Key | number): boolean {
   return Object.prototype.propertyIsEnumerable.call(o, k);
 }
 
