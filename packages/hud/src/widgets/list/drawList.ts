@@ -5,8 +5,8 @@ import {
 } from '@weasel-js/ui-logic';
 import { drawCutParts, type CutMarks } from './drawCuts';
 import { resolveCurrentColor } from '@weasel-js/theme';
-import { hudMeasureEnv, startX } from '../../measureEnv';
-import { ellipsize, textWidth } from '../../menu/textWidth';
+import { hudFace, hudMeasureEnv, startX, type HudFace } from '../../measureEnv';
+import { ellipsize } from '../../menu/textWidth';
 import type { HudDrawCtx, WidgetBounds } from '../../widget';
 import { textCommandFromRuns } from '@weasel-js/core';
 import { solidFill } from '@weasel-js/paint';
@@ -65,17 +65,20 @@ export const hudItemList: HeadlessComponent<HudListState, RowListLayout, HudList
     const subtle = resolveCurrentColor(t['--wzl-fg-subtle'], fg);
     const env = hudMeasureEnv(ctx, target.fontFamily);
     const { layout } = measureRowList(state, exactly(b.width, b.height), env);
-    const font = { fontFamily: target.fontFamily ?? ctx.defaultFont, fontSize: layout.metrics.font.size };
+    const family = target.fontFamily ?? ctx.defaultFont;
+    // Each part in the face the measure fitted it in: rows in `font`, the empty message in `emptyFont`'s italic.
+    const rowFace = hudFace(layout.metrics.font, family);
     // ItemList.module.css's `.label`: one line, `text-overflow: ellipsis` at its box's width.
-    const text = (s: string, x: number, y: number, w: number, h: number, color: string): DrawCommand => {
-      const shown = ellipsize(s, w, font.fontSize, font.fontFamily);
-      const at = ctx.direction === 'rtl' ? startX({ x, width: w }, textWidth(shown, font.fontSize, font.fontFamily), 'rtl') : x;
-      return textCommandFromRuns(at, y, [{ text: shown, fill: solidFill(color) }], font, undefined, h, 'center');
+    const text = (face: HudFace, s: string, x: number, y: number, w: number, h: number, color: string): DrawCommand => {
+      const shown = ellipsize(s, w, face.font.fontSize, family, face.measure);
+      const at = ctx.direction === 'rtl' ? startX({ x, width: w }, face.width(shown), 'rtl') : x;
+      return textCommandFromRuns(at, y, [{ text: shown, fill: solidFill(color) }], face.font, undefined, h, 'center');
     };
     if (layout.empty) {
       const e = layout.empty;
       const lineHeight = layout.metrics.lineHeight;
-      return (layout.emptyLines ?? []).map((line, i) => text(line, b.x + e.x, b.y + e.y + i * lineHeight, e.width, lineHeight, subtle));
+      const emptyFace = hudFace(layout.metrics.emptyFont, family);
+      return (layout.emptyLines ?? []).map((line, i) => text(emptyFace, line, b.x + e.x, b.y + e.y + i * lineHeight, e.width, lineHeight, subtle));
     }
     const radius = envPx(env, '--wzl-radius-sm', 0);
     const out: DrawCommand[] = [];
@@ -97,7 +100,7 @@ export const hudItemList: HeadlessComponent<HudListState, RowListLayout, HudList
           stroke: { paint: { kind: 'solid', color: t['--wzl-border'] }, width: 1 },
         });
       }
-      out.push(text(row.label, b.x + box.label.x, y, box.label.width, r.height, row.muted ? subtle : fg));
+      out.push(text(rowFace, row.label, b.x + box.label.x, y, box.label.width, r.height, row.muted ? subtle : fg));
       // ItemList's `outline: 2px; outline-offset: -2px`: a ring just inside the row, unless the keyboard is on a cut.
       if (state.ring && state.active === i && (state.cutMarks?.focused ?? null) === null) {
         const inset = RING_WIDTH / 2;
@@ -109,7 +112,7 @@ export const hudItemList: HeadlessComponent<HudListState, RowListLayout, HudList
       }
     });
     const marks = state.cutMarks ?? { focused: null, dragging: null, hover: null };
-    out.push(...drawCutParts(layout, { ...marks, ring: state.ring }, t, { x: b.x, y: top }, font.fontFamily, radius));
+    out.push(...drawCutParts(layout, { ...marks, ring: state.ring }, t, { x: b.x, y: top }, family, radius));
     const bottom = Math.max(...[...layout.rows, ...layout.cuts, ...layout.heads].map(({ rect: r }) => r.y + r.height));
     const overflows = scroll > 0 || bottom > b.height;
     return overflows ? [{ kind: 'group', clip: { kind: 'rect', ...b }, children: out }] : out;

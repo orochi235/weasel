@@ -7,8 +7,8 @@ import { IDLE_PRESS, isPressKey, pressStep, type PressInput, type PressState } f
 import {
   envPx, exactly, measureButton, type ButtonFace, type ButtonLayout, type ButtonSize, type HeadlessComponent,
 } from '@weasel-js/ui-logic';
-import { hudMeasureEnv, startX } from '../measureEnv';
-import { ellipsize, textWidth } from '../menu/textWidth';
+import { hudFace, hudMeasureEnv, startX } from '../measureEnv';
+import { ellipsize } from '../menu/textWidth';
 import { textCommandFromRuns } from '@weasel-js/core';
 import { solidFill } from '@weasel-js/paint';
 
@@ -97,13 +97,15 @@ export const hudButton: HeadlessComponent<HudButtonState, ButtonLayout, HudButto
     const out: DrawCommand[] = [{
       kind: 'path', path: roundRectPath(b.x, b.y, b.width, b.height, radius), fill: solidFill(color),
     }];
-    const font = { fontFamily: target.fontFamily ?? ctx.defaultFont, fontSize: layout.metrics.font.size };
+    // The face the measure fitted the label in: its weight and style as well as its size.
+    const face = hudFace(layout.metrics.font, target.fontFamily ?? ctx.defaultFont);
+    const { font } = face;
     for (const { part, rect } of layout.parts) {
       if (part !== 'label') continue;
       // Held to the label part's width, which the measure trims to what the button leaves it.
-      const label = ellipsize(state.label ?? '', rect.width, font.fontSize, font.fontFamily);
+      const label = ellipsize(state.label ?? '', rect.width, font.fontSize, font.fontFamily, face.measure);
       out.push(textCommandFromRuns(
-        b.x + startX(rect, ctx.direction === 'rtl' ? textWidth(label, font.fontSize, font.fontFamily) : 0, ctx.direction), b.y,
+        b.x + startX(rect, ctx.direction === 'rtl' ? face.width(label) : 0, ctx.direction), b.y,
         [{ text: label, fill: solidFill(target.textColor ?? t['--wzl-fg']) }],
         font,
         undefined, b.height, 'center',
