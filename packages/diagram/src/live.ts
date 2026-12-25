@@ -216,20 +216,37 @@ export function useLiveLayout<TPose>(opts: UseLiveLayoutOptions<TPose>): LiveLay
   const build = useCallback((): boolean => {
     const graphs = graphsOf(optsRef.current);
     shape.current = shapeOf(graphs.all);
-    const plan = planFor(graphs, optsRef.current);
+    const failed = (error: unknown): void => {
+      const onError = optsRef.current.onError;
+      if (onError) onError(error);
+      else console.error(error);
+    };
+    let plan: ReturnType<typeof planFor>;
+    // A planner that throws as it is asked has failed to answer, as one whose promise rejects has; a layout's throw is
+    // the caller's.
+    if (typeof optsRef.current.algorithm === 'object') {
+      try {
+        plan = planFor(graphs, optsRef.current);
+      } catch (error) {
+        pending.drop();
+        producer.current = null;
+        failed(error);
+        return false;
+      }
+    } else {
+      plan = planFor(graphs, optsRef.current);
+    }
     if (plan === null || !isPromise(plan)) {
       install(graphs, plan);
       return true;
     }
+    // The answer is for this scene's graph: a scene swapped in meanwhile is another document, however alike.
+    const scene = optsRef.current.scene;
     pending.request(plan, (answer) => {
-      if (!sameGraph(graphs.all, graphsOf(optsRef.current).all)) return;
+      if (optsRef.current.scene !== scene || !sameGraph(graphs.all, graphsOf(optsRef.current).all)) return;
       install(graphs, answer);
       run.start();
-    }, (error) => {
-      const onError = optsRef.current.onError;
-      if (onError) onError(error);
-      else console.error(error);
-    });
+    }, failed);
     return false;
   }, [optsRef, install, pending, run]);
 
