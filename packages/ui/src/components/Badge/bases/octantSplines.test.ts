@@ -174,8 +174,10 @@ describe('a spline outline swept with any sample count', () => {
         for (let k = 0; k < sectors; k++) {
           const v = verts[(k * verts.length) / sectors]!;
           const θ = rot + (k / sectors) * 2 * Math.PI;
-          expect(v[0]).toBeCloseTo(50 + radius(0) * Math.cos(θ), 9);
-          expect(v[1]).toBeCloseTo(50 + radius(0) * Math.sin(θ), 9);
+          // A quadrant starts each sector at s = 0; an octant alternates cardinals (s = 0) and diagonals (s = 1).
+          const r = radius(mode === 'octant' && k % 2 === 1 ? 1 : 0);
+          expect(v[0]).toBeCloseTo(50 + r * Math.cos(θ), 9);
+          expect(v[1]).toBeCloseTo(50 + r * Math.sin(θ), 9);
         }
       }
     }
