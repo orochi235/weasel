@@ -34,7 +34,7 @@ Before the full run, the changed tests of 1739, 1741, and 1705 passed on the bat
 3. 1741 also fixes quantity.format D33: close that defect against it.
 4. Ask Mike before pushing. Then remove the batch worktree and branch.
 
-**The batch after**: 1742's repair, 1744, 1745, and a paths and snap run, as the guided-drive session ("Weasel skulkr guided fix rounds") sends their tips. It
+**The batch after**: 1744 (green, scour1744-group-b1 at 9bd480ef24, a `major` geom changeset), and 1742's repair, 1745, and a paths and snap run, as the guided-drive session ("Weasel skulkr guided fix rounds") sends their tips. It
 commits nothing more to a branch once it is in a batch, and it is filing 1705's sibling bugs in the other chapters itself.
 
 **Traps met.** `npm run test:batch` stops one half when the other fails, so the halves run apart. A fleet job other than vitest can
