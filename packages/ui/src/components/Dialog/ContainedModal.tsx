@@ -1,5 +1,5 @@
 import {
-  forwardRef, useContext, useEffect, useMemo, useRef, useState,
+  forwardRef, useEffect, useRef,
   type CSSProperties, type HTMLAttributes, type KeyboardEvent, type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
@@ -7,6 +7,7 @@ import { FocusScope, mergeProps, useFocusManager, useOverlay } from 'react-aria'
 import { OverlayTriggerStateContext, type ModalRenderProps } from 'react-aria-components';
 import { claimAttribute } from '@weasel-js/react';
 import type { Claim } from '@weasel-js/registry';
+import { useOpenState } from './useOpenState';
 
 /** Props for {@link ContainedModal}. */
 export interface ContainedModalProps {
@@ -29,30 +30,6 @@ export interface ContainedModalProps {
   isEntering?: boolean;
   isExiting?: boolean;
   children: ReactNode;
-}
-
-/** Open state, controlled by `open` when it is given, in the shape React Aria's dialog reads its `close` from.
- *  Given neither `open` nor `defaultOpen`, an enclosing `<DialogTrigger>`'s state, as React Aria's modal reads it. */
-function useOpenState({ open: controlled, defaultOpen, onOpenChange }: ContainedModalProps) {
-  const trigger = useContext(OverlayTriggerStateContext);
-  const [own, setOwn] = useState(defaultOpen ?? false);
-  const open = controlled ?? own;
-  const local = useMemo(() => {
-    const setOpen = (next: boolean) => {
-      if (controlled === undefined) setOwn(next);
-      if (next !== open) onOpenChange?.(next);
-    };
-    return {
-      isOpen: open,
-      setOpen,
-      open: () => setOpen(true),
-      close: () => setOpen(false),
-      toggle: () => setOpen(!open),
-      point: null,
-      setPoint: () => {},
-    };
-  }, [open, controlled, onOpenChange]);
-  return controlled === undefined && defaultOpen === undefined && trigger ? trigger : local;
 }
 
 /**
