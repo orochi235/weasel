@@ -107,7 +107,7 @@ export function PaletteLab() {
           {!palette.feasible && (
             <p className={styles.infeasible} role="status">
               <strong>No arrangement satisfies these gates.</strong> Showing the closest attempt.{' '}
-              {unmetGates(constraints, palette.stats).join('; ') || 'Loosen a gate or ask for fewer colors.'}
+              {unmetGates(constraints, palette).join('; ') || 'Loosen a gate or ask for fewer colors.'}
             </p>
           )}
           <PalettePreview palette={palette} constraints={constraints} />

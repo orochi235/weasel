@@ -142,7 +142,7 @@ function GatesEditor({ name, entry, draft, merged, lookup, onChange, readOnly, i
   const edit = (update: (e: CategoricalRampDef) => CategoricalRampDef, key: string) =>
     onChange(setRamp(draft, lookup, name, (e) => update(e as CategoricalRampDef) as RampDef), key);
   const setGate: SetConstraint = (key, value) => edit((e) => ({ ...e, gates: { ...(e.gates as object | undefined), [key]: value } as CategoricalRampDef['gates'] }),`ramps.${name}.gates.${String(key)}`);
-  const unmet = palette && !palette.feasible ? unmetGates(c, palette.stats) : [];
+  const unmet = palette && !palette.feasible ? unmetGates(c, palette) : [];
   // The palette lab picks its surface itself, so the panel has no surface control: the ramp's goes here.
   const surface =
     Object.hasOwn(held, 'surface') || !HEX6.test(c.surface) ? (

@@ -1,6 +1,6 @@
-import { floorDegrees, hueGap, toHexPreview, toLch, type Constraints, type generate } from '@weasel-js/theme/engine';
+import { floorDegrees, hasHue, hueGap, type Constraints, type Palette, type Stats } from '@weasel-js/theme/engine';
 
-export type Stats = ReturnType<typeof generate>['stats'];
+export type { Stats };
 
 /** Whether `stats` clears a distance or contrast gate; undefined for a gate set to 0, which is off. */
 export function gateVerdict(c: Constraints, stats: Stats, gate: 'minContrast' | 'minDistance' | 'minSurfaceDistance'): 'ok' | 'bad' | undefined {
@@ -15,7 +15,8 @@ export function gateVerdict(c: Constraints, stats: Stats, gate: 'minContrast' | 
  * "Infeasible" on its own leaves you dragging sliders to find out which one
  * bound — and past about twenty colors more than one usually does.
  */
-export function unmetGates(c: Constraints, stats: Stats): string[] {
+export function unmetGates(c: Constraints, palette: Pick<Palette, 'stats' | 'swatches'>): string[] {
+  const { stats } = palette;
   // The generator drops anchors past `count` and never searches, so no gate is to blame.
   const over = c.anchors.length - c.count;
   if (over > 0) {
@@ -39,7 +40,7 @@ export function unmetGates(c: Constraints, stats: Stats): string[] {
     const [reached, of] = shortfall(stats.minSurfaceDistance, 3, c.minSurfaceDistance, 2);
     out.push(`distance from the surface reaches ${reached} of ${of}`);
   }
-  const pinned = floor > 0 ? closestPins(c) : undefined;
+  const pinned = floor > 0 ? closestPins(c, palette.swatches) : undefined;
   if (pinned && pinned.gap < floor) {
     const [gap, of] = shortfall(pinned.gap, 0, floor, 0);
     out.push(`pinned ${pinned.names[0]} and ${pinned.names[1]} sit ${gap}° apart, so no hue gap can reach ${of}°`);
@@ -72,14 +73,19 @@ function shortfall(reached: number, digits: number, floor: number, floorDigits: 
   return asked;
 }
 
-/** The two anchors nearest in hue, measured as the generator places them. */
-function closestPins(c: Constraints): { gap: number; names: [string, string] } | undefined {
-  const hues = c.anchors.map((a) => toLch(toHexPreview(a)).H);
+/**
+ * The two pins nearest in hue among the colors the generator produced, so equalizing is already applied, and with the
+ * grays its hue gap leaves out left out here too.
+ */
+function closestPins(c: Constraints, swatches: Palette['swatches']): { gap: number; names: [string, string] } | undefined {
+  const pins = swatches.filter((s) => s.anchored && s.anchor !== undefined && hasHue(s.lch.C));
   let best: { gap: number; names: [string, string] } | undefined;
-  for (let i = 0; i < hues.length; i += 1) {
-    for (let j = i + 1; j < hues.length; j += 1) {
-      const gap = hueGap(hues[i], hues[j]);
-      if (!best || gap < best.gap) best = { gap, names: [c.anchors[i].name, c.anchors[j].name] };
+  for (let i = 0; i < pins.length; i += 1) {
+    for (let j = i + 1; j < pins.length; j += 1) {
+      const gap = hueGap(pins[i].lch.H, pins[j].lch.H);
+      // The anchor's own name: a swatch's may have been made unique.
+      const nameOf = (s: (typeof pins)[number]) => c.anchors[s.anchor as number].name;
+      if (!best || gap < best.gap) best = { gap, names: [nameOf(pins[i]), nameOf(pins[j])] };
     }
   }
   return best;
