@@ -8344,3 +8344,8 @@ Calls the lanes made without a ruling:
 - 2026-12-25 (the fixer's call, scour fix 1768): a gantt duration's fraction of a month is that share of the way from
   the whole months before it to the next whole month on the calendar, where it used to be 30 days a month, so from
   January 31 `0.99M` ended after `1M`'s February 28 (plot.gantt D49).
+- 2026-12-25 (the ruling's direction, scour fix 1768): a gantt's `dateFormat` is not changed to one that cannot write
+  a date the chart holds as the same instant (an excluded date, the same day): `setGanttDateFormat` returns the chart
+  as it was where the new format drops a time, does not read a date's year (`YY`, `MM-DD`), or writes a date as text
+  that reads as another (`YYYYMD`). Applying the change and moving the tasks, or leaving dates that no longer read, were
+  the alternatives; dates that did not read before still stay as typed and do not block it (plot.gantt D38).
