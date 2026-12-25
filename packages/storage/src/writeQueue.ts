@@ -1,6 +1,6 @@
 import { after } from '@weasel-js/registry';
 import { isStorageAbsent } from './absent';
-import { createBackoff } from './backoff';
+import { createRetryTimer } from './backoff';
 import type { StorageAdapter } from './types';
 
 /** What the queue holds for a record to delete. */
@@ -71,25 +71,14 @@ export function createWriteQueue(options: WriteQueueOptions): WriteQueue {
   const state = createWriteState(options.settled);
   const { queued, inFlight, take } = state;
   const answers = createAnswers(state);
-  // Set once a write left the queue without landing and will never be sent, with no newer write to its record on its
-  // way: dropped by `discard`, rejected after the stop, or held back from a closing batch. A flush or close asked for
-  // after answers false; one asked for before already waits on that write, unless it did not cover it.
-  let lost = false;
-  const loseOne = (): void => {
-    lost = true;
-  };
-  const write = createWriter(options, state, answers.landed, loseOne);
-  const answered = async (answer: Promise<boolean>): Promise<boolean> => {
-    const lostBefore = lost;
-    return (await answer) && !lostBefore;
-  };
+  const loss = createLoss();
+  const write = createWriter(options, state, answers.landed, loss.lose);
   const backoff = createRetryTimer(retryMs === false ? 0 : retryMs, retryMaxMs);
   const stopRetrying = backoff.stop;
   const batches = createBatches(tellDrained);
   const timer = createSendTimer(debounceMs, maxWaitMs, () => sendNext());
   let followUp: Attempt | null = null;
-  /** Sends the closing batch now if it has not left, for a page leaving while it waits on a batch on its way. */
-  let sendClosingNow: (() => void) | null = null;
+  const closingSend = createHeldSend(batches);
 
   /** Send what is queued once nothing is on its way: a rejected write is back in the queue by then, so a newer write
    *  to its record stands. Every call made while a batch is out shares the one follow-up. */
@@ -139,7 +128,7 @@ export function createWriteQueue(options: WriteQueueOptions): WriteQueue {
   async function sendClosing(batch: Batch, attempt: Attempt): Promise<void> {
     if (batch.length > 0 && !stopped()) await deliver(batch, attempt);
     else {
-      if (batch.length > 0) loseOne();
+      if (batch.length > 0) loss.lose();
       for (const [name] of batch) state.release(name);
       end(attempt);
     }
@@ -170,12 +159,12 @@ export function createWriteQueue(options: WriteQueueOptions): WriteQueue {
       const answer = answers.after(state.owned(), sendNext());
       // With nothing to send, no batch ends to say so.
       if (!batches.busy()) queueMicrotask(tellDrained);
-      return answered(answer);
+      return loss.answered(answer);
     },
     leave: () => {
       timer.stop();
       // A closing batch waits on the batch on its way; leaving, it goes beside it, as a queued write would.
-      sendClosingNow?.();
+      closingSend.now();
       sendNow();
     },
     stopRetrying,
@@ -185,22 +174,51 @@ export function createWriteQueue(options: WriteQueueOptions): WriteQueue {
       const wanted = state.owned();
       const batch = writable() ? take() : [];
       const attempt: Attempt = { ended: false };
-      const start = (): void => {
-        if (sendClosingNow !== start) return;
-        sendClosingNow = null;
-        void sendClosing(batch, attempt);
-      };
-      sendClosingNow = start;
-      batches.whenIdle(start);
-      return answered(answers.after(wanted, attempt));
+      closingSend.hold(() => void sendClosing(batch, attempt));
+      return loss.answered(answers.after(wanted, attempt));
     },
     discard: () => {
       // What is queued is the newest write to its record, and never leaves.
-      if (queued.size > 0) loseOne();
+      if (queued.size > 0) loss.lose();
       queued.clear();
       timer.stop();
       stopRetrying();
     },
+  };
+}
+
+/**
+ * Whether a write left the queue without landing and will never be sent, with no newer write to its record on its way:
+ * dropped by `discard`, rejected after the stop, or held back from a closing batch. A flush or close asked for after
+ * answers false; one asked for before already waits on that write, unless it did not cover it.
+ */
+function createLoss(): { lose(): void; answered(answer: Promise<boolean>): Promise<boolean> } {
+  let lost = false;
+  return {
+    lose: () => {
+      lost = true;
+    },
+    answered: async (answer) => {
+      const lostBefore = lost;
+      return (await answer) && !lostBefore;
+    },
+  };
+}
+
+/** A send held until no batch is on its way, which `now` starts at once if it has not left: for a page leaving. */
+function createHeldSend(batches: { whenIdle(start: () => void): void }): { hold(send: () => void): void; now(): void } {
+  let held: (() => void) | null = null;
+  return {
+    hold: (send) => {
+      const start = (): void => {
+        if (held !== start) return;
+        held = null;
+        send();
+      };
+      held = start;
+      batches.whenIdle(start);
+    },
+    now: () => held?.(),
   };
 }
 
@@ -377,24 +395,3 @@ function createWriteState(settled: WriteQueueOptions['settled']) {
 }
 
 type WriteState = ReturnType<typeof createWriteState>;
-
-/** A timer whose wait backs off, up to `maxMs`, each time it starts, and goes back to `firstMs` on `reset`. */
-function createRetryTimer(firstMs: number, maxMs: number): { start(fn: () => void): void; stop(): void; reset(): void } {
-  const waits = createBackoff(firstMs, maxMs);
-  let cancel: (() => void) | null = null;
-  const stop = (): void => {
-    cancel?.();
-    cancel = null;
-  };
-  return {
-    start: (fn) => {
-      stop();
-      cancel = after(waits.next(), () => {
-        cancel = null;
-        fn();
-      });
-    },
-    stop,
-    reset: waits.reset,
-  };
-}
