@@ -16,7 +16,7 @@ different tool.
 | `@weasel-js/editing` | The actions (`insertAction`, `placeAction`, `insertRotateAction`, `insertRepositionAction`), `INSERT_DRAG_MODS`, `INSERT_REPOSITION_BINDING`, the last-operation forms (`insertParams`, `POLYGON_INSERT_PARAMS`, `STAR_INSERT_PARAMS`), the style keys (`STYLE_OPTION_KEYS`, `insertStyleOf`, `DEFAULT_STROKE_WIDTH`, `InsertStyle`), the dep (`useInsertDepSource`, `KIT_INSERT_KINDS`), the shape tools and their options, the style-option builders, `SHAPE_TOOLS`, and `createPointerFollower`. | A required peer (`>=18`). The `use…` tool hooks and `useInsertDepSource` call it; the `create…` tool builders, the actions, and the option builders do not. |
 | `@weasel-js/editing/presets` | `insert`, `shapeToolsOffered`, and `shapeTools`. | As above. |
 | `@weasel-js/editing/engine` | `insertAction`, and `ENGINE_STANDARD_ACTIONS`, which holds all four insert actions. | As above. |
-| `@weasel-js/core` | The node-factory types (`InsertNodeFactory`, `InsertNodeFactories`, `InsertedNode`, `KitInsertKind`), `createNodeKindPreset`, `nodeTraitsOf`, the dep types (`InsertDep`, `InsertExtras`, `InsertEnds`, `InsertIntoDep`, `InsertLive`, `InsertBehavior`), `InsertParams` and `PlaceParams`, `insertParent`, `insertSite`, `minSizeOf`, `SHAPE_DEFAULTS`, `SHAPE_COUNT_RANGE`, `STAR_RATIO_RANGE`, and the shape-kind table (`SHAPE_KINDS`, `KIT_SHAPE_KINDS`, `kitShapeKindsOf`). `@weasel-js/core/engine` carries the dep types, `insertPreviewExtent`, and the shape-kind table too. | A required peer; none of these names needs it. |
+| `@weasel-js/core` | The node-factory types (`InsertNodeFactory`, `InsertNodeFactories`, `InsertedNode`, `KitInsertKind`), `createNodeKindPreset`, `nodeTraitsOf`, the dep types (`InsertDep`, `InsertExtras`, `InsertExtrasByKind`, `InsertExtrasCommon`, `InsertStyle`, `InsertEnds`, `InsertIntoDep`, `InsertLive`, `InsertBehavior`), `InsertParams` and `PlaceParams`, `insertParent`, `insertSite`, `minSizeOf`, `SHAPE_DEFAULTS`, `SHAPE_COUNT_RANGE`, `STAR_RATIO_RANGE`, and the shape-kind table (`SHAPE_KINDS`, `KIT_SHAPE_KINDS`, `kitShapeKindsOf`). `@weasel-js/core/engine` carries the dep types, `insertPreviewExtent`, and the shape-kind table too. | A required peer; none of these names needs it. |
 
 Tools in general (`ToolDef`, bindings, tool options and how they tune an action) are
 [§5.12](../05-input/12-tools.md); ongoing actions, [§5.7](../05-input/07-ongoing-actions.md); deps,
@@ -109,7 +109,9 @@ from that mirror to the pointer.
 
 ### The extras each kind gets
 
-`InsertExtras` is what `commit` receives beside the box. Any kind may also carry `minSize` and `style`.
+`InsertExtras` is what `commit` receives beside the box: one of the variants `InsertExtrasByKind` declares, so an
+undeclared kind, or a kit kind missing its geometry, is a type error. Any kind may also carry `minSize` and `style`
+(`InsertExtrasCommon`).
 
 | `kind` | Fields |
 |---|---|
@@ -122,7 +124,17 @@ from that mirror to the pointer.
 | `'path'` | `path` (`PolygonPath`, world), `closed`, and `data?`, laid under the path and paint on the node's data. Committed by the pen, with no gesture ends. |
 | `'image'` | `src?`, `opacity?`, `preview?` (`'bitmap'` or `'outline'`, read by the preview alone). |
 | `'group'` | `members`: the ids the Group action is grouping, in paint order, with the box their ink covers. Asked through `peek` alone, for the new group's `data` ([§3.3](../03-the-scene/03-the-tree.md#group-and-ungroup)); no insert makes one. |
-| any other | The params as they stand, with `kind`. |
+| any other | The params as they stand, with `kind`. The kind is declared in `InsertExtrasByKind`, below. |
+
+A kind of your own is declared by augmenting `InsertExtrasByKind`, keyed by its `kind`:
+
+```ts
+declare module '@weasel-js/core' {
+  interface InsertExtrasByKind {
+    box: { kind: 'box'; label?: string } & InsertExtrasCommon;
+  }
+}
+```
 
 A polygon or star with no `center` is inscribed in the box: centered on it, its radius half the shorter side.
 
@@ -247,8 +259,8 @@ An `InsertNodeFactory` is `(bounds, extras) => InsertedNode | null` for one kind
   what it answers. A factory for a new kind adds a kind the kit does not build.
 - **It is also asked on every preview frame**, through `peek`, so it must not count or mint anything.
 - **`InsertNodeFactories`** maps kind to factory; a kit kind's entry is typed for that kind's extras
-  (`KitInsertKind`: `rect`, `line`, `pencil`, and the rest of the named `InsertExtras` kinds), any other kind gets
-  the open shape.
+  (`KitInsertKind`: `rect`, `line`, `pencil`, and the rest of the kit's kinds), and any other kind's entry is
+  typed for the extras its `InsertExtrasByKind` declaration gives it.
 
 **Where factories come from.** `<SceneCanvas insertNodeFactories>`, and the presets' own
 (`FeaturePreset.insertNodeFactories`, or `insert` on `createNodeKindPreset`). They merge by kind, the prop's

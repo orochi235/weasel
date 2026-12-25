@@ -1,11 +1,18 @@
 import {
   asNodeId, createCommitSelectionOps, defaultCommitAdapter, insertSite, useDepRegistry, useDepSource,
-  type InsertDep, type PresetComponentProps, type RectPose,
+  type InsertDep, type InsertExtrasCommon, type PresetComponentProps, type RectPose,
 } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
 import type { InsertStyle } from '@weasel-js/editing';
 import type { BoxData, LabelData } from './drawBox';
 import { useStoatPrefs } from './prefs';
+
+/** `box` is an insert kind of Stoat's own: declared, so an insert of it type-checks, and of no other undeclared kind. */
+declare module '@weasel-js/core' {
+  interface InsertExtrasByKind {
+    box: { kind: 'box'; label?: string } & InsertExtrasCommon;
+  }
+}
 
 /** Stoat's `insert` dep, as a component of Stoat's preset: the canvas renders it with the scene it draws, after the
  *  kit's `insert` preset's component, so it covers that one's dep. An insert of the kind `box` makes a box and its

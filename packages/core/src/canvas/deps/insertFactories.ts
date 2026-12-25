@@ -2,6 +2,7 @@
  *  `insertNodeFactories` and presets' traits, and the `insert` dep that mints the node. */
 import type { DepRegistry } from '@weasel-js/routing/react';
 import type { InsertExtras } from 'interactions/actions/depSchema';
+import type { InsertExtrasByKind, KitInsertExtrasByKind } from 'interactions/actions/insertDeps';
 import type { SceneBatchOptions } from 'core/scene/recorder';
 import type { Rect } from '@weasel-js/geom';
 
@@ -37,16 +38,9 @@ export interface InsertedNode {
 }
 
 /** The kinds the kit's tools insert with extras of their own shape. */
-export type KitInsertKind = InsertExtras extends infer E
-  ? E extends { kind: infer K extends string } ? (string extends K ? never : K) : never
-  : never;
+export type KitInsertKind = keyof KitInsertExtrasByKind;
 
-/** The extras each of the kit's own insert kinds carries, which {@link InsertExtrasByKind} starts from. */
-export type KitInsertExtrasByKind = { [K in KitInsertKind]: Extract<InsertExtras, { kind: K }> };
-
-/** Extras supplied to factories by insert kind. Augment this interface to register custom kinds. */
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- Consumers augment this interface.
-export interface InsertExtrasByKind extends KitInsertExtrasByKind {}
+export type { InsertExtrasByKind, KitInsertExtrasByKind };
 
 /** Factories registered by insert kind, each receiving the extras declared for that kind. */
 export type InsertNodeFactories = {

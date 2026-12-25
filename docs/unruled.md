@@ -82,7 +82,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 
 - 2026-12-22 (the fixer's call): registering an insert factory requires declaring the kind's extras in
   `InsertExtrasByKind`. Canvas props and node-kind presets enforce the same contract, following the
-  correctness-first rule for public types.
+  correctness-first rule for public types. On 2026-12-24 (the ruling's direction) the `insert` dep took the same contract:
+  `InsertExtras` is the union of what `InsertExtrasByKind` declares, with no open `{ kind: string }` branch, so an
+  insert of an undeclared kind or a kit kind missing its geometry no longer type-checks (core.interactions.actions.deps D9).
 
 ## Input, tools, and gestures
 
