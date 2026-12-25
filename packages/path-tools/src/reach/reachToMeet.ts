@@ -58,8 +58,8 @@ function endsAt(path: PolygonPath, anchors: ReadonlySet<number>): OpenPathEnd[] 
   return picked.length > 0 ? picked : ends;
 }
 
-/** The topmost stroke within reach of `press` with an open end, and that end
- *  of it nearest the press. */
+/** The topmost stroke with an open end on a contour within reach of `press`, and the end of those contours nearest
+ *  the press: a closed contour nearer it, or an open one whose ends lie further, does not hide a nearer end. */
 function endNearPress(all: readonly PathNode[], press: StrokePress) {
   const { x: sx, y: sy } = press.scale;
   const toScreen = scale(sx, sy);
@@ -67,20 +67,19 @@ function endNearPress(all: readonly PathNode[], press: StrokePress) {
   const gapToPress = (point: { x: number; y: number }) => distance(at, { x: point.x * sx, y: point.y * sy });
   for (let i = all.length - 1; i >= 0; i--) {
     const node = all[i];
-    let sub = -1;
-    let closest = press.radiusPx;
+    const reached = new Set<number>();
     splitSubpaths(node.path).forEach((path, index) => {
-      const gap = pathDistanceToPoint(transformPath(path, toScreen), at.x, at.y);
-      if (gap <= closest) {
-        closest = gap;
-        sub = index;
-      }
+      if (pathDistanceToPoint(transformPath(path, toScreen), at.x, at.y) <= press.radiusPx) reached.add(index);
     });
-    const near = openPathEnds(node.path)
-      .filter((end) => end.sub === sub)
-      .map((end) => ({ end, ray: openEndRay(node.path, end) }))
-      .filter((e) => e.ray)
-      .sort((a, b) => gapToPress(a.ray!.at) - gapToPress(b.ray!.at))[0];
+    if (reached.size === 0) continue;
+    let near: { end: OpenPathEnd; gap: number } | null = null;
+    for (const end of openPathEnds(node.path)) {
+      if (!reached.has(end.sub)) continue;
+      const ray = openEndRay(node.path, end);
+      if (!ray) continue;
+      const gap = gapToPress(ray.at);
+      if (!near || gap < near.gap) near = { end, gap };
+    }
     if (near) return [{ node, ends: [near.end] }];
   }
   return [];
