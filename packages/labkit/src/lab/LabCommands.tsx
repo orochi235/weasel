@@ -1,5 +1,8 @@
 import { ActionDisabledReason, useCommand } from '@weasel-js/core';
 import { formatShortcut } from '@weasel-js/gestures';
+import { type MenuItemEntry, withLinks } from '@weasel-js/menu';
+import { navigateMenuLink } from '@weasel-js/ui/components/Menu';
+import { useMemo } from 'react';
 import { MARKS_COMMAND, takesMarks } from '../annotations/labMarks';
 import {
   type LabChromeContext,
@@ -27,9 +30,12 @@ import { MODES } from './labModes';
 export function LabCommands({
   contributions,
   addTrial,
+  root = null,
 }: {
   contributions: readonly LabContribution[];
   addTrial: boolean;
+  /** An element of the lab: a row's link opens in the window it is drawn in. */
+  root?: Element | null;
 }) {
   const lab = useLabContext();
   const only = lab.instruments.length === 1;
@@ -51,7 +57,7 @@ export function LabCommands({
       {contributions.map((c) => {
         if (c.region !== 'header' || !c.item) return null;
         return c.item.kind === 'menu' ? (
-          <HeaderMenuCommands key={c.id} id={c.id} item={c.item} />
+          <HeaderMenuCommands key={c.id} id={c.id} item={c.item} root={root} />
         ) : (
           <HeaderItemCommand key={c.id} id={c.id} item={c.item} />
         );
@@ -98,20 +104,44 @@ function HeaderItemCommand({ id, item }: { id: string; item: LabHeaderItem }) {
   return null;
 }
 
-function HeaderMenuCommands({ id, item }: { id: string; item: ToolbarMenuItem<LabChromeContext> }) {
+function HeaderMenuCommands({
+  id,
+  item,
+  root,
+}: {
+  id: string;
+  item: ToolbarMenuItem<LabChromeContext>;
+  root: Element | null;
+}) {
   const rows = headerMenuRows(item, useLabChromeContext());
   return rows.map((row) => {
     const command = labMenuEntryCommandId(id, row.keys);
-    return <MenuEntryCommand key={command} id={command} row={row} />;
+    return <MenuEntryCommand key={command} id={command} row={row} root={root} />;
   });
 }
 
-/** One row's command, refused while the header refuses the row: the row, a submenu holding it, or the menu. */
-function MenuEntryCommand({ id, row }: { id: string; row: HeaderMenuRow }) {
+/** One row's command, refused while the header refuses the row: the row, a submenu holding it, or the menu. It does
+ *  what choosing the row in the header does: runs it, then goes to its `href`, in the lab's window. */
+function MenuEntryCommand({
+  id,
+  row,
+  root,
+}: {
+  id: string;
+  row: HeaderMenuRow;
+  root: Element | null;
+}) {
   const { entry } = row;
   const shortcut =
     typeof entry.shortcut === 'string' ? entry.shortcut : formatShortcut(entry.shortcut);
-  useCommand(id, entry.label, () => entry.run(), {
+  const linked = useMemo(
+    () =>
+      withLinks([entry], (href) =>
+        navigateMenuLink(root ?? document, href),
+      )[0] as MenuItemEntry,
+    [entry, root],
+  );
+  useCommand(id, entry.label, () => linked.run(), {
     ...(shortcut === undefined ? {} : { shortcut }),
     ...(entry.grade === undefined ? {} : { grade: entry.grade }),
     ...(entry.description === undefined ? {} : { description: entry.description }),

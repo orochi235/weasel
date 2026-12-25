@@ -71,6 +71,8 @@ export function restoreMenuFocus(el: HTMLElement, from: Window, focus = () => el
   focus();
 }
 
+/** Go to a menu row's `href` in the window `el` is drawn in, resolved against `el`'s document: a menu may be drawn in
+ *  another window than the script's. An `href` that does not parse goes nowhere. */
 export function navigateMenuLink(el: Node, href: string): void {
   const view = viewOf(el);
   const url = URL.parse(href, el.ownerDocument?.baseURI ?? view.document.baseURI);

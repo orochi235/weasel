@@ -246,7 +246,7 @@ function LabRuntime({
       over={over}
       root={labBody?.closest('.lk-lab') ?? null}
     >
-      <LabCommands contributions={chromeAll.all} addTrial={addsTrial} />
+      <LabCommands contributions={chromeAll.all} addTrial={addsTrial} root={labBody} />
       <PresentationCommands presentation={presentation} />
       <LabRuntimeContexts
         records={opened.records}
