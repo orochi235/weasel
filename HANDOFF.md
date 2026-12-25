@@ -4,6 +4,15 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## Fifty more delves are running (2026-12-25, msb account, from 18:28 EST), start here
+
+Mike, word for word, 2026-12-25 ~18:25: "push, and then let's delve another 50 areas". `main` was pushed through 8bd3dd740f; that approval covers nothing later.
+The fifty rank highest by priority weight (6 minus the tier) times estimated unseen defects per thousand lines, the order the twelve below used, leaving those twelve out. What is left of the cut: `skulkr scour delve ls --tenant weasel`.
+- One drain, pid 22920, 3 at a time, Claude opus medium on msb. Never start a second one or reset the cut.
+- Delves pause at 60% of msb's week (29% at the start; it resets 2026-12-26 21:00 EST). The guided session's watcher does that, `ctl/delve-cap60.sh`, pid 39911: if that session ends, start another.
+- **The number to move:** areas ended of fifty, from `grep started ~/.local/state/weasel-skulkr/scour/delve-drain.log` since 23:28 UTC and each `delve-<area>.log`'s "stopped" line. Report what they found when all have ended.
+- Their defects go to the guided session's pools.
+
 ## The round of delves by priority and what is left to find is done (2026-12-25, msb account, 12:55 to about 14:30 EST)
 
 Mike, word for word, 2026-12-25: ~12:15 "if we run out of work to do and this account is below 60% weekly usage, do a round of delves on the weasel codebase,
