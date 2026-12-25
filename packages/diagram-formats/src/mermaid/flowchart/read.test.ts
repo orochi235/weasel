@@ -158,6 +158,16 @@ describe('reading Mermaid', () => {
   });
 });
 
+describe('an escaped comma in a style value', () => {
+  it('separates dash lengths without ending the property, through linkStyle and classDef', () => {
+    const read = readFlowchart('flowchart TD\nA:::d --> B\nclassDef d stroke-dasharray:2\\,6,fill:#f00\nlinkStyle 0 stroke-dasharray:5\\,3,stroke:#00f');
+    const data = asGraph(read.document.pages[0]!).data;
+    expect(data.edges[0]!.colors).toEqual({ dash: [5, 3], stroke: '#00f' });
+    expect(node(data, 'A').colors).toEqual({ fill: '#f00', dash: [2, 6] });
+    expect(read.warnings).toEqual([]);
+  });
+});
+
 describe('reading a linkStyle curve', () => {
   it('keeps the styles after "interpolate <curve>", and warns that the curve was dropped', () => {
     const { document, warnings } = readFlowchart('flowchart TD\nA-->B\nlinkStyle 0 interpolate basis stroke:#f00,stroke-width:4px');
