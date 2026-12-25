@@ -54,9 +54,10 @@ d286b03835; two `major` changesets; merges clean onto the fourth; its lanes layo
 changeset; merges clean onto the fourth; its D15 departs from the ruling, which Mike is to look at: `docs/unruled.md` on the branch), 1750 (green, `scour1750-group-b1` at 677bea1d64; one `major` changeset, in prefs-kernel; merges clean onto the fourth), and whatever else is green by then. Message the guided-drive session for its list: it is holding further tips until asked. The guided-drive session ("Weasel skulkr guided fix rounds") sent these. It commits nothing more to a
 branch once it is in a batch, and it is filing 1705's sibling bugs in the other chapters itself.
 
-`ramps` (the shared color ramp; blits 3.1.0, so it changes `package-lock.json` and its batch gets a full run) joins that batch if its tip arrives in time, else the
-one after. Its session, "Weasel shared color ramp (Tasks 5-6)", was told at ~01:50 to merge `main` in once the fourth batch has landed, resolve the conflicts on its own
-branch, send the tip, and run no batch itself. Message it when the fourth lands.
+`ramps` is in that batch too (green and reviewed, tip 7547de4ca1; the shared color ramp; `major` changesets; merges clean onto the fourth). It moves blits to
+3.1.0 in `package-lock.json`, so the batch gets a full run. Not run on it: post-build, and the whole core and weasel-ui projects at the tip. Both it and the fourth change core's
+exports, so run `npm run inventory:core -- --update` once both are in. Its own section below lists what to clean up after it lands. Anything of its that goes red can go to
+its session, "Weasel shared color ramp (Tasks 5-6)". That session's trial merge called 1746 clean; it is not, it has the three conflicts above.
 
 **Traps met.** `npm run test:batch` stops one half when the other fails, so the halves run apart, each started in a session of its own so `/clear` cannot take it. A
 fleet job other than vitest can resolve `@weasel-js/*` to the node's own `~/src/weasel`, giving hundreds of false type errors or a missing export: count
