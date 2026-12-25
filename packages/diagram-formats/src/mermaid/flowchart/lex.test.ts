@@ -87,6 +87,12 @@ describe('lexFlowchart', () => {
     ]);
   });
 
+  it('ends a dotted link\'s text at a closer of any number of dots, leaving none in the text', () => {
+    expect(lex('A -. retry ..-> B -. again ...-> C -. tight..-> D -. open ..- E')).toEqual([
+      'word:A', 'link:dotted>:retry', 'word:B', 'link:dotted>:again', 'word:C', 'link:dotted>:tight', 'word:D', 'link:dotted:open', 'word:E',
+    ]);
+  });
+
   it('reads an edge id before a link', () => {
     expect(lex('A e1@--> B e2@-- go --> C')).toEqual([
       'word:A', 'edge-id:e1', 'link:normal>', 'word:B', 'edge-id:e2', 'link:normal>:go', 'word:C',
