@@ -53,7 +53,7 @@ export function shownX(ctx: Pick<LayerCtx, 'modelRange'>, x: number): boolean {
 const NOWHERE: PlotPoint = { x: Number.POSITIVE_INFINITY, y: Number.POSITIVE_INFINITY };
 
 /** What a press at `plot` lands on: a handle of the selected segment, else a key, else a segment. With `clip`, no key
- *  or handle off the plot's span of x takes one. */
+ *  or handle off the plot's span of x takes one, and no segment takes a press beside the plot, where it is not drawn. */
 export function keyframeHitAt(
   state: KeyframeLayerState, plot: PlotPoint, ctx: Pick<LayerCtx, 'toPlot' | 'kitSettings' | 'modelRange' | 'plotSize'>, clip = false,
 ): LayerHit | null {
@@ -65,6 +65,8 @@ export function keyframeHitAt(
   }
   const k = hitTestAnchor(state.keys.map((key) => (clip && !shownX(ctx, key.t) ? NOWHERE : ctx.toPlot({ x: key.t, y: key.value }))), plot, ctx.kitSettings?.get('targets.curveKeyHitPx') ?? KEY_HIT_PX);
   if (k) return { kind: 'key', payload: { index: k.index } };
+  // The clip cuts the curve at the plot's sides only; it still draws above and below the plot.
+  if (clip && !(plot.x >= 0 && plot.x <= ctx.plotSize.width)) return null;
   const c = hitTestCurve(keyframeSegments(state.drag, state.keys, ctx), plot, ctx.kitSettings?.get('targets.curveHitPx') ?? CURVE_HIT_PX);
   if (c) return { kind: 'segment', payload: { segment: c.segIdx + 1 } };
   return null;
