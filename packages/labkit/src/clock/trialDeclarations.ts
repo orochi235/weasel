@@ -5,9 +5,7 @@ import type { ClockCapability } from './trialClock';
 /** The clock a mounted trial's setup took up: its own, declared by `spec` under the trial's resolved config (made or
  *  still to be registered), the lab's, or none. */
 export type TrialClockDeclaration =
-  | { kind: 'own'; spec: ClockCapability }
-  | { kind: 'lab' }
-  | { kind: 'none' };
+  { kind: 'own'; spec: ClockCapability } | { kind: 'lab' } | { kind: 'none' };
 
 /** What each mounted trial of a lab declares for its clock. */
 export interface TrialClockDeclarations {

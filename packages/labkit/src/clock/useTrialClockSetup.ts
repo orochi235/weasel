@@ -15,8 +15,6 @@ import type { Instrument } from '../instrument/types';
 import type { LabStore } from '../state/store';
 import type { TrialRecord } from '../state/types';
 import { ClockRegistryContext, NO_CLOCK, PENDING_CLOCK } from './contexts';
-import { trialClockDeclarations } from './trialDeclarations';
-import { trialLoadCount } from './trialLoads';
 import { carryTransportHold } from './transportHold';
 import {
   type ClockCapability,
@@ -30,6 +28,8 @@ import {
   restorePosition,
   type TrialClockHandle,
 } from './trialClock';
+import { trialClockDeclarations } from './trialDeclarations';
+import { trialLoadCount } from './trialLoads';
 
 interface Held {
   handle: TrialClockHandle;

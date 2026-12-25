@@ -63,6 +63,10 @@ const looped: Instrument = {
   ),
 };
 
+const setRate = (clock: { rate: number } | null | undefined, rate: number): void => {
+  if (clock) clock.rate = rate;
+};
+
 const shown = () => screen.getByRole('status', { name: 'clock' }).textContent;
 
 describe('a trial clock in a snapshot', () => {
@@ -115,10 +119,10 @@ describe('a trial clock in a snapshot', () => {
           <>
             <Readout />
             <Probe />
-            <button type="button" onClick={() => ctx.trial.clock && (ctx.trial.clock.rate = 1)}>
+            <button type="button" onClick={() => setRate(ctx.trial.clock, 1)}>
               play
             </button>
-            <button type="button" onClick={() => ctx.trial.clock && (ctx.trial.clock.rate = 0)}>
+            <button type="button" onClick={() => setRate(ctx.trial.clock, 0)}>
               pause
             </button>
           </>
@@ -212,7 +216,12 @@ describe('a trial clock in a snapshot', () => {
     // Stored 1000, resolved 3000: the clock runs 3000, as the trial declares it.
     const auto = defineInstrument({
       name: 'AutoTimed',
-      config: f.schema({ ms: f.number(1000).auto(() => 3000).initial(AUTO) }),
+      config: f.schema({
+        ms: f
+          .number(1000)
+          .auto(() => 3000)
+          .initial(AUTO),
+      }),
       initialState: () => ({}),
       clock: (config) => ({ duration: (config as { ms?: number }).ms ?? 1000 }),
       render: () => (

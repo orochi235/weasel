@@ -235,7 +235,12 @@ describe('a presented lab’s messages', () => {
   const switched = (stored: boolean, resolved: boolean) =>
     defineInstrument({
       name: 'Switched',
-      config: f.schema({ on: f.boolean(stored).auto(() => resolved).initial(AUTO) }),
+      config: f.schema({
+        on: f
+          .boolean(stored)
+          .auto(() => resolved)
+          .initial(AUTO),
+      }),
       initialState: () => ({}),
       clock: (config) => ((config as { on?: boolean }).on ? { duration: SPAN } : null),
       render: (ctx) => {
