@@ -293,8 +293,9 @@ On-canvas handles for the gradient or mesh in one node's `fill` or `stroke`. Its
 | `className` | `string` | Passed to the handles. |
 
 It renders nothing unless the slot holds a linear, radial, or conic gradient (`GradientHandles`) or a mesh
-(`MeshHandles`). The node stores the paint in `units: 'bounds'`; the handles get it resolved onto the node's box
-and every edit is converted back with `paintToBoundsUnits`.
+(`MeshHandles`). A drag keeps the paint in the units it is stored in: `'bounds'` is resolved onto the node's box
+and every edit converted back with `paintToBoundsUnits`; `'local'` turns with the node; `'world'` goes through the
+view alone; `'screen'`, as absent `units` is, is the surface's own pixels.
 
 ## `Rulers` { .react }
 
