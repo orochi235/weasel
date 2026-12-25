@@ -15,6 +15,12 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   and `renderLabel`, throw a `RangeError` naming both widths when the media's `tapeWidthMm` is neither the tape's
   `widthMm` nor its whole-millimeter ceiling (a status reply's `4` for 3.5mm), rather than print the scene around a
   narrower label or crop a wider one. Clipping the band was not open, since the image must be `printableDots` tall.
+- 2026-12-25 (the ruling's direction, scour fix 1799): with a `rasterize` hook, the `.lbx` writer draws a group whose
+  composite reads the backdrop (`destination-out`, a blend) in one image with every mapped object since the last
+  `lbxObjectsCommand`, giving up their editability so the label looks as the scene does, as packages/pdf does for its
+  composites. It demotes them whether or not the group's ink meets them. A carried object has no paint, so it and what
+  precedes it stay objects and the group is still reported in `skipped`; without a hook nothing is demoted and the
+  group is reported. a0c5b5ac9c only reported the gap.
 
 ## Audit scour fix 1787 (2026-12-25): audio engine
 

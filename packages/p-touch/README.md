@@ -61,8 +61,10 @@ Written as objects P-touch Editor can edit:
 Each holds only under a transform with no rotation, skew or mirror, at full opacity. Everything
 else — curves, gradients, images, translucency, clips, effects — is drawn through a raster session
 at `rasterDpi` (default 180) and placed as an image, one per run of such commands, so the file keeps
-the scene's paint order. P-touch sets text again in its own copy of the face, so lines can break
-where the canvas did not.
+the scene's paint order. A group whose composite reads what is under it, such as an eraser's
+`destination-out`, is drawn in one image with the objects since the last `lbxObjectsCommand`, which
+stop being editable, so it composites onto them as it does on the canvas. P-touch sets text again in
+its own copy of the face, so lines can break where the canvas did not.
 
 A node whose object its paint cannot say, such as a barcode drawn as bars, is written as that
 object by the `drawOne` passed to `sceneToLbx` returning `lbxObjectsCommand([...])`: a command that draws

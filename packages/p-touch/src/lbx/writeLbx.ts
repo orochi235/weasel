@@ -53,8 +53,21 @@ export interface LbxResult {
   skipped: readonly LbxSkip[];
 }
 
-/** `source` is the command as the caller wrote it, `raster` that command placed in the page's frame. */
-type Item = { object: LabelObject } | { raster: DrawCommand; source: DrawCommand };
+/**
+ * `source` is the command as the caller wrote it, `raster` that command placed in the page's frame. A mapped object
+ * keeps both, so a group composite after it can draw it into its run instead; a carried object has neither, having
+ * no paint to draw.
+ */
+type Item = { object: LabelObject; raster?: undefined; source?: DrawCommand; draw?: DrawCommand } | { raster: DrawCommand; source: DrawCommand };
+
+/** What one walk of a page's commands shares: where the label ends under auto length (undefined at a fixed length),
+ *  whether a rasterizer can draw objects back into a composite's run, and what it gathers. */
+interface Walk {
+  end: number | undefined;
+  rasterizes: boolean;
+  out: Item[];
+  skipped: LbxSkip[];
+}
 
 /** A clip above the commands being walked, with the transform it is drawn under. */
 interface Clip {
@@ -146,9 +159,8 @@ function carriedSkip(object: LabelObject, end: number | undefined, clips: readon
 }
 
 /** A carrier's objects under `state`, in paint order, each one that cannot go in the file reported on its own. */
-function placeCarriedItems(
-  carried: readonly LabelObject[], state: DrawState, clips: readonly Clip[], end: number | undefined, out: Item[], skipped: LbxSkip[],
-): void {
+function placeCarriedItems(carried: readonly LabelObject[], state: DrawState, clips: readonly Clip[], walk: Walk): void {
+  const { end, out, skipped } = walk;
   // A transform collapsed to a line hides them, as it hides the paint under a clip `placed` drops.
   if (!mat3.invert(state.transform)) return;
   const placed = placeCarried(carried, state);
@@ -164,19 +176,43 @@ function placeCarriedItems(
   }
 }
 
-/** `end`: under auto length, the label's length, past which P-touch would grow the label for an object; undefined at a fixed length. */
-function collect(
-  commands: readonly DrawCommand[], state: DrawState, clips: readonly Clip[], end: number | undefined, out: Item[], skipped: LbxSkip[],
-): void {
-  const raster = (cmd: DrawCommand) => {
-    const at = placed(cmd, state, clips);
-    if (!at) return;
-    // A run of raster commands is drawn onto a clear image, without the objects before it.
-    if (readsBackdrop(cmd) && out.some((item) => 'object' in item)) {
+/**
+ * Draw the mapped objects since the last carried one as the commands they came from, so a group composite pushed
+ * next shares their raster run and composites onto them. A carried object has no paint, so it stays an object and
+ * ends the run.
+ */
+function demoteSinceCarrier(out: Item[]): void {
+  let from = out.length;
+  while (from > 0 && !isCarried(out[from - 1]!)) from--;
+  const tail: Item[] = [];
+  for (const item of out.splice(from)) {
+    if (item.raster !== undefined) tail.push(item);
+    // One command can map to several objects; it is drawn once.
+    else if (item.draw && tail.at(-1)?.raster !== item.draw) tail.push({ raster: item.draw, source: item.source! });
+  }
+  out.push(...tail);
+}
+
+const isCarried = (item: Item): boolean => item.raster === undefined && item.draw === undefined;
+
+/** Push `cmd`, placed under `state` and `clips`, to be rasterized; undefined when a collapsed clip hides it. */
+function pushRaster(cmd: DrawCommand, state: DrawState, clips: readonly Clip[], walk: Walk): void {
+  const at = placed(cmd, state, clips);
+  if (!at) return;
+  const { out, skipped } = walk;
+  if (readsBackdrop(cmd)) {
+    // A run of raster commands is drawn onto a clear image, so what it composites onto must be in it.
+    if (walk.rasterizes) demoteSinceCarrier(out);
+    if (out.some((item) => item.raster === undefined)) {
       skipped.push({ kind: cmd.kind, detail: 'group composite over .lbx objects drawn before it, which an image cannot composite onto' });
     }
-    out.push({ raster: at, source: cmd });
-  };
+  }
+  out.push({ raster: at, source: cmd });
+}
+
+function collect(commands: readonly DrawCommand[], state: DrawState, clips: readonly Clip[], walk: Walk): void {
+  const { end, out, skipped } = walk;
+  const raster = (cmd: DrawCommand) => pushRaster(cmd, state, clips, walk);
   for (const cmd of commands) {
     if (drawsNothing(cmd, state.alpha)) continue;
     if (cmd.kind === 'group' && rasterWhole(cmd)) {
@@ -199,8 +235,8 @@ function collect(
       const innerState = { transform, alpha: state.alpha * (cmd.alpha ?? 1) };
       // A carrier is a group, so its own transform, opacity and clip reach its objects as a wrapping group's would.
       const carried = carriedObjects(cmd);
-      if (carried) placeCarriedItems(carried, innerState, inner, end, out, skipped);
-      collect(cmd.children, innerState, inner, end, out, skipped);
+      if (carried) placeCarriedItems(carried, innerState, inner, walk);
+      collect(cmd.children, innerState, inner, walk);
       continue;
     }
     const mapped =
@@ -210,7 +246,10 @@ function collect(
     // A position past the double range, under a scale or a stroke that overflows it, is the rasterizer's to draw.
     const objects = mapped === undefined ? undefined : Array.isArray(mapped) ? mapped : [mapped];
     if (!objects || !objects.every((o) => finiteObject(o) && withinLength(o, end))) raster(cmd);
-    else for (const object of objects) out.push({ object });
+    else if (objects.length > 0) {
+      const draw = placed(cmd, state, clips)!;
+      for (const object of objects) out.push({ object, draw, source: cmd });
+    }
   }
 }
 
@@ -277,7 +316,7 @@ async function settle(items: Item[], page: LbxPage, opts: WriteLbxOptions, skipp
     run = [];
   };
   for (const item of items) {
-    if ('raster' in item) run.push(item);
+    if (item.raster !== undefined) run.push(item);
     else {
       await flush();
       objects.push(item.object);
@@ -302,7 +341,8 @@ export async function lbxConfig(page: LbxPage, opts: WriteLbxOptions = {}): Prom
   }
   const items: Item[] = [];
   const skipped: LbxSkip[] = [];
-  collect(page.commands, { transform: mat3.identity(), alpha: 1 }, [], page.autoLength ? page.length : undefined, items, skipped);
+  const walk: Walk = { end: page.autoLength ? page.length : undefined, rasterizes: !!opts.rasterize, out: items, skipped };
+  collect(page.commands, { transform: mat3.identity(), alpha: 1 }, [], walk);
   const objects = await settle(items, page, opts, skipped);
   const paper = {
     width: page.tape.widthPt,

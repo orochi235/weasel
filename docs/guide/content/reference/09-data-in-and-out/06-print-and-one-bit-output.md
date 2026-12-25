@@ -331,6 +331,11 @@ Each run of consecutive such commands becomes one image: drawn in the label's fr
 pixels with any alpha, and written as a 32-bit BMP. A run that draws nothing writes no image. Images and objects
 keep the commands' paint order.
 
+A group whose composite reads what is under it (an eraser's `destination-out`, a blend) composites onto what its
+image holds. So with `rasterize`, the objects written since the last `lbxObjectsCommand` are drawn into its run
+instead, and stop being editable; a carried object has no paint to draw, so it and what precedes it stay objects.
+At alpha 0 paint is left out, and so is a group that cannot clear what is under it.
+
 ### Objects a node states itself
 
 ```ts
@@ -341,7 +346,9 @@ A command that draws nothing and puts bil-lbx `LabelObject`s (`text`, `image`, `
 file where it stands. Return it from the `drawOne` passed to `sceneToLbx` for a node whose object its paint cannot
 say, such as a barcode drawn as bars; the canvas keeps its own `drawOne`. Positions, and a line's points, are in the
 frame the command is drawn in and are carried through the transforms above it; sizes inside an object, such as a
-font size or a bar width, are written as given. At alpha 0 the objects are left out without a skip.
+font size or a bar width, are written as given. At alpha 0 the objects are left out without a skip. The command is a
+group, and its own transform, alpha, clip and composite count as a wrapping group's would. Each object goes in or is
+skipped on its own.
 
 ### What is dropped
 
@@ -350,7 +357,7 @@ font size or a bar width, are written as given. At alpha 0 the objects are left 
 | `detail` | When |
 |---|---|
 | `no rasterize hook for what .lbx cannot draw` | A command that needed rasterizing, with no `rasterize`. |
-| `group composite over .lbx objects drawn before it, which an image cannot composite onto` | A rasterized group whose composite reads the backdrop, after objects were written: it is drawn onto a clear image instead. It is still drawn, and also reported. |
+| `group composite over .lbx objects drawn before it, which an image cannot composite onto` | A rasterized group whose composite reads the backdrop, after objects its run cannot hold: carried objects and what precedes them, or with no `rasterize` any object. It is still drawn, and also reported. |
 | `lbxObjectsCommand under partial opacity` | Carried objects under an alpha between 0 and 1. |
 | `lbxObjectsCommand under a rotation, skew or mirror` | Carried objects under such a transform. |
 | `lbxObjectsCommand placed at a position no number can say` | Carried objects whose placed numbers are not finite. |

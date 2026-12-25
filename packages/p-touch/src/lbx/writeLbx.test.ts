@@ -126,13 +126,44 @@ describe('lbxConfig', () => {
     expect(skipped).toEqual([{ kind: 'path', detail: 'no rasterize hook for what .lbx cannot draw' }]);
   });
 
-  it('reports a group composite over objects drawn before it, which the file cannot composite onto', async () => {
-    const rasterize = vi.fn(async () => ({ width: 1, height: 1, data: new Uint8ClampedArray(4) }));
+  describe('a group composite over objects drawn before it', () => {
+    const inked = () => vi.fn(async (_c: readonly DrawCommand[], r: { width: number; height: number }) => {
+      const width = Math.round(r.width), height = Math.round(r.height);
+      return { width, height, data: new Uint8ClampedArray(width * height * 4).fill(255) };
+    });
     const black = rect(0, 0, 40, 20, { fill: { paint: { color: '#000' } } });
     const erase: DrawCommand = { kind: 'group', composite: 'destination-out', children: [rect(10, 5, 10, 10, { fill: { paint: { color: '#000' } } })] };
     const detail = 'group composite over .lbx objects drawn before it, which an image cannot composite onto';
-    expect((await lbxConfig(page([black, erase]), { rasterize })).skipped).toEqual([{ kind: 'group', detail }]);
-    expect((await lbxConfig(page([erase, black]), { rasterize })).skipped).toEqual([]);
+    const barcode: BarcodeObject = { type: 'barcode', protocol: 'CODE128', data: 'A-123', position: { x: 50, y: 3, width: 40, height: 10 } };
+
+    it('draws them into its run, so it composites onto them', async () => {
+      const rasterize = inked();
+      const { config, skipped } = await lbxConfig(page([black, erase]), { rasterize, rasterDpi: 72 });
+      expect(skipped).toEqual([]);
+      expect(config.objects.map((o) => o.type)).toEqual(['image']);
+      expect(rasterize).toHaveBeenCalledTimes(1);
+      const [drawn] = rasterize.mock.calls[0]!;
+      expect(drawn).toHaveLength(2);
+      expect((drawn[0] as GroupDrawCommand).children).toEqual([black]);
+      expect((drawn[1] as GroupDrawCommand).children).toEqual([erase]);
+      expect((await lbxConfig(page([erase, black]), { rasterize, rasterDpi: 72 })).config.objects.map((o) => o.type)).toEqual(['image', 'rect']);
+    });
+
+    it('keeps a carried object and what precedes it, which it cannot draw, and reports the group', async () => {
+      const rasterize = inked();
+      const later = rect(0, 22, 40, 5, { fill: { paint: { color: '#000' } } });
+      const { config, skipped } = await lbxConfig(page([black, lbxObjectsCommand([barcode]), later, erase]), { rasterize, rasterDpi: 72 });
+      expect(config.objects.map((o) => o.type)).toEqual(['rect', 'barcode', 'image']);
+      expect(skipped).toEqual([{ kind: 'group', detail }]);
+      expect((rasterize.mock.calls[0]![0][0] as GroupDrawCommand).children).toEqual([later]);
+      expect((await lbxConfig(page([lbxObjectsCommand([barcode]), later, erase]), { rasterize, rasterDpi: 72 })).skipped).toEqual([{ kind: 'group', detail }]);
+    });
+
+    it('keeps the objects and reports the group without a rasterizer', async () => {
+      const { config, skipped } = await lbxConfig(page([black, erase]));
+      expect(config.objects.map((o) => o.type)).toEqual(['rect']);
+      expect(skipped).toEqual([{ kind: 'group', detail }, { kind: 'group', detail: 'no rasterize hook for what .lbx cannot draw' }]);
+    });
   });
 
   it('leaves out paint no opacity reaches, without reporting it, and keeps a shape whose other half paints', async () => {
