@@ -13,12 +13,16 @@ import {
 import { type CameraContextValue, pointerElsewhere } from '../canvas/CameraInput';
 import { CanvasStackContext } from '../canvas/CanvasStackContext';
 import { fromCameraView } from '../canvas/cameraView';
-import { type CanvasLayerDescriptor, isLabkitLayer } from '../canvas/useLayerScheduler';
+import {
+  type CanvasLayerDescriptor,
+  isLabkitLayer,
+  paintLayer,
+} from '../canvas/useLayerScheduler';
 import { type ThemeColorSpec, useThemeColors } from '../canvas/useThemeColors';
 import type { ViewportSize, WorldFrame } from '../canvas/worldSpec';
 
-/** A canvas's 2D context sized to `size` at `dpr` device pixels per CSS pixel. */
-function prepare(
+/** Sizes `canvas`'s backing store to `size` at `dpr` device pixels per CSS pixel, and returns its 2D context. */
+function sized(
   canvas: HTMLCanvasElement | null,
   size: ViewportSize,
   dpr: number,
@@ -29,6 +33,17 @@ function prepare(
   const h = Math.round(size.height * dpr);
   if (canvas.width !== w) canvas.width = w;
   if (canvas.height !== h) canvas.height = h;
+  return ctx;
+}
+
+/** `sized`, then cleared and scaled to CSS pixels: the chrome's canvas, ready to draw on. */
+function prepare(
+  canvas: HTMLCanvasElement | null,
+  size: ViewportSize,
+  dpr: number,
+): CanvasRenderingContext2D | null {
+  const ctx = sized(canvas, size, dpr);
+  if (!ctx) return null;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, size.width, size.height);
   return ctx;
@@ -61,11 +76,9 @@ export function LayersCanvas({
       const view = fromCameraView(fit, local);
       for (const layer of shownLayers(layers)) {
         if (timedOnly && !layer.timed) continue;
-        const ctx = prepare(canvases.current.get(layer.id) ?? null, size, dpr);
-        if (!ctx) continue;
-        ctx.save();
-        layer.render(ctx, view, local);
-        ctx.restore();
+        const ctx = sized(canvases.current.get(layer.id) ?? null, size, dpr);
+        // The stack's own paint: a cleared canvas, an empty path, and a layer that throws costs the rest nothing.
+        if (ctx) paintLayer(ctx, layer, view, local, { ...size, dpr });
       }
     },
     [layers, fit, size, frame.yDir, dpr],

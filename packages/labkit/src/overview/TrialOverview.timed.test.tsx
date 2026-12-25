@@ -14,10 +14,11 @@ afterEach(() => {
 describe('<TrialOverview> over a canvas stack', () => {
   it("repaints a timed layer on each of the stack's ticks", async () => {
     // Every 2D call a no-op; the stack paints on its frame loop, so a call made inside a tick is the overview's.
-    const ctx = new Proxy({}, { get: (_t, key) => (key === 'canvas' ? undefined : () => {}) });
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
-      ctx as unknown as CanvasRenderingContext2D,
-    );
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (
+      this: HTMLCanvasElement,
+    ) {
+      return new Proxy({}, { get: (_t, key) => (key === 'canvas' ? this : () => {}) }) as never;
+    });
     const moving: CanvasLayerDescriptor = {
       id: 'moving',
       visible: true,
@@ -81,6 +82,96 @@ describe('<TrialOverview> over a canvas stack', () => {
     expect(background).toBeDefined();
     expect(foreground).toBeDefined();
     expect(background).not.toBe(foreground);
+  });
+
+  it('paints the layers after one that throws, as the stack does', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (
+      this: HTMLCanvasElement,
+    ) {
+      return new Proxy({}, { get: (_t, key) => (key === 'canvas' ? this : () => {}) }) as never;
+    });
+    const painted: string[] = [];
+    const layer = (id: string, fails = false): CanvasLayerDescriptor => ({
+      id,
+      visible: true,
+      render: (ctx) => {
+        if (!ctx.canvas.closest('.lk-overview')) return;
+        if (fails) throw new Error('broken layer');
+        painted.push(id);
+      },
+    });
+    render(
+      <CanvasStack
+        layers={[layer('broken', true), layer('after')]}
+        view={{ zoom: 1, pan: { x: 0, y: 0 } }}
+        onViewChange={vi.fn()}
+      >
+        <TrialOverview width={200} height={150} />
+      </CanvasStack>,
+      { wrapper: withIcons },
+    );
+    expect(painted).toContain('after');
+  });
+
+  it('gives a timed layer an empty path on each tick, so it strokes only its own segment', () => {
+    // A path that beginPath empties and lineTo extends; each stroke records how many segments it drew.
+    const strokes = new Map<HTMLCanvasElement, number[]>();
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (
+      this: HTMLCanvasElement,
+    ) {
+      const canvas = this;
+      let path = 0;
+      const ctx: Record<string, unknown> = {
+        canvas,
+        beginPath: () => {
+          path = 0;
+        },
+        lineTo: () => {
+          path += 1;
+        },
+        stroke: () => {
+          strokes.set(canvas, [...(strokes.get(canvas) ?? []), path]);
+        },
+      };
+      return new Proxy(ctx, { get: (t, key) => t[key as string] ?? (() => {}) }) as never;
+    });
+    const moving: CanvasLayerDescriptor = {
+      id: 'moving',
+      visible: true,
+      timed: true,
+      render: (ctx) => {
+        ctx.lineTo(1, 1);
+        ctx.stroke();
+      },
+    };
+    const listeners = new Set<() => void>();
+    const ticks = (fn: () => void) => {
+      listeners.add(fn);
+      return () => {
+        listeners.delete(fn);
+      };
+    };
+    const { container } = render(
+      <CanvasStack
+        layers={[moving]}
+        view={{ zoom: 1, pan: { x: 0, y: 0 } }}
+        onViewChange={vi.fn()}
+        ticks={ticks}
+      >
+        <TrialOverview width={200} height={150} />
+      </CanvasStack>,
+      { wrapper: withIcons },
+    );
+    for (const fn of [...listeners]) fn();
+    for (const fn of [...listeners]) fn();
+    const canvas = container.querySelector<HTMLCanvasElement>(
+      '.lk-overview__canvas:not(.lk-overview__chrome)',
+    );
+    expect(canvas).not.toBeNull();
+    const drawn = strokes.get(canvas as HTMLCanvasElement) ?? [];
+    expect(drawn.length).toBeGreaterThan(1);
+    expect(drawn.every((n) => n === 1)).toBe(true);
   });
 
   describe("tells labkit's own layers from the instrument's by where they were made, not by their ids", () => {
