@@ -196,11 +196,16 @@ export function createRecorder(env: RecorderEnv): Recorder {
     return result;
   }
 
-  function batch<T>(label: string, fn: () => T, options: SceneBatchOptions = {}): T {
+  /** `scene.batch`; `asPushed` lands its entry under the rule a bare edit's push follows, for the batch `record`
+   *  opens around a bare edit while passes listen. */
+  function batch<T>(label: string, fn: () => T, options: SceneBatchOptions = {}, asPushed = false): T {
     const outermost = !mode.open();
     // Captured at open, not at recordEntry: by the time the batch closes
     // the selection has already moved to wherever the batch put it.
-    if (outermost) collecting = { label, ops: [], outer: [], entry: { selectionBefore: env.selection(), ...options } };
+    if (outermost) {
+      const entry: RecordEntryOptions = { selectionBefore: env.selection(), ...options, ...(asPushed ? { coalesceByOpKeys: true } : {}) };
+      collecting = { label, ops: [], outer: [], entry };
+    }
     const ownsArrivals = outermost && arrivals.open(true);
     const settled = ownsArrivals ? [] as ArrangedPose[] : null;
     const ownsPasses = outermost && passes.open();
@@ -263,7 +268,8 @@ export function createRecorder(env: RecorderEnv): Recorder {
       return void notifier.notify();
     }
     // While passes listen, a bare edit is a batch of its own, so their ops land in its entry.
-    if (mode.records() && !collecting && passes.any()) return void batch(label, () => record(kind, payload, label));
+    // Its entry coalesces as the bare edit's push would have, by its ops' keys inside the window.
+    if (mode.records() && !collecting && passes.any()) return void batch(label, () => record(kind, payload, label), {}, true);
     passes.note(kind, payload);
     if (mode.records() && !collecting) {
       // A kit op's handler writes the scene directly; any other kind's may call back into it, and a throw partway
@@ -289,7 +295,7 @@ export function createRecorder(env: RecorderEnv): Recorder {
   return {
     record,
     edit: (label, touchesLayout, fn) => (touchesLayout && arrivals.bareLayoutEdit() ? batch(label, fn) : fn()),
-    batch,
+    batch: (label, fn, options) => batch(label, fn, options),
     untracked(fn) {
       const versionBefore = notifier.version();
       // A window of its own, nested over an enclosing edit's, so what it arranges is settled here, unrecorded, and a

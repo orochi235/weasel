@@ -98,3 +98,42 @@ describe('History.recordEntry', () => {
     expect(adapter.values).toEqual([7]);
   });
 });
+
+describe('History.recordEntry with coalesceByOpKeys', () => {
+  interface Box { v: number }
+  const setOp = (from: number, to: number, key: string | undefined = 'v'): Op => ({
+    name: 'test:set', args: { from, to }, coalesceKey: key,
+    apply(a: Box) { a.v = to; },
+    invert: () => setOp(to, from, key),
+  }) as Op;
+  /** `op` applied to `box`, and the op. */
+  const ran = (box: Box, op: Op): Op => (op.apply(box), op);
+
+  function open(windowMs: number) {
+    let t = 0;
+    const box: Box = { v: 0 };
+    const history = createHistory(box, { coalesceWindowMs: windowMs, now: () => t });
+    return { box, history, tick: (ms: number) => { t += ms; } };
+  }
+
+  it('folds into the top entry as a push would, inside the window, and undo returns to before the first', () => {
+    const { box, history, tick } = open(100);
+    history.recordEntry([ran(box, setOp(0, 1))], 'set', { coalesceByOpKeys: true });
+    tick(50);
+    history.recordEntry([ran(box, setOp(1, 2))], 'set', { coalesceByOpKeys: true });
+    history.applyOps([setOp(2, 3)], 'set');
+    expect(history.undoDepth()).toBe(1);
+    history.undo();
+    expect(box.v).toBe(0);
+  });
+
+  it('pushes apart past the window, with no window, or when the keys differ', () => {
+    for (const [windowMs, wait, key] of [[100, 150, 'v'], [0, 0, 'v'], [100, 0, undefined]] as const) {
+      const { box, history, tick } = open(windowMs);
+      history.recordEntry([ran(box, setOp(0, 1))], 'set', { coalesceByOpKeys: true });
+      tick(wait);
+      history.recordEntry([ran(box, setOp(1, 2, key))], 'set', { coalesceByOpKeys: true });
+      expect(history.undoDepth()).toBe(2);
+    }
+  });
+});
