@@ -213,3 +213,29 @@ describe('ER entity names', () => {
     expect(page(text).data.nodes.map((n) => n.id)).toEqual(['user', 'say_hi']);
   });
 });
+
+describe('an attribute block on one line', () => {
+  const attrs = (text: string) => parseErDiagram(text).stmts.flatMap((s) => (s.kind === 'entity' ? s.attributes : []));
+
+  it('reads the README\'s line, several attributes on a line, and a } after the last', () => {
+    expect(attrs('erDiagram\n  A { type name PK, FK "comment" }')).toEqual([{ type: 'type', name: 'name', keys: ['PK', 'FK'], comment: 'comment' }]);
+    expect(attrs('erDiagram\n  A {\n    string a PK int b\n    date c }')).toEqual([
+      { type: 'string', name: 'a', keys: ['PK'] }, { type: 'int', name: 'b', keys: [] }, { type: 'date', name: 'c', keys: [] },
+    ]);
+    expect(attrs('erDiagram\n  A { string a "has a } in it" }\n  B')).toEqual([{ type: 'string', name: 'a', keys: [], comment: 'has a } in it' }]);
+    expect(page('erDiagram\n  A { string a }\n  B').data.nodes.map((n) => n.id)).toEqual(['A', 'B']);
+  });
+
+  it('names the line of an attribute it cannot read', () => {
+    expect(() => parseErDiagram('erDiagram\nA { string a\nint\n}')).toThrow(/^Mermaid, line 3: cannot read "int" as an attribute/);
+    expect(() => parseErDiagram('erDiagram\nA { string a')).toThrow('Mermaid, line 2: entity A is never closed');
+  });
+
+  it('writes only rows that read back as one attribute inside the block', () => {
+    const { text, warnings } = writeErDiagram({ pages: [{ kind: 'graph', id: 'p', width: 100, height: 100, data: { nodes: [{ id: 'A', rows: [
+      { kind: 'label', text: 'A' }, { kind: 'field', label: 'int', value: 'id' }, { kind: 'field', label: 'int', value: 'a}' }, { kind: 'field', label: 'int', value: 'a int b' },
+    ] }], edges: [] } }] });
+    expect(text).toBe('erDiagram\n  A {\n    int id\n  }\n');
+    expect(warnings).toContain('Mermaid ER attributes are a type, a name, keys, and a quoted comment; rows that are not were dropped.');
+  });
+});

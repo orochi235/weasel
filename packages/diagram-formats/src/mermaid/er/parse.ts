@@ -40,33 +40,51 @@ const NAME = String.raw`("[^"%\\\r\n\v\x08]+"|${BARE})`;
 /** A `:::` list of classes, as one capture. */
 const CLASSES = String.raw`(?::::(${BARE}(?:\s*,\s*${BARE})*))?`;
 const RELATION = new RegExp(String.raw`^${NAME}${CLASSES}\s*(\|o|\|\||\}o|\}\|)(--|\.\.)(o\||\|\||o\{|\|\{)\s*${NAME}${CLASSES}\s*:\s*(.*)$`, 's');
-const ENTITY = new RegExp(String.raw`^${NAME}(?:\s*\[\s*(?:"([^"]*)"|([^\]]*))\s*\])?${CLASSES}\s*(\{\s*\}?)?$`);
+const ENTITY = new RegExp(String.raw`^${NAME}(?:\s*\[\s*(?:"([^"]*)"|([^\]]*))\s*\])?${CLASSES}\s*(\{.*)?$`);
 /** An entity's id as a name token spells it: the text inside the quotes of a quoted one. */
 const nameOf = (token: string): string => (token.startsWith('"') ? token.slice(1, -1) : token);
 const classesOf = (list: string | undefined): string[] => (list === undefined ? [] : list.split(/\s*,\s*/));
 
-/** An attribute line: a type, a name, keys, and a quoted comment. */
-export const ATTRIBUTE = /^(\S+)\s+(\S+)(?:\s+((?:PK|FK|UK)(?:\s*,\s*(?:PK|FK|UK))*))?(?:\s+"([^"]*)")?$/;
+/** A word of an attribute: its type or its name. */
+const WORD = String.raw`[^\s"{}]+`;
+const ATTR = String.raw`(${WORD})\s+(${WORD})(?:\s+((?:PK|FK|UK)(?:\s*,\s*(?:PK|FK|UK))*)(?![^\s"{}]))?(?:\s*"([^"]*)")?`;
+/** One attribute, the whole of `text`: a type, a name, keys, and a quoted comment. */
+export const ATTRIBUTE = new RegExp(`^${ATTR}$`);
+const ATTRIBUTE_AT = new RegExp(String.raw`\s*${ATTR}`, 'y');
 
-function attributeOf({ text, line }: Statement): ErAttribute {
-  const m = ATTRIBUTE.exec(text);
-  if (m === null) throw lineError('Mermaid', line, `cannot read "${text}" as an attribute: a type, a name, keys, and a quoted comment`);
-  return {
-    type: m[1]!, name: m[2]!, keys: m[3] === undefined ? [] : m[3].split(',').map((k) => k.trim()),
-    ...(m[4] !== undefined ? { comment: m[4] } : {}),
-  };
+const attributeFrom = (m: RegExpExecArray): ErAttribute => ({
+  type: m[1]!, name: m[2]!, keys: m[3] === undefined ? [] : m[3].split(',').map((k) => k.trim()),
+  ...(m[4] !== undefined ? { comment: m[4] } : {}),
+});
+
+/** Reads the attributes in `text`, one line of a block, into `into`; whether the block's `}` closes on it. Mermaid's
+ *  lexer skips whitespace and line ends inside a block, so a line may hold several attributes, and the `}` after them. */
+function attributesIn(text: string, line: number, into: ErAttribute[]): boolean {
+  let i = 0;
+  for (;;) {
+    while (i < text.length && /\s/.test(text[i]!)) i++;
+    if (i === text.length) return false;
+    if (text[i] === '}') {
+      const after = text.slice(i + 1).trim();
+      if (after !== '') throw lineError('Mermaid', line, `cannot read "${after}" after an entity's closing brace`);
+      return true;
+    }
+    ATTRIBUTE_AT.lastIndex = i;
+    const m = ATTRIBUTE_AT.exec(text);
+    if (m === null) throw lineError('Mermaid', line, `cannot read "${text.slice(i).trim()}" as an attribute: a type, a name, keys, and a quoted comment`);
+    into.push(attributeFrom(m));
+    i = ATTRIBUTE_AT.lastIndex;
+  }
 }
 
 function entityOf(m: RegExpExecArray, lines: readonly Statement[], at: { i: number }, line: number): ErStmt {
   const [, token, quoted, plain, classList, open] = m as unknown as (string | undefined)[];
   const id = nameOf(token!);
   const attributes: ErAttribute[] = [];
-  if (open !== undefined && !open.includes('}')) {
-    for (;;) {
-      const s = lines[at.i++];
+  if (open !== undefined) {
+    for (let s: Pick<Statement, 'text' | 'line'> | undefined = { text: open.slice(1), line }; !attributesIn(s.text, s.line, attributes);) {
+      s = lines[at.i++];
       if (s === undefined) throw lineError('Mermaid', line, `entity ${id} is never closed`);
-      if (s.text === '}') break;
-      attributes.push(attributeOf(s));
     }
   }
   // A quoted alias names the entity even when empty; a bare one only when it holds text.
