@@ -326,7 +326,10 @@ export interface Scene<TData, TLayer extends string, TPose = RectPose>
    *  Undo and redo move between recorded states and never restore an
    *  untracked write; the next recorded change starts from whatever the
    *  untracked writes left, so undoing it lands there. A `batch` inside
-   *  records nothing; inside a `batch`, these writes stay out of its entry.
+   *  records nothing; inside a `batch`, these writes stay out of its entry,
+   *  and so does the arrangement they cause in a laid-out container, settled
+   *  before `untracked` returns. A container the batch had already changed
+   *  before is left to the batch's own settle, which records its arrangement.
    *  Notifies once, reverts `fn`'s writes if it throws, and throws on
    *  `applyBatch`, `history.apply` / `applyOps` and `recordEntry` (the facade's and a journal's), which exist
    *  to record. */

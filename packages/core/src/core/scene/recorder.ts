@@ -8,7 +8,7 @@ import type { History, Journal, RecordEntryOptions } from '@weasel-js/history';
 import type { ArrangedPose } from 'core/ops/arrange';
 import type { Op } from 'core/ops/types';
 import type { AppliedLog } from './appliedLog';
-import type { ArrivalWindow } from './arrivalWindow';
+import type { ArrivalMark, ArrivalWindow } from './arrivalWindow';
 import { bindOpToAdapter, unwind } from './boundOps';
 import type { EditMode } from './editMode';
 import type { EditPasses } from './editPass';
@@ -32,7 +32,7 @@ export interface RecorderEnv {
   /** An op ran that no entry will hold. */
   unrecorded(kind: string, payload: unknown): void;
   log: AppliedLog;
-  arrivals: Pick<ArrivalWindow<unknown>, 'bareLayoutEdit' | 'open' | 'settle' | 'emitReflow' | 'abandon'>;
+  arrivals: Pick<ArrivalWindow<unknown>, 'bareLayoutEdit' | 'open' | 'settle' | 'emitReflow' | 'abandon' | 'nest' | 'settleNested' | 'unnest'>;
   passes: Pick<EditPasses, 'any' | 'open' | 'note' | 'run' | 'abandon'>;
   selection(): readonly NodeId[];
   /** Write one pose an arrival settle decided. */
@@ -251,14 +251,29 @@ export function createRecorder(env: RecorderEnv): Recorder {
     batch,
     untracked(fn) {
       const versionBefore = notifier.version();
-      const ownsArrivals = arrivals.open(true);
+      // A window of its own, nested over an enclosing edit's, so what it arranges is settled here, unrecorded, and a
+      // throw leaves the enclosing window as it was.
+      const enclosing = arrivals.nest();
+      const ownsArrivals = enclosing !== null || arrivals.open(true);
       const settled = ownsArrivals ? [] as ArrangedPose[] : null;
+      let carry: ArrivalMark | null = null;
       return notifier.deferred(() => mode.during('untracked', () => {
-        const result = log.atomically(() => withArrivalsSettled(fn, settled), () => false);
+        const result = log.atomically(() => {
+          if (enclosing === null) return withArrivalsSettled(fn, settled);
+          const out = fn();
+          const nested = arrivals.settleNested(enclosing);
+          for (const p of nested.poses) {
+            settled!.push(p);
+            env.writePose(p.id, p.to);
+          }
+          carry = nested.carry;
+          return out;
+        }, () => false);
         if (settled !== null) arrivals.emitReflow(settled);
         return result;
       }), () => {
-        if (ownsArrivals) arrivals.abandon();
+        if (enclosing !== null) arrivals.unnest(enclosing, carry ?? undefined);
+        else if (ownsArrivals) arrivals.abandon();
         if (notifier.version() !== versionBefore) sealAll(env);
       });
     },
