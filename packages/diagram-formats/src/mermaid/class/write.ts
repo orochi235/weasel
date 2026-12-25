@@ -31,7 +31,7 @@ export function classParts(node: DataNode): { annotations: string[]; name: strin
     else if (row.kind === 'field') sections.at(-1)!.push(`${row.label} ${row.value}`);
   }
   const [head = [], ...rest] = sections;
-  const shaped = (t: string) => /^<<.*>>$/.test(t);
+  const shaped = (t: string) => /^<<.*>>$/s.test(t);
   // The reader puts a class's name after its annotations, so a head that is all `<<…>>` ends with the name.
   const at = head.some((t) => !shaped(t)) ? head.findIndex((t) => !shaped(t)) : head.length - 1;
   const annotations = head.filter((t, i) => i !== at && shaped(t)).map((t) => t.slice(2, -2));
@@ -102,10 +102,11 @@ class ClassWriter {
     const head = name === id ? id
       : generic !== null && generic[1] === id && balanced(generic[2]!) ? `${id}~${generic[2]!.replace(/[<>]/g, '~')}~`
         : `${id}["${spelled(name)}"]`;
-    const members = [...attributes, ...methods].map((m) => oneLine(m, 'class diagram member', (w) => this.out.warnings.add(w)).trim());
+    const warn = (w: string) => this.out.warnings.add(w);
+    const members = [...attributes, ...methods].map((m) => oneLine(m, 'class diagram member', warn).trim());
     const kept = members.filter((m) => m !== '}' && readsAsStatement(m) && !ANNOTATION.test(m));
     if (kept.length < members.length) this.out.warnings.add('Mermaid class members are lines of text; blank ones, and ones it reads as comments, a closing brace, or an annotation, were dropped.');
-    const body = [...annotations.map((a) => `<<${a}>>`), ...kept];
+    const body = [...annotations.map((a) => `<<${oneLine(a, 'class diagram annotation', warn)}>>`), ...kept];
     if (body.length === 0) {
       this.lines.push(`${indent}class ${head}`);
       return;

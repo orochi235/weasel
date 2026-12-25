@@ -302,3 +302,14 @@ describe('a generic whose inner type starts with a letter outside ASCII', () => 
     expect(classParts(onlyPage(readClassDiagram(text).document).data.nodes[0]!).name).toBe(name);
   });
 });
+
+describe('a class annotation holding a line break', () => {
+  it('is written as one annotation on one line, with a warning, and the name stays the name', () => {
+    const rows: DataNode['rows'] = [{ kind: 'label', text: '<<service\ninternal>>' }, { kind: 'label', text: 'Customer' }, { kind: 'divider' }, { kind: 'divider' }];
+    expect(classParts({ id: 'Foo', rows })).toMatchObject({ annotations: ['service\ninternal'], name: 'Customer', attributes: [] });
+    const { text, warnings } = writeClassDiagram(boxed(rows));
+    expect(warnings).toContain('Mermaid class diagram annotation text holds one line; line breaks were written as spaces.');
+    const back = classParts(onlyPage(readClassDiagram(text).document).data.nodes[0]!);
+    expect(back).toMatchObject({ annotations: ['service internal'], name: 'Customer', attributes: [], methods: [] });
+  });
+});
