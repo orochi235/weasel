@@ -168,12 +168,11 @@ export function ColorField(props: ColorFieldProps) {
       {...(mixed && picked === null ? { 'data-mixed': '' } : {})}
       {...(unset && !mixed && picked === null ? { 'data-unset': '' } : {})}
     >
-      {onClear === undefined ? swatch : (
-        <span className={s.swatch}>
-          {swatch}
-          <ClearColor name={labelled ?? 'Color'} onClear={onClear} disabled={(unset && !mixed) || hold.refuses} />
-        </span>
-      )}
+      {/* One parent whether or not the field clears, so giving or taking `onClear` does not remount the input. */}
+      <span className={s.swatch}>
+        {swatch}
+        {onClear && <ClearColor name={labelled ?? 'Color'} onClear={onClear} disabled={(unset && !mixed) || hold.refuses} />}
+      </span>
       {alpha && holdScope(props, (
         <OpacityRange
           value={visibleAlpha}

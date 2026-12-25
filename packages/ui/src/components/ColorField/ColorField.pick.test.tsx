@@ -153,3 +153,24 @@ describe("ColorField pick under an owner's write", () => {
     expect(slider.nextElementSibling!.textContent).toBe('25%');
   });
 });
+
+describe('ColorField clear action given mid-pick', () => {
+  it('keeps the input, its focus, and the pick under way when onClear comes or goes', () => {
+    const onChange = vi.fn();
+    const at = (clears: boolean) => (
+      <ColorField value="#ff0000" aria-label="Fill" onInput={() => {}} onChange={onChange} onClear={clears ? () => {} : undefined} />
+    );
+    const { rerender } = render(at(false));
+    const input = chip();
+    input.focus();
+    fireEvent.input(input, { target: { value: '#00ff00' } });
+    rerender(at(true));
+    expect(chip()).toBe(input);
+    expect(document.activeElement).toBe(input);
+    rerender(at(false));
+    expect(chip()).toBe(input);
+    fireEvent.input(input, { target: { value: '#0000ff' } });
+    close(input);
+    expect(onChange.mock.calls).toEqual([['#0000ff']]);
+  });
+});

@@ -45,7 +45,7 @@
   background: var(--wzl-checker-layer);
 }
 
-/* A clearable field's swatch and the button that unsets it, which keep one place in a row's grid. */
+/* The swatch and, where the field clears, the button that unsets it, which keep one place in a row's grid. */
 .swatch {
   display: inline-flex;
   align-items: center;
