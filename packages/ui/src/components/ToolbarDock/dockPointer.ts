@@ -131,9 +131,9 @@ function barRun(
       // Worked out before the view is let go, so the strips a release over them lifts the bar to draw are hit.
       const step = release && at ? stepAt(at) : null;
       setView(() => null);
-      if (!step?.next) return;
+      if (!step) return;
       swallowNextClick(root);
-      commit(step.next);
+      if (step.next) commit(step.next);
     },
     live: () => draggable(now(), barId) !== undefined,
   };
