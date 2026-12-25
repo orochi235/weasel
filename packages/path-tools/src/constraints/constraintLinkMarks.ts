@@ -19,7 +19,8 @@ export const CONSTRAINT_LINK_MARKS_ID = 'path-tools:constraint-link-marks';
 
 const DASH = [4, 3];
 
-/** Where `link` wants its first anchor: its partner anchor, or the point of its segment nearest it. */
+/** Where `link` wants its first anchor: its partner anchor, or the point of its segment nearest it, the segment run
+ *  the way its path draws it. Null for a segment the paths do not draw, which has no point to want. */
 function wanted(link: BrokenConstraintLink, points: readonly ConstraintPoint[]): { from: number; to: Point } | null {
   const c = link.constraint;
   if (c.kind === 'coincident') {
@@ -28,7 +29,9 @@ function wanted(link: BrokenConstraintLink, points: readonly ConstraintPoint[]):
   }
   if (c.kind !== 'onPath') return null;
   const p = points[c.anchor];
-  const [a, b] = c.segment.map((i) => points[i]);
+  const [s, t] = c.segment;
+  const drawn = link.segments?.find(([i, j]) => (i === s && j === t) || (i === t && j === s));
+  const [a, b] = drawn ? drawn.map((i) => points[i]) : [];
   if (!p || !a || !b) return null;
   const h1 = a.outHandle ?? a;
   const h2 = b.inHandle ?? b;

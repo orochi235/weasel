@@ -276,13 +276,15 @@ function pointsInLinkFrame(path: PolygonPath, map: ConstraintProjection | null |
   } : p);
 }
 
-/** The segments `c` measures that one of `paths` draws, numbered over them all. */
+/** The segments `c` measures that one of `paths` draws, numbered over them all: an `onPath` constraint's segment
+ *  among them, which its marks are not laid along. */
 function drawnSegments(paths: readonly PolygonPath[], c: PathConstraint): AnchorPair[] {
   let base = 0;
+  const measured = c.kind === 'onPath' ? [c.segment] : segmentsOf(c);
   return paths.flatMap((path) => {
     const from = base;
     base += pathAnchorPoints(path).length;
-    return segmentsOf(c).flatMap(([a, b]) => {
+    return measured.flatMap(([a, b]) => {
       const s = segmentBetween(path, a - from, b - from);
       return s ? [[from + s[0], from + s[1]] as const] : [];
     });

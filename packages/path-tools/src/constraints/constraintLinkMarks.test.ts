@@ -28,7 +28,30 @@ describe('broken constraint link marks', () => {
     const across = scene.add(constraintLinkNode<unknown>({
       layer: 'main', nodes: [mid, square], constraint: { kind: 'onPath', anchor: 0, segment: [2, 4] },
     }) as never);
-    expect(brokenConstraintLinks(scene).map((l) => l.id)).toEqual([across]);
+    const links = brokenConstraintLinks(scene);
+    expect(links.map((l) => l.id)).toEqual([across]);
+    // No segment to point to: the mark sits at the held anchor, with no dashed line.
+    const marks = constraintLinkMarks(links, (p) => p, STYLE);
+    expect(marks.some((m) => (m as { stroke?: { dash?: number[] } }).stroke?.dash)).toBe(false);
+    expect(marks.length).toBeGreaterThan(0);
+  });
+
+  it('points a link to the nearest point of a curved segment stored in reverse, through the handles its path draws', () => {
+    const scene = createScene<Record<string, unknown>, 'main', unknown>({ composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'main' }] });
+    // An arch from (0, 0) up and over to (100, 0), its top near y -90.
+    const arch = scene.add({
+      kind: 'mark', layer: 'main', data: {}, pose: new PathBuilder().moveTo(0, 0).curveTo(0, -120, 100, -120, 100, 0).build() as PolygonPath,
+    });
+    const held = scene.add({ kind: 'mark', layer: 'main', data: {}, pose: line(50, -200, 60, -200) });
+    // The segment stored back to front: [arch's 1, arch's 0], numbered after the held line's two anchors.
+    scene.add(constraintLinkNode<unknown>({
+      layer: 'main', nodes: [held, arch], constraint: { kind: 'onPath', anchor: 0, segment: [3, 2] },
+    }) as never);
+    const marks = constraintLinkMarks(brokenConstraintLinks(scene), (p) => p, STYLE);
+    const dashed = marks.find((m) => (m as { stroke?: { dash?: number[] } }).stroke?.dash) as { path: PolygonPath };
+    // The arch's nearest point to (50, -200) is its top, near y -90, not the chord's (50, 0).
+    expect(dashed.path.coords[2]).toBeCloseTo(50, 0);
+    expect(dashed.path.coords[3]).toBeLessThan(-80);
   });
 
   it('marks a curved segment a link measures on its stroke', () => {
