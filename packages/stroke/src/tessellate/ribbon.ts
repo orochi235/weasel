@@ -27,6 +27,17 @@ export interface Seg {
 const ROUND_CAP_STEP_RAD = 10 * DEG_TO_RAD;
 
 /**
+ * The longest gap between two dashes of one straight line, each `width` wide, that their caps fill. Square caps
+ * fill one as long as they reach together. Round ones leave a notch in each edge, `gap² / 4 width` deep between
+ * true half discs, and deeper between the facets `emitCap` draws: up to this length, a filled gap is nearer the
+ * true edge than the facets are.
+ */
+export function capsFill(cap: Cap, width: number): number {
+  if (cap === 'square') return width;
+  return cap === 'round' ? width * Math.tan(ROUND_CAP_STEP_RAD / 2) : 0;
+}
+
+/**
  * Emit a cap at one end of a segment. `leftIdx`/`rightIdx` are the buffer
  * indices of the L (perpendicular +n) and R (perpendicular -n) vertices at
  * the segment endpoint where the cap attaches, `pos` and `neg` from the path.

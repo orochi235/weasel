@@ -56,6 +56,25 @@ describe('trianglesToPath', () => {
     expect(out.commands.filter((c) => c === PATH_M)).toHaveLength(2);
   });
 
+  it('ringsToPath joins rectangles in a row that share the line of their sides, at any angle', () => {
+    // Each reaches past the next one's start, so their long sides run along one another; at an angle, only nearly.
+    for (const angle of [0, 0.7, Math.PI / 2, 2.5]) {
+      const [c, s] = [Math.cos(angle), Math.sin(angle)];
+      const at = (x: number, y: number): number[] => [x * c - y * s, x * s + y * c];
+      const rings = Array.from({ length: 200 }, (_, i) => [...at(i / 2, -25), ...at(i / 2 + 50, -25), ...at(i / 2 + 50, 25), ...at(i / 2, 25)]);
+      const out = ringsToPath(rings);
+      expect(Math.abs(pathSignedArea(out))).toBeCloseTo(7475, 1);
+      expect(out.commands.filter((k) => k === PATH_M)).toHaveLength(1);
+    }
+  });
+
+  it('ringsToPath answers nothing for a shape thinner than its coordinates can hold, beside one it draws', () => {
+    // There and back along a bent line, the way back 1e-30 off where the coordinates are 0.
+    const thin = [0, 0, 189, 0, 0, 121, 0, 1e-30, 0, 121, 189, 0, 0, -1e-30, 193, 8, 77, 0, 1e-30, 0, 77, 0, 193, 8];
+    expect(ringsToPath([thin]).commands).toHaveLength(0);
+    expect(Math.abs(pathSignedArea(ringsToPath([thin, [300, 0, 310, 0, 310, 10, 300, 10]])))).toBeCloseTo(100, 3);
+  });
+
   it('ringsToPath keeps the hole between two rings of opposite winding', () => {
     const path = ringsToPath([[0, 0, 10, 0, 10, 10, 0, 10], [3, 3, 3, 7, 7, 7, 7, 3]]);
     expect(pathContainsPoint(path, 5, 5)).toBe(false);
@@ -90,7 +109,10 @@ describe('trianglesToPath', () => {
   it('fills exactly what a pile of long, crossing triangles covers', () => {
     // Slabs through one small spot at every angle, as a wide stroke's ribbon lays them: each crosses every other.
     let seed = 7;
-    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const rnd = () => {
+      seed = (seed * 16807) % 2147483647;
+      return seed / 2147483647;
+    };
     const verts: number[] = [], idx: number[] = [];
     for (let k = 0; k < 60; k++) {
       const a = rnd() * Math.PI * 2, r = 1000, cx = rnd() * 4, cy = rnd() * 4, w = 0.5 + rnd() * 3;
