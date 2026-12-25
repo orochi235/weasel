@@ -79,10 +79,10 @@ class Tree implements ReachTree {
       return true;
     }
     this.token = null;
-    if (this.damage) this.report(changed.ids);
+    if (this.damage) this.report(changed.ids, changed.parents);
     this.apply(changed.ids, changed.parents);
     this.boxes.drain();
-    if (this.damage) this.report(changed.ids);
+    if (this.damage) this.report(changed.ids, changed.parents);
     this.token = changed.token;
     return true;
   }
@@ -97,15 +97,22 @@ class Tree implements ReachTree {
   /** Report where the nodes a change names paint, run before it applies and after: a kit op names every node it
    *  moves, adds, removes or reorders, and the feed widens those to their descendants and dependents. Each own box
    *  goes with every copy the containers above paint of it, and a copying container's whole reach goes too, since
-   *  its copies move when it does. */
-  private report(ids: ReadonlySet<string>): void {
+   *  its copies move when it does. A copying container whose children changed goes whole as well: its copies may be
+   *  computed from its child list, so each untouched child's copies can move. Between the two passes each record
+   *  holds the copies it was last computed with, so the first reads where copies were and the second where they are. */
+  private report(ids: ReadonlySet<string>, parents: ReadonlySet<string | null>): void {
     const { slab } = this.boxes;
     for (const id of ids) {
       const rec = this.boxes.recs.get(id);
       if (rec === undefined) continue;
       // The reach holds children of any layer, so it is reported with no id to filter it by.
-      if (rec.copies) this.reportBox(rec.reach, slab.reachAt(rec), rec.parent, undefined, undefined);
+      if (rec.images) this.reportBox(rec.reach, slab.reachAt(rec), rec.parent, undefined, undefined);
       this.reportBox(rec.own, slab.ownAt(rec), rec.parent, id, rec.tags);
+    }
+    for (const p of parents) {
+      if (p === null || ids.has(p)) continue;
+      const rec = this.boxes.recs.get(p);
+      if (rec?.images) this.reportBox(rec.reach, slab.reachAt(rec), rec.parent, undefined, undefined);
     }
   }
 
@@ -116,7 +123,7 @@ class Tree implements ReachTree {
       return;
     }
     const { slab } = this.boxes;
-    const boxes = copiedBoxes(this.source, slab, from, slab.data.slice(at, at + 2 * slab.dim));
+    const boxes = copiedBoxes(slab, from, slab.data.slice(at, at + 2 * slab.dim));
     if (boxes === 'all') {
       this.damage!('all');
       return;

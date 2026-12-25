@@ -280,3 +280,75 @@ describe('a reach tree telling its source what it drops', () => {
     expect(dropped).toEqual([null, 'c', null]);
   });
 });
+
+describe('damage under copies computed from a child list', () => {
+  /** `h` copies everything it holds 500 down; `g`, inside it, copies its children 1000 right per child it holds. */
+  function spacedByCount() {
+    const kids: Record<string, string[]> = { root: ['h'], h: ['g'], g: ['c1'], c1: [], c2: [] };
+    const parent: Record<string, string | null> = { h: null, g: 'h', c1: 'g' };
+    const at: Record<string, number> = { c1: 0, c2: 20 };
+    let pending: { ids: Set<string>; parents: Set<string | null> } = { ids: new Set(), parents: new Set() };
+    let token = 0;
+    const source: ReachSource = {
+      dim: 2,
+      changesSince: () => {
+        const { ids, parents } = pending;
+        pending = { ids: new Set(), parents: new Set() };
+        return { token: ++token, ids: ids as Set<NodeId>, parents: parents as Set<NodeId | null>, structural: false };
+      },
+      childrenOf: (id) => kids[id ?? 'root']!,
+      parentOf: (id) => parent[id],
+      ownBox: (id, out, o) => (id in at ? writeBounds({ x: at[id]!, y: 0, width: 10, height: 10 }, null, out, o) : 0),
+      tagsOf: () => 1,
+      imagesOf: (id) => (id === 'h' ? [affineImage([1, 0, 0, 1, 0, 500])] : id === 'g' ? [affineImage([1, 0, 0, 1, 1000 * kids.g!.length, 0])] : null),
+    };
+    const seen: (number[] | 'all')[] = [];
+    const tree = createReachTree(source, undefined, (b) => seen.push(b === 'all' ? 'all' : Array.from(b)));
+    tree.ensure();
+    const change = (ids: string[], parents: (string | null)[]) => {
+      pending = { ids: new Set(ids), parents: new Set(parents) };
+      seen.length = 0;
+      tree.ensure();
+    };
+    return { kids, parent, change, seen };
+  }
+
+  const shifted = (x: number, y: number) => [x, y, x + 10, y + 10];
+
+  it('reports an untouched sibling\'s old and new copies when a child is added', () => {
+    const { kids, parent, change, seen } = spacedByCount();
+    kids.g = ['c1', 'c2'];
+    parent.c2 = 'g';
+    change(['c2'], ['g']);
+    for (const want of [shifted(1000, 0), shifted(1000, 500), shifted(2000, 0), shifted(2000, 500)]) {
+      expect(covers(seen, want), JSON.stringify(want)).toBe(true);
+    }
+  });
+
+  it('reports the remaining child\'s old and new copies when a child is removed', () => {
+    const { kids, parent, change, seen } = spacedByCount();
+    kids.g = ['c1', 'c2'];
+    parent.c2 = 'g';
+    change(['c2'], ['g']);
+    kids.g = ['c1'];
+    delete parent.c2;
+    change(['c2'], ['g']);
+    for (const want of [shifted(2000, 0), shifted(2000, 500), shifted(1000, 0), shifted(1000, 500), shifted(2020, 0)]) {
+      expect(covers(seen, want), JSON.stringify(want)).toBe(true);
+    }
+  });
+
+  it('reports a sibling\'s copies when another child is reparented out', () => {
+    const { kids, parent, change, seen } = spacedByCount();
+    kids.g = ['c1', 'c2'];
+    parent.c2 = 'g';
+    change(['c2'], ['g']);
+    kids.g = ['c2'];
+    kids.root = ['h', 'c1'];
+    parent.c1 = null;
+    change(['c1'], ['g', null]);
+    for (const want of [shifted(2020, 0), shifted(2020, 500), shifted(1020, 0), shifted(1020, 500), shifted(2000, 500)]) {
+      expect(covers(seen, want), JSON.stringify(want)).toBe(true);
+    }
+  });
+});
