@@ -1,5 +1,6 @@
 /** A YAML scalar as Mermaid's front matter and `@{ … }` metadata write one: one reader, so that where a value ends and
  *  what it holds are decided in one place. */
+import { getOwn } from '@weasel-js/registry';
 
 /** A scalar read from text: its value, where it ends, whether it was quoted, and, for a quoted one, whether it closed. */
 export interface Scalar {
@@ -27,12 +28,12 @@ function doubleQuoted(text: string, from: number): Scalar {
       continue;
     }
     const e = text[++i]!;
-    const digits = HEX_DIGITS[e];
+    const digits = getOwn(HEX_DIGITS, e);
     const hex = digits === undefined ? undefined : text.slice(i + 1, i + 1 + digits);
     if (hex !== undefined && /^[\da-f]+$/i.test(hex) && hex.length === digits && Number.parseInt(hex, 16) <= 0x10ffff) {
       value += String.fromCodePoint(Number.parseInt(hex, 16));
       i += digits!;
-    } else value += Object.hasOwn(ESCAPES, e) ? ESCAPES[e] : `\\${e}`; // YAML refuses any other escape; its text is kept
+    } else value += getOwn(ESCAPES, e) ?? `\\${e}`; // YAML refuses any other escape; its text is kept
   }
   return { value, end: text.length, quoted: true, closed: false };
 }

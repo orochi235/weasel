@@ -22,7 +22,7 @@ describe('a file opening with a byte order mark', () => {
     const text = `${BOM}---\ntitle: Orders\n---\nflowchart TD\nA --> B`;
     expect(headerWord(text)).toEqual({ word: 'flowchart', text: 'flowchart TD', line: 4 });
     expect(DIAGRAM_MERMAID.detect(text)).toBe(true);
-    expect(name((DIAGRAM_MERMAID.read!(text) as { document: { pages: unknown[] } }).document.pages[0])).toBe('Orders');
+    expect(name((DIAGRAM_MERMAID.read!(text) as unknown as { document: { pages: unknown[] } }).document.pages[0])).toBe('Orders');
   });
 
   it('is read by the flowchart, ER, and sequence readers directly, with front matter or none', () => {
