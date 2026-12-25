@@ -1,5 +1,5 @@
 ---
-'@weasel-js/ui': patch
+'@weasel-js/ui': major
 ---
 
 `GradientEditor` edits a gradient with a stop color only CSS can read (`var()`, `currentColor`, `lab()`) instead of throwing while it renders

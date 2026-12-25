@@ -1,5 +1,5 @@
 ---
-'@weasel-js/gestures': minor
+'@weasel-js/gestures': major
 ---
 
 `matchKeystrokeModifiers` matches a keystroke's modifiers as every key binding does, leaving a modifier key's own flag out on its own keydown
