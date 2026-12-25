@@ -177,7 +177,12 @@ describe('a lab’s header commands', () => {
       {
         id: 'x-held',
         region: 'header',
-        item: { icon: icon('ui:add'), label: 'Held', onActivate, keys: { kind: 'keyHeld', key: 'F8' } },
+        item: {
+          icon: icon('ui:add'),
+          label: 'Held',
+          onActivate,
+          keys: { kind: 'keyHeld', key: 'F8' },
+        },
       },
     ];
     await renderSettled(<Lab instruments={[Staged]} labChrome={labChrome} />, {

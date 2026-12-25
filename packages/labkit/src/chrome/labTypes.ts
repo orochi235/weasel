@@ -42,9 +42,7 @@ export const labItemCommandId = (contributionId: string): string =>
  *  dispatcher has no surface under a pointer, so a click, drag or wheel bound to a header command would never run
  *  it; bind those under a canvas instead. */
 export type LabKeyGesture =
-  | KeySpec
-  | KeyHeldSpec
-  | { spec: KeySpec | KeyHeldSpec; opts?: BindingOptions };
+  KeySpec | KeyHeldSpec | { spec: KeySpec | KeyHeldSpec; opts?: BindingOptions };
 
 /** A header button that is also a lab command, which `keys` can bind. With `keys`, its tooltip shows the key its
  *  command answers to now, a rebound one included, and `shortcut` is for a key bound elsewhere. */

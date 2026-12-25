@@ -5,10 +5,10 @@ import { withIcons } from '@weasel-js/ui/testing/withIcons';
 import { type ReactNode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { useStore } from 'zustand/react';
-import { f } from '../config/builder';
-import { icon } from '../icons.gen';
 import type { CameraView } from '../canvas/CameraInput';
 import { usePublishCamera } from '../canvas/cameraRegistry';
+import { f } from '../config/builder';
+import { icon } from '../icons.gen';
 import type { Instrument } from '../instrument/types';
 import { Lab } from '../lab/Lab';
 import { LabActions } from '../lab/LabActions';
@@ -445,7 +445,9 @@ describe('chrome regions in a mounted lab', () => {
     };
     const zoomIn = () => {
       const viewport = document.querySelector('.lk-viewport-controls');
-      return viewport ? within(viewport as HTMLElement).queryByRole('button', { name: 'Zoom in' }) : null;
+      return viewport
+        ? within(viewport as HTMLElement).queryByRole('button', { name: 'Zoom in' })
+        : null;
     };
     const scaleBar = () => document.querySelector('.lk-scale-bar');
 
