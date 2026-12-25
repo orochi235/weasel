@@ -48,6 +48,8 @@ Every changed test, the browser files that had never run, lint, and typecheck pa
 (8ae6dc047d; also does quantity.format D33, so close that against it). 1741's first read of a localized date in a language samples its calendar, 1 to 2 s for
 Korean by the fixer's rough local timing. Mike, ~00:35: "defer that shit and keep things flowing", so it lands without a benchmark, and `docs/PERF.md` gets an
 entry for it in the same merge. 1742 onward are still being fixed.
+A repair of 1705 (guide Chapter 35, stopped mid-landing) is being rebuilt on `main` as `scour1705-35-forge-repair`, worktree `.worktrees/repair-1705`; the
+fix-rounds session will send its tip when it is green.
 
 **Traps met.** `npm run test:batch` stops one half when the other fails, so the halves run apart. A fleet job other than vitest can
 resolve `@weasel-js/*` to the node's own `~/src/weasel` (teitou and msb-uai both did), giving hundreds of false type errors or a missing
