@@ -13,6 +13,7 @@ export { fromDtcg, type DtcgDocument } from './model/dtcg/fromDtcg';
 export { enumerateAxisChoices, fullAxisChoice, isByAxis, axisChoiceKey, type AxisDef, type AxisDefs, type AxisValue, type ByAxis, type AxisChoice, type Varying } from './model/axes';
 export type { ThemeDefinition, PinValue, PinObject } from './model/definition';
 export { parseTokenValue, serializeTokenValue } from './model/dtcg/value';
+export { tokenGroupOf } from './model/tokenGroup';
 export type { RawToken, FlatTokens, TokenValue } from './model/dtcg/types';
 export type { BakedTheme } from './engine/bake';
 export { colorAt, colorCount, colorCssAt, rampSteps, themeTints, type ColorContext, type ColorGates, type ColorList, type ColorListItem, type GeneratedColors, type RampColors, type SerializableColorList } from './values/colorList';

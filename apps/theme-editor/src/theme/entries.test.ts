@@ -9,10 +9,13 @@ const lookup = lookupOf(child);
 const derived = (def: ThemeDefinition, mode = 'dark') => derive(def, { mode }, lookup);
 
 describe('layerEntries', () => {
-  it('groups a token by the name up to its first hyphen, as the emitted manifest does', () => {
+  it('groups a token as the emitted manifest does, the status families merged', () => {
     const entries = layerEntries('pins', weasel, derived(weasel), { mode: 'dark' }, weasel);
     expect(entries.find((e) => e.name === 'gray-800')).toMatchObject({ group: 'gray', type: 'color' });
     expect(entries.find((e) => e.name === 'radius-md')).toMatchObject({ group: 'radius' });
+    const status = entries.filter((e) => /^(danger|warning|success|info)-/.test(e.name));
+    expect(status.length).toBeGreaterThan(0);
+    expect(status.every((e) => e.group === 'status')).toBe(true);
   });
 
   it('marks every pin overridden, because a pin is itself the override Reset drops', () => {
