@@ -1,6 +1,5 @@
 import { asNodeId, decodeSceneDocument, loadScene, type RectPose, type Scene } from '@weasel-js/core';
-import type { StoatData } from '../47-diagram/drawBox';
-import type { StoatLayer } from '../47-diagram/Stoat';
+import type { StoatData, StoatLayer } from '../47-diagram/model';
 import saved from './stoat.json';
 
 /** A Stoat document, as the viewer shows one. */

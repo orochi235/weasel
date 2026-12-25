@@ -4,9 +4,9 @@ import { exportFormatRegistry, exportPages } from '@weasel-js/export';
 import { registerPdfExport } from '@weasel-js/pdf/export';
 import { registerSvgExport } from '@weasel-js/svg';
 import { TEXT_PAINTER } from '@weasel-js/text-tools';
-import type { StoatLayer } from './Stoat';
+import type { StoatLayer, StoatData } from './model';
 import { PAPER } from './document';
-import { STOAT_PAINTERS, type StoatData } from './drawBox';
+import { STOAT_PAINTERS } from './drawBox';
 
 type StoatScene = Scene<StoatData, StoatLayer>;
 

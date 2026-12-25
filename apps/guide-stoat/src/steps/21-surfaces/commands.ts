@@ -4,8 +4,8 @@ import {
   type SceneCanvasApi,
 } from '@weasel-js/core';
 import { icon } from '../../icons.gen';
-import { PAGE, type StoatLayer } from './Stoat';
-import type { StoatData } from './drawBox';
+import { PAGE } from './Stoat';
+import type { StoatLayer, StoatData } from './model';
 import { recolor } from './edits';
 import { openFromFile, saveToFile } from './file';
 

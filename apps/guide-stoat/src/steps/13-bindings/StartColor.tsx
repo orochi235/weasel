@@ -3,8 +3,7 @@ import type { NodeId, Scene } from '@weasel-js/core';
 import { Field } from '@weasel-js/ui/components/Field';
 import { Slider } from '@weasel-js/ui/components/Slider';
 import { BOX_COLORS, boxColorAvailability, boxWithColor, colorIndexOf } from './edits';
-import type { StoatData } from './drawBox';
-import type { StoatLayer } from './Stoat';
+import type { StoatData, StoatLayer } from './model';
 
 type StoatScene = Scene<StoatData, StoatLayer>;
 

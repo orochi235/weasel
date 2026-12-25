@@ -1,8 +1,7 @@
 import { expect, it } from 'vitest';
 import { asNodeId, createScene, type RectPose } from '@weasel-js/core';
-import type { BoxData, StoatData } from './drawBox';
+import type { BoxData, StoatData, StoatLayer } from './model';
 import { canRecolor, recolor } from './edits';
-import type { StoatLayer } from './Stoat';
 
 const pose = { x: 0, y: 0, width: 10, height: 10 };
 const box = (color: string): BoxData => ({ role: 'box', fill: { paint: { color } }, stroke: { paint: { color: '#000' }, width: 1 } });

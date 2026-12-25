@@ -1,6 +1,5 @@
 import { inPaintOrder, slotAbove, unionAabb, type NodeId, type Scene, type SelectionApi, type Stroke } from '@weasel-js/core';
-import type { StoatData } from './drawBox';
-import type { StoatLayer } from './Stoat';
+import type { StoatData, StoatLayer } from './model';
 
 type StoatScene = Scene<StoatData, StoatLayer>;
 

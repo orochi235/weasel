@@ -27,7 +27,7 @@ kind, its painter, and everything else it had: a Stoat box is still a mark drawn
 more. An empty trait takes every default, so `{}` is enough:
 
 ```ts
---8<-- "stoat/src/steps/47-diagram/drawBox.ts:box-data"
+--8<-- "stoat/src/steps/47-diagram/model.ts:box-data"
 ```
 
 ```ts
@@ -67,7 +67,7 @@ participants and whose `derivePath` routes between their ports, so it follows ei
 puts it. What it stores is the trait, which says which port each end names and which router draws it, and the stroke:
 
 ```ts
---8<-- "stoat/src/steps/47-diagram/drawBox.ts:edge-data"
+--8<-- "stoat/src/steps/47-diagram/model.ts:edge-data"
 ```
 
 The opening document writes its two connectors as a connect writes one, after the boxes they depend on:
@@ -141,7 +141,7 @@ else is declined, so a box's label still opens as before. Its data is the kit's 
 which says where along the route it sits:
 
 ```ts
---8<-- "stoat/src/steps/47-diagram/drawBox.ts:edge-label-data"
+--8<-- "stoat/src/steps/47-diagram/model.ts:edge-label-data"
 ```
 
 `at` is `'start'`, `'mid'`, `'end'`, or a fraction of the route's length, and `offset` moves it off the line to the
@@ -238,7 +238,7 @@ cannot hold. Stoat adds none: its Save writes the whole scene (Chapter 11).
 |---|---|
 | `diagram.ts` | New: the connector's stroke and label face, the connect rule, the preset carrying ports, reconnect, and labels, and `AvoidRouting`. |
 | `autoLayout.ts` | New: Auto layout over the page in view, written only when it stays on the page and off the lane. |
-| `drawBox.ts` | A box may carry the trait; a connector and its label join `StoatData`, and `LinkData` is gone. |
+| `model.ts` | A box may carry the trait; a connector and its label join `StoatData`, and `LinkData` is gone. |
 | `document.ts` | The opening boxes carry the trait and two connectors join them, the registry is the package's, and the session's keys carry this chapter's number. |
 | `BoxInsert.tsx`, `edits.ts` | A drawn, dropped, or added box carries the trait. |
 | `preset.ts`, `Stoat.tsx` | The diagram preset replaces the connect preset, and the main canvas routes connectors. |

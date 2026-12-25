@@ -2,7 +2,8 @@ import {
   ANY_MODS, ActionDisabledReason, defineAction, gesturing, not, worldPoseOf,
   type FeaturePreset, type NodeId, type RectPose, type Scene, type SurfaceContribution,
 } from '@weasel-js/core';
-import { LINK_PAINTER, type StoatData } from './drawBox';
+import { LINK_PAINTER } from './drawBox';
+import type { StoatData } from './model';
 import { CONNECT_CURSOR, CONNECT_HANDLE, createConnectLayer, type ConnectScratch } from './handle';
 
 /** The `scene` dep erases the scene's types; Stoat's poses are rects, so the action casts it back. */

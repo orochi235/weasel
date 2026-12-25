@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import type { RectPose, SceneNode, Stroke } from '@weasel-js/core';
-import { BOX_PAINTER, type StoatData } from './drawBox';
-import type { StoatLayer } from './Stoat';
+import { BOX_PAINTER } from './drawBox';
+import type { StoatData, StoatLayer } from './model';
 
 const FILL = { paint: { color: '#9ecae1' } };
 const PAINT = { color: '#3182bd' };

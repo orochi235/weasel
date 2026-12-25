@@ -22,7 +22,8 @@ import { ActionButton } from './ActionButton';
 import { ARRANGE } from './arrange';
 import { ACTIONS } from './bindings';
 import { useCommands, useOpeningFit } from './commands';
-import { BOX_PAINTER, GROUP_BORDER, GROUP_FACTORIES, LABEL_PAINTER, type StoatData } from './drawBox';
+import { BOX_PAINTER, GROUP_BORDER, GROUP_FACTORIES, LABEL_PAINTER } from './drawBox';
+import type { StoatData, StoatLayer } from './model';
 import { addBox, canAddBox } from './edits';
 import { DispatchLog, WatchTrace } from './DispatchLog';
 import { HistoryPanel } from './HistoryPanel';
@@ -83,8 +84,6 @@ const DRAG_OPTIONS: SceneCanvasSelectTool<RectPose> = {
   resize: { behaviors: [clampMinSize({ minWidth: 60, minHeight: 40 })] },
 };
 
-/** The scene's layers, bottom first. */
-export type StoatLayer = 'backdrop' | 'boxes';
 /** The backdrop's color. */
 export const BACKDROP = '#eef2f7';
 /** The most undo entries Stoat keeps. A push past it drops the oldest. */

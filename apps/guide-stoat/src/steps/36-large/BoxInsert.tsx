@@ -4,7 +4,7 @@ import {
 } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
 import type { InsertStyle } from '@weasel-js/editing';
-import type { BoxData } from './drawBox';
+import type { BoxData } from './model';
 import { labelData } from './label';
 import { useStoatPrefs } from './prefs';
 

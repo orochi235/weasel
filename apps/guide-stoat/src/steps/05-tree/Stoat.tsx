@@ -11,7 +11,8 @@ import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { Sidebar } from '@weasel-js/ui/components/Sidebar';
 import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
 import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
-import { BOX_PAINTER, LABEL_PAINTER, type StoatData } from './drawBox';
+import { BOX_PAINTER, LABEL_PAINTER } from './drawBox';
+import type { StoatData, StoatLayer } from './model';
 import { PageCaption } from './PageCaption';
 import { TreePanel } from './TreePanel';
 import './Stoat.css';
@@ -44,8 +45,6 @@ const gridLayer = createGridLayer({ spacing: 20, accentEvery: 5, bounds: () => P
 /** How narrow and how wide the sidebar may be dragged, in CSS pixels. */
 const SIDE = { min: 200, max: 480 };
 
-/** The scene's layers, bottom first. */
-export type StoatLayer = 'backdrop' | 'boxes';
 /** The backdrop's color. */
 export const BACKDROP = '#eef2f7';
 /** How far one press of "Turn group" turns it: 15 degrees. */

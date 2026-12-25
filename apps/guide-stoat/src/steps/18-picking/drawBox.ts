@@ -1,41 +1,8 @@
 import {
   commandFill, commandStroke, linePath, roundRectPath, textCommand,
-  type DrawCommand, type Fill, type InsertNodeFactories, type NodeId, type NodeShapeEntry, type RectPose, type Stroke,
+  type DrawCommand, type InsertNodeFactories, type NodeShapeEntry, type RectPose, type Stroke,
 } from '@weasel-js/core';
-
-/** A box: the paint it is drawn in. Its label is a child node of its own. */
-export interface BoxData {
-  role: 'box';
-  fill: Fill;
-  stroke: Stroke;
-}
-/** A box's label: a part of the box, drawn centered in the pose it is given. */
-export interface LabelData {
-  role: 'label';
-  text: string;
-}
-/** The backdrop: a plain filled rect, which the default painter draws. */
-export interface BackdropData {
-  role: 'backdrop';
-  fill: Fill;
-}
-/** A group: the border the default painter draws around its box. A group the kit's Group action makes gets both
- *  fields from `GROUP_FACTORIES`. A group is known by its `kind`, which any group has, so neither is required. */
-export interface GroupData {
-  role?: 'group';
-  border?: Stroke;
-}
-/** A link from one box to another: a straight line corner to corner across its pose. It names the boxes it joins
- *  but stays where it was drawn when they move. */
-export interface LinkData {
-  role: 'link';
-  from: NodeId;
-  to: NodeId;
-  /** The line runs from the pose's lower-left corner to its upper-right, rather than upper-left to lower-right. */
-  rising: boolean;
-}
-/** What any node in Stoat holds. `role` says which kind of thing it is. */
-export type StoatData = BoxData | LabelData | BackdropData | GroupData | LinkData;
+import type { GroupData, LinkData, StoatData } from './model';
 
 /** The opening group's border: a thin dashed gray line around its box. */
 export const GROUP_BORDER: Stroke = { paint: { color: '#8a94a6' }, width: 1, dash: [4, 3] };

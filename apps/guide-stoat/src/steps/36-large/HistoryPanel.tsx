@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { HistoryStep, Scene } from '@weasel-js/core';
 import { HistoryList } from '@weasel-js/ui/components/HistoryList';
-import type { StoatData } from './drawBox';
-import type { StoatLayer } from './Stoat';
+import type { StoatData, StoatLayer } from './model';
 
 type StoatScene = Scene<StoatData, StoatLayer>;
 

@@ -1,31 +1,8 @@
 import {
   commandFill, commandStroke, roundRectPath, textCommand,
-  type DrawCommand, type Fill, type NodeShapeEntry, type RectPose, type Stroke,
+  type DrawCommand, type NodeShapeEntry, type RectPose, 
 } from '@weasel-js/core';
-
-/** A box: the paint it is drawn in. Its label is a child node of its own. */
-export interface BoxData {
-  role: 'box';
-  fill: Fill;
-  stroke: Stroke;
-}
-/** A box's label: a part of the box, drawn centered in the pose it is given. */
-export interface LabelData {
-  role: 'label';
-  text: string;
-}
-/** The backdrop: a plain filled rect, which the default painter draws. */
-export interface BackdropData {
-  role: 'backdrop';
-  fill: Fill;
-}
-/** A group: the border the default painter draws around its box. */
-export interface GroupData {
-  role: 'group';
-  border: Stroke;
-}
-/** What any node in Stoat holds. `role` says which kind of thing it is. */
-export type StoatData = BoxData | LabelData | BackdropData | GroupData;
+import type { StoatData } from './model';
 
 /** How far a box's corners round, in world units. */
 const CORNER = 10;

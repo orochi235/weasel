@@ -3,9 +3,8 @@ import { act, cleanup, render } from '@testing-library/react';
 import { SceneCanvas, asNodeId, createScene, worldPoseOf, type RectPose } from '@weasel-js/core';
 import { createEnteredGroup } from '@weasel-js/core/engine';
 import * as presets from '@weasel-js/editing/presets';
-import type { StoatData } from './drawBox';
+import type { StoatData, StoatLayer } from './model';
 import { stoatPreset } from './preset';
-import type { StoatLayer } from './Stoat';
 
 beforeAll(() => {
   const proto = HTMLCanvasElement.prototype as unknown as Record<string, unknown>;

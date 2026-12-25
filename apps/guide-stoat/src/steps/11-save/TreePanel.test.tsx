@@ -1,8 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { asNodeId, createScene, type RectPose } from '@weasel-js/core';
 import { expect, it } from 'vitest';
-import type { StoatData } from './drawBox';
-import type { StoatLayer } from './Stoat';
+import type { StoatData, StoatLayer } from './model';
 import { TreePanel } from './TreePanel';
 
 it("hides a node whose id reads as a layer's row, and leaves the layer alone", () => {

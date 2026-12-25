@@ -1,7 +1,7 @@
 import { asNodeId, createScene, type RectPose } from '@weasel-js/core';
 import { expect, it } from 'vitest';
 import { connectAction } from './connect';
-import type { StoatData } from './drawBox';
+import type { StoatData } from './model';
 
 const [START, END, OTHER] = ['start', 'end', 'other'].map(asNodeId);
 const BOX: StoatData = { role: 'box', fill: { paint: { color: '#111' } }, stroke: { paint: { color: '#222' }, width: 1 } };

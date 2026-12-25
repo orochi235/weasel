@@ -2,7 +2,7 @@ import '@weasel-js/routing';
 import { ActionDisabledReason, defaultCommitAdapter, defineAction, type DepName, type NodeId, type Scene } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
 import { icon } from '../../icons.gen';
-import type { StoatData } from './drawBox';
+import type { StoatData } from './model';
 
 declare module '@weasel-js/routing' {
   interface DepSchema {

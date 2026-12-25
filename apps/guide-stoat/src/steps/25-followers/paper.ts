@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import { nodeGates, pageNodeOf, type PlacedPage, type Scene } from '@weasel-js/core';
-import type { StoatData } from './drawBox';
-import type { StoatLayer } from './Stoat';
+import type { StoatData, StoatLayer } from './model';
 
 /** The pages to draw paper under and caption: those whose node is shown. A page node draws nothing, so both have to be
  *  left out with it when it is hidden. The array is the same one until a page changes or is hidden or shown, because the

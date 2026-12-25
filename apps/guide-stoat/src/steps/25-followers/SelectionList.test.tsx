@@ -3,9 +3,8 @@ import { expect, it } from 'vitest';
 import { createScene, type NodeId } from '@weasel-js/core';
 import { useSelection } from '@weasel-js/editing';
 import { ID, STOAT_SCENE } from './document';
-import type { StoatData } from './drawBox';
+import type { StoatData, StoatLayer } from './model';
 import { SelectionList, listedOf } from './SelectionList';
-import type { StoatLayer } from './Stoat';
 
 type StoatScene = ReturnType<typeof createScene<StoatData, StoatLayer>>;
 

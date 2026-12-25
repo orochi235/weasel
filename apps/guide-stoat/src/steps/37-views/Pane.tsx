@@ -2,8 +2,7 @@ import {
   SceneCanvas, type RenderLayer, type Scene, type SceneCanvasApi, type SelectionApi, type SurfaceContribution, type View, type Yoke,
 } from '@weasel-js/core';
 import * as presets from '@weasel-js/editing/presets';
-import type { StoatLayer } from '../36-large/Stoat';
-import type { StoatData } from '../36-large/drawBox';
+import type { StoatLayer, StoatData } from '../36-large/model';
 import { stoatPreset } from '../36-large/preset';
 
 /** A view's height in CSS pixels. Its width is its pane's. */

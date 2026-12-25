@@ -5,10 +5,10 @@ import {
 import { EDGE_DERIVE_PATH, withDiagramRegistry } from '@weasel-js/diagram';
 import { readStored } from '@weasel-js/editor';
 import { EDGE_STROKE, ROUTER } from './diagram';
-import { GROUP_BORDER, type BoxData, type StoatData } from './drawBox';
+import { GROUP_BORDER } from './drawBox';
+import type { BoxData, StoatData, StoatLayer } from './model';
 import { labelData } from './label';
 import { LANE_LAYOUT, LANE_LAYOUT_KEY } from './lane';
-import type { StoatLayer } from './Stoat';
 
 /** The document value holding the grid's spacing in world units. It saves with the file and undoes with the rest. */
 export const GRID_KEY = 'stoat:grid';

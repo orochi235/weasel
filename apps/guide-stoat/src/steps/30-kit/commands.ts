@@ -4,9 +4,8 @@ import {
   type NodeId, type PlacedPage, type Scene, type SceneCanvasApi,
 } from '@weasel-js/core';
 import { icon } from '../../icons.gen';
-import type { StoatLayer } from './Stoat';
+import type { StoatLayer, StoatData } from './model';
 import { PAGE_SIZE } from './document';
-import type { StoatData } from './drawBox';
 import { recolor } from './edits';
 import { openFromFile, saveToFile } from './file';
 import { shownPage, sizeOf, viewForPage } from './pages';

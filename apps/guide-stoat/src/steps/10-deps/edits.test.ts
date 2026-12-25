@@ -1,7 +1,6 @@
 import { asNodeId, createOperandList, createScene } from '@weasel-js/core';
 import { describe, expect, it } from 'vitest';
-import type { StoatLayer } from './Stoat';
-import type { StoatData } from './drawBox';
+import type { StoatLayer, StoatData } from './model';
 import { addBox, boxWithColor, recolor } from './edits';
 import { paintAction } from './paint';
 

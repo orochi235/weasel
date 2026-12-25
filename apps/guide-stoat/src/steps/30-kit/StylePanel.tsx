@@ -3,8 +3,7 @@ import { deepEqual } from '@weasel-js/registry';
 import { useActionEdit } from '@weasel-js/ui/components/ActionEdit';
 import { Field } from '@weasel-js/ui/components/Field';
 import { PaintField } from '@weasel-js/ui/components/PaintField';
-import type { StoatData } from './drawBox';
-import type { StoatLayer } from './Stoat';
+import type { StoatData, StoatLayer } from './model';
 
 interface PaintRowProps {
   label: string;

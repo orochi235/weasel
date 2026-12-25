@@ -4,9 +4,9 @@ import {
 } from '@weasel-js/core';
 import { useNewCommand, useOpenCommand, useSaveCommand, type DocPages } from '@weasel-js/editor';
 import { icon } from '../../icons.gen';
-import { CANVAS, type StoatLayer } from './Stoat';
+import { CANVAS } from './Stoat';
+import type { StoatLayer, StoatData } from './model';
 import { loadFirstDocument } from './document';
-import type { StoatData } from './drawBox';
 import { recolor } from './edits';
 import { dropOpens, openFromFile, saveToFile } from './file';
 

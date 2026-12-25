@@ -1,8 +1,7 @@
 import { expect, it } from 'vitest';
 import { asNodeId, createScene, type NodeId, type RectPose, type SnapCollect } from '@weasel-js/core';
 import { boxCenters } from './centers';
-import type { StoatData } from './drawBox';
-import type { StoatLayer } from './Stoat';
+import type { StoatData, StoatLayer } from './model';
 
 const [NEAR, FAR] = ['near', 'far'].map(asNodeId);
 

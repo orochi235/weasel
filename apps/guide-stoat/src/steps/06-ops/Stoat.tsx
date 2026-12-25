@@ -13,7 +13,8 @@ import { Sidebar } from '@weasel-js/ui/components/Sidebar';
 import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
 import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import numeric from '@weasel-js/theme/numeric.module.css';
-import { BOX_PAINTER, LABEL_PAINTER, type StoatData } from './drawBox';
+import { BOX_PAINTER, LABEL_PAINTER } from './drawBox';
+import type { StoatData, StoatLayer } from './model';
 import { addBox, canAddBox, canDeleteBox, canPose, canRecolor, deleteBox, moveGroup, recolor, turnGroup } from './edits';
 import { PageCaption } from './PageCaption';
 import { TreePanel } from './TreePanel';
@@ -54,8 +55,6 @@ function sideMaxIn(bodyWidth: number): number {
   return Math.min(SIDE.max, Math.max(SIDE.min, bodyWidth - CANVAS.width - SIDE.seam));
 }
 
-/** The scene's layers, bottom first. */
-export type StoatLayer = 'backdrop' | 'boxes';
 /** The backdrop's color. */
 export const BACKDROP = '#eef2f7';
 

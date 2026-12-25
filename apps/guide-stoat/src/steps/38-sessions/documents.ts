@@ -1,7 +1,6 @@
 import { createEditingSession, type Scene, type View } from '@weasel-js/core';
-import type { StoatLayer } from '../36-large/Stoat';
+import type { StoatLayer, StoatData } from '../36-large/model';
 import { createFirstScene } from '../36-large/document';
-import type { StoatData } from '../36-large/drawBox';
 
 export type StoatScene = Scene<StoatData, StoatLayer>;
 

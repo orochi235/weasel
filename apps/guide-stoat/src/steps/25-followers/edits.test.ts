@@ -1,9 +1,8 @@
 import { expect, it } from 'vitest';
 import { asNodeId, createScene } from '@weasel-js/core';
 import { STOAT_SCENE } from './document';
-import type { StoatData } from './drawBox';
+import type { StoatData, StoatLayer } from './model';
 import { addBox } from './edits';
-import type { StoatLayer } from './Stoat';
 
 const sceneOf = () => createScene<StoatData, StoatLayer>(STOAT_SCENE);
 

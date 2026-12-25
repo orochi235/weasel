@@ -1,6 +1,7 @@
 import { asNodeId, createScene, nodeShapesOf, shapeCoversPoint, type RectPose } from '@weasel-js/core';
 import { expect, it } from 'vitest';
-import { BOX_PAINTER, type StoatData } from './drawBox';
+import { BOX_PAINTER } from './drawBox';
+import type { StoatData } from './model';
 
 it("picks a box by its rounded outline and stroke, not its pose's corners", () => {
   const scene = createScene<StoatData, 'boxes', RectPose>({ systemLayers: [{ id: 'boxes' }] });

@@ -4,7 +4,7 @@ import {
 } from '@weasel-js/core';
 import { boxCenters } from './centers';
 import { LINK_CURSOR } from './cursors';
-import type { StoatData } from './drawBox';
+import type { StoatData } from './model';
 import { CONNECT_CURSOR, CONNECT_HANDLE, createConnectLayer, type ConnectScratch } from './handle';
 import { LINK_STROKE, linkPath, linkPose } from './link';
 

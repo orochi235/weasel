@@ -1,7 +1,6 @@
 import { asNodeId, type AddNodeSpec, type NodeId, type RectPose, type Scene } from '@weasel-js/core';
 import { createBlankScene } from '../47-diagram/document';
-import type { BoxData, StoatData } from '../47-diagram/drawBox';
-import type { StoatLayer } from '../47-diagram/Stoat';
+import type { BoxData, StoatData, StoatLayer } from '../47-diagram/model';
 
 /** The example's boxes, by the names it gives them. */
 export const ID = { start: asNodeId('start'), work: asNodeId('work'), done: asNodeId('done') };

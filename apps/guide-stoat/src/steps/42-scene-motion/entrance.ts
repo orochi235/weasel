@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { Animator } from '@weasel-js/animator';
 import { documentPose, tweenPose, useSceneAdapter, type NodeId, type RectPose, type Scene } from '@weasel-js/core';
-import type { StoatLayer } from '../40-export/Stoat';
+import type { StoatLayer, StoatData } from '../40-export/model';
 import { ID } from '../40-export/document';
-import type { StoatData } from '../40-export/drawBox';
 
 /** What eases in when the example opens, in the order it lands: each page's content. */
 const ARRIVALS: readonly NodeId[] = [ID.start, ID.group, ID.lane, ID.later];

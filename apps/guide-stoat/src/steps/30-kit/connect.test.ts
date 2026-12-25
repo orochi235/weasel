@@ -3,8 +3,7 @@ import {
   asNodeId, createBareSnapSession, createScene, type InvocationCtx, type NodeId, type RectPose,
 } from '@weasel-js/core';
 import { connectAction } from './connect';
-import type { StoatData } from './drawBox';
-import type { StoatLayer } from './Stoat';
+import type { StoatData, StoatLayer } from './model';
 
 const [FROM, TO, OVER] = ['from', 'to', 'over'].map(asNodeId);
 const BOX: StoatData = { role: 'box', fill: { paint: { color: '#000' } }, stroke: { paint: { color: '#000' }, width: 1 } };

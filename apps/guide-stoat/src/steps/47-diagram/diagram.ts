@@ -4,9 +4,8 @@ import {
   defaultCanConnect, diagramEdgeOf, editEdgeLabelBinding, sceneParticipants, useAvoidRouting, type CanConnect,
 } from '@weasel-js/diagram';
 import { LINK_CURSOR } from './cursors';
-import type { StoatData } from './drawBox';
+import type { StoatData, StoatLayer } from './model';
 import { STOAT_FONT } from './fonts';
-import type { StoatLayer } from './Stoat';
 
 /** The scene as the diagram package reads it: any data, any layer, and Stoat's rect poses. */
 type DiagramScene = Scene<unknown, string, RectPose>;

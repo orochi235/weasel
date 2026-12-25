@@ -1,8 +1,7 @@
 import { expect, it } from 'vitest';
 import { createScene, type RectPose } from '@weasel-js/core';
-import type { StoatData } from './drawBox';
+import type { StoatData, StoatLayer } from './model';
 import { addBox, addedBoxesOf } from './edits';
-import type { StoatLayer } from './Stoat';
 
 const sceneOf = () => createScene<StoatData, StoatLayer, RectPose>({ systemLayers: [{ id: 'backdrop' }, { id: 'boxes' }] });
 const xOf = (scene: ReturnType<typeof sceneOf>) => addedBoxesOf(scene).map((id) => scene.get(id)!.pose.x);
