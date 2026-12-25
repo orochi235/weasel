@@ -50,7 +50,8 @@ Post-build passed. The full run was still going at ~01:40 with 6 failures in thr
 in `packages/react/src/index.ts`: export both `borderBoxOf` and `observeLaidOut`), 1747 (green, `scour1747-group-b1` at
 d286b03835; two `major` changesets; merges clean onto the fourth; its lanes layout does about twice the scene builds, estimated and not measured, so it wants a
 `docs/PERF.md` entry or a benchmark), 1746 (green, `scour1746-group-b1` at 39850d000d; five `major` changesets; conflicts with the fourth: packages/core/src/canvas/deps/pathEditCommits.ts; packages/core/src/interactions/actions/transformFinish.ts; packages/editing/src/actions/resize/frame.ts; it adds core exports, `landedRootOf` and
-`CarriedWorld`, so run `npm run inventory:core -- --update` on the batch: its own run of that was on teitou and is not to be trusted), and whatever else the guided-drive session ("Weasel skulkr guided fix rounds") sends as green. It commits nothing more to a
+`CarriedWorld`, so run `npm run inventory:core -- --update` on the batch: its own run of that was on teitou and is not to be trusted), 1748 (green, `scour1748-group-b1` at 4c87c3669b; a `minor` labkit
+changeset; merges clean onto the fourth; its D15 departs from the ruling, which Mike is to look at: `docs/unruled.md` on the branch), and whatever else the guided-drive session ("Weasel skulkr guided fix rounds") sends as green. It commits nothing more to a
 branch once it is in a batch, and it is filing 1705's sibling bugs in the other chapters itself.
 
 **Traps met.** `npm run test:batch` stops one half when the other fails, so the halves run apart, each started in a session of its own so `/clear` cannot take it. A
