@@ -1,6 +1,48 @@
-import { applyPrefConditions, createAliasTargets, prefJudge, prefLeafAt, prefSchemaHolding, type PrefAliasTargets, type PrefConditionJudge, type PrefEntry, type PrefGroup, type PrefSection } from '@weasel-js/prefs';
+import {
+  applyPrefConditions, createAliasTargets, prefChildrenOf, prefJudge, prefLeafAt, prefObjectField, prefObjectOf, prefSchemaHolding, prefSectionLeaves, prefVariantOf,
+  type PrefAliasTargets, type PrefConditionJudge, type PrefEntry, type PrefGroup, type PrefLeaf, type PrefObject, type PrefSection, type PrefUnion,
+} from '@weasel-js/prefs';
 import { entryApplier, type EntryAt } from '../Prefs/entry';
 import { effectiveSections, nodeLeafValue, type PanelRecord, type PanelSchemaEntry, type PanelSection } from './model';
+
+/** No leaf of the schema answers for the path. */
+const UNKNOWN = Symbol('unknown');
+
+/**
+ * What a panel shows at `rest`, the path of a field inside the value `value` of `leaf`, a value already read as the
+ * panel reads it: walked down through object fields and a union's held variant, each read as `objectFieldContext`
+ * reads it. A field of an object the record does not hold is `undefined`; one it holds without the field is the
+ * field's default only where the field is `absentIsDefault`. `UNKNOWN` where no field answers for `rest`.
+ */
+function fieldShown(leaf: PrefLeaf, value: unknown, rest: string): unknown {
+  if (rest === '') return value;
+  const fields = leaf.kind === 'object' ? (leaf as PrefObject) : leaf.kind === 'union' ? prefVariantOf(leaf as PrefUnion, value)?.[1] : undefined;
+  if (fields === undefined) return leaf.kind === 'union' ? undefined : UNKNOWN;
+  let best: readonly [string, PrefLeaf] | undefined;
+  for (const field of prefSectionLeaves(prefChildrenOf(fields))) {
+    const [key] = field;
+    if ((rest === key || rest.startsWith(`${key}.`)) && (best === undefined || key.length > best[0].length)) best = field;
+  }
+  if (best === undefined) return UNKNOWN;
+  const [key, child] = best;
+  const held = prefObjectOf(fields, value);
+  const shown = held === undefined ? undefined : nodeLeafValue(child, prefObjectField(held, key));
+  return fieldShown(child, shown, rest.slice(key.length + 1));
+}
+
+/** What `record` shows at `path` as a panel over `schema` draws it: read at the leaf holding the path, the longest
+ *  leaf key it lies under, and down through that leaf's fields. What no leaf answers for is read as held. */
+function shownAt(schema: PrefGroup | PrefSection, record: PanelRecord, path: string): unknown {
+  const segments = path.split('.');
+  for (let i = segments.length; i > 0; i--) {
+    const at = i === segments.length ? path : segments.slice(0, i).join('.');
+    const leaf = prefLeafAt(schema, at);
+    if (leaf === undefined) continue;
+    const shown = fieldShown(leaf, nodeLeafValue(leaf, record.valueAt(at)), path.slice(at.length + 1));
+    return shown === UNKNOWN ? record.valueAt(path) : shown;
+  }
+  return record.valueAt(path);
+}
 
 /**
  * Whether a condition of `schema` holds across `records`, each read at its own
@@ -14,11 +56,7 @@ export function selectionJudge(
   schema: PrefGroup | PrefSection, records: readonly PanelRecord[], entry?: PrefEntry, over?: PrefGroup | PrefSection,
 ): PrefConditionJudge {
   const judges = records.map((record) =>
-    prefJudge(schema, (path) => {
-      const held = record.valueAt(path);
-      const leaf = prefLeafAt(prefSchemaHolding(schema, path, over), path);
-      return leaf ? nodeLeafValue(leaf, held) : held;
-    }, entry, over),
+    prefJudge(schema, (path) => shownAt(prefSchemaHolding(schema, path, over), record, path), entry, over),
   );
   return (condition, field) =>
     field === 'showIf' ? judges.some((holds) => holds(condition, field)) : judges.every((holds) => holds(condition, field));
