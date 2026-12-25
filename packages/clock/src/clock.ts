@@ -264,6 +264,7 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
     changed: false,
     slept: false,
     rated: false,
+    written: at && at.duration !== undefined ? duration : null,
     wakeFired: false,
     seekable,
     t,
@@ -354,16 +355,22 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
         throw new RangeError(`a clock that opens at ${spec.start} is declared a run that ends`);
       const rate = next.rate ?? 0;
       checkRate(rate, seekable);
-      // A declaration that keeps its loop leaves one set since, as a transport's toggle.
-      applyRun(run, hub, { ...taken, loop: taken.loop !== declared.loop ? taken.loop : run.loop }, override, () => {
+      // A declaration that keeps its loop leaves one set since, as a transport's toggle, and one that keeps its
+      // duration leaves one written since.
+      const kept = taken.duration === declared.duration;
+      const duration = kept ? (run.written ?? taken.duration) : taken.duration;
+      const loop = taken.loop !== declared.loop ? taken.loop : run.loop;
+      applyRun(run, hub, { ...taken, duration, loop }, override, () => {
         declared = taken;
         declaredEnd = end;
         openRate = rate;
+        if (!kept) run.written = null;
       });
     },
     override(next) {
       const taken = next ? { ...next } : null;
-      applyRun(run, hub, { ...declared, loop: run.loop }, taken, () => {
+      // Laid over the duration written since the declaration, where there is one, as over the loop set since.
+      applyRun(run, hub, { ...declared, duration: run.written ?? declared.duration, loop: run.loop }, taken, () => {
         override = taken;
       });
     },

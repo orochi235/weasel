@@ -24,6 +24,9 @@ export interface Run {
   slept: boolean;
   /** A rate or ramp was written since the last sync, which a sleeping mix's transport puts off to the next one. */
   rated: boolean;
+  /** The duration last written to `Clock.duration`, or a reopened record's, which an override naming no duration and
+   *  a declaration keeping its duration leave in force; null for none since the declaration. */
+  written: number | null;
   wakeFired: boolean;
   /** `ClockSpec.seekable`: when false, nothing but running moves `elapsed`, so a new span keeps it. */
   seekable: boolean;
@@ -76,6 +79,7 @@ export function change(run: Run, hub: Hub): void {
 
 export function setDuration(run: Run, hub: Hub, next: number): void {
   checkDuration(next);
+  run.written = next;
   if (next === run.duration) return;
   if (run.seekable && Number.isFinite(run.duration) && Number.isFinite(next)) {
     const ended = run.elapsed >= run.span;

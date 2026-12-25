@@ -73,7 +73,9 @@ export interface Clock {
   readonly phase: number;
   /** ms per pass; `Infinity` for a run that never ends. A write keeps `pass`
    *  and `phase`, so the playhead holds its place in the content. One that ends the run before the earliest time a
-   *  `mix`'s history keeps makes the mix again (see `ClockHandle.mix`). */
+   *  `mix`'s history keeps makes the mix again (see `ClockHandle.mix`). A written duration stands in for the declared
+   *  one until a declaration changes the duration: an override that names none, lifting an override, and a
+   *  declaration that keeps its duration all leave it. */
   duration: number;
   /** The time `elapsed` 0 is shown as; display only. */
   readonly origin: number;
@@ -182,8 +184,8 @@ export interface ClockHandle {
    *  syncs to are its own, so the next real sync counts from nothing. Throws a `RangeError` on a time that is NaN or,
    *  for a run that never ends, `Infinity`. */
   runTo(elapsed: number, options?: RunToOptions): void;
-  /** Takes up `spec`'s `duration`, `origin` and `speed`, its `rate` as the one `reset` opens at, and its `loop` when
-   *  that differs from the last declaration's. A run that now ends before the earliest time a `mix`'s history keeps
+  /** Takes up `spec`'s `duration` and `loop` when each differs from the last declaration's (one kept leaves a
+   *  duration written or a loop set since), its `origin` and `speed`, and its `rate` as the one `reset` opens at. A run that now ends before the earliest time a `mix`'s history keeps
    *  makes the mix again (see `mix`). Keeps the pass and the time
    *  shown within it (`origin` plus ms into the pass), clamped to the new pass
    *  and run; a run that was or becomes endless keeps its time, clamped, as
@@ -194,7 +196,8 @@ export interface ClockHandle {
   declare(spec: ClockSpec): void;
   /** Replaces the declared `duration` and `origin` with `span`'s, where it
    *  gives them, until called with `null`; a later `declare` changes what lies
-   *  under it, not the override. Keeps the pass and shown time like `declare`. */
+   *  under it, not the override. A duration written to the clock since the declaration lies under it too. Keeps the
+   *  pass and shown time like `declare`. */
   override(span: { duration?: number; origin?: number } | null): void;
   /** Called after each sync that moved the clock or followed a change. */
   onFrame(fn: (elapsed: number, pass: number) => void): () => void;
