@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@weasel-js/forge';
+import { Input } from '@weasel-js/ui/components/Input';
 import { PropertyRow, RowScope } from '@weasel-js/ui/components/Properties';
 import { SideBySide } from './layouts.story';
 import st from './PropertyRow.stories.module.css';
@@ -40,21 +41,22 @@ export const WithReadout: Story = {
   ),
 };
 
-/** A validation message sits under the control, across the row, in either layout. */
+/** A validation message sits under the control, across the row, in either layout. The kit's `Input` takes the
+ *  row's error through `useFieldControl`, so it is marked invalid and described by the message. */
 export const WithError: Story = {
   render: (args) => (
     <SideBySide
       block={
         <RowScope error="needs a name">
           <PropertyRow {...args} label="Name">
-            <input type="text" />
+            <Input />
           </PropertyRow>
         </RowScope>
       }
       inline={
         <RowScope error="needs a name">
           <PropertyRow {...args} label="Name" layout="inline">
-            <input type="text" />
+            <Input />
           </PropertyRow>
         </RowScope>
       }
