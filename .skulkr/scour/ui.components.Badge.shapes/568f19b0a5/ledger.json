@@ -38,6 +38,73 @@
    "at": "2026-11-27T00:20:22.024Z",
    "matcher": "claude-opus-5-5",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.1419852,
+   "minutes": 0.11388333333333334,
+   "at": "2026-12-23T23:27:32.058Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.29572390000000004,
+   "minutes": 1.1591333333333331,
+   "at": "2026-12-23T23:28:44.335Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2722213,
+   "minutes": 1.1595166666666668,
+   "at": "2026-12-23T23:29:57.067Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.276648,
+   "minutes": 1.1033166666666667,
+   "at": "2026-12-23T23:31:07.817Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.253299,
+   "minutes": 1.0012333333333334,
+   "at": "2026-12-23T23:32:13.428Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2578145,
+   "minutes": 0.9934999999999999,
+   "at": "2026-12-23T23:33:16.626Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -62,7 +129,338 @@
      1
     ]
    }
+  },
+  {
+   "id": "D2",
+   "claim": "A perforated badge's keyboard focus ring is drawn outside the body but under the body's mask, so it can be clipped away and focus is invisible",
+   "where": "packages/ui/src/components/Badge/shapes/Perforated.tsx:64",
+   "severity": "",
+   "scenario": "A perforated badge receives keyboard focus; the mask hides the focus outline, so no focus feedback is visible",
+   "cause": "focus rectangle drawn under the body mask",
+   "recurs": "D1",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Perforated badges mask away the outer half of their outline stroke",
+   "where": "packages/ui/src/components/Badge/shapes/Perforated.tsx:61 (PerforatedComponent)",
+   "severity": "medium",
+   "scenario": "Render an outline badge with holeRadius 0. The white mask covers only the interior of the rectangle, so the outward half of the centered stroke disappears even with no holes. The intact edges should retain the full configured stroke width.",
+   "fix": [
+    "packages/ui/src/components/Badge/shapes/Perforated.tsx"
+   ],
+   "size": "function",
+   "cause": "mask coverage ends at stroke centerline",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Notched eccentricity is applied twice",
+   "where": "packages/ui/src/components/Badge/shapes/Notched.tsx:19 (notchedPath)",
+   "severity": "medium",
+   "scenario": "Set eccentricity to 2 and keep the default erosion. The generated radii are 27.44 and 6.86 in viewBox units, a ratio of 4 on a square badge. The parameter documents an rx/ry ratio of 2.",
+   "fix": [
+    "packages/ui/src/components/Badge/shapes/Notched.tsx",
+    "packages/ui/src/components/Badge/shapes/Notched.test.tsx"
+   ],
+   "size": "function",
+   "cause": "reciprocal scaling of both radii squares the requested ratio",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Perforation spacing can put holes closer together than their diameter",
+   "where": "packages/ui/src/components/Badge/shapes/Perforated.tsx:32 (PerforatedComponent)",
+   "severity": "medium",
+   "scenario": "On a badge 60 CSS px wide, set holeRadius to 8 and holePitch to 11, both available in the UI Lab. The target pitch becomes 16, but rounding 60/16 to four holes places their centers 15 CSS px apart. The holes merge despite the documented minimum of one diameter.",
+   "fix": [
+    "packages/ui/src/components/Badge/shapes/Perforated.tsx"
+   ],
+   "size": "function",
+   "cause": "rounded repeat count and a two-hole minimum override the spacing bound",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Solid wood badges hide their grain and knots",
+   "where": "packages/ui/src/components/Badge/shapes/Wood.tsx:13 (Wood.Component)",
+   "severity": "medium",
+   "scenario": "Select the wood shape and solid variant. The grain paths and knot ellipses use badge-stroke, whose color is the same as the solid body fill. Their reduced opacity over that fill still produces the same color, making the wood details invisible.",
+   "fix": [
+    "packages/ui/src/components/Badge/Badge.module.css"
+   ],
+   "size": "function",
+   "cause": "interior details share the solid fill color",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Receipt teeth can cut into long labels",
+   "where": "packages/ui/src/components/Badge/shapes/Receipt.tsx:53 (Receipt.insets)",
+   "severity": "medium",
+   "scenario": "Put a long single-line label on a solid receipt badge and set tearDepth to 12, as the UI Lab permits. A near-maximum tooth on a 240 CSS px badge reaches about 31 CSS px inward, while default side padding adds only six pixels of shape inset to the size padding. The cutout enters the label area, removing its solid background and potentially its contrast.",
+   "fix": [
+    "packages/ui/src/components/Badge/shapes/Receipt.tsx",
+    "packages/ui/src/components/Badge/composeSpec.ts"
+   ],
+   "size": "design",
+   "cause": "fixed pixel insets ignore width-relative tooth depth",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A flat house roof with overhang retraces both eaves",
+   "where": "packages/ui/src/components/Badge/shapes/House.tsx:24 (House.compose)",
+   "severity": "low",
+   "scenario": "Set peakHeight to 0 and roofOverhang to 10 → the top edge travels out to x=110 and back to x=100, with an equivalent reversal at the left. The stroke draws doubled-back spurs and the composed focus ring or bloat offsets the same segment in opposite directions. A flat roof needs a perimeter with no retraced edges.",
+   "size": "function",
+   "cause": "sloped-roof vertex sequence used at zero rise",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The wood silhouette is shorter than an ordinary label",
+   "where": "packages/ui/src/components/Badge/shapes/Wood.tsx:3 (Wood)",
+   "severity": "medium",
+   "scenario": "Render a solid wood badge with a 20px-tall label and padding={0} → the 10px top and bottom shape insets make the badge 40px tall, but its wooden fill spans only the middle 16px. The label box crosses both horizontal edges, so taller glyphs or inline icons can protrude through the outline.",
+   "size": "design",
+   "cause": "fixed vertical insets for a silhouette occupying only 40% of the box",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Badge/shapes/Wood.tsx"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "Shape-specific params typecheck when the shape is omitted and are silently ignored",
+   "where": "packages/ui/src/components/Badge/shapes/index.ts:27 (BadgeShapeParams)",
+   "severity": "medium",
+   "scenario": "Render <Badge shapeParams={{ teeth: 6 }}>Paid</Badge> → the receipt member of BadgeProps accepts the object because its shape is optional, while runtime selects pill and never uses teeth. Only the default pill branch should accept an omitted shape.",
+   "fix": [
+    "packages/ui/src/components/Badge/Badge.tsx"
+   ],
+   "size": "design",
+   "cause": "discriminant optional in every branch",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Notched erosion stops changing the outline before its documented maximum",
+   "where": "packages/ui/src/components/Badge/shapes/Notched.tsx:37 (Notched.Component)",
+   "severity": "low",
+   "scenario": "With eccentricity 2, erosion values 0.5 and 1 produce identical paths. The documented fraction of maximum corner radius should still change the notch over that part of the range.",
+   "size": "line",
+   "cause": "fraction clamped to the feasible radius instead of scaling it",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Badge/shapes/Notched.tsx"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "Sparkler focus rings can merge with the body stroke on compact badges",
+   "where": "packages/ui/src/components/Badge/shapes/Sparkler.tsx:45 (Sparkler.Component)",
+   "severity": "medium",
+   "scenario": "A 24 px high solid sparkler badge with a default 1 px body stroke has at most 0.96 px vertical displacement between corresponding body and focus vertices near the top. The 2 px focus stroke and 1 px body stroke overlap there. A visibly separate keyboard focus ring needs a gap measured in CSS pixels.",
+   "size": "function",
+   "cause": "focus offset expressed in stretched viewBox radii",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Starburst focus rings can merge with the body stroke on compact badges",
+   "where": "packages/ui/src/components/Badge/shapes/Starburst.tsx:66 (Starburst.Component)",
+   "severity": "medium",
+   "scenario": "At 32 px high with the default stroke widths, even the 4-unit outward tip displacement gives at most 1.28 px of vertical separation at the top. The body and focus strokes together require at least 1.5 px between centerlines there, so the focus outline merges into the body instead of remaining separate.",
+   "size": "function",
+   "cause": "focus offset expressed in stretched viewBox radii",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Vertical writing swaps the axes used to draw circular holes and corners in the Perforated and Shield badges",
+   "where": "packages/ui/src/components/Badge/shapes/Perforated.tsx:29 (PerforatedComponent), packages/ui/src/components/Badge/shapes/Shield.tsx:37 (ShieldComponent)",
+   "severity": "medium",
+   "scenario": "A badge with style writingMode vertical-rl and a 30 × 90 px SVG first measures physical width and height correctly. Once the resize observer reports logical inline and block sizes, these renderers use 90 as width and 30 as height. Perforated holes become tall ellipses and their edge counts swap. Shield's rounded corners also become elliptical despite the aspect correction.",
+   "fix": [
+    "packages/ui/src/components/Badge/useSvgBox.ts"
+   ],
+   "size": "line",
+   "cause": "logical observer dimensions interpreted as physical dimensions",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
- "lines": 1055
+ "lines": 1055,
+ "reviewAt": "50ab8d4e898e982280e61b85eb8e560e70292e4e",
+ "fixMoves": [
+  {
+   "run": 520,
+   "after": 1,
+   "from": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "to": "cd1ba7f77201a0d4bd3df9647c9dff0e6c758a47",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "cd1ba7f77201a0d4bd3df9647c9dff0e6c758a47",
+   "to": "50ab8d4e898e982280e61b85eb8e560e70292e4e",
+   "kept": 0.996
+  }
+ ]
 }

@@ -8,10 +8,8 @@
   "packages/ui/src/components/Slider/SliderMarks.tsx",
   "packages/ui/src/components/Slider/SliderRegion.tsx",
   "packages/ui/src/components/Slider/SliderThumb.tsx",
-  "packages/ui/src/components/Slider/index.ts",
-  "packages/ui/src/components/Slider/lab/SliderArc.stories.module.css",
-  "packages/ui/src/components/Slider/lab/SliderArc.stories.tsx",
-  "packages/ui/src/components/Slider/lab/SliderArcView.tsx"
+  "packages/ui/src/components/Slider/alongBox.ts",
+  "packages/ui/src/components/Slider/index.ts"
  ],
  "occasions": [
   {
@@ -67,6 +65,73 @@
    "at": "2026-12-04T01:01:43.417Z",
    "matcher": "claude-opus-5-5",
    "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.1437212,
+   "minutes": 0.08318333333333333,
+   "at": "2026-12-24T06:52:26.217Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3160845,
+   "minutes": 1.1204833333333333,
+   "at": "2026-12-24T06:53:34.599Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3471064,
+   "minutes": 1.4054499999999999,
+   "at": "2026-12-24T06:55:01.828Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.32259669999999996,
+   "minutes": 1.3522500000000002,
+   "at": "2026-12-24T06:56:28.918Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.32210720000000004,
+   "minutes": 1.32365,
+   "at": "2026-12-24T06:57:51.997Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.336418,
+   "minutes": 1.4253333333333333,
+   "at": "2026-12-24T06:59:20.178Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -142,10 +207,256 @@
      5
     ]
    }
+  },
+  {
+   "id": "D4",
+   "claim": "Stop labels are hidden from assistive technology and the thumb's spoken value never falls back to the label of the stop it occupies, so a slider with named stops exposes only bare numbers",
+   "where": "packages/ui/src/components/Slider/SliderMarks.tsx:54 (stop-label layer); packages/ui/src/components/Slider/SliderThumb.tsx:57",
+   "severity": "low",
+   "scenario": "A slider configured with named stops alone, with no thumb override or quantity display: assistive technology announces bare numbers rather than the meanings displayed on the scale",
+   "cause": "the label layer is hidden and the thumb's value text has no fallback to the occupied stop's label",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A strict logarithmic Slider can emit negative infinity outside a thumb's bounds",
+   "where": "packages/ui/src/components/Slider/Slider.tsx:85 (Slider)",
+   "severity": "medium",
+   "scenario": "Set min to 1, max to 1000, scale to logScale, endless to 'min', snap to 'strict', and stops to [1, 10, 100, 1000]. Give the thumb bounds [1, 1000] and a value of 1, and have keyStep request the negative infinity stop for a downward step from 1. The wrapper forwards -Infinity to strictKey. Passing that value to logScale.position gives NaN, so attract returns -Infinity without selecting any reachable stop and the edit emits it. The thumb should stay at 1, its lowest reachable stop.",
+   "fix": [
+    "packages/ui/src/components/Slider/Slider.keyStep.test.tsx",
+    "packages/ui-input/src/slider.ts"
+   ],
+   "size": "function",
+   "cause": "keyStep return values bypass the outward-to-track infinity mapping",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "An endless logarithmic Slider gives its track painter an invalid position for negative infinity",
+   "where": "packages/ui/src/components/Slider/Slider.tsx:77 (Slider)",
+   "severity": "medium",
+   "scenario": "Use min 1, max 1000, scale logScale, endless 'min', and a thumb with value -Infinity. In renderTrack use the documented shape.at(valueToFraction(value)) pattern to mark the thumb's value. The thumb is drawn at fraction 0 because Slider converts it to a positive track endpoint. The painter's valueToFraction(-Infinity) instead feeds the raw negative infinity into logScale and yields NaN, so the same value has no valid paint position.",
+   "fix": [
+    "packages/ui/src/components/Slider/Slider.renderCtx.test.tsx",
+    "packages/ui/src/components/Slider/Slider.tsx"
+   ],
+   "size": "function",
+   "cause": "renderTrack receives the internal value map without the public value conversion",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A custom key step cannot jump directly between the two infinity stops",
+   "where": "packages/ui/src/components/Slider/Slider.tsx:86 (Slider)",
+   "severity": "low",
+   "scenario": "On a 0–100 slider with step=10 and endless=\"both\", use keyStep to jump from the unbounded upper setting to the unbounded lower setting on PageDown by returning -Infinity. Slider replaces that result with 100 because the thumb is at the upper stop and the key moves inward. The callback's requested lower stop is reachable, as Home demonstrates.",
+   "size": "line",
+   "cause": "inward fallback ignores the sign of the callback result",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The Slider documentation advertises a shape prop the component cannot use",
+   "where": "packages/ui/src/components/Slider/Slider.tsx:21 (Slider)",
+   "severity": "low",
+   "scenario": "Follow the component's doc comment and try to pass a TrackShape directly as the Slider's shape prop. Neither overload accepts it. Even spreading an object with that extra field onto the component leaves it straight outside an Along because SliderBody only reads useRun().shape.",
+   "fix": [
+    "packages/ui/src/components/Slider/SliderBody.tsx",
+    "packages/ui/src/components/Slider/types.ts"
+   ],
+   "size": "design",
+   "cause": "documented standalone shape route is absent",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Dynamic thumb bounds see the finite placeholder for infinity instead of the infinite value",
+   "where": "packages/ui/src/components/Slider/Slider.tsx:59 (Slider)",
+   "severity": "medium",
+   "scenario": "On a 0–100 slider with step=10 and endless=\"max\", use two thumbs and give the first a bounds callback that caps it at 60 while the second thumb has a finite value, but permits 100 when the second is Infinity. The controlled second thumb is Infinity, yet Home/End, dragging and the first thumb's advertised reach resolve its bounds with the second thumb at 110, so the first remains capped at 60. The same second thumb is reported as Infinity to edit callbacks.",
+   "size": "function",
+   "cause": "bounds callbacks receive internal track coordinates",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Curved track hit slop still includes hidden ticks",
+   "where": "packages/ui/src/components/Slider/SliderBand.tsx:15 (SliderBand)",
+   "severity": "low",
+   "scenario": "Render an arc slider with trackHeight=4 and no stops, or turn off showStops. The transparent press stroke still uses the default 14px tick reach plus track slop. A press several pixels beyond the visible band and its configured slop can move the thumb, even though curvedGeometry measures the unticked reach as 4px for dragging.",
+   "fix": [
+    "packages/ui/src/components/Slider/SliderBody.tsx",
+    "packages/ui/src/components/Slider/Slider.module.css"
+   ],
+   "size": "function",
+   "cause": "tick visibility reaches measurement but never reaches the band",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "An endless logarithmic Slider throws when its finite range collapses",
+   "where": "packages/ui/src/components/Slider/Slider.tsx:54 (Slider)",
+   "severity": "medium",
+   "scenario": "A log-scaled duration slider with endless=\"min\" reaches min=max=0.1 after its finite limits change. The log scale accepts the equal endpoints and inverts to the same value, yielding a zero gap. endlessTrack falls back to a gap of 1, and SliderBody attempts to construct a log scale over [-0.9, 0.1], which throws. A collapsed positive range should still render with a valid scale domain.",
+   "size": "function",
+   "cause": "additive fallback gap applied to a logarithmic domain",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Hidden stop labels still determine the space reserved below the track",
+   "where": "packages/ui/src/components/Slider/SliderMarks.tsx:63 (SliderStopLabels)",
+   "severity": "low",
+   "scenario": "A narrow track has a short first stop label and a neighboring long label that wraps over several lines. Crowding hides the long label, yet its full height still reserves space below the track and pushes the below-thumb readout down. The space should follow the labels that remain visible.",
+   "size": "function",
+   "cause": "label height is measured before applying the crowding result",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "An empty curved slider ignores the configured thumb size when fitting the track",
+   "where": "packages/ui/src/components/Slider/SliderBody.tsx:62 (SliderBody)",
+   "severity": "medium",
+   "scenario": "Render a curved slider with thumbSize={40}, the default inside fit, no thumbs, and onAddThumb. The track uses 7px end insets until the first thumb mounts. The same point on the band maps to a different value before adding the first thumb and after its width is measured and the inset grows to 20px. The configured thumb size should determine the span before the first press.",
+   "size": "function",
+   "cause": "hard-coded empty-track thumb measurement",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 1000,
  "parent": "ui.components.Slider",
  "lines": 649,
- "firstArea": "ui.components.Slider_2"
+ "firstArea": "ui.components.Slider_2",
+ "reviewAt": "5affb05409433263729cf7778a9db06c057a677c",
+ "fixMoves": [
+  {
+   "run": 549,
+   "after": 5,
+   "from": "e30a802c50384569827af522dc0e74a87a50acd9",
+   "to": "78b8f43a381e3e13b49f3655de25cb4a9cf2e3b8",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "78b8f43a381e3e13b49f3655de25cb4a9cf2e3b8",
+   "to": "5affb05409433263729cf7778a9db06c057a677c",
+   "kept": 0.741,
+   "gained": 1,
+   "lost": 3
+  }
+ ]
 }

@@ -1,0 +1,461 @@
+{
+ "run": 1739,
+ "areas": [
+  {
+   "area": "ui.icons",
+   "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "61ff4d85855208b3e17c123e7a896c66bb63d1f6",
+     "defects": [
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/icons/scripts/lib/modules.mjs"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed 178e926d3a (guided)",
+       "sha": "178e926d3a"
+      }
+     ],
+     "commits": 17,
+     "branch": "scour1739-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 101.29361666666667,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "ui.components.Badge.component",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "61ff4d85855208b3e17c123e7a896c66bb63d1f6",
+     "defects": [
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/Badge.module.css"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Badge/Badge.tsx"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/Badge.module.css"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/paddingSides.ts",
+        "packages/ui/src/components/Badge/Badge.tsx",
+        "packages/ui/src/components/Badge/useResolvedPadding.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/Badge.module.css"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/Badge.tsx"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/Badge.tsx"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/badgeRoles.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/badgeRoles.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Badge/Badge.tsx"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/badgeRoles.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/Badge.stories.tsx"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/Badge.stories.tsx"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/Badge.stories.tsx"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/Badge.stories.tsx"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/Badge.stories.module.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed 726805e171 (guided)",
+       "sha": "726805e171"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed 2c7d0bd5e2 (guided)",
+       "sha": "2c7d0bd5e2"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] (scour): fixed 2c7d0bd5e2 (guided)",
+       "sha": "2c7d0bd5e2"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] (scour): fixed 2c7d0bd5e2 (guided)",
+       "sha": "2c7d0bd5e2"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed 2c7d0bd5e2 (guided)",
+       "sha": "2c7d0bd5e2"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] (scour): fixed 602fb7af4f (guided)",
+       "sha": "602fb7af4f"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed 602fb7af4f (guided)",
+       "sha": "602fb7af4f"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] (scour): fixed 9c9779a8c9 (guided)",
+       "sha": "9c9779a8c9"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed 9c9779a8c9 (guided)",
+       "sha": "9c9779a8c9"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed 9c9779a8c9 (guided)",
+       "sha": "9c9779a8c9"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] (scour): fixed 9c9779a8c9 (guided)",
+       "sha": "9c9779a8c9"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] (scour): fixed 5d9e270df2 (guided)",
+       "sha": "5d9e270df2"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] (scour): fixed 5d9e270df2 (guided)",
+       "sha": "5d9e270df2"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] (scour): fixed 5e11141a14 (guided)",
+       "sha": "5e11141a14"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed 5e11141a14 (guided)",
+       "sha": "5e11141a14"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed 5e11141a14 (guided)",
+       "sha": "5e11141a14"
+      }
+     ],
+     "commits": 17,
+     "branch": "scour1739-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 101.29415,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "ui.components.Badge.shapes",
+   "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "size": 12,
+   "batches": [
+    {
+     "n": 1,
+     "on": "61ff4d85855208b3e17c123e7a896c66bb63d1f6",
+     "defects": [
+      {
+       "id": "D7",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Badge/shapes/Receipt.tsx",
+        "packages/ui/src/components/Badge/composeSpec.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/shapes/Sparkler.tsx"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/shapes/Starburst.tsx"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/shapes/Wood.tsx"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Badge/shapes/Notched.tsx",
+        "packages/ui/src/components/Badge/shapes/Notched.test.tsx"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/shapes/Notched.tsx"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Badge/shapes/Perforated.tsx"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Badge/shapes/Perforated.tsx"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/shapes/House.tsx"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/Badge.tsx"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/useSvgBox.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/Badge.module.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed d628a3cfb9 (guided)",
+       "sha": "d628a3cfb9"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed d628a3cfb9 (guided)",
+       "sha": "d628a3cfb9"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed d628a3cfb9 (guided)",
+       "sha": "d628a3cfb9"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed d628a3cfb9 (guided)",
+       "sha": "d628a3cfb9"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed 480f5a3500 (guided)",
+       "sha": "480f5a3500"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed 480f5a3500 (guided)",
+       "sha": "480f5a3500"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed 0c4d84ce9f (guided)",
+       "sha": "0c4d84ce9f"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed 0c4d84ce9f (guided)",
+       "sha": "0c4d84ce9f"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed 1a34e49ab3 (guided)",
+       "sha": "1a34e49ab3"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed 602fb7af4f (guided)",
+       "sha": "602fb7af4f"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed ddd60b67d3 (guided)",
+       "sha": "ddd60b67d3"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed 4fcd041910 (guided)",
+       "sha": "4fcd041910"
+      }
+     ],
+     "commits": 17,
+     "branch": "scour1739-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 101.29485,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "61ff4d85855208b3e17c123e7a896c66bb63d1f6",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T04:36:36.489Z",
+ "landing": "main merged 26e296e807 by hand",
+ "landedAt": "2026-12-25T05:15:02.000Z"
+}

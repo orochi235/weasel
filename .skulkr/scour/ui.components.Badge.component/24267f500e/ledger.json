@@ -95,6 +95,61 @@
    "at": "2026-12-07T02:30:26.702Z",
    "matcher": "claude-opus-5-5",
    "findings": 9
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.2739496,
+   "minutes": 1.0472333333333335,
+   "at": "2026-12-24T06:23:53.029Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.2835978,
+   "minutes": 0.9673666666666666,
+   "at": "2026-12-24T06:24:52.144Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.29318140000000004,
+   "minutes": 1.07935,
+   "at": "2026-12-24T06:25:59.807Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.27752509999999997,
+   "minutes": 0.9198999999999999,
+   "at": "2026-12-24T06:26:56.262Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.29431909999999994,
+   "minutes": 1.1592333333333333,
+   "at": "2026-12-24T06:28:09.560Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
   }
  ],
  "defects": [
@@ -555,6 +610,374 @@
      8
     ]
    }
+  },
+  {
+   "id": "D19",
+   "claim": "A tooltip overwrites a role explicitly supplied through labelProps",
+   "where": "packages/ui/src/components/Badge/Badge.tsx:204 (Badge)",
+   "severity": "medium",
+   "scenario": "Render a non-removable span badge with tooltip and labelProps={{ role: 'status' }} to announce a changing status. The root takes labelProps and then overwrites the role with img. Passing that same role directly to Badge preserves it.",
+   "size": "line",
+   "cause": "tooltip default checks only the root attributes before overwriting the merged role",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     12,
+     13
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Badge/badgeRoles.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "Style supplied through labelProps disappears on the root path",
+   "where": "packages/ui/src/components/Badge/Badge.tsx:206 (Badge)",
+   "severity": "low",
+   "scenario": "Pass labelProps={{ style: { cursor: 'help' } }} to a tooltip badge. Without onRemove, the root takes labelProps but its computed style replaces the caller's style. With onRemove, BadgeTarget passes the same style to the tooltip label.",
+   "size": "function",
+   "cause": "computed root style replaces rather than merges the label style",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Class-based clone decoration leaves the wrapped label's hit area in slice mode",
+   "where": "packages/ui/src/components/Badge/Badge.tsx:211 (Badge)",
+   "severity": "medium",
+   "scenario": "Use className to set box-decoration-break: clone on a wrapping removable clickable pill. Every root fragment gets an end cap, but the intermediate cap is outside the label's hit area because the clone-specific hit-area rules need data-break=\"clone\", which only reflects props and inline style.",
+   "fix": [
+    "packages/ui/src/components/Badge/Badge.module.css"
+   ],
+   "size": "design",
+   "cause": "inferred break mode ignores the CSS cascade",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Removable badge hit area uses the wrong padding sides in vertical writing",
+   "where": "packages/ui/src/components/Badge/Badge.module.css:212 (pill/plain target hit area)",
+   "severity": "medium",
+   "scenario": "Set style={{ writingMode: 'vertical-rl', padding: '2px 12px 6px 18px' }} on a clickable removable pill. The inline-start hit area should extend over the top padding for LTR vertical text, but uses the left padding. The block padding uses top and bottom instead of right and left, so the clickable box disagrees with the painted badge on both axes.",
+   "size": "design",
+   "cause": "physical-to-logical hit-area mapping assumes horizontal writing",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Badge/Badge.tsx"
+   ]
+  },
+  {
+   "id": "D23",
+   "claim": "Badge suppresses explicit text decoration on arbitrary label content",
+   "where": "packages/ui/src/components/Badge/Badge.module.css:25 (descendant decoration reset)",
+   "severity": "low",
+   "scenario": "Render a passive badge with <u> or <s> in its children to mark a mnemonic or a superseded value. The browser's underline or strikethrough is removed by the badge-wide reset, even though neither child is a link.",
+   "size": "line",
+   "cause": "link decoration reset applies to every descendant",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "The removable link story has no destination in the demo",
+   "where": "packages/ui/src/components/Badge/Badge.stories.tsx:179 (LinkRemovable)",
+   "severity": "low",
+   "scenario": "Activate the label in the Link and removable story. The browser navigates to #badge, but the story renders no element with that ID and therefore gives the link no in-story destination.",
+   "size": "line",
+   "cause": "fragment URL has no matching target",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A tooltip replaces the explicit accessible name supplied through labelProps",
+   "where": "packages/ui/src/components/Badge/Badge.tsx:215 (Badge), :238 (Badge)",
+   "severity": "medium",
+   "scenario": "A status badge with tooltip, visible text \"A\", and labelProps={{ 'aria-label': 'Approved' }} is announced as \"A\". The generated text name wins over the explicit name on the trigger, including when onRemove moves the trigger to the label.",
+   "fix": [
+    "packages/ui/src/components/Badge/badgeRoles.ts"
+   ],
+   "size": "function",
+   "cause": "inferred name takes precedence over label attributes",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A removable badge leaves its root aria-labelledby on the root, away from the tooltip trigger it should name",
+   "where": "packages/ui/src/components/Badge/Badge.tsx:200 (Badge), :238 (Badge)",
+   "severity": "medium",
+   "scenario": "A removable icon-only badge with tooltip and aria-labelledby pointing at surrounding text puts the reference on the wrapping span. The focusable image inside receives neither that reference nor a fallback name. The same reference names the trigger before onRemove is added, and the warning helper counts the root reference even in the split case.",
+   "fix": [
+    "packages/ui/src/components/Badge/badgeRoles.ts"
+   ],
+   "size": "function",
+   "cause": "the split forwards aria-label but strands aria-labelledby",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "The removable wrapping demo clips overflowing content while being resized",
+   "where": "packages/ui/src/components/Badge/Badge.stories.module.css:62 (.resizable)",
+   "severity": "low",
+   "scenario": "Drag the RemovableWrapping demo narrower than its final flex row. The row has no wrapping enabled, so once its items reach their minimum widths, overflow: hidden clips the right edge of the row, including the trailing baseline sample. The demo's resize control can hide the content whose alignment it is meant to show.",
+   "size": "line",
+   "cause": "resize width is unconstrained while overflow is clipped",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Shape parameters can typecheck with no shape and are then ignored",
+   "where": "packages/ui/src/components/Badge/Badge.tsx:92 (BadgeProps)",
+   "severity": "low",
+   "scenario": "The ribbon parameters shown in the story, shapeParams={{ left: 'outward', right: 'inward' }}, still typecheck if shape is omitted. Rendering defaults to pill and uses none of those ribbon parameters, despite the advertised discrimination.",
+   "size": "design",
+   "cause": "the discriminator is optional in every union member",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "The composed showcase's variant control changes only one sample",
+   "where": "packages/ui/src/components/Badge/Badge.stories.tsx:262 (ComposeShowcase)",
+   "severity": "low",
+   "scenario": "Change the gallery's variant control from solid to subtle. Only SPIKES changes. Every other badge pins its variant, so the shared variant control appears to apply to the gallery but affects just one sample.",
+   "size": "line",
+   "cause": "shared controls exposed for locally fixed sample props",
+   "confidence": "likely",
+   "recurs": "D9",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Two-value inline padding leaves a dead strip on a removable badge",
+   "where": "packages/ui/src/components/Badge/Badge.module.css:220 (inline label hit area)",
+   "severity": "medium",
+   "scenario": "Set style={{ paddingInline: '24px 32px' }} on a clickable removable pill. The root gets the full padding, but the target's hit extension still uses the default 6px side variables. Clicking the visible leading padding beyond that extension misses the action. Using physical paddingLeft and paddingRight with the same values feeds the hit-area variables.",
+   "fix": [
+    "packages/ui/src/components/Badge/paddingSides.ts",
+    "packages/ui/src/components/Badge/Badge.tsx",
+    "packages/ui/src/components/Badge/useResolvedPadding.ts"
+   ],
+   "size": "function",
+   "cause": "logical shorthand bypasses shared padding variables",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "CSS-controlled RTL swaps the label's hit extensions when padding is asymmetric",
+   "where": "packages/ui/src/components/Badge/Badge.module.css:216 (inline label hit area)",
+   "severity": "medium",
+   "scenario": "Place a clickable removable pill with padding=\"2px 24px 2px 6px\" in a container using CSS direction: rtl. Without an HTML dir override, :dir(rtl) does not match, while logical margin and padding follow CSS direction. The label reaches only the left-side amount into the wider right edge and reaches too far on the left. An ancestor dir=\"rtl\" selects the correct mapping.",
+   "size": "design",
+   "cause": "HTML direction selector paired with CSS logical properties",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "The ribbon wrapping example claims the atomic badge fragments",
+   "where": "packages/ui/src/components/Badge/Badge.stories.tsx:229 (InlineWrapping)",
+   "severity": "low",
+   "scenario": "Open the inline-wrapping story and narrow its column. The third sample says the ribbon badge wraps because of width, but ribbon uses the atomic inline-flex layout and moves as a single badge. Its text can break inside that box, while the silhouette never fragments across the surrounding paragraph's lines as the pill does.",
+   "size": "line",
+   "cause": "example conflates label wrapping with inline fragmentation",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A base accepts another base's parameters and silently drops them",
+   "where": "packages/ui/src/components/Badge/Badge.tsx:51 (BadgeOwnProps)",
+   "severity": "low",
+   "scenario": "In ComposeShowcase, change the chamfered-rect example's base to rounded-rect and leave baseParams={{ chamfer: 8 }} in place. The combination typechecks, but the rounded rectangle ignores chamfer. The type can flag the stale parameters when the base changes.",
+   "size": "design",
+   "cause": "baseParams is a union independent of the selected base",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "The default story exposes a bloat control for a shape that ignores it",
+   "where": "packages/ui/src/components/Badge/Badge.stories.tsx:34 (meta)",
+   "severity": "low",
+   "scenario": "Open Default with its pill shape and drag the bloat slider. Nothing changes because the CSS pill has no composed perimeter. The control should be conditional on a compatible shape or demonstrated in a composed example.",
+   "size": "function",
+   "cause": "the shared controls show compose-only settings for CSS shapes",
+   "confidence": "sure",
+   "recurs": "D9",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -574,8 +997,92 @@
     "matcher": "claude-opus-5-5",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 1997
  },
  "lines": 1016,
- "firstArea": "ui.components.Badge_1"
+ "firstArea": "ui.components.Badge_1",
+ "reviewAt": "ef6c95d0cf992e4f815fb34ada827722991d6b16",
+ "fixMoves": [
+  {
+   "run": 418,
+   "after": 8,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "28632290d350806478cb886108a5fbb2480719fb",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "28632290d350806478cb886108a5fbb2480719fb",
+   "to": "b8839095ccf2d66d361bde043d88ec0f60162365",
+   "changed": false
+  },
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "b8839095ccf2d66d361bde043d88ec0f60162365",
+   "to": "b8839095ccf2d66d361bde043d88ec0f60162365",
+   "changed": false
+  },
+  {
+   "id": "D9",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "b8839095ccf2d66d361bde043d88ec0f60162365",
+   "to": "b8839095ccf2d66d361bde043d88ec0f60162365",
+   "changed": false
+  },
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "b8839095ccf2d66d361bde043d88ec0f60162365",
+   "to": "b8839095ccf2d66d361bde043d88ec0f60162365",
+   "changed": false
+  },
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "b8839095ccf2d66d361bde043d88ec0f60162365",
+   "to": "b8839095ccf2d66d361bde043d88ec0f60162365",
+   "changed": false
+  },
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "b8839095ccf2d66d361bde043d88ec0f60162365",
+   "to": "b8839095ccf2d66d361bde043d88ec0f60162365",
+   "changed": false
+  },
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "filed",
+   "after": 8,
+   "from": "b8839095ccf2d66d361bde043d88ec0f60162365",
+   "to": "b8839095ccf2d66d361bde043d88ec0f60162365",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 8,
+   "from": "b8839095ccf2d66d361bde043d88ec0f60162365",
+   "to": "ef6c95d0cf992e4f815fb34ada827722991d6b16",
+   "kept": 0.975
+  }
+ ]
 }
