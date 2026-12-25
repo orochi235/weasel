@@ -167,9 +167,8 @@ export function usePresentationMessages(
     if (!active || !view || (clocked && !handle) || given.length === 0) return;
     // `'/'` names the lab's own origin, so beside that origin spelled out it would post every state twice. An opaque
     // origin cannot be spelled out, and stays `'/'`.
-    const targets = [
-      ...new Set(given.map((t) => (t === '/' && view.location.origin !== 'null' ? view.location.origin : t))),
-    ];
+    const own = view.location.origin;
+    const targets = [...new Set(given.map((t) => (t === '/' && own !== 'null' ? own : t)))];
     const host = view.parent;
     const postTo = (to: Window): void => {
       const state = presentationState(handle, name);
@@ -189,9 +188,9 @@ export function usePresentationMessages(
         return;
       const command = presentationCommand(event.data, name);
       if (!command) return;
-      const own = event.source === view && view !== host;
-      if (own) ownHeard.current = view;
-      if (command.type === 'labkit:query') postTo(own ? view : host);
+      const fromOwn = event.source === view && view !== host;
+      if (fromOwn) ownHeard.current = view;
+      if (command.type === 'labkit:query') postTo(fromOwn ? view : host);
       else if (handle) run(command, handle);
     };
     view.addEventListener('message', onMessage);
