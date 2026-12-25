@@ -19,22 +19,29 @@ export function scaleTable(def: ThemeDefinition, lookup: Lookup, scale: string):
   const merged = mergeChain(def, lookup);
   const entry = getOwn(merged.scales ?? {}, scale);
   if (!entry) return { steps: [], columns: [] };
-  const steps = declaredSteps(entry, merged);
+  const declared = declaredSteps(entry, merged);
   const deps = axisDependencies(def, lookup);
-  const varying = new Set(steps.flatMap((step) => deps[`${scale}-${step}`]?.all ?? []));
+  const varying = new Set(declared.flatMap((step) => deps[`${scale}-${step}`]?.all ?? []));
   const axes: AxisDefs = Object.fromEntries(Object.entries(merged.axes ?? {}).filter(([axis]) => varying.has(axis)));
   const theme = runtimeTheme(def, lookup);
+  const replacedIn = new Map<string, number>();
   const columns = derivableAxisChoices(axes).map((selection) => {
-    const tokens = derive(def, selection, lookup).tokens;
+    const { tokens, provenance } = derive(def, selection, lookup);
     // What the preview applies: a step pinned to `{space-md}` reads as space-md's value here, not the reference.
     const resolved = resolveTheme(theme, selection) as Readonly<Record<string, string>>;
     const values: Record<string, string> = {};
-    for (const step of steps) {
+    for (const step of declared) {
       const token = getOwn(tokens, `${scale}-${step}`);
-      if (token) setOwn(values, step, getOwn(resolved, `--wzl-${scale}-${step}`) ?? String(token.value));
+      const layer = getOwn(provenance, `${scale}-${step}`)?.layer;
+      if (!token) continue;
+      // A semantic or component of the same name replaced the step: the scale's parameters do not make it.
+      if (layer === 'scales' || layer === 'pins') setOwn(values, step, getOwn(resolved, `--wzl-${scale}-${step}`) ?? String(token.value));
+      else replacedIn.set(step, (replacedIn.get(step) ?? 0) + 1);
     }
     const label = Object.entries(selection).map(([axis, value]) => `${axis}=${value}`).join(', ') || 'value';
     return { label, selection, values };
   });
+  // A step another layer replaced in every column is not the scale's.
+  const steps = declared.filter((step) => (replacedIn.get(step) ?? 0) < columns.length);
   return { steps, columns };
 }
