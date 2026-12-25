@@ -22,13 +22,23 @@ Mike, word for word:
 **Waiting on Mike:** whether to push `main` (asked at ~00:55 and in every report since), and the departures from rulings in `docs/unruled.md`:
 1751 D33, 1757 D27 and D22, 1758 D24 (asks Mike outright), 1759 D4 and D20, and 1762's two.
 
-**Seventh batch**: `batch/2026-12-25-hand7`, worktree `.worktrees/batch-2026-12-25-hand7`. In it: 1764 (4c8a1c4c31), whose one conflict, in core's
-`renderWorker/serveSceneRender.ts`, takes 1767's side. Still to come: 1763, 1768, and 1769, once "Weasel skulkr guided fix rounds [00f45b]" calls them green and names
-their tips. 1763 conflicts in `packages/diagram-formats/src/mermaid/class/write.ts` and `mermaid/er/er.test.ts`.
+**Seventh batch**: `batch/2026-12-25-hand7`, worktree `.worktrees/batch-2026-12-25-hand7`, tip 0af17a062b. In it: 1764 (4c8a1c4c31, plus its perf runs, `scour1764-perf-runs`
+66bf2d4cf6) and 1768 (eeaf21154c). Its preflight: every changed jsdom test passes at that tip, every browser test passed at 591e4bb7fa and 1768 changed none, and
+all 35 checks passed at 591e4bb7fa. The checks were rerunning on keiei with 1768 in when this was written; the verdict is at the end of `$S6/hand7-gate2.log` ("all 35 passed").
+**It waits only for 1769, until about 05:05 on 2026-12-25.** 1769's tip then merged clean. If "Weasel skulkr guided fix rounds [00f45b]" has called it
+green, merge the tip it names and run its changed tests; if not, run the batch without it. That session messages the hand-batch session as each branch is green.
+**Eighth:** 1763, which had no commit after 03:15 and may have stalled (the guided session is asking), 1769 if it missed the seventh, and 1770 when called. 1763 conflicts in
+`packages/diagram-formats/src/mermaid/class/write.ts` and `mermaid/er/er.test.ts`; ask for its fixer's notes, which settled 1766's conflicts.
 S6 = `/private/tmp/claude-501/s/573614024991/scratchpad/`; S0 = `/private/tmp/claude-501/s/928290618151/scratchpad/`.
 `$S6/mergeall7.sh <branch>@<sha>...`, run in the batch worktree, merges pinned tips; `$S6/half7.sh <name> <command...>` runs a command there with `$S6/<name>.log` and `.exit`;
-`$S6/pre7.sh <jsdom|browser>` runs its changed tests on the fleet; `$S6/r7.sh <name> <expect> <dir> <command>` runs one fleet job and prints its failures. `checks:gate`
-goes to keiei (`--node keiei`), after a vitest start: teitou fails four of its checks for reasons of its own.
+`$S6/pre7.sh <jsdom|browser>` runs its changed tests on the fleet; `$S6/r7.sh <name> <expect> <dir> <command>` runs one fleet job and prints its failures. Copy them with
+`sed s/hand7/hand8/g` for the next batch. `checks:gate` goes to keiei (`--node keiei`), after a vitest start: teitou fails four of its checks for reasons of its own.
+Start a half detached with `nohup perl -e 'use POSIX; fork and exit; POSIX::setsid(); exec @ARGV' $S6/half7.sh hand7-full npm run test:fleet`, and `hand7-postbuild` with
+`test:fleet:postbuild`.
+
+**For the report to Mike, the breaking changes a release would carry:** `LodSkips.rungOf` names every rung but full (1767, on `main`); `ViewMarkerHost.canSetAim` is required
+(1764), and `TimeScale.tickUnit` is required, a backward or fractional packet field throws, and a gantt date-format change that would lose information is refused (1768), those
+in the seventh. Their changesets say major. The release level is his call.
 
 **Next, for each batch:**
 
