@@ -68,12 +68,13 @@ describe('a style set to undefined keeps the theme color', () => {
     scene.add(constraintLinkNode<unknown>({
       layer: 'main', nodes: [triangle, square], constraint: { kind: 'onPath', anchor: 0, segment: [3, 4] },
     }) as never);
-    const layers: RenderLayer<unknown>[] = [];
-    const api = { registerLayer: (l: RenderLayer<unknown>) => { layers.push(l); return () => {}; }, requestRedraw: () => {} } as unknown as CanvasExtensionApi;
+    const canvasKey = {};
+    const api = { canvasKey, requestRedraw: () => {} } as unknown as CanvasExtensionApi;
     const entry = createConstraintLinkMarks({ conflictStroke: undefined });
     entry.attach!(api, { get: (name: string) => (name === 'scene' ? scene : undefined) } as unknown as ContributionDepReader);
-    const envelope = { chromeColor: themed };
-    const colors = colorsOf(layers[0].draw(envelope, { x: 0, y: 0, scale: { x: 1, y: 1 } }, undefined as never));
+    const envelope = { chromeColor: themed, canvasKey };
+    const overlay = entry.overlay as RenderLayer<unknown>;
+    const colors = colorsOf(overlay.draw(envelope, { x: 0, y: 0, scale: { x: 1, y: 1 } }, undefined as never));
     expect(colors.length).toBeGreaterThan(0);
     for (const color of colors) expect(color).toMatch(/^theme\(/);
   });

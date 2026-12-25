@@ -81,6 +81,12 @@ export function gestureOverlaysFrom(data: unknown): readonly OngoingOverlay[] {
   return thunk(data, 'getGestureOverlays')?.() ?? EMPTY_OVERLAYS;
 }
 
+/** The canvas drawing, as `CanvasExtensionApi.canvasKey` names it, or `null` when the caller passed plain data. */
+export function canvasKeyFrom(data: unknown): object | null {
+  const key = (data as Partial<CanvasSurfaceHelpers> | null | undefined)?.canvasKey;
+  return typeof key === 'object' && key !== null ? key : null;
+}
+
 /** The surface's debug sink, or `null` when debugging is off and when the
  *  caller passed plain data. */
 export function debugSinkFrom(data: unknown): DebugSink | null {

@@ -98,30 +98,41 @@ describe('broken constraint link marks', () => {
     expect(dashed.path.coords[3]).toBeCloseTo(5, 3);
   });
 
-  /** Attach `entry` to a stand-in canvas over `scene`; returns the layer it registered and the detach. */
+  /** Attach `entry` to a stand-in canvas over `scene`; returns its overlay as that canvas draws it, as a one-entry
+   *  list, and the detach. */
   function attachTo(entry: ReturnType<typeof createConstraintLinkMarks>, scene: unknown) {
-    const layers: RenderLayer<unknown>[] = [];
-    const api = {
-      registerLayer: (l: RenderLayer<unknown>) => {
-        layers.push(l);
-        return () => { layers.splice(layers.indexOf(l), 1); };
-      },
-      requestRedraw: () => {},
-    } as unknown as CanvasExtensionApi;
+    const canvasKey = {};
+    const api = { canvasKey, requestRedraw: () => {} } as unknown as CanvasExtensionApi;
     const detach = entry.attach!(api, { get: () => scene } as unknown as ContributionDepReader);
-    return { layers, detach };
+    const overlay = entry.overlay as RenderLayer<unknown>;
+    const layer: RenderLayer<unknown> = {
+      ...overlay,
+      draw: (data, v, dims) => overlay.draw({ ...(data as object | undefined), canvasKey }, v, dims),
+    };
+    return { layers: [layer], detach };
   }
   const view = { x: 0, y: 0, scale: { x: 1, y: 1 } } as never;
   const draw = (layer: RenderLayer<unknown> | undefined, data?: unknown) => layer!.draw(data, view, undefined as never);
 
-  it('draws the scene\'s broken links as a screen layer once attached, and nothing in a view pass', () => {
+  it('draws the scene\'s broken links as a screen overlay once attached, for a canvas it was attached to only', () => {
     const { scene } = setup(-20);
-    const { layers, detach } = attachTo(createConstraintLinkMarks(STYLE), scene);
-    expect(layers).toHaveLength(1);
+    const entry = createConstraintLinkMarks(STYLE);
+    expect(entry.overlay).toMatchObject({ space: 'screen' });
+    const { layers, detach } = attachTo(entry, scene);
     expect(draw(layers[0])).toHaveLength(2);
-    expect(draw(layers[0], { viewId: 'v' })).toEqual([]);
+    // Another canvas's envelope, or plain data, names no canvas it was attached to.
+    expect((entry.overlay as RenderLayer<unknown>).draw({ canvasKey: {} }, view, undefined as never)).toEqual([]);
+    expect((entry.overlay as RenderLayer<unknown>).draw(undefined, view, undefined as never)).toEqual([]);
     detach();
-    expect(layers).toEqual([]);
+    expect(draw(layers[0])).toEqual([]);
+  });
+
+  it('draws no mark in a view that does not paint a node\'s layer', () => {
+    const { scene } = setup(-20);
+    const { layers } = attachTo(createConstraintLinkMarks(STYLE), scene);
+    const hiding = (painted: boolean) => ({ getChromeState: () => ({ layerIsPainted: () => painted }) });
+    expect(draw(layers[0], hiding(true))).toHaveLength(2);
+    expect(draw(layers[0], hiding(false))).toEqual([]);
   });
 
   it('draws a link between paths on one parallax layer through that layer\'s plane, the glyph and the dashed line', () => {
