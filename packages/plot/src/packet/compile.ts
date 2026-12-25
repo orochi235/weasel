@@ -7,6 +7,7 @@ import type { PlotMark } from '../marks/types';
 import type { PlotMeasure } from '../measure';
 import { bandScale, type BandScale } from '@weasel-js/scale';
 import { seriesColor, type PlotTheme } from '../theme';
+import { packetFieldBits } from './bits';
 import type { PacketData, PacketField } from './types';
 import { appendMarks } from '../marks/append';
 
@@ -48,8 +49,9 @@ export const packetBitsPerRow = (data: PacketData): number => {
 /** The last bit of `field` that is drawn, its own cut at {@link PACKET_MAX_BIT}; `null` for a field that runs
  *  backward or starts past the last bit. A fractional end is read as the bit it falls in. */
 function lastBit(field: PacketField): number | null {
-  const end = Math.min(Math.floor(field.end), PACKET_MAX_BIT);
-  return field.start >= 0 && field.end >= field.start && end >= Math.floor(field.start) ? end : null;
+  const { first, last } = packetFieldBits(field);
+  const end = Math.min(last, PACKET_MAX_BIT);
+  return field.start >= 0 && field.end >= field.start && end >= first ? end : null;
 }
 
 /** A field cut where it wraps: one piece per row it covers, up to {@link PACKET_MAX_BIT}, a fractional bit read as the
@@ -60,7 +62,7 @@ export function packetPieces(field: PacketField, bitsPerRow: number): PacketPiec
   }
   const end = lastBit(field);
   if (end === null) return [];
-  const start = Math.floor(field.start);
+  const start = packetFieldBits(field).first;
   const pieces: PacketPiece[] = [];
   for (let row = Math.floor(start / bitsPerRow); row <= Math.floor(end / bitsPerRow); row++) {
     pieces.push({ row, lo: Math.max(start, row * bitsPerRow), hi: Math.min(end, (row + 1) * bitsPerRow - 1) });
