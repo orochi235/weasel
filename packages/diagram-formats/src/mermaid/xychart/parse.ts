@@ -25,6 +25,10 @@ const HEADER = /^xychart(?:-beta)?(?:\s+(horizontal|vertical))?\s*$/;
 /** A quoted string's text, its Mermaid and HTML references read, as `mermaidQuoted` writes them. */
 export const unquote = (s: string): string => decodeEntities(s.slice(1, -1), true);
 
+/** The text a quoted or bare string holds, its references read either way, as Mermaid reads them in the whole text.
+ *  Called on a string already cut from its list or range, so a decoded comma or bracket is never syntax. */
+const textOf = (s: string): string => (s.length > 1 && s.startsWith('"') && s.endsWith('"') ? unquote(s) : decodeEntities(s, true));
+
 /** Splits `list` (what lies between the brackets) on commas outside quotes. Throws, naming `line`, on a quote left open. */
 function listItems(list: string, line: number): string[] {
   const out: string[] = [];
@@ -50,7 +54,7 @@ function leadingTitle(rest: string): { title?: string; rest: string } {
   if (m !== null) return { title: unquote(m[1]!), rest: m[2]! };
   if (rest === '' || rest.startsWith('[') || RANGE.test(rest)) return { rest };
   const w = /^(\S+)\s*(.*)$/s.exec(rest)!;
-  return { title: w[1]!, rest: w[2]! };
+  return { title: textOf(w[1]!), rest: w[2]! };
 }
 
 /** `[a, b]` as its items, or `min --> max` as a range; `null` for nothing; throws on anything else. */
@@ -58,7 +62,7 @@ function axisBody(rest: string, line: number): { categories?: string[]; range?: 
   if (rest === '') return null;
   if (rest.startsWith('[')) {
     if (!rest.endsWith(']')) throw lineError(FORMAT, line, 'a category list with no closing "]"');
-    return { categories: listItems(rest.slice(1, -1), line).map((c) => (c.startsWith('"') && c.endsWith('"') ? unquote(c) : c)) };
+    return { categories: listItems(rest.slice(1, -1), line).map(textOf) };
   }
   const m = RANGE.exec(rest);
   if (m === null) throw lineError(FORMAT, line, `"${rest}" is neither a category list nor a range`);
@@ -68,7 +72,7 @@ function axisBody(rest: string, line: number): { categories?: string[]; range?: 
 function statementOf(keyword: string, rest: string, line: number): XyStatement {
   switch (keyword) {
     case 'title':
-      return { kind: 'title', text: rest.startsWith('"') && rest.endsWith('"') && rest.length > 1 ? unquote(rest) : rest, line };
+      return { kind: 'title', text: textOf(rest), line };
     case 'x-axis':
     case 'y-axis': {
       const { title, rest: body } = leadingTitle(rest);

@@ -46,6 +46,13 @@ describe('reading a Mermaid xychart', () => {
     expect((document.pages[0] as PlotPage).data).toMatchObject({ x: { categories: ['a'] }, series: [{ values: [1, 2] }] });
   });
 
+  it('reads character references in bare text as in quoted text, after the list is split', () => {
+    const data = plotOf('xychart-beta\n  title Revenue #38; Costs\n  x-axis Q#38;A [a#38;b, a#44;b, "c#44;d"]\n  line Net#38;Gross [1, 2, 3]').data as XyChartData;
+    expect(data.title).toBe('Revenue & Costs');
+    expect(data.x).toEqual({ kind: 'band', title: 'Q&A', categories: ['a&b', 'a,b', 'c,d'] });
+    expect(data.series[0]!.name).toBe('Net&Gross');
+  });
+
   it('names the chart by its front matter title where its title statement is blank, as it names the page', () => {
     const page = plotOf('---\ntitle: Sales\n---\nxychart-beta\n  title ""\n  bar [1]');
     expect(page.name).toBe('Sales');
