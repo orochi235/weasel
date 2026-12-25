@@ -70,10 +70,12 @@ export function as3DView(view: unknown, limits?: Partial<OrbitLimits>): ViewTran
     return null;
   }
   const positive = (n: unknown): n is number => isFiniteNumber(n) && n > 0;
+  // A vertical field of view in radians, which a perspective halves and takes the tangent of: unusable at pi.
+  const usableFov = (n: unknown): n is number => positive(n) && n < Math.PI;
   const depthKnown = v.depth === 'log' || v.depth === 'standard';
   const clip = clipOf(positive(v.near) ? v.near : undefined, positive(v.far) ? v.far : undefined);
   const whole =
-    positive(v.fov) &&
+    usableFov(v.fov) &&
     positive(v.near) &&
     positive(v.far) &&
     clip.near === v.near &&
@@ -85,7 +87,7 @@ export function as3DView(view: unknown, limits?: Partial<OrbitLimits>): ViewTran
         yaw: v.yaw,
         pitch: v.pitch,
         distance: v.distance,
-        ...(positive(v.fov) ? { fov: v.fov } : {}),
+        ...(usableFov(v.fov) ? { fov: v.fov } : {}),
         ...clip,
         ...(depthKnown ? { depth: v.depth as Camera3d['depth'] } : {}),
       });
