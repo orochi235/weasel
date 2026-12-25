@@ -55,8 +55,10 @@ export function createUnitFrameLookup(scene: Scene<unknown, string, unknown>): (
     if (scene.isHidden(node.id) || (node as { units?: unknown }).units === undefined) continue;
     const frame = frames(node.id);
     const toLocal = frame && invert(frame);
-    const { width, height } = poses.world(node.id) as { width?: unknown; height?: unknown };
-    if (!toLocal || typeof width !== 'number' || typeof height !== 'number') continue;
+    // An unplaced node (a null pose) has no box: `frames` already answered null for it.
+    if (!toLocal) continue;
+    const { width, height } = (poses.world(node.id) ?? {}) as { width?: unknown; height?: unknown };
+    if (typeof width !== 'number' || typeof height !== 'number') continue;
     boxes.push({ id: node.id, toLocal, width, height });
   }
   boxes.reverse();
