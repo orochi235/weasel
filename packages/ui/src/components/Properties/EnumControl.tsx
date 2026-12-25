@@ -34,7 +34,8 @@ const choose = (p: PropertyEnumFieldProps) => (value: string): void => {
 const optionWords = (o: PropertyOption<string>): string => nameOf(o.label) ?? o.short?.[0] ?? o.value;
 
 export function EnumControl(p: PropertyEnumFieldProps) {
-  const chosen = !p.mixed && p.options.some((opt) => opt.value === p.value);
+  // Unset shows no chosen value, whatever fallback `value` rides beside it.
+  const chosen = !p.mixed && !p.unset && p.options.some((opt) => opt.value === p.value);
   const current = chosen ? (p.value as string) : null;
   const text = useNameText(p.name);
 

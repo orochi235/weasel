@@ -213,8 +213,8 @@ function booleanFieldProps(leaf: PrefBoolean, state: PrefFieldState): PropertyCo
 /** An enum leaf as its field, read and written through its `encoding` where it has one. */
 function enumFieldProps(leaf: PrefEnum, state: PrefFieldState): PropertyControlProps {
   const { value, mixed = false, unset = false, setValue } = state;
-  // An encoding reads an absent field too (no dash is `solid`), which is
-  // why `unset` does not blank an encoded leaf.
+  // An encoding reads an absent field too (no dash is `solid`), so an encoded
+  // leaf that yields a value is not unset, which would blank it.
   const coded = leaf.encoding ? throughEncoding(leaf.encoding, state) : undefined;
   const option = coded
     ? coded.value
@@ -228,7 +228,7 @@ function enumFieldProps(leaf: PrefEnum, state: PrefFieldState): PropertyControlP
     control: leaf.control,
     value: option,
     mixed: coded ? coded.mixed : mixed,
-    unset,
+    unset: coded ? unset && coded.value === undefined : unset,
     options: leaf.options.map(enumOption),
     onChange: coded ? coded.write : setValue,
     onClear: leaf.clearable ? () => setValue(undefined) : undefined,
