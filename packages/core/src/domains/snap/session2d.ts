@@ -82,7 +82,7 @@ export function createSession2d(given: Session2dInputs): SnapSession {
       const subject = subjectAt(inputs, heldTo);
       const candidates = collectAll(sources, inputs.probes, { ...fixed, ...subject, ...snapDetail(inputs) }, { delta0: heldTo, pointer: { x: p.x, y: p.y }, view, plane }, inputs.reachPx);
       const res = resolveHolding(candidates, resolve, (d) => ({ x: d[0]!, y: d[1]! }));
-      if (inputs.debug) recordSnapCandidates(inputs.debug, candidates, res.satisfied, inputs.probes, delta0, plane);
+      if (inputs.debug) recordSnapCandidates(inputs.debug, candidates, res.satisfied, inputs.probes, heldTo, plane);
       const delta = { x: res.delta[0], y: res.delta[1] };
       const marks = resolvedSnapMarks(res.satisfied, delta);
       const taken = res.members.length > 0;

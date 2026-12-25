@@ -3,6 +3,7 @@ import type { View, Point } from '@weasel-js/geom';
 import type { SnapBegin, SnapMods } from 'interactions/actions/snapDep';
 import { createSnapOutcomeStore } from './outcomeStore';
 import { createSession2d, DEFAULT_SNAP_PX } from './session2d';
+import type { DebugSink } from '@weasel-js/routing';
 import type { SnapMark, SnapProbeAt, SnapSource } from './types';
 
 const FREE: SnapMods = { suspend: false, constrain: false };
@@ -241,5 +242,25 @@ describe('createSession2d', () => {
     const { s } = session({ req: { constrain: 'axis' }, sources: [spy], view });
     const landed = s.at({ x: 30, y: 18 }, { suspend: false, constrain: true }).point;
     near(asked[0]!, landed);
+  });
+
+  it('records debug candidates from where the input holds the probe, not from the raw pointer', () => {
+    const seen: Point[] = [];
+    const debug = { clearSnap: () => {}, recordSnapCandidate: (p: Point) => { seen.push(p); } } as unknown as DebugSink;
+    const guide: SnapSource = {
+      id: 'guide', roles: ['pointer'],
+      *collect(q) {
+        for (const p of q.probes) yield { probe: p.id, locus: { at: { x: 102, y: 0 }, dirs: [{ x: 0, y: 1 }] } };
+      },
+    };
+    const req: SnapBegin = { gesture: 'point', press: { x: 0, y: 0 }, constrain: 'axis' };
+    const s = createSession2d({
+      req, sources: [guide], probes: [{ id: 'pointer', at: req.press, role: 'pointer' }],
+      view: () => ({ x: 0, y: 0, scale: { x: 1, y: 1 } }), reachPx: DEFAULT_SNAP_PX, store: createSnapOutcomeStore(), debug,
+    });
+    const out = s.at({ x: 100, y: 30 }, { suspend: false, constrain: true });
+    near(out.point, { x: 102, y: 0 });
+    expect(seen).toHaveLength(1);
+    near(seen[0]!, { x: 102, y: 0 });
   });
 });
