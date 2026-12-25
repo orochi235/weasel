@@ -9,6 +9,7 @@ import { VIEWPORT_GROUP } from '../actionGroups';
 
 interface PinchScratch {
   view: ViewApi;
+  /** The last positive spread, or 0 before there is one. */
   startSpread: number;
   centroid: { x: number; y: number };
 }
@@ -53,7 +54,8 @@ export function createTouchZoomAction(
         // Two fingers catch the view, as a drag-pan press does.
         view.stopDecay?.();
 
-        const startSpread = multiTouch.spread > 0 ? multiTouch.spread : 1;
+        // Fingers that landed on one point have no spread to scale from: the first one past zero is the base.
+        const startSpread = multiTouch.spread > 0 ? multiTouch.spread : 0;
 
         const scratch: PinchScratch = { view, startSpread, centroid: multiTouch.centroid };
         const debug = ctx.deps.debug;
@@ -66,10 +68,11 @@ export function createTouchZoomAction(
             const mt = moveCtx.multiTouch;
             if (!mt?.pinch) return;
             const { currentSpread, centroid } = mt.pinch;
-            if (currentSpread <= 0 || scratch.startSpread <= 0) return;
-            const factor = currentSpread / scratch.startSpread;
+            // A spread of zero zooms nothing and keeps the last positive one as the base; the centroid still pans.
+            // The first positive spread after none is the base, zooming by 1.
+            const factor = currentSpread > 0 && scratch.startSpread > 0 ? currentSpread / scratch.startSpread : 1;
             // Rebase each frame so the factor is incremental.
-            scratch.startSpread = currentSpread;
+            if (currentSpread > 0) scratch.startSpread = currentSpread;
             const prev = scratch.centroid;
             scratch.centroid = centroid;
             const current = scratch.view.get();
