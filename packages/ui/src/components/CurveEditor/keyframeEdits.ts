@@ -144,17 +144,30 @@ export function nudgedKey(
 
 const HANDLE_STEP = 0.01;
 
+/** A segment's end key, as a handle edit reads it. */
+type SegmentEnd = { t: number; value: number };
+
 /**
- * `bezier` of the segment from key `a` to key `b` with handle `h` moved by `move`, in key steps in model terms. A
- * handle's x stays within its segment, and on a flat segment its y, which draws nowhere, stays as it is.
+ * Which axes a handle of the segment from `a` to `b` moves on, in a plot over `range`: an axis is held where the two keys
+ * share it, or where the plot gives it no span, since a move there draws nothing.
+ */
+function handleAxes(a: SegmentEnd, b: SegmentEnd, range: ModelRange): { x: boolean; y: boolean } {
+  return { x: b.t !== a.t && range.xMax !== range.xMin, y: b.value !== a.value && range.yMax !== range.yMin };
+}
+
+/**
+ * `bezier` of the segment from key `a` to key `b` with handle `h` moved by `move`, in key steps in model terms, over a
+ * plot of `range`. A handle's x stays within its segment, and an axis that draws nowhere ({@link handleAxes}) stays as
+ * it is, so a nudge along it returns an equal bezier.
  */
 export function nudgedBezier(
-  bezier: Bezier, h: number, move: { dx: number; dy: number }, a: { value: number }, b: { value: number },
+  bezier: Bezier, h: number, move: { dx: number; dy: number }, a: SegmentEnd, b: SegmentEnd, range: ModelRange,
 ): Bezier {
   const next = [...bezier] as [number, number, number, number];
-  next[h * 2] = Math.min(1, Math.max(0, next[h * 2] + move.dx * HANDLE_STEP));
+  const axes = handleAxes(a, b, range);
+  if (axes.x) next[h * 2] = clamp(next[h * 2] + move.dx * HANDLE_STEP, 0, 1);
   // A handle's y is a fraction of the segment's rise, so on a falling segment it runs against the value.
-  if (b.value !== a.value) next[h * 2 + 1] += (b.value < a.value ? -move.dy : move.dy) * HANDLE_STEP;
+  if (axes.y) next[h * 2 + 1] += (b.value < a.value ? -move.dy : move.dy) * HANDLE_STEP;
   return next;
 }
 
@@ -162,8 +175,8 @@ export function nudgedBezier(
  * The handle drag in `state` with handle `handle` of `segment` moved from where it sat in `from`, the bezier at the
  * press, by the pointer's `travel` since the press, in model units: each fraction moves by the travel over the
  * segment's span on that axis, so the grab's offset holds and no travel gives `from` exactly. A handle's x stays within
- * its segment once it moves; an axis with no span, in the segment or in `range`, the plot's, keeps its fraction. The
- * state as it was when it holds no handle drag.
+ * its segment once it moves; an axis that draws nowhere ({@link handleAxes}) keeps its fraction. The state as it was
+ * when it holds no handle drag.
  */
 export function withHandleAt(
   state: KeyframeLayerState, segment: number, handle: 0 | 1, from: Bezier, travel: { x: number; y: number }, range: ModelRange,
@@ -173,8 +186,9 @@ export function withHandleAt(
   if (!a || !b || state.drag?.kind !== 'handle') return state;
   const bezier = [...from] as [number, number, number, number];
   const xi = handle * 2;
-  if (travel.x !== 0 && b.t !== a.t && range.xMax !== range.xMin) bezier[xi] = clamp(from[xi] + travel.x / (b.t - a.t), 0, 1);
-  if (travel.y !== 0 && b.value !== a.value && range.yMax !== range.yMin) bezier[xi + 1] = from[xi + 1] + travel.y / (b.value - a.value);
+  const axes = handleAxes(a, b, range);
+  if (travel.x !== 0 && axes.x) bezier[xi] = clamp(from[xi] + travel.x / (b.t - a.t), 0, 1);
+  if (travel.y !== 0 && axes.y) bezier[xi + 1] = from[xi + 1] + travel.y / (b.value - a.value);
   return { ...state, drag: { kind: 'handle', segment, bezier } };
 }
 

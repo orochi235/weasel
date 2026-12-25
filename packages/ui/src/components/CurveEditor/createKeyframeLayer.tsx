@@ -292,7 +292,8 @@ export function buildKeyframeLayer(
     const seg = state.selectedSegment;
     if (handleEl && bezier && seg !== null && move) {
       e.preventDefault();
-      const next = nudgedBezier(bezier, Number(handleEl.getAttribute('data-handle-index')), move, state.keys[seg - 1], state.keys[seg]);
+      const h = Number(handleEl.getAttribute('data-handle-index'));
+      const next = nudgedBezier(bezier, h, move, state.keys[seg - 1], state.keys[seg], ctx.modelRange);
       const moved = applyKeyframeDrag({ ...state, drag: { kind: 'handle', segment: seg, bezier: next } });
       if (moved.keys !== state.keys) extra.commit({ ...state, ...moved, drag: null });
     }

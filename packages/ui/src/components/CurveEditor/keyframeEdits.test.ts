@@ -71,8 +71,35 @@ describe('a bezier easing with an x control outside 0..1', () => {
   });
 
   it('moves a handle only up on an Up arrow', () => {
-    const next = nudgedBezier(activeBezier(state)!, 0, { dx: 0, dy: 1 }, keys[0], keys[1]);
+    const next = nudgedBezier(activeBezier(state)!, 0, { dx: 0, dy: 1 }, keys[0], keys[1], { xMin: 0, xMax: 1000, yMin: 0, yMax: 10 });
     expect(next[0]).toBe(0);
     expect(next[1]).toBeCloseTo(0.26);
+  });
+});
+
+describe('a handle nudged along an axis that draws nowhere', () => {
+  const bezier = [0.4, 0.1, 0.6, 0.9] as const;
+  const range = { xMin: 0, xMax: 1000, yMin: 0, yMax: 10 };
+
+  it('keeps its x between two keys at one time', () => {
+    const next = nudgedBezier(bezier, 0, { dx: 1, dy: 0 }, { t: 500, value: 0 }, { t: 500, value: 5 }, range);
+    expect(next).toEqual(bezier);
+  });
+
+  it('keeps its y between two keys of one value', () => {
+    const next = nudgedBezier(bezier, 1, { dx: 0, dy: 1 }, { t: 0, value: 5 }, { t: 500, value: 5 }, range);
+    expect(next).toEqual(bezier);
+  });
+
+  it('keeps an axis the plot gives no span', () => {
+    const flat = { ...range, xMax: 0 };
+    expect(nudgedBezier(bezier, 0, { dx: 1, dy: 0 }, { t: 0, value: 0 }, { t: 500, value: 5 }, flat)).toEqual(bezier);
+  });
+
+  it('records no edit for such a nudge', () => {
+    const keys = [{ t: 500, value: 0 }, { t: 500, value: 5, easing: { bezier } }];
+    const state = { ...keyframeLayerState(keys), selectedSegment: 1 };
+    const next = nudgedBezier(activeBezier(state)!, 0, { dx: 1, dy: 0 }, keys[0], keys[1], range);
+    expect(applyKeyframeDrag({ ...state, drag: { kind: 'handle', segment: 1, bezier: next } }).keys).toBe(keys);
   });
 });
