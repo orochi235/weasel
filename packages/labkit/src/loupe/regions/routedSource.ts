@@ -68,16 +68,23 @@ export function createRoutedSource<C>(
   const choose = (slot: HTMLElement | null, client: LoupePoint) =>
     chooseAt(regions, kind, docOf(slot), slot, client) ?? fallback;
 
-  /** Hands `cell` to the source under its reticle; true when that is a different source than before. */
+  /**
+   * Hands `cell` to the source under its reticle; true when that is a different source than before. The cell names a
+   * source only once that source's `attach` has returned, so one that throws leaves the cell unrouted and the next
+   * update or remeasure tries it again.
+   */
   const place = (cell: RoutedCell<C>): boolean => {
     const next = choose(cell.slot, cell.request.reticle);
     if (next === cell.chosen) {
       cell.handle?.update(cell.request);
       return false;
     }
-    cell.handle?.detach();
+    const was = cell.handle;
+    cell.handle = null;
+    cell.chosen = null;
+    was?.detach();
+    if (next) cell.handle = next.attach(cell.slot, cell.request);
     cell.chosen = next;
-    cell.handle = next ? next.attach(cell.slot, cell.request) : null;
     return true;
   };
   // A remeasure that hands a lens to another source changes its label, which only a subscriber's render shows.
@@ -141,10 +148,19 @@ export function createRoutedSource<C>(
     attach(slot, request) {
       const cell: RoutedCell<C> = { slot, request, chosen: null, handle: null };
       cells.add(cell);
-      place(cell);
+      try {
+        place(cell);
+      } catch (error) {
+        // The caller gets no handle to detach, so nothing of this cell may stay behind.
+        cells.delete(cell);
+        watch();
+        throw error;
+      }
       watch();
       return {
         update(next) {
+          // A detached handle is done: a late update attaches nothing.
+          if (!cells.has(cell)) return;
           cell.request = next;
           if (place(cell)) rerouted.emit();
         },

@@ -182,6 +182,64 @@ describe('createRoutedSource', () => {
     expect(enclosing.attached).toEqual([slot]);
   });
 
+  it('leaves a cell unrouted when its source throws on attach, and retries it on the next update', () => {
+    const { left, slot } = page();
+    const regions = createLensRegions<null>();
+    const flaky = fakeSource('flaky');
+    const attach = flaky.attach;
+    let fail = true;
+    flaky.attach = (s, r) => {
+      if (fail) throw new Error('not yet');
+      return attach(s, r);
+    };
+    const routed = createRoutedSource(regions, 'live', null);
+    const handle = routed.attach(slot, request(150, 10));
+    regions.register(left, { live: flaky });
+    expect(() => handle.update(request(10, 10))).toThrow('not yet');
+    fail = false;
+    handle.update(request(10, 10));
+    expect(flaky.attached).toEqual([slot]);
+    expect(routed.label(request(10, 10))).toBe('flaky');
+    handle.update(request(12, 10));
+    expect(flaky.updates).toHaveLength(1);
+  });
+
+  it('keeps no cell when the first attach throws, so a later lens reads its own', () => {
+    const { left, slot } = page();
+    const regions = createLensRegions<null>();
+    const flaky = fakeSource('flaky');
+    const attach = flaky.attach;
+    let tries = 0;
+    flaky.attach = (s, r) => {
+      tries++;
+      if (tries === 1) throw new Error('refused');
+      return attach(s, r);
+    };
+    regions.register(left, { live: flaky });
+    const routed = createRoutedSource(regions, 'live', null);
+    expect(() => routed.attach(slot, request(10, 10))).toThrow('refused');
+    // No cell is left for a registry change to route again.
+    regions.register(document.createElement('div'), {});
+    expect(tries).toBe(1);
+    const other = document.createElement('div');
+    routed.attach(other, request(10, 10));
+    expect(flaky.attached).toEqual([other]);
+  });
+
+  it('ignores an update on a detached handle', () => {
+    const { left, slot } = page();
+    const regions = createLensRegions<null>();
+    const stack = fakeSource('stack');
+    regions.register(left, { live: stack });
+    const routed = createRoutedSource(regions, 'live', null);
+    const handle = routed.attach(slot, request(10, 10));
+    handle.detach();
+    handle.update(request(10, 10));
+    expect(stack.attached).toEqual([slot]);
+    expect(stack.updates).toHaveLength(0);
+    expect(stack.detached).toBe(1);
+  });
+
   it('uses the fallback over no region', () => {
     const { slot } = page();
     const regions = createLensRegions<null>();
