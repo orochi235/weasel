@@ -20,8 +20,10 @@ import type { DataAttributes } from '../../nativeProps';
 export type { ButtonSize } from '@weasel-js/ui-logic';
 
 /** Visual weight of a button. Defaults to `solid`. `link` drops the
- *  control box entirely and reads as a hyperlink in running text -- for an
- *  in-page navigation that is still a button, not an `<a href>`. The
+ *  control box and is styled as a hyperlink -- for an in-page navigation that
+ *  is still a button, not an `<a href>`. It stays a native `<button>`, which a
+ *  line lays out as one atomic box: a label that does not fit the rest of the
+ *  line moves to the next one whole, where a hyperlink's text would wrap. The
  *  confirming button is `stance="confirm"` on a `solid` one. */
 export type ButtonVariant = 'solid' | 'ghost' | 'link';
 

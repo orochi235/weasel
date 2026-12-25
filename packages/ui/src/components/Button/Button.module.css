@@ -264,7 +264,9 @@
   background: var(--wzl-surface-pressed);
 }
 
-/* Link: text only, sized by the surrounding text rather than the control scale. */
+/* Link: text only, sized by the surrounding text rather than the control scale. It is still a native button, which
+   a line lays out as one atomic box: a label that does not fit the rest of the line moves to the next line whole,
+   rather than continuing across the break as a hyperlink's text does. */
 .variant_link {
   display: inline;
   height: auto;
@@ -286,10 +288,10 @@
 
 .variant_link::before { display: none; }
 .variant_link .label { display: inline; white-space: normal; }
-
-.variant_link:hover:not(:disabled, [data-disabled], [data-readonly]) {
 /* Inline, the flex gap no longer spaces the parts, so each part after the first keeps it as a margin. */
 .variant_link > * + * { margin-inline-start: var(--wzl-space-3); }
+
+.variant_link:hover:not(:disabled, [data-disabled], [data-readonly]) {
   text-decoration-thickness: 2px;
 }
 
