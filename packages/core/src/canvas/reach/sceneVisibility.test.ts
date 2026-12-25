@@ -199,10 +199,10 @@ describe('render visibility: a pruned walk paints what the full walk paints', ()
     const rect = { x: 0, y: 0, width: 400, height: 300 };
     const at = (scales: Record<Layer, number>) => (layer: string) => ({ x: 0, y: 0, scale: { x: scales[layer as Layer], y: scales[layer as Layer] } });
     const cull = sceneSubtreeCull(scene, defaultPaintBounds, rect)!;
-    expect(cull(at({ a: 1, b: 2 }), ['b'])(null, scene.roots)).not.toContain(edge);
+    expect(cull(at({ a: 1, b: 2 }), new Set(['b']))(null, scene.roots)).not.toContain(edge);
     scene.moveLayer('b', 0);
     // The same scales in place order, now with b at 1: b's boxes must be the ones taken at 1.
-    expect(cull(at({ a: 2, b: 1 }), ['b'])(null, scene.roots)).toContain(edge);
+    expect(cull(at({ a: 2, b: 1 }), new Set(['b']))(null, scene.roots)).toContain(edge);
   });
 
   it('never prunes a node whose custom bounds follow the view origin, panned within one octave', () => {
@@ -211,43 +211,44 @@ describe('render visibility: a pruned walk paints what the full walk paints', ()
     const deco = scene.add({ kind: 'mark', layer: 'a', pose: { x: 0, y: 0, width: 5, height: 5 }, data: { shape: 'rect' } });
     // A decoration kept 10 units in from the view's corner, wherever the view is.
     const bounds = ((node: { id: string }, pose: never, view: { x: number; y: number }) =>
-      node.id === deco ? { x: view.x + 10, y: view.y + 10, width: 5, height: 5 } : defaultPaintBounds(node as never, pose, view as never)) as typeof defaultPaintBounds;
+      node.id === deco ? { x: view.x + 10, y: view.y + 10, width: 5, height: 5 } : defaultPaintBounds(node as never, pose, view as never)) as unknown as typeof defaultPaintBounds;
     const cull = sceneSubtreeCull(scene, bounds, { x: 0, y: 0, width: 400, height: 300 })!;
     const viewAt = (x: number) => () => ({ x, y: x, scale: { x: 1, y: 1 } });
-    expect(cull(viewAt(0), ['a'])(null, scene.roots)).toContain(deco);
-    expect(cull(viewAt(1000), ['a'])(null, scene.roots)).toContain(deco);
+    expect(cull(viewAt(0), new Set(['a']))(null, scene.roots)).toContain(deco);
+    expect(cull(viewAt(1000), new Set(['a']))(null, scene.roots)).toContain(deco);
     // Bounds that read only the scale stay prunable: the far marks are not asked for at the origin.
-    expect(cull(viewAt(0), ['a'])(null, scene.roots).length).toBeLessThan(10);
+    expect(cull(viewAt(0), new Set(['a']))(null, scene.roots).length).toBeLessThan(10);
   });
 
   it('holds a node by every rung it can show, so a rung painting past its full paint is not pruned with it', () => {
     // Full paint is the pose box; the `badge` rung, shown below 50 px, paints 300 units to its right.
     const badge = (pose: Pose) => ({ x: pose.x + 300, y: pose.y, width: 10, height: 10 });
-    const dispose = registerNodeShape<Data, Pose>({
+    const box = ({ x, y, width, height }: Pose) => ({ x, y, width, height });
+    const dispose = registerNodeShape<unknown, Pose>({
       id: 'test:badged',
       matches: (n) => (n.data as { badged?: boolean } | null)?.badged === true,
-      paint: (_n, pose) => [{ kind: 'path', path: { kind: 'rect', ...pose } }],
-      bounds: (_n, pose) => pose,
+      paint: (_n, pose) => [{ kind: 'path', path: { kind: 'rect', ...box(pose) } }],
+      bounds: (_n, pose) => box(pose),
       ladder: {
         rungs: [
           { id: 'badge', fromPx: 0, children: 'skip', paint: (_n, pose) => [{ kind: 'path', path: { kind: 'rect', ...badge(pose) } }], bounds: (_n, pose) => badge(pose) },
           { id: 'full', fromPx: 50 },
         ],
       },
-    } as never);
+    });
     // The same, but its rung declares no bounds: it is held unbounded.
-    const disposeLoose = registerNodeShape<Data, Pose>({
+    const disposeLoose = registerNodeShape<unknown, Pose>({
       id: 'test:loose',
       matches: (n) => (n.data as { loose?: boolean } | null)?.loose === true,
-      paint: (_n, pose) => [{ kind: 'path', path: { kind: 'rect', ...pose } }],
-      bounds: (_n, pose) => pose,
+      paint: (_n, pose) => [{ kind: 'path', path: { kind: 'rect', ...box(pose) } }],
+      bounds: (_n, pose) => box(pose),
       ladder: {
         rungs: [
           { id: 'badge', fromPx: 0, children: 'skip', paint: (_n, pose) => [{ kind: 'path', path: { kind: 'rect', ...badge(pose) } }] },
           { id: 'full', fromPx: 50 },
         ],
       },
-    } as never);
+    });
     try {
       const scene = createScene<Data, Layer, Pose>({ systemLayers: [{ id: 'a' }, { id: 'b' }] });
       for (let i = 0; i < 600; i++) scene.add({ kind: 'mark', layer: 'a', pose: { x: 9000 + i * 10, y: 9000, width: 5, height: 5 }, data: { shape: 'rect' } });

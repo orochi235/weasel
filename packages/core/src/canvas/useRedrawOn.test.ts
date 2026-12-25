@@ -36,12 +36,12 @@ const noop = (): void => {};
 const EXTRAS = { current: new Set<RenderLayer<unknown>>() };
 const CURSOR = { id: 'cursor', draw: () => [] } as unknown as RenderLayer<unknown>;
 
-describe.each(hooks)('%s', (_name, use) => {
+describe.each(hooks)('%s', (_name, hook) => {
   it('releases the subscriptions made before one that throws', () => {
     const spy = quiet();
     const first = source();
     try {
-      expect(() => renderHook(() => use([first, source('subscribe')]))).toThrow('subscribe');
+      expect(() => renderHook(() => hook([first, source('subscribe')]))).toThrow('subscribe');
     } finally {
       spy.mockRestore();
     }
@@ -52,7 +52,7 @@ describe.each(hooks)('%s', (_name, use) => {
     const spy = quiet();
     const first = source('unsubscribe');
     const second = source();
-    const { unmount } = renderHook(() => use([first, second]));
+    const { unmount } = renderHook(() => hook([first, second]));
     expect(first.live.size + second.live.size).toBe(2);
     try {
       unmount();

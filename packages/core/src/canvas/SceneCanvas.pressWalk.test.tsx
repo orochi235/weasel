@@ -49,9 +49,9 @@ const marker = (id: string, x: number, target: string | null): ViewMarkerProps =
   id, target, source: { aim: () => rectAim(null, { x, y: x, width: 100, height: 100 }), setAim: vi.fn() },
 });
 
-type Props = Partial<ComponentProps<typeof SceneCanvas>> & { markers?: ViewMarkerProps[]; view?: boolean };
+type Props = Partial<ComponentProps<typeof SceneCanvas>> & { markers?: ViewMarkerProps[]; pip?: boolean };
 
-function mount({ markers = [], view = false, ...props }: Props): ViewRegistry {
+function mount({ markers = [], pip = false, ...props }: Props): ViewRegistry {
   let registry: ViewRegistry | null = null;
   function Probe() {
     registry = useOptionalViewRegistry();
@@ -62,7 +62,7 @@ function mount({ markers = [], view = false, ...props }: Props): ViewRegistry {
   render(
     <SceneCanvas scene={scene} layers={{}} width={400} height={300} defaultView={ROOT} ref={api} {...props}>
       <Probe />
-      {view ? <CanvasView {...PIP} /> : null}
+      {pip ? <CanvasView {...PIP} /> : null}
       {markers.map((m) => <ViewMarker key={m.id} {...m} />)}
     </SceneCanvas>,
   );
@@ -99,7 +99,7 @@ describe('a press on the root', () => {
 describe('a press in a view', () => {
   it('gives a marker painted over a slot that claims the point the press', () => {
     const layers = { probe: { layer: claiming('probe'), after: 'scene' as const } };
-    const registry = mount({ layers, view: true, markers: [marker('m', 100, 'pip')] });
+    const registry = mount({ layers, pip: true, markers: [marker('m', 100, 'pip')] });
     const pressed = (x: number, y: number) => registry.get('pip')!.target.affordanceAt!({ x, y })?.owner ?? null;
     expect(pressed(150, 150)).toBe('view-marker:m');
     expect(pressed(50, 50)).toBe('probe');
@@ -109,10 +109,10 @@ describe('a press in a view', () => {
 describe('occlusion over a view', () => {
   it('lets a slot that layerOrder paints above an interactive view take the press', () => {
     const layers = { probe: { layer: claiming('probe'), after: 'scene' as const } };
-    const below = mount({ layers, view: true, layerOrder: ['probe', 'pip'] });
+    const below = mount({ layers, pip: true, layerOrder: ['probe', 'pip'] });
     expect(below.surface()!.claimsAbove(50, 50, below.get('pip')!.layer as RenderLayer<unknown>)).toBe(false);
     cleanup();
-    const above = mount({ layers, view: true, layerOrder: ['pip', 'probe'] });
+    const above = mount({ layers, pip: true, layerOrder: ['pip', 'probe'] });
     expect(above.surface()!.claimsAbove(50, 50, above.get('pip')!.layer as RenderLayer<unknown>)).toBe(true);
   });
 });
