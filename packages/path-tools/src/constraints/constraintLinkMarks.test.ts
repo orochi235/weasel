@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { PathBuilder, polygonFromPoints, worldCoords, type PolygonPath } from '@weasel-js/geom';
-import { IDENTITY_POSE_COMPOSITION, createScene, type RectPose } from '@weasel-js/core';
+import { PathBuilder, polygonFromPoints, viewWorldToScreen, worldCoords, type PolygonPath } from '@weasel-js/geom';
+import { IDENTITY_POSE_COMPOSITION, createScene, fromPlane, planeMap, type RectPose } from '@weasel-js/core';
 import { brokenConstraintLinks, constraintLinkNode } from './constraintLinks';
 import { constraintLinkMarks, createConstraintLinkMarks } from './constraintLinkMarks';
 import type { CanvasExtensionApi, ContributionDepReader, RenderLayer } from '@weasel-js/core';
@@ -99,6 +99,27 @@ describe('broken constraint link marks', () => {
     expect(draw(layers[0], { viewId: 'v' })).toEqual([]);
     detach();
     expect(layers).toEqual([]);
+  });
+
+  it('draws a link between paths on one parallax layer through that layer\'s plane, the glyph and the dashed line', () => {
+    const parallax = { pan: 0.5, zoom: 0.5 };
+    const scene = createScene<Record<string, unknown>, 'main' | 'back', unknown>({
+      composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'main' }, { id: 'back', parallax }],
+    });
+    const square = scene.add({ kind: 'mark', layer: 'back', pose: poly([0, 0], [100, 0], [100, 100], [0, 100]), data: {} });
+    const triangle = scene.add({ kind: 'mark', layer: 'back', pose: poly([40, -20], [40, -50], [10, -50]), data: {} });
+    scene.add(constraintLinkNode<unknown>({
+      layer: 'back', nodes: [triangle, square], constraint: { kind: 'onPath', anchor: 0, segment: [3, 4] },
+    }) as never);
+    const camera = { x: 40, y: -10, scale: { x: 2, y: 2 } };
+    const { layers } = attachTo(createConstraintLinkMarks(STYLE), scene);
+    const marks = layers[0]!.draw(undefined, camera, undefined as never);
+    const plane = planeMap(camera, parallax);
+    const expected = constraintLinkMarks(brokenConstraintLinks(scene), (p) => viewWorldToScreen(camera, fromPlane(plane, p)), STYLE);
+    expect(marks).toHaveLength(2);
+    expect(marks).toEqual(expected);
+    const plain = constraintLinkMarks(brokenConstraintLinks(scene), (p) => viewWorldToScreen(camera, p), STYLE);
+    expect(marks).not.toEqual(plain);
   });
 
   it('draws a link again once a scrolled container moves its node, with no new scene version', () => {

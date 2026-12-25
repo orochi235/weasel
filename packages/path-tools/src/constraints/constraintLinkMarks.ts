@@ -90,7 +90,7 @@ function linkMarksLayer(scene: AnyScene, style: Partial<ConstraintGlyphStyle>, d
         conflictStroke: chromeColorFrom(data, PATH_TOOL_COLORS.constraintConflict),
       }, style);
       return broken().flatMap((link) => {
-        const node = link.referenceNode ? scene.get(link.referenceNode as NodeId) : undefined;
+        const node = scene.get(link.referenceNode as NodeId);
         const parallax = node && scene.layers.find((layer) => layer.id === node.layer)?.parallax;
         const plane = parallax && planeMap(view, parallax);
         const screen = plane ? (p: Point) => viewWorldToScreen(view, fromPlane(plane, p)) : toScreenIn(view);
