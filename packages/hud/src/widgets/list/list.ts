@@ -5,7 +5,7 @@ import { createRevision, DEFAULT_WIDGET_CLAIMS } from '../../widget';
 import type {
   HudAccessibleNode, HudAccessibleTree, HudDrawCtx, HudKeyEvent, HudPointerEvent, Widget, WidgetBounds,
 } from '../../widget';
-import { hudItemList, SWATCH_SIZE, type HudListRow } from './drawList';
+import { hudItemList, type HudListRow } from './drawList';
 import { createListNav, type ListNav } from './listNav';
 import { createListCuts, type ListCutOptions, type ListCuts } from './listCuts';
 import { createListView } from './listView';
@@ -143,7 +143,7 @@ export function createList(opts: ListOptions): ListWidget {
   const setRowsInner = (next: readonly HudListRow[]) => {
     const prev = rows;
     const was = nav.active;
-    rows = next.map((r) => (r.swatch !== undefined ? { ...r, leadingWidth: SWATCH_SIZE } : r));
+    rows = next;
     nav.rebase(prev);
     cuts.rebase();
     view.refit();

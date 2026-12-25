@@ -15,6 +15,10 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   name with no `icons` source on its target, or one the source has no glyph for, draws nothing in its part, as a HUD
   menu row's icon does.
 
+- 2026-12-25 (the ruling's direction, scour fix 1792): a selectable or activatable HUD list with no rows stays
+  focusable and draws its own focus ring, inset 2px around its bounds, so the keyboard lands on the home row when rows
+  return (15d7514f42). The alternative was to drop focusability while empty, as the DOM `ItemList` does.
+
 ## Audit scour fix 1792 (2026-12-25): devtools
 
 - 2026-12-25 (the ruling's direction, scour fix 1792, devtools.toolkit D31): `ResolutionView` given `resolve` reads it
