@@ -176,12 +176,14 @@ test('under forced colors a switch draws its thumb apart from its track', async 
   }
 });
 
-test("under prefers-reduced-motion a switch's thumb jumps to its side", async () => {
+test("under prefers-reduced-motion a switch's thumb jumps to its side, and its track's color with it", async () => {
   await commands.reducedMotion('reduce');
   try {
     matrix();
-    const thumb = document.querySelector('.lk-control-matrix__thumb') as Element;
-    expect(getComputedStyle(thumb).transitionDuration).toBe('0s');
+    for (const part of ['thumb', 'track']) {
+      const el = document.querySelector(`.lk-control-matrix__${part}`) as Element;
+      expect(getComputedStyle(el).transitionDuration).toBe('0s');
+    }
   } finally {
     await commands.reducedMotion('no-preference');
   }
