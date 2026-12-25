@@ -6,7 +6,7 @@ import { ACC_WORDS } from '../common/lines';
 import { mermaidIds } from '../common/text';
 import { SEQUENCE_COVERAGE } from './coverage';
 import { trimmedLine } from '../../graphRead';
-import { arrowOf, leadingColor, mermaidSeqText, typeOf } from './syntax';
+import { CLEAR, TRANSPARENT, arrowOf, clearSpelling, leadingColor, mermaidSeqText, typeOf } from './syntax';
 
 const SECTION_WORDS = { loop: null, alt: 'else', opt: null, par: 'and', critical: 'option', break: null, region: null } as const;
 
@@ -97,7 +97,9 @@ class SequenceWriter {
       if (members.size === 0) return;
       if (box.colors !== undefined) this.report.boxColors(box.colors);
       const label = box.label === undefined ? undefined : mermaidSeqText(box.label);
-      const color = this.fill(box.colors?.fill) ?? (label !== undefined && leadingColor(label) !== undefined ? 'transparent' : undefined);
+      const fill = this.fill(box.colors?.fill);
+      const color = fill !== undefined && clearSpelling(fill) === TRANSPARENT ? CLEAR
+        : fill ?? (label !== undefined && leadingColor(label) !== undefined ? TRANSPARENT : undefined);
       this.out(1, ['box', color, label].filter((t) => t !== undefined).join(' '));
       for (const q of this.data.participants) if (members.has(q.id)) declare(q, 2);
       for (const m of members) if (!declared.has(m)) declare({ id: m }, 2);
@@ -159,7 +161,8 @@ class SequenceWriter {
         if (s.type === 'region') {
           if (s.colors !== undefined) this.report.regionColors(s.colors);
           if (s.sections.some((sec) => sec.label !== undefined && sec.label !== '')) this.warnings.add('Labels on colored regions were dropped.');
-          this.out(depth, `rect ${this.fill(s.colors?.fill) ?? 'transparent'}`);
+          const fill = this.fill(s.colors?.fill);
+          this.out(depth, `rect ${fill === undefined ? CLEAR : clearSpelling(fill) === CLEAR ? TRANSPARENT : fill}`);
         } else {
           this.out(depth, `${s.type}${label(0)}`);
         }

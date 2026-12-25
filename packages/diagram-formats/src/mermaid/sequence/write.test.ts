@@ -173,4 +173,22 @@ describe('writing sequence boxes and regions', () => {
     expect(text).toContain('  create participant C\n');
     expect(pageOf(text).data.steps.map((s) => s.kind)).toEqual(['create', 'message']);
   });
+
+  it('tells a region or box with no fill from one filled transparent, both ways', () => {
+    const region = (fill?: string): SequenceData => ({
+      participants: [{ id: 'A' }], boxes: [{ id: 'b1', label: 'Team', members: ['A'], ...(fill !== undefined ? { colors: { fill } } : {}) }],
+      steps: [{ kind: 'fragment', id: 'f1', type: 'region', sections: [{ steps: [] }], ...(fill !== undefined ? { colors: { fill } } : {}) }],
+    });
+    const fills = (data: SequenceData) => [data.boxes![0]!.colors?.fill, (data.steps[0] as { colors?: { fill?: string } }).colors?.fill];
+    const unfilled = writeMermaidSequence(page(region()));
+    expect(unfilled.text).toContain('  box Team\n');
+    expect(unfilled.text).toContain('  rect rgba(0, 0, 0, 0)\n');
+    expect(fills(pageOf(unfilled.text).data)).toEqual([undefined, undefined]);
+    const clear = writeMermaidSequence(page(region('transparent')));
+    expect(clear.text).toContain('  box rgba(0, 0, 0, 0) Team\n');
+    expect(clear.text).toContain('  rect transparent\n');
+    expect(fills(pageOf(clear.text).data)).toEqual(['transparent', 'transparent']);
+    expect(fills(pageOf('sequenceDiagram\nbox transparent Aqua\nparticipant A\nend\nrect transparent\nA->>A: x\nend').data)).toEqual([undefined, 'transparent']);
+    expect(fills(pageOf('sequenceDiagram\nbox rgba(0,0,0,0) Team\nparticipant A\nend\nrect rgba(0,0,0,0)\nA->>A: x\nend').data)).toEqual(['transparent', undefined]);
+  });
 });
