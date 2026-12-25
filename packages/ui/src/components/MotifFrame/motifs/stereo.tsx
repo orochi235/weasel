@@ -32,26 +32,31 @@ export function stereo(params: StereoParams = {}): Motif<StereoParams> {
       const { title, titleId, inline, note, twisty, twistyAt, leading, actions } = heading;
       const horizontal = side === 'top' || side === 'bottom';
       const fold = twistySides({ twisty, twistyAt });
+      const bar = headed(heading) && (
+        <div key="bar" className={s.bar} style={emphasisStyle(root)} data-align={labelAlign}>
+          {fold.start}
+          {leading}
+          {drawn(title) && (
+            <span id={titleId} className={s.label}>
+              {title}
+            </span>
+          )}
+          {inline}
+          {horizontal ? (drawn(actions) && <span className={actionStyles.actions}>{actions}</span>) : actions}
+          {fold.end}
+        </div>
+      );
+      const box = (
+        <div key="body" className={s.body}>
+          {note}
+          {body}
+        </div>
+      );
+      // A bottom bar follows the body in the DOM as on screen, so the keyboard reaches them in the order they show.
+      // Keyed, so moving a mounted frame's bar to another side moves the caller's controls rather than remounting them.
       return (
         <div {...withMotifClass(root, s.stereo)} data-side={side} data-invert={invert || undefined}>
-          {headed(heading) && (
-            <div className={s.bar} style={emphasisStyle(root)} data-align={labelAlign}>
-              {fold.start}
-              {leading}
-              {drawn(title) && (
-                <span id={titleId} className={s.label}>
-                  {title}
-                </span>
-              )}
-              {inline}
-              {horizontal ? (drawn(actions) && <span className={actionStyles.actions}>{actions}</span>) : actions}
-              {fold.end}
-            </div>
-          )}
-          <div className={s.body}>
-            {note}
-            {body}
-          </div>
+          {side === 'bottom' ? [box, bar] : [bar, box]}
         </div>
       );
     },

@@ -29,7 +29,7 @@
 }
 
 .stereo[data-side='bottom'] {
-  flex-direction: column-reverse;
+  flex-direction: column;
 }
 
 .bar {

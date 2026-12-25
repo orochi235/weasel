@@ -64,6 +64,21 @@ describe('MotifFrame', () => {
     expect(order('end')[0]).toBe(true);
   });
 
+  it('puts a bottom stereo bar after the body in the DOM, as it shows, and moves the body intact between sides', () => {
+    const frame = (side: 'top' | 'bottom') => (
+      <MotifFrame title="Jacks" motif={stereo({ side })} actions={<button type="button">Help</button>}>
+        <input aria-label="Gain" />
+      </MotifFrame>
+    );
+    const { rerender } = render(frame('bottom'));
+    const gain = screen.getByRole('textbox', { name: 'Gain' });
+    const help = screen.getByRole('button', { name: 'Help' });
+    expect(gain.compareDocumentPosition(help) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    rerender(frame('top'));
+    expect(screen.getByRole('textbox', { name: 'Gain' })).toBe(gain);
+    expect(help.compareDocumentPosition(gain) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('draws the rule motif when given none', () => {
     render(<MotifFrame title="Bevel">x</MotifFrame>);
     expect(screen.getByRole('group', { name: 'Bevel' })).toHaveAttribute('data-motif', 'rule');
