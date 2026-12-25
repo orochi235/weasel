@@ -244,13 +244,14 @@ export function rehydratedTrial(
   after: ConfigHydration & { serializers: InstrumentSerializers },
   onFailed?: () => void,
 ): TrialRecord {
-  return withDeclaredTool(carriedTrial(held, before, after), after);
+  return withDeclaredTool(carriedTrial(held, before, after, onFailed), after);
 }
 
 function carriedTrial(
   held: TrialRecord,
   before: InstrumentSerializers,
   after: ConfigHydration & { serializers: InstrumentSerializers },
+  onFailed: (() => void) | undefined,
 ): TrialRecord {
   const current = broughtUpToDate('trial', held, after);
   if (!current) {
