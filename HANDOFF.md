@@ -203,22 +203,38 @@ scarce while many land at once) just needs `--land` again: `<scratchpad>/retry-t
 per drive, run as a Monitor. A stale `.git/index.lock` (no process in `lsof`, minutes old) failed 1722's final
 fast-forward at 22:10; removed, relaunched.
 
-State at 2026-12-25 ~00:05:
-- The first hand batch (1710, 1713-1729, 1731-1733) is on main at 061a5f0e0b, ledgers written, NOT pushed. The
-  `--land` processes are stopped; launch no `--land` and no `fix drain` (Mike: "kill the merge drain for weasel and just
-  do the merges manually"). Merges happen by hand in batches, from this file's first section, in its own worktree
-  (`.worktrees/batch-2026-12-24-hand2`).
-- Green, waiting for the next hand batch: 1730 svg.smil (conflicts with main in `smilFades.ts` and its test), 1734 history,
-  1735 renderer draw.text/webgpu/paints (3 major changesets; svg now depends on renderer, so a full run), 1736
-  renderer.retain+text, 1737 geom.part2_2, 1738 theme+theme.model (tip 10b192f042; 3 browser tests unrun; its type-only fix
-  in `engine/merge.ts` goes past the ruling and needs Mike's OK).
-- Fixing (subagents of the controlling session): 1739 ui.icons+Badge (conflicts in `measuredBox.ts`), 1740
-  apps.chart pages+theming, 1741 quantity.catalog (1 defect, opened before the pooling rule), 1742 apps.theme-editor
-  palette+paletteLab.
+State at 2026-12-25 ~01:00 (`skulkr scour drive ls` for live state; a drive stays "fixing" until the hand merger
+records its ledger with `skulkr scour land --hand`, so "fixing" there is not a live fixer):
+- Merging is by hand, by the session "Session resume and 1730 status" (same checkout; ask it via SendMessage). Launch no
+  `--land` and no `fix drain` (Mike: "kill the merge drain for weasel and just do the merges manually"). The first hand
+  batch is on main (061a5f0e0b). The second (1730, 1734-1738, 1740; branch `batch/2026-12-24-hand2b`) was in its
+  confirming run at the pass. Nothing is pushed. 1730 reads `orphaned` only because the session that held its drive
+  closed; its ledger is recorded with the second batch.
+- Green, waiting for the third hand batch (already sent to the merger): 1739 ui.icons+Badge (26e296e807; conflict with
+  main in `measuredBox.ts`), 1741 quantity.catalog (8ae6dc047d; Korean first read 1-2 s, measured locally).
+- 1742 apps.theme-editor palette+paletteLab (scour1742-group-b1, c49e169b3b): 23 handled, NOT green. Its new
+  `PaletteLab.narrow.browser.test.tsx` trips a ResizeObserver loop that main has too (labkit split panes and
+  `watchResize` on a Slider track and a SegmentedBar). The repair brief is written,
+  `/private/tmp/claude-501/s/435093688125/scratchpad/repair-1742-roloop.md`; it takes the NEXT free fixing slot.
+- Fixing (subagents of the passing session; it stays open until they report and forwards each): repair of 1705
+  (Mike: "repair 1705 and keep only what main lacks"; branch `scour1705-35-forge-repair`, worktree
+  `.worktrees/repair-1705`, brief `repair-1705.md` in that scratchpad), 1743 ui.components.Slider (geometry+parts),
+  1744 apps.site.demos_18+Packages, and core.domains.paths.anchors+core.domains.snap.
+- Fixer brief: `/private/tmp/claude-501/s/435093688125/scratchpad/fixer-brief.md` (copy it forward). Since the last pass
+  it also requires the root typecheck, the right vitest project (geom/history/text/bidi are `weasel-ui`), plain-git
+  commits with hand-written `Defect:` trailers (`skulkr scour drive commit` prints only usage), and every new or
+  affected `*.browser.test.*` run on a GUI node (`onto do --gui`) before green (the merger asked: 1738's unrun browser
+  tests hid a real bug).
+- Next pools: `node scripts/audit/guided/hybrid.mjs --plan 20 > file` (slow, past 2 min; never pipe through `timeout`).
+  At the pass it listed 14 non-guide pools of 15-20 open defects: core.interactions (actions.deps, actions.part2,
+  gestures.shared), diagram.effect looks+symbols, forge.shell a11y+info, forge.shell issues+story, labkit.config
+  hooks+nodes, CurveEditor.functions+InlineRange, NumberField_2+PanelCells.cells, ui.components part3+part8_1+part9_2,
+  Properties.list+TokenField, ToolbarDock+transport, animator colors+targets, audio graph+inserts, diagram body+
+  layered.placement+stencils. Skip areas whose open defects are all asks (they refuse with `nothing to fix`).
 - Asked of Mike, waiting in `skulkr scour rule`: D59 routing dispatcher (ongoing action started by a one-shot input),
   scene.serialization D29/D33/D34 (replay over an untracked edit under the same id), 1715 D14, 1726 D24, 1717 D4.
-- Also waiting on Mike: push main?; 1709's +13-15% on wrapped non-kerning `textLineBounds`; 1724's 5-9 s custom-snap
-  listing.
+- Also for Mike: push main?; 1709's +13-15% on wrapped non-kerning `textLineBounds`; 1724's 5-9 s custom-snap listing;
+  registry's `deepEqual` treats a typed array as equal only to itself (1740 worked around it in chart).
 **Pool every drive (Mike, 2026-12-24 ~23:50: "we're supposed to be batching by default").** skulkr widens a named area only to small siblings in its own family, so a lone area like `history` or `geom.part2_2` opened as a 1-defect round. Hand each fixer several areas and have it open them as ONE group, `skulkr scour drive <a> <b> <c>… --tenant weasel`, pooled to about 16 open defects (at most 10 areas). Never brief one area per fixer, and **never spawn a group under 12 open defects** (Mike, same evening: "make sure we don't spawn any more small batches"): when the free areas can't reach 12, leave the slot empty until a landing frees more. Before pooling, drop areas whose open defects are all asks already waiting in `skulkr scour rule`: the drive refuses those with `nothing to fix`.
 Next drives: non-guide areas with an empty blocking column in `skulkr scour fix ls --tenant weasel` that no run holds
 (guide chapters stay off until `guide-shared` lands). `node scripts/audit/guided/hybrid.mjs --plan 8` lists pooled groups; take the non-guide ones.
