@@ -261,7 +261,8 @@ describe('createConnectAction', () => {
     });
     const invoker = action.invoker!;
     if (invoker.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
-    const marker = { iAmTheScene: true };
+    // Scene enough to say the source is still there and editable.
+    const marker = { iAmTheScene: true, get: () => ({}), isLocked: () => false };
     const start = ctxAt(100, 20, portPress());
     (start as { deps: Record<string, unknown> }).deps = { scene: marker };
     const handle = invoker.start(start);
