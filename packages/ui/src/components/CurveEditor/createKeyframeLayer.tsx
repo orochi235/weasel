@@ -113,6 +113,7 @@ function followFocus(keyEl: Element, index: number, at: { x: number; y: number }
 
 function handleGesture(pressed: KeyframeLayerState, segment: number, handle: 0 | 1, press: ModelPoint): LayerGesture<KeyframeLayerState> {
   const track = keyTracker(pressed, segment);
+  const from = (pressed.drag as Extract<KeyframeDrag, { kind: 'handle' }>).bezier;
   const at = (state: KeyframeLayerState) => {
     const i = track(state);
     return i !== null && i >= 1 ? i : null;
@@ -121,9 +122,7 @@ function handleGesture(pressed: KeyframeLayerState, segment: number, handle: 0 |
     onMove(state, model, _, ctx) {
       const i = at(state);
       if (i === null) return dropped(state);
-      // Back at the press is back at the start, which mapping the point to the segment's fractions can miss.
-      if (model.x === press.x && model.y === press.y) return { ...state, drag: pressed.drag };
-      return withHandleAt(state, i, handle, model, ctx.modelRange);
+      return withHandleAt(state, i, handle, from, { x: model.x - press.x, y: model.y - press.y }, ctx.modelRange);
     },
     onCommit(state) { return settleDrag(state, at(state)); },
   };
