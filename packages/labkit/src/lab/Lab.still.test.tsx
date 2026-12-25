@@ -2,7 +2,6 @@ import { act, screen, waitFor } from '@testing-library/react';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { createMemoryAdapter } from '@weasel-js/storage';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
-import { Suspense } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useClockFrame } from '../clock/hooks';
 import type { ClockCapability, TrialClock } from '../clock/trialClock';
@@ -182,34 +181,28 @@ describe('<Lab still>', () => {
     );
   });
 
-  it('is not ready while the presented instrument is suspended', async () => {
-    let resolve: () => void = () => {};
-    const loading = new Promise<void>((r) => {
-      resolve = r;
+  it('is not ready while the presented trial has no body yet', async () => {
+    // A trial shows its loading tile until the marks its instrument keeps have loaded.
+    let release: (marks: null) => void = () => {};
+    const marks = new Promise<null>((r) => {
+      release = r;
     });
-    let loaded = false;
-    void loading.then(() => {
-      loaded = true;
-    });
-    function Slow() {
-      if (!loaded) throw loading;
-      return <div data-testid="content" />;
-    }
-    const suspending: Instrument = {
-      name: 'Suspending',
+    const keeping = {
+      name: 'Keeping',
       initialState: () => ({}),
-      render: () => <Slow />,
-    };
-    const { container } = await renderSettled(
-      <Suspense fallback={<p>fallback</p>}>
-        <Lab instruments={[suspending]} still />
-      </Suspense>,
-      { wrapper: withIcons },
-    );
+      render: () => <div data-testid="content" />,
+      annotations: { targets: () => [], storage: { load: () => marks, save: () => {} } },
+    } as unknown as Instrument;
+    const { container } = await renderSettled(<Lab instruments={[keeping]} still />, {
+      wrapper: withIcons,
+    });
     await new Promise((r) => setTimeout(r, 100));
-    expect(container.querySelector('.lk-lab--still-ready')).toBeNull();
-    await act(async () => resolve());
-    await waitFor(() => expect(container.querySelector('.lk-lab--still-ready')).not.toBeNull());
+    expect(screen.queryByTestId('content')).toBeNull();
+    expect(root(container).classList.contains('lk-lab--still-ready')).toBe(false);
+    await act(async () => release(null));
+    await waitFor(() =>
+      expect(root(container).classList.contains('lk-lab--still-ready')).toBe(true),
+    );
   });
 
   it('is ready with no trial to present', async () => {
