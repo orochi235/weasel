@@ -81,6 +81,51 @@ describe('leafWrites', () => {
     }
   });
 
+  it('puts back each of two edits overlapping on one root, canceled in either order', () => {
+    const x = { path: 'pose.x', leaf: { kind: 'number', name: 'X', description: '', default: 0 } as PrefLeaf };
+    for (const order of [[x, leaf], [leaf, x], 'all'] as const) {
+      const { scene, selection, pose } = setup();
+      const w = leafWrites(scene);
+      w.draft(selection, x, () => 40);
+      w.draft(selection, leaf, () => 0.9);
+      expect(pose()).toEqual({ x: 40, opacity: 0.9 });
+      if (order === 'all') w.cancelAll();
+      else {
+        w.cancel!(order[0]);
+        expect(pose()).toEqual(order[0] === x ? { x: 0, opacity: 0.9 } : { x: 40, opacity: 0.5 });
+        w.cancel!(order[1]);
+      }
+      expect(pose()).toEqual({ x: 0, opacity: 0.5 });
+    }
+  });
+
+  it('puts back a draft and keeps a write to a sibling path made between the draft and its end', () => {
+    const x = { path: 'pose.x', leaf: { kind: 'number', name: 'X', description: '', default: 0 } as PrefLeaf };
+    for (const end of ['cancel', 'commit'] as const) {
+      const { scene, selection, pose } = setup();
+      const w = leafWrites(scene);
+      w.draft(selection, x, () => 20);
+      // Spreading the pose carries the draft's x along with the new opacity.
+      scene.batch('Fade', () => scene.setPose(asNodeId('a'), { ...pose(), opacity: 0.1 }));
+      if (end === 'cancel') w.cancel!(x);
+      else {
+        w.commit(selection, x, () => 30);
+        expect(pose()).toEqual({ x: 30, opacity: 0.1 });
+        scene.undo();
+      }
+      expect(pose()).toEqual({ x: 0, opacity: 0.1 });
+    }
+  });
+
+  it('puts back a path a settle changed beside the leaf', () => {
+    const { scene, selection, pose } = setup();
+    const w = leafWrites(scene, () => (next) => ({ ...next, pose: { ...(next.pose as object), x: 7 } }));
+    w.draft(selection, leaf, () => 0.9);
+    expect(pose()).toEqual({ x: 7, opacity: 0.9 });
+    w.cancel!(leaf);
+    expect(pose()).toEqual({ x: 0, opacity: 0.5 });
+  });
+
   it('keeps an edit on the nodes its first draft targeted when the selection changes mid-edit', () => {
     const { scene, pose } = setup();
     scene.add({ id: asNodeId('b'), kind: 'mark', layer: 'default', pose: { x: 0, opacity: 0.2 }, data: { kind: 'thing' } });
