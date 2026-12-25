@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { arcShape, trackRun } from '@weasel-js/geom';
 import { Along } from '../Along';
@@ -183,7 +183,7 @@ describe('segmented controls along a curve', () => {
     expect(screen.getByRole('radiogroup').querySelector('[data-lit="on"]')).toHaveAttribute('data-disabled');
   });
 
-  test('watches the element drawing its first segment when that segment is redrawn as a cell', () => {
+  test('watches the element drawing its first segment when that segment is redrawn as a cell', async () => {
     const watched = new Set<Element>();
     const real = globalThis.ResizeObserver;
     globalThis.ResizeObserver = class {
@@ -199,6 +199,8 @@ describe('segmented controls along a curve', () => {
       const button = first();
       expect(watched.has(button)).toBe(true);
       rerender(bar(ITEMS.map((item, i) => (i === 1 ? { ...item, after: <span>x</span> } : item))));
+      // The swap is heard from the root's child list, a microtask after the commit.
+      await act(async () => {});
       expect(first()).not.toBe(button);
       expect(watched.has(first())).toBe(true);
       expect(watched.has(button)).toBe(false);

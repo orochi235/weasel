@@ -1,4 +1,4 @@
-import { Fragment, useId, useLayoutEffect, useState, type CSSProperties, type ReactElement, type RefObject } from 'react';
+import { Fragment, useId, useState, type CSSProperties, type ReactElement, type RefObject } from 'react';
 import { clamp, runPlaceAt, trackShapeD, type RunAlign, type TrackRun, type TrackShape } from '@weasel-js/geom';
 import { screenDirection } from '../Along/rowRun';
 import { useRowRun } from '../Along/useRowRun';
@@ -8,7 +8,7 @@ import { RunBand, RunEnds, useRunRow } from '../Along/useRunRow';
 import type { SegmentedRowProps, SegmentPlace, SegmentState } from './segmentedRow';
 import seg from './segmentedControl.module.css';
 import s from './segmentsAlong.module.css';
-import { cssPx, watchResize } from '@weasel-js/react';
+import { cssPx, useListenOn, watchResize } from '@weasel-js/react';
 
 const SEGMENT = 'data-segment';
 const segmentKeyOf = (child: Element): string | null => child.getAttribute(SEGMENT);
@@ -127,22 +127,29 @@ function Well({ run, pad, cap, stretches }: { run: TrackRun; pad: number; cap: n
 function useWellEnds(root: RefObject<HTMLElement | null>): { pad: number; cap: number } {
   const [pad, setPad] = useState(0);
   const [cap, setCap] = useState(0);
-  const [ends, setEnds] = useState<{ el: HTMLElement | null; segment: HTMLElement | null }>({ el: null, segment: null });
-  // After every commit, since a segment can change element under the same key; it re-renders only when one does.
-  useLayoutEffect(() => {
-    const el = root.current;
-    const segment = el?.querySelector<HTMLElement>(`[${SEGMENT}]`) ?? null;
-    setEnds((was) => (was.el === el && was.segment === segment ? was : { el, segment }));
-  });
-  useLayoutEffect(() => {
-    const { el, segment } = ends;
-    if (el === null) return;
+  useListenOn(root, (el) => {
+    let segment: HTMLElement | null = null;
+    let unwatch: (() => void) | null = null;
     const measure = (): void => {
       setPad(cssPx(getComputedStyle(el).paddingInlineStart));
       setCap(segment?.offsetHeight ?? 0);
     };
-    measure();
-    return watchResize([el, segment], measure);
-  }, [ends]);
+    // The segments are the root's own children, so a change of the first one's element is a change to its child list.
+    const follow = (): void => {
+      const first = el.querySelector<HTMLElement>(`[${SEGMENT}]`);
+      if (unwatch !== null && first === segment) return;
+      unwatch?.();
+      segment = first;
+      measure();
+      unwatch = watchResize([el, segment], measure);
+    };
+    follow();
+    const children = new MutationObserver(follow);
+    children.observe(el, { childList: true });
+    return () => {
+      children.disconnect();
+      unwatch?.();
+    };
+  });
   return { pad, cap };
 }
