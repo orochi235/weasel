@@ -24,17 +24,23 @@ export interface TooltipParts extends TooltipFields {
   description?: string;
 }
 
-/** Tooltip content for an item, or `undefined` for none. An item held for a `reason` (disabled or read-only) reads
- *  its name and the reason, which is plain text, so it is an element that the tooltip does not read as markdown. */
+/** `text` as an element, which the tooltip does not read as markdown. */
+const literal = (text: string, key: string): ReactElement => <span key={key}>{text}</span>;
+
+/** Tooltip content for an item, or `undefined` for none. Its `description` and `tooltip` are read as markdown; its name
+ *  (`ariaLabel`, else a string `label`), the `reason` it is held for (disabled or read-only), and its `shortcut` are
+ *  plain text, so each is an element the tooltip reads as written. */
 export function tooltipContent(item: TooltipParts & { reason?: string }): ReactNode | undefined {
-  const name = item.description || (item.ariaLabel ?? (typeof item.label === 'string' ? item.label : undefined));
+  const label = item.ariaLabel ?? (typeof item.label === 'string' ? item.label : undefined);
+  const name: ReactNode = item.description || (label ? literal(label, 'name') : undefined);
   if (item.reason) {
-    const why = <span key="reason">{item.reason}</span>;
-    return name ? [`${name}: `, why] : why;
+    const why = literal(item.reason, 'reason');
+    return name ? [name, ': ', why] : why;
   }
   if (item.tooltip !== undefined) return item.tooltip;
   if (!item.shortcut) return item.description || undefined;
-  return name ? `${name} (${item.shortcut})` : item.shortcut;
+  const key = literal(item.shortcut, 'shortcut');
+  return name ? [name, ' (', key, ')'] : key;
 }
 
 type ButtonElement = ReactElement<DOMAttributes<HTMLButtonElement> & { disabled?: boolean; 'aria-describedby'?: string }, 'button'>;
