@@ -21,7 +21,9 @@ describe('<Canvas paintInto> before its input element', () => {
     const shared = document.createElement('canvas');
     const input = document.createElement('div');
     document.body.append(shared, input);
+    // The spy lands on the prototype, which the renderer's warm-up scratch canvas also calls: count `shared`'s own.
     const bind = vi.spyOn(shared, 'getContext');
+    const boundShared = () => bind.mock.contexts.filter((c) => c === shared).length;
     const draw = vi.fn(() => []);
     const probe: RenderLayer<unknown> = { id: 'probe', label: 'Probe', draw };
     const pane = (inputElement: HTMLElement | null) => (
@@ -30,7 +32,7 @@ describe('<Canvas paintInto> before its input element', () => {
     const { rerender, unmount } = render(pane(null));
     await frame();
     await frame();
-    expect(bind).not.toHaveBeenCalled();
+    expect(boundShared()).toBe(0);
     expect(draw).not.toHaveBeenCalled();
 
     act(() => { rerender(pane(input)); });
