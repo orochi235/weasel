@@ -8,7 +8,6 @@ import {
   AUTO_POSE_DESCRIPTOR,
   definesFrame,
   documentDepOf,
-  documentPose,
   type NodeId,
   type Op,
   type PoseDescriptor,
@@ -129,7 +128,7 @@ function read(
   sc: AnyScene, poseDescriptor: PoseDescriptor<unknown>, reader: DiagramNodeReader | undefined, sizes?: ReadonlyMap<string, Size>,
 ): Reading {
   const out: Reading = { shapes: [], routes: new Map(), labels: [] };
-  const world = worldWith(sc, new Map(), (node) => documentPose(sc, node));
+  const world = worldWith(sc);
   for (const node of sc.renderOrderNodes()) {
     const ends = Array.isArray(node.dependsOn) ? node.dependsOn as readonly string[] : [];
     const edge = diagramEdgeOf(node);

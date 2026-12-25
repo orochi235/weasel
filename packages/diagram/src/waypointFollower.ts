@@ -43,7 +43,7 @@ function followers(
 ): TransformPreviewNode[] {
   const out: TransformPreviewNode[] = [];
   const before = worldWith(sc);
-  const after = worldWith(sc, frame, undefined, parents);
+  const after = worldWith(sc, frame, parents);
   for (const node of sc.renderOrderNodes()) {
     const edge = diagramEdgeOf(node);
     const ends = node.dependsOn;
