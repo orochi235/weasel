@@ -5,7 +5,8 @@
 import { lerp, type Path, type Point } from '@weasel-js/geom';
 import { resolveScreenLength, type HalfWidths, type Stroke } from '@weasel-js/paint';
 import type { Polyline } from '@weasel-js/geom/tessellate';
-import { cornerOf, drawnRuns, inkedSide, type StrokeEdgeOptions, type StrokeSide } from './strokeEdge';
+import { alignedFill, type AlignedFill } from './alignedFill';
+import { cornerOf, drawnRuns, flatOutline, type StrokeEdgeOptions } from './strokeEdge';
 import { expandPolyline, type RibbonOut, type RibbonStyle } from './tessellate/expandPolyline';
 import { makeSeg, type Seg } from './tessellate/ribbon';
 import { cornerResolved, ribbonStyle, widthHasInk } from './tessellate/stroke';
@@ -16,13 +17,13 @@ export interface AnchorNormal {
   normal: Point;
 }
 
-/** A flattened run as the ribbon is built along it, twice as wide for an aligned stroke, which is then cut to the
- *  `inked` side. */
+/** A flattened run as the ribbon is built along it, twice as wide for an aligned stroke, which is then cut to
+ *  `fill`. */
 interface Run {
   pl: Polyline;
   /** Point `i`'s distance to the edge on the normal's side (`sign` 1) or the other. */
   edge(i: number, sign: 1 | -1): number;
-  inked: StrokeSide | null;
+  fill: AlignedFill | null;
 }
 
 /** A place on a run: `f` of the way along the chord from point `i`. */
@@ -45,14 +46,11 @@ export function strokeEdgesAtAnchors(
   const align = stroke.align ?? 'center';
   const k = align === 'center' ? 1 : 2;
   const style: RibbonStyle = { ...ribbonStyle(stroke), width: width * k, cap: 'butt', meet: false };
-  const runs = drawnRuns(path, outline, stroke, vertexWidths, width, opts.flattenTolerance).map((pl): Run => {
-    const { points, widths, offsets } = pl;
-    const n = points.length / 2;
-    return {
-      pl,
-      edge: (i, sign) => k * ((widths ? widths[i] : width) / 2 + sign * (offsets ? offsets[i] : 0)),
-      inked: align === 'center' ? null : inkedSide(path, points, pl.closed ? n : n - 1, align === 'inner'),
-    };
+  const whole = flatOutline(outline, stroke, vertexWidths, width, opts.flattenTolerance);
+  const fill = align === 'center' ? null : alignedFill(path, whole, align === 'inner');
+  const runs = drawnRuns(path, whole, stroke).map((pl): Run => {
+    const { widths, offsets } = pl;
+    return { pl, fill, edge: (i, sign) => k * ((widths ? widths[i] : width) / 2 + sign * (offsets ? offsets[i] : 0)) };
   });
   const drawn = placesOf(runs, sources);
   const o = (path.kind === 'polygon' && path.origin) || { x: 0, y: 0 };
@@ -119,7 +117,8 @@ function crossingOf(chords: readonly Place[], at: Point, normal: Point): { place
 
 /** The outline's distances from the point `along` back along `normal` from `place`. */
 function edgesAt(place: Place, normal: Point, style: RibbonStyle, along: number): HalfWidths | null {
-  const { inked } = place.run;
+  const inked = inkedSides(place, normal);
+  if (!inked.left && !inked.right) return null;
   const into = chordsFrom(place, -1), outOf = chordsFrom(place, 1);
   let right: number, left: number;
   if (into.length > 0 && outOf.length > 0) {
@@ -137,7 +136,23 @@ function edgesAt(place: Place, normal: Point, style: RibbonStyle, along: number)
   } else {
     return null;
   }
-  return { left: (inked === 'right' ? 0 : left) - along, right: (inked === 'left' ? 0 : right) + along };
+  return { left: (inked.left ? left : 0) - along, right: (inked.right ? right : 0) + along };
+}
+
+/** Which sides of the path the run inks at `place`, read on the chord it lies on: both for a centered stroke. `right`
+ *  is the side `normal` points to. */
+function inkedSides({ run, i, f }: Place, normal: Point): { left: boolean; right: boolean } {
+  const { fill, pl } = run;
+  if (!fill) return { left: true, right: true };
+  const P = pl.points, n = P.length / 2;
+  // An open run's last point is read on the chord that ends there.
+  const [a, b, g] = pl.closed || i < n - 1 ? [i, (i + 1) % n, f] : [i - 1, i, 1];
+  if (a < 0) return { left: false, right: false };
+  const ax = P[a * 2], ay = P[a * 2 + 1], bx = P[b * 2], by = P[b * 2 + 1];
+  return {
+    right: fill.inks(ax, ay, bx, by, g, normal.x, normal.y),
+    left: fill.inks(ax, ay, bx, by, g, -normal.x, -normal.y),
+  };
 }
 
 /** The chords of some length from `place` to the next anchor on (`step` 1) or back (−1), nearest first, each running

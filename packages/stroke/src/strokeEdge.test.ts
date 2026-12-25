@@ -134,6 +134,76 @@ describe('nearestStrokeEdge', () => {
     });
   });
 
+  it('takes the nearer edge of the two, not the edge on the side of the path a point is on', () => {
+    const sided: Stroke = { ...stroke, vertexWidths: [{ left: 1, right: 9 }, { left: 1, right: 9 }] };
+    const hit = nearestStrokeEdge(LINE, sided, 50, 0.5)!;
+    expect(hit.side).toBe('left');
+    expect(hit.gap).toBeCloseTo(-1.5, 6);
+    expect(hit.outline.y).toBeCloseTo(-1, 6);
+  });
+
+  describe('an aligned stroke, inked side by side where the point is', () => {
+    const inner: Stroke = { ...stroke, align: 'inner' };
+
+    it('inks the side of a self-crossing contour\'s segment its fill lies on, on each side of the crossing', () => {
+      const bowTie = new PathBuilder().moveTo(0, 0).lineTo(100, 100).lineTo(0, 100).lineTo(100, 0).close().build();
+      // Before the crossing the fill is above the first diagonal (y < x), after it below.
+      const before = nearestStrokeEdge(bowTie, inner, 25, 23)!;
+      expect(before.side).toBe('left');
+      expect(before.gap).toBeCloseTo(Math.SQRT2 - 4, 6);
+      const after = nearestStrokeEdge(bowTie, inner, 75, 77)!;
+      expect(after.side).toBe('right');
+      expect(after.gap).toBeCloseTo(Math.SQRT2 - 4, 6);
+      // Beside the bare side after the crossing, measured across the ink.
+      expect(nearestStrokeEdge(bowTie, inner, 75, 73)!.gap).toBeCloseTo(Math.SQRT2 + 4, 6);
+    });
+
+    it('inks both sides of an edge buried in an overlap, and neither for an outer stroke', () => {
+      const rect = (x0: number, x1: number) => [[x0, 0], [x1, 0], [x1, 100], [x0, 100]] as const;
+      const b = new PathBuilder();
+      for (const pts of [rect(0, 60), rect(40, 100)]) {
+        b.moveTo(pts[0][0], pts[0][1]);
+        for (const [px, py] of pts.slice(1)) b.lineTo(px, py);
+        b.close();
+      }
+      const overlap = b.build();
+      for (const [x, side] of [[58, 'right'], [62, 'left']] as const) {
+        const hit = nearestStrokeEdge(overlap, inner, x, 50)!;
+        expect(hit.x).toBeCloseTo(60, 6);
+        expect(hit.side).toBe(side);
+        expect(hit.left).toBeCloseTo(4, 6);
+        expect(hit.right).toBeCloseTo(4, 6);
+        expect(hit.gap).toBeCloseTo(-2, 6);
+      }
+      // Buried, the edges at x 40 and 60 ink nothing outside the fill: the nearest edge is on its outline.
+      const outer = nearestStrokeEdge(overlap, { ...stroke, align: 'outer' }, 62, 50)!;
+      expect(outer.x === 0 || outer.x === 100 || outer.y === 0 || outer.y === 100).toBe(true);
+    });
+
+    it('reads the side on the flattening it draws, however coarsely a curve is flattened, either way round', () => {
+      const k = 50 * 0.5523;
+      const circle = (cw: boolean) => {
+        const pts = [[50, 0], [0, 50], [-50, 0], [0, -50]];
+        const order = cw ? pts : [pts[0], pts[3], pts[2], pts[1]];
+        const b = new PathBuilder().moveTo(50, 0);
+        for (let q = 0; q < 4; q++) {
+          const [ax, ay] = order[q], [bx, by] = order[(q + 1) % 4];
+          // Tangents at each end run along the circle, a quarter turn from the radius.
+          const t = cw ? 1 : -1;
+          b.curveTo(ax - (ay / 50) * k * t, ay + (ax / 50) * k * t, bx + (by / 50) * k * t, by - (bx / 50) * k * t, bx, by);
+        }
+        return b.close().build();
+      };
+      const qx = 55 * Math.SQRT1_2, qy = -55 * Math.SQRT1_2;
+      for (const cw of [true, false]) {
+        const hit = nearestStrokeEdge(circle(cw), { ...stroke, align: 'outer' }, qx, qy, { flattenTolerance: 5 })!;
+        // Outward, toward the point: the bare side is the circle's inside.
+        expect(hit.nx * qx + hit.ny * qy).toBeGreaterThan(0);
+        expect(hit.gap).toBeLessThan(7);
+      }
+    });
+  });
+
   it('answers null for a stroke of no width, which draws nothing whatever its per-vertex widths', () => {
     expect(nearestStrokeEdge(LINE, { ...stroke, width: 0, vertexWidths: [4, 4] }, 30, 3)).toBeNull();
     expect(nearestStrokeEdge(LINE, { ...stroke, width: { px: 0 }, vertexWidths: [4, 4] }, 30, 3)).toBeNull();
