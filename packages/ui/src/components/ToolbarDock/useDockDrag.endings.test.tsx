@@ -85,6 +85,13 @@ describe('a bar drag and the presses around it', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it('drops a release the page missed where the last move was, not where the pointer came back', () => {
+    const onChange = setup(start([['file', 'view']], [], [['shape']]));
+    press(handle('File'), [50, 15], [[60, 15], [160, 15]]);
+    fireEvent.pointerMove(document, { ...pt(50, 515), buttons: 0 });
+    expect(onChange.mock.calls.map(([l]) => l.docks)).toEqual([{ top: [['view', 'file']], left: [], bottom: [['shape']] }]);
+  });
+
   it('starts from the primary button alone', () => {
     setup(start([['file', 'view', 'shape']]));
     fireEvent.pointerDown(handle('File'), { ...pt(50, 15), button: 2, buttons: 2 });

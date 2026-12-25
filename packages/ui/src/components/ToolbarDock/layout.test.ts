@@ -242,4 +242,9 @@ describe('the floating stack', () => {
     const out = resolveLayout(docks, [bar('a', { float: true }), bar('b', { float: true })], stored);
     expect(ids(out)).toEqual(['b', 'a']);
   });
+
+  it('stacks a bar without z below one ranked below zero', () => {
+    expect(ids({ docks: {}, floating: { a: { ...place, z: -1 }, b: place } })).toEqual(['b', 'a']);
+    expect(ids({ docks: {}, floating: { a: { ...place, z: -1 }, b: place, c: { ...place, z: -2 } } })).toEqual(['b', 'c', 'a']);
+  });
 });

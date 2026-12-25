@@ -167,3 +167,99 @@ test('a dock whose bars all render an element that draws nothing takes no room',
   const dock = container.querySelector('[data-dock="top"]')!;
   expect(getComputedStyle(dock).display).toBe('none');
 });
+
+const CORNER: DockSpec[] = [{ id: 'top', edge: 'top' }, { id: 'left', edge: 'left' }, { id: 'home', edge: 'bottom' }];
+const MOVER: DockBar[] = ['a', 'b'].map((id) => ({ id, label: id, docks: ['home', 'top', 'left'], vertical: true, render: () => <Grip label={id} /> }));
+
+function Corner({ initial, seen, dir }: { initial: ToolbarLayout; seen: ToolbarLayout[]; dir: 'ltr' | 'rtl' }) {
+  const [layout, setLayout] = useState(initial);
+  return (
+    <div dir={dir} className={s.frame}>
+      <ToolbarDock docks={CORNER} bars={MOVER} layout={layout} onLayoutChange={(next) => { seen.push(next); setLayout(next); }} movable />
+    </div>
+  );
+}
+
+const overlaps = (a: DOMRect, b: DOMRect) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+
+/** Lifts bar `a` from the home dock, leaving the pointer down. */
+async function liftA() {
+  const grab = mid(handle('a'));
+  await commands.pointer([to(grab), { down: true }, ...line(grab, { x: grab.x + 30, y: grab.y - 40 }).slice(1).map(to)]);
+  return { x: grab.x + 30, y: grab.y - 40 };
+}
+
+for (const dir of ['ltr', 'rtl'] as const) {
+  test(`${dir}: no empty dock's strip covers another strip or a drawn dock`, async () => {
+    const cases: [string[][], string[][]][] = [[[['b']], []], [[], [['b']]], [[], []]];
+    for (const [top, left] of cases) {
+      render(<Corner dir={dir} seen={[]} initial={{ docks: { top, left, home: [['a']] }, floating: {} }} />);
+      await liftA();
+      const strips = Array.from(document.querySelectorAll('[data-dock-empty]'), (el) => el.getBoundingClientRect());
+      const drawn = Array.from(document.querySelectorAll('[data-dock]'), (el) => el.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
+      expect(strips.length).toBeGreaterThan(0);
+      for (const [i, strip] of strips.entries()) {
+        for (const other of strips.slice(i + 1)) expect(overlaps(strip, other)).toBe(false);
+        for (const dock of drawn) expect(overlaps(strip, dock)).toBe(false);
+      }
+      await commands.pointer([{ up: true }]);
+      cleanup();
+    }
+  });
+
+  test(`${dir}: a drop in the corner of empty top and left docks goes to the top strip drawn there`, async () => {
+    const seen: ToolbarLayout[] = [];
+    render(<Corner dir={dir} seen={seen} initial={{ docks: { top: [], left: [], home: [['a']] }, floating: {} }} />);
+    const at = await liftA();
+    const strip = document.querySelector('[data-dock-empty="top"]')!.getBoundingClientRect();
+    const corner = { x: dir === 'rtl' ? strip.right - 3 : strip.left + 3, y: strip.top + strip.height / 2 };
+    await commands.pointer([...line(at, corner).slice(1).map(to), { up: true }]);
+    expect(seen.at(-1)?.docks).toEqual({ top: [['a']], left: [], home: [['b']] });
+  });
+}
+
+const Tall = ({ label }: { label: string }) => <span className={s.tall}><Grip label={label} /></span>;
+const rect = (id: string) => document.querySelector(`[data-dock-bar="${id}"]`)!.getBoundingClientRect();
+
+/** A wrapping dock on `edge` holding `row`, those in `atEnd` at its far end, `ghost` drawing nothing. */
+function wrapped(edge: 'top' | 'left', row: string[], atEnd: string[]) {
+  const vertical = edge === 'left';
+  const bars: DockBar[] = row.map((id) => ({ id, label: id, docks: ['d'], vertical, render: () => (id === 'ghost' ? null : vertical ? <Tall label={id} /> : <Wide label={id} />) }));
+  render(
+    <div className={`${s.frame} ${vertical ? '' : s.narrow}`}>
+      <ToolbarDock docks={[{ id: 'd', edge, wrap: true }]} bars={bars} layout={{ docks: { d: [row] }, floating: {}, atEnd }} />
+    </div>,
+  );
+  return document.querySelector('[data-dock-row]')!.getBoundingClientRect();
+}
+
+for (const edge of ['top', 'left'] as const) {
+  /** How far `id` falls short of the row's far end, along the row. */
+  const shortOfEnd = (row: DOMRect, id: string) => (edge === 'top' ? row.right - rect(id).right : row.bottom - rect(id).bottom);
+  /** Whether `id` starts a line after `before`'s. */
+  const wrapsPast = (id: string, before: string) => (edge === 'top' ? rect(id).top >= rect(before).bottom - 0.5 : rect(id).left >= rect(before).right - 0.5);
+
+  test(`a ${edge} wrap dock keeps an end bar wrapped alone at its line's far end`, () => {
+    const row = wrapped(edge, ['one', 'two', 'three'], ['three']);
+    expect(wrapsPast('three', 'one')).toBe(true);
+    expect(shortOfEnd(row, 'three')).toBeLessThan(1);
+  });
+
+  test(`a ${edge} wrap dock keeps a wrapped end bar at the far end past a hidden end bar`, () => {
+    const row = wrapped(edge, ['one', 'two', 'ghost', 'three'], ['ghost', 'three']);
+    expect(wrapsPast('three', 'one')).toBe(true);
+    expect(shortOfEnd(row, 'three')).toBeLessThan(1);
+  });
+
+  test(`a ${edge} wrap dock packs two end bars at the far end when they no longer fit beside the start bars`, () => {
+    const row = wrapped(edge, ['one', 'two', 'three'], ['two', 'three']);
+    expect(wrapsPast('three', 'one')).toBe(true);
+    expect(shortOfEnd(row, 'three')).toBeLessThan(1);
+    expect(shortOfEnd(row, 'two')).toBeGreaterThan(1);
+  });
+
+  test(`a ${edge} wrap dock spends no room on end bars that are all hidden`, () => {
+    wrapped(edge, ['one', 'ghost'], ['ghost']);
+    expect(getComputedStyle(document.querySelector('[data-dock-ends]')!).display).toBe('none');
+  });
+}

@@ -81,7 +81,7 @@ export const floatOf = (layout: ToolbarLayout, id: string): FloatPlace | undefin
 
 /** `layout`'s floating bars bottom to top: by `z`, those without one first, and in key order where `z` ties. */
 export function floatStack(layout: ToolbarLayout): [string, FloatPlace][] {
-  return Object.entries(layout.floating).sort(([, a], [, b]) => (a.z ?? 0) - (b.z ?? 0));
+  return Object.entries(layout.floating).sort(([, a], [, b]) => (a.z === undefined || b.z === undefined ? Number(a.z !== undefined) - Number(b.z !== undefined) : a.z - b.z));
 }
 
 /** The `z` that stacks bar `id` over every other floating bar of `layout`; none where no other bar floats. */

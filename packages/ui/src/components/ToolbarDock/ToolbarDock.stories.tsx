@@ -21,6 +21,7 @@ const BARS: DockBar[] = [
     id: 'history',
     label: 'History',
     docks: ['top', 'left'],
+    vertical: true,
     render: (o) => (
       <Bar label="History" orientation={o}>
         <Button variant="ghost">Undo</Button>
