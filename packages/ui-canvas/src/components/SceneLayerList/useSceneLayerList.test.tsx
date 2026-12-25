@@ -317,3 +317,59 @@ describe('useSceneLayerList in a paged scene', () => {
     expect(scene.roots).toEqual([run, 'x']);
   });
 });
+
+describe('useSceneLayerList — a solo across annotation layers and nodes', () => {
+  function soloScene(withAdapter: boolean) {
+    const scene = createScene<{ name: string }, 'main' | 'notes' | 'marks', RectPose>({
+      systemLayers: [{ id: 'main' }, { id: 'notes', annotation: true }, { id: 'marks', annotation: true }],
+    });
+    for (const [id, layer] of [['a', 'main'], ['b', 'main'], ['n', 'notes'], ['m', 'marks']] as const) {
+      scene.add({ id: asNodeId(id), kind: 'mark', layer, pose: box, data: { name: id } });
+    }
+    const selection = { current: [], set: vi.fn() } as unknown as SelectionApi;
+    const adapter = withAdapter ? { adapter: sceneToAdapter(scene, {}) } : {};
+    const hook = renderHook(() => useSceneLayerList({
+      scene, selection, ...adapter, itemFor: (n) => ({ label: n.data.name }), annotations: { picked: null, pick: vi.fn() },
+    }));
+    return { scene, hook };
+  }
+  const notes = `${ANNOTATION_LAYER_ROW}notes`;
+  const marks = `${ANNOTATION_LAYER_ROW}marks`;
+
+  for (const withAdapter of [false, true]) {
+    it(`undoes and redoes a visibility solo as one step${withAdapter ? ' through an adapter' : ''}`, () => {
+      const { scene, hook } = soloScene(withAdapter);
+      const state = () => [
+        scene.layers.find((l) => l.id === 'notes')!.visible, scene.layers.find((l) => l.id === 'marks')!.visible,
+        scene.isHidden(asNodeId('a')), scene.isHidden(asNodeId('b')),
+      ];
+      hook.result.current.onVisibilityChange({ [notes]: false, [marks]: false, b: false });
+      expect(state()).toEqual([false, false, false, true]);
+      scene.undo();
+      expect(state()).toEqual([true, true, false, false]);
+      scene.redo();
+      expect(state()).toEqual([false, false, false, true]);
+    });
+
+    it(`undoes and redoes a lock solo as one step${withAdapter ? ' through an adapter' : ''}`, () => {
+      const { scene, hook } = soloScene(withAdapter);
+      const state = () => [
+        scene.layers.find((l) => l.id === 'notes')!.locked, scene.layers.find((l) => l.id === 'marks')!.locked,
+        scene.get(asNodeId('a'))!.locked === true, scene.get(asNodeId('b'))!.locked === true,
+      ];
+      hook.result.current.onLockChange({ [notes]: true, [marks]: true, b: true });
+      expect(state()).toEqual([true, true, false, true]);
+      scene.undo();
+      expect(state()).toEqual([false, false, false, false]);
+      scene.redo();
+      expect(state()).toEqual([true, true, false, true]);
+    });
+  }
+
+  it('records a layers-only toggle as one step', () => {
+    const { scene, hook } = soloScene(false);
+    hook.result.current.onVisibilityChange({ [notes]: false, [marks]: false });
+    scene.undo();
+    expect(scene.layers.filter((l) => l.visible).length).toBe(3);
+  });
+});

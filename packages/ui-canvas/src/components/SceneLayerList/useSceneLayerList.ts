@@ -47,24 +47,29 @@ export interface UseSceneLayerListOptions<TData, TLayer extends string, TPose> {
   annotations?: SceneLayerListAnnotations;
 }
 
-/** Commits a toggle's `changes` as one history entry. An annotation layer's row toggles the layer through
- *  `layerTo`, since a layer is no node and has no op. */
+/** Commits a toggle's `changes` as one history entry, named for every change it makes. An annotation layer's row
+ *  toggles the layer through `layerTo`, since a layer is no node and has no op; the layer setters and the node ops run
+ *  inside one `scene.batch`, so the click undoes as one step. */
 function commitToggle<TLayer extends string>(
+  scene: Pick<Scene<unknown, TLayer, unknown>, 'batch'>,
   commit: (ops: Op[], entry: string) => void,
   changes: Readonly<Record<string, boolean>>,
   layerTo: (layer: TLayer, on: boolean) => void,
   opOf: (id: string, on: boolean) => Op,
   [on, off, mixed]: readonly [string, string, string],
 ): void {
-  const ops = Object.entries(changes).flatMap(([id, to]) => {
-    if (!id.startsWith(ANNOTATION_LAYER_ROW)) return [opOf(id, to)];
-    layerTo(id.slice(ANNOTATION_LAYER_ROW.length) as TLayer, to);
-    return [];
-  });
-  if (ops.length === 0) return;
-  // The entry names the direction every row went, or `mixed` for an Alt-click that went both ways.
   const values = Object.values(changes);
-  commit(ops, values.every(Boolean) ? on : values.some(Boolean) ? mixed : off);
+  if (values.length === 0) return;
+  // The entry names the direction every row went, or `mixed` for an Alt-click that went both ways.
+  const entry = values.every(Boolean) ? on : values.some(Boolean) ? mixed : off;
+  scene.batch(entry, () => {
+    const ops = Object.entries(changes).flatMap(([id, to]) => {
+      if (!id.startsWith(ANNOTATION_LAYER_ROW)) return [opOf(id, to)];
+      layerTo(id.slice(ANNOTATION_LAYER_ROW.length) as TLayer, to);
+      return [];
+    });
+    if (ops.length > 0) commit(ops, entry);
+  });
 }
 
 /**
@@ -219,9 +224,9 @@ export function useSceneLayerList<TData, TLayer extends string, TPose>(
       });
       commit([...joining, coreOps.moveToIndex({ ids, parentId: parent, index: to })], label);
     },
-    onVisibilityChange: (changes) => commitToggle(commit, changes, (layer: TLayer, on) => scene.setLayerVisible(layer, on),
+    onVisibilityChange: (changes) => commitToggle(scene, commit, changes, (layer: TLayer, on) => scene.setLayerVisible(layer, on),
       (id, on) => coreOps.setHidden({ id, from: scene.get(asNodeId(id))?.hidden === true, to: !on }), ['Show', 'Hide', 'Show Only']),
-    onLockChange: (changes) => commitToggle(commit, changes, (layer: TLayer, on) => scene.setLayerLocked(layer, on),
+    onLockChange: (changes) => commitToggle(scene, commit, changes, (layer: TLayer, on) => scene.setLayerLocked(layer, on),
       (id, on) => coreOps.setLocked({ id, from: scene.get(asNodeId(id))?.locked === true, to: on }), ['Lock', 'Unlock', 'Lock Only']),
     ...(rename ? {
       onRename: (id: string, to: string) => {
