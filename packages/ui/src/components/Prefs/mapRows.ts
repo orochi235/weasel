@@ -96,7 +96,9 @@ function followed(rows: readonly MapRow[], record: MapRecord): readonly MapRow[]
     if (!held) return has(key) ? [{ key, value: getOwn(record, key) }] : [];
     if (!stands || !has(stands.key) || drawn.has(stands.key)) return [{ key, value, held }];
     drawn.add(stands.key);
-    return [{ key, value, held, stands: { key: stands.key, value: getOwn(record, stands.key) } }];
+    const now = getOwn(record, stands.key);
+    // The row's value follows the entry it stands for until the reader edits it.
+    return [{ key, value: deepEqual(value, stands.value) ? now : value, held, stands: { key: stands.key, value: now } }];
   });
   let at = 0;
   for (const [key, value] of Object.entries(record)) {

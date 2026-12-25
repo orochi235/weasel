@@ -138,4 +138,45 @@ describe('MapEditor', () => {
     fireEvent.click(drafts()[1]!);
     expect(drafted.at(-1)).toEqual({ a: 1, c: 5 });
   });
+
+  it('shows a change from outside to the entry a held row stands for, and writes it under the key finished', () => {
+    const written: Record<string, unknown>[] = [];
+    function Refusing() {
+      const [held, setHeld] = useState<Record<string, unknown>>({ North: 10 });
+      return (
+        <>
+          <MapEditor pref={PREF} value={held} onChange={(next) => { written.push(next); if (Object.keys(next).length > 0) setHeld(next); }}
+            renderValue={(value, set, name) => <input type="number" aria-label={name} value={String(value)} onChange={(e) => set(Number(e.target.value))} />} />
+          <button type="button" onClick={() => setHeld((now) => ({ ...now, North: 20 }))}>outside</button>
+        </>
+      );
+    }
+    renderWithIcons(<Refusing />);
+    typeKey(0, '');
+    fireEvent.click(screen.getByRole('button', { name: 'outside' }));
+    expect(values()).toEqual([20]);
+    typeKey(0, 'South');
+    expect(written.at(-1)).toEqual({ South: 20 });
+  });
+
+  it('keeps a value the reader edited on a held row over a change from outside', () => {
+    const written: Record<string, unknown>[] = [];
+    function Refusing() {
+      const [held, setHeld] = useState<Record<string, unknown>>({ North: 10 });
+      return (
+        <>
+          <MapEditor pref={PREF} value={held} onChange={(next) => { written.push(next); if (Object.keys(next).length > 0) setHeld(next); }}
+            renderValue={(value, set, name) => <input type="number" aria-label={name} value={String(value)} onChange={(e) => set(Number(e.target.value))} />} />
+          <button type="button" onClick={() => setHeld((now) => ({ ...now, North: 20 }))}>outside</button>
+        </>
+      );
+    }
+    renderWithIcons(<Refusing />);
+    typeKey(0, '');
+    fireEvent.change(screen.getAllByRole('spinbutton')[0]!, { target: { value: '15' } });
+    fireEvent.click(screen.getByRole('button', { name: 'outside' }));
+    expect(values()).toEqual([15]);
+    typeKey(0, 'South');
+    expect(written.at(-1)).toEqual({ South: 15 });
+  });
 });
