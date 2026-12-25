@@ -6,7 +6,7 @@
  */
 import type { ActionDeps, InvocationCtx, OngoingHandle } from '@weasel-js/routing';
 import {
-  cubicPointAt, flatAnchorIndex, nearestSegmentT, pathToAnchors, spiroControlPath, withinPxRadius,
+  flatAnchorIndex, pathToAnchors, segmentAt, spiroControlPath, withinPxRadius,
   type PolygonPath, type SpiroContour,
 } from '@weasel-js/geom';
 import { type EditAnchorsDep } from '@weasel-js/core';
@@ -37,14 +37,12 @@ function spiroInsertAt(deps: ActionDeps, x: number, y: number): SpiroInsertAt | 
   const contours = spiroContours(curve, spiro);
   if (!contours) return null;
   const set = pathToAnchors(curve);
-  const hit = nearestSegmentT(set.anchors, x, y, set.closed);
-  if (!hit) return null;
   const scale = deps.view?.get().scale ?? { x: 1, y: 1 };
-  const on = set.anchors[hit.sub];
-  const a = on[hit.segIdx];
-  const b = on[(hit.segIdx + 1) % on.length];
-  const p = cubicPointAt(a, a.outHandle ?? a, b.inHandle ?? b, b, hit.t);
-  if (!withinPxRadius(p.x - x, p.y - y, CURVE_HIT_PX, scale)) return null;
+  // The solved curve has anchors that are not spiro points, so a press near one still inserts; the spiro points
+  // themselves are refused below.
+  const hit = segmentAt(set, x, y, { tolerancePx: CURVE_HIT_PX, scale, includeNearEnds: true });
+  if (!hit) return null;
+  const p = { x: hit.x, y: hit.y };
   const points = contours[hit.sub].points;
   if (points.some((q) => withinPxRadius(q.x - x, q.y - y, CURVE_HIT_PX, scale))) return null;
   // The point the hit segment's spiro segment starts from: the last at or before it.
