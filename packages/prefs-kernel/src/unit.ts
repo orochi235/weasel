@@ -2,7 +2,7 @@
 // at its edge. A unit is data where the conversion is linear, and a pair of functions where it is not.
 
 import { setOwn } from '@weasel-js/registry';
-import { decimalPlaces, formatLinear } from './numbers';
+import { decimalPlaces, formatLinear, roundLinear } from './numbers';
 
 /** What one unit is worth in base units: `base = value * factor + offset`. */
 export interface PrefUnitScale {
@@ -165,8 +165,8 @@ export function resolvePrefUnit(unit: PrefNumberUnit, symbolOf?: PrefUnitSymbolO
   const toDisplayExact = (stored: number): number => (stored - offset) / scale;
   return {
     toDisplay: (stored) => {
-      const shown = toDisplayExact(stored);
-      return places === undefined ? shown : Number(shown.toFixed(places));
+      // Rounded as `format` rounds, so a field's number and its text agree at a tie such as 1.005.
+      return places === undefined ? toDisplayExact(stored) : roundLinear(stored, scale, offset, places);
     },
     toDisplayExact,
     fromDisplay: (shown) => storedOf(shown, scale, offset),
