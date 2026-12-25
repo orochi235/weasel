@@ -4,7 +4,7 @@ import { useStableByContent } from '@weasel-js/react';
 import { compositeKey, identityKeyOf } from '@weasel-js/registry';
 import { Slider } from '../Slider';
 import { POSITION_FORMAT, StopEditor } from './StopEditor';
-import { stopOrder, useStopSelection } from './useStopSelection';
+import { stopOffsets, stopOrder, useStopSelection } from './useStopSelection';
 import s from './GradientStops.module.css';
 import { useFieldLocale } from '../../useFieldLocale';
 import { useControlEdits } from '../../useControlEdits';
@@ -34,13 +34,15 @@ function StopFace({ color, selected, dragged }: { color: string; selected: boole
 }
 
 /** One handle per stop, in `stops`' order, each named by its place along the gradient. */
-function stopThumbs(stops: readonly GradStop[], order: number[], selected: number, position: Intl.NumberFormat): StopThumb[] {
+function stopThumbs(
+  stops: readonly GradStop[], offsets: readonly number[], order: number[], selected: number, position: Intl.NumberFormat,
+): StopThumb[] {
   return stops.map((stop, index) => ({
-    value: stop.offset,
+    value: offsets[index]!,
     stop: index,
     color: stop.color,
     label: String(order.indexOf(index) + 1),
-    valueText: position.format(stop.offset),
+    valueText: position.format(offsets[index]!),
     shape: { render: ({ active }) => <StopFace color={stop.color} selected={index === selected} dragged={active} /> },
   }));
 }
@@ -81,6 +83,7 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
     onCancel: props.onCancel,
   }, { refuses: props.disabled || props.readOnly, owner: props.owner });
   const stops = value.stops;
+  const offsets = stopOffsets(stops);
   const order = stopOrder(stops);
   const locale = useFieldLocale();
   const position = useMemo(() => new Intl.NumberFormat(locale, POSITION_FORMAT), [locale]);
@@ -134,7 +137,7 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
     removeThrough(index, () => edits.step(null, stopPart(stops, index, 'offset')), refocus);
   };
 
-  const thumbs = stopThumbs(stops, order, selected, position);
+  const thumbs = stopThumbs(stops, offsets, order, selected, position);
 
   return (
     <div ref={rootRef} className={s.stops} onFocus={(e) => {
@@ -161,14 +164,14 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
         positionInput={positionInput}
         position={position}
         positionKeysHeld={() => pressed() !== null}
-        stop={stops[selected]}
+        stop={{ ...stops[selected], offset: offsets[selected]! }}
         place={order.indexOf(selected) + 1}
         count={stops.length}
         removable={removable}
         onAdd={order.length < 2 || props.disabled || props.readOnly ? undefined : () => {
           const place = order.indexOf(selected);
           const neighbor = order[place + 1] ?? order[place - 1];
-          insert((stops[selected].offset + stops[neighbor].offset) / 2);
+          insert((offsets[selected]! + offsets[neighbor]!) / 2);
         }}
         onColorInput={color.onInput}
         onColorChange={color.onChange}

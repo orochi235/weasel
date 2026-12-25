@@ -183,6 +183,20 @@ describe('GradientEditor stops', () => {
     expect(stopsOf(onChange)[1].offset).toBeCloseTo(0.45);
   });
 
+  it.each([
+    { stored: NaN, index: 0, placed: '0%' },
+    { stored: -Infinity, index: 0, placed: '0%' },
+    { stored: Infinity, index: 2, placed: '100%' },
+  ])('steps the stop pressed, not one stored at $stored, which sits where the gradient draws it', ({ stored, index, placed }) => {
+    const onChange = vi.fn();
+    const stops = THREE.stops.map((stop, i) => (i === index ? { ...stop, offset: stored } : stop));
+    renderWithIcons(<GradientEditor value={{ ...THREE, stops }} onChange={onChange} />);
+    expect(handle(index === 0 ? 1 : 3)).toHaveAttribute('aria-valuetext', placed);
+    fireEvent.keyDown(handle(2), { key: 'ArrowRight' });
+    expect(stopsOf(onChange)[1].offset).toBeCloseTo(0.505);
+    expect(stopsOf(onChange)[index].offset).toBe(stored);
+  });
+
   it('keeps the selection on a stop that is moved past its neighbor', () => {
     renderWithIcons(<Live initial={THREE} />);
     const position = screen.getByLabelText('Stop 1 position');

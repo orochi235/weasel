@@ -3,6 +3,7 @@ import type { GradStop, GradientPaint } from '@weasel-js/paint';
 import type { ControlEdits } from '@weasel-js/ui-input';
 import type { Thumb } from '../Slider';
 import { stopPart } from './stopParts';
+import { stopOffsets } from './useStopSelection';
 
 /** A stop's thumb. `stop` is its index in the list, or -1 for one being added. */
 export type StopThumb = Thumb & { color: string; stop: number };
@@ -22,9 +23,11 @@ export function useTrackEdit(
   const track = edits.nested('track', () => (refuses() ? null : edits.begin(stopPart(stops, held.current!, 'offset'))));
   const send = (next: readonly StopThumb[], to: (offset: number | null) => void): void => {
     const gone = next.length < stops.length;
-    const at = stops.findIndex((stop, i) => {
+    // Against the places the thumbs were given, which a stop with no finite offset of its own has too.
+    const offsets = stopOffsets(stops);
+    const at = offsets.findIndex((offset, i) => {
       const thumb = next.find((t) => t.stop === i);
-      return thumb ? !gone && thumb.value !== stop.offset : gone;
+      return thumb ? !gone && thumb.value !== offset : gone;
     });
     if (at >= 0) held.current ??= at;
     if (held.current === null) return;

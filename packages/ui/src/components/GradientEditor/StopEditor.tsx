@@ -14,6 +14,7 @@ export const POSITION_FORMAT: Intl.NumberFormatOptions = { style: 'percent', max
  * gradient, counted from 1, and how many there are.
  */
 export function StopEditor(props: {
+  /** The selected stop, its offset where the gradient places it when its own is not finite. */
   stop: GradStop;
   /** The field's own format, which a blur's commit is compared through: one that only re-reads the text shown is not an edit. */
   position: Intl.NumberFormat;
@@ -32,7 +33,7 @@ export function StopEditor(props: {
   const { stop, place, count, removable } = props;
   const name = `Stop ${place}`;
   // The range reaches a stop stored outside 0..1, which the type allows, so a blur does not clamp it to an edit.
-  const stored = Number.isFinite(stop.offset) ? stop.offset : 0.5;
+  const stored = Number.isFinite(stop.offset) ? stop.offset : 0;
   return (
     <div
       className={s.editor}
