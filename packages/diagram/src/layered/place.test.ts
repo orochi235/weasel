@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GraphNode } from '../graph';
-import { placeAcross } from './place';
+import { markConflicts, placeAcross } from './place';
 import { PLACEHOLDER, type Hop, type Rows } from './types';
 
 const GAP = 10;
@@ -137,5 +137,15 @@ describe('placeAcross', () => {
     const rows: Rows = [[{ id: 'a', bounds: { x: 0, y: 0, width: 5, height: 50 }, pinned: false }, box('b', 5)]];
     const low = placeAcross(rows, [], 1, GAP);
     expect(low.get('b')! - low.get('a')!).toBe(50 + GAP);
+  });
+
+  it('marks a hop crossing an earlier placeholder run after a later run crosses back, and the crossing runs', () => {
+    const [p1, p3, q0, q1] = ['u1', 'u3', 'l0', 'l1'].map((id) => PLACEHOLDER + id);
+    const rows = [['u0', p1!, 'u2', p3!], [q0!, q1!, 'l2']];
+    const up = new Map<string, string[]>([['u0', []], [p1!, []], ['u2', []], [p3!, []], [q0!, [p3!]], [q1!, [p1!]], ['l2', ['u2']]]);
+    const conflicts = markConflicts(rows, up);
+    expect(conflicts.get('u2')?.has('l2')).toBe(true);
+    expect(conflicts.get(p1!)?.has(q1!)).toBe(true);
+    expect(conflicts.get(p3!)?.has(q0!) ?? false).toBe(false);
   });
 });
