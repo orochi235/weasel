@@ -5,6 +5,7 @@
  * lifelines destroyed — and collects what each fragment's box must take in.
  */
 import { maxOf, minOf, type Rect } from '@weasel-js/geom';
+import { boxForContent, contentBox } from '../outline';
 import { createdHeads, type Columns } from './columns';
 import type {
   SeqActivationPlace, SeqFragmentPlace, SeqHeadPlace, SeqMessagePlace, SeqNotePlace, SeqSlot,
@@ -27,6 +28,24 @@ export interface Rows {
 
 /** A lifeline as the walk tracks it; `y1` is `null` while it runs to the foot. */
 type Lifeline = { id: string; x: number; y0: number; y1: number | null; destroyedBy?: StepPlace[] };
+
+/**
+ * The least height a note `width` wide takes so that the box its outline keeps clear of the fold
+ * ({@link contentBox}, where the specs set its text) is at least `content` tall. Searched between `content` and the
+ * outline's own conservative inverse, since the fold grows with the box.
+ */
+function noteHeight(width: number, content: number): number {
+  const fits = (h: number) => contentBox('note', { x: 0, y: 0, width, height: h }).height >= content;
+  let lo = content;
+  let hi = Math.max(content, boxForContent('note', { width, height: content }).height);
+  if (fits(lo)) return lo;
+  for (let i = 0; i < 40 && hi - lo > 1e-3; i++) {
+    const mid = (lo + hi) / 2;
+    if (fits(mid)) hi = mid;
+    else lo = mid;
+  }
+  return Math.ceil(hi * 1000) / 1000;
+}
 
 const spanOf = (rects: readonly Rect[]) => {
   const x0 = minOf(rects, (r) => r.x);
@@ -164,14 +183,15 @@ class RowWalk {
     this.y += SEQ.rowGap;
     const t = this.m.text(s.text);
     const width = Math.max(SEQ.noteMinWidth, t.width + SEQ.notePad * 2);
-    const height = t.height + SEQ.notePad * 2;
     const xs = over.map((id) => this.cx(id));
     const [lo, hi] = [minOf(xs), maxOf(xs)];
     const x = s.side === 'right' ? lo + SEQ.barWidth / 2 + SEQ.noteGap
       : s.side === 'left' ? lo - SEQ.barWidth / 2 - SEQ.noteGap - width
       : lo === hi ? lo - width / 2
       : Math.min(lo - SEQ.noteOverhang, (lo + hi) / 2 - width / 2);
-    const box = { x, y: this.y, width: s.side === undefined && lo !== hi ? Math.max(width, hi - lo + SEQ.noteOverhang * 2) : width, height };
+    const boxWidth = s.side === undefined && lo !== hi ? Math.max(width, hi - lo + SEQ.noteOverhang * 2) : width;
+    const height = noteHeight(boxWidth, t.height + SEQ.notePad * 2);
+    const box = { x, y: this.y, width: boxWidth, height };
     this.out.notes.push({ id: s.id, box });
     this.touch(box);
     for (const id of over) this.touch(this.headRect(id));

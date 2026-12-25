@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { SEQ_FIXTURE as data } from './fixture';
 import { messageReach } from './layer';
 import { sequenceLayout } from './layout';
-import { SEQ } from './metrics';
+import { contentBox } from '../outline';
+import { SEQ, seqMeasure } from './metrics';
 import type { SequenceData } from './types';
 
 const msg = (id: string, from: string, to: string, text = '') =>
@@ -252,4 +253,13 @@ it('sends a self-call that opens a nested bar from the outer bar and returns it 
   const self = l.messages.find((q) => q.id === 'm2')!;
   expect(self.x1).toBeCloseTo(b + SEQ.barWidth / 2);
   expect(self.x2).toBeCloseTo(b + SEQ.barWidth / 2 + SEQ.barStep);
+});
+
+it('sizes a tall note so the box below its fold holds its measured text', () => {
+  const text = `one\ntwo\nthree\nfour\n${'w'.repeat(14)}`;
+  for (const side of [undefined, 'right'] as const) {
+    const l = sequenceLayout({ participants: [{ id: 'a' }, { id: 'b' }], steps: [{ kind: 'note', id: 'n', over: ['a'], ...(side ? { side } : {}), text }] });
+    const box = l.notes[0]!.box;
+    expect(contentBox('note', box).height).toBeGreaterThanOrEqual(seqMeasure(undefined).text(text).height + SEQ.notePad * 2);
+  }
 });
