@@ -176,7 +176,7 @@ export function planPass(graph: Graph, opts: LayoutOptions = {}): Pass {
   const labels = new Map<string, Vec2>();
   const rankOf = new Map<string, number>();
   rows.forEach((row, r) => row.forEach((n) => rankOf.set(n.id, r)));
-  const reach = boxReach(graph, rows, axes);
+  const reach = boxReach(graph, rows, axes, { bands, slots });
   const widthOf = new Map(rows.flat().map((n) => [n.id, extent(n.bounds, axes.cross)]));
   // An authored edge's route is its author's: the plan publishes none for it.
   const authored = new Set(graph.edges.filter((e) => e.authored).map((e) => e.origin?.id ?? e.id));
