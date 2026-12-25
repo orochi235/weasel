@@ -24,6 +24,11 @@ describe('sequenceSpecs', () => {
     expect(() => sequenceSpecs(clash, { id: 'seq' })).toThrow('"seq/head:A/text"');
   });
 
+  it('refuses data two of whose steps share an id, whatever their kinds', () => {
+    const clash = { ...data, steps: [...data.steps, { kind: 'note' as const, id: 'm1', over: ['a'], text: 'same id' }] };
+    expect(() => sequenceSpecs(clash, { id: 'seq' })).toThrow('two steps share the id "m1"');
+  });
+
   it('draws a message head it does not know, toString included, with no marker', () => {
     const odd = { ...data, steps: [{ kind: 'message' as const, id: 'm', from: 'a', to: 'b', line: 'solid' as const, head: 'toString' as never }] };
     const line = sequenceSpecs(odd, { id: 'seq' }).find((s) => s.id === 'seq/msg:m')!.data as { stroke: { markerEnd?: unknown } };

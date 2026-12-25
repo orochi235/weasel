@@ -233,10 +233,17 @@ const crossGrip = (x: number, y: number): Rect => {
  * The root and parts of a sequence diagram: its root at `at`, sized to the
  * layout, holding `data`; boxes, fragments, lifelines, activations, messages,
  * notes, and heads drawn over one another in that order, each from the
- * theme's roles, its own colors over them. Throws when two parts would share
- * an id, as a participant `A/text` beside `A` would.
+ * theme's roles, its own colors over them. Throws when two steps share an id,
+ * whatever their kinds (a message and a note both `request`), or two parts
+ * would share an id, as a participant `A/text` beside `A` would.
  */
 export function sequenceSpecs<TLayer extends string = 'main'>(data: SequenceData, opts: SequenceSpecsOptions<TLayer>): DiagramSpec<TLayer>[] {
+  const stepIds = new Set<string>();
+  for (const s of flatSteps(data.steps)) {
+    if (s.kind !== 'message' && s.kind !== 'note' && s.kind !== 'fragment') continue;
+    if (stepIds.has(s.id)) throw new Error(`sequenceSpecs: two steps share the id "${s.id}"`);
+    stepIds.add(s.id);
+  }
   const theme = opts.theme ?? diagramThemeFrom(undefined);
   const font = opts.font ?? themeFont(theme);
   const layout = sequenceLayout(data, { font, ...(opts.measure ? { measure: opts.measure } : {}) });

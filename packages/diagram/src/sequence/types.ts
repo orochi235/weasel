@@ -94,7 +94,8 @@ export interface SequenceData {
   autonumber?: number;
 }
 
-/** A step with an id of its own: a message, a note, or a fragment. */
+/** A step with an id of its own: a message, a note, or a fragment. Step ids are one namespace: no two steps in a
+ *  sequence share one, whatever their kinds, so an id names one step wherever it is read. */
 export type SeqIdStep = SeqMessage | SeqNote | SeqFragment;
 
 /** Where a step stands: the list it is in (`null` the top level, else a fragment's section), and its place in it. */
