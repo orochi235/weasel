@@ -2,12 +2,10 @@ import '@weasel-js/theme/tokens.css';
 import '../styles.less';
 import './Lightbox.browser.test.less';
 import { cleanup } from '@testing-library/react';
-import { Workspace } from '@weasel-js/labkit';
+import { Lightbox, LightboxLayers, Workspace } from '@weasel-js/labkit';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { useEffect, useRef, useState } from 'react';
 import { afterEach, expect, test } from 'vitest';
-import { Lightbox } from './Lightbox';
-import { LightboxLayers } from './LightboxLayers';
 import { userEvent } from 'vitest/browser';
 
 // The top layer, its escape from a transformed and clipping ancestor, and what
