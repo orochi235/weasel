@@ -31,6 +31,8 @@ export function StopEditor(props: {
 }): ReactElement {
   const { stop, place, count, removable } = props;
   const name = `Stop ${place}`;
+  // The range reaches a stop stored outside 0..1, which the type allows, so a blur does not clamp it to an edit.
+  const stored = Number.isFinite(stop.offset) ? stop.offset : 0.5;
   return (
     <div
       className={s.editor}
@@ -50,8 +52,8 @@ export function StopEditor(props: {
         width="fit"
         hideSteppers
         value={stop.offset}
-        minValue={0}
-        maxValue={1}
+        minValue={Math.min(0, stored)}
+        maxValue={Math.max(1, stored)}
         formatOptions={POSITION_FORMAT}
         onChange={(next) => {
           if (Number.isFinite(next) && props.position.format(next) !== props.position.format(stop.offset)) props.onOffsetChange(next);

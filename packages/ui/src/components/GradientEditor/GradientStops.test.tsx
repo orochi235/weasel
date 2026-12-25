@@ -160,6 +160,20 @@ describe('GradientEditor stops', () => {
     expect(stopsOf(onChange)[0].offset).toBeCloseTo(0.502);
   });
 
+  it('leaves a stop stored past the end where it is when its field is tabbed through', () => {
+    const onChange = vi.fn();
+    const past: GradientPaint = { ...TWO, stops: [TWO.stops[0], { offset: 1.2, color: '#0000ffff' }] };
+    renderWithIcons(<GradientEditor value={past} selectedStop={1} onChange={onChange} />);
+    const position = screen.getByLabelText('Stop 2 position');
+    expect(position).toHaveValue('120%');
+    fireEvent.focus(position);
+    fireEvent.blur(position);
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.change(position, { target: { value: '100' } });
+    fireEvent.blur(position);
+    expect(stopsOf(onChange)[1].offset).toBe(1);
+  });
+
   it('moves a focused handle with the arrow keys', () => {
     const onChange = vi.fn();
     renderWithIcons(<GradientEditor value={THREE} onChange={onChange} />);
