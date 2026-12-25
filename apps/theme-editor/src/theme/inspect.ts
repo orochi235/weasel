@@ -64,6 +64,8 @@ type Resolution =
 
 const INVALID: Resolution = { kind: 'invalid' };
 const DEFERS = new Set(['inherit', 'unset', 'revert', 'revert-layer']);
+/** The `content` values, as `knownValue` gives them, under which a `::before` or `::after` generates no box. */
+const NO_CONTENT = new Set(['none', 'normal', 'initial', 'unset']);
 
 /**
  * One memoized answer per (layer, name) to what custom property `--name` computes to there, following CSS:
@@ -197,12 +199,39 @@ export function tokensReadAt(target: Element, root: Element, sheets: Iterable<CS
     if (r.kind === 'invalid' && ref.fallback !== null) for (const next of varsIn(ref.fallback)) readVar(layers, tag, next, from);
   };
 
+  /** What `value`, read at layer `from`, comes to where that is known: lowercased, a lone `var()` followed to the value
+   *  its property holds or to its fallback, and `unset` where neither is valid; null where it is not known. */
+  const knownValue = (layers: Layers, value: string, from: number, depth = 0): string | null => {
+    const text = value.trim();
+    const refs = varsIn(text);
+    if (refs.length === 0) return text.toLowerCase();
+    const ref = refs[0]!;
+    if (refs.length > 1 || depth > 32 || !/^var\(/i.test(text) || closeOf(text, 0) !== text.length) return null;
+    const r = resolveIn(layers)(ref.name, from);
+    if (r.kind === 'declared') return knownValue(layers, r.value, r.at, depth + 1);
+    if (r.kind === 'invalid') return ref.fallback === null ? 'unset' : knownValue(layers, ref.fallback, from, depth + 1);
+    return null;
+  };
+  /** Whether a pseudo-element generates a box: a `::before` or `::after` needs a `content` other than `none` or `normal`
+   *  and a `display` other than `none`. One that may or may not apply (an `@container` rule) never hides a box, and a
+   *  value that cannot be known counts as one that makes it. */
+  const generatesBox = (pseudo: string, layers: Layers): boolean => {
+    if (pseudo !== '::before' && pseudo !== '::after') return true;
+    const cascade = layers.at(0);
+    const content = cascade.get('content');
+    if (!content) return false;
+    if (!content.tentative && NO_CONTENT.has(knownValue(layers, content.declaration.value, 0) ?? '')) return false;
+    const display = cascade.get('display');
+    return !display || display.tentative || knownValue(layers, display.declaration.value, 0) !== 'none';
+  };
+
   const reads: { declaration: Declaration; layers: Layers; tag: string; at: number }[] = [];
   for (let i = 0; i < below; i++) for (const declaration of readsOf(cascadeOf(i, null))) reads.push({ declaration, layers: elementLayers, tag: '', at: i });
   if (below > 0) {
     const pseudos = new Set(blocks.flatMap((b) => [...pseudosIn(b.target.selector)]));
     for (const pseudo of pseudos) {
       const layers = pseudoLayers(pseudo);
+      if (!generatesBox(pseudo, layers)) continue;
       for (const declaration of readsOf(layers.at(0))) reads.push({ declaration, layers, tag: pseudo, at: 0 });
     }
   }

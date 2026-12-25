@@ -108,13 +108,34 @@ describe('tokensReadAt', () => {
   it("counts the target's pseudo-elements, each in its own cascade inheriting from the target", () => {
     document.head.innerHTML = `<style>
       .switch { --thumb: var(--wzl-accent); color: var(--wzl-fg); }
-      .switch::before { background-color: var(--thumb); color: var(--wzl-fg-muted); }
-      .switch:after { border-color: var(--wzl-border); }
+      .switch::before { content: ''; background-color: var(--thumb); color: var(--wzl-fg-muted); }
+      .switch:after { content: ''; border-color: var(--wzl-border); }
       .pane::before { color: var(--wzl-danger); }
       .other::before { color: var(--wzl-danger); }
     </style>`;
     document.body.innerHTML = '<div class="pane"><label class="switch" id="t">x</label></div>';
     expect(tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets())).toEqual(['fg', 'accent', 'fg-muted', 'border']);
+  });
+
+  it('counts a ::before or ::after only where it generates a box', () => {
+    document.head.innerHTML = `<style>
+      .btn::before { content: ''; opacity: var(--wzl-gloss); }
+      .btn.ghost::before { display: none; }
+      .btn::after { color: var(--wzl-danger); }
+      .btn.quiet::after { content: var(--no-glyph, none); }
+      .btn.loud::after { content: var(--glyph); }
+      .btn::placeholder { color: var(--wzl-fg-muted); }
+      @container (min-width: 1px) { .btn.maybe::before { display: none; } }
+    </style>`;
+    const read = (cls: string) => {
+      document.body.innerHTML = `<div class="pane"><button class="${cls}" id="t">x</button></div>`;
+      return tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets());
+    };
+    expect(read('btn')).toEqual(['gloss', 'fg-muted']);
+    expect(read('btn ghost')).toEqual(['fg-muted']);
+    expect(read('btn maybe')).toEqual(['gloss', 'fg-muted']);
+    expect(read('btn quiet')).toEqual(['gloss', 'fg-muted']);
+    expect(read('btn loud')).toEqual(['gloss', 'fg-muted']);
   });
 
   it("reads an imported sheet's rules", () => {
@@ -150,8 +171,8 @@ describe('tokensReadAt', () => {
 
   it("counts a pseudo-element after a descendant combinator for the descendants, not the ancestor", () => {
     document.head.innerHTML = `<style>
-      .preview ::before { color: var(--wzl-accent); }
-      .preview > ::after { border-color: var(--wzl-border); }
+      .preview ::before { content: ''; color: var(--wzl-accent); }
+      .preview > ::after { content: ''; border-color: var(--wzl-border); }
     </style>`;
     document.body.innerHTML = '<div class="pane"><div class="preview" id="p"><span id="t">x</span></div></div>';
     const pane = document.querySelector('.pane')!;
