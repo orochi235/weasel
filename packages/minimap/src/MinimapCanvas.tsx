@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
 import type { Ref, RefObject } from 'react';
 import { ActionsProvider, ActiveToolContextProvider, DepRegistryProvider } from '@weasel-js/routing/react';
 import { relayRef } from '@weasel-js/react';
@@ -164,11 +164,17 @@ function MinimapCanvasInner<TData, TLayer extends string, TPose>(
   // An aim is read live, so a source's notice only asks for another render. Read in the render itself, unmemoized: a
   // source with no `subscribe` is then right whenever anything else renders.
   const [, markersMoved] = useReducer((n: number) => n + 1, 0);
-  useEffect(() => {
-    const off = markers.map((m) => m.source.subscribe?.(markersMoved));
-    return () => { for (const u of off) u?.(); };
-  }, [markers]);
   const markerCommands = detachedMarkerCommands(markers, fitView, { width, height, dpr }, markerColor);
+  // Subscribed before paint, and caught up with any notice that went out between this render and the subscription
+  // (an earlier sibling's layout effect moving an aim), which nothing would otherwise deliver.
+  useLayoutEffect(() => {
+    const off = markers.map((m) => m.source.subscribe?.(markersMoved));
+    const now = detachedMarkerCommands(markers, fitView, { width, height, dpr }, markerColor);
+    if (JSON.stringify(now) !== JSON.stringify(markerCommands)) markersMoved();
+    return () => { for (const u of off) u?.(); };
+    // Only a new subscription can miss a notice; the render that installed it is what it catches up against.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [markers]);
 
   const chrome = useMemo<DrawCommand[]>(() => [
     indicatorCmd,
