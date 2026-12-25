@@ -128,7 +128,7 @@ describe('<ViewMarker>', () => {
       const api = createRef<SceneCanvasApi>();
       const scene = createScene<D, 'main', P>({ systemLayers: [{ id: 'main' }] });
       const surface = (second: boolean) => (
-        <SceneCanvas scene={scene} layers={{}} width={400} height={300} view={ROOT} ref={api}>
+        <SceneCanvas scene={scene} layers={{}} width={400} height={300} defaultView={ROOT} ref={api}>
           <Probe />
           <ViewMarker {...MARKER} style={{ stroke: '#ff0000' }} />
           {second ? <ViewMarker {...MARKER} source={elsewhere} style={{ stroke: '#00ff00' }} /> : null}
@@ -159,7 +159,7 @@ describe('<ViewMarker>', () => {
     const api = createRef<SceneCanvasApi>();
     const scene = createScene<D, 'main', P>({ systemLayers: [{ id: 'main' }] });
     const surface = (muted: boolean) => (
-      <SceneCanvas scene={scene} layers={{}} width={400} height={300} view={ROOT} ref={api} actions={muted ? { 'view-marker.drag': null } : {}}>
+      <SceneCanvas scene={scene} layers={{}} width={400} height={300} defaultView={ROOT} ref={api} actions={muted ? { 'view-marker.drag': null } : {}}>
         <Probe />
         <ViewMarker {...MARKER} />
       </SceneCanvas>
@@ -169,5 +169,27 @@ describe('<ViewMarker>', () => {
     expect(registry!.markerAt('pip', { x: 200, y: 150 })).not.toBeNull();
     r.rerender(surface(true));
     expect(registry!.markerAt('pip', { x: 200, y: 150 })).toBeNull();
+  });
+
+  it('lets a press fall through a marker whose source is a controlled camera with no handler', () => {
+    let registry: ViewRegistry | null = null;
+    function Probe() {
+      registry = useOptionalViewRegistry();
+      return null;
+    }
+    const api = createRef<SceneCanvasApi>();
+    const scene = createScene<D, 'main', P>({ systemLayers: [{ id: 'main' }] });
+    const surface = (onViewChange?: (v: View) => void) => (
+      <SceneCanvas scene={scene} layers={{}} width={400} height={300} view={ROOT} onViewChange={onViewChange} ref={api}>
+        <Probe />
+        <ViewMarker {...MARKER} />
+      </SceneCanvas>
+    );
+    const r = render(surface());
+    add(api, PIP);
+    expect(registry!.markerAt('pip', { x: 200, y: 150 })).toBeNull();
+    // Read live: a handler arriving after mount makes it draggable.
+    r.rerender(surface(() => {}));
+    expect(registry!.markerAt('pip', { x: 200, y: 150 })).not.toBeNull();
   });
 });
