@@ -109,7 +109,7 @@ export function sliderDrags<T extends Thumb>(live: () => SliderPress<T>, hold: (
         // preventDefault suppresses the focus the press would otherwise give the thumb, and the arrow keys are on the thumb.
         at.thumbAt(index)!.focus();
         press.event.preventDefault();
-        return (press.event.shiftKey && allowShiftAll ? shiftAllRun(press, at) : null) ?? thumbRun(press, at, latest, index, hold);
+        return (press.event.shiftKey && allowShiftAll ? shiftAllRun(press, at, index) : null) ?? thumbRun(press, at, latest, index, hold);
       }),
     },
     {

@@ -8248,3 +8248,10 @@ Calls the lanes made without a ruling:
 - 2026-12-24 (the ruling's direction, scour fix 1733): once a run is won or lost the toggle reads "run over" and is
   disabled, `restart` being the way on; the flagpole slide and the ending card keep moving, as `frameWorld` and
   `stepEnding` are documented to. Letting pause freeze the ending was the alternative (apps.site.demos_12 D10, D13).
+
+## Audit scour fix 1743 (2026-12-25): `Slider` drags and placement
+
+- 2026-12-25 (the ruling's direction, scour fix 1743): every `Slider` drag follows the pointer from its press, each
+  reading unwrapped about the last, rather than reading it afresh as a place. A thumb dragged past the seam of a whole
+  ring, or into the gap of an open arc, stays at the end it reached instead of jumping to the other; an off-center grab
+  keeps its offset past either end. Correctness picked this over the jump (ui.components.Slider.geometry D36, D41, D29).

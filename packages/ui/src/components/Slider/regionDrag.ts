@@ -1,7 +1,7 @@
 import { editRun, swallowNextClick, type ControlDragRun, type ControlPress } from '@weasel-js/routing';
 import { boundedReach, pairBounds, regionLimits, regionReach, shiftedPair, type PairSpan, type RegionPair } from './regionPlace';
 import type { SliderPress } from './sliderDrags';
-import { dragSpanOf } from './thumbDrags';
+import { dragSpanOf, trackPointer } from './thumbDrags';
 import { staysOrdered, stopShifted } from './thumbDragValues';
 import { thumbsPart } from './thumbParts';
 import type { Thumb } from './types';
@@ -12,11 +12,13 @@ export function regionRun<T extends Thumb>(press: ControlPress, at: SliderPress<
   const { props, geometry, span: { min, max }, scale: { valueToFraction, fractionToValue, snap } } = at;
   const { thumbs } = props;
   if (index === 0 || index >= thumbs.length) return null;
-  const start = geometry.measure(press.at.x, press.at.y);
-  if (!start) return null;
+  const f = thumbs.map(t => valueToFraction(t.value));
+  // Followed from the press, read about the region's middle.
+  const pointer = trackPointer(geometry, press.at, (f[index - 1]! + f[index]!) / 2);
+  if (!pointer) return null;
+  const start = pointer.start;
   const edit = at.edits.begin(thumbsPart(thumbs, [index - 1, index]));
   if (!edit) return null;
-  const f = thumbs.map(t => valueToFraction(t.value));
   const dragSpan = dragSpanOf(at);
   const limits = regionLimits(thumbs, index, f, valueToFraction, dragSpan);
   const pair = [index - 1, index] as const;
@@ -49,7 +51,7 @@ export function regionRun<T extends Thumb>(press: ControlPress, at: SliderPress<
     return shiftedPair(region, to - start.gRaw, { ...snap, pull });
   };
   const run = editRun(edit, (to, { modifiers }): number[] | null => {
-    const m = geometry.measure(to.x, to.y);
+    const m = pointer.move(to.x, to.y);
     return m && placed(m.gRaw, modifiers.alt ? 0 : snap.pullPx / m.length);
   });
   return {
