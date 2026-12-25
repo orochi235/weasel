@@ -12,6 +12,9 @@ export const DOCK_HOST = 'data-dock-host';
 /** Marks a dock's slot whose bar sits at the far end of its row. */
 export const DOCK_END = 'data-dock-end';
 
+/** Marks the element a dock row draws its end bars in, packed against the row's far end. */
+export const DOCK_ENDS = 'data-dock-ends';
+
 /** Marks a ToolbarDock's own element, so one nested in another's workspace keeps its marks to itself. */
 export const DOCK_ROOT = 'data-toolbar-dock';
 
@@ -114,8 +117,9 @@ export function spreadTarget(layout: ToolbarLayout, barId: string, to: BarTarget
 /** Marks the slot a lifted bar leaves in its row, holding the bar's id, which keeps the bar's room while it floats. */
 export const DOCK_HELD = 'data-dock-held';
 
-/** The slots of a dock row in order: each bar's, the slot a lifted bar holds included. */
-export const rowSlots = (row: Element): HTMLElement[] => Array.from(row.querySelectorAll<HTMLElement>(`:scope > [${DOCK_BAR}], :scope > [${DOCK_HELD}]`));
+/** The slots of a dock row in order, its end bars' group included: each bar's, the slot a lifted bar holds too. */
+export const rowSlots = (row: Element): HTMLElement[] =>
+  Array.from(row.querySelectorAll<HTMLElement>([`[${DOCK_BAR}]`, `[${DOCK_HELD}]`].flatMap((slot) => [`:scope > ${slot}`, `:scope > [${DOCK_ENDS}] > ${slot}`]).join(', ')));
 
 /** The id of the bar a row's slot is for. */
 const slotBar = (slot: Element): string => slot.getAttribute(DOCK_BAR) ?? slot.getAttribute(DOCK_HELD)!;

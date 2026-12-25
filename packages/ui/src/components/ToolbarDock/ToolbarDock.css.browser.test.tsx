@@ -217,3 +217,49 @@ for (const dir of ['ltr', 'rtl'] as const) {
     expect(seen.at(-1)?.docks).toEqual({ top: [['a']], left: [], home: [] });
   });
 }
+
+const Tall = ({ label }: { label: string }) => <span className={s.tall}><Grip label={label} /></span>;
+const rect = (id: string) => document.querySelector(`[data-dock-bar="${id}"]`)!.getBoundingClientRect();
+
+/** A wrapping dock on `edge` holding `row`, those in `atEnd` at its far end, `ghost` drawing nothing. */
+function wrapped(edge: 'top' | 'left', row: string[], atEnd: string[]) {
+  const vertical = edge === 'left';
+  const bars: DockBar[] = row.map((id) => ({ id, label: id, docks: ['d'], vertical, render: () => (id === 'ghost' ? null : vertical ? <Tall label={id} /> : <Wide label={id} />) }));
+  render(
+    <div className={`${s.frame} ${vertical ? '' : s.narrow}`}>
+      <ToolbarDock docks={[{ id: 'd', edge, wrap: true }]} bars={bars} layout={{ docks: { d: [row] }, floating: {}, atEnd }} />
+    </div>,
+  );
+  return document.querySelector('[data-dock-row]')!.getBoundingClientRect();
+}
+
+for (const edge of ['top', 'left'] as const) {
+  /** How far `id` falls short of the row's far end, along the row. */
+  const shortOfEnd = (row: DOMRect, id: string) => (edge === 'top' ? row.right - rect(id).right : row.bottom - rect(id).bottom);
+  /** Whether `id` starts a line after `before`'s. */
+  const wrapsPast = (id: string, before: string) => (edge === 'top' ? rect(id).top >= rect(before).bottom - 0.5 : rect(id).left >= rect(before).right - 0.5);
+
+  test(`a ${edge} wrap dock keeps an end bar wrapped alone at its line's far end`, () => {
+    const row = wrapped(edge, ['one', 'two', 'three'], ['three']);
+    expect(wrapsPast('three', 'one')).toBe(true);
+    expect(shortOfEnd(row, 'three')).toBeLessThan(1);
+  });
+
+  test(`a ${edge} wrap dock keeps a wrapped end bar at the far end past a hidden end bar`, () => {
+    const row = wrapped(edge, ['one', 'two', 'ghost', 'three'], ['ghost', 'three']);
+    expect(wrapsPast('three', 'one')).toBe(true);
+    expect(shortOfEnd(row, 'three')).toBeLessThan(1);
+  });
+
+  test(`a ${edge} wrap dock packs two end bars at the far end when they no longer fit beside the start bars`, () => {
+    const row = wrapped(edge, ['one', 'two', 'three'], ['two', 'three']);
+    expect(wrapsPast('three', 'one')).toBe(true);
+    expect(shortOfEnd(row, 'three')).toBeLessThan(1);
+    expect(shortOfEnd(row, 'two')).toBeGreaterThan(1);
+  });
+
+  test(`a ${edge} wrap dock spends no room on end bars that are all hidden`, () => {
+    wrapped(edge, ['one', 'ghost'], ['ghost']);
+    expect(getComputedStyle(document.querySelector('[data-dock-ends]')!).display).toBe('none');
+  });
+}

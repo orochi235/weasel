@@ -5,6 +5,7 @@ import { Bar, type BarOrientation } from '../Bar';
 import { barNodeChildren } from '../PrefsBar';
 import { ToolbarDock } from './ToolbarDock';
 import { useDockHandle } from './dockContext';
+import { rowSlots } from './dockDrop';
 import type { DockBar, DockSpec, ToolbarLayout } from './layout';
 
 // jsdom lays nothing out. The dock is 800 x 600. The top dock stacks rows 30 px deep from y 0 and the bottom one from
@@ -30,7 +31,7 @@ beforeAll(() => {
     if (!row) return rect(0, cross, 600, 30 * rows);
     const i = Number(row.getAttribute('data-dock-row'));
     if (this === row) return rect(0, cross + 30 * i, 600, 30);
-    const j = Array.from(row.children).indexOf(this);
+    const j = rowSlots(row).indexOf(this as HTMLElement);
     return rect(100 * j, cross + 30 * i, 100, 30);
   };
   globalThis.ResizeObserver = class {
