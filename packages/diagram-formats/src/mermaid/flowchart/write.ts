@@ -41,6 +41,19 @@ class MermaidWriter {
     const edgeIds = out.edges.flatMap((e) => (e.id !== undefined ? [e.id] : []));
     this.ids = mermaidIds([...items, ...edgeIds], { unicode: true, reserved: [...REST_KEYWORDS], id: FLOW_ID, anyCase: false });
     this.named = this.namedEdges(items.map((id) => this.id(id)));
+    this.warnUnwrittenIds(items.map((id) => this.id(id)));
+  }
+
+  /** Warns where an edge's own id is not written and would read back as another; not where it is only the id a reader
+   *  mints from the edge's ends (`from-to`, numbered or not), which nobody authored. */
+  warnUnwrittenIds(taken: readonly string[]): void {
+    const read = withEdgeIds(this.out.edges.map((e) => ({
+      from: this.id(e.from), to: this.id(e.to), ...(this.named.has(e) ? { id: e.id! } : {}),
+    })), taken);
+    const minted = (e: DataEdge) => e.id!.startsWith(`${e.from}-${e.to}`) && /^(?:-\d+)?$/.test(e.id!.slice(`${e.from}-${e.to}`.length));
+    if (this.out.edges.some((e, i) => e.id !== undefined && read[i]!.id !== e.id && !minted(e))) {
+      this.out.warnings.add('Mermaid link ids are one word; other link ids were dropped and read back as their ends.');
+    }
   }
 
   /** The edges a reader would give another id unless it is written, grown until every one left is minted its own. An id

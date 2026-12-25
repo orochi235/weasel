@@ -246,3 +246,23 @@ describe('a node outlined by a path', () => {
     expect(warnings).toContain('Mermaid has no bracket shape for some outlines; they were written as rectangles.');
   });
 });
+
+describe('an edge id the flowchart cannot hold', () => {
+  const LOST = 'Mermaid link ids are one word; other link ids were dropped and read back as their ends.';
+
+  it('is dropped with a warning', () => {
+    const { text, warnings } = writeFlowchart(pageOf({ nodes: [{ id: 'a' }, { id: 'b' }], edges: [{ id: 'checkout complete', from: 'a', to: 'b' }] }));
+    expect(text).toContain('  a --> b\n');
+    expect(warnings).toContain(LOST);
+  });
+
+  it('is not warned of where the id is written, or is only one a reader minted from its ends', () => {
+    const writable = writeFlowchart(pageOf({ nodes: [{ id: 'a' }, { id: 'b' }], edges: [{ id: 'done', from: 'a', to: 'b' }] }));
+    expect(writable.text).toContain('  a done@--> b\n');
+    expect(writable.warnings).not.toContain(LOST);
+    const read = readFlowchart('flowchart TD\n  my-node["x y"] --> b\n  my-node --> b').document;
+    expect(writeFlowchart(read).warnings).not.toContain(LOST);
+    const renamed = writeFlowchart(pageOf({ nodes: [{ id: 'a b' }, { id: 'c' }], edges: [{ id: 'a b-c', from: 'a b', to: 'c' }, { id: 'a b-c-2', from: 'a b', to: 'c' }] }));
+    expect(renamed.warnings).not.toContain(LOST);
+  });
+});
