@@ -50,19 +50,50 @@ export function markerSourceAim(source: ViewMarkerProps['source'], host: ViewMar
   return source === null || typeof source === 'string' ? host.aimOf(source) : source.aim();
 }
 
-/** A screen-space layer, id `view-marker:<id>`, drawing `props`'s source aim in the frame it is handed. */
-export function createViewMarkerLayer(props: () => ViewMarkerProps, host: ViewMarkerHost): RenderLayer<unknown> {
+/** The source object `source` names, or `undefined` for a view id. */
+const objectSource = (source: ViewMarkerProps['source']): AimSource | undefined =>
+  (source !== null && typeof source === 'object' ? source : undefined);
+
+/** One listener's subscription to a marker's source, following the source it was last taken on. */
+interface SourceSubscription {
+  listener: () => void;
+  source: AimSource | undefined;
+  off: () => void;
+}
+
+/** A screen-space layer, id `view-marker:<id>`, drawing `props`'s source aim in the frame it is handed. Its
+ *  subscription follows the source: each draw, or {@link ViewMarkerLayer.resubscribe}, that finds `props` naming
+ *  another source object drops the old one's subscription and takes the new one's, so the layer is the one owner
+ *  of what it listens to. */
+export function createViewMarkerLayer(props: () => ViewMarkerProps, host: ViewMarkerHost): ViewMarkerLayer {
   const { id } = props();
+  const subs = new Set<SourceSubscription>();
+  const follow = (sub: SourceSubscription): void => {
+    const source = objectSource(props().source);
+    if (source === sub.source) return;
+    const off = sub.off;
+    sub.source = source;
+    sub.off = NO_OFF;
+    off();
+    sub.off = source?.subscribe ? source.subscribe(sub.listener) : NO_OFF;
+  };
+  const resubscribe = (): void => { for (const sub of subs) follow(sub); };
   return {
     id: `view-marker:${id}`,
     label: `View marker ${id}`,
     space: 'screen',
-    // Read when the canvas subscribes: a source swapped later is heard once it next resubscribes its layers.
     subscribe: (listener) => {
-      const { source } = props();
-      return source !== null && typeof source === 'object' && source.subscribe ? source.subscribe(listener) : () => {};
+      const sub: SourceSubscription = { listener, source: undefined, off: NO_OFF };
+      follow(sub);
+      subs.add(sub);
+      return () => {
+        if (!subs.delete(sub)) return;
+        sub.off();
+      };
     },
+    resubscribe,
     draw: (data, view, dims): DrawCommand[] => {
+      resubscribe();
       const { source, target, style } = props();
       if (source === target) return [];
       const aim = markerSourceAim(source, host);
@@ -80,6 +111,15 @@ export function createViewMarkerLayer(props: () => ViewMarkerProps, host: ViewMa
       }];
     },
   };
+}
+
+const NO_OFF = (): void => {};
+
+/** A marker's layer, with the call that moves its subscription onto the source its props name now. */
+export interface ViewMarkerLayer extends RenderLayer<unknown> {
+  /** Follow the source the props name now: a caller handing the marker a new source object calls it once that is
+   *  committed. A draw calls it too. */
+  resubscribe(): void;
 }
 
 /** A press on a marker, held for the drag: where it started, and the aim it started from. */

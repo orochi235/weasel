@@ -113,7 +113,7 @@ export {
   createViewMarkerLayer, grabViewMarker, VIEW_MARKER_DEFAULT_STYLE, VIEW_MARKER_HIT_SLOP_PX,
 } from '../domains/viewports/viewMarker';
 export type {
-  ViewMarkerProps, ViewMarkerStyle, ViewMarkerHost, AimSource, ViewMarkerGrab,
+  ViewMarkerProps, ViewMarkerStyle, ViewMarkerHost, AimSource, ViewMarkerGrab, ViewMarkerLayer,
 } from '../domains/viewports/viewMarker';
 export {
   VIEW_MARKER_DRAG, createViewMarkerDragAction, createViewMarkerContribution, isViewMarkerHit, viewMarkerAffordance,

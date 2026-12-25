@@ -8,7 +8,7 @@ import { aimSpace2d, type AimSpace } from 'domains/viewports/aim';
 import type { ResolvableView } from 'domains/viewports/viewResolver';
 import type { View } from 'core/viewport/view';
 import {
-  createViewMarkerLayer, grabViewMarker, type ViewMarkerHost, type ViewMarkerProps,
+  createViewMarkerLayer, grabViewMarker, type ViewMarkerHost, type ViewMarkerLayer, type ViewMarkerProps,
 } from 'domains/viewports/viewMarker';
 import { viewMarkerAffordance } from 'domains/viewports/viewMarkerDrag';
 
@@ -24,6 +24,9 @@ export interface ViewMarkerRegistry {
   /** The topmost interactive marker drawn in `target` under `world` (a point
    *  in `target`'s world), as the affordance a press there routes. */
   markerAt(target: string | null, world: { x: number; y: number }): AffordanceHit | null;
+  /** Move the subscription of the marker registered with `props` onto the source its props name now: called after
+   *  each commit of a marker, so one handed a new source object hears that source from then on. */
+  resubscribeMarker(props: () => ViewMarkerProps): void;
   /** Lets `markerAt` answer while `open()` says the surface binds a marker drag;
    *  until then it answers `null`, so a press falls through. Returns an undo. */
   gateMarkers(open: () => boolean): () => void;
@@ -33,7 +36,7 @@ export interface ViewMarkerRegistry {
  *  target, not a live read, so every stack agrees until the marker registers again under a new one. */
 export interface RegisteredMarker {
   props: () => ViewMarkerProps;
-  layer: RenderLayer<unknown>;
+  layer: ViewMarkerLayer;
   target: string | null;
 }
 
@@ -89,6 +92,9 @@ export function createViewMarkerRegistry(
       markers.add(marker);
       deps.changed();
       return () => { if (markers.delete(marker)) deps.changed(); };
+    },
+    resubscribeMarker: (props) => {
+      for (const marker of markers) if (marker.props === props) marker.layer.resubscribe();
     },
     markerLayers: (target) => live().filter((m) => m.registered === target).map((m) => m.layer),
     markerAt: (target, world) => {
