@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { nodeText, opaqueElementIn, reusableNode } from './nodeText';
+import { nodeRuns, nodeText, opaqueElementIn, reusableNode } from './nodeText';
 
 it('reads a bigint child as its digits, as React renders it', () => {
   expect(nodeText(<>{10n} items</>)).toBe('10 items');
@@ -48,4 +48,14 @@ it('finds no component inside a hidden host element, which renders nothing', () 
   function Label() { return 'Save'; }
   expect(opaqueElementIn(<>Go<span hidden><Label /></span></>)).toBeUndefined();
   expect(opaqueElementIn(<>Go<span><Label /></span></>)).toBe('Label');
+});
+
+it('splits a label into the runs a change of font marks, and none where its font never changes', () => {
+  expect(nodeRuns(<>Save <b>all</b></>)).toEqual([{ text: 'Save ' }, { text: 'all', weight: ['bolder'] }]);
+  expect(nodeRuns(<strong>A<em>b</em></strong>)).toEqual([{ text: 'A', weight: ['bolder'] }, { text: 'b', weight: ['bolder'], italic: true }]);
+  expect(nodeRuns(<span style={{ fontWeight: 300 }}>x<b>y</b></span>)).toEqual([{ text: 'x', weight: [300] }, { text: 'y', weight: [300, 'bolder'] }]);
+  expect(nodeRuns(<b style={{ fontWeight: 'normal' }}>x</b>)).toEqual([{ text: 'x', weight: [400] }]);
+  expect(nodeRuns(<i style={{ fontStyle: 'normal' }}>x</i>)).toBeUndefined();
+  expect(nodeRuns(<>Save <span>all</span>{' '}{3}</>)).toBeUndefined();
+  expect(nodeRuns(<>Save<b hidden> all</b></>)).toBeUndefined();
 });

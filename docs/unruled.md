@@ -21,6 +21,11 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   `writing-mode`, and `--btn-height`, `--btn-padx`, `--btn-fontsize`, `--btn-fontweight`), rather than measuring a box
   the button never draws. A `--wzl-*` token in the style overlays `env.token`. `text-transform` is past the ruling's
   list, on its rule: it changes the label's width.
+- 2026-12-25 (the ruling's direction, scour fix 1780): `ButtonFace` takes optional `runs` (`LabelRun`: text, a list
+  of `FontWeightStep`s from the button's weight, `italic`) and `labelWidth`. `buttonFaceOf` fills `runs` from `b` and
+  `strong` (`bolder`), `i` and `em` (italic), and inline `fontWeight` and `fontStyle`, only when the label is read by
+  its text content; `measureButton` sums the runs, whitespace collapsed across the joined text. `DomButtonState`
+  takes `labelWidth(label)` for a font a class sets. `HudButtonState` omits both, since the HUD draws one font.
 
 ## Audit scour fix 1774 (2026-12-25): labkit lens routing
 

@@ -1,5 +1,6 @@
 import { cloneElement, Fragment, isValidElement, type ReactElement, type ReactNode } from 'react';
 import { createPart } from '@weasel-js/registry';
+import type { FontWeightStep, LabelRun } from '@weasel-js/ui-logic';
 
 /** The text a React node renders: its strings, numbers and bigints, through elements' children and any iterable, in
  *  order. A host element its props hide (`hidden`, or an inline `display: 'none'`) renders none; `aria-hidden` text
@@ -9,6 +10,58 @@ export function nodeText(node: ReactNode): string {
   if (isValidElement<{ children?: ReactNode }>(node)) return hiddenHost(node) ? '' : nodeText(node.props.children);
   if (isIterable(node)) return Array.from(node, nodeText).join('');
   return '';
+}
+
+/** The font a stretch of text is set in, as the elements around it change the label's. */
+interface RunFont {
+  readonly weight: readonly FontWeightStep[];
+  readonly italic: boolean;
+}
+
+/** The text of `node` as {@link nodeText} reads it, split into the runs a change of font marks: `b` and `strong` set
+ *  theirs `bolder`, `i` and `em` italic, and an inline `fontWeight` or `fontStyle` its own. `undefined` where all of
+ *  it is in the label's own font. A font a class sets cannot be seen from props. */
+export function nodeRuns(node: ReactNode): LabelRun[] | undefined {
+  const runs: LabelRun[] = [];
+  walkRuns(node, { weight: [], italic: false }, runs);
+  return runs.some((r) => r.weight || r.italic) ? runs : undefined;
+}
+
+function walkRuns(node: ReactNode, font: RunFont, out: LabelRun[]): void {
+  if (typeof node === 'string' || typeof node === 'number' || typeof node === 'bigint') {
+    const text = String(node);
+    const last = out.at(-1);
+    if (last && sameFont(last, font)) out[out.length - 1] = { ...last, text: last.text + text };
+    else out.push({ text, ...(font.weight.length > 0 ? { weight: font.weight } : {}), ...(font.italic ? { italic: true } : {}) });
+    return;
+  }
+  if (isValidElement<{ children?: ReactNode }>(node)) {
+    if (!hiddenHost(node)) walkRuns(node.props.children, fontIn(node, font), out);
+    return;
+  }
+  if (isIterable(node)) for (const child of node) walkRuns(child, font, out);
+}
+
+const sameFont = (run: LabelRun, font: RunFont): boolean =>
+  (run.italic ?? false) === font.italic && (run.weight ?? []).join() === font.weight.join();
+
+/** The font inside `node`, a host element, given the font around it: its tag's default style, then its inline one. */
+function fontIn(node: ReactElement, around: RunFont): RunFont {
+  if (typeof node.type !== 'string') return around;
+  let weight: readonly FontWeightStep[] = node.type === 'b' || node.type === 'strong' ? [...around.weight, 'bolder'] : around.weight;
+  let italic = node.type === 'i' || node.type === 'em' ? true : around.italic;
+  const style = (node.props as { style?: { fontWeight?: unknown; fontStyle?: unknown } | null }).style;
+  const set = style?.fontWeight;
+  // An inline weight replaces the tag's own, so `bolder` and `lighter` step from the weight around the element.
+  if (set === 'bolder' || set === 'lighter') weight = [...around.weight, set];
+  else if (set === 'bold') weight = [700];
+  else if (set === 'normal') weight = [400];
+  else if (typeof set === 'number' || (typeof set === 'string' && set.trim() !== '' && Number.isFinite(Number(set)))) {
+    weight = [Number(set)];
+  }
+  if (style?.fontStyle === 'italic' || style?.fontStyle === 'oblique') italic = true;
+  else if (style?.fontStyle === 'normal') italic = false;
+  return { weight, italic };
 }
 
 /** The name of the first component element in `node` (any type but a host tag or a fragment), whose rendered text

@@ -105,6 +105,17 @@ describe('domButton', () => {
     expect(domButton.measure({ children: 'Save', style }, UNBOUNDED, env)).toMatchObject({ width: 64, height: 40 });
   });
 
+  it('measures a bold run of the label in its own weight, and takes a label width it is given', () => {
+    const bold: MeasureEnv = { ...env, text: (t, font) => ({ width: t.length * ((font.weight ?? 400) >= 600 ? 8 : 6), ascent: 10, descent: 2 }) };
+    expect(buttonFaceOf({ children: <>Save <b>all</b></> }).runs).toEqual([{ text: 'Save ' }, { text: 'all', weight: ['bolder'] }]);
+    expect(buttonFaceOf({ children: <>Save <b>all</b></> }, () => 'Save all').runs).toBeUndefined();
+    expect(domButton.measure({ children: <>Save <b>all</b></> }, UNBOUNDED, bold).width).toBe(5 * 6 + 3 * 8 + 24);
+    expect(domButton.measure({ children: 'Save all' }, UNBOUNDED, bold).width).toBe(8 * 6 + 24);
+    expect(domButton.measure({ children: 'Save', labelWidth: () => 40 }, UNBOUNDED, bold).width).toBe(40 + 24);
+    render(domButton.draw({ children: 'Save', labelWidth: () => 40 }, {}));
+    expect(screen.getByRole('button').hasAttribute('labelwidth')).toBe(false);
+  });
+
   it('measures through the shared measure and draws the button', () => {
     expect(domButton.measure({ children: 'Save' }, UNBOUNDED, env)).toMatchObject({ width: 48, height: 28 });
     render(domButton.draw({ children: 'Save' }, {}));

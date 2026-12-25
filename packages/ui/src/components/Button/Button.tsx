@@ -6,7 +6,7 @@ import {
   buttonParts, measureButton, type ButtonFace, type ButtonLayout, type ButtonPart, type ButtonSize,
   type HeadlessComponent, type MeasureEnv,
 } from '@weasel-js/ui-logic';
-import { nodeText, opaqueElementIn, reusableNode } from '../../nodeText';
+import { nodeRuns, nodeText, opaqueElementIn, reusableNode } from '../../nodeText';
 import type { DomTarget } from '../../createDomMeasureEnv';
 import s from './Button.module.css';
 import { Spinner } from '../Spinner';
@@ -187,9 +187,11 @@ export function buttonFaceOf(
 ): ButtonFace<ReactNode> {
   const { size = 'md', iconOnly, loading, leadingIcon, trailingIcon } = props;
   const children = reusableNode(props.children);
-  return iconOnly
-    ? { size, iconOnly: true, icon: children, loading }
-    : { size, label: shows(children) ? labelText(children) : undefined, leadingIcon, trailingIcon, loading };
+  if (iconOnly) return { size, iconOnly: true, icon: children, loading };
+  if (!shows(children)) return { size, label: undefined, leadingIcon, trailingIcon, loading };
+  // A label's own runs are its text content's; a `labelText` reads other text, whose runs props cannot show.
+  const runs = labelText === nodeText ? nodeRuns(children) : undefined;
+  return { size, label: labelText(children), ...(runs ? { runs } : {}), leadingIcon, trailingIcon, loading };
 }
 
 /** A {@link Button} as {@link domButton} reads it: its props, and how to read its label's text. */
@@ -197,6 +199,10 @@ export type DomButtonState = ButtonProps & {
   /** The text a label renders, where its React node does not hold it, as a component rendering a translation does
    *  not. Absent, the label is measured by its text content, and `measure` throws on a label holding a component. */
   labelText?(label: ReactNode): string;
+  /** The label's drawn width in px, where its props cannot tell it: a font, weight or spacing a class sets. Absent,
+   *  the label is measured from its text, a bold or italic run (`<b>`, `<em>`, an inline `fontWeight`) in its own
+   *  font. */
+  labelWidth?(label: ReactNode): number;
 };
 
 /** The slot before a label: it hands the button the label's baseline, as `measureButton` gives it. */
@@ -278,8 +284,9 @@ export const domButton: HeadlessComponent<DomButtonState, ButtonLayout, DomTarge
       throw new Error(`domButton.measure: the label holds <${opaque}>, whose rendered text it cannot read; pass that text as \`labelText\``);
     }
     const styled = styledEnv(state.style, env);
-    const face = buttonFaceOf({ ...state, children }, state.labelText);
+    const read = buttonFaceOf({ ...state, children }, state.labelText);
+    const face = state.labelWidth && read.label !== undefined ? { ...read, labelWidth: state.labelWidth(children) } : read;
     return measureButton(face, fills ? { ...c, minWidth: Math.max(c.minWidth, c.maxWidth) } : c, styled);
   },
-  draw: ({ labelText: _, ...props }, target) => <Button {...props} ref={target.ref} size={props.size ?? 'md'} />,
+  draw: ({ labelText: _text, labelWidth: _width, ...props }, target) => <Button {...props} ref={target.ref} size={props.size ?? 'md'} />,
 };

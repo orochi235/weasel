@@ -82,3 +82,33 @@ describe('buttonMetrics', () => {
     expect(buttonMetrics(env({ '--wzl-font-weight-medium': 'normal' })).font.weight).toBe(400);
   });
 });
+
+describe('a label set in runs', () => {
+  /** Text 6px a character at weight 500 or less, 7px at 600 or more, and 1px more when italic. */
+  const fonted = (): MeasureEnv => ({
+    ...env(),
+    text: (t, font) => ({ width: t.length * ((font.weight ?? 400) >= 600 ? 7 : 6) + (font.style === 'italic' ? 1 : 0), ascent: 10, descent: 2 }),
+  });
+  const width = (face: Parameters<typeof measureButton>[0]) => measureButton(face, UNBOUNDED, fonted()).layout.parts[0]!.rect.width;
+
+  it('measures a run made bolder in the weight CSS steps it to from the button\'s', () => {
+    // The button is 500; bolder from 500 is 700.
+    expect(width({ label: 'Save all', runs: [{ text: 'Save ' }, { text: 'all', weight: ['bolder'] }] })).toBe(5 * 6 + 3 * 7);
+    expect(width({ label: 'Save', runs: [{ text: 'Save', weight: [300, 'bolder'] }] })).toBe(4 * 6);
+    expect(width({ label: 'Save', runs: [{ text: 'Save', weight: ['lighter'] }] })).toBe(4 * 6);
+    expect(width({ label: 'Go', runs: [{ text: 'Go', italic: true }] })).toBe(2 * 6 + 1);
+  });
+
+  it('collapses whitespace across the joined runs, not within each', () => {
+    const runs = [{ text: '  Save  ' }, { text: '  all ', weight: ['bolder' as const] }];
+    expect(width({ label: '  Save    all ', runs })).toBe(5 * 6 + 3 * 7);
+  });
+
+  it('measures a face without runs exactly as before', () => {
+    expect(measureButton({ label: 'Save' }, UNBOUNDED, fonted())).toEqual(measureButton({ label: 'Save' }, UNBOUNDED, env()));
+  });
+
+  it('takes a label width the target gives in place of its text\'s', () => {
+    expect(width({ label: 'Save', labelWidth: 50 })).toBe(50);
+  });
+});
