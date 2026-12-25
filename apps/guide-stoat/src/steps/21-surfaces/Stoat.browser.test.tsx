@@ -1,6 +1,7 @@
 import '@weasel-js/theme/tokens.css';
 import { cleanup, fireEvent, render, within, type RenderResult } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
+import { page } from 'vitest/browser';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
 import { Stoat } from './Stoat';
 
@@ -55,6 +56,8 @@ function controls(view: RenderResult) {
 
 /** Stoat at 100%, where a world unit is a CSS pixel. */
 async function atHome() {
+  // Wide enough for the canvas at its full 560 by 320 beside the sidebar, so its CSS pixels are the points below.
+  await page.viewport(1280, 800);
   const view = render(<Stoat />);
   const ui = controls(view);
   fireEvent.click(ui.button('100%'));

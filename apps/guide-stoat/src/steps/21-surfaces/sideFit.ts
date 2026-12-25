@@ -1,0 +1,38 @@
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useElementSize } from '@weasel-js/routing/react';
+import { SIDE } from './prefs';
+
+/** The least canvas the panels leave beside them, and the seam's own width, in CSS pixels. */
+const LEAST_STAGE = 160;
+const SEAM = 4;
+
+/** How the panels fit the body they share with the canvas. */
+export interface SideFit {
+  /** The body, for the element holding the canvas, the seam, and the panels. */
+  body: RefObject<HTMLDivElement | null>;
+  /** The preferred width, held to `min` and `max`. */
+  width: number;
+  /** The seam's bounds: no narrower than what the panels hold, and no wider than leaves the least canvas. */
+  min: number;
+  max: number;
+  /** The body is too narrow for both, so the panels go under the canvas. */
+  stacked: boolean;
+}
+
+/** Fits panels that hold something `content` wide into the measured body, as close to the `preferred` width as it
+ *  allows. The preference itself is never rewritten, so a wider frame gives it back. */
+export function useSideFit(preferred: number, content: number): SideFit {
+  const body = useRef<HTMLDivElement>(null);
+  const bodyWidth = useElementSize(body).width;
+  // What the sidebar's border and scrollbar take from its width.
+  const [chrome, setChrome] = useState(0);
+  useLayoutEffect(() => {
+    const panels = body.current?.querySelector<HTMLElement>('.stoat-side');
+    if (panels && bodyWidth > 0) setChrome(panels.offsetWidth - panels.clientWidth);
+  }, [bodyWidth]);
+  const min = Math.max(SIDE.min, content + chrome);
+  const room = bodyWidth - LEAST_STAGE - SEAM;
+  // A body not measured yet, at 0, gives the full range.
+  const max = bodyWidth === 0 ? SIDE.max : Math.min(SIDE.max, Math.max(min, room));
+  return { body, width: Math.min(Math.max(preferred, min), max), min, max, stacked: bodyWidth > 0 && room < min };
+}
