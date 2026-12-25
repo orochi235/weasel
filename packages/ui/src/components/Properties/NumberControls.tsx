@@ -337,10 +337,7 @@ function EditableReadout({ named, value, min, max, step, reach, settle, toTrack,
         value={draft ?? shown}
         {...hold.attrs}
         readOnly={hold.refuses}
-        onFocus={(e) => {
-          typing.focus();
-          e.currentTarget.select();
-        }}
+        onFocus={(e) => e.currentTarget.select()}
         onChange={(e) => {
           // Swapped in place, so React finds the DOM already holding the draft and leaves the caret where it was.
           const box = e.currentTarget;

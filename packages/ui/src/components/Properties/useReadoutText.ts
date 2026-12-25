@@ -1,10 +1,10 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 
-/** The text typed into a slider's readout, from focus to the one callback that ends it. */
+/** The text typed into a slider's readout, from the first keystroke to the one callback that ends it. */
 export interface ReadoutText {
-  /** What the box holds while it is focused, or null where it shows the value. */
+  /** What has been typed into the box, or null where it shows the value: focusing is no edit, so a focused box with
+   *  nothing typed still follows the value. */
   draft: string | null;
-  focus: () => void;
   type: (text: string) => void;
   /** Ends the typing as left: sent where it reads as another value, else canceled. Nothing where nothing was typed. */
   leave: () => void;
@@ -69,7 +69,6 @@ export function useReadoutText({ value, shown, read, refuses, onChange, onCancel
 
   return {
     draft, leave, cancel, step,
-    focus: () => setDraft(shown),
     type: (text) => {
       typed.current = text;
       setDraft(text);
