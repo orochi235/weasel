@@ -3,6 +3,7 @@ import { getPaintKind, nativeSvgKind } from '@weasel-js/paint-kinds';
 import { getMarker, isPatternPaint, markerKeyOf, markerOf } from '@weasel-js/core';
 import type { MarkerEntry, Paint, MarkerRef, Path } from '@weasel-js/core';
 import { deepEqual, escapeAttr } from '@weasel-js/registry';
+import { opaqueHexOfBytes, tryParseColor } from '@weasel-js/paint';
 import { gradientXml, usesInterpolateAttr } from './gradients';
 import { patternXml } from './patterns';
 import { markerDefOf, markerDefXml, shortHash, type MarkerDef } from './markerDefs';
@@ -202,15 +203,25 @@ function paintServerXml(id: string, paint: Paint, onWarn?: (m: string) => void):
 }
 
 /**
- * The color a renderer that cannot resolve the reference should paint. `none`
- * when the paint has no single color to name — nothing painted is at least
- * honest, where an invented black is not.
+ * The color a renderer that cannot resolve the reference should paint: the
+ * kind's own color, or where that is fully transparent, the first stop in
+ * drawn order that is not, written opaque. A renderer that needs the fallback
+ * may predate 8-digit hex and alpha in a paint, so a translucent stop goes out
+ * in six digits rather than lose the color it names. `none` when the paint has
+ * no color to name, or every one is fully transparent: nothing painted is at
+ * least honest, where an invented black is not.
  */
 function paintFallback(paint: Paint): string {
-  const color = getPaintKind(paint.kind)?.colorOf(paint);
-  if (!color) return 'none';
-  // A renderer that needs the fallback may predate 8-digit hex, so an opaque
-  // color goes out in 6; a translucent one keeps the alpha it would lose.
-  const opaque = /^#([0-9a-f]{6})ff$/i.exec(color);
-  return opaque ? `#${opaque[1].toLowerCase()}` : color;
+  const kind = getPaintKind(paint.kind);
+  const own = kind?.colorOf(paint);
+  const stops = kind?.stopsOf?.(paint).map((s, i) => ({ s, i })).sort((a, b) => a.s.offset - b.s.offset || a.i - b.i) ?? [];
+  for (const color of [own, ...stops.map(({ s }) => s.color)]) {
+    if (!color) continue;
+    const rgba = tryParseColor(color);
+    // A color the parser cannot read (a `var()`) goes out as written.
+    if (!rgba) return color;
+    const opaque = opaqueHexOfBytes(rgba.map((c) => Math.round(c * 255)));
+    if (opaque) return opaque;
+  }
+  return 'none';
 }

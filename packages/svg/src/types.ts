@@ -222,6 +222,11 @@ export interface SvgTextNode {
   /** The animated elements its paint properties come from, where a clip moves them: its own
    *  element's or a group's it inherits from. */
   animatedFrom?: SvgAnimatedFrom;
+  /** Beside `runs`, one per run: the animated `fill-opacity` and `stroke-opacity` reaching the paints a run holds
+   *  of its own, where a clip moves them, each `alpha` all that paint shows but the animated value. `null` for a
+   *  run no animated one reaches, a run that states its own static `fill-opacity` among them. The node's own
+   *  `animatedFrom` reaches only its own `fill` and `stroke`. */
+  runsAnimatedFrom?: (SvgAnimatedFrom | null)[];
   /** Opaque per-element bag for declared namespaces. See `NamespaceMeta`. */
   meta?: NamespaceMeta;
 }
