@@ -45,6 +45,8 @@ interface Press {
   session: PointerSession;
 }
 
+const isShadowRoot = (node: Node): node is ShadowRoot => node.nodeType === Node.DOCUMENT_FRAGMENT_NODE && 'host' in node;
+
 /** The open edit and the press of one input. */
 export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<number>, now: () => RangeNow): RangeSession {
   let edit: Edit<number> | null = null;
@@ -55,6 +57,8 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
   let echo: 'kept' | 'canceled' | 'plain' | null = null;
   const inPlace = createInPlace(el, edits, now, () => edit === null);
   const swallowed = new WeakSet<Event>();
+  // The shadow hosts the range sits in, as `listen` last found them.
+  const hosts = new Set<Element>();
   const swallows = (type: string) => press?.kind === 'dead' || (type === 'change' && echo === 'canceled');
   const start = () => {
     const { drawn, mixed } = now();
@@ -159,9 +163,15 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
     const { held, reports } = now();
     track(ev, held ? 'dead' : reports ? 'live' : 'plain', true);
   };
-  // Capture taken by another element ends the browser's drag; the native thumb's own, inside the input, does not.
+  // Capture taken by another element ends the browser's drag; the native thumb's own, inside the input, does not. Heard
+  // on every root from the range's own out to the document, since a closed shadow root hides the range from the
+  // paths outside it: where the capture's target is a host the range sits in, that root cannot tell, and leaves it to
+  // the roots inside unless the host itself holds the capture.
   const onTaken = (ev: PointerEvent): void => {
-    if (press?.session.pointerId === ev.pointerId && !ev.composedPath().includes(el)) letGo(false);
+    if (press?.session.pointerId !== ev.pointerId || ev.composedPath().includes(el)) return;
+    const at = ev.target as Element | null;
+    if (at !== null && hosts.has(at) && at.hasPointerCapture?.(ev.pointerId) !== true) return;
+    letGo(false);
   };
   const onKey = (ev: KeyboardEvent): void => {
     // A key after a release is not that release's click.
@@ -186,12 +196,19 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
     keyup: inPlace.onKeyUp, blur: onBlur,
   } as const;
   const listen = () => {
-    const doc = el.ownerDocument;
+    // The shadow roots the range sits in, innermost first, then its document.
+    const roots: Node[] = [];
+    hosts.clear();
+    for (let root = el.getRootNode(); isShadowRoot(root); root = root.host.getRootNode()) {
+      roots.push(root);
+      hosts.add(root.host);
+    }
+    roots.push(el.ownerDocument);
     for (const [type, fn] of Object.entries(listeners)) el.addEventListener(type, fn as EventListener);
-    doc.addEventListener('gotpointercapture', onTaken, true);
+    for (const root of roots) root.addEventListener('gotpointercapture', onTaken as EventListener, true);
     return () => {
       for (const [type, fn] of Object.entries(listeners)) el.removeEventListener(type, fn as EventListener);
-      doc.removeEventListener('gotpointercapture', onTaken, true);
+      for (const root of roots) root.removeEventListener('gotpointercapture', onTaken as EventListener, true);
     };
   };
   const end = (): void => {

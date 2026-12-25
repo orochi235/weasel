@@ -224,6 +224,48 @@ describe('InlineRange edit protocol', () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
+  describe('in a closed shadow root', () => {
+    const mountClosed = (nested: boolean) => {
+      const outer = document.body.appendChild(document.createElement('div'));
+      let root = outer.attachShadow({ mode: 'closed' });
+      if (nested) root = root.appendChild(document.createElement('div')).attachShadow({ mode: 'closed' });
+      const sibling = root.appendChild(document.createElement('button'));
+      const container = root.appendChild(document.createElement('div'));
+      const onCancel = vi.fn();
+      const onChange = vi.fn();
+      const view = render(<InlineRange aria-label="Width" min={0} max={20} value={5} onValueChange={onChange} onValueCancel={onCancel} />, { container });
+      const input = container.querySelector('input')!;
+      fireEvent.pointerDown(input, { pointerId: 1, button: 0 });
+      fireEvent.input(input, { target: { value: '9' } });
+      return { input, sibling, onCancel, onChange, done: () => { view.unmount(); outer.remove(); } };
+    };
+
+    it.each([false, true])('keeps a drag whose pointer the range itself captures (nested %s)', (nested) => {
+      const r = mountClosed(nested);
+      fireEvent.gotPointerCapture(r.input, { pointerId: 1 });
+      expect(r.onCancel).not.toHaveBeenCalled();
+      fireEvent.pointerUp(document, { pointerId: 1 });
+      expect(r.onChange.mock.calls).toEqual([[9]]);
+      r.done();
+    });
+
+    it.each([false, true])('cancels a drag whose pointer a sibling in the same root captures (nested %s)', (nested) => {
+      const r = mountClosed(nested);
+      fireEvent.gotPointerCapture(r.sibling, { pointerId: 1 });
+      expect(r.onCancel).toHaveBeenCalledTimes(1);
+      r.done();
+    });
+
+    it('cancels a drag whose pointer an element outside captures', () => {
+      const r = mountClosed(false);
+      const outside = document.body.appendChild(document.createElement('div'));
+      fireEvent.gotPointerCapture(outside, { pointerId: 1 });
+      expect(r.onCancel).toHaveBeenCalledTimes(1);
+      outside.remove();
+      r.done();
+    });
+  });
+
   it('a drag that loses its capture just before its release commits once, at the release', () => {
     const onChange = vi.fn();
     const onCancel = vi.fn();
