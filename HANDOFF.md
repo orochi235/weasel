@@ -4,7 +4,7 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## Merging weasel by hand (2026-12-25, msb account): third batch in its full run, start here
+## Merging weasel by hand (2026-12-25, msb account): third batch in its confirming run, start here
 
 Mike, word for word:
 
@@ -17,24 +17,26 @@ Mike, word for word:
 
 **Second batch: done.** 1730, 1734 to 1738, and 1740 are on `main` at dd0f0eb5ef, their ledgers recorded at 30d2555826, pushed, worktrees gone.
 
-**Third batch**: `batch/2026-12-25-hand3`, worktree `.worktrees/batch-2026-12-25-hand3`, closed at 53f0adb019. It holds 1739, 1741, 1743, and 1705's
+**Third batch**: `batch/2026-12-25-hand3`, worktree `.worktrees/batch-2026-12-25-hand3`, closed. It holds 1739, 1741, 1743, and 1705's
 repair (`scour1705-35-forge-repair`). 1739's conflict in `measuredBox.ts` keeps `main`'s measuring and calls 1739's shared `borderBoxOf`.
 Before the full run, the changed tests of 1739, 1741, and 1705 passed on the batch, with the typecheck, lint, and `check:unnameable`; 1743's passed on its own branch.
 
-**The runs**, detached at 2026-12-25 ~00:55, logs and `.exit` files in `/private/tmp/claude-501/s/928290618151/scratchpad/`:
-`hand3-full` (`test:fleet -- HEAD`) and `hand3-postbuild`.
+**The runs**, logs and `.exit` files in `/private/tmp/claude-501/s/928290618151/scratchpad/`: the full run on 53f0adb019 is finished. Post-build and
+browser passed; the rest failed in one file, labkit's `LensZoom.editProtocol.test.tsx`, whose fake layout sized 1743's new thumb probe as the
+lens body. Fixed in d05a7ba864, and that folder's 36 files pass. `hand3-confirm`, launched 2026-12-25 ~01:05, is the only thing outstanding:
+that file plus the gate, on the batch tip d05a7ba864.
 
 **Next:**
 
-1. Both `.exit` files 0, and the `fleet-tree:` lines naming 53f0adb019: land from the main checkout with `git merge --no-ff batch/2026-12-25-hand3`.
-   On a failure, fix it on the batch, then `npm run test:fleet -- HEAD --since 53f0adb019` from the batch worktree. Say `HEAD`: given a sha, the runner sees no branch and selects every test.
+1. `hand3-confirm.exit` is 0 and its `fleet-tree:` line names d05a7ba864: land from the main checkout with `git merge --no-ff batch/2026-12-25-hand3`.
+   If it never finished, relaunch from the batch worktree: `npm run test:fleet -- HEAD --since 53f0adb019` (`HEAD`, never a sha, or it selects every test).
 2. Ledgers, from the main checkout, with S as that scratchpad: `node $S/record.mjs $S/ledger-bak 1739 1741 1743 --write` and
    `node $S/record1705.mjs $S/ledger-bak --write` (both previewed, nothing saved: 1739's 29 defects, 1741's 1, 1743's 27, all fixed, and 1705's 18 fixed and 2 not
    defects), then `skulkr scour land --hand --dry --tenant weasel`. It should list those four; run it without `--dry` (about 3 minutes).
 3. 1741 also fixes quantity.format D33: close that defect against it.
 4. Ask Mike before pushing. Then remove the batch worktree and branch.
 
-**The batch after**: 1744 (green, scour1744-group-b1 at 9bd480ef24, a `major` geom changeset), and 1742's repair, 1745, and a paths and snap run, as the guided-drive session ("Weasel skulkr guided fix rounds") sends their tips. It
+**The batch after**: 1744 (green, scour1744-group-b1 at 9bd480ef24, a `major` geom changeset), `reorder-edge-scroll` (green at f4c5dbf6ac, Mike's direct ask), and 1742's repair, 1745, and a paths and snap run, as the guided-drive session ("Weasel skulkr guided fix rounds") sends their tips. It
 commits nothing more to a branch once it is in a batch, and it is filing 1705's sibling bugs in the other chapters itself.
 
 **Traps met.** `npm run test:batch` stops one half when the other fails, so the halves run apart. A fleet job other than vitest can
