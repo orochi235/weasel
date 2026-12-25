@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { clockPosition, createClock } from './clock';
 import { holdAt, holdPosition, seekInPass, shownInPass } from './hold';
+import type { ClockPosition } from './types';
 
 describe('seekInPass', () => {
   const place = (c: { elapsed: number; pass: number; phase: number }) => ({ elapsed: c.elapsed, pass: c.pass, phase: c.phase });
@@ -391,3 +392,52 @@ describe('holdPosition reads where the source stood from the record, not from th
     expect([h.clock.elapsed, h.clock.pass, h.clock.phase]).toEqual([200, 1, 1]);
   });
 });
+
+describe('an ended record reopened, declared, toggled and held after its loop grows', () => {
+  /** [pass, phase] of each way of standing at `at` once `{ duration: 1000 }`, ended, makes `loop` passes. */
+  function readings(loop: boolean | number, at: ClockPosition) {
+    const spec = { duration: 1000, loop };
+    const reopened = createClock(spec, at).clock;
+    const declared = createClock({ duration: 1000 });
+    declared.clock.seek(1000);
+    declared.declare(spec);
+    const toggled = createClock({ duration: 1000 });
+    toggled.clock.seek(1000);
+    toggled.clock.loop = loop;
+    const held = createClock({ duration: 1000 });
+    holdPosition(held, at);
+    held.clock.loop = loop;
+    return [reopened, declared.clock, toggled.clock, held.clock].map((c) => [c.pass, c.phase]);
+  }
+
+  it('stands at the end of the pass it ended in, whichever way it comes back', () => {
+    const ended = createClock({ duration: 1000, rate: 1 });
+    ended.clock.sync(0);
+    ended.clock.sync(1500);
+    const at = clockPosition(ended.clock, 1000);
+    expect(at.passEnd).toBeUndefined();
+    for (const loop of [true, 2, 3]) {
+      expect(readings(loop, at)).toEqual(Array(4).fill([0, 1]));
+    }
+  });
+
+  it('stands at the end of its pass for a record that names no pass, held as the loop grows', () => {
+    for (const duration of [1000, 500]) {
+      const h = createClock({ duration: 1000 });
+      holdPosition(h, { elapsed: 1000 });
+      expect([h.clock.pass, h.clock.phase]).toEqual([0, 1]);
+      h.clock.loop = 2;
+      h.clock.duration = duration;
+      expect([h.clock.pass, h.clock.phase]).toEqual([0, 1]);
+    }
+  });
+
+  it('ends a fractional last pass off the line', () => {
+    const h = createClock({ duration: 1000, loop: 1.5 });
+    holdPosition(h, { elapsed: 1500 });
+    expect([h.clock.pass, h.clock.phase]).toEqual([1, 0.5]);
+    h.clock.loop = 3;
+    expect([h.clock.elapsed, h.clock.pass, h.clock.phase]).toEqual([1500, 1, 0.5]);
+  });
+});
+

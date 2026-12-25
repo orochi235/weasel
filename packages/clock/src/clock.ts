@@ -1,7 +1,7 @@
 import { transport as createTransport, type Transport } from '@msb235/blits';
 import { createHistory } from '@weasel-js/history';
 import { createEmitter } from '@weasel-js/registry';
-import { passesOf } from './place';
+import { passesOf, recordedPlace } from './place';
 import {
   applyRun,
   change,
@@ -49,6 +49,10 @@ export function clockPosition(
     ...(clock.heading ? { ramp: { to: clock.heading.to, left: clock.heading.left } } : {}),
   };
 }
+
+/** The duration `at`'s elapsed was counted in: its `measured`, null for a run that never ended, else `duration`. */
+const measuredOf = (at: ClockPosition, duration: number): number =>
+  at.measured === undefined ? duration : (at.measured ?? Number.POSITIVE_INFINITY);
 
 /** Seeks the transport to `to`, or as far back as its history reaches. Under history a seek back restores the rate
  *  and ramp it had then, so the clock's are put back. */
@@ -248,7 +252,8 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
     set elapsed(to: number) {
       seekTransport(run, to);
     },
-    edge: at?.passEnd ?? false,
+    // Which side of a pass line a record stood on, read as a hold reads it, in the duration it was counted in.
+    edge: at ? recordedPlace(at, measuredOf(at, duration), passesOf(loop)).end : false,
     last: Number.NaN,
     changed: false,
     slept: false,
