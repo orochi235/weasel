@@ -33,6 +33,9 @@ function edgeGain(type: BiquadFilterType, top: boolean, A: number): number {
   }
 }
 
+const finite = (c: BiquadCoefficients): boolean =>
+  Number.isFinite(c.b0) && Number.isFinite(c.b1) && Number.isFinite(c.b2) && Number.isFinite(c.a1) && Number.isFinite(c.a2);
+
 /** The types that read `Q` as a plain quality factor rather than dB. */
 const PLAIN_Q: ReadonlySet<BiquadFilterType> = new Set(['bandpass', 'notch', 'allpass', 'peaking']);
 
@@ -121,18 +124,21 @@ export function biquadCoefficients(
   } else if (type !== 'lowpass') {
     checkFilterType(type);
   }
-  // A plain Q at 0 or below has no formula, and one so small that a pole rounds onto the unit circle (or alpha
-  // overflows) has only its limit left: the flat gain a node runs there.
-  if (PLAIN_Q.has(type) && !(Q > 0 && Math.abs(a2 / a0) < 1 && Number.isFinite(b0 / a0) && Number.isFinite(b2 / a0))) {
-    into.b0 = zeroQGain(type, A);
-    into.b1 = into.b2 = into.a1 = into.a2 = 0;
-    return into;
-  }
   into.b0 = b0 / a0;
   into.b1 = b1 / a0;
   into.b2 = b2 / a0;
   into.a1 = a1 / a0;
   into.a2 = a2 / a0;
+  // A plain Q at 0 or below has no formula, and one so small that a pole rounds onto the unit circle (or alpha
+  // overflows) has only its limit left: the flat gain a node runs there.
+  if (PLAIN_Q.has(type) && !(Q > 0 && finite(into) && Math.abs(into.a1) < 1 + into.a2 && into.a2 < 1)) {
+    into.b0 = zeroQGain(type, A);
+    into.b1 = into.b2 = into.a1 = into.a2 = 0;
+  } else if (!finite(into)) {
+    // A cutoff so near an end that the terms round away to 0 / 0: the end's flat gain, the formula's limit there.
+    into.b0 = edgeGain(type, frequency > sampleRate / 4, A);
+    into.b1 = into.b2 = into.a1 = into.a2 = 0;
+  }
   return into;
 }
 
