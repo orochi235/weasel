@@ -7,6 +7,7 @@ import {
 import { exportPages } from './exportPages';
 import { exportBackgroundOf, type ExportFormat, type ExportOptions, type ExportRegion, type ExportScene } from './exportTypes';
 import { exportRegionsOf } from './captureExport';
+import { PNG_EXPORT } from './regionPng';
 import { selectionRegion } from './selectionRegion';
 
 const calls: { id: string; regions: readonly ExportRegion[]; opts: ExportOptions }[] = [];
@@ -228,5 +229,22 @@ describe('selectionRegion', () => {
     const { scene } = plainScene();
     await exportRegions(scene, [selectionRegion(scene, ['e'])!], 'one');
     expect(calls[0]!.regions).toEqual([{ x: 100, y: 30, width: 40, height: 30 }]);
+  });
+});
+
+describe('registerExportFormat', () => {
+  it('compiles only for a format whose own options are all optional, as exportRegions hands them', () => {
+    // Never called: the types are what is checked (`npm run typecheck`).
+    const typed = (): void => {
+      type Required = ExportOptions & { dpi: number };
+      // @ts-expect-error exportRegions may call it with `{}`, which has no `dpi`.
+      registerExportFormat(fake('one', false) as ExportFormat<Required>);
+      registerExportFormat(fake('one', false) as ExportFormat<ExportOptions & { dpi?: number }>);
+      registerExportFormat(PNG_EXPORT);
+    };
+    expect(typeof typed).toBe('function');
+    const drop = registerExportFormat(PNG_EXPORT);
+    expect(exportFormatRegistry.get('png')).toBe(PNG_EXPORT);
+    drop();
   });
 });

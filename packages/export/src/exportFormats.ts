@@ -34,9 +34,13 @@ export const exportFormatRegistry: Reflection<ExportFormat> = {
  * registration. Registering an id already held overrides it, `png` included;
  * disposing uncovers what it displaced. `fallback` marks an engine default,
  * which a later registration replaces without the development clash warning.
+ *
+ * A format whose `TOptions` requires a key does not compile: `exportRegions`
+ * looks it up by id and hands it whatever its caller passed, `{}` included,
+ * so every option of its own is optional.
  */
 export function registerExportFormat<TOptions extends ExportOptions>(
-  format: ExportFormat<TOptions>,
+  format: ExportFormat<TOptions> & (Partial<TOptions> extends TOptions ? unknown : never),
   options?: Pick<PushOptions, 'fallback'>,
 ): () => void {
   ensureBuiltIns();

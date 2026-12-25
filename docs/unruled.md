@@ -8969,3 +8969,10 @@ Calls the lanes made without a ruling:
   solid border 1 unit wide, a default under its own colors, rather than taking the theme container's width and dash.
   The ruling said to draw them as the merged style holds them, but the theme's container is dashed, so every unstyled
   fragment would have turned dashed. Dividers stay dashed, at the border's width (diagram.sequence.tools D10, D17).
+
+## Audit scour fix 1795 (2026-12-25): export
+
+- 2026-12-25 (the ruling's direction, scour fix 1795): `registerExportFormat` refuses, at compile time, a format whose
+  `TOptions` requires a key, since `exportRegions` looks a format up by id and hands it whatever its caller passed,
+  `{}` included. A way for a format to declare required options, checked against the caller's, was the alternative;
+  the caller's options cannot be checked against a format named by a run-time id.
