@@ -25,6 +25,8 @@ export interface Voices {
   over(voice: LiveVoice): void;
   /** A voice processor did not carry out the steal of `voice`. */
   kept(voice: LiveVoice): void;
+  /** Drop `voice` as `'failed'`: what was to play it is gone. */
+  fail(voice: LiveVoice): void;
 }
 
 export interface VoicesDeps {
@@ -424,5 +426,6 @@ export function createVoices(deps: VoicesDeps): Voices {
       if (voice.source) stealNode(voice.slots, ctx.currentTime * 1000, teardown);
     },
     kept: readmitSlot,
+    fail: (voice) => teardown(voice, 'failed'),
   };
 }

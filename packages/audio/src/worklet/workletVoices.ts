@@ -8,8 +8,9 @@ import { VOICE_PROCESSOR, type FromProcessor, type ToProcessor, type VoiceProces
 
 /** Synth voices rendered by the voice processor, one processor per bus. */
 export interface WorkletVoices {
-  /** True once the processor has loaded into the context. */
-  ready(): boolean;
+  /** True once the processor has loaded into the context, and, given a bus, while that bus's processor has not
+   *  failed: its synth voices play on nodes from then on. */
+  ready(bus?: string): boolean;
   /** Settles once the processor has loaded, or has failed to. */
   loaded: Promise<void>;
   note(note: NoteOptions): Starter;
@@ -28,6 +29,8 @@ export interface WorkletVoicesDeps {
   over(voice: LiveVoice): void;
   /** The processor did not carry out a steal of `voice`. */
   kept(voice: LiveVoice): void;
+  /** Drop `voice`, booked and not yet due, as `'failed'`: its bus's processor is gone. */
+  fail(voice: LiveVoice): void;
 }
 
 /** What a voice's events are sent to, and the voices waiting on its `ended`. */
@@ -97,6 +100,24 @@ export function createWorkletVoices(ctx: BaseAudioContext, deps: WorkletVoicesDe
     },
   );
   const buses = new Map<string, Bus>();
+  /** Buses whose processor threw: it stays silent for good, so their synth voices play on nodes. */
+  const failed = new Set<string>();
+
+  /** Take bus `name` apart and settle every voice booked on it. One due already sounded, or would have, and ends
+   *  as it would have; `fail` drops one still waiting, unless the bus is going with the whole engine. */
+  const close = (name: string, bus: Bus, fail: ((voice: LiveVoice) => void) | null): void => {
+    buses.delete(name);
+    deps.slots(name).watch = undefined;
+    bus.node.port.onmessage = null;
+    bus.node.onprocessorerror = null;
+    bus.node.disconnect();
+    // The processor's `ended` can no longer arrive.
+    for (const { voice, source } of [...bus.booked.values()]) {
+      if (fail && ctx.currentTime * 1000 < voice.when) fail(voice);
+      else source.end();
+    }
+    bus.booked.clear();
+  };
 
   const ensureBus = (name: string): Bus => {
     let bus = buses.get(name);
@@ -128,7 +149,14 @@ export function createWorkletVoices(ctx: BaseAudioContext, deps: WorkletVoicesDe
         node.disconnect();
         throw err;
       }
-      bus = { node, booked };
+      const made: Bus = { node, booked };
+      node.onprocessorerror = () => {
+        if (buses.get(name) !== made) return;
+        console.warn(`@weasel-js/audio: the voice worklet on bus "${name}" failed, so its synth voices play on nodes`);
+        failed.add(name);
+        close(name, made, deps.fail);
+      };
+      bus = made;
       buses.set(name, bus);
     }
     return bus;
@@ -172,7 +200,7 @@ export function createWorkletVoices(ctx: BaseAudioContext, deps: WorkletVoicesDe
   };
 
   return {
-    ready: () => ready,
+    ready: (bus) => ready && (bus === undefined || !failed.has(bus)),
     loaded,
     note(note) {
       const { patch } = ownNote(note);
@@ -189,16 +217,10 @@ export function createWorkletVoices(ctx: BaseAudioContext, deps: WorkletVoicesDe
       }));
     },
     dispose() {
-      for (const [name, bus] of buses) {
-        deps.slots(name).watch = undefined;
+      for (const [name, bus] of [...buses]) {
         bus.node.port.postMessage({ kind: 'dispose' } satisfies ToProcessor);
-        bus.node.port.onmessage = null;
-        bus.node.disconnect();
-        // The processor's `ended` can no longer arrive, so every voice ends here.
-        for (const { source } of bus.booked.values()) source.end();
-        bus.booked.clear();
+        close(name, bus, null);
       }
-      buses.clear();
     },
   };
 }

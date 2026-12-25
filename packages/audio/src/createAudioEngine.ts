@@ -162,17 +162,19 @@ function engineSynth(
   opts: AudioEngineOptions,
   busInput: (bus: string) => AudioNode,
   slots: (bus: string) => Slots,
-  voices: Pick<Voices, 'over' | 'kept'>,
+  voices: Pick<Voices, 'over' | 'kept' | 'fail'>,
+  defaultBus: string,
 ) {
   const random = opts.random ?? Math.random;
   const nodes = createSynthStarters(ctx, random);
   const worklet = opts.synthVoices === 'worklet' ? createWorkletVoices(ctx, {
-    busInput, random, slots, steal: opts.steal ?? 'oldest', over: voices.over, kept: voices.kept,
+    busInput, random, slots, steal: opts.steal ?? 'oldest', over: voices.over, kept: voices.kept, fail: voices.fail,
   }) : null;
-  const pick = () => (worklet?.ready() ? worklet : nodes);
+  // Per bus: a bus whose processor failed plays its synth voices on nodes.
+  const pick = (bus: string | undefined) => (worklet?.ready(bus ?? defaultBus) ? worklet : nodes);
   return {
-    note: (note: NoteOptions) => pick().note(note),
-    noise: (noise: NoiseOptions) => pick().noise(noise),
+    note: (note: NoteOptions) => pick(note.bus).note(note),
+    noise: (noise: NoiseOptions) => pick(noise.bus).noise(noise),
     loaded: worklet?.loaded,
     dispose: () => worklet?.dispose(),
   };
@@ -276,7 +278,7 @@ export function createAudioEngine(opts: AudioEngineOptions = {}): AudioEngine {
     disposed: () => disposed,
     listener: () => ({ at: listener, opts: spatialOpts }),
   });
-  const synth = engineSynth(ctx, opts, graph.input, requireSlots, voices);
+  const synth = engineSynth(ctx, opts, graph.input, requireSlots, voices, busNames[0]);
   const streams = createStreamStarters(ctx, timers);
   const patches = patchGraphs(ctx, graph.input, { ...timers, fadeMs: opts.insertFadeMs });
 

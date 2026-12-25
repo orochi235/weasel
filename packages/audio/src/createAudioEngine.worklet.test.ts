@@ -119,6 +119,35 @@ describe("synthVoices: 'worklet'", () => {
     }
   });
 
+  it('plays a bus on nodes once its processor fails, settling what it had booked', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { ctx, engine, run, node, worklet, flush } = await harness();
+    const sounding = { onDone: vi.fn(), onDrop: vi.fn() };
+    const waiting = { onDone: vi.fn(), onDrop: vi.fn() };
+    engine.playNote({ pitch: 440, ...sounding });
+    engine.playNote({ pitch: 440, when: 500, ...waiting });
+    await run(25);
+    const dead = node();
+    (dead as unknown as { onprocessorerror: () => void }).onprocessorerror();
+    await flush();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(sounding.onDone).toHaveBeenCalledTimes(1);
+    expect(waiting.onDrop).toHaveBeenCalledWith('failed');
+    expect(waiting.onDone).not.toHaveBeenCalled();
+    expect(engine.activeVoices()).toBe(0);
+    expect(dead.connectedTo).toEqual([]);
+    const posts = dead.posted.length;
+    const later = engine.playNote({ pitch: 440 });
+    await run(25);
+    expect(ctx._oscillators).toHaveLength(1);
+    expect(worklet.nodes).toHaveLength(1);
+    expect(dead.posted).toHaveLength(posts);
+    expect(later.isPlaying()).toBe(true);
+    await run(1000);
+    expect(waiting.onDone).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
   it('runs one processor per bus, wired into that bus', async () => {
     const { engine, worklet } = await harness();
     engine.playNote({ pitch: 440 });

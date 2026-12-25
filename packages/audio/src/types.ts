@@ -38,7 +38,7 @@ export interface PlayOptions {
  * - `disposed` — the engine was disposed, before the play or while it waited.
  * - `stopped` — stopped, released or `cancelKey`ed before it came due.
  * - `unready` — its sound was not loaded in this engine when it came due.
- * - `failed` — its node threw as it started.
+ * - `failed` — its node threw as it started, or its bus's voice worklet failed while it waited.
  * - `stale` — it came due while the context was suspended.
  */
 export type VoiceDropReason = 'locked' | 'disposed' | 'stopped' | 'unready' | 'failed' | 'stale';
@@ -238,7 +238,9 @@ export interface AudioEngineOptions {
    *
    * The processor loads from a `blob:` URL, which a CSP must allow under
    * `script-src`. Until it has loaded — `unlock()` waits for it — and on a
-   * context with no `audioWorklet`, synth voices play on nodes.
+   * context with no `audioWorklet`, synth voices play on nodes. A bus whose
+   * processor fails (`processorerror`) plays its synth voices on nodes from then
+   * on: a voice it was playing ends, and one waiting to start drops as `'failed'`.
    */
   synthVoices?: 'nodes' | 'worklet';
 }

@@ -36,6 +36,12 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   starting at the target, as queued node voices did, was the alternative, and made the result depend on lookahead
   timing the caller cannot see.
 
+- 2026-12-25 (the ruling's direction, scour fix 1769): a voice worklet bus whose processor raises
+  `processorerror` warns once, is taken apart (out of the bus map, its slot watch cleared, its node disconnected),
+  and settles what it had booked: a voice already due ends with `onDone`, one still waiting drops as `'failed'`.
+  Later synth voices on that bus play on nodes, following the 2026-10-18 call that synth voices play on nodes where
+  the processor cannot run; rebuilding a processor that may fail every time was the alternative.
+
 ## Audit scour fix 1725 (2026-12-24): group entry and the select presets
 
 - 2026-12-24 (the ruling's direction, scour fix 1725): `group.enter` takes the hit the select press at the
