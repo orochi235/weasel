@@ -155,6 +155,30 @@ describe("useVisibleRaf phase: 'update'", () => {
     expect(seen).toEqual(['update', 'a', 'b']);
   });
 
+  it('runs a paint an update canceled and asked for again from inside the paint\'s own frame next frame, once', () => {
+    const clock = makeClock();
+    const paint = { current: null as VisibleRaf | null };
+    const update = { current: null as VisibleRaf | null };
+    const painted: number[] = [];
+    render(
+      <>
+        <Loop handle={paint} frame={(t) => { painted.push(t); }} options={clock} />
+        <Loop
+          handle={update}
+          frame={() => { paint.current!.cancel(); paint.current!.request(); }}
+          options={{ ...clock, phase: 'update' }}
+        />
+      </>,
+    );
+    act(() => { paint.current!.request(); update.current!.request(); });
+    act(() => { clock.flush(); });
+    expect(painted).toEqual([]);
+    act(() => { clock.flush(); });
+    expect(painted).toEqual([32]);
+    act(() => { clock.flush(); });
+    expect(painted).toEqual([32]);
+  });
+
   it('leaves loops on another clock alone', () => {
     const paintClock = makeClock();
     const updateClock = makeClock();
