@@ -56,7 +56,7 @@ export type { BodyEnd, BodyHit, ConnectEnd, ConnectView } from './connectTargets
 export { DRAW_CONNECTOR_ACTION_ID, CONNECTOR_TOOL_ID, createConnectorTool, useConnectorTool } from './connectorTool';
 export { FLOWCHART_STENCILS, stencilInsertOps, stencilIdOf, stencilKind, type StencilKind } from './stencil';
 export type { DiagramStencil } from './stencil';
-export { createStencilTool, useStencilInsert, useStencilTool } from './stencilTool';
+export { createStencilTool, stencilDropParentAt, useStencilInsert, useStencilTool } from './stencilTool';
 export {
   DIAGRAM_TOOLS, STENCIL_TOOLS, createStencilTools, stencilToolSet, useDiagramTools, type UseDiagramToolsOptions,
 } from './diagramTools';

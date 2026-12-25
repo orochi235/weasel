@@ -79,7 +79,7 @@ export function useChartDiagram(
   const route = useMemo(() => createDiagramWaypointsContribution<ChartPose>({ selected, participants }), [selected, participants]);
   const containers = useMemo(() => createDiagramContainersContribution({ scene: scene as never, selected }), [scene, selected]);
   const labelDrag = useMemo(() => createDiagramLabelsContribution({ scene: scene as never, selected }), [scene, selected]);
-  const drop = useMemo(() => stencilDrop(participants), [participants]);
+  const drop = useMemo(() => stencilDrop(participants, ALL_STENCILS), [participants]);
   const sequenceEdit = useMemo(() => createDiagramSequenceContribution({ scene: scene as never, measure: rendererMeasure }), [scene]);
   const connector = useMemo(() => ({ participants, router, edgeStroke }), [participants, router, edgeStroke]);
   const tools = useDiagramTools<ChartPose>({ connector, stencils: ALL_STENCILS, sequence: SEQUENCE });

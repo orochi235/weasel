@@ -3,7 +3,7 @@
  * drag to core's `insert` action, and the `insert` dep that builds the body.
  */
 import { useMemo } from 'react';
-import { commitOps, defineTool, insertLayerOf, createCommitSelectionOps, insertSite, scenePoseFrame, useDepRegistry, useDepSource, useLatest, type ActionDeps, type InsertDep, type NodeId, type Op, type PoseComposition, type RectPose, type Tool } from '@weasel-js/core';
+import { commitOps, defineTool, insertLayerOf, createCommitSelectionOps, insertSite, scenePoseFrame, useDepRegistry, useDepSource, useLatest, type ActionDeps, type AnyScene, type CanDropIntoDep, type InsertDep, type NodeId, type Op, type PoseComposition, type RectPose, type Tool, type Vec2 } from '@weasel-js/core';
 import type { MeasureRowText } from './body';
 import { diagramDropParentAt, type DropParentScene } from './containers/canDropInto';
 import { containerBuild, type ContainerStencil } from './containers/containerStencils';
@@ -35,6 +35,16 @@ export function createStencilTool(stencil: Pick<DiagramStencil, 'id' | 'label' |
 /** {@link createStencilTool}, rebuilt only when the stencil changes. */
 export function useStencilTool(stencil: Pick<DiagramStencil, 'id' | 'label' | 'description' | 'icon'>): Tool {
   return useMemo(() => createStencilTool(stencil), [stencil]);
+}
+
+/**
+ * The container or lane a stencil inserted with its center at `at` becomes a member of, or `null` for the top level:
+ * the rule {@link useStencilInsert} builds by, for anything that previews where a stencil will land.
+ */
+export function stencilDropParentAt(
+  scene: AnyScene, stencil: DiagramStencil | ContainerStencil, at: Vec2, canDropInto?: CanDropIntoDep,
+): string | null {
+  return diagramDropParentAt(scene as unknown as DropParentScene, at, 'role' in stencil ? stencil.role : null, canDropInto);
 }
 
 /** Options for {@link useStencilInsert}. */
@@ -85,10 +95,9 @@ export function useStencilInsert(stencils: readonly DiagramStencil[], opts: Sten
     const builtAt = (stencil: DiagramStencil | ContainerStencil, world: Rect): { id: string; ops: Op[] } | null => {
       if (scene === undefined) return null;
       const center = { x: world.x + world.width / 2, y: world.y + world.height / 2 };
-      const role = 'role' in stencil ? stencil.role : null;
       const { style, measure, font, containerStyle, laneStyles, theme } = optsRef.current;
       const canDropInto = registry.get('canDropInto');
-      const into = diagramDropParentAt(scene as unknown as DropParentScene, center, role, canDropInto);
+      const into = stencilDropParentAt(scene as AnyScene, stencil, center, canDropInto);
       // Drawn in world; built in the frame of the container it lands in, else where core's inserts land: the page
       // for its center in a paged scene, or the top of the tree.
       const site = into === null ? insertSite(scene as never, { at: center, ...(canDropInto ? { canDropInto } : {}) }) : null;

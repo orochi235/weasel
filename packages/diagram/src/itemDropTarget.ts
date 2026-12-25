@@ -55,13 +55,22 @@ function placeAmong(scene: DiagramScene, container: string, at: Vec2): { index: 
   return { index: gap?.index ?? 0, gap };
 }
 
-/** What `at` is over, and the insertion bar to draw there in a reorderable container. */
+/**
+ * What `at` is over, and the insertion bar to draw there in a reorderable container. Given `landing`, the
+ * container it names is the whole answer: the target and the holder both, at no place among its members and with
+ * no bar, for an item the host places by a rule of its own.
+ */
 export function itemDropTargetAt(
   scene: DiagramScene,
   participants: ParticipantSource<RectPose>,
   at: Vec2,
+  landing?: (at: Vec2) => string | null,
 ): ItemDropTarget & { gap: ReorderGap | null } {
   const point = { x: at.x, y: at.y };
+  if (landing !== undefined) {
+    const into = landing(point);
+    return { target: into, container: into, index: null, at: point, gap: null };
+  }
   const hit = bodyAt(participants, point);
   const container = diagramDropParentAt(scene as unknown as DropParentScene, point, null);
   const place = container === null ? null : placeAmong(scene, container, point);
