@@ -1,11 +1,11 @@
 # ui.components.Prefs.leaves: saturation
 
-Repeated blind reviews of the area `ui.components.Prefs.leaves` (39 files, 2775 lines) at the frozen commit
+Repeated blind reviews of the area `ui.components.Prefs.leaves` (43 files, 2775 lines) at the frozen commit
 `568f19b0a5`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.09. `skulkr scour report ui.components.Prefs.leaves` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
+Stopped: D53 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.31. `skulkr scour report ui.components.Prefs.leaves` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -28,6 +28,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  11 | codex  |       20 |   6 |       40 |  20 |  11 |       56.5 |   16.5 |    24.0% | $0.51 |    $0.16 |     3.9 |
 |  12 | codex  |       12 |   4 |       44 |  22 |  11 |       64.2 |   20.2 |    23.2% | $0.41 |    $0.15 |     2.1 |
 |  13 | codex  |       19 |   1 |       45 |  18 |  11 |       58.6 |   13.6 |    15.4% | $0.45 |    $0.16 |     3.1 |
+|  14 | codex  |        9 |   9 |       54 |  27 |  11 |       84.8 |   30.8 |    22.1% | $0.42 |    $0.14 |     1.5 |
+|  15 | codex  |       10 |   6 |       60 |  29 |  15 |       86.2 |   26.2 |    21.6% | $0.45 |    $0.13 |     1.7 |
+|  16 | codex  |        6 |   2 |       62 |  30 |  13 |       94.5 |   32.5 |    21.6% | $0.40 |    $0.14 |     1.4 |
+|  17 | codex  |        5 |   1 |       63 |  29 |  15 |       89.4 |   26.4 |    20.0% | $0.35 |    $0.14 |     1.0 |
+|  18 | codex  |        5 |   0 |       63 |  28 |  14 |       89.4 |   26.4 |    18.8% | $0.41 |    $0.15 |     1.3 |
 
 ## Estimates
 
@@ -36,8 +41,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources    | Chao2     |        13 |       45 |       13.0 |   74.0 |    62.2% |       – |
-| codex × claude | Chapman   |         – |       45 |      119.0 |   74.0 |        – |       2 |
+| codex          | Chao2     |         5 |       18 |       31.3 |   13.3 |    24.8% |       – |
+| all sources    | Chao2     |        18 |       63 |       18.0 |  110.0 |    63.6% |       – |
+| codex × claude | Chapman   |         – |       63 |      173.0 |  110.0 |        – |       2 |
 
 ## Defects
 
@@ -90,3 +96,21 @@ Each source's column counts the occasions that found the defect.
 | D43 | Nested fragments can consume a scroll request without scrolling.                                                                                         | packages/ui/src/components/Prefs/selection.ts:150 (useSelectedRow)                                 |    12 |     1 |      0 | low      |
 | D44 | Clearing a paint entry in a list or map restores its default paint.                                                                                      | packages/ui/src/components/Prefs/renderLeaf.tsx:69 (renderNestedLeaf)                              |    12 |     1 |      0 | medium   |
 | D45 | A string field displays stored text longer than its maxLength.                                                                                           | packages/ui/src/components/Prefs/prefField.tsx:247 (enabledFieldProps)                             |    13 |     1 |      0 | low      |
+| D46 | Drop reflow applies an ancestor's movement twice below a flattened fragment                                                                              | packages/ui/src/components/Prefs/dropMotion.ts:73 (useDropMotion)                                  |    14 |     1 |      0 | medium   |
+| D47 | Scrolling an outer pane leaves nested scroller targets at their old screen positions                                                                     | packages/ui/src/components/Prefs/dropTarget.ts:195 (hit)                                           |    14 |     1 |      0 | medium   |
+| D48 | Map drafts overwrite a different row when keys collide                                                                                                   | packages/ui/src/components/Prefs/renderLeaf.tsx:48 (entryContext)                                  |    14 |     1 |      0 | medium   |
+| D49 | Malformed union tags use inconsistent variants across selection sizes                                                                                    | packages/ui/src/components/Prefs/renderLeaf.tsx:143 (renderLeaf)                                   |    14 |     4 |      0 | medium   |
+| D50 | Tabs with visible lead content disappear when their fields are hidden                                                                                    | packages/ui/src/components/Prefs/objectRows.tsx:101 (drawnChildren)                                |    14 |     2 |      0 | low      |
+| D51 | Retyping a map key can restore a value the owner has since changed                                                                                       | packages/ui/src/components/Prefs/mapRows.ts:68 (followed)                                          |    14 |     4 |      0 | medium   |
+| D52 | A held row loses its own drop target at the start of a drag                                                                                              | packages/ui/src/components/Prefs/dropTarget.ts:262 (prefDropTargetAt)                              |    14 |     2 |      0 | medium   |
+| D53 | Turning off drop motion leaves an in-flight slide running                                                                                                | packages/ui/src/components/Prefs/dropMotion.ts:59 (useDropMotion)                                  |    14 |     5 |      0 | low      |
+| D54 | A pending callback disables a replacement action                                                                                                         | packages/ui/src/components/Prefs/useLeafAction.tsx:65 (useLeafAction)                              |    14 |     1 |      0 | medium   |
+| D55 | Typing a map key through an existing key can erase the existing entry                                                                                    | packages/ui/src/components/Prefs/mapRows.ts:38 (mapRecordOf)                                       |    15 |     2 |      0 | medium   |
+| D56 | An outer form cancels an inner form's running drop animations                                                                                            | packages/ui/src/components/Prefs/dropMotion.ts:17 (slidesOf)                                       |    15 |     1 |      0 | low      |
+| D57 | Hit testing subtracts too little slide displacement in a scaled form                                                                                     | packages/ui/src/components/Prefs/dropTarget.ts:92 (measure)                                        |    15 |     3 |      0 | medium   |
+| D58 | A map entry disabled by its own condition can still be renamed or removed                                                                                | packages/ui/src/components/Prefs/renderLeaf.tsx:134 (renderLeaf)                                   |    15 |     1 |      0 | medium   |
+| D59 | Nested object tab keys can be derived from a different union variant                                                                                     | packages/ui/src/components/Prefs/tabRun.ts:42 (leafInside)                                         |    15 |     3 |      0 | low      |
+| D60 | An ignored pick can suppress scrolling on a later external selection                                                                                     | packages/ui/src/components/Prefs/selection.ts:178 (useSelectedRow)                                 |    15 |     1 |      0 | low      |
+| D61 | A drop can give two tab strips the same React key                                                                                                        | packages/ui/src/components/Prefs/tabRun.ts:17 (tabRunKey)                                          |    16 |     1 |      0 | medium   |
+| D62 | Selecting the open tab scrolls to its button instead of its marked panel                                                                                 | packages/ui/src/components/Prefs/selection.ts:196 (useSelectedRow)                                 |    16 |     1 |      0 | low      |
+| D63 | An unregistered action is reported as enabled by the leaf hook                                                                                           | packages/ui/src/components/Prefs/useLeafAction.tsx:89 (useLeafAction)                              |    17 |     1 |      0 | low      |

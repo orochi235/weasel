@@ -2,10 +2,10 @@
  "area": "ui.components.Prefs.leaves",
  "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
  "files": [
-  "packages/ui/src/components/Prefs/UnionPicker.module.css",
   "packages/ui/src/components/Prefs/UnionPicker.stories.tsx",
   "packages/ui/src/components/Prefs/UnionPicker.tsx",
   "packages/ui/src/components/Prefs/actionShortcutText.ts",
+  "packages/ui/src/components/Prefs/aliasDisabledAt.ts",
   "packages/ui/src/components/Prefs/commitPolicy.ts",
   "packages/ui/src/components/Prefs/compound.ts",
   "packages/ui/src/components/Prefs/drop.ts",
@@ -20,6 +20,7 @@
   "packages/ui/src/components/Prefs/index.ts",
   "packages/ui/src/components/Prefs/leafAtValues.ts",
   "packages/ui/src/components/Prefs/leafField.ts",
+  "packages/ui/src/components/Prefs/mapRows.ts",
   "packages/ui/src/components/Prefs/objectFieldContext.ts",
   "packages/ui/src/components/Prefs/objectRows.tsx",
   "packages/ui/src/components/Prefs/offTitle.module.css",
@@ -27,6 +28,8 @@
   "packages/ui/src/components/Prefs/prefField.tsx",
   "packages/ui/src/components/Prefs/prefLeaf.story.tsx",
   "packages/ui/src/components/Prefs/prefNumberScale.ts",
+  "packages/ui/src/components/Prefs/railWidth.tsx",
+  "packages/ui/src/components/Prefs/readout.ts",
   "packages/ui/src/components/Prefs/registeredActions.ts",
   "packages/ui/src/components/Prefs/renderContext.ts",
   "packages/ui/src/components/Prefs/renderLeaf.tsx",
@@ -38,6 +41,7 @@
   "packages/ui/src/components/Prefs/splitRows.ts",
   "packages/ui/src/components/Prefs/stuckHeading.ts",
   "packages/ui/src/components/Prefs/surfaceControls.ts",
+  "packages/ui/src/components/Prefs/tabRun.ts",
   "packages/ui/src/components/Prefs/unmatchedRenderers.ts",
   "packages/ui/src/components/Prefs/useLeafAction.tsx",
   "packages/ui/src/components/Prefs/useParamsPolicy.ts"
@@ -186,6 +190,61 @@
    "at": "2026-12-05T19:25:05.327Z",
    "matcher": "gpt-6.2-sol",
    "findings": 19
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.4234791,
+   "minutes": 1.4724666666666666,
+   "at": "2026-12-24T03:39:26.558Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.4460164,
+   "minutes": 1.7219166666666665,
+   "at": "2026-12-24T03:41:11.935Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.39758910000000003,
+   "minutes": 1.4193333333333333,
+   "at": "2026-12-24T03:42:46.568Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.3537089,
+   "minutes": 0.9663833333333334,
+   "at": "2026-12-24T03:43:47.389Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.4094744,
+   "minutes": 1.3206,
+   "at": "2026-12-24T03:45:12.688Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -1236,6 +1295,427 @@
      13
     ]
    }
+  },
+  {
+   "id": "D46",
+   "claim": "Drop reflow applies an ancestor's movement twice below a flattened fragment",
+   "where": "packages/ui/src/components/Prefs/dropMotion.ts:73 (useDropMotion)",
+   "severity": "medium",
+   "scenario": "A drop shifts a framed group that contains a nonempty fragment. The fragment has display: contents and gets no measured position, so the fragment's rows find no carried displacement from their nearest marked ancestor. They animate the group's displacement themselves while riding the group's animation, visibly overshooting their old positions.",
+   "size": "function",
+   "cause": "flattened elements break displacement propagation",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Scrolling an outer pane leaves nested scroller targets at their old screen positions",
+   "where": "packages/ui/src/components/Prefs/dropTarget.ts:195 (hit)",
+   "severity": "medium",
+   "scenario": "During a drag with an active drop preview, scroll an outer preferences pane containing a separately scrolling region. Boxes inside the inner region use its frozen viewport rectangle and only the inner region's scroll delta, so the visible rows can hit the wrong target or none after the outer scroll.",
+   "size": "function",
+   "cause": "hit testing accounts for only the nearest scroll ancestor",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Map drafts overwrite a different row when keys collide",
+   "where": "packages/ui/src/components/Prefs/renderLeaf.tsx:48 (entryContext)",
+   "severity": "medium",
+   "scenario": "In a selection panel, rename the first of two numeric map entries to the second one's key, leaving the first row visible as a draft of a key. Drag its live slider. The preview writes directly to that key in the whole map and changes the second row's stored value. On settle MapEditor serializes the rows in order and the unchanged second row wins, so the preview and commit edit different values.",
+   "fix": [
+    "packages/ui/src/components/Prefs/MapEditor.tsx"
+   ],
+   "size": "design",
+   "cause": "draft writes bypass map row serialization",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Malformed union tags use inconsistent variants across selection sizes",
+   "where": "packages/ui/src/components/Prefs/renderLeaf.tsx:143 (renderLeaf)",
+   "severity": "medium",
+   "scenario": "Select two targets whose persisted camera settings contain different payloads with obsolete variant tags. Each target alone shows the default variant and its fields. Together both unknown tags compare equal as undefined and the picker still shows the default variant, but the field updates receive the original obsolete payloads and tag those payloads as the default variant. The corresponding single-target edit starts with the default payload.",
+   "size": "function",
+   "cause": "mixed updates bypass union value normalization",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     18
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Prefs/renderLeaf.tsx"
+   ]
+  },
+  {
+   "id": "D50",
+   "claim": "Tabs with visible lead content disappear when their fields are hidden",
+   "where": "packages/ui/src/components/Prefs/objectRows.tsx:101 (drawnChildren)",
+   "severity": "low",
+   "scenario": "A surface provides an explanatory note through parts.lead for a tab whose fields all fail showIf. The composed content contains the note, but the tab is discarded because the field rows are empty. A tab with visible content should remain available.",
+   "size": "line",
+   "cause": "emptiness check omits lead content",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Prefs/objectRows.tsx"
+   ]
+  },
+  {
+   "id": "D51",
+   "claim": "Retyping a map key can restore a value the owner has since changed",
+   "where": "packages/ui/src/components/Prefs/mapRows.ts:68 (followed)",
+   "severity": "medium",
+   "scenario": "A controlled MapEditor keeps its entry `North: 10` when the key field is temporarily cleared. The draft row therefore stands for North. An external edit updates North to 20 while that row is still being typed. Synchronization updates only the standing entry, leaving 10 displayed. Finishing the key as South writes 10 back despite the owner's update.",
+   "size": "function",
+   "cause": "standing entry refresh leaves its displayed value stale",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Prefs/mapRows.ts"
+   ]
+  },
+  {
+   "id": "D52",
+   "claim": "A held row loses its own drop target at the start of a drag",
+   "where": "packages/ui/src/components/Prefs/dropTarget.ts:262 (prefDropTargetAt)",
+   "severity": "medium",
+   "scenario": "Start an existing-node drag with the supported home preview, then query over the original row. Home replaces the real row with a non-pickable placeholder. Since home clears data-dropping, hit testing discards the pre-preview frame and measures the placeholder layout. The original row can no longer answer, so the same point may resolve to a neighboring row or the group instead.",
+   "fix": [
+    "packages/ui/src/components/Prefs/drop.ts",
+    "packages/ui/src/components/Prefs/dropTarget.ts"
+   ],
+   "size": "function",
+   "cause": "home is treated as unchanged layout despite replacing pickable elements",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Turning off drop motion leaves an in-flight slide running",
+   "where": "packages/ui/src/components/Prefs/dropMotion.ts:59 (useDropMotion)",
+   "severity": "low",
+   "scenario": "Switch the form's drop motion off mid-slide. The layout effect clears the position snapshot and returns before collecting or cancelling animations, so rows keep moving until their current animations finish.",
+   "size": "function",
+   "cause": "disabled path clears tracking without cancelling animations",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17,
+     18
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Prefs/dropMotion.ts"
+   ]
+  },
+  {
+   "id": "D54",
+   "claim": "A pending callback disables a replacement action",
+   "where": "packages/ui/src/components/Prefs/useLeafAction.tsx:65 (useLeafAction)",
+   "severity": "medium",
+   "scenario": "Press a local action whose promise waits for an operation, then change the schema at the same path to show a different local action, such as a recovery button. The mounted hook keeps the first action's pending boolean and disables the replacement until the original operation settles.",
+   "size": "function",
+   "cause": "pending state has no action identity",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Typing a map key through an existing key can erase the existing entry",
+   "where": "packages/ui/src/components/Prefs/mapRows.ts:38 (mapRecordOf)",
+   "severity": "medium",
+   "scenario": "With entries named `a` and `b`, rename the later row `b` to `apple` by typing. When the text first becomes `a`, the editor emits a record containing only the renamed row's value. Once the key becomes `apple`, the old `a` row is only present in local state. Unmounting, saving, or another owner update at the collision loses the stored entry. A colliding draft should leave the existing entry intact.",
+   "fix": [
+    "packages/ui/src/components/Prefs/MapEditor.tsx"
+   ],
+   "size": "design",
+   "cause": "draft key collisions are written as destructive record replacements",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    18
+   ],
+   "sources": {
+    "codex": [
+     15,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "An outer form cancels an inner form's running drop animations",
+   "where": "packages/ui/src/components/Prefs/dropMotion.ts:17 (slidesOf)",
+   "severity": "low",
+   "scenario": "A custom row renderer embeds another preferences form. Start a drop slide in the inner form, then change the outer form's width or height while that slide runs. The outer effect cancels every reflow animation in its subtree, including the inner form's slide. The inner form should own the lifetime of its slides.",
+   "fix": [
+    "packages/ui/src/components/Prefs/dropMotion.ts"
+   ],
+   "size": "function",
+   "cause": "animation collection crosses nested form boundaries",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Hit testing subtracts too little slide displacement in a scaled form",
+   "where": "packages/ui/src/components/Prefs/dropTarget.ts:92 (measure)",
+   "severity": "medium",
+   "scenario": "Put a draggable form inside an ancestor with `scale(2)`. When a subsequent drag measures a row still sliding from the previous drag, a remaining 10 CSS pixel translation moves the bounding rect 20 client pixels. The measured position keeps 10 pixels of the slide, shifting the before/after boundary for the new drag.",
+   "fix": [
+    "packages/ui/src/components/Prefs/dropMotion.ts"
+   ],
+   "size": "function",
+   "cause": "local transform offsets subtracted from client coordinates",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    18
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A map entry disabled by its own condition can still be renamed or removed",
+   "where": "packages/ui/src/components/Prefs/renderLeaf.tsx:134 (renderLeaf)",
+   "severity": "medium",
+   "scenario": "Give the map item an item-dependent `enableIf` that disables one entry while leaving the others editable. The value control is disabled through `entryContext`, but the key field and remove button still edit that entry because the editor receives only a whole-map disabled flag. The list path can disable individual entries.",
+   "fix": [
+    "packages/ui/src/components/Prefs/MapEditor.tsx"
+   ],
+   "size": "function",
+   "cause": "entry conditions only reach the map value renderer",
+   "confidence": "sure",
+   "recurs": "D12",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Nested object tab keys can be derived from a different union variant",
+   "where": "packages/ui/src/components/Prefs/tabRun.ts:42 (leafInside)",
+   "severity": "low",
+   "scenario": "Two union variants both have an object field with tabs under the same key. The first variant lacks the leading tab of the second variant's tab run. Open a later tab in the second variant, then hide an earlier tab in that run through a condition. The lookup reads the first variant's children, so the strip can change React key and reset the open tab.",
+   "fix": [
+    "packages/ui/src/components/Prefs/tabRun.ts"
+   ],
+   "size": "function",
+   "cause": "first matching variant wins without consulting the active tag",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     15,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "An ignored pick can suppress scrolling on a later external selection",
+   "where": "packages/ui/src/components/Prefs/selection.ts:178 (useSelectedRow)",
+   "severity": "low",
+   "scenario": "The owner ignores a pick and keeps the same selection array. The effect that clears the reported path does not run. Later the owner selects that path from a separate control, after the user has scrolled away. The stale report is treated as the reason for the new selection and the form never scrolls to it.",
+   "fix": [
+    "packages/ui/src/components/Prefs/selection.ts"
+   ],
+   "size": "function",
+   "cause": "pending report lifetime follows selection identity",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "A drop can give two tab strips the same React key",
+   "where": "packages/ui/src/components/Prefs/tabRun.ts:17 (tabRunKey)",
+   "severity": "medium",
+   "scenario": "In a rail pane with consecutive tabs A and B, drag an ordinary leaf from elsewhere into the gap between them. The preview draws two strips, but both look up A as their first tab in the original schema. React receives duplicate sibling keys and can reuse the wrong strip or leave a stale strip when the preview changes.",
+   "fix": [
+    "packages/ui/src/components/Prefs/PrefsPane.tsx"
+   ],
+   "size": "function",
+   "cause": "original run identity is reused when a preview splits the run",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Selecting the open tab scrolls to its button instead of its marked panel",
+   "where": "packages/ui/src/components/Prefs/selection.ts:196 (useSelectedRow)",
+   "severity": "low",
+   "scenario": "In a rail pane, scroll down within an open tab and select the tab group from an external schema outline. The tab button and panel share its path, so the first matching element is the button. The hook consumes the scroll request there, even though the selection outline is on the panel.",
+   "size": "function",
+   "cause": "first path match ignores where the selection is drawn",
+   "confidence": "likely",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "An unregistered action is reported as enabled by the leaf hook",
+   "where": "packages/ui/src/components/Prefs/useLeafAction.tsx:89 (useLeafAction)",
+   "severity": "low",
+   "scenario": "Render a leaf naming an action before its registry entry mounts, using the exported hook to drive a custom button → disabled is false and clicking silently does nothing. The hook's contract calls for a disabled button when the leaf fires nothing.",
+   "fix": [
+    "packages/ui/src/components/Prefs/useLeafAction.tsx"
+   ],
+   "size": "line",
+   "cause": "missing action omitted from disabled calculation",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
   }
  ],
  "lines": 2775,
@@ -1302,7 +1782,7 @@
    "changed": false
   }
  ],
- "reviewAt": "51bf3574cc7bb0304d5fd99b6a62860c48cecd83",
+ "reviewAt": "6b860ffbaee61f52b807449a5ed2d1769a92fe90",
  "firstArea": "ui.components.Prefs.part2",
  "fixMoves": [
   {
@@ -1311,6 +1791,23 @@
    "from": "d289674cd169248ce3cc45db766ca68d64157a1b",
    "to": "988bba1b143414008d5c9b8b7a7a9ffc2549a4e6",
    "changed": true
+  },
+  {
+   "run": 581,
+   "after": 13,
+   "from": "51bf3574cc7bb0304d5fd99b6a62860c48cecd83",
+   "to": "7f1ffe15de5d4f620ce61a72678900ad3aa42bc5",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 13,
+   "from": "7f1ffe15de5d4f620ce61a72678900ad3aa42bc5",
+   "to": "6b860ffbaee61f52b807449a5ed2d1769a92fe90",
+   "kept": 0.876,
+   "gained": 5,
+   "lost": 1
   }
  ]
 }

@@ -64,6 +64,61 @@
    "at": "2026-12-05T18:53:48.603Z",
    "matcher": "gpt-6.2-sol",
    "findings": 13
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3512293,
+   "minutes": 1.5532666666666668,
+   "at": "2026-12-24T03:43:01.098Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3744555,
+   "minutes": 1.8894333333333333,
+   "at": "2026-12-24T03:44:59.049Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3496762,
+   "minutes": 1.4883833333333334,
+   "at": "2026-12-24T03:46:30.074Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3094038,
+   "minutes": 1.1802666666666666,
+   "at": "2026-12-24T03:47:44.618Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.34757759999999993,
+   "minutes": 1.5461,
+   "at": "2026-12-24T03:49:21.446Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -607,6 +662,352 @@
      5
     ]
    }
+  },
+  {
+   "id": "D23",
+   "claim": "An enable switch under a nested group is disabled by its own condition",
+   "where": "packages/prefs-schema/src/status.ts:275 (group)",
+   "severity": "medium",
+   "scenario": "A group has enableIf reading g.advanced.on, with advanced a subgroup and on false. The subgroup receives the disabled status directly, so on is disabled and cannot turn the group back on. The equivalent switch under an object or a section stays live.",
+   "fix": [
+    "packages/prefs-schema/src/statusAt.ts"
+   ],
+   "size": "design",
+   "cause": "group descent drops the switch exemption",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Point lookup at a wildcard union entry uses a single variant's restriction",
+   "where": "packages/prefs-schema/src/statusAt.ts:212 (ownerInside)",
+   "severity": "medium",
+   "scenario": "A list of fills has linear and radial variants which both declare angle, with the linear angle disabled and the radial angle enabled. With linear declared first, prefStatusAt(schema, 'fills.*.angle', judge) reports disabled when the judge cannot resolve the wildcard tag, but applyPrefConditions leaves that same path out of disabled.",
+   "size": "design",
+   "cause": "unresolved variants use first matching owner instead of agreement",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/prefs-schema/src/status.ts"
+   ]
+  },
+  {
+   "id": "D25",
+   "claim": "Shared nested-list fields lose root restrictions that vary by outer entry variant",
+   "where": "packages/prefs-schema/src/status.ts:322 (applyPrefEntryConditions)",
+   "severity": "medium",
+   "scenario": "A list of sections has two item variants, both declaring a list called rows. The first variant's row field size has enableIf reading a false root toggle and the second's size has no condition. The schema pass leaves the wildcard path unmarked because the variants disagree. The first variant's concrete entry pass uses ALWAYS inside rows, and the concrete row pass skips size's root-only condition as already applied. The first variant's size should be disabled.",
+   "size": "function",
+   "cause": "root checks lost across the nested entry boundary",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "keepHidden drops empty hidden groups and sections",
+   "where": "packages/prefs-schema/src/status.ts:217 (section)",
+   "severity": "low",
+   "scenario": "A schema editor uses keepHidden to pick a hidden section or group that has no children yet. Even though keepHidden promises to keep every node whose showIf fails, the empty-node branch removes it and deletes its hidden mark. The same happens for groups at line 279.",
+   "size": "line",
+   "cause": "empty-node pruning overrides keepHidden",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Display conversion and formatting disagree at ordinary decimal ties",
+   "where": "packages/prefs-schema/src/unit.ts:145 (resolvePrefUnit)",
+   "severity": "medium",
+   "scenario": "Resolve a unit with scale 1 and places 2 and pass 1.005 to both methods. toDisplay returns 1 because toFixed rounds the binary value, while format returns '1.01' through Intl.NumberFormat. Consumers of the same unit show two different rounded numbers.",
+   "size": "function",
+   "cause": "different rounding implementations",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/prefs-schema/src/unit.ts"
+   ]
+  },
+  {
+   "id": "D28",
+   "claim": "Object-literal unit methods lose their receiver during formatting",
+   "where": "packages/prefs-schema/src/unit.ts:117 (methodOf)",
+   "severity": "medium",
+   "scenario": "Define a function unit as an object literal with suffix '%', a toDisplay method that uses this.suffix to decide whether to multiply by 100, and the inverse fromDisplay method. The resolved toDisplay can be called as a method, but the synthesized formatter calls the copied function bare, where this is undefined and reading suffix throws. Both operations should use the declared unit's receiver.",
+   "size": "function",
+   "cause": "own methods are returned unbound",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     10
+    ]
+   },
+   "fix": [
+    "packages/prefs-schema/src/unit.ts"
+   ]
+  },
+  {
+   "id": "D29",
+   "claim": "The property-test helpers disagree with the supported representation of dotted union tags",
+   "where": "packages/prefs-schema/src/testing/pbt.fixture.ts:239 (valueOf)",
+   "severity": "low",
+   "scenario": "Use the fixture's valueOf on a union with tag 'paint.type' and a variant 'solid'. It generates an own key named 'paint.type' instead of nesting type under paint. The fixture's admits accepts that generated value and rejects the equivalent correctly nested non-default value, while prefVariantOf resolves only the nested value.",
+   "size": "function",
+   "cause": "fixture treats the discriminator path as a literal key",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/prefs-schema/src/testing/pbt.fixture.ts"
+   ]
+  },
+  {
+   "id": "D30",
+   "claim": "A map wildcard can be consumed as part of a key when looking up a field absent from the schema",
+   "where": "packages/prefs-schema/src/statusAt.ts:204 (ownerInside)",
+   "severity": "low",
+   "scenario": "An object-valued map is gated by `enableIf: { path: 'rows.first.on', is: true }`, and declares `on` but has no field named `other`. A lookup of `rows.*.other` uses `*.other` as the entry key, since the suffix does not match an item field. It evaluates switch matching on a fictitious entry instead of answering for the last reached node, `rows.*`.",
+   "fix": [
+    "packages/prefs-schema/src/holding.ts"
+   ],
+   "size": "function",
+   "cause": "wildcard entry step passed through map key disambiguation",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "List status lookup treats an array property as an entry",
+   "where": "packages/prefs-schema/src/statusAt.ts:203 (ownerInside)",
+   "severity": "low",
+   "scenario": "A visible, enabled list declares an item with `enableIf: { path: 'editing' }`, and editing is off. Looking up `rows.length` returns disabled because the item condition is applied to `length`. The schema's field resolver accepts numeric entry indices, and this path should stop at the enabled list.",
+   "fix": [
+    "packages/prefs-schema/src/statusAt.ts"
+   ],
+   "size": "line",
+   "cause": "list steps are unvalidated",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "The fixture skips validation and generates flat keys for dotted object fields",
+   "where": "packages/prefs-schema/src/testing/pbt.fixture.ts:204 (fieldsAdmit), packages/prefs-schema/src/testing/pbt.fixture.ts:250 (fieldsOf)",
+   "severity": "low",
+   "scenario": "An object declares the number field `nib.angle`. The fixture accepts `{ nib: { angle: 'wrong' } }` because it looks for an own key named `'nib.angle'`. It generates `{ 'nib.angle': 10 }` rather than exercising a stored angle that the schema reads.",
+   "fix": [
+    "packages/prefs-schema/src/testing/pbt.fixture.ts"
+   ],
+   "size": "function",
+   "cause": "fixture bypasses object field path helpers",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A union tag inherits the disability it is supposed to lift",
+   "where": "packages/prefs-schema/src/statusAt.ts:212 (ownerInside)",
+   "severity": "medium",
+   "scenario": "A union enabled by its own tag, such as `stroke.kind is solid`, currently holds `none`. Asking for the tag's status at `stroke.kind` returns the disabled union owner because the tag is synthesized separately from the variant fields. The selector should stay enabled so the user can choose solid.",
+   "size": "function",
+   "cause": "union traversal omits the synthesized tag",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A hidden variant field disappears from the agreement check",
+   "where": "packages/prefs-schema/src/status.ts:123 (leaf)",
+   "severity": "low",
+   "scenario": "A list has union items whose two variants both declare `width`. A root condition hides width in one variant and a different condition disables width in the other. With default options, the hidden variant never adds width to `seen`, so the schema pass marks `rows.*.width` disabled as though both variants agreed, even though the hidden variant did not mark it disabled.",
+   "size": "function",
+   "cause": "visibility pruning precedes path accounting",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A dotted map key loses its switch exception in the schema pass",
+   "where": "packages/prefs-schema/src/statusAt.ts:84 (pathReads)",
+   "severity": "medium",
+   "scenario": "A group is enabled by `presets.office\\.east.on`, where `office.east` is one map key. With that switch off, the schema walk tries to exempt `presets.*.on`. Splitting the escaped key at every dot makes the wildcard consume only `office\\`, leaving `east` where the walk expects `on`. The walk disables the switch path, while a point query using the escaped concrete path can spare it.",
+   "size": "function",
+   "cause": "wildcard matching splits escaped dots",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Entry conditions drop an alias target's status inside a selected variant",
+   "where": "packages/prefs-schema/src/status.ts:322 (applyPrefEntryConditions)",
+   "severity": "medium",
+   "scenario": "Two variants of a list item expose the same shortcut field as aliases to different root actions. The A target is disabled and the B target is enabled. The schema pass cannot mark the common shortcut as disabled because the variants disagree. Applying entry conditions to an A item constructs its walk without an alias schema, so the shortcut stays enabled even though its target is disabled.",
+   "size": "design",
+   "cause": "per-entry walk lacks alias resolution context",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Point lookup gives the first variant sole control of a shared field's status when the judge names no variant",
+   "where": "packages/prefs-schema/src/statusAt.ts:217 (ownerInside)",
+   "severity": "medium",
+   "scenario": "Use the documented judge over multiple values with different fill types. The judge names neither variant. Both declare angle, but only the second disables it under a root flag. The schema pass includes fill.angle in disabled while prefStatusAt reports it enabled. Reordering the variants changes only the point answer.",
+   "size": "function",
+   "cause": "first-match lookup after an ambiguous variant selection",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -675,8 +1076,27 @@
     "at": "2026-11-26T16:16:43.987Z",
     "findings": 4
    }
-  ]
+  ],
+  "lines": 3544
  },
  "lines": 944,
- "firstArea": "prefs-schema_4"
+ "firstArea": "prefs-schema_4",
+ "reviewAt": "93077331dc0a0cc30c17ec8df5c6e8eccd89065f",
+ "fixMoves": [
+  {
+   "run": 355,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "4e0359e3e9d987ea41a80095bab51443ff192560",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "4e0359e3e9d987ea41a80095bab51443ff192560",
+   "to": "93077331dc0a0cc30c17ec8df5c6e8eccd89065f",
+   "kept": 0.89
+  }
+ ]
 }
