@@ -41,8 +41,8 @@ describe('UnitField wheel', () => {
     expect(onChange).toHaveBeenCalledTimes(2);
   });
 
-  it('steps once per 48 px of a distance sliced into events smaller than a step', () => {
-    fc.assert(
+  it('steps once per 48 px of a distance sliced into events smaller than a step', async () => {
+    await fc.assert(
       fc.property(fc.array(fc.integer({ min: 1, max: 47 }), { minLength: 1, maxLength: 40 }), (slices) => {
         const onChange = vi.fn();
         const { unmount } = render(<UnitField value={5} onChange={onChange} aria-label="Width" />);
