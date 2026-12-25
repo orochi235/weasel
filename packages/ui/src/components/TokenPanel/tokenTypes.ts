@@ -81,9 +81,16 @@ export function standingAmounts(scale: TokenScale, tokens: readonly TokenEntry[]
   return held.map((h, i) => (h && (sized[i] === null || h.unit.toLowerCase() === unit) ? h.amount : (made[i] ?? scale.base)));
 }
 
+/** Rounds to `places` decimals as a number field does, from the shortest decimal that reads back as the number, so
+ *  0.00015 to four places is 0.0002. Make one per precision and keep it: each holds a formatter. */
+export function decimalRounder(places: number): (n: number) => number {
+  const format = new Intl.NumberFormat('en-US', { ...NUMBER_FORMAT, maximumFractionDigits: places });
+  return (n) => (Number.isFinite(n) ? Number(format.format(n)) : n);
+}
+
 /** A fitted multiplier, ratio or step, kept to the places a number field shows, so a refit regenerates the steps it
  *  was fitted to. */
-export const roundFit = (n: number) => (Number.isFinite(n) ? Number(SHOWN.format(n)) : n);
+export const roundFit = decimalRounder(NUMBER_FORMAT.maximumFractionDigits);
 
 /** The factor that makes `amount` of `base`: rounded as a field shows it, unless that would regenerate the step as
  *  another amount than it shows, or a nonzero one as zero, where the exact factor keeps the step. */
