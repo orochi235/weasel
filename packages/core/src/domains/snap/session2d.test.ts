@@ -263,4 +263,25 @@ describe('createSession2d', () => {
     expect(seen).toHaveLength(1);
     near(seen[0]!, { x: 102, y: 0 });
   });
+
+  it('draws no mark for a met candidate whose holds the resolved move breaks, member or not', () => {
+    const line = (id: string, at: Point, dir: Point, extra: object = {}): SnapSource => ({
+      id, roles: ['pointer'],
+      *collect(q) {
+        for (const p of q.probes) yield { probe: p.id, locus: { at, dirs: [dir] }, ...extra };
+      },
+    });
+    const gapMark: SnapMark = { kind: 'gap', from: { x: 0, y: 0 }, to: { x: 10, y: 0 }, value: 10 };
+    const sources = [
+      line('x', { x: 10, y: 0 }, { x: 0, y: 1 }),
+      line('y', { x: 0, y: 10 }, { x: 1, y: 0 }),
+      // An equal gap on x that holds only while the subject stays below y = 5.
+      line('gap', { x: 10, y: 0 }, { x: 0, y: 1 }, { mark: gapMark, holds: (d: Point) => d.y < 5 }),
+    ];
+    const out = session({ sources }).s.at({ x: 11, y: 11 }, FREE);
+    near(out.point, { x: 10, y: 10 });
+    expect(out.marks).not.toContainEqual(gapMark);
+    // Below y = 5 the gap holds, and its mark shows.
+    expect(session({ sources }).s.at({ x: 11, y: 1 }, FREE).marks).toContainEqual(gapMark);
+  });
 });
