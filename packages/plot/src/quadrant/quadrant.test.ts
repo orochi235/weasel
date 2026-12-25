@@ -80,6 +80,42 @@ describe('compileQuadrant', () => {
     expect(name.data.plotMark.datum).toEqual({ edit: 'point', point: 1 });
   });
 
+  it('keeps each point\'s name inside the chart\'s padding: right of it, left at the right edge, smaller where neither side holds it', () => {
+    const PAD = 12;
+    const sized = (text: string, font: { fontSize: number }) => ({ width: text.length * font.fontSize * 0.6, height: font.fontSize * 1.2 });
+    const name = 'Prospective customers';
+    const label = (x: number, width: number, radius?: number) => {
+      const data: QuadrantData = { kind: 'quadrant', points: [{ name, x, y: 0.5, ...(radius !== undefined ? { style: { radius } } : {}) }] };
+      const { marks, layout } = compileQuadrant(data, { width, height: 300 }, PLOT_THEME, sized);
+      const at = quadrantAt(layout, x, 0.5);
+      return { mark: marks.find((m) => m.key === 'point:label:0')!, at };
+    };
+    const inside = (m: { pose: { x: number; width: number } }, width: number) => {
+      expect(m.pose.x).toBeGreaterThanOrEqual(PAD - 1e-9);
+      expect(m.pose.x + m.pose.width).toBeLessThanOrEqual(width - PAD + 1e-9);
+    };
+    // At x = 0 it stands right of the point, clear of its radius, at the theme's size.
+    const low = label(0, 500, 8);
+    expect(low.mark.data.style!.align).toBe('left');
+    expect(low.mark.pose.x).toBeGreaterThan(low.at.x + 8);
+    expect(low.mark.data.style!.fontSize).toBe(PLOT_THEME.font.fontSize);
+    inside(low.mark, 500);
+    // At x = 1 it stands left of the point, its end clear of the radius.
+    const high = label(1, 500, 8);
+    expect(high.mark.data.style!.align).toBe('right');
+    expect(high.mark.pose.x + high.mark.pose.width).toBeLessThan(high.at.x - 8);
+    expect(high.mark.data.style!.fontSize).toBe(PLOT_THEME.font.fontSize);
+    inside(high.mark, 500);
+    // In a chart too narrow for it on either side, it takes the side with more room, set smaller, and whole.
+    for (const x of [0, 0.3, 0.7, 1]) {
+      const narrow = label(x, 160);
+      expect(narrow.mark.data.text).toBe(name);
+      expect(narrow.mark.data.style!.fontSize).toBeLessThan(PLOT_THEME.font.fontSize);
+      expect(narrow.mark.data.style!.align).toBe(x < 0.5 ? 'left' : 'right');
+      inside(narrow.mark, 160);
+    }
+  });
+
   it('draws an empty chart and a tiny box without throwing', () => {
     expect(() => compileQuadrant({ kind: 'quadrant', points: [] }, SIZE, PLOT_THEME, measure)).not.toThrow();
     expect(() => compileQuadrant(REACH, { width: 3, height: 3 }, PLOT_THEME, measure)).not.toThrow();

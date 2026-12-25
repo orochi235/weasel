@@ -2283,6 +2283,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-12-23 (the fixer's call): journey section headings too wide for their steps stagger onto rows, as step names do,
   each with its colored span, the first nearest the plot. Heading rows past the first and the step name rows together
   take at most half the plot's room; past that, headings overlap rather than being cut.
+- 2026-12-25 (the ruling's direction, scour fix 1790): a quadrant point's name stays inside the chart's padding. It
+  stands right of the point, clear of its radius, where it fits there; else left of it, ending clear of the radius,
+  where it fits there; else on the side with more room, set smaller until it fits, and written whole, as a title is.
 - 2026-12-23 (the fixer's call, scour fix 1155): a chart title wider than its box inside the padding is set smaller
   until it fits, down to 1px, and is written whole on one line. It is not wrapped, cut, or ellipsized: in-place
   editing starts from the drawn text, so a shortened one would be edited back into the spec.

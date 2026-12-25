@@ -2,7 +2,7 @@
 import { CHART_PAD as PAD, chartTitle } from '../chartTitle';
 import { pointMark, spanMark } from '../marks/boxes';
 import { ruleMark } from '../marks/paths';
-import { textMark } from '../marks/text';
+import { fittedFont, textMark } from '../marks/text';
 import type { PlotDatum, PlotMark, PlotPoint } from '../marks/types';
 import type { PlotMeasure } from '../measure';
 import { seriesColor, type PlotTheme } from '../theme';
@@ -95,7 +95,7 @@ function axisLabelMarks(data: QuadrantData, layout: QuadrantLayout, theme: PlotT
 /** `v` where it is a length a mark can be drawn at, else `fallback`. */
 const lengthOr = (v: number | undefined, fallback: number): number => (v !== undefined && v >= 0 && Number.isFinite(v) ? v : fallback);
 
-function pointMarks(data: QuadrantData, layout: QuadrantLayout, theme: PlotTheme, measure: PlotMeasure): PlotMark[] {
+function pointMarks(data: QuadrantData, layout: QuadrantLayout, width: number, theme: PlotTheme, measure: PlotMeasure): PlotMark[] {
   const marks: PlotMark[] = [];
   data.points.forEach((p, i) => {
     const style = quadrantStyleOf(data, p);
@@ -110,11 +110,31 @@ function pointMarks(data: QuadrantData, layout: QuadrantLayout, theme: PlotTheme
     }
     marks.push(mark);
     marks.push(textMark({
-      key: `point:label:${i}`, text: p.name, x: at.x + radius + GAP, y: at.y, anchor: 'start', font: theme.font, color: theme.text, measure,
+      key: `point:label:${i}`, text: p.name, ...labelPlace(p.name, at.x, radius, width, theme, measure), y: at.y, color: theme.text, measure,
       datum: { edit: 'point', point: i },
     }));
   });
   return marks;
+}
+
+/**
+ * Where a point's name stands, inside the chart's padding across a chart `width` wide: right of the point clear of its
+ * radius, or left of it where only that side holds it. Where neither does, on the side with more room, set smaller
+ * until it fits; never cut, since in-place editing starts from the drawn text.
+ */
+function labelPlace(
+  text: string, x: number, radius: number, width: number, theme: PlotTheme, measure: PlotMeasure,
+): { x: number; anchor: 'start' | 'end'; font: PlotTheme['font'] } {
+  const wide = measure(text, theme.font).width;
+  const right = width - PAD - (x + radius + GAP);
+  const left = x - radius - GAP - PAD;
+  const onRight = wide <= right || (wide > left && right >= left);
+  const room = Math.max(0, onRight ? right : left);
+  return {
+    x: onRight ? x + radius + GAP : x - radius - GAP,
+    anchor: onRight ? 'start' : 'end',
+    font: wide <= room ? theme.font : fittedFont(text, room, theme.font, measure),
+  };
 }
 
 /** Lays out a quadrant chart in a box of `size`: its title, the four quadrants and their labels, the axis labels,
@@ -124,6 +144,6 @@ export function compileQuadrant(
 ): { marks: PlotMark[]; layout: QuadrantLayout } {
   const { marks, top } = chartTitle(data.title, size.width, theme, measure);
   const layout = quadrantLayout(size, top, theme, measure);
-  appendMarks(marks, quadrantMarks(data, layout, theme, measure), axisLabelMarks(data, layout, theme, measure), pointMarks(data, layout, theme, measure));
+  appendMarks(marks, quadrantMarks(data, layout, theme, measure), axisLabelMarks(data, layout, theme, measure), pointMarks(data, layout, size.width, theme, measure));
   return { marks, layout };
 }
