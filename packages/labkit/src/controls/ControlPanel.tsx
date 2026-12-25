@@ -72,7 +72,9 @@ export interface ControlPanelProps<TC extends Record<string, unknown>>
   over?: PrefGroup | PrefSection;
   /** How rows pack into the two-column grid, which drops to one column where
    *  the panel is too narrow for two. Defaults to `'pairs'`, two rows to a
-   *  line; `'one-up'` gives each row its own. */
+   *  line; `'auto'` sets narrow controls two to a line and lets the ones that
+   *  need the width span it; `'one-up'` gives each row its own line, except
+   *  neighboring color rows, which still share one. */
   pack?: ControlPack;
   /** Where a row's label sits relative to its control. Defaults to `'inline'`,
    *  beside it; `'block'` puts every label above its control. */
