@@ -88,6 +88,7 @@ export function MenuPanel(props: {
   });
 
   const escapedFocus = useEscapedFocus();
+  const highlightId = highlight == null ? '' : `${idBase}-${level}-${highlight}`;
 
   return (
     <div
@@ -127,8 +128,11 @@ export function MenuPanel(props: {
         />
       ))}
       <RowTip
-        rowId={highlight == null ? '' : `${idBase}-${level}-${highlight}`}
-        why={highlight == null ? undefined : rowTip(entries[highlight])}
+        rowId={highlightId}
+        // Found from the panel, which may be in a shadow root or another document.
+        el={{ get current() { return byIdNear(ref.current, highlightId); } }}
+        // Once the row's submenu is open the tip would cover it.
+        why={highlight == null || props.childOpen ? undefined : rowTip(entries[highlight])}
       />
     </div>
   );

@@ -136,3 +136,19 @@ describe('a row whose icon is a composite spec', () => {
     expect(screen.getByRole('menuitem', { name: /Add layer/ }).querySelector('svg')).not.toBeNull();
   });
 });
+
+describe('a submenu row\'s description', () => {
+  it('says nothing once the row\'s submenu is open, which the tip would cover', () => {
+    vi.useFakeTimers();
+    const menu = open([
+      { kind: 'submenu', key: 'more', label: 'More', description: 'Further choices', entries: [{ kind: 'item', key: 'a', label: 'A', run }] },
+    ]);
+    if (menu.getAttribute('aria-activedescendant') === null) act(() => { fireEvent.keyDown(menu, { key: 'ArrowDown' }); });
+    act(() => { vi.advanceTimersByTime(REST_MS); });
+    expect(screen.getByRole('tooltip').textContent).toContain('Further choices');
+    act(() => { fireEvent.keyDown(menu, { key: 'ArrowRight' }); });
+    expect(screen.getAllByRole('menu')).toHaveLength(2);
+    act(() => { vi.advanceTimersByTime(REST_MS); });
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+});
