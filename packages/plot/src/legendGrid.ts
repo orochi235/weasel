@@ -1,4 +1,5 @@
 /** A legend laid out in columns, inside its share of a chart's width and the height it has. */
+import { maxOf } from '@weasel-js/geom';
 import { CHART_PAD } from './chartTitle';
 
 /** How a legend's entries fill the room it has: columns `column` wide and rows `row` tall, `gap` apart, all already
@@ -14,6 +15,13 @@ export interface LegendGrid {
   /** Across every column, and down the longest. */
   width: number;
   height: number;
+}
+
+/** One legend entry's cell at full size, from every entry's measured text (line breaks and all) beside a swatch
+ *  `swatch` across and `gap` off it: as wide as the widest, as tall as the tallest or the swatch. Nothing for no entries. */
+export function legendEntryFor(sizes: readonly { width: number; height: number }[], swatch: number, gap: number): { column: number; row: number } {
+  if (sizes.length === 0) return { column: 0, row: 0 };
+  return { column: swatch + gap + maxOf(sizes, (s) => s.width), row: Math.max(swatch, maxOf(sizes, (s) => s.height)) };
 }
 
 /** The most a legend standing `gap` off its chart may take across a chart `width` wide: a third, with that gap. */

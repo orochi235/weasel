@@ -5568,7 +5568,8 @@ Calls the lanes made without a ruling:
   since editing a name in place starts from the text drawn.
 - 2026-12-05 (the fixer's call): a gantt task's name that fits neither inside its bar nor beside it on either side is
   drawn right-aligned to the timeline's right edge, over its bar, where it used to hang left of the bar into the section
-  names or off the chart. A name wider than the whole timeline starts at its left edge and runs past its right.
+  names or off the chart. A name wider than the whole timeline is set smaller until it fits the timeline, and written
+  whole, as a chart title is (scour fix 1768, plot.gantt D41); it used to start at the left edge and run past the right.
 
 ## Audit scour fix 231 (2026-12-05): text runs
 
@@ -8604,3 +8605,37 @@ Calls the lanes made without a ruling:
   painting. The frame loop tracks a paint's own follow-up frames (`repaint`: tiles baking or fading, a snapped view)
   apart from content requests, so hover reads do not force a paint each. The worker drops `painting.last` when a
   paint throws (core.canvas.part4 D25).
+
+## Audit scour fix 1768 (2026-12-25): plot's marks, packet, pie, journey and gantt
+
+- 2026-12-25 (the ruling's direction, scour fix 1768): `insertPacketField` moves the fields after the insertion point
+  by the new field's width, or further only where a field given to it starts in the gap and would still overlap them,
+  so a gap after the insertion point is kept and removing the field gives the packet back. Insertion used to fill the
+  gap, which the removal it pairs with does not reopen (plot.marks D30, D22).
+- 2026-12-25 (the ruling's direction, scour fix 1768): a packet field's label too wide or tall for the piece it is drawn
+  in is set smaller until it fits, and written whole, never cut, as a chart title is; one that would come out under
+  1 px is not drawn, and the table still edits it (plot.marks D26).
+- 2026-12-25 (the ruling's direction, scour fix 1768): `lineMark` and `areaMark` keep plain arrays for their points
+  and throw, naming the mark's key, on none; their docs say "At least one". A nonempty tuple type was the
+  alternative, and it would make every caller cast an array it built or clipped (plot.marks D33).
+- 2026-12-25 (the ruling's direction, scour fix 1768): an axis label that no range inside the chart's bounds keeps on
+  the chart is not written: where even one of a gantt's or an xychart's axis labels cannot be, none is, its tick and
+  grid line stay, and the range is left uninset rather than pushed past the chart for it. A gantt tries each tick count
+  for one whose labels fit before settling for none (plot.gantt D50).
+- 2026-12-25 (the fixer's call, scour fix 1768): a gantt duration's fraction of a month is that share of the way from
+  the whole months before it to the next whole month on the calendar, where it used to be 30 days a month, so from
+  January 31 `0.99M` ended after `1M`'s February 28 (plot.gantt D49).
+- 2026-12-25 (the ruling's direction, scour fix 1768): a gantt's `dateFormat` is not changed to one that cannot write
+  a date the chart holds as the same instant (an excluded date, the same day): `setGanttDateFormat` returns the chart
+  as it was where the new format drops a time, does not read a date's year (`YY`, `MM-DD`), or writes a date as text
+  that reads as another (`YYYYMD`). Applying the change and moving the tasks, or leaving dates that no longer read, were
+  the alternatives; dates that did not read before still stay as typed and do not block it (plot.gantt D38).
+- 2026-12-25 (the ruling's direction, scour fix 1768): a gantt duration whose plain text reads as a date in the chart's
+  `dateFormat` (`2027d` under `YYYY[d]`) is written in a spelling that does not, the same amount with a decimal point
+  (`2027.0d`) or a leading zero, by the End column and the Mermaid writer alike, since text that reads in the format is
+  a date first. A format that reads every spelling as a date (`X[d]`) keeps the plain text (plot.gantt D39).
+- 2026-12-25 (the ruling's direction, scour fix 1768): where a plot mark's own point and box handles both take a
+  press, the one whose `at` is nearer it in the plot's coordinates does, and the box also takes the part of the
+  point's reach nearer its `at`. So a gantt bar however narrow on screen moves from its left side and resizes from its
+  right, where the end's reach used to cover the whole bar; a point handle of another mark still wins over a box
+  (plot.gantt D40).

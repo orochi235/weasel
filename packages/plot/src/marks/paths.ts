@@ -25,7 +25,7 @@ export interface LineMarkOptions {
   datum?: PlotDatum;
 }
 
-/** A line through `points`, in order. */
+/** A line through `points`, in order. Throws on no points. */
 export function lineMark(opts: LineMarkOptions): PlotMark {
   const [first, ...rest] = opts.points;
   if (first === undefined) throw new Error(`lineMark "${opts.key}": no points`);
@@ -61,7 +61,7 @@ export function ruleMark(opts: RuleMarkOptions): PlotMark {
 /** Options for {@link areaMark}. */
 export interface AreaMarkOptions {
   key: string;
-  /** The upper edge, in order. */
+  /** The upper edge, in order. At least one. */
   top: readonly PlotPoint[];
   /** The lower edge, in the same order as `top`. Default a baseline at `baseline` under each top point. */
   bottom?: readonly PlotPoint[];
@@ -72,7 +72,7 @@ export interface AreaMarkOptions {
   datum?: PlotDatum;
 }
 
-/** The region between two edges, as an area chart or a radar's polygon fills it. */
+/** The region between two edges, as an area chart or a radar's polygon fills it. Throws on a `top` with no points. */
 export function areaMark(opts: AreaMarkOptions): PlotMark {
   if (opts.top.length === 0) throw new Error(`areaMark "${opts.key}": no points`);
   const bottom = opts.bottom ?? (opts.baseline !== undefined ? opts.top.map((p) => ({ x: p.x, y: opts.baseline! })) : []);
@@ -111,14 +111,25 @@ function arcTo(c: PlotPoint, r: number, a0: number, a1: number): string {
   return Math.abs(a1 - a0) >= Math.PI ? to(mid) + to(a1) : to(a1);
 }
 
-/** A slice of a ring, as a pie or a donut is cut. */
+/** A slice of a ring, as a pie or a donut is cut. A sweep of a full turn or more is the whole disc or ring: closed
+ *  circles with no radial edges, a donut's hole wound the other way, so it leaves neither a wedge nor a seam. */
 export function arcMark(opts: ArcMarkOptions): PlotMark {
   const { center: c, innerRadius: r0, outerRadius: r1, startAngle: a0 } = opts;
-  const a1 = Math.abs(opts.endAngle - a0) >= 2 * Math.PI ? a0 + Math.sign(opts.endAngle - a0) * (2 * Math.PI - 1e-6) : opts.endAngle;
+  const full = Math.abs(opts.endAngle - a0) >= 2 * Math.PI;
+  const a1 = full ? a0 + Math.sign(opts.endAngle - a0) * 2 * Math.PI : opts.endAngle;
   const outer = polar(c, r1, a0);
-  const inner = r0 > 0 ? polar(c, r0, a1) : c;
-  let d = `M ${outer.x} ${outer.y}${arcTo(c, r1, a0, a1)} L ${inner.x} ${inner.y}`;
-  d += r0 > 0 ? `${arcTo(c, r0, a1, a0)} Z` : ' Z';
+  let d: string;
+  if (full) {
+    d = `M ${outer.x} ${outer.y}${arcTo(c, r1, a0, a1)} Z`;
+    if (r0 > 0) {
+      const hole = polar(c, r0, a1);
+      d += ` M ${hole.x} ${hole.y}${arcTo(c, r0, a1, a0)} Z`;
+    }
+  } else {
+    const inner = r0 > 0 ? polar(c, r0, a1) : c;
+    d = `M ${outer.x} ${outer.y}${arcTo(c, r1, a0, a1)} L ${inner.x} ${inner.y}`;
+    d += r0 > 0 ? `${arcTo(c, r0, a1, a0)} Z` : ' Z';
+  }
   return pathMark(opts.key, pathFromD(d), { plotMark: traitOf('arc', opts.datum), fill: { paint: { color: opts.color } } });
 }
 

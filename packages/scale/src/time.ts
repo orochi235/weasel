@@ -14,6 +14,8 @@ export interface TimeScaleOptions {
 export interface TimeScale extends ContinuousScale {
   readonly kind: 'time';
   tickFormat(count?: number): (value: number) => string;
+  /** The calendar unit the ticks for `count` (default 5) step in: weekly ticks step in days, quarterly in months. */
+  tickUnit(count?: number): TimeUnit;
 }
 
 const SECOND = 1000;
@@ -144,5 +146,6 @@ export function timeScale(opts: TimeScaleOptions): TimeScale {
       const { unit } = interval(count);
       return replacedFormat(this, format) ?? ((v) => formatInstant(v, unit));
     },
+    tickUnit: (count) => interval(count).unit,
   };
 }

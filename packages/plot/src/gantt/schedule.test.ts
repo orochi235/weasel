@@ -15,6 +15,19 @@ describe('gantt month durations', () => {
     expect(addGanttDuration(at('2024-01-15'), 2, 'M', none)).toBe(at('2024-03-15'));
   });
 
+  it('takes a fraction of a month toward the next whole month, so a longer duration never ends sooner', () => {
+    const jan31 = at('2026-01-31');
+    const almost = addGanttDuration(jan31, 0.99, 'M', none);
+    expect(almost).toBeLessThan(addGanttDuration(jan31, 1, 'M', none));
+    expect(almost).toBeGreaterThan(addGanttDuration(jan31, 0.5, 'M', none));
+    expect(addGanttDuration(jan31, 0.5, 'M', none)).toBe(jan31 + 14 * DAY);
+    expect(addGanttDuration(jan31, -0.5, 'M', none)).toBe(jan31 - 15.5 * DAY);
+    for (let k = 0; k < 40; k++) {
+      const [a, b] = [k / 10, (k + 1) / 10];
+      expect(addGanttDuration(jan31, a, 'M', none)).toBeLessThanOrEqual(addGanttDuration(jan31, b, 'M', none));
+    }
+  });
+
   it('reads back the months a span was drawn from', () => {
     expect(ganttDurationBetween(at('2024-01-31'), at('2024-02-29'), 'M', none)).toBe(1);
     expect(ganttDurationBetween(at('2024-01-01'), at('2024-12-01'), 'M', none)).toBe(11);

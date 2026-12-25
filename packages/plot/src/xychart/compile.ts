@@ -118,9 +118,10 @@ export function xyFrame(
   const categoryAxis = { ...base, ...(data.x?.title !== undefined ? { title: data.x.title } : {}), side: vertical ? 'bottom' : 'left' } as const;
   const probe = xyScales(data, [0, 1], [0, 1], hold?.domain);
   const alongX = alongLabels(vertical ? { ...categoryAxis, scale: probe.category as Scale<unknown> } : { ...valueAxis, scale: probe.value as Scale<unknown> });
-  const axes = (scales: XyScales) => {
-    const value = { ...valueAxis, scale: scales.value as Scale<unknown> };
-    const category = { ...categoryAxis, scale: scales.category as Scale<unknown> };
+  // The axis along x writes the labels the inset kept, which the fit within the chart's bounds chose.
+  const axes = ({ scales, labeled }: { scales: XyScales; labeled: number[] }) => {
+    const value = { ...valueAxis, scale: scales.value as Scale<unknown>, ...(vertical ? {} : { labeled }) };
+    const category = { ...categoryAxis, scale: scales.category as Scale<unknown>, ...(vertical ? { labeled } : {}) };
     return vertical ? { x: category, y: value } : { x: value, y: category };
   };
   const place = (room: { x: number; y: number }) => xyPlace(data, size, top, room, alongX, vertical, hold);
@@ -128,7 +129,7 @@ export function xyFrame(
   let room = { x: 0, y: 0 };
   let placed = place(room);
   for (let pass = 0; pass < 4; pass++) {
-    const { x, y } = axes(placed.scales);
+    const { x, y } = axes(placed);
     const took = { x: axisRoom(x), y: axisRoom(y) };
     if (took.x <= room.x && took.y <= room.y) break;
     room = { x: Math.max(room.x, took.x), y: Math.max(room.y, took.y) };
@@ -136,7 +137,7 @@ export function xyFrame(
   }
 
   const { plot, scales } = placed;
-  const { x, y } = axes(scales);
+  const { x, y } = axes(placed);
   const [left, right, foot] = [plot.x, plot.x + plot.width, plot.y + plot.height];
   const valueAt: Pick<AxisOptions<unknown>, 'at' | 'gridTo'> = vertical ? { at: left, gridTo: right } : { at: foot, gridTo: top };
   appendMarks(marks, axisMarks({ ...(vertical ? y : x), ...valueAt, key: 'axis:value' }));
@@ -150,13 +151,13 @@ export function xyFrame(
 function xyPlace(
   data: XyChartData, size: { width: number; height: number }, top: number, room: { x: number; y: number },
   alongX: readonly AlongLabel[], vertical: boolean, hold: PlotHold | undefined,
-): { plot: Rect; scales: XyScales } {
-  const { left, right } = fitLabels(alongX, { from: PAD + room.y, to: size.width - PAD, min: PAD, max: size.width - PAD });
+): { plot: Rect; scales: XyScales; labeled: number[] } {
+  const { kept: labeled, left, right } = fitLabels(alongX, { from: PAD + room.y, to: size.width - PAD, min: PAD, max: size.width - PAD });
   const bottom = size.height - PAD - room.x;
   const plot = { x: left, y: top, width: right - left, height: Math.max(1, bottom - top) };
   // The plot's own foot, which a box too short for its axes holds below its top.
   const foot = plot.y + plot.height;
-  return { plot, scales: xyScales(data, vertical ? [foot, top] : [left, right], vertical ? [left, right] : [top, foot], hold?.domain) };
+  return { plot, scales: xyScales(data, vertical ? [foot, top] : [left, right], vertical ? [left, right] : [top, foot], hold?.domain), labeled };
 }
 
 /** `measure`, remembering what it gave for each text in each face, since an axis's labels are measured on every pass

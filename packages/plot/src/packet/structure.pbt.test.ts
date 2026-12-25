@@ -1,6 +1,7 @@
 /**
  * A packet's structural edits keep its fields whole, in bit order, and apart, each the width it was given, through
- * any run of inserts, removals, moves, and changes of width and start; and the packet always compiles finite.
+ * any run of inserts, removals, moves, and changes of width and start; removing a field just inserted gives the
+ * packet back; and the packet always compiles finite.
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
@@ -37,7 +38,9 @@ describe('packet structure', () => {
       for (const o of ops) {
         const n = data.fields.length;
         if (o.op === 'insert' && o.at <= n) {
+          const before = data;
           data = insertPacketField(data, o.at);
+          expect(removePacketField(data, o.at)).toEqual(before);
           const added = data.fields[o.at]!;
           widths.set(added.label, added.end - added.start + 1);
         } else if (o.op === 'remove' && o.at < n) {

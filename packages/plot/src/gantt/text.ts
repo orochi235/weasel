@@ -18,11 +18,21 @@ export function parseGanttStart(text: string): GanttStart {
   return after !== null ? { kind: 'after', ids: ids(after[1]!) } : { kind: 'date', date: t };
 }
 
-/** `end` as written: `until a b`, a duration, or a date. */
-export function formatGanttEnd(end: GanttEnd): string {
+/** `end` as written: `until a b`, a duration, or a date. A duration whose plain text reads as a date in Day.js `format`
+ *  (the chart's `dateFormat`), as `2027d` does in `YYYY[d]`, is spelled so it does not (`2027.0d`), since
+ *  {@link parseGanttEnd} reads a date first. A format that reads every spelling of it as a date (`X[d]`) keeps the plain
+ *  text, which reads back as a date. */
+export function formatGanttEnd(end: GanttEnd, format = GANTT_DATE_FORMAT): string {
   if (end.kind === 'date') return end.date;
   if (end.kind === 'until') return `until ${end.ids.join(' ')}`;
-  return `${plainDecimal(end.amount)}${end.unit}`;
+  const amount = plainDecimal(end.amount);
+  const plain = `${amount}${end.unit}`;
+  if (parseGanttDate(plain, format) === null) return plain;
+  const spellings = [`${amount}${amount.includes('.') ? '0' : '.0'}${end.unit}`, `0${plain}`];
+  return spellings.find((text) => {
+    const back = parseGanttEnd(text, format);
+    return back.kind === 'duration' && back.amount === end.amount && back.unit === end.unit;
+  }) ?? plain;
 }
 
 /** Text read as an end: `until a b` as its ids, text that reads in Day.js `format` (the chart's `dateFormat`) as a

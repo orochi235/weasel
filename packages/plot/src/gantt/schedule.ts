@@ -1,6 +1,6 @@
 /** A gantt's tasks resolved to instants: dependencies followed, durations counted past excluded days. */
-import { maxOf, minOf } from '@weasel-js/geom';
-import { GANTT_DATE_FORMAT, formatGanttDate, parseGanttDate } from './dates';
+import { lerp, maxOf, minOf } from '@weasel-js/geom';
+import { GANTT_DATE_FORMAT, formatGanttDate, ganttYearStart, ganttYearsOf, parseGanttDate } from './dates';
 import type { GanttData, GanttTask, GanttUnit } from './types';
 import { DAY, addWorkdays, createGanttExcludes, workdaysBetween, type GanttExcludes } from './workdays';
 
@@ -52,18 +52,27 @@ export function excludedDays(data: GanttData): GanttExcludes {
   return createGanttExcludes(weekdays, dates);
 }
 
-/** `t` moved by `months` calendar months, a day past the target month's last held to it, as Day.js adds months; past
- *  the instants a `Date` holds, by 30 days a month. */
-function addMonths(t: number, months: number): number {
-  const whole = Math.trunc(months);
+/** `t` moved by a whole `months` calendar months, a day past the target month's last held to it, as Day.js adds
+ *  months; `NaN` past the instants a `Date` holds. */
+function addWholeMonths(t: number, months: number): number {
   const d = new Date(t);
   const day = d.getUTCDate();
-  d.setUTCMonth(d.getUTCMonth() + whole, 1);
+  d.setUTCMonth(d.getUTCMonth() + months, 1);
   const last = new Date(d.getTime());
   last.setUTCMonth(last.getUTCMonth() + 1, 0);
   d.setUTCDate(Math.min(day, last.getUTCDate()));
-  const at = d.getTime() + (months - whole) * 30 * DAY;
-  return Number.isNaN(at) ? t + months * 30 * DAY : at;
+  return d.getTime();
+}
+
+/** `t` moved by `months` calendar months, a day past the target month's last held to it, as Day.js adds months; a
+ *  fraction of a month that share of the way to the next whole month, so a longer duration never ends sooner. Past
+ *  the instants a `Date` holds, by 30 days a month. */
+function addMonths(t: number, months: number): number {
+  const whole = Math.trunc(months);
+  const part = months - whole;
+  const at = addWholeMonths(t, whole);
+  const end = part === 0 ? at : lerp(at, addWholeMonths(t, whole + Math.sign(part)), Math.abs(part));
+  return Number.isNaN(end) ? t + months * 30 * DAY : end;
 }
 
 /** Where a task of `amount` `unit`s from `start` ends, held to what a number holds. Days and weeks count only days not
@@ -154,8 +163,12 @@ function widened(t: number): [number, number] {
   return Number.isFinite(t + by) ? [t, t + by] : [t - by, t];
 }
 
-/** The start of `today`'s day as `format` reads it back: today for a dated format, 1970-01-01 for one with no year. */
+/** The start of `today`'s day as `format` reads it back: today for a dated format, 1970-01-01 for one with no year;
+ *  where today lies outside the years the format reads, the first instant of those. */
 function todayIn(today: number, format: string): number {
+  const years = ganttYearsOf(format);
+  const year = new Date(today).getUTCFullYear();
+  if (years !== null && (year < years[0] || year > years[1])) return ganttYearStart(years[0]);
   const back = parseGanttDate(formatGanttDate(dayOf(today) * DAY, format), format);
   return back === null ? dayOf(today) * DAY : dayOf(back) * DAY;
 }

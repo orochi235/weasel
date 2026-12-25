@@ -2,7 +2,7 @@
 import type { PlotHold } from '../hold';
 import { lerp, maxOf } from '@weasel-js/geom';
 import { CHART_PAD as PAD, chartTitle } from '../chartTitle';
-import { legendCellAt, legendGridFor, legendShare } from '../legendGrid';
+import { legendCellAt, legendEntryFor, legendGridFor, legendShare } from '../legendGrid';
 import { circleArea, clipPolygon, clipPolyline } from '../marks/clip';
 import { pointMark } from '../marks/boxes';
 import { areaMark, lineMark, ruleMark } from '../marks/paths';
@@ -49,8 +49,7 @@ const labelOf = (item: { id: string; label?: string }): string => item.label ?? 
 function legend(data: RadarData, top: number, bottom: number, width: number, theme: PlotTheme, measure: PlotMeasure): { marks: PlotMark[]; width: number } {
   if (data.showLegend === false || data.curves.length === 0) return { marks: [], width: 0 };
   const sizes = data.curves.map((c) => measure(labelOf(c), theme.font));
-  const row = Math.max(SWATCH, maxOf(sizes, (s) => s.height));
-  const grid = legendGridFor(data.curves.length, { column: SWATCH + GAP + maxOf(sizes, (s) => s.width), row, gap: GAP }, { width: legendShare(width, GAP), height: bottom - top });
+  const grid = legendGridFor(data.curves.length, { ...legendEntryFor(sizes, SWATCH, GAP), gap: GAP }, { width: legendShare(width, GAP), height: bottom - top });
   if (grid.columns === 0) return { marks: [], width: 0 };
   const text = scaledText(theme.font, measure, grid.scale);
   const swatch = SWATCH * grid.scale;
