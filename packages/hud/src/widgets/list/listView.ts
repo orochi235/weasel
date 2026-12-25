@@ -41,10 +41,15 @@ function builtInTokens(): ResolvedTheme {
   return builtIn;
 }
 
-/** The scroll that brings `r` fully into a view `viewH` tall, moving as little as it can from `top`. */
-function scrollToShow(r: Rect, top: number, viewH: number): number {
-  if (r.y < top) return r.y;
-  return r.y + r.height > top + viewH ? r.y + r.height - viewH : top;
+/** The scroll that brings `r` into a view `viewH` tall from `top`, moving as little as it can, by CSS's `nearest`
+ *  rule, which a focused DOM row scrolls by: a rect already in view, or covering it, stays; one that fits aligns its
+ *  nearer edge; one taller than the view aligns its bottom from above and its top from below. Applying it twice is
+ *  applying it once. */
+export function scrollToShow(r: Rect, top: number, viewH: number): number {
+  const above = r.y < top, below = r.y + r.height > top + viewH;
+  if (above === below) return top;
+  const fits = r.height <= viewH;
+  return above === fits ? r.y : r.y + r.height - viewH;
 }
 
 /** A list's view of `face()`, placed by `at`, measured against the last draw's theme, or the built-in one before any
