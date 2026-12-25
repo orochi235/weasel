@@ -9,6 +9,14 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1791 (2026-12-25): quantity.format
+
+- 2026-12-25 (the ruling's direction, scour fix 1791): where a compound amount's digits could close either of two
+  terms, the longest number before each unit wins, and a term takes a shorter one only when the longest would leave
+  text before it that is neither empty nor ends in an accepted unit: `2m23cm2` with `m2` and `cm2` is 2 m2 + 3 cm2,
+  `2m2 300cm2` in `fr-FR` is 2 m2 + 300 cm2, and `5'300"` in `de-CH` stays 5,300 inches. NaN for every such text but
+  the last, as it was, was the alternative.
+
 ## Audit scour fix 1781 (2026-12-25): TokenPanel
 
 - 2026-12-25 (the ruling's direction, scour fix 1781): refitting a `TokenPanel` scale to factors when neither its base

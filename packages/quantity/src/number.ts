@@ -101,51 +101,75 @@ export function parseNumberIn(
   locale: string,
   format?: Intl.NumberFormatOptions,
 ): number {
+  const latin = latinDigits(text, locale);
   if (format !== undefined) {
-    const n = readNumber(delocalized(text, locale, format), units);
+    const n = readNumber(latin, units, shapeOf(locale, format));
     if (!Number.isNaN(n)) return n;
   }
-  const n = readNumber(delocalized(text, locale), units);
-  return Number.isNaN(n) && locale !== 'en-US' ? readNumber(delocalized(latinDigits(text, locale), 'en-US'), units) : n;
+  const n = readNumber(latin, units, shapeOf(locale));
+  return Number.isNaN(n) && locale !== 'en-US' ? readNumber(latin, units, shapeOf('en-US')) : n;
 }
 
 /** `n`, or NaN when it is infinite: an infinity reads only from a word for it, never from digits. */
 export const finiteOrNaN = (n: number): number => (Number.isFinite(n) ? n : Number.NaN);
 
-/** `parseNumber` once every number in the text is in `en-US` form with no grouping. */
-function readNumber(text: string, units?: Readonly<UnitTable>): number {
+/**
+ * `parseNumber` of text in Latin digits, its numbers in `shape`'s form. The units are found in the text as typed,
+ * before any number is read, and every number, a compound term's or a lone one's, reads through {@link numberIn}.
+ */
+function readNumber(text: string, units: Readonly<UnitTable> | undefined, shape: NumberShape): number {
   if (units) {
     units = withSpellings(units);
     const trimmed = text.trim();
     const named = unitNames(units);
     const unit = unitEndingAt(trimmed, trimmed.length, named);
     if (unit !== undefined) {
-      const terms = compoundTermsOf(trimmed, named);
+      const terms = compoundTermsOf(trimmed, named, shape);
       if (terms !== undefined && terms.length > 1) return finiteOrNaN(compoundValue(terms, trimmed));
       const [name, entry] = unit;
       const { factor, offset } = entryScale(entry);
-      return finiteOrNaN(addDecimals(scaled(readNumber(trimmed.slice(0, -name.length)), factor), offset));
+      return finiteOrNaN(addDecimals(scaled(numberIn(trimmed.slice(0, -name.length), shape), factor), offset));
     }
   }
-  let t = hyphenated(text.trim());
-  const suffix = t.slice(-1).toLowerCase();
-  const exponent = Object.hasOwn(EXPONENTS, suffix) ? EXPONENTS[suffix] : undefined;
-  if (exponent !== undefined) t = t.slice(0, -1).trimEnd();
-  // `Number` alone also reads `0x10`, `0b11`, and `1e400`, none of which is a typed amount.
-  if (!DECIMAL_NUMBER.test(t)) return Number.NaN;
-  // Scaled through the exponent rather than by multiplying: 1.1 * 1000 is 1100.0000000000002.
-  const [mantissa, power = '0'] = t.toLowerCase().split('e');
-  const n = Number(exponent === undefined ? t : `${mantissa}e${Number(power) + exponent}`);
-  return finiteOrNaN(n);
+  return numberIn(text, shape);
 }
 
+/**
+ * One typed number in `shape`'s form: an optional sign, a mantissa grouped only in its integer part, an optional
+ * exponent of plain ungrouped digits, and an optional magnitude suffix.
+ */
+function numberIn(text: string, shape: NumberShape): number {
+  let t = hyphenated(text.trim());
+  const suffix = t.slice(-1).toLowerCase();
+  const magnitude = Object.hasOwn(EXPONENTS, suffix) ? EXPONENTS[suffix] : undefined;
+  if (magnitude !== undefined) t = t.slice(0, -1).trimEnd();
+  const sign = t[0] === '-' || t[0] === '+' ? t[0] : '';
+  t = t.slice(sign.length);
+  const e = Math.max(t.lastIndexOf('e'), t.lastIndexOf('E'));
+  const power = e < 0 ? '' : t.slice(e + 1);
+  if (e >= 0 && !EXPONENT_DIGITS.test(power)) return Number.NaN;
+  const mantissa = e < 0 ? t : t.slice(0, e);
+  if (!shape.whole.test(mantissa) || !/\d/.test(mantissa)) return Number.NaN;
+  const plain = `${sign}${mantissa.replace(shape.group, '').replace(shape.decimal, '.')}${e < 0 ? '' : `e${power}`}`;
+  // `Number` alone also reads `0x10`, `0b11`, and `1e400`, none of which is a typed amount.
+  if (!DECIMAL_NUMBER.test(plain)) return Number.NaN;
+  // Scaled through the exponent rather than by multiplying: 1.1 * 1000 is 1100.0000000000002.
+  const [m, p = '0'] = plain.toLowerCase().split('e');
+  return finiteOrNaN(Number(magnitude === undefined ? plain : `${m}e${Number(p) + magnitude}`));
+}
+
+const EXPONENT_DIGITS = /^[-+]?\d+$/;
+
 interface NumberShape {
-  /** A run of digits and separators in a text, a candidate number. */
-  run: RegExp;
-  /** Whether a run is a whole number in the locale's form. */
+  /** Whether a mantissa, a number without its sign or exponent, is in the locale's form. */
   whole: RegExp;
   group: RegExp;
+  /** Whether one character is a group separator. */
+  isGroup: RegExp;
   decimal: string;
+  /** Digits in the last group, and in each group before it (`12,34,567` in `en-IN` is 3 and 2). */
+  primary: number;
+  secondary: number;
   /** The locale's own digits, where they are not `0`–`9`, each mapped to its Latin one. */
   digits?: { pattern: RegExp; latin: ReadonlyMap<string, string> };
 }
@@ -179,23 +203,17 @@ function readShape(locale: string, format?: Intl.NumberFormatOptions): NumberSha
   const d = escapeClass(decimal);
   const integer = String.raw`\d{1,${secondary}}(?:[${g}]\d{${secondary}})*[${g}]\d{${primary}}|\d*`;
   return {
-    run: new RegExp(String.raw`(?:\d|[${d}]\d)(?:[\d${g}${d}]*\d)?[${d}]?`, 'g'),
     whole: new RegExp(String.raw`^(?:${integer})(?:[${d}]\d*)?$`),
     group: new RegExp(`[${g}]`, 'g'),
+    isGroup: new RegExp(`^[${g}]$`),
     decimal,
+    primary,
+    secondary,
     digits,
   };
 }
 
 export const escapeClass = (c: string) => c.replace(/[\\\]^-]/g, '\\$&');
-
-/** `text` with each number in `locale`'s form rewritten ungrouped with a `.` decimal, and the rest untouched. */
-function delocalized(text: string, locale: string, format?: Intl.NumberFormatOptions): string {
-  const shape = shapeOf(locale, format);
-  return latinDigits(text, locale).replace(shape.run, (run) =>
-    shape.whole.test(run) ? run.replace(shape.group, '').replace(shape.decimal, '.') : run,
-  );
-}
 
 /**
  * `text` with `locale`'s own digits written `0`–`9` and the bidi marks `Intl`
@@ -225,9 +243,9 @@ function scaled(n: number, factor: number): number {
   return factor < 1 && Number.isFinite(reciprocal) ? n / reciprocal : n * factor;
 }
 
-/** One `<number><unit>` term of a compound value: its unsigned number's text, and its unit. */
+/** One `<number><unit>` term of a compound value: its unsigned number, and its unit. */
 interface Term {
-  number: string;
+  value: number;
   unit: [string, UnitEntry];
 }
 
@@ -235,8 +253,12 @@ interface Term {
  * The terms of `text`, in reading order, when every unit name in it closes a
  * `<number><unit>` term — which is what tells `5ft 3in` from a malformed
  * `5ft 3`. Undefined when the text is not a run of whole terms.
+ *
+ * Each term takes the longest number ending before its unit, unless the text left before that number neither is
+ * empty nor ends in a unit name: then it takes the longest shorter number that leaves such text, giving digits back
+ * to the unit before it, so `2m23cm2` with `m2` and `cm2` is 2 m2 and 3 cm2.
  */
-function compoundTermsOf(text: string, named: readonly [string, UnitEntry][]): Term[] | undefined {
+function compoundTermsOf(text: string, named: readonly [string, UnitEntry][], shape: NumberShape): Term[] | undefined {
   const terms: Term[] = [];
   // Walked as an index from the end, without slicing or a regex, so it runs in time linear in the text.
   let end = blankBefore(text, text.length);
@@ -244,15 +266,21 @@ function compoundTermsOf(text: string, named: readonly [string, UnitEntry][]): T
     const unit = unitEndingAt(text, end, named);
     if (unit === undefined) return undefined;
     const numberEnd = blankBefore(text, end - unit[0].length);
-    const start = termNumberEndingAt(text, numberEnd);
+    const start = numberStartsEndingAt(text, numberEnd, shape).find((s) => {
+      const before = blankBefore(text, s);
+      return before === 0 || leadingSign(text, before) || unitEndingAt(text, before, named) !== undefined;
+    });
     if (start === undefined) return undefined;
-    terms.push({ number: text.slice(start, numberEnd), unit });
+    terms.push({ value: numberIn(text.slice(start, numberEnd), shape), unit });
     end = blankBefore(text, start);
     // A sign leads the whole value, so it ends the walk rather than a term.
-    if (end === 1 && (text[0] === '-' || text[0] === '+' || text[0] === MINUS_SIGN)) end = 0;
+    if (leadingSign(text, end)) end = 0;
   }
   return terms.length === 0 ? undefined : terms.reverse();
 }
+
+const leadingSign = (text: string, end: number): boolean =>
+  end === 1 && (text[0] === '-' || text[0] === '+' || text[0] === MINUS_SIGN);
 
 /** Where the run of whitespace ending at `end` starts. */
 function blankBefore(text: string, end: number): number {
@@ -262,24 +290,55 @@ function blankBefore(text: string, end: number): number {
 
 const isDigit = (c: string | undefined) => c !== undefined && c >= '0' && c <= '9';
 
-/**
- * Where the longest unsigned number ending at `end` starts, if one does: digits with an optional `.` and fraction
- * (`5`, `5.`, `5.25`), or a fraction alone (`.25`), as a single term reads them.
- */
-function termNumberEndingAt(text: string, end: number): number | undefined {
-  let at = end;
-  if (text[at - 1] === '.') {
-    at--;
-    while (isDigit(text[at - 1])) at--;
-    return at === end - 1 ? undefined : at;
-  }
-  while (isDigit(text[at - 1])) at--;
-  if (at === end) return undefined;
-  if (text[at - 1] !== '.') return at;
-  at--;
-  while (isDigit(text[at - 1])) at--;
-  return at;
+/** Where the run of digits ending at `end` starts. */
+function digitsBefore(text: string, end: number): number {
+  while (isDigit(text[end - 1])) end--;
+  return end;
 }
+
+/**
+ * Every place an unsigned number in `shape`'s form, ending at `end`, can start, longest first: a mantissa (`5`, `5.`,
+ * `5.25`, `.25`, `1,500`) with an optional exponent of plain digits (`1e3`, `2.5e-3`), as {@link numberIn} reads it.
+ */
+function numberStartsEndingAt(text: string, end: number, shape: NumberShape): number[] {
+  const digits = digitsBefore(text, end);
+  let mark = digits;
+  if (mark < end && (text[mark - 1] === '-' || text[mark - 1] === '+' || text[mark - 1] === MINUS_SIGN)) mark--;
+  const exponent = mark < end && (text[mark - 1] === 'e' || text[mark - 1] === 'E');
+  return [...(exponent ? mantissaStartsEndingAt(text, mark - 1, shape) : []), ...mantissaStartsEndingAt(text, end, shape)];
+}
+
+/** Every place a mantissa ending at `end` can start, longest first: an integer part, a decimal, and a fraction. */
+function mantissaStartsEndingAt(text: string, end: number, shape: NumberShape): number[] {
+  const fraction = digitsBefore(text, end);
+  if (text[fraction - 1] !== shape.decimal) return integerStartsEndingAt(text, end, shape);
+  const point = fraction - 1;
+  const plain = range(fraction, end);
+  return [...integerStartsEndingAt(text, point, shape), ...(fraction < end ? [point] : []), ...plain];
+}
+
+/** Every place an integer ending at `end` can start, longest first: grouped in the locale's sizes, or plain digits. */
+function integerStartsEndingAt(text: string, end: number, shape: NumberShape): number[] {
+  const last = digitsBefore(text, end);
+  if (last === end) return [];
+  const grouped: number[] = [];
+  if (end - last === shape.primary && shape.isGroup.test(text[last - 1] ?? '')) {
+    let groupEnd = last - 1;
+    for (;;) {
+      const from = digitsBefore(text, groupEnd);
+      const size = groupEnd - from;
+      if (size === 0) break;
+      // The first group holds one to `secondary` digits; any digits before those are text before the number.
+      for (let s = groupEnd - 1; s >= groupEnd - Math.min(size, shape.secondary); s--) grouped.push(s);
+      if (size !== shape.secondary || !shape.isGroup.test(text[from - 1] ?? '')) break;
+      groupEnd = from - 1;
+    }
+  }
+  return [...grouped.reverse(), ...range(last, end)];
+}
+
+/** `from`, `from + 1`, … up to but not including `to`. */
+const range = (from: number, to: number): number[] => Array.from({ length: Math.max(0, to - from) }, (_, i) => from + i);
 
 /**
  * `5ft 3in` as one number in the shown unit. Every term scales and they sum;
@@ -290,10 +349,10 @@ function termNumberEndingAt(text: string, end: number): number | undefined {
 function compoundValue(terms: readonly Term[], text: string): number {
   const sign = /^\s*[-\u2212]/.test(text) ? -1 : 1;
   let total = 0;
-  for (const { number, unit: [, entry] } of terms) {
+  for (const { value, unit: [, entry] } of terms) {
     const { factor, offset } = entryScale(entry);
     if (offset !== 0) return Number.NaN;
-    total = addDecimals(total, scaled(Number(number), factor));
+    total = addDecimals(total, scaled(value, factor));
   }
   return sign * total;
 }
