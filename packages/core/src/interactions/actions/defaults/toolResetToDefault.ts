@@ -30,6 +30,7 @@ export function createToolResetToDefaultAction(
       const target = getTarget();
       if (!activeTool || !target) return 'pass';
       activeTool.setActive(target);
+      return undefined;
     },
   };
 

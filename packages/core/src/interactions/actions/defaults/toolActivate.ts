@@ -64,6 +64,7 @@ export function createToolActivateAction(
         // No tool to switch, or none named: nothing to do, so a trigger reports false.
         if (!activeTool || !toolId) return 'pass';
         activeTool.setActive(toolId);
+        return undefined;
       },
     },
     requires: ['activeTool'],
