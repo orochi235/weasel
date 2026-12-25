@@ -144,6 +144,14 @@ describe('createNoteKernel', () => {
     expect(after.every((v) => v === 0)).toBe(true);
   });
 
+  it('says it has ended on the block that held its last sample', () => {
+    const voice = createNoteKernel({ pitch: 440, duration: 10, envelope: FLAT }, RATE);
+    expect(voice.render(new Float32Array(ms(10)))).toBe(false);
+    expect(voice.remaining()).toBe(0);
+    const empty = createNoteKernel({ pitch: 440, duration: 0, envelope: FLAT }, RATE);
+    expect(empty.render(new Float32Array(0))).toBe(false);
+  });
+
   it('holds a note with no duration until it is released, then runs the release', () => {
     const voice = createNoteKernel({ pitch: 440, envelope: { ...FLAT, release: 50 } }, RATE);
     expect(voice.render(new Float32Array(ms(500)))).toBe(true);

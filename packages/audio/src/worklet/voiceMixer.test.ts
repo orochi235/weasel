@@ -26,6 +26,14 @@ const note = (over: Partial<Extract<ToProcessor, { kind: 'note' }>> = {}): ToPro
 });
 
 describe('createVoiceMixer', () => {
+  it('reports a voice ended in the quantum that held its last sample', () => {
+    // 12 ms at 32 kHz is 384 frames, exactly: the third quantum's last frame is the note's last.
+    const mixer = createVoiceMixer(32000);
+    mixer.receive(note({ patch: { pitch: 440, duration: 12, envelope: { attack: 0, release: 0 } } }), 0);
+    expect(run(mixer, 4).ended).toEqual([{ id: 1, block: 2 }]);
+    expect(mixer.size()).toBe(0);
+  });
+
   it('starts a voice on the frame its time names, in the middle of a block', () => {
     const mixer = createVoiceMixer(RATE);
     mixer.receive(note({ at: 300 / RATE }), 0);

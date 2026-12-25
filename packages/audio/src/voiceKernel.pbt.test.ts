@@ -75,10 +75,12 @@ describe('voice kernels', () => {
           if (gate === undefined || t < gate) gate = t;
         }
         const left = k.remaining();
-        const sounded = k.render(out, i, i + 1);
-        expect(left > 0).toBe(sounded);
-        if (!sounded) break;
+        const more = k.render(out, i, i + 1);
+        // False once the voice has ended, on the call that rendered its last sample.
+        expect(more).toBe(k.remaining() > 0);
+        if (left <= 0) break;
         alive += 1;
+        if (!more) break;
       }
       for (const x of out) expect(Number.isFinite(x)).toBe(true);
       if (gate !== undefined && lifetime(gate, release, sr) < cap) {
