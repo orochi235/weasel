@@ -14,9 +14,8 @@
 import type { FontStyle } from './fontStyle';
 import { cssFamilyName, cssString } from './cssFamily';
 import { resolveFontVariant } from './resolveFontVariant';
-import {
-  outlineCssSource, outlineStatus, onOutlineBytes, onOutlineRemoved, type OutlineFaceInfo,
-} from './outline/outlineRegistry';
+import { outlineCssSource, outlineStatus, type OutlineFaceInfo } from './outline/outlineRegistry';
+import { onOutlineBytes, onOutlineRemoved } from './outline/outlineDom';
 
 interface Loaded {
   /** The registration the face was built from, so a re-registration replaces it. */
