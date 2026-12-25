@@ -70,3 +70,79 @@ describe('hover while a pointer is held', () => {
     expect(moveSpy).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('hover as the painted stack changes', () => {
+  const hud = (id: string, move: () => void, leave: () => void): RenderLayer<unknown> => ({
+    id, label: id, space: 'screen', draw: () => [], onUncapturedMove: move, onUncapturedLeave: leave,
+  });
+  const move = (canvas: Element) => fireEvent.pointerMove(canvas, { clientX: 10, clientY: 20 });
+
+  it('tells a hovered layer it was left when it is hidden, with the pointer standing still', () => {
+    const moveSpy = vi.fn();
+    const leaveSpy = vi.fn();
+    const layers = { hud: { layer: hud('hud', moveSpy, leaveSpy) } };
+    const { container, rerender } = render(<Canvas width={100} height={100} layers={layers} />);
+    const canvas = container.querySelector('canvas')!;
+    move(canvas);
+    expect(moveSpy).toHaveBeenCalledTimes(1);
+
+    rerender(<Canvas width={100} height={100} layers={layers} layerVisibility={{ hud: false }} />);
+    expect(leaveSpy).toHaveBeenCalledTimes(1);
+
+    move(canvas);
+    fireEvent.pointerLeave(canvas);
+    expect(moveSpy).toHaveBeenCalledTimes(1);
+    expect(leaveSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells a hovered layer it was left when it is removed', () => {
+    const moveSpy = vi.fn();
+    const leaveSpy = vi.fn();
+    const { container, rerender } = render(
+      <Canvas width={100} height={100} layers={{ hud: { layer: hud('hud', moveSpy, leaveSpy) } }} />,
+    );
+    const canvas = container.querySelector('canvas')!;
+    move(canvas);
+    rerender(<Canvas width={100} height={100} layers={{}} />);
+    expect(leaveSpy).toHaveBeenCalledTimes(1);
+    fireEvent.pointerLeave(canvas);
+    expect(leaveSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends no leave to a layer hidden before the pointer entered', () => {
+    const moveSpy = vi.fn();
+    const leaveSpy = vi.fn();
+    const { container } = render(
+      <Canvas
+        width={100} height={100} layers={{ hud: { layer: hud('hud', moveSpy, leaveSpy) } }}
+        layerVisibility={{ hud: false }}
+      />,
+    );
+    const canvas = container.querySelector('canvas')!;
+    move(canvas);
+    fireEvent.pointerLeave(canvas);
+    expect(moveSpy).not.toHaveBeenCalled();
+    expect(leaveSpy).not.toHaveBeenCalled();
+  });
+
+  it('hovers only the instance of a duplicated id that is painted, under an explicit order', () => {
+    const firstMove = vi.fn();
+    const firstLeave = vi.fn();
+    const lastMove = vi.fn();
+    const lastLeave = vi.fn();
+    const { container } = render(
+      <Canvas
+        width={100} height={100}
+        layers={{ a: { layer: hud('dup', firstMove, firstLeave) }, b: { layer: hud('dup', lastMove, lastLeave) } }}
+        layerOrder={['dup']}
+      />,
+    );
+    const canvas = container.querySelector('canvas')!;
+    move(canvas);
+    fireEvent.pointerLeave(canvas);
+    expect(firstMove).not.toHaveBeenCalled();
+    expect(firstLeave).not.toHaveBeenCalled();
+    expect(lastMove).toHaveBeenCalledTimes(1);
+    expect(lastLeave).toHaveBeenCalledTimes(1);
+  });
+});
