@@ -2488,11 +2488,16 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   either transfers ownership to the other writer.
 - 2026-12-22 (cursor audit 1018): Cursor overlays are ordered layers. Each layer paints its own halo and ink
   before the next layer, and a composed mark occupies the last layer.
-- 2026-12-22 (cursor audit 1018): Baked glyphs with fixed chrome line weight get whole-pixel padding when
-  their paint extends beyond the box. The image and viewBox grow together to preserve the glyph scale.
+- 2026-12-22 (cursor audit 1018): Baked glyphs get whole-pixel padding when their paint extends beyond the box,
+  at the line weight drawn: chrome weight for a glyph with a radius, and every other glyph's own since scour fix 1794
+  (2026-12-25), where only an upweighted stroke was measured. The image and viewBox grow together to preserve the
+  glyph scale. An overflow inside the fit guards' slack earns none, so a built-in glyph that fits bakes as before.
 - 2026-12-23 (the fixer's call, cursor scour fix 1285): that padding also holds a hotspot outside the box, as a turn can
   carry one, so the baked glyph sits under the pointer where the painted one does. A padded image past the 128 px cap
-  throws in `bakeCursor` and is painted by `resolveCursor`. Rejected: refusing the turn.
+  throws in `bakeCursor` and is painted by `resolveCursor`. Rejected: refusing the turn. Since scour fix 1794
+  (2026-12-25) it holds the hotspot's pixel, numbered 0 to the width less one: a hotspot at h px in a box of s px
+  gets a pad of at least -h and more than h - s, so one on the far edge, such as [24, 24] at 24, adds a pixel rather
+  than being clamped one pixel off its aim. Rejected: clipping or shifting the glyph.
 - 2026-12-23 (the fixer's call, cursor scour fix 1285): a painted cursor shown again under a resting pointer draws at
   once, at the pointer, where it had waited for the next move. While nothing is painted the hover pump leaves the
   store a reader of the last client point (`PaintedCursorState.setPointerFrom`), so it still measures nothing then.

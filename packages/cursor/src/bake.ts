@@ -3,7 +3,7 @@ import { fallbackKeyword } from './fallback';
 import { drawnCursorPath, readCursorPath } from './path';
 import { chromeLineWidthScale, cursorPaintOps } from './paint';
 import type { CursorPaintOp } from './paint';
-import { CURSOR_ANGLE_STEPS, CURSOR_MAX_CSS_PX, cursorOverflow, glyphPaths, rotationFitsInBox } from './types';
+import { CURSOR_ANGLE_STEPS, CURSOR_MAX_CSS_PX, FIT_EPSILON, cursorOverflow, glyphPaths, rotationFitsInBox } from './types';
 import type { CursorGlyph } from './types';
 import { wrapPositive } from '@weasel-js/geom';
 import { createPart } from '@weasel-js/registry';
@@ -125,8 +125,8 @@ export interface BakeFrame {
 /** An overflow this small, in px, is rounding and earns no pixel of padding. */
 const PAD_EPSILON = 1e-6;
 
-/** The image a glyph bakes into at `size` CSS px and a rotation step: its box, padded by whole pixels to hold the
- *  turned hotspot and paint held at chrome weight. */
+/** The image a glyph bakes into at `size` CSS px and a rotation step: its box, padded by whole pixels to hold all its
+ *  paint at the line scale it is drawn at, and the pixel its turned hotspot names. */
 export function bakeFrame(glyph: CursorGlyph, size: number, step: number): BakeFrame {
   const angle = (step / CURSOR_ANGLE_STEPS) * Math.PI * 2;
   const zoom = size / glyph.box;
@@ -136,21 +136,24 @@ export function bakeFrame(glyph: CursorGlyph, size: number, step: number): BakeF
   const c = glyph.box / 2;
   const dx = glyph.hotspot[0] - c;
   const dy = glyph.hotspot[1] - c;
-  const hx = Math.cos(angle) * dx - Math.sin(angle) * dy;
-  const hy = Math.sin(angle) * dx + Math.cos(angle) * dy;
-  const overflow = Math.max(
-    Math.abs(hx) - c,
-    Math.abs(hy) - c,
-    lineWidthScale !== undefined && lineWidthScale > 1 ? cursorOverflow(glyph, lineWidthScale, angle) : 0,
-  );
-  const px = Math.max(0, Math.ceil(overflow * zoom - PAD_EPSILON));
+  const hotspot = [
+    (c + Math.cos(angle) * dx - Math.sin(angle) * dy) * zoom,
+    (c + Math.sin(angle) * dx + Math.cos(angle) * dy) * zoom,
+  ] as const;
+  // Every paint, at the line scale drawn; an overflow inside the fit guards' slack is none, at any zoom.
+  const overflow = cursorOverflow(glyph, lineWidthScale ?? 1, angle);
+  let px = overflow > FIT_EPSILON ? Math.ceil(overflow * zoom - PAD_EPSILON) : 0;
+  // The hotspot's pixel, numbered 0 to the width less one: a pad of at least -h, and more than h less the size. The
+  // slack never passes the fit guards' once scaled, or a tiny image pads a hotspot well inside it.
+  const slack = Math.min(PAD_EPSILON, FIT_EPSILON * zoom);
+  for (const h of hotspot) px = Math.max(px, Math.ceil(-h - slack), Math.floor(h - size + slack) + 1);
   // At a size near the smallest double, a pixel is past the double range in glyph units.
-  const pad = Number.isFinite(px / zoom) ? px : 0;
+  const pad = px > 0 && Number.isFinite(px / zoom) ? px : 0;
   return {
     angle,
     pad,
     imageSize: size + 2 * pad,
-    hotspot: [pad + (c + hx) * zoom, pad + (c + hy) * zoom],
+    hotspot: [pad + hotspot[0], pad + hotspot[1]],
     lineWidthScale,
   };
 }

@@ -169,7 +169,7 @@ function walk(d: string, see: See, extrema: Extrema): void {
 }
 
 /** Slack for authored decimals: a ring drawn flush with the edge, as `brush` is, fits rather than failing on rounding, which a half-circle's center picks up at 1e-7. */
-const FIT_EPSILON = 1e-6;
+export const FIT_EPSILON = 1e-6;
 
 /** How far a path's paint reaches past its geometry: its halo, or a halo-less detail's own half width. */
 function reach(p: CursorPath): number {
