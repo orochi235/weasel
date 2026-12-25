@@ -34,7 +34,7 @@ import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, STOAT_SCENE } from '../27-clipboar
 import { BoxColorSlider } from '../27-clipboard/BoxColorSlider';
 import { addBox, canAddBox } from '../27-clipboard/edits';
 import { DispatchLog } from '../14-drags/DispatchLog';
-import { GridField } from '../21-surfaces/GridField';
+import { GridField } from '../20-schemas/GridField';
 import { HistoryPanel } from '../07-history/HistoryPanel';
 import { icon } from '../../icons.gen';
 import { PageCaption } from '../23-containers/PageCaption';

@@ -30,7 +30,7 @@ import { GROUP_BORDER } from '../20-schemas/drawBox';
 import type { StoatData, StoatLayer } from '../18-picking/model';
 import { addBox, canAddBox } from '../18-picking/edits';
 import { DispatchLog } from '../14-drags/DispatchLog';
-import { GridField } from './GridField';
+import { GridField } from '../20-schemas/GridField';
 import { HistoryPanel } from '../07-history/HistoryPanel';
 import { icon } from '../../icons.gen';
 import { MENU_BAR } from './menus';
