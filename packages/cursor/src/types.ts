@@ -88,14 +88,13 @@ type See = (x: number, y: number) => void;
 type Extrema = (x: number, y: number) => readonly number[];
 
 /** Visits the extrema of the circular arc from `(cx, cy)`, then its end. `arc` is one group of an `A`'s arguments. */
-function walkArc(d: string, cx: number, cy: number, arc: readonly number[], see: See, extrema: Extrema): void {
+function walkArc(cx: number, cy: number, arc: readonly number[], see: See, extrema: Extrema): void {
   const [rx, ry, , largeArc, sweep, x, y] = arc as [number, number, number, number, number, number, number];
   // A zero radius draws a line to the arc's end, and an arc ending where it starts has no extent.
   if (rx === 0 || ry === 0 || (x === cx && y === cy)) {
     see(x, y);
     return;
   }
-  if (Math.abs(rx) !== Math.abs(ry)) throw new Error(`cursor glyph path has an elliptical arc (${rx} by ${ry}): ${d}`);
   const dx = x - cx;
   const dy = y - cy;
   const half = Math.hypot(dx, dy) / 2;
@@ -140,7 +139,7 @@ function walk(d: string, see: See, extrema: Extrema): void {
     } else if (cmd === 'A') {
       for (let i = 0; i + 7 <= args.length; i += 7) {
         const arc = args.slice(i, i + 7);
-        walkArc(d, cx, cy, arc, see, extrema);
+        walkArc(cx, cy, arc, see, extrema);
         [cx, cy] = arc.slice(5) as [number, number];
       }
     } else {

@@ -159,7 +159,7 @@ export function bakeFrame(glyph: CursorGlyph, size: number, step: number): BakeF
  * Ships SVG rather than a bitmap because Chrome rasterizes an SVG data-URI
  * cursor at device scale — it is already crisp on a retina display, so there
  * is no PNG pipeline and no `image-set()` here. See the spec. Throws for a path outside the authored dialect, absolute
- * `M`, `L`, `A` and `Z`.
+ * `M`, `L`, circular `A` and `Z`.
  */
 export function bakeCursor(glyph: CursorGlyph, opts: BakeOptions = {}): string {
   const size = bakeSize(opts.size);
