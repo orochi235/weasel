@@ -28,9 +28,10 @@ vi.mock('../platformer/skin', async (importOriginal) => {
 });
 
 let gamesBuilt = 0;
+let lastGame: { outcome: 'playing' | 'won' | 'lost' } | null = null;
 vi.mock('../platformer/world', async (importOriginal) => {
   const real = await importOriginal<typeof import('../platformer/world')>();
-  return { ...real, freshGame: () => { gamesBuilt++; return real.freshGame(); } };
+  return { ...real, freshGame: () => { gamesBuilt++; return (lastGame = real.freshGame()); } };
 });
 
 // The demo's own input reader, as its frame loop calls it.
@@ -207,5 +208,45 @@ describe('SceneScrollerDemo', () => {
     const spots = new Set(added.map((n) => { const p = n.pose as { x: number; y: number }; return `${p.x},${p.y}`; }));
     expect(added.length).toBeGreaterThan(20);
     expect(spots.size).toBe(added.length);
+  });
+
+  it('keeps a pause when focus comes back to the canvas', () => {
+    const { container } = render(<SceneScrollerDemo />);
+    const canvas = container.querySelector('canvas')!;
+    fireEvent.focus(canvas);
+    fireEvent.click(screen.getByRole('button', { name: 'click to pause' }));
+    fireEvent.blur(canvas);
+    fireEvent.focus(canvas);
+    expect(screen.getByRole('button', { name: 'click to resume' })).toBeTruthy();
+  });
+
+  it('hands the canvas focus when the toolbar starts or resumes the run', () => {
+    const { container } = render(<SceneScrollerDemo />);
+    const canvas = container.querySelector('canvas')!;
+    const start = screen.getByRole('button', { name: 'click to start' });
+    start.focus();
+    fireEvent.click(start);
+    expect(document.activeElement).toBe(canvas);
+    expect(screen.getByRole('button', { name: 'click to pause' })).toBeTruthy();
+
+    const pause = screen.getByRole('button', { name: 'click to pause' });
+    pause.focus();
+    fireEvent.click(pause);
+    fireEvent.click(screen.getByRole('button', { name: 'click to resume' }));
+    expect(document.activeElement).toBe(canvas);
+    expect(screen.getByRole('button', { name: 'click to pause' })).toBeTruthy();
+  });
+
+  it.each(['won', 'lost'] as const)('stops offering start or pause once the run is %s', async (outcome) => {
+    runFramesVirtually();
+    const { container } = render(<SceneScrollerDemo />);
+    fireEvent.focus(container.querySelector('canvas')!);
+    await virtualFrame();
+    lastGame!.outcome = outcome;
+    await virtualFrame();
+    const toggle = screen.getByRole('button', { name: 'run over' });
+    expect(toggle.hasAttribute('disabled') || toggle.getAttribute('aria-disabled') === 'true').toBe(true);
+    fireEvent.click(toggle);
+    expect(screen.queryByRole('button', { name: /^click to / })).toBeNull();
   });
 });

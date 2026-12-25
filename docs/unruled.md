@@ -8032,3 +8032,12 @@ Calls the lanes made without a ruling:
   `{ renderer, width, height }` as `createMarkdownRenderer` returns, which sizes the pill; explicit `width` and `height`
   still win, and a bare function keeps the measured one-line default, documented as needing both where it draws
   anything else (text.measure D27).
+
+## Audit scour fix 1733 (2026-12-24): the platformer demo's run control
+
+- 2026-12-24 (the ruling's direction, scour fix 1733): the side-scroller's run is one phase, `ready`, `running`,
+  `paused` or `over`. Canvas focus starts a run only from `ready` and never resumes a pause, and starting or resuming
+  from the toolbar moves focus to the canvas (apps.site.demos_12 D4, D5).
+- 2026-12-24 (the ruling's direction, scour fix 1733): once a run is won or lost the toggle reads "run over" and is
+  disabled, `restart` being the way on; the flagpole slide and the ending card keep moving, as `frameWorld` and
+  `stepEnding` are documented to. Letting pause freeze the ending was the alternative (apps.site.demos_12 D10, D13).

@@ -87,7 +87,12 @@ function SceneScrollerDemoInner({ onRestart }: { onRestart: () => void }) {
     subscribe: false,
   });
 
-  const [running, setRunning] = useState(false);
+  /** Where the run stands: not yet started, playing, paused by the user, or over (won or lost), after which only
+   *  `restart`, which remounts, starts another. */
+  const [phase, setPhase] = useState<'ready' | 'running' | 'paused' | 'over'>('ready');
+  const running = phase === 'running';
+  /** Whether the tick has seen the run end, so it moves to 'over' once rather than every frame. */
+  const ended = useRef(false);
   const canvas = useRef<SceneCanvasApi | null>(null);
   // The frame loop reads it, so it lives in a ref and a resize costs no render.
   const dims = useRef<Dims>(OPENING);
@@ -156,6 +161,10 @@ function SceneScrollerDemoInner({ onRestart }: { onRestart: () => void }) {
 
       const simulating = frameWorld(g, frame, running, input, hooks.current);
       endFrame(g, simulating);
+      if (g.outcome !== 'playing' && !ended.current) {
+        ended.current = true;
+        setPhase('over');
+      }
 
       // A simulation step is not an edit, so it records nothing: one notify
       // and one repaint per frame, however many nodes moved.
@@ -272,16 +281,28 @@ function SceneScrollerDemoInner({ onRestart }: { onRestart: () => void }) {
     });
   };
 
+  // Starting or resuming from the toolbar hands the canvas focus, since the game reads keys only there.
+  const toggleRun = () => {
+    if (phase === 'running') {
+      setPhase('paused');
+      return;
+    }
+    if (phase === 'over') return;
+    setPhase('running');
+    stage.current?.querySelector('canvas')?.focus();
+  };
+
   return (
     <div
       className="ckd-demo"
       onFocus={(e) => {
-        if ((e.target as HTMLElement).tagName === 'CANVAS') setRunning(true);
+        // Focus starts a run that hasn't begun; it never overrides a pause.
+        if ((e.target as HTMLElement).tagName === 'CANVAS' && phase === 'ready') setPhase('running');
       }}
     >
       <div className="ckd-toolbar">
-        <Button variant="ghost" onClick={() => setRunning((r) => !r)}>
-          {running ? 'click to pause' : 'click to start'}
+        <Button variant="ghost" onClick={toggleRun} disabled={phase === 'over'}>
+          {TOGGLE_LABEL[phase]}
         </Button>
         <Button onClick={sound.enableAudio} disabled={sound.audioState === 'running'}>
           {sound.audioState === 'running' ? 'audio on' : 'enable audio'}
@@ -340,6 +361,13 @@ function SceneScrollerDemoInner({ onRestart }: { onRestart: () => void }) {
     </div>
   );
 }
+
+const TOGGLE_LABEL = {
+  ready: 'click to start',
+  running: 'click to pause',
+  paused: 'click to resume',
+  over: 'run over',
+} as const;
 
 function Stat({ label, value, unit }: { label: string; value: string | number; unit?: string }) {
   return (
