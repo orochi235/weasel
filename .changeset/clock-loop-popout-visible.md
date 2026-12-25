@@ -1,5 +1,5 @@
 ---
-'@weasel-js/clock': patch
+'@weasel-js/clock': major
 ---
 
 `useClockLoop` keeps playing clocks shown in a visible popout while the opener's tab is hidden, on the popout's own frames, and skips a clock whose every target is in a hidden window.
