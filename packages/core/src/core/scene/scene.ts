@@ -285,11 +285,17 @@ function buildScene<TData, TLayer extends string, TPose>(
       // Session state, and every id is a new node after this.
       sessions.clearShown();
       journal.reset();
-      doc.reset(json.systemLayers.map(layerFromSerialized), json.doc);
-      recording.clearHistory();
-      poseWrites.quiet(() => edits.construct(specs));
-      sessions.keepLegal();
-      notifier.notify();
+      // One notification for the load, a write a history listener makes included.
+      notifier.deferred(() => {
+        doc.reset(json.systemLayers.map(layerFromSerialized), json.doc);
+        recording.forgetLineage();
+        poseWrites.quiet(() => edits.construct(specs));
+        sessions.keepLegal();
+        // Cleared once the loaded document is built: a history listener reads it, and a write it makes is an
+        // ordinary edit on it.
+        recording.clearHistory();
+        notifier.notify();
+      });
     },
 
     ...sceneChanges(notifier, selection),

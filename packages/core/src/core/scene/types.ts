@@ -351,7 +351,9 @@ export interface Scene<TData, TLayer extends string, TPose = RectPose>
   /** Replace this scene's entire node + layer state in place from a snapshot
    *  produced by `toJSON()`. Unlike `loadScene`, the existing Scene
    *  instance is preserved — holders such as `<SceneCanvas>` keep their
-   *  reference. History (undo/redo) is cleared, matching `loadScene`.
+   *  reference. History (undo/redo) is cleared, matching `loadScene`, once the
+   *  loaded document is built: a history listener reads that document, and a
+   *  write it makes is an ordinary edit on it.
    *  Bumps `getVersion()` and notifies subscribers exactly once. Selected
    *  ids the snapshot does not hold leave the selection, and every pose
    *  override is cleared.

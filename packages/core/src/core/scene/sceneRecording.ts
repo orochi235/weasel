@@ -52,7 +52,10 @@ export interface SceneRecordingEnv {
 export interface SceneRecording {
   ops: Pick<OpTable, 'register' | 'run'>;
   recorder: Recorder;
+  /** Empty the undo stacks, telling history's subscribers, and forget the ids a restored history named. */
   clearHistory(): void;
+  /** Forget what the node lineage knows of the document being replaced. */
+  forgetLineage(): void;
   /** Whether a restored history adds or removes node `id`. */
   namesNode(id: string): boolean;
   /** Whether a journal is open: active through the accessor, or opened on `history` and not yet closed. */
@@ -176,7 +179,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
   return {
     ops,
     recorder,
-    clearHistory: () => { clear(); lineage.forget(); }, namesNode,
+    clearHistory: clear, forgetLineage: lineage.forget, namesNode,
     journalOpen: () => history.openJournals().length > 0,
     methods: {
       registerOp(kind, handler, options) {
