@@ -23,6 +23,8 @@ function CompoundControl({
   path: string;
   leaf: PrefLeaf;
   resolved: ResolvedConfig;
+  /** The values in effect, an auto setting's resolved one rather than the one pinned under it: what the leaf's
+   *  conditions read, with the draft laid over it at `path`. */
   config: Record<string, unknown>;
   over?: PrefGroup | PrefSection;
 

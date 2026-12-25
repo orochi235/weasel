@@ -303,7 +303,8 @@ function LeafRow<TC extends Record<string, unknown>>({
             path,
             leaf,
             resolved,
-            config,
+            // Its conditions read the values in effect, an auto sibling's resolved one, as the panel's rows do.
+            config: shown,
             renderers,
             over,
             external: inside !== undefined,

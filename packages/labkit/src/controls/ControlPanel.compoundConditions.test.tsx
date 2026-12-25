@@ -1,6 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { describe, expect, it } from 'vitest';
+import { AUTO } from '../config/auto';
 import { f } from '../config/builder';
 import { resolveConfigSchema } from '../config/resolve';
 import { ControlPanel } from './ControlPanel';
@@ -123,5 +124,37 @@ describe('a condition that reads the entry, in a list of plain text a control pa
     expect(first).toBeDisabled();
     expect(second).toBeEnabled();
     expect(screen.getAllByRole('button', { name: /^Remove/ })[0]).toBeEnabled();
+  });
+});
+
+describe('conditions inside a dialog reading an auto setting', () => {
+  const autoSchema = f.schema({
+    mode: f
+      .enum('manual', ['manual', 'automatic'])
+      .label('Mode')
+      .auto(() => 'automatic')
+      .initial(AUTO),
+    detail: f.object({
+      on: f.boolean(false).label('On'),
+      rate: f.number(1).label('Rate').showIf({ path: 'mode', is: 'automatic' }),
+      gain: f.number(1).label('Gain').enableIf({ path: 'mode', is: 'automatic' }),
+      extra: f.number(2).label('Extra').showIf({ path: 'detail.on' }),
+    }),
+  });
+
+  it('read the value in effect, not the one pinned under it, and the draft for its own fields', () => {
+    renderWithIcons(
+      <ControlPanel
+        schema={resolveConfigSchema(autoSchema, [])}
+        config={{ mode: 'manual', detail: { on: false, rate: 1, gain: 1, extra: 2 } }}
+        setConfig={() => {}}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Detail' }));
+    expect(screen.getByRole('spinbutton', { name: 'Rate' })).toBeInTheDocument();
+    expect(screen.getByRole('spinbutton', { name: 'Gain' })).toBeEnabled();
+    expect(screen.queryByRole('spinbutton', { name: 'Extra' })).toBeNull();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'On' }));
+    expect(screen.getByRole('spinbutton', { name: 'Extra' })).toBeInTheDocument();
   });
 });
