@@ -143,13 +143,16 @@ export function createEdits(deps: EditsDeps) {
     replace(id: string, def: GraphNodeDef, playing: boolean): void {
       const w = live(id);
       checkFree(id, def, [...nodes.values(), ...leaving]);
-      replaceDef(ctx, timers, w, def, fade(), playing, {
-        closePort: (port) => {
-          for (const e of edges.filter((x) => x.to === w && x.port === port)) close(e);
-        },
-        onSettle: deps.onSettle,
-      });
-      deps.onSettle();
+      try {
+        replaceDef(ctx, timers, w, def, fade(), playing, {
+          closePort: (port) => {
+            for (const e of edges.filter((x) => x.to === w && x.port === port)) close(e);
+          },
+          onSettle: deps.onSettle,
+        });
+      } finally {
+        deps.onSettle();
+      }
     },
     connect(from: string, to: GraphTarget): void {
       const w = live(from);

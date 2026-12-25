@@ -217,4 +217,35 @@ describe('replace', () => {
     expect(next.stop).toHaveBeenCalledTimes(1);
     expect(next.dispose).toHaveBeenCalledTimes(1);
   });
+
+  it('leaves the node as it was when the new def cannot be wired in, disposing the old def once on removal', () => {
+    const { ctx, graph, settle, dest, a, b } = chain();
+    const next = testNode(ctx);
+    next.output.connect = () => { throw new Error('a node from another context'); };
+    expect(() => graph.replace('b', next.def)).toThrow('another context');
+    settle();
+    const paths = allPaths(a.output, dest);
+    expect(paths).toHaveLength(1);
+    expect(through(paths, b)).toBe(true);
+    expect(allPaths(a.output, next.inputs.in)).toHaveLength(0);
+    expect(b.dispose).not.toHaveBeenCalled();
+    graph.remove('b');
+    settle();
+    expect(b.dispose).toHaveBeenCalledTimes(1);
+    expect(next.dispose).not.toHaveBeenCalled();
+  });
+
+  it('starts the new source when the old def\'s dispose throws as it leaves at once', () => {
+    const { ctx, graph } = harness({ running: false });
+    const old = testNode(ctx, [], true);
+    old.dispose.mockImplementation(() => { throw new Error('dispose hook'); });
+    graph.add('src', old.def);
+    graph.connect('src', { output: true });
+    graph.start();
+    const next = testNode(ctx, [], true);
+    expect(() => graph.replace('src', next.def)).toThrow('dispose hook');
+    expect(old.dispose).toHaveBeenCalledTimes(1);
+    expect(next.start).toHaveBeenCalledTimes(1);
+    expect(graph.isPlaying()).toBe(true);
+  });
 });

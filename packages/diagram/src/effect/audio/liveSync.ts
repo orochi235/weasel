@@ -3,7 +3,7 @@ import type { AudioGraph, GraphNodeDef, GraphPatch } from '@weasel-js/audio';
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { diffPlans } from './patches';
 import { edgeKey, type LivePlan, type PlanNode } from './plan';
-import { drainStarts, messageOf, withStartSink, type StartSink } from './startSink';
+import { drainStarts, messageOf, withStartSink, type HookSink, type StartSink } from './startSink';
 
 const idsOf = (p: GraphPatch): string[] =>
   'id' in p ? [p.id] : [p.from, ...('node' in p.to ? [p.to.node] : [])];
@@ -109,7 +109,7 @@ function buildablePlan(
       } else {
         claimed.add(raw);
         raws.set(id, raw);
-        defs.set(id, withStartSink(id, raw, book.starts));
+        defs.set(id, withStartSink(id, raw, book.starts, book.hooks));
       }
     } catch (err) {
       failed.add(id);
@@ -138,18 +138,29 @@ function buildablePlan(
   return { next, defs, raws };
 }
 
+/** What became of a structural batch the graph's check passed, patch by patch. */
+interface Applied {
+  /** Each stage a source's start threw for, by message: the patch that started it landed. */
+  broken: Map<string, string>;
+  /** Adds the graph lacks after they threw: they did not land. */
+  missing: Set<string>;
+  /** Replaces whose new def could not be wired in: the graph holds no node of theirs that the plan can count on. */
+  unswapped: Set<string>;
+  /** Connections, by `edgeKey`, the graph dropped when they could not be wired. */
+  unwired: Set<string>;
+}
+
 /**
- * Applies the structural patches, and whether they landed: a batch the graph refuses changes nothing, and its
- * error names the stage whose id it quotes. One that passes its check lands though a source in it fails to start:
- * `broken` holds each such stage, by the error its start threw. An add the graph still lacks after the apply threw
- * did not land: `missing` holds it, with its error put in `errors`.
+ * Applies the structural patches, and whether they landed: a batch the graph's check refuses changes nothing, and its
+ * error names the stage whose id it quotes. One that passes is applied a patch at a time, each settled by its own
+ * outcome, every failure's error put in `errors` under its stage. Two throws still count as landed: a source's start,
+ * which `starts` names, and a stop or dispose hook of a def on its way out, which `hooks` names.
  */
 function applyStructure(
-  graph: AudioGraph, structural: readonly GraphPatch[], errors: Record<string, string>, starts: StartSink,
-): { landed: boolean; broken: Map<string, string>; missing: Set<string> } {
-  const broken = new Map<string, string>();
-  const missing = new Set<string>();
-  if (structural.length === 0) return { landed: true, broken, missing };
+  graph: AudioGraph, structural: readonly GraphPatch[], errors: Record<string, string>, starts: StartSink, hooks: HookSink,
+): { landed: false } | ({ landed: true } & Applied) {
+  const applied: Applied = { broken: new Map(), missing: new Set(), unswapped: new Set(), unwired: new Set() };
+  if (structural.length === 0) return { landed: true, ...applied };
   try {
     graph.check(structural);
   } catch (err) {
@@ -157,22 +168,29 @@ function applyStructure(
     const id = failingStage(structural, message);
     if (id !== undefined) setOwn(errors, id, message);
     console.warn(`@weasel-js/diagram: audio graph edit failed: ${message}`);
-    return { landed: false, broken, missing };
+    return { landed: false };
   }
   starts.clear();
-  try {
-    graph.apply(structural);
-  } catch (err) {
-    const message = messageOf(err);
-    console.warn(`@weasel-js/diagram: audio graph edit failed: ${message}`);
-    drainStarts(starts, broken, new Set());
-    for (const p of structural) {
-      if (p.kind !== 'add' || graph.has(p.id)) continue;
-      missing.add(p.id);
-      setOwn(errors, p.id, message);
+  // A node that did not land takes its edges with it.
+  const gone = (p: GraphPatch) => idsOf(p).some((id) => applied.missing.has(id) || applied.unswapped.has(id));
+  for (const p of structural) {
+    if ((p.kind === 'connect' || p.kind === 'disconnect') && gone(p)) continue;
+    hooks.clear();
+    try {
+      graph.apply([p]);
+    } catch (err) {
+      const message = messageOf(err);
+      console.warn(`@weasel-js/diagram: audio graph edit failed: ${message}`);
+      if (hooks.size > 0 || ((p.kind === 'add' || p.kind === 'replace') && starts.has(p.id))) continue;
+      if (p.kind === 'add' && !graph.has(p.id)) applied.missing.add(p.id);
+      else if (p.kind === 'replace') applied.unswapped.add(p.id);
+      else if (p.kind === 'connect') applied.unwired.add(edgeKey(p));
+      else continue;
+      setOwn(errors, p.kind === 'connect' && 'node' in p.to ? p.to.node : idsOf(p)[0]!, message);
     }
   }
-  return { landed: true, broken, missing };
+  drainStarts(starts, applied.broken, new Set());
+  return { landed: true, ...applied };
 }
 
 /** Disposes each of `defs`, every one tried past a hook that throws, which is warned of. */
@@ -196,12 +214,25 @@ export interface GraphBook {
   startFailed: Set<string>;
   /** What each source threw on its last start, filled by the defs a sync builds. */
   starts: StartSink;
+  /** The stages whose def's stop or dispose hook threw, filled by the defs a sync builds. */
+  hooks: HookSink;
   /** Every def a stage's factory returned for a batch that landed: one returned again is refused, never disposed. */
   owned: WeakSet<GraphNodeDef>;
 }
 
+/** Takes each node a failed replace left out of the graph, so the next sync adds it afresh, warning of a hook that throws. */
+function removeUnswapped(graph: AudioGraph, ids: Iterable<string>): void {
+  for (const id of ids) {
+    try {
+      graph.apply([{ kind: 'remove', id }]);
+    } catch (err) {
+      console.warn(`@weasel-js/diagram: disposing an audio node failed: ${messageOf(err)}`);
+    }
+  }
+}
+
 /**
- * Brings `book.graph` from `from` to `planned`. Structure goes first in its own apply; a throw from the sets means
+ * Brings `book.graph` from `from` to `planned`. Structure goes first, a patch at a time; a throw from the sets means
  * structure landed. Returns the plan the graph now holds, the errors by stage, and the nodes it removed.
  */
 export function syncGraph(
@@ -213,17 +244,20 @@ export function syncGraph(
   const { defs, raws } = built;
   const patches = diffPlans(from, built.next, (id) => defs.get(id)!);
   const structural = patches.filter((p) => p.kind !== 'set');
-  const applied = applyStructure(graph, structural, merged, book.starts);
-  const { landed, missing } = applied;
+  const applied = applyStructure(graph, structural, merged, book.starts, book.hooks);
+  const { landed } = applied;
   if (!landed) releaseDefs(defs.values());
-  // An add that did not land leaves the plan, so the next sync adds it again.
-  releaseDefs([...missing].map((id) => defs.get(id)!));
-  for (const id of missing) {
-    defs.delete(id);
-    raws.delete(id);
-  }
-  const next = missing.size === 0 ? built.next : prune(built.next, missing, new Set());
-  if (landed) {
+  let next = built.next;
+  if (applied.landed) {
+    // A node that did not land leaves the plan, so the next sync adds it again; so does an edge, to connect it again.
+    removeUnswapped(graph, applied.unswapped);
+    const dropped = [...applied.missing, ...applied.unswapped];
+    releaseDefs(dropped.map((id) => defs.get(id)!));
+    for (const id of dropped) {
+      defs.delete(id);
+      raws.delete(id);
+    }
+    if (dropped.length > 0 || applied.unwired.size > 0) next = prune(next, new Set(dropped), applied.unwired);
     for (const id of nodesOf(structural)) broken.delete(id);
     for (const id of broken.keys()) if (!Object.hasOwn(next.nodes, id)) broken.delete(id);
     for (const id of book.startFailed) if (!broken.has(id)) book.startFailed.delete(id);
@@ -243,7 +277,9 @@ export function syncGraph(
     for (const [id, def] of defs) ports.set(id, new Set(Object.keys(def.inputs)));
     for (const raw of raws.values()) book.owned.add(raw);
   }
-  const removed = landed ? structural.flatMap((p) => (p.kind === 'remove' ? [p.id] : [])) : [];
+  const removed = applied.landed
+    ? [...structural.flatMap((p) => (p.kind === 'remove' ? [p.id] : [])), ...applied.unswapped]
+    : [];
   return { plan, errors: merged, removed };
 }
 

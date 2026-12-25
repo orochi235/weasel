@@ -221,4 +221,82 @@ describe('live runner sync', () => {
       expect(graphs[0]!.has('fx')).toBe(false);
     });
   });
+
+  describe('settling each structural patch by its own outcome', () => {
+    /** A source type whose def's output cannot be wired in while `foreign()` says so; its settings follow its params. */
+    const oddSource = (foreign: () => boolean, onDispose: (gen: unknown) => void): AudioStageNode => ({
+      settings: (params) => ({ ...params }),
+      levels: [],
+      build: (ctx, settings) => {
+        const output = foreign()
+          ? { connect: () => { throw new Error('InvalidAccessError: a node from another context'); }, disconnect() {} } as never as AudioNode
+          : ctx.createGain();
+        return { inputs: {}, output, params: {}, dispose: () => onDispose(settings.gen) };
+      },
+    });
+    const oddAt = (gen: number): EffectPipeline => ({
+      stages: [{ ...customStage('odd', 'odd'), params: [{ id: 'gen', label: 'gen', value: gen }] }, stage('out', 'audio.output')],
+      wires: [wire('odd', 'out')],
+    });
+
+    it('takes out a node whose replace could not be wired in, marks it, and adds a corrected def on the next sync', () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      let foreign = false;
+      const disposed: unknown[] = [];
+      const { runner, graphs } = realSetup(oddAt(1), { odd: oddSource(() => foreign, (gen) => disposed.push(gen)) });
+      expect(graphs[0]!.has('odd')).toBe(true);
+      foreign = true;
+      runner.setPipeline(oddAt(2));
+      expect(graphs[0]!.has('odd')).toBe(false);
+      expect(runner.state.run?.stages.odd?.error).toMatch(/another context/);
+      expect(disposed.sort()).toEqual([1, 2]);
+      foreign = false;
+      runner.setPipeline(oddAt(2));
+      expect(graphs[0]!.has('odd')).toBe(true);
+      expect(runner.state.run?.stages.odd?.error).toBeUndefined();
+      expect(disposed.sort()).toEqual([1, 2]);
+    });
+
+    it('connects again on the next sync a connection the graph could not wire, marking the stage until then', () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const unwired: EffectPipeline = { stages: [stage('osc', 'audio.oscillator'), stage('out', 'audio.output')], wires: [] };
+      const { runner, graphs, ctx } = realSetup(unwired);
+      const graph = graphs[0]!;
+      const apply = vi.spyOn(graph, 'apply');
+      const createGain = ctx.createGain;
+      ctx.createGain = () => {
+        ctx.createGain = createGain;
+        throw new Error('no gain');
+      };
+      runner.setPipeline(osc());
+      expect(runner.state.run?.stages.osc?.error).toBe('no gain');
+      apply.mockClear();
+      runner.setPipeline(osc());
+      expect(apply.mock.calls.flat(2)).toContainEqual({ kind: 'connect', from: 'osc', to: { output: true } });
+      expect(runner.state.run?.stages.osc?.error).toBeUndefined();
+      apply.mockClear();
+      runner.setPipeline(osc());
+      expect(apply).not.toHaveBeenCalled();
+    });
+
+    it('counts a replace as landed when the old def\'s dispose hook throws as it leaves', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const disposed: unknown[] = [];
+      const { runner, graphs } = realSetup(oddAt(1), {
+        odd: oddSource(() => false, (gen) => {
+          disposed.push(gen);
+          if (gen === 1) throw new Error('dispose hook');
+        }),
+      });
+      const apply = vi.spyOn(graphs[0]!, 'apply');
+      runner.setPipeline(oddAt(2));
+      expect(warn).toHaveBeenCalled();
+      expect(disposed).toEqual([1]);
+      expect(graphs[0]!.has('odd')).toBe(true);
+      expect(runner.state.run?.stages.odd?.error).toBeUndefined();
+      apply.mockClear();
+      runner.setPipeline(oddAt(2));
+      expect(apply).not.toHaveBeenCalled();
+    });
+  });
 });

@@ -58,7 +58,7 @@ export function createLiveCore(opts: LiveAudioRunnerOptions): LiveCore {
   if (opts.previewSize !== undefined) previews.setSize(opts.previewSize);
   let previewPorts = new Map<string, string>();
   const book: GraphBook = {
-    graph: engine.graph(opts.bus), ports: new Map(), broken: new Map(), startFailed: new Set(), starts: new Map(), owned: new WeakSet(),
+    graph: engine.graph(opts.bus), ports: new Map(), broken: new Map(), startFailed: new Set(), starts: new Map(), hooks: new Set(), owned: new WeakSet(),
   };
 
   const core: LiveCore = {
