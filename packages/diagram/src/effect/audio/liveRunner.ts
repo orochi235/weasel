@@ -1,3 +1,4 @@
+import { createEmitter } from '@weasel-js/registry';
 import type { PreviewSize } from '../draw';
 import type { EffectPipeline, EffectRun } from '../types';
 import type { AudioSources } from './nodes';
@@ -32,9 +33,11 @@ export interface LiveAudioRunner {
   drawn(run: EffectRun | undefined): void;
   /** A fresh graph holding the current plan, not playing: files start again from 0. */
   reset(): void;
+  /** Calls `listener` on each change it publishes; on a disposed runner, registers nothing. */
   subscribe(listener: () => void): () => void;
-  /** Disposes the graph; the runner does nothing after but `drawn`, which closes the bitmaps a render may still
-   *  show once none does. The engine is the caller's. */
+  /** Disposes the graph, publishes `playing: false` if it played, and drops every subscriber, even when a dispose
+   *  hook throws, whose error is thrown after. The runner does nothing after but `drawn`, which closes the bitmaps
+   *  a render may still show once none does; `state` keeps its last run. The engine is the caller's. */
   dispose(): void;
 }
 
@@ -71,12 +74,17 @@ export function createLiveAudioRunner(opts: LiveAudioRunnerOptions): LiveAudioRu
     },
     drawn: previews.drawn,
     reset: () => reset(core),
-    subscribe: core.listeners.subscribe,
+    subscribe: (listener) => (core.disposed ? () => {} : core.listeners.subscribe(listener)),
     dispose() {
       if (core.disposed) return;
       core.disposed = true;
-      previews.dispose();
-      book.graph.dispose();
+      try {
+        previews.dispose();
+        book.graph.dispose();
+      } finally {
+        core.set({ playing: false });
+        core.listeners = createEmitter();
+      }
     },
   };
   return runner;

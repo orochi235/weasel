@@ -37,7 +37,8 @@ export interface LiveCore {
   disposed: boolean;
   /** Taken by every play and dropped by pause and reset, so a play whose unlock a later one overtook starts nothing. */
   readonly transport: Latest;
-  readonly listeners: Emitter;
+  /** Replaced by an empty one on dispose, which drops every subscriber. */
+  listeners: Emitter;
   readonly previews: LivePreviews;
   /** The port each stage's preview goes under: the first its look shows. */
   previewPort(id: string): string | undefined;
