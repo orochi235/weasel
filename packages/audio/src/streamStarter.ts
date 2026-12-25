@@ -9,8 +9,9 @@ export interface StreamStarters {
   /** The element a call names, made from a URL when it is one. */
   element(media: HTMLMediaElement | string, opts: StreamOptions): HTMLMediaElement;
   /** `el` is read when the voice starts, so a URL's element can be made once the play is accepted.
-   *  `started` runs once the element is routed into the voice, before it plays. */
-  starter(el: () => HTMLMediaElement, opts: StreamOptions, started?: (el: HTMLMediaElement) => void): Starter;
+   *  `started` runs once the element is routed into the voice, before it plays; what it returns runs once the
+   *  voice's playback ends, however it ends. */
+  starter(el: () => HTMLMediaElement, opts: StreamOptions, started?: (el: HTMLMediaElement) => (() => void) | void): Starter;
   /** An element has one playhead: the voice streaming it now, to stop before
    *  another starts. Shared by every engine on the context. */
   streaming: WeakMap<HTMLMediaElement, VoiceHandle>;
@@ -20,6 +21,7 @@ export interface StreamStarters {
  *  the audio clock reaches `when`, and the element ending or pausing ends the voice. */
 function mediaSource(
   ctx: BaseAudioContext, timers: Timers, el: HTMLMediaElement, node: AudioNode, into: AudioNode,
+  over: (() => void) | void,
 ): SourceLike {
   let ended = false;
   let cancelWait: (() => void) | null = null;
@@ -36,6 +38,7 @@ function mediaSource(
     el.removeEventListener('ended', onEnded);
     el.removeEventListener('error', finish);
     el.removeEventListener('pause', onPause);
+    over?.();
     // Queued, as a source node's `onended` is: the engine may be inside the
     // teardown that called `stop()`.
     queueMicrotask(() => (shim.onended as (() => void) | null)?.());
@@ -104,8 +107,8 @@ export function createStreamStarters(ctx: AudioContext, timers: Timers): StreamS
           voice.retune();
           const into = voice.out!.input!;
           node.connect(into);
-          started?.(el);
-          return mediaSource(ctx, timers, el, node, into);
+          const over = started?.(el);
+          return mediaSource(ctx, timers, el, node, into, over);
         },
       };
     },
@@ -130,6 +133,8 @@ export function restream(
     const earlier = streams.streaming.get(routed);
     streams.streaming.set(routed, handle);
     earlier?.stop();
+    // An ended voice must not stay reachable through an element the page keeps, with its engine behind it.
+    return () => { if (streams.streaming.get(routed) === handle) streams.streaming.delete(routed); };
   }));
   if (handle.isPlaying()) el ??= streams.element(media, opts);
   return handle;

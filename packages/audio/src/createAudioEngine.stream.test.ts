@@ -5,6 +5,7 @@ import {
   type FakeGain, type FakeMediaElement, type FakeMediaSource, type FakeNode, type FakePanner,
 } from './testing/fakeAudioContext';
 import { allPaths } from './testing/graphWalk';
+import { createStreamStarters } from './streamStarter';
 
 async function harness(over: Record<string, unknown> = {}) {
   const ctx = createFakeAudioContext();
@@ -286,6 +287,36 @@ describe('engine.stream', () => {
       await flush();
       expect(second.isPlaying()).toBe(false);
     }
+  });
+
+  it('lets go of an ended stream from the element it played, however it ended', async () => {
+    const { ctx, engine, tick } = await harness();
+    const { streaming } = createStreamStarters(ctx as never, { setTimer: () => 0, clearTimer: () => {} });
+    const ends: ((el: ReturnType<typeof createFakeMediaElement>, voice: { stop(): void }) => void)[] = [
+      (_el, voice) => voice.stop(),
+      (el) => el._fire('ended'),
+      (el) => { el.pause(); el._fire('pause'); },
+      () => engine.stopAll(),
+    ];
+    for (const end of ends) {
+      const el = createFakeMediaElement();
+      const voice = engine.stream(el as never);
+      tick();
+      expect(streaming.get(el as never)).toBe(voice);
+      end(el, voice);
+      await flush();
+      expect(streaming.has(el as never)).toBe(false);
+    }
+    const el = createFakeMediaElement();
+    engine.stream(el as never);
+    tick();
+    const second = engine.stream(el as never);
+    tick();
+    await flush();
+    expect(streaming.get(el as never)).toBe(second);
+    engine.dispose();
+    await flush();
+    expect(streaming.has(el as never)).toBe(false);
   });
 
   it('stops with its cancelKey', async () => {
