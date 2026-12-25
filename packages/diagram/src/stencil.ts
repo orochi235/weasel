@@ -2,7 +2,9 @@
  * Stencils: the shapes a palette offers, as data, and what one becomes when it
  * is drawn — a `buildBody` body whose rows are ordinary text nodes.
  */
-import { RIGID_POSE_COMPOSITION, localizeWorldPoses, type Op, type PoseComposition, type RectPose } from '@weasel-js/core';
+import {
+  RIGID_POSE_COMPOSITION, localizeWorldPoses, type InsertExtrasCommon, type Op, type PoseComposition, type RectPose,
+} from '@weasel-js/core';
 import type { BodySpec, MeasureRowText, Row } from './body';
 import { buildBody } from './buildBody';
 import { growToFit } from './bodyFit';
@@ -43,8 +45,18 @@ export interface DiagramStencil {
 
 export { FLOWCHART_STENCILS } from './stencils/flowchart';
 
+/** The insert kind a stencil's tool passes to the `insert` dep: `stencil:` and the stencil's id. */
+export type StencilKind = `stencil:${string}`;
+
+declare module '@weasel-js/core' {
+  interface InsertExtrasByKind {
+    /** A stencil's insert, which carries its kind alone: the stencil is looked up by the id in it. */
+    [kind: StencilKind]: { kind: StencilKind } & InsertExtrasCommon;
+  }
+}
+
 /** The insert kind a stencil's tool passes to the `insert` dep. */
-export const stencilKind = (id: string): string => `stencil:${id}`;
+export const stencilKind = (id: string): StencilKind => `stencil:${id}`;
 
 /** The stencil id an insert kind names, or `null` for a kind that is no stencil's. */
 export function stencilIdOf(kind: string): string | null {

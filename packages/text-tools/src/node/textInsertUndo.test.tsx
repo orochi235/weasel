@@ -36,7 +36,7 @@ function mount() {
   ).getByTestId('frame');
   const deps = () => ({ insert: registry.get('insert')!, textEdit: registry.get('textEdit')!, scene });
   /** A drag's insert as `commitInsert` makes it: the dep commits, and the factory's `inserted` hook opens the caret. */
-  const drag = (kind: string): string => {
+  const drag = (kind: 'text' | 'sticky'): string => {
     const { insert } = deps();
     let id: string | null = null;
     act(() => {
