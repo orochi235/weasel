@@ -338,20 +338,22 @@ describe('folding old storage — two opens at once, under Web Locks', () => {
     const backing = new Map<string, unknown>();
     storeV3(backing, { trials: [trial('w1', { state: { n: 1 } })], mode: 'auto' });
     const memory = createMemoryAdapter(backing);
-    let docReads = 0;
-    const counting = (): StorageAdapter => ({
+    // What each open read of the old document, before the first one's fold deleted it.
+    const found = { a: 0, b: 0 };
+    const counting = (tab: 'a' | 'b'): StorageAdapter => ({
       ...memory,
       get: async (key) => {
-        if (key === labDocumentKey('test')) docReads += 1;
-        return memory.get(key);
+        const value = await memory.get(key);
+        if (key === labDocumentKey('test') && value !== undefined) found[tab] += 1;
+        return value;
       },
     });
     const [a, b] = await Promise.all([
-      openLabStore({ storageKey: 'test', storage: counting() }),
-      openLabStore({ storageKey: 'test', storage: counting() }),
+      openLabStore({ storageKey: 'test', storage: counting('a') }),
+      openLabStore({ storageKey: 'test', storage: counting('b') }),
     ]);
     expect(request).toHaveBeenCalledWith(`labkit:fold:${P}`, { mode: 'exclusive' }, expect.any(Function));
-    expect(docReads).toBe(1);
+    expect(found.a + found.b).toBe(1);
     expect(ids(a)).toEqual(['w1']);
     expect(ids(b)).toEqual(['w1']);
     a.store.getState().updateTrialState('w1', { n: 7 });

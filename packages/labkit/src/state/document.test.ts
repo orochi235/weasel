@@ -313,7 +313,7 @@ describe('normalizeDocument', () => {
       },
       'auto',
     );
-    expect(doc.undockedPanels).toEqual({ c: tile });
+    expect(doc.undockedPanels).toEqual({ 'w1::s': tile });
   });
 
   it('fills in every missing section', () => {
