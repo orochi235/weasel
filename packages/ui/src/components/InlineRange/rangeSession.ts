@@ -139,10 +139,21 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
     markPressed(el, press !== null && press.known && !held);
   };
 
+  /** A press whose button may be up, after a window blur, is let go of as canceled by the next press or value key,
+   *  which then takes its normal path. A known press stays in charge. */
+  const recover = (): void => {
+    if (press === null || press.known) return;
+    letGo(false);
+    echo = null;
+  };
   const onPress = (ev: PointerEvent): void => {
-    // A second pointer leaves the first in charge, and a press that opens the context menu drags nothing.
-    if (press !== null || !isPrimaryPress(ev) || isContextPress(ev)) return;
+    // A press that opens the context menu drags nothing, and a second pointer leaves a known first in charge.
+    if (!isPrimaryPress(ev) || isContextPress(ev)) return;
+    recover();
+    if (press !== null) return;
     inPlace.disarm();
+    // The last press's canceled echo is not this one's.
+    echo = null;
     const { held, reports } = now();
     track(ev, held ? 'dead' : reports ? 'live' : 'plain', true);
   };
@@ -152,9 +163,8 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
   };
   const onKey = (ev: KeyboardEvent): void => {
     if (!VALUE_KEYS.has(ev.key)) return;
+    recover();
     if (press === null) inPlace.keyDown(ev);
-    // A press whose button may be up, after a window blur, ends at the next value key, which steps as it would.
-    else if (!press.known) { letGo(false); echo = null; }
     // The browser would step the value under the drag.
     else ev.preventDefault();
   };

@@ -548,6 +548,49 @@ describe('InlineRange edit protocol', () => {
       expect(onChange.mock.calls).toEqual([[6]]);
     });
 
+    it('lost to a window blur gives way to a new touch with another pointer id', () => {
+      const onInput = vi.fn();
+      const onChange = vi.fn();
+      const native = vi.fn();
+      function Touch() {
+        const [v, setV] = useState(5);
+        return <InlineRange aria-label="Width" min={0} max={20} value={v} onInput={native} onValueInput={(n) => { onInput(n); setV(n); }} onValueChange={onChange} />;
+      }
+      render(<Touch />);
+      fireEvent.pointerDown(range(), { pointerId: 3, pointerType: 'touch', isPrimary: true, button: 0 });
+      slide(9);
+      fireEvent.blur(window);
+      onInput.mockClear();
+      native.mockClear();
+      fireEvent.pointerDown(range(), { pointerId: 4, pointerType: 'touch', isPrimary: true, button: 0 });
+      expect(pressedRangeIn(document.body)).toBe(range());
+      slide(12);
+      expect(onInput.mock.calls).toEqual([[12]]);
+      expect(native).toHaveBeenCalledTimes(1);
+      fireEvent.pointerUp(document, { pointerId: 4 });
+      settle();
+      expect(onChange.mock.calls).toEqual([[12]]);
+      expect(pressedRangeIn(document.body)).toBeNull();
+    });
+
+    it('lost to a window blur is not ended by a secondary press', () => {
+      render(<Previewing onChange={() => {}} />);
+      press();
+      fireEvent.blur(window);
+      fireEvent.pointerDown(range(), { pointerId: 2, button: 2 });
+      expect(fireEvent.keyDown(range(), { key: 'ArrowRight' })).toBe(true);
+    });
+
+    it('known to be down refuses a second pointer', () => {
+      const onInput = vi.fn();
+      render(<Previewing onInput={onInput} onChange={() => {}} />);
+      press();
+      fireEvent.keyDown(range(), { key: 'Escape' });
+      fireEvent.pointerDown(range(), { pointerId: 2, button: 0 });
+      slide(9);
+      expect(onInput).not.toHaveBeenCalled();
+    });
+
     it('canceled by Escape refuses the value keys until its release', () => {
       render(<Previewing onChange={() => {}} />);
       press();
@@ -610,6 +653,16 @@ describe('InlineRange edit protocol', () => {
       release();
       fireEvent.click(range());
       expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('commits for the first value key that cannot move the thumb after a press was lost to a window blur', () => {
+      const onChange = vi.fn();
+      unset(onChange, { value: 0 });
+      press();
+      fireEvent.blur(window);
+      fireEvent.keyDown(range(), { key: 'Home', code: 'Home' });
+      fireEvent.keyUp(range(), { key: 'Home', code: 'Home' });
+      expect(onChange.mock.calls).toEqual([[0]]);
     });
 
     it('commits the drawn value for a value key that cannot move the thumb', () => {
