@@ -1,4 +1,5 @@
 import { forwardRef, useContext, useId, useMemo, useState, type Ref } from 'react';
+import { useObjectRef } from 'react-aria';
 import {
   NumberField as RACNumberField,
   NumberFieldStateContext,
@@ -21,6 +22,7 @@ import { useFieldSizeClass } from '../Field/fieldSize';
 import { useRacField } from '../Field/racField';
 import { shows } from '../Field/fieldSemantics';
 import { stepperLabelsFor, stepperName, type StepperLabel } from './stepperLabels';
+import { useNativeLabel } from './useNativeLabel';
 import f from '../Field/Field.module.css';
 import s from './NumberField.module.css';
 
@@ -95,6 +97,12 @@ export const NumberField = forwardRef(function NumberField(
   const sized = useFieldSizeClass(size, className);
   // A mixed field stands for values, so it is not missing one: neither validated nor announced as required.
   const field = useRacField({ id: rest.id, 'aria-label': rest['aria-label'], 'aria-labelledby': rest['aria-labelledby'], 'aria-describedby': hold.rac['aria-describedby'], invalid, required: required && !mixed, labeled: shows(label) });
+  const input = useObjectRef(ref);
+  // A `<label htmlFor>` or one wrapped around the field names the input natively, and nothing tells React Aria's
+  // buttons, so the steppers read it themselves where nothing else names the field.
+  const native = useNativeLabel(input, !hideSteppers && !shows(label) && !rest['aria-label'] && !field['aria-labelledby']);
+  const labelledBy = field['aria-labelledby'] ?? native?.labelledBy;
+  const fieldLabel = rest['aria-label'] ?? native?.text;
   return hold.wrap(
     <RACNumberField
       {...rest}
@@ -114,11 +122,11 @@ export const NumberField = forwardRef(function NumberField(
         data-stepper-side={stepperSide}
       >
         {/* The form the value submits with also validates and resets the input React Aria reads. */}
-        <RACInput ref={ref} {...hold.focus} form={rest.form} placeholder={mixed ? MIXED_HINT : placeholder} />
+        <RACInput ref={input} {...hold.focus} form={rest.form} placeholder={mixed ? MIXED_HINT : placeholder} />
         {!hideSteppers && (
           <div className={s.steppers}>
-            <Stepper slot="increment" label={labels.increase} own={rest.incrementAriaLabel} labelledBy={field['aria-labelledby']} fieldLabel={rest['aria-label']} glyph="▲" />
-            <Stepper slot="decrement" label={labels.decrease} own={rest.decrementAriaLabel} labelledBy={field['aria-labelledby']} fieldLabel={rest['aria-label']} glyph="▼" />
+            <Stepper slot="increment" label={labels.increase} own={rest.incrementAriaLabel} labelledBy={labelledBy} fieldLabel={fieldLabel} glyph="▲" />
+            <Stepper slot="decrement" label={labels.decrease} own={rest.decrementAriaLabel} labelledBy={labelledBy} fieldLabel={fieldLabel} glyph="▼" />
           </div>
         )}
       </Group>
