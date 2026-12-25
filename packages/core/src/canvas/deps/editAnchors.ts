@@ -33,6 +33,7 @@ import { createPathEditState, isSelectedNode, type PathEditState } from 'domains
 import { createSetAnchorSelectionOp, type AnchorSelectionHolder } from 'domains/paths/anchorSelectionOp';
 import { resolveParams, type ActionTunings } from '@weasel-js/routing';
 import type { Op } from 'core/ops/types';
+import { writtenBy } from 'core/ops/writtenBy';
 import { quantizedShape } from 'core/scene/outputGrid';
 import { deriveParallaxView } from 'core/viewport/parallax';
 import { heldMark, identifiedMark } from 'domains/paths/selectedMark';
@@ -189,14 +190,16 @@ function pathAccess(
   anchorSelection: () => AnchorSelectionHolder,
 ): Pick<
   EditAnchorsDep,
-  | 'getEditablePath' | 'getOutlinePath' | 'getStorageKind' | 'getNodeShape' | 'applyEdit' | 'editOps' | 'finishEdit'
+  | 'getEditablePath' | 'getOutlinePath' | 'getStorageKind' | 'getNodeShape' | 'applyEdit' | 'editOps' | 'editedShapes'
+  | 'finishEdit'
   | 'store' | 'storedPose' | 'quantized'
 > {
-  const editOps = (id: string, worldPath: unknown, label: string, origins?: readonly (PointOrigin | null)[]): Op[] => {
+  // The ops committing an edit writes, or null when there is no node or an extension cannot finish the edit.
+  const frameOps = (id: string, worldPath: unknown, label: string, origins?: readonly (PointOrigin | null)[]): Op[] | null => {
     const node = shownNodeOf(sc, id, 'document') as EditableNode | undefined;
-    if (!node) return [];
+    if (!node) return null;
     const done = finishEdit(extensions, node, worldPath as PolygonPath, origins, finishCtx(sc, id, extensions));
-    if (!done) return [];
+    if (!done) return null;
     // A form's origins number the anchors of its edit path, not data.path's.
     const before = origins && !representationOf(extensions, node.data) ? resolveEditablePathOf(node) : null;
     const patch = { ...(before && origins ? anchorDataPatch(node.data, before, done.path, origins) : {}), ...done.data };
@@ -204,6 +207,16 @@ function pathAccess(
       ...reshapeOps(sc, id, done.path, label, Object.keys(patch).length > 0 ? patch : null, extensions, origins),
       ...otherOps(sc, done.others, label, extensions),
     ];
+  };
+  const editOps = (id: string, worldPath: unknown, label: string, origins?: readonly (PointOrigin | null)[]): Op[] =>
+    frameOps(id, worldPath, label, origins) ?? [];
+  const editedShapes = (id: string, worldPath: unknown, origins?: readonly (PointOrigin | null)[]) => {
+    const ops = frameOps(id, worldPath, 'preview', origins);
+    const written = ops && writtenBy(sc, ops);
+    if (!written?.has(id)) return null;
+    const shapes = new Map<string, { pose: unknown; data: unknown }>();
+    for (const [pid, w] of written) shapes.set(pid, { pose: w.pose, data: w.data });
+    return shapes;
   };
   return {
     getEditablePath: (id: string) => editablePathIn(sc, id, extensions),
@@ -235,6 +248,7 @@ function pathAccess(
       return true;
     },
     editOps,
+    editedShapes,
     finishEdit(id: string, worldPath: unknown, origins?: readonly (PointOrigin | null)[]) {
       const node = shownNodeOf(sc, id, 'document') as EditableNode | undefined;
       if (!node) return { path: worldPath, others: [] };

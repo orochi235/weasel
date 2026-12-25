@@ -78,6 +78,13 @@ export interface EditAnchorsDep {
    *  it. Returns `[]` when `id` has no editable polygon, or when an
    *  extension cannot finish the edit. */
   editOps?(id: string, worldPath: unknown, label: string, origins?: readonly (PointOrigin | null)[]): Op[];
+  /** What committing `worldPath` as an edit of `id` would store, read from the ops `editOps` makes for it: each
+   *  node it writes, `id` always among them, as its pose (in the node's own frame) and data, per-anchor data
+   *  renumbered by `origins` and the extensions' data laid over it. Null when an extension cannot finish the edit
+   *  or the node cannot store it. A drag's preview shows this, so it matches the commit. */
+  editedShapes?(
+    id: string, worldPath: unknown, origins?: readonly (PointOrigin | null)[],
+  ): ReadonlyMap<string, { pose: unknown; data: unknown }> | null;
 
   /**
    * Anchors currently selected within the edited path, as **flat anchor

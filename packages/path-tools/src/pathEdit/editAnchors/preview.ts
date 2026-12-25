@@ -22,6 +22,8 @@ export interface PathEditPreview {
 export interface PathEditFrame {
   path: PolygonPath;
   origins?: readonly (PointOrigin | null)[];
+  /** The frame as its commit hands it to `applyEdit`, where `path` is that frame already finished by the drag. */
+  committed?: PolygonPath;
 }
 
 type ShownFrame = {
@@ -96,9 +98,12 @@ const isPolygon = (v: unknown): v is PolygonPath => (v as { kind?: unknown } | n
  * moves, and its frames are shown as they are. Null when the node stores its
  * path in neither supported place.
  *
- * The ghost is what committing the frame would store (`storeEditablePath`),
- * so a path drawn from a form is drawn again from the edited form on every
- * move.
+ * The ghost is what committing the frame would store, so a path drawn from a
+ * form is drawn again from the edited form on every move. A dep that answers
+ * `editedShapes` gives it, data and all, from the code its commit runs, so
+ * per-anchor data (stroke widths, vertex colors, a skin, constraints) shows
+ * renumbered as it will commit; without it the ghost is
+ * `storeEditablePath`'s.
  */
 export function createPathEditPreview(
   dep: EditAnchorsDep,
@@ -108,6 +113,7 @@ export function createPathEditPreview(
 ): PathEditPreview | null {
   const storageKind = dep.getStorageKind(id);
   if (storageKind !== 'pose' && storageKind !== 'data') return null;
+  if (dep.editedShapes) return writtenPreview(dep, id, storageKind, current);
   // The node as it was at the press, which every ghost is stored from. A dep
   // that hands out no shape still says a pose-stored polygon is the pose.
   const origin = dep.getNodeShape(id)
@@ -181,6 +187,46 @@ export function createPathEditPreview(
       }
       const next = stored(pid);
       return next && next.data !== origin.data ? next.data : null;
+    },
+  };
+}
+
+/** {@link createPathEditPreview} through the dep's `editedShapes`: each frame's shapes asked once, however many times
+ *  the dispatcher asks for them, each passed through `quantized` as the commit stores it. */
+function writtenPreview(
+  dep: EditAnchorsDep, id: string, storageKind: PathStorageKind, current: () => PathEditFrame | null,
+): PathEditPreview {
+  type Shape = { pose: unknown; data: unknown };
+  // Each node as the press found it, which tells data a frame changed from data it leaves.
+  const pressed = new Map<string, Shape | null>();
+  const pressedShape = (pid: string): Shape | null => {
+    if (!pressed.has(pid)) pressed.set(pid, dep.getNodeShape(pid));
+    return pressed.get(pid) ?? null;
+  };
+  pressedShape(id);
+  let lastFrame: PathEditFrame | null = null;
+  let lastShapes: ReadonlyMap<string, Shape> | null = null;
+  const shapes = (): ReadonlyMap<string, Shape> | null => {
+    const frame = current();
+    if (!frame) return null;
+    if (frame.path !== lastFrame?.path || frame.origins !== lastFrame.origins || frame.committed !== lastFrame.committed) {
+      lastFrame = frame;
+      const written = dep.editedShapes!(id, frame.committed ?? frame.path, frame.origins);
+      const quantized = (pid: string, s: Shape): [string, Shape] => [pid, dep.quantized ? dep.quantized(pid, s) : s];
+      lastShapes = written && new Map([...written].map(([pid, s]) => quantized(pid, s)));
+    }
+    return lastShapes;
+  };
+  return {
+    storageKind,
+    previewIds: () => {
+      const now = shapes();
+      return now ? [id, ...[...now.keys()].filter((pid) => pid !== id)] : null;
+    },
+    previewPose: (pid: string): unknown | null => shapes()?.get(pid)?.pose ?? null,
+    previewData: (pid: string): unknown | null => {
+      const next = shapes()?.get(pid);
+      return next && next.data !== pressedShape(pid)?.data ? next.data : null;
     },
   };
 }
