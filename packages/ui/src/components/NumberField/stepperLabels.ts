@@ -7,7 +7,8 @@ interface StepperLabels {
   decrease: StepperLabel;
 }
 
-// React Aria's own strings for its NumberField's buttons, but for Slovenian's decrease, which there is "to decline".
+// React Aria's own strings for its NumberField's buttons, but for Slovenian's decrease, which there is "to decline",
+// and Serbian in Cyrillic, which React Aria has only in Latin (as `sr-SP`).
 // Both number fields' steppers are named from here, so they read alike in every locale.
 const LABELS: Readonly<Record<string, StepperLabels>> = {
   'ar-AE': { increase: a => `زيادة ${a.fieldLabel}`, decrease: a => `خفض ${a.fieldLabel}` },
@@ -38,7 +39,8 @@ const LABELS: Readonly<Record<string, StepperLabels>> = {
   'ru-RU': { increase: a => `Увеличение ${a.fieldLabel}`, decrease: a => `Уменьшение ${a.fieldLabel}` },
   'sk-SK': { increase: a => `Zvýšiť ${a.fieldLabel}`, decrease: a => `Znížiť ${a.fieldLabel}` },
   'sl-SI': { increase: a => `Povečajte ${a.fieldLabel}`, decrease: a => `Zmanjšajte ${a.fieldLabel}` },
-  'sr-SP': { increase: a => `Povećaj ${a.fieldLabel}`, decrease: a => `Smanji ${a.fieldLabel}` },
+  'sr-Cyrl-RS': { increase: a => `Повећај ${a.fieldLabel}`, decrease: a => `Смањи ${a.fieldLabel}` },
+  'sr-Latn-RS': { increase: a => `Povećaj ${a.fieldLabel}`, decrease: a => `Smanji ${a.fieldLabel}` },
   'sv-SE': { increase: a => `Öka ${a.fieldLabel}`, decrease: a => `Minska ${a.fieldLabel}` },
   'tr-TR': { increase: a => `${a.fieldLabel} arttır`, decrease: a => `${a.fieldLabel} azalt` },
   'uk-UA': { increase: a => `Збільшити ${a.fieldLabel}`, decrease: a => `Зменшити ${a.fieldLabel}` },
