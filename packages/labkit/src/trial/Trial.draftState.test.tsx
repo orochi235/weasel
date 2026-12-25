@@ -104,6 +104,34 @@ describe('draftState', () => {
     expect(undo()).toBeDisabled();
   });
 
+  it('keeps redo for a setState that changes nothing, as a plain value or an updater', async () => {
+    await mount();
+    set(1);
+    fireEvent.click(undo());
+    act(() => ctx.setState((s) => s));
+    act(() => ctx.setState(handle.state));
+    expect(redo()).toBeEnabled();
+    fireEvent.click(redo());
+    expect(x()).toBe('1');
+  });
+
+  it('runs a setState updater once', async () => {
+    await mount();
+    const updater = vi.fn((s: S) => ({ x: s.x + 1 }));
+    act(() => ctx.setState(updater));
+    expect(updater).toHaveBeenCalledOnce();
+    expect(x()).toBe('1');
+  });
+
+  it('settles a run of drafts with a setState that changes nothing, and leaves no step where it ends where it began', async () => {
+    await mount();
+    draft(2);
+    draft(0);
+    act(() => ctx.setState((s) => s));
+    expect(x()).toBe('0');
+    expect(undo()).toBeDisabled();
+  });
+
   it('ends its step where a config write intervenes', async () => {
     await mount();
     draft(1);
