@@ -6,7 +6,7 @@ import {
 import { subscribeGlyphReady } from '../glyphReady';
 import { BAKE_SIZE } from './glyphRasterizer';
 import * as fc from 'fast-check';
-import { familyNamesOf } from '../cssFamily';
+import { cssString, familyNamesOf } from '../cssFamily';
 
 beforeEach(() => _resetDynamicFontsForTests());
 afterEach(() => vi.restoreAllMocks());
@@ -57,7 +57,7 @@ describe('refreshCanvasFont', () => {
     expect(face.requestGlyph(65).xadvance).toBe(30);
   });
 
-  it('measures a face again by the string it was rasterized from, and by each name that string denotes', () => {
+  it('measures a face again by the string it was rasterized from, and by each name that string denotes', async () => {
     const spelled = fc.oneof(
       fc.constantFrom(
         "Hoefler's Text", 'Studio  Sans', 'My\\ Font', '"Inter", sans-serif', 'A\\26  B, serif',
@@ -65,10 +65,15 @@ describe('refreshCanvasFont', () => {
       ),
       fc.string({ unit: fc.constantFrom('a', 'Z', ' ', "'", '"', '\\', '\u00a0', ',', '/', '*'), minLength: 1, maxLength: 8 }),
     );
-    fc.assert(fc.property(spelled, fc.nat(), (family, pick) => {
+    // A name that would read as a list or a quoted name on its own (`,`) is passed as the CSS string naming it.
+    const spell = (name: string): string => {
+      const read = familyNamesOf(name);
+      return read.length === 1 && read[0] === name ? name : cssString(name);
+    };
+    await fc.assert(fc.property(spelled, fc.nat(), (family, pick) => {
       const names = familyNamesOf(family);
       fc.pre(names.length > 0);
-      const by = [family, ...names][pick % (names.length + 1)]!;
+      const by = [family, ...names.map(spell)][pick % (names.length + 1)]!;
       _resetDynamicFontsForTests();
       const state = swappable();
       const face = getDynamicFace(family, 400, 'normal');

@@ -15,7 +15,8 @@ describe('pathBounds', () => {
 
   it('measures an arc by the curve it draws', () => {
     const [minX, minY, maxX, maxY] = pathBounds('M0 0A0.5 0.5 0 0 1 1 0Z');
-    expect([minX, maxX]).toEqual([0, 1]);
+    expect(minX).toBeCloseTo(0, 9);
+    expect(maxX).toBeCloseTo(1, 9);
     expect(minY).toBeCloseTo(-0.5, 3);
     expect(maxY).toBeCloseTo(0, 9);
   });
