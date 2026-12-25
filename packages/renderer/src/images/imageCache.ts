@@ -145,7 +145,8 @@ function enforceBudget(landed: string): void {
       const count = aliases.get(bitmap)! - 1;
       if (count === 0) total -= bytesOf(bitmap);
       aliases.set(bitmap, count);
-      releaseImage(src);
+      // What waited on an abandoned re-raster hears of it from the caller's notify, after this loop.
+      forget(src);
     }
   }
   readsAtLastPass = reads;
@@ -348,6 +349,12 @@ export function imageStatus(src: string): ImageStatus {
  * same `src` loads it again.
  */
 export function releaseImage(src: string): void {
+  // A reader waiting on the abandoned load hears that it will not land, and can ask again.
+  if (forget(src)) notify();
+}
+
+/** {@link releaseImage} without its notice: whether it abandoned a load or a re-raster in flight. */
+function forget(src: string): boolean {
   const bitmap = retireBitmapName(src);
   if (bitmap !== undefined) releaseImageSource(bitmap);
   const entry = cache.get(src);
@@ -358,6 +365,7 @@ export function releaseImage(src: string): void {
   const tracked = trackedImagePatterns.delete(id);
   if (!unregisterTexture({ id }) && tracked) invalidateTextureConsumers();
   if (entry?.bitmap) closeDropped(entry.bitmap);
+  return entry?.status === 'loading' || entry?.vector?.pending !== undefined;
 }
 
 /** Load a `src` whose last load failed again, or let the next draw of a loaded vector source ask again for the

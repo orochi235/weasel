@@ -103,9 +103,42 @@ describe('answerImage', () => {
     expect(copy.close).toHaveBeenCalled();
     expect(reply).toHaveBeenLastCalledWith({ type: 'image', id: 1, src: 'detached.png', error: 'Error: could not transfer' });
   });
+
+  it('loads again for the worker when the page releases the source before its first decode lands', async () => {
+    const loads: ((b: ImageBitmap) => void)[] = [];
+    __setImageLoaderForTests(() => new Promise<ImageBitmap>((r) => { loads.push(r); }));
+    vi.stubGlobal('createImageBitmap', async (b: ImageBitmap) => b);
+    const settle = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
+    const src = 'released.svg';
+    const reply = vi.fn();
+    answerImage({ type: 'image', id: 1, src }, reply);
+    expect(loads).toHaveLength(1);
+    releaseImage(src);
+    // The release is heard, and the worker's wait starts the load again.
+    expect(loads).toHaveLength(2);
+    loads[0]!({ width: 1, height: 1, close() {} } as ImageBitmap);
+    loads[1]!({ width: 6, height: 6, close() {} } as ImageBitmap);
+    await settle();
+    expect(reply).toHaveBeenCalledWith({ type: 'image', id: 1, src, bitmap: expect.objectContaining({ width: 6 }) });
+  });
 });
 
 describe('loadFromPage', () => {
+  it('rejects a request whose send throws with that error, and moves on to the next page', async () => {
+    const settle = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
+    const broken = loadFromPage(() => { throw new Error('port gone'); });
+    const asked: Extract<FromWorker, { type: 'image' }>[] = [];
+    const next = loadFromPage((r) => asked.push(r));
+    getImageBitmap('thrown.svg');
+    await settle();
+    expect(asked).toHaveLength(1);
+    next.answer({ type: 'image', id: asked[0]!.id, src: 'thrown.svg', bitmap: { width: 2, height: 2, close() {} } as ImageBitmap });
+    await settle();
+    expect(getImageBitmap('thrown.svg')?.width).toBe(2);
+    broken.dispose();
+    next.dispose();
+  });
+
   it('hands each answer to the request it answers, whatever order the page answers in', async () => {
     const asked: Extract<FromWorker, { type: 'image' }>[] = [];
     const page = loadFromPage((request) => asked.push(request));
