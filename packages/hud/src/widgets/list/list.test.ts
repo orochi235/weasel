@@ -113,6 +113,17 @@ describe('list widget', () => {
     expect(l.active).toBe(3);
   });
 
+  it('starts a fresh type-ahead query on each visit, not the last visit\'s', () => {
+    const l = createList({ id: 'l', x: 0, y: 0, width: 200, rows, selectionMode: 'single', onActivate: () => {} });
+    l.onFocusChange!(true);
+    l.onKey!(key('c'));
+    expect(l.active).toBe(2);
+    l.onFocusChange!(false);
+    l.onFocusChange!(true);
+    l.onKey!(key('a'));
+    expect(l.active).toBe(0);
+  });
+
   it('rings the keyboard row only once a key has moved it', () => {
     const l = createList({ id: 'l', x: 0, y: 0, width: 200, rows, selectionMode: 'single', onActivate: () => {} });
     const ring = () => l.draw(ctx).some((c) => c.kind === 'path' && !!c.stroke && c.stroke.width === 2);
