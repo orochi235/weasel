@@ -288,6 +288,8 @@
 .variant_link .label { display: inline; white-space: normal; }
 
 .variant_link:hover:not(:disabled, [data-disabled], [data-readonly]) {
+/* Inline, the flex gap no longer spaces the parts, so each part after the first keeps it as a margin. */
+.variant_link > * + * { margin-inline-start: var(--wzl-space-3); }
   text-decoration-thickness: 2px;
 }
 
