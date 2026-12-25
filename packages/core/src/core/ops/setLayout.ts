@@ -1,7 +1,6 @@
 import type { Op } from './types';
 import type { LayoutStrategy } from '../../layout/types';
 import { priorFor } from './alreadyHolds';
-import { registerKitOpFactory } from './registry';
 
 /** A container's layout as an op names it: the strategy itself, its key in
  *  the scene's `SceneRegistry.layout`, or `null` for none. */
@@ -58,5 +57,3 @@ export function createSetLayoutOp<TPose = unknown>(args: SetLayoutArgs<TPose>): 
     },
   };
 }
-
-registerKitOpFactory<SetLayoutArgs>('setLayout', (args) => createSetLayoutOp(args));

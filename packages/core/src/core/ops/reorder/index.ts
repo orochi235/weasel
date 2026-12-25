@@ -1,7 +1,6 @@
 import { writeWithRollback } from '../writeWithRollback';
 import { sameList } from '@weasel-js/registry';
 import type { Op } from '../types';
-import { registerKitOpFactory } from '../registry';
 import {
   bringForward,
   sendBackward,
@@ -166,8 +165,6 @@ export function createReorderOp(args: ReorderArgs): Op {
   });
 }
 
-registerKitOpFactory<ReorderArgs>('reorder', (args) => createReorderOp(args));
-
 /** Arguments to {@link createMoveToIndexOp}: move `ids` to `index` under `parentId`. */
 export interface MoveToIndexArgs {
   ids: string[];
@@ -219,8 +216,6 @@ export function createMoveToIndexOp(args: MoveToIndexArgs): Op {
     },
   };
 }
-
-registerKitOpFactory<MoveToIndexArgs>('moveToIndex', (args) => createMoveToIndexOp(args));
 
 /** `index` as a finite integer `moveToIndex` places alike, since JSON writes `Infinity` and `NaN` as `null`, which
  *  a rebuilt op reads as 0: a move to the top would reload as a move to the bottom. */

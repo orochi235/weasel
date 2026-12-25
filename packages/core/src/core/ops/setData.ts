@@ -1,7 +1,6 @@
 import type { Op } from './types';
 import { sameValue } from '../scene/sameValue';
 import { priorFor } from './alreadyHolds';
-import { registerKitOpFactory } from './registry';
 
 interface SetDataAdapter<TData> {
   setData(id: string, data: TData): void;
@@ -36,5 +35,3 @@ export function createSetDataOp<TData>(args: SetDataArgs<TData>): Op {
     },
   };
 }
-
-registerKitOpFactory<SetDataArgs<unknown>>('setData', (args) => createSetDataOp(args));

@@ -1,7 +1,6 @@
 import { writeWithRollback } from './writeWithRollback';
 import type { Op } from './types';
 import { createDeleteOp, type PlacedNode } from './delete';
-import { registerKitOpFactory } from './registry';
 import { parentOf, resolveSlot, slotFromIndex, type CapturedSiblingSlot, type OrderedReader, type SiblingSlot } from './slot';
 
 interface InsertAdapter<TNode> extends OrderedReader {
@@ -63,5 +62,3 @@ export function createInsertOp<TNode extends { id: string }>(args: InsertArgs<TN
     },
   };
 }
-
-registerKitOpFactory<InsertArgs<{ id: string }>>('insert', (args) => createInsertOp(args));

@@ -1,6 +1,5 @@
 import type { Op } from './types';
 import { priorFor } from './alreadyHolds';
-import { registerKitOpFactory } from './registry';
 
 interface SetLayerAdapter {
   setLayer(id: string, layer: string): void;
@@ -38,5 +37,3 @@ export function createSetLayerOp(args: SetLayerArgs): Op {
     },
   };
 }
-
-registerKitOpFactory<SetLayerArgs>('setLayer', (args) => createSetLayerOp(args));
