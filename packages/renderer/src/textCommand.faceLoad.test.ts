@@ -2,9 +2,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { registerFontOutlines, type FaceEmbedding } from '@weasel-js/font';
 import { _resetFontOutlinesForTests, _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
-import { registerShaper, type TextShaper, type TextStyle, type StyledRun } from '@weasel-js/text';
+import { registerShaper, type TextPose, type TextShaper, type TextStyle, type StyledRun } from '@weasel-js/text';
 import type { TextDrawCommand } from './DrawCommand';
-import { textCommandFromRuns, textCommandFromRunsInto } from './textCommand';
+import { textCommandFromPose, textCommandFromRuns, textCommandFromRunsInto } from './textCommand';
 import { laidOutText } from './textLayout';
 
 const SFNT = new ArrayBuffer(8);
@@ -69,5 +69,57 @@ describe('a command built before its face loads', () => {
     cmd.runs = [{ ...cmd.runs[0], text: 'Mine' }];
     await landed(cmd);
     expect(cmd.runs[0].text).toBe('Mine');
+  });
+});
+
+/** A pose in the face that loads late, 20 units a size: the face sets a glyph 10 wide, where jsdom's stand-in
+ *  measures 6 before it has loaded. */
+const posed = (extra: Partial<TextPose>, style: TextStyle = {}): TextPose => ({
+  x: 0, y: 0, width: 200, height: 100, text: 'Hello',
+  style: { fontFamily: family, fontSize: 20, ...style }, fill: { paint: grad }, ...extra,
+});
+
+describe('a pose command built before its face loads', () => {
+  it.each<[string, () => TextPose]>([
+    ['small capitals the face draws itself', () => posed({ text: 'Title' }, { fontVariantCaps: 'small-caps' })],
+    ['the face\'s own script size and shift', () => posed({ text: 'x2', runs: [{ text: 'x' }, { text: '2', script: 'super' }] })],
+    ['a shrink-to-fit scale measured with the face', () => posed({ width: 20, fit: 'shrink' })],
+  ])('takes %s once it has', async (_, pose) => {
+    const cmd = textCommandFromPose(pose());
+    const early = structuredClone(cmd.runs);
+    await landed(cmd);
+    expect(cmd.runs).toEqual(textCommandFromPose(pose()).runs);
+    expect(cmd.runs).not.toEqual(early);
+  });
+
+  it('shrinks once the face is wider, though it first fit at its own size', async () => {
+    const pose = (): TextPose => posed({ width: 40, fit: 'shrink' });
+    const cmd = textCommandFromPose(pose());
+    expect(cmd.runs[0].fontSize).toBe(20);
+    await landed(cmd);
+    expect(cmd.runs).toEqual(textCommandFromPose(pose()).runs);
+    expect(cmd.runs[0].fontSize).toBeLessThan(20);
+  });
+
+  it('scales its tracking and dashed stroke with the fit, and keeps their paints placed on the pose box', async () => {
+    const pose = (): TextPose => posed(
+      { width: 40, fit: 'shrink', stroke: { paint: grad, width: 2, dash: [3, 1], dashOffset: 1 } },
+      { letterSpacing: 1 },
+    );
+    const cmd = textCommandFromPose(pose());
+    await landed(cmd);
+    const after = textCommandFromPose(pose()).runs;
+    expect(cmd.runs).toEqual(after);
+    expect(cmd.runs[0].stroke?.paint).toMatchObject({ units: 'local' });
+    expect(cmd.runs[0].fill?.paint).toMatchObject({ units: 'local' });
+  });
+
+  it('follows the pose it was built from, not one rewritten in place after', async () => {
+    const pose = posed({ text: 'Title' }, { fontVariantCaps: 'small-caps' });
+    const cmd = textCommandFromPose(pose);
+    pose.style!.fontVariantCaps = 'normal';
+    await landed(cmd);
+    pose.style!.fontVariantCaps = 'small-caps';
+    expect(cmd.runs).toEqual(textCommandFromPose(pose).runs);
   });
 });

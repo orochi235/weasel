@@ -7421,6 +7421,11 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): a text command built while its face loads takes the face's own small capitals and script
   metrics when it is next laid out, its runs rewritten in place. Asking callers to rebuild it was the alternative
   (`renderer.text` D26).
+- 2026-12-24 (the ruling's direction, scour fix 1736): a command `textCommandFromPose` built while its face loads
+  takes the face's small capitals, script metrics and shrink-to-fit scale when it is next laid out, through the same
+  remembered-runs mechanism as D26; a fitted pose's tracking and stroke weight follow the scale, its paints staying
+  placed on the pose box. Asking callers who keep the command to rebuild it was the alternative (`renderer.text` D27,
+  D30).
 - 2026-12-23 (the fixer's call): a text's bounds are read from each glyph's outline and each decoration rule's own
   metrics, with the fixed margins kept as a floor for a face still loading. Wider margins were the alternative. A
   glyph's box is cached by its outline data, so nothing has to be dropped when a face loads (`renderer.text` D20, D23).
