@@ -41,10 +41,12 @@ export interface ScaleEditArgs extends ScaleDragCallbacks {
   onScaleChange?: (group: string, scale: TokenScale) => void;
 }
 
-/** A scale as its slider edits it: each step's override, null where it has none, and the rule the rest follow. */
+/** A scale as its slider edits it: each step's override, null where it has none, the rule the rest follow, and the
+ *  unit its track is in. */
 interface ScaleState {
   overrides: Record<string, string | null>;
   rule: TokenScale | undefined;
+  unit: string;
 }
 
 /** A step's place in a scale: its override, and its factor where a `factors` rule gives it one. A drag moves one of them. */
@@ -63,6 +65,8 @@ interface Gesture {
   told: ScaleState;
   byFactor: boolean;
   grid: AmountGrid;
+  /** The unit the track was in, which a pointer's place on it means amounts in. */
+  unit: string;
   /** Whether the last input told the host anything, and what it left this to draw, until the host answers. */
   echoes: boolean;
   draft: StepPart | null;
@@ -79,17 +83,19 @@ const overrideOf = ({ overrides }: ScaleState, name: string): string | null => g
 /** Whether `name`'s factor can be edited: a `factors` rule gives it one, on a positive base. */
 const hasFactor = (scale: ScaleState, name: string): boolean => factorAt(scale, name) !== undefined && scale.rule!.base > 0;
 
-/** Step `name` as one edit moves it. An edit of its factor is over once the host's rule gives it none to edit. */
-function stepPart(name: string, byFactor = false): EditPart<ScaleState, StepPart> {
+/** Step `name` as one edit moves it. An edit of its factor is over once the host's rule gives it none to edit, and any
+ *  edit once the host puts the scale in a unit other than `unit`, the one the edit began in. */
+function stepPart(name: string, byFactor = false, unit?: string): EditPart<ScaleState, StepPart> {
   return {
     read: (scale) =>
-      Object.hasOwn(scale.overrides, name) && (!byFactor || hasFactor(scale, name))
+      Object.hasOwn(scale.overrides, name) && (!byFactor || hasFactor(scale, name)) && (unit === undefined || scale.unit === unit)
         ? { override: scale.overrides[name]!, factor: factorAt(scale, name) }
         : undefined,
-    write: ({ overrides, rule }, { override, factor }) => {
+    write: ({ overrides, rule, unit: now }, { override, factor }) => {
       const factors = factorsOf(rule);
       const at = rule?.tokens.indexOf(name) ?? -1;
       return {
+        unit: now,
         overrides: { ...overrides, [name]: override },
         rule: rule && factors && factor !== undefined && factors[at] !== undefined && factors[at] !== factor
           ? { ...rule, rule: { kind: 'factors', factors: factors.map((f, i) => (i === at ? factor : f)) } }
@@ -112,13 +118,13 @@ function isGenerated(rule: TokenScale, tokens: readonly TokenEntry[], unit: stri
 
 /** The step as a thumb at `at` puts it: its factor on `base` where the gesture edits the factor, one that regenerates
  *  the amount on the grid the pointer chose, else its override. */
-function placed(was: Gesture, at: number, unit: string, base: number): StepPart {
+function placed(was: Gesture, at: number, base: number): StepPart {
   const start = stepPart(was.name).read(was.start)!;
   const amount = was.grid.round(2 ** at);
   if (at === was.thumb || amount === was.amount) return start;
   // A rule the host replaced with no positive base ends the edit at the next sync, so nothing changes meanwhile.
   if (was.byFactor) return base > 0 ? { ...start, factor: factorFor(amount, base) } : start;
-  return { ...start, override: `${amount}${unit}` };
+  return { ...start, override: `${amount}${was.unit}` };
 }
 
 /** Where `steps` arrow keys take a thumb at `at`: by the least amount the grid writes, and nowhere when that would
@@ -141,7 +147,7 @@ function steppedBy(at: number, steps: number, grid: AmountGrid): number {
 export function useScaleEdits(a: ScaleEditArgs) {
   const { group, tokens, panelTokens, amounts, unit, grid, generator, onChange, onScaleChange } = a;
   const gesture = useRef<Gesture | null>(null);
-  const value: ScaleState = { overrides: Object.fromEntries(panelTokens.map((t) => [t.name, t.overridden ? t.value : null])), rule: generator };
+  const value: ScaleState = { overrides: Object.fromEntries(panelTokens.map((t) => [t.name, t.overridden ? t.value : null])), rule: generator, unit };
   /** Tells the host of the parts of `next` it has a preview callback for. */
   const preview = (next: ScaleState): void => {
     const was = gesture.current!;
@@ -220,13 +226,15 @@ export function useScaleEdits(a: ScaleEditArgs) {
       const byFactor = byFactors() && hasFactor(value, name);
       gesture.current = {
         edit: null, name, amount: amounts[i]!, thumb: Math.log2(amounts[i]!), start: value, told: value,
-        byFactor, grid, echoes: false, draft: null,
+        byFactor, grid, unit, echoes: false, draft: null,
       };
-      gesture.current.edit = edits.begin(stepPart(name, byFactor));
+      // A new unit ends the edit: a place on the old track means nothing in it. The closed edit stays the gesture's
+      // until release, so the press opens no other.
+      gesture.current.edit = edits.begin(stepPart(name, byFactor, unit));
       setHeld(gesture.current);
     }
     const thumb = next.find((t) => t.id === gesture.current!.name);
-    return thumb ? placed(gesture.current, thumb.value, unit, base) : null;
+    return thumb ? placed(gesture.current, thumb.value, base) : null;
   };
 
   return {

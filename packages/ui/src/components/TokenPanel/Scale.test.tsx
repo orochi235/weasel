@@ -232,6 +232,32 @@ describe('Scale slider', () => {
     expect(screen.queryByRole('button', { name: 'Reset --s-1' })).toBeNull();
   });
 
+  it.each([['with onInput', true], ['without onInput', false]] as const)(
+    'ends a drag, %s, when the host puts its scale in another unit, and the next press works on the new track',
+    (_, previews) => {
+      const [onInput, onChange, onCancel] = [vi.fn(), vi.fn(), vi.fn()];
+      const panel = (unit: string, amounts: readonly number[]) => (
+        <TokenPanel tokens={px('s', amounts, unit)} onChange={onChange} onInput={previews ? onInput : undefined} onCancel={onCancel} />
+      );
+      const { rerender } = renderWithIcons(panel('px', [4, 8, 16]));
+      const at = rail(slider('s', '--s-1'), 2, 24);
+      fireEvent.pointerDown(slider('s', '--s-1'), { ...at(8), button: 0 });
+      fireEvent.pointerMove(document, at(10));
+      onInput.mockClear();
+      rerender(panel('rem', [0.25, 0.5, 1]));
+      fireEvent.pointerMove(document, at(12));
+      fireEvent.pointerUp(document, at(12));
+      expect(onInput).not.toHaveBeenCalled();
+      expect(onChange).not.toHaveBeenCalled();
+      expect(onCancel).toHaveBeenCalledTimes(1);
+      const rem = rail(slider('s', '--s-1'), 0.16, 1.5);
+      fireEvent.pointerDown(slider('s', '--s-1'), { ...rem(0.5), button: 0 });
+      fireEvent.pointerMove(document, rem(0.6));
+      fireEvent.pointerUp(document, rem(0.6));
+      expect(onChange.mock.calls).toEqual([[[{ name: '--s-1', value: '0.6rem' }]]]);
+    },
+  );
+
   it('never raises a step on ArrowDown, though it is finer than the slider writes', () => {
     const onChange = vi.fn();
     renderWithIcons(<TokenPanel tokens={px('s', [0.00005, 0.001, 0.002], 'em')} onChange={onChange} />);
