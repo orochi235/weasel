@@ -15,7 +15,7 @@ import {
   sectionLeaves,
 } from './fromPrefsConditions';
 import { copyTree, ownAt, setOwn, withConfigValueAt } from './path';
-import { isEncodedLeaf, storedDefault } from './storedDefault';
+import { hasStoredDefault } from './storedDefault';
 import type {
   Annotations,
   BranchAnnotations,
@@ -222,9 +222,7 @@ export function configFromPrefs(
     defaults: () =>
       leaves.reduce<Record<string, unknown>>(
         (config, [path, leaf]) =>
-          isEncodedLeaf(leaf)
-            ? config
-            : withConfigValueAt(config, path, copyTree(storedDefault(leaf))),
+          hasStoredDefault(leaf) ? withConfigValueAt(config, path, copyTree(leaf.default)) : config,
         {},
       ),
   };

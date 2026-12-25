@@ -8,7 +8,7 @@ import {
 } from '@weasel-js/prefs';
 import { entryAt } from './drawsOwn';
 import { setOwn } from './path';
-import { isEncodedLeaf } from './storedDefault';
+import { hasStoredDefault } from './storedDefault';
 import type { ResolvedConfig, SectionSpec } from './types';
 
 /** What a section keeps that a `PrefSection` has no field for. */
@@ -56,13 +56,13 @@ function leafOf(resolved: ResolvedConfig, leaf: PrefLeaf, path: string): PrefLea
 }
 
 /** Every value under `members` as a record, which is the `default` an `object` leaf holds: an encoded leaf's
- *  absent, as holding nothing is what reads as its default. */
+ *  absent, as holding nothing is what reads as its default, and a leaf that holds no value absent too. */
 function defaultsOf(members: PrefSection['members']): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [key, child] of Object.entries(members)) {
     if (!isPrefLeaf(child)) {
       for (const [k, v] of Object.entries(defaultsOf(child.members))) setOwn(out, k, v);
-    } else if (!isEncodedLeaf(child)) setOwn(out, key, child.default);
+    } else if (hasStoredDefault(child)) setOwn(out, key, child.default);
   }
   return out;
 }
