@@ -198,8 +198,10 @@ function placeScrolled(
     width: style.wrap ? `${pose.width}px` : 'max-content',
   });
   el.style.setProperty(ZOOM_PROPERTY, String(pose.pxScale ?? zoom));
-  // Lines are aligned across the wider of the box and the longest unwrapped line.
-  const line = style.wrap ? pose.width : Math.max(el.offsetWidth, pose.width);
+  // Lines are aligned across the wider of the box and the longest unwrapped line. `offsetWidth` rounds to the
+  // nearest pixel, and a box short of a fractional line by any of it would wrap that line; the scroll's rest below
+  // is figured from this same width.
+  const line = style.wrap ? pose.width : Math.max(el.offsetWidth + 1, pose.width);
   const anchor = style.wrap ? 0 : ALIGN_ANCHOR[overlayAlignEdge(el, style)];
   el.style.width = `${line}px`;
   const slack = verticalAlignOffset(pose.verticalAlign, pose.height, isAligned(pose) ? el.offsetHeight : pose.height);
