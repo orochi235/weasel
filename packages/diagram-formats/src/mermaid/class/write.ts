@@ -3,11 +3,11 @@ import type { MarkerRef } from '@weasel-js/core';
 import type { DataEdge, DataNode, LayoutDirection } from '@weasel-js/diagram';
 import { getOwn } from '@weasel-js/registry';
 import type { DiagramDocument, ExportResult, WriteOptions } from '../../document';
-import { edgeStyleIn, graphOut, nodeLines, type Cluster, type GraphOut } from '../../graphWrite';
+import { edgeStyleIn, graphOut, type Cluster, type GraphOut } from '../../graphWrite';
 import { readsAsStatement, titleLines } from '../common/lines';
 import { MERMAID_DASH, dashed, markerKey, styleProps, warnDash } from '../common/styles';
 import { mermaidIds, oneLine, spelledBreaks } from '../common/text';
-import { labelRows } from '../../rowLines';
+import { labelRows, rowText } from '../../rowLines';
 import { CLASS_COVERAGE, UNSTYLED } from './coverage';
 import { GENERIC_OPENER } from './read';
 
@@ -163,7 +163,9 @@ class ClassWriter {
 
   noteLines(): void {
     for (const [id, target] of this.notes) {
-      const text = nodeLines(this.out.byId.get(id)!, this.out.warnings, 'Mermaid').map((l) => spelled(l, /\\/g)).join('\\n');
+      // A collapsed note is written open, as the coverage says, so it writes every row, not only the header it shows.
+      const rows = labelRows(this.out.byId.get(id)!).map(rowText).filter((t) => t !== undefined);
+      const text = rows.map((l) => spelled(l, /\\/g)).join('\\n');
       this.lines.push(target === null ? `  note "${text}"` : `  note for ${this.id(otherEnd(target, id))} "${text}"`);
     }
   }

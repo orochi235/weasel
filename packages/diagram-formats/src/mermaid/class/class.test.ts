@@ -341,3 +341,15 @@ describe('a note connector written as note for', () => {
     expect(writeClassDiagram(readClassDiagram('classDiagram\n  class A\n  note for A "hi"').document).warnings).toEqual([]);
   });
 });
+
+describe('a collapsed class note', () => {
+  it('is written open, its hidden rows kept, with only the written-open warning', () => {
+    const { text, warnings } = writeClassDiagram({ pages: [{ kind: 'graph', id: 'p', width: 100, height: 100, data: {
+      nodes: [{ id: 'n', outline: 'note', collapsed: true, rows: [
+        { kind: 'header', text: 'Todo' }, { kind: 'label', text: 'ship it' }, { kind: 'field', label: 'owner', value: 'me' },
+      ] }], edges: [],
+    } }] });
+    expect(page(text).data.nodes[0]!.lines).toEqual(['Todo', 'ship it', 'owner: me']);
+    expect(warnings).toEqual(['Mermaid has no collapsed shapes; collapsed shapes were written open.']);
+  });
+});
