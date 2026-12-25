@@ -189,23 +189,31 @@ export function SegmentSweeper<V>(props: SegmentSweeperProps<V>): null {
       const moved = (): boolean => !sameValues(latest.current.values, pressed);
       const undo = (): void => (moved() ? revertByValue(was, latest.current) : run.revert());
       const by = pointer.current.id;
-      // The edit the sweep began, ended by the same one however the bar re-renders meanwhile.
+      // The consumer's edit, begun at the sweep's first step, since a press that never travels opens no sweep and
+      // ends none, and ended by the same one however the bar re-renders meanwhile.
       const edit = p.edit;
-      edit?.begin();
+      let begun = false;
       const finish = (end: 'commit' | 'cancel'): void => {
         // Escape and a blur cancel with the pointer still down, to click as it releases; a lost pointer makes no click.
         const how: SweepEnd = end === 'cancel' && !pointer.current.down ? 'lost' : end;
         latest.current.swept(how, by);
         if (how !== 'commit') {
-          if (edit) edit.cancel();
-          else undo();
+          if (!edit) undo();
+          else if (begun) edit.cancel();
           return;
         }
-        edit?.commit();
+        if (edit && begun) edit.commit();
         if (latest.current.refill) refill(latest.current.model, latest.current.values.length, latest.current.sweepable);
       };
       return {
-        enter: ({ key: index }) => { if (!moved()) flushSync(() => run.reach(index)); },
+        enter: ({ key: index }) => {
+          if (moved()) return;
+          if (edit && !begun) {
+            begun = true;
+            edit.begin();
+          }
+          flushSync(() => run.reach(index));
+        },
         end: finish,
       };
     },

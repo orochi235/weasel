@@ -55,7 +55,7 @@ for (const [where, properties, nested] of [['top-level flags', topLevel, false],
       expect(flags[0]!.getAttribute('aria-pressed')).toBe('mixed');
     });
 
-    it('turns a mixed flag off in every node when another is soloed, as one undo step each', () => {
+    it('turns a mixed flag off in every node when another is soloed, one undo step for each flag it changes', () => {
       const { scene, read, fire, click } = panel(properties, nested);
       fire('pointerdown', 15, true);
       fire('pointerup', 15, true);

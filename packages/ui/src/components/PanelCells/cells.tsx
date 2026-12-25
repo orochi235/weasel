@@ -174,27 +174,32 @@ function FlagBar({ run, ariaLabel }: { run: readonly LeafCell[]; ariaLabel: stri
     ...(cell.ctx.drafts ? { draft: flagField(cell.ctx, cell.ctx.drafts) } : {}),
   }));
   const latest = useLatest(flags);
-  // While a sweep runs: each flag it set, by key, with what it set it to and how it stood at the press.
-  const swept = useRef<Map<string, { to: boolean; from: 'on' | 'off' | 'mixed' }> | null>(null);
+  // While a sweep runs: the flags as the press found them, and each flag it set, by key, with what it set it to and
+  // how it stood at the press, in the order of their last drafts.
+  const swept = useRef<{ pressed: readonly Flag[]; steps: Map<string, { to: boolean; from: 'on' | 'off' | 'mixed' }> } | null>(null);
+  // Drafts go back last first: two flags of one node's data each put back only data their own draft left.
+  const dropDrafts = (pressed: readonly Flag[], keys: readonly string[]): void => {
+    const byKey = new Map(pressed.map((flag) => [flag.cell.key, flag] as const));
+    cancelDrafts([...keys].reverse().flatMap((key) => byKey.get(key) ?? []));
+  };
   const sweepEdit: SegmentSweepEdit | undefined = flags.every((f) => f.draft !== undefined) ? {
-    begin: () => { swept.current = new Map(); },
+    begin: () => { swept.current = { pressed: latest.current, steps: new Map() }; },
+    // Each flag the sweep changed is committed through its field as the press found it, its drafts put back first:
+    // the fields drawn since read the drafts, and would take the value as already set.
     commit: () => {
-      const set = swept.current;
+      const run = swept.current;
       swept.current = null;
-      if (!set) return;
-      const now = latest.current;
-      const moved = (key: string): boolean => {
-        const step = set.get(key);
-        return step !== undefined && step.from !== (step.to ? 'on' : 'off');
-      };
-      const changed = now.filter(({ cell }) => moved(cell.key));
-      // A flag set back to what it held drafted nothing worth keeping; the commits below each put their drafts back first.
-      if (changed.length < set.size) cancelDrafts(now.filter(({ cell }) => set.has(cell.key) && !changed.some((c) => c.cell === cell)));
-      for (const { cell, field } of changed) field.onChange(set.get(cell.key)!.to);
+      if (!run) return;
+      dropDrafts(run.pressed, [...run.steps.keys()]);
+      for (const { cell, field } of run.pressed) {
+        const step = run.steps.get(cell.key);
+        if (step !== undefined && step.from !== (step.to ? 'on' : 'off')) field.onChange(step.to);
+      }
     },
     cancel: () => {
+      const run = swept.current;
       swept.current = null;
-      cancelDrafts(latest.current);
+      if (run) dropDrafts(run.pressed, [...run.steps.keys()]);
     },
   } : undefined;
   // A run hidden whole carries one mark, on its cell or the row around it; a flag a `showIf` hides beside one it
@@ -227,9 +232,11 @@ function FlagBar({ run, ariaLabel }: { run: readonly LeafCell[]; ariaLabel: stri
           selected: on,
           mixed,
           onChange: (next: boolean) => {
-            const set = swept.current;
-            if (set === null || draft === undefined) return field.onChange(next);
-            set.set(cell.key, { to: next, from: set.get(cell.key)?.from ?? (mixed ? 'mixed' : on ? 'on' : 'off') });
+            const run = swept.current;
+            if (run === null || draft === undefined) return field.onChange(next);
+            const from = run.steps.get(cell.key)?.from ?? (mixed ? 'mixed' : on ? 'on' : 'off');
+            run.steps.delete(cell.key);
+            run.steps.set(cell.key, { to: next, from });
             draft.onChange(next);
           },
         };
