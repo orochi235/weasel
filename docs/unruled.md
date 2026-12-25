@@ -9,6 +9,12 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1787 (2026-12-25): audio engine
+
+- 2026-12-25 (the ruling's direction, scour fix 1787): when several insert moves are in flight at once, the plan takes
+  out every moved slot that does not fit and keeps every slot nobody moved, even where taking out one unmoved slot
+  would need fewer fades. Keeping the longest run in order, whichever slots it held, was the alternative.
+
 ## Audit scour fix 1781 (2026-12-25): TokenPanel
 
 - 2026-12-25 (the ruling's direction, scour fix 1781): refitting a `TokenPanel` scale to factors when neither its base
