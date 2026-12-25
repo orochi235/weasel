@@ -241,8 +241,10 @@ describe('writing what the format cannot carry', () => {
       cell('boundary', 'shape=mxgraph.bpmn.event;outline=boundInt;symbol=timer;')}${
       cell('complex', 'shape=mxgraph.bpmn.gateway2;gwType=complex;')}${
       cell('task', 'shape=mxgraph.bpmn.task;taskMarker=user;rounded=1;')}</root></mxGraphModel></diagram></mxfile>`;
-    const back = (await DIAGRAM_DRAW_XML.read!(text)).document.pages.map(asGraph)[0]!.data;
+    const { document, warnings } = await DIAGRAM_DRAW_XML.read!(text);
+    const back = document.pages.map(asGraph)[0]!.data;
     expect(back.nodes.map((n) => [n.id, n.outline])).toEqual([['boundary', 'event'], ['complex', 'diamond'], ['task', 'roundRect']]);
+    expect(warnings).toContain('Markers inside BPMN tasks were left out.');
   });
 
   it('round-trips the labels at an edge\'s ends as labels at its source and target', async () => {
@@ -252,8 +254,11 @@ describe('writing what the format cannot carry', () => {
     } }] };
     const text = DIAGRAM_DRAW_XML.write!(doc).text;
     expect(geometry(xml(text), 'ab/label:from').x).toBe(-1);
-    const back = asGraph((await DIAGRAM_DRAW_XML.read!(text)).document.pages[0]!).data.edges[0]!;
+    const read = await DIAGRAM_DRAW_XML.read!(text);
+    const back = asGraph(read.document.pages[0]!).data.edges[0]!;
     expect(back).toMatchObject({ label: 'owns', endLabels: { from: '1', to: '0..*' } });
+    // Each end's label is set where its end puts it, which says nothing.
+    expect(read.warnings).toEqual([]);
   });
 
   it('round-trips end labels that read as markup', async () => {

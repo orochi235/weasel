@@ -213,3 +213,10 @@ describe('the Mermaid format', () => {
     expect(DIAGRAM_MERMAID.write!(document).text.startsWith('gantt\n')).toBe(true);
   });
 });
+
+describe('writing whitespace at the ends of a Mermaid gantt task name', () => {
+  it('spells it out so the name reads back with it', () => {
+    const task = { name: '  Build  ', id: 'b', start: { kind: 'date' as const, date: '2026-01-05' }, end: { kind: 'duration' as const, amount: 3, unit: 'd' as const } };
+    expect(ganttOf(writeMermaidGantt(pageOf({ kind: 'gantt', sections: [{ tasks: [task] }] })).text).sections[0]!.tasks[0]!.name).toBe('  Build  ');
+  });
+});

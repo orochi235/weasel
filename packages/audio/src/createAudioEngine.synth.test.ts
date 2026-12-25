@@ -277,6 +277,50 @@ describe('engine.playNote', () => {
   });
 });
 
+describe('a setGain ramp on a voice still waiting to start', () => {
+  const book = async (rampMs: number) => {
+    const { ctx, engine, tick } = await harness();
+    const voice = engine.playNote({ pitch: 440, when: 2000, gain: 0.2 });
+    voice.setGain(1, rampMs);
+    for (let t = 0; t < 2000; t += 25) {
+      ctx._advance(25);
+      tick();
+    }
+    return { gain: chainOf(ctx._oscillators[0]).gain.gain, at: ctx._oscillators[0].started[0] };
+  };
+
+  it('runs on the audio clock from the call, picking up where it has got to when the voice starts', async () => {
+    const { gain, at } = await book(3000);
+    expect(at).toBeCloseTo(2, 9);
+    // The chain was made when the scheduler reached the voice, a lookahead ahead of it.
+    const made = gain.holds[0].at;
+    expect(gain.holds[0].value).toBeCloseTo(0.2 + 0.8 * (made / 3), 6);
+    expect(gain.ramps.at(-1)).toEqual({ value: 1, at: expect.closeTo(3, 9) });
+  });
+
+  it('has reached its level when it ended before the voice starts', async () => {
+    const { gain } = await book(1000);
+    expect(gain.holds[0].value).toBe(1);
+    expect(gain.ramps).toEqual([]);
+  });
+
+  it('starts a second ramp from the level the first had reached', async () => {
+    const { ctx, engine, tick } = await harness();
+    const voice = engine.playNote({ pitch: 440, when: 2000, gain: 0 });
+    voice.setGain(1, 1000);
+    ctx._advance(500);
+    voice.setGain(0, 1000);
+    for (let t = 0; t < 1500; t += 25) {
+      ctx._advance(25);
+      tick();
+    }
+    const { gain } = chainOf(ctx._oscillators[0]);
+    // Down from 0.5 at 0.5 s to 0 at 1.5 s: there by the time the voice starts.
+    expect(gain.gain.holds[0].value).toBe(0);
+    expect(gain.gain.ramps).toEqual([]);
+  });
+});
+
 describe('engine.schedule', () => {
   it('fires a callback at its engine time, and cancelKey cancels it', async () => {
     const { ctx, engine, tick } = await harness();

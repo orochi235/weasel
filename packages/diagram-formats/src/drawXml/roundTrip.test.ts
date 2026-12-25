@@ -71,3 +71,22 @@ describe('a chart through draw-style XML and back', () => {
     expect(result.warnings.some((w) => /between pages/.test(w))).toBe(true);
   });
 });
+
+describe('page names through draw-style XML', () => {
+  const page = (id: string, name?: string) => ({ kind: 'graph' as const, id, ...(name !== undefined ? { name } : {}), width: 200, height: 200, data: { nodes: [], edges: [] } });
+  const names = async (doc: DiagramDocument) => (await DIAGRAM_DRAW_XML.read!(DIAGRAM_DRAW_XML.write!(doc).text)).document.pages.map((p) => p.name);
+
+  it('keeps a page named "Page 1" named, and an unnamed one unnamed, in either order', async () => {
+    expect(await names({ pages: [page('a', 'Page 1'), page('b')] })).toEqual(['Page 1', undefined]);
+    expect(await names({ pages: [page('b'), page('a', 'Page 1')] })).toEqual([undefined, 'Page 1']);
+  });
+
+  it('keeps the name a page was renamed to in a draw app, and reads an unmarked "Page N" as a name', async () => {
+    const text = DIAGRAM_DRAW_XML.write!({ pages: [page('a')] }).text;
+    expect(text).toContain('name="Page 1" weaselUnnamed="Page 1"');
+    const renamed = await DIAGRAM_DRAW_XML.read!(text.replace('name="Page 1"', 'name="Intro"'));
+    expect(renamed.document.pages[0]!.name).toBe('Intro');
+    const older = await DIAGRAM_DRAW_XML.read!(text.replace(' weaselUnnamed="Page 1"', ''));
+    expect(older.document.pages[0]!.name).toBe('Page 1');
+  });
+});

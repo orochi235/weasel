@@ -1,6 +1,7 @@
 /** The cells of a draw-style graph model, read off its XML as they are, before they mean anything to a diagram. */
 import type { Vec2 } from '@weasel-js/core/math';
 import { freshId } from '@weasel-js/registry';
+import { cellLines } from './cellText';
 import { parseStyle, styleFlag, type CellStyle, type ParsedStyle } from './style';
 import type { StructureKey } from './vocabulary';
 
@@ -9,6 +10,8 @@ export interface RawCell {
   id: string;
   parent: string | null;
   value: string;
+  /** Its value as the lines of text it shows, read once: HTML laid out as a browser lays it out, where its style says so. */
+  lines: readonly string[];
   /** Its style, readable by what tells its kind alone: `styleAs` gives the rest. */
   style: CellStyle<StructureKey>;
   /** The same style with every pair it sets, which every cell styled the same shares. */
@@ -21,6 +24,8 @@ export interface RawCell {
   target: string | null;
   /** `false` for a cell its `visible="0"` hides. */
   visible: boolean;
+  /** `true` for a cell its `collapsed="1"` folds, which hides what it holds. */
+  collapsed: boolean;
   geometry: Element | null;
 }
 
@@ -49,44 +54,55 @@ const escapeHtml = (text: string): string => text.replace(/&/g, '&amp;').replace
 
 /** A wrapper's label with each `%name%` its `placeholders="1"` asks for filled from the wrapper's own attribute of that
  *  name, as a draw app shows it; a name it has no attribute for, `label`, and `tooltip` stay as written. In an `html`
- *  label a value is text, so it is escaped. */
-function filled(outer: Element, label: string, html: boolean): string {
-  if (outer.getAttribute('placeholders') !== '1') return label;
-  return label.replace(/%([^%]+)%/g, (whole, name: string) => {
+ *  label a value is text, so it is escaped. `shown` is the names it filled. */
+function filled(outer: Element, label: string, html: boolean): { text: string; shown: ReadonlySet<string> } {
+  const shown = new Set<string>();
+  if (outer.getAttribute('placeholders') !== '1') return { text: label, shown };
+  const text = label.replace(/%([^%]+)%/g, (whole, name: string) => {
     const value = name === 'label' || name === 'tooltip' ? null : outer.getAttribute(name);
-    return value === null ? whole : html ? escapeHtml(value) : value;
+    if (value === null) return whole;
+    shown.add(name);
+    return html ? escapeHtml(value) : value;
   });
+  return { text, shown };
 }
 
 /** The attributes of a wrapper that its cell neither is named by nor shows. */
-function extrasOf(outer: Element): string[] {
-  const shown = outer.getAttribute('placeholders') === '1' ? outer.getAttribute('label') ?? '' : '';
+function extrasOf(outer: Element, shown: ReadonlySet<string>): string[] {
   return Array.from(outer.attributes, (a) => a.name)
-    .filter((name) => name !== 'id' && name !== 'label' && name !== 'placeholders' && !name.startsWith('xmlns') && !shown.includes(`%${name}%`));
+    .filter((name) => name !== 'id' && name !== 'label' && name !== 'placeholders' && !name.startsWith('xmlns') && !shown.has(name));
 }
 
 function rawCell(outer: Element, cell: Element, id: string, styleOf: (text: string) => ParsedStyle): RawCell {
   const wrapped = outer !== cell;
   const style = styleOf(cell.getAttribute('style') ?? '');
-  const value = wrapped ? filled(outer, outer.getAttribute('label') ?? '', styleFlag(style, 'html')) : cell.getAttribute('value') ?? '';
+  const html = styleFlag(style, 'html');
+  const label = wrapped ? filled(outer, outer.getAttribute('label') ?? '', html) : undefined;
+  const value = label?.text ?? cell.getAttribute('value') ?? '';
   return {
     id,
     parent: cell.getAttribute('parent'),
-    value,
-    style, parsed: style, extras: wrapped ? extrasOf(outer) : [],
+    value, lines: cellLines(value, html),
+    style, parsed: style, extras: label === undefined ? [] : extrasOf(outer, label.shown),
     vertex: cell.getAttribute('vertex') === '1',
     edge: cell.getAttribute('edge') === '1',
     source: cell.getAttribute('source'),
     target: cell.getAttribute('target'),
     visible: cell.getAttribute('visible') !== '0',
+    collapsed: cell.getAttribute('collapsed') === '1',
     geometry: childElements(cell).find((c) => c.tagName === 'mxGeometry') ?? null,
   };
 }
 
-/** Each found cell's id: its own, else `cell-<n>`, numbered on past any id the model holds; a repeat of an earlier
- *  cell's id is given the next free `<id>-<n>`, so no two cells share one. */
+/** The cell attributes that name another cell. */
+const REFERENCES = ['parent', 'source', 'target'] as const;
+
+/** Each found cell's id: its own, else `cell-<n>`, numbered on past any id the model holds or names, so a reference
+ *  to no cell still reaches none; a repeat of an earlier cell's id is given the next free `<id>-<n>`, so no two cells
+ *  share one. */
 function uniqueIds(found: readonly [Element, Element][]): string[] {
-  const taken = new Set(found.map(([outer, cell]) => idAttr(outer, cell)).filter((id): id is string => id !== null));
+  const taken = new Set(found.flatMap(([outer, cell]) => [idAttr(outer, cell), ...REFERENCES.map((name) => cell.getAttribute(name))])
+    .filter((id): id is string => id !== null));
   const used = new Set<string>();
   return found.map(([outer, cell], i) => {
     const own = idAttr(outer, cell);
@@ -144,8 +160,9 @@ export function cellsOf(model: Element): RawCell[] {
   });
 }
 
-/** Whether a cell has any text for its style to set. */
-export const hasText = (cell: Pick<RawCell, 'value'>): boolean => cell.value !== '' && cell.value.trim() !== '';
+/** Whether a cell shows any text for its style to set: whether its value lays out as a line or more, not whether it holds
+ *  markup. */
+export const hasText = (cell: Pick<RawCell, 'lines'>): boolean => cell.lines.length > 0;
 
 /** A cell's geometry. A missing one is an empty box at the origin. A negative width or height
  *  reaches back from `x` or `y`, as a draw app renders it, so it reads as that box; a relative
@@ -180,6 +197,10 @@ export function pointsOf(cell: RawCell): Vec2[] {
 
 /** The graph model attribute holding the way the page runs. A draw app does not know it, so it ignores it. */
 export const DIRECTION_ATTR = 'weaselDirection';
+
+/** The `<diagram>` attribute holding the name a page with none was written under, so a reader takes that name, and only
+ *  that one, as no name. A draw app does not know it, so it ignores it. */
+export const UNNAMED_ATTR = 'weaselUnnamed';
 
 /** The style key holding whether a swimlane is a pool or a container, which its shape alone cannot say. A draw app does
  *  not know it, so it ignores it. */

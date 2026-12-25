@@ -84,7 +84,7 @@ describe('createScore', () => {
           score.start(runStart.at);
         }
         if (runStart && bars.length > runStart.from) {
-          expect(score.state()).toBe(bars[bars.length - 1].state);
+          expect(score.state()).toEqual(bars[bars.length - 1].state);
         }
         if (!runStart) continue;
         const run = bars.slice(runStart.from);

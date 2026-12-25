@@ -68,6 +68,39 @@ describe('writeMermaidSequence', () => {
     expect(pageOf(writeMermaidSequence(page(data)).text).data.boxes).toEqual([{ id: 'b1', label: 'red team', members: ['a'] }]);
   });
 
+  it('protects a box label whose color word follows spaces or a tab, which the reader trims first', () => {
+    for (const label of ['  Red Team', '\tRed Team']) {
+      const data: SequenceData = { participants: [{ id: 'a' }], steps: [], boxes: [{ id: 'b1', label, members: ['a'] }] };
+      const { text } = writeMermaidSequence(page(data));
+      expect(text).toContain('  box transparent Red Team\n');
+      expect(pageOf(text).data.boxes).toEqual([{ id: 'b1', label: 'Red Team', members: ['a'] }]);
+    }
+  });
+
+  it('warns of a member a later box also lists, and of a box left with no member, empty to begin with or emptied so', () => {
+    const boxes = (...members: string[][]) => members.map((m, i) => ({ id: `b${i + 1}`, label: `Box${i + 1}`, members: m }));
+    const write = (data: Partial<SequenceData>) => writeMermaidSequence(page({ participants: [{ id: 'A' }, { id: 'B' }, { id: 'C' }], steps: [], ...data }));
+    const overlap = write({ boxes: boxes(['A', 'B'], ['B', 'C']) });
+    expect(overlap.warnings).toEqual(['Mermaid holds a participant in one box; members a later box also lists were left in the first.']);
+    expect(pageOf(overlap.text).data.boxes!.map((b) => b.members)).toEqual([['A', 'B'], ['C']]);
+    expect(write({ boxes: boxes(['A', 'B'], ['B', 'A']) }).warnings).toEqual([
+      'Mermaid holds a participant in one box; members a later box also lists were left in the first.',
+      'Mermaid draws a box around the participants it declares; boxes left with none were dropped.',
+    ]);
+    expect(write({ boxes: boxes(['A'], []) }).warnings).toEqual(['Mermaid draws a box around the participants it declares; boxes left with none were dropped.']);
+  });
+
+  it('warns where a created participant, declared where it is created, reads back in another column', () => {
+    const created = (id: string): SequenceData => ({
+      participants: [{ id: 'A' }, { id: 'B' }, { id: 'C' }],
+      steps: [{ kind: 'create', participant: id }, { kind: 'message', id: 'm1', from: 'A', to: id, line: 'solid', head: 'arrow' }],
+    });
+    const moved = writeMermaidSequence(page(created('B')));
+    expect(moved.warnings).toEqual(['Mermaid places a participant a step creates after those declared before it; created participants were moved right of the rest.']);
+    expect(pageOf(moved.text).data.participants.map((p) => p.id)).toEqual(['A', 'C', 'B']);
+    expect(writeMermaidSequence(page(created('C'))).warnings).toEqual([]);
+  });
+
   it('declares a box\'s members together, those only its steps name too, with a warning where that moves one', () => {
     const data: SequenceData = {
       participants: [{ id: 'A' }, { id: 'B' }, { id: 'C' }],
@@ -172,5 +205,23 @@ describe('writing sequence boxes and regions', () => {
     const text = writeMermaidSequence(page(data)).text;
     expect(text).toContain('  create participant C\n');
     expect(pageOf(text).data.steps.map((s) => s.kind)).toEqual(['create', 'message']);
+  });
+
+  it('tells a region or box with no fill from one filled transparent, both ways', () => {
+    const region = (fill?: string): SequenceData => ({
+      participants: [{ id: 'A' }], boxes: [{ id: 'b1', label: 'Team', members: ['A'], ...(fill !== undefined ? { colors: { fill } } : {}) }],
+      steps: [{ kind: 'fragment', id: 'f1', type: 'region', sections: [{ steps: [] }], ...(fill !== undefined ? { colors: { fill } } : {}) }],
+    });
+    const fills = (data: SequenceData) => [data.boxes![0]!.colors?.fill, (data.steps[0] as { colors?: { fill?: string } }).colors?.fill];
+    const unfilled = writeMermaidSequence(page(region()));
+    expect(unfilled.text).toContain('  box Team\n');
+    expect(unfilled.text).toContain('  rect rgba(0, 0, 0, 0)\n');
+    expect(fills(pageOf(unfilled.text).data)).toEqual([undefined, undefined]);
+    const clear = writeMermaidSequence(page(region('transparent')));
+    expect(clear.text).toContain('  box rgba(0, 0, 0, 0) Team\n');
+    expect(clear.text).toContain('  rect transparent\n');
+    expect(fills(pageOf(clear.text).data)).toEqual(['transparent', 'transparent']);
+    expect(fills(pageOf('sequenceDiagram\nbox transparent Aqua\nparticipant A\nend\nrect transparent\nA->>A: x\nend').data)).toEqual([undefined, 'transparent']);
+    expect(fills(pageOf('sequenceDiagram\nbox rgba(0,0,0,0) Team\nparticipant A\nend\nrect rgba(0,0,0,0)\nA->>A: x\nend').data)).toEqual(['transparent', undefined]);
   });
 });

@@ -1,8 +1,7 @@
 import type { Booking, LiveVoice, Slots, SourceLike, Starter } from '../liveVoice';
-import { checkNoise, isInharmonic, resolveNote } from '../synthVoice';
-import { resolveEnvelope } from '../envelope';
-import type { Pitch } from '../pitch';
-import type { NoiseOptions, NoteOptions, VoiceFilter } from '../types';
+import { resolveEnvelope, type Envelope } from '../envelope';
+import { ownNoise, ownNote } from '../synthVoice';
+import type { NoiseOptions, NoteOptions } from '../types';
 import type { VoiceOut } from '../voiceChains';
 import type { StealPolicy } from '../voicePool';
 import { loadVoiceProcessor } from './loadVoiceProcessor';
@@ -10,8 +9,9 @@ import { VOICE_PROCESSOR, type FromProcessor, type ToProcessor, type VoiceProces
 
 /** Synth voices rendered by the voice processor, one processor per bus. */
 export interface WorkletVoices {
-  /** True once the processor has loaded into the context. */
-  ready(): boolean;
+  /** True once the processor has loaded into the context, and, given a bus, while that bus's processor has not
+   *  failed: its synth voices play on nodes from then on. */
+  ready(bus?: string): boolean;
   /** Settles once the processor has loaded, or has failed to. */
   loaded: Promise<void>;
   note(note: NoteOptions): Starter;
@@ -30,6 +30,8 @@ export interface WorkletVoicesDeps {
   over(voice: LiveVoice): void;
   /** The processor did not carry out a steal of `voice`. */
   kept(voice: LiveVoice): void;
+  /** Drop `voice`, booked and not yet due, as `'failed'`: its bus's processor is gone. */
+  fail(voice: LiveVoice): void;
 }
 
 /** What a voice's events are sent to, and the voices waiting on its `ended`. */
@@ -38,28 +40,31 @@ interface Bus {
   booked: Map<number, { voice: LiveVoice; source: WorkletSource }>;
 }
 
-type WorkletSource = SourceLike & { end(): void };
+type WorkletSource = SourceLike & { end(unheard?: boolean): void };
 
 /** A booked voice as a source: `stop` posts the stop, and the processor's
  *  `ended` is its `onended`, however early that comes. */
 function workletSource(post: (event: ToProcessor) => void, id: number): WorkletSource {
   let onended: SourceLike['onended'] = null;
   let ended = false;
+  let unheard = false;
   const fire = (): void => { (onended as (() => void) | null)?.(); };
   return {
     get ended() { return ended; },
+    get unheard() { return unheard; },
     get onended() { return onended; },
     set onended(fn) {
       onended = fn;
       if (ended) queueMicrotask(fire);
     },
     stop(when?: number) { post({ kind: 'stop', id, at: when ?? 0 }); },
-    cede(when, by) { post({ kind: 'stop', id, at: when, by }); },
+    cut(when, by) { post({ kind: 'cut', id, at: when, by }); },
     disconnect() {},
     // Queued, as a source node's `onended` is: `dispose` ends every voice from inside the engine's teardown.
-    end() {
+    end(cut = false) {
       if (ended) return;
       ended = true;
+      unheard = cut;
       queueMicrotask(fire);
     },
   };
@@ -76,14 +81,6 @@ function workletOut(ctx: BaseAudioContext, post: (event: ToProcessor) => void, i
     free() {},
     abandon() {},
   };
-}
-
-const processorPitch = (pitch: Pitch): Pitch => typeof pitch === 'object' ? { midi: pitch.midi } : pitch;
-
-function processorFilter(filter: VoiceFilter | undefined): VoiceFilter | undefined {
-  if (!filter) return undefined;
-  const { type, frequency, Q, gain, envelope, amount } = filter;
-  return { type, frequency, Q, gain, envelope: envelope && resolveEnvelope(envelope), amount };
 }
 
 /** Keep a bus's processor told of the slots its node voices hold, those held already included. */
@@ -104,6 +101,24 @@ export function createWorkletVoices(ctx: BaseAudioContext, deps: WorkletVoicesDe
     },
   );
   const buses = new Map<string, Bus>();
+  /** Buses whose processor threw: it stays silent for good, so their synth voices play on nodes. */
+  const failed = new Set<string>();
+
+  /** Take bus `name` apart and settle every voice booked on it. One due already sounded, or would have, and ends
+   *  as it would have; `fail` drops one still waiting, unless the bus is going with the whole engine. */
+  const close = (name: string, bus: Bus, fail: ((voice: LiveVoice) => void) | null): void => {
+    buses.delete(name);
+    deps.slots(name).watch = undefined;
+    bus.node.port.onmessage = null;
+    bus.node.onprocessorerror = null;
+    bus.node.disconnect();
+    // The processor's `ended` can no longer arrive.
+    for (const { voice, source } of [...bus.booked.values()]) {
+      if (fail && ctx.currentTime * 1000 < voice.when) fail(voice);
+      else source.end();
+    }
+    bus.booked.clear();
+  };
 
   const ensureBus = (name: string): Bus => {
     let bus = buses.get(name);
@@ -122,12 +137,27 @@ export function createWorkletVoices(ctx: BaseAudioContext, deps: WorkletVoicesDe
         else if (kind === 'kept') deps.kept(entry.voice);
         else {
           booked.delete(id);
-          entry.source.end();
+          entry.source.end(e.data.unheard === true);
         }
       };
-      node.connect(deps.busInput(name));
-      watchSlots(slots, (event) => { node.port.postMessage(event); });
-      bus = { node, booked };
+      try {
+        node.connect(deps.busInput(name));
+        watchSlots(slots, (event) => { node.port.postMessage(event); });
+      } catch (err) {
+        // No half-made bus: the next voice tries afresh, and the slots tell nothing to a node that is gone.
+        slots.watch = undefined;
+        node.port.onmessage = null;
+        node.disconnect();
+        throw err;
+      }
+      const made: Bus = { node, booked };
+      node.onprocessorerror = () => {
+        if (buses.get(name) !== made) return;
+        console.warn(`@weasel-js/audio: the voice worklet on bus "${name}" failed, so its synth voices play on nodes`);
+        failed.add(name);
+        close(name, made, deps.fail);
+      };
+      bus = made;
       buses.set(name, bus);
     }
     return bus;
@@ -137,74 +167,70 @@ export function createWorkletVoices(ctx: BaseAudioContext, deps: WorkletVoicesDe
    *  source when the scheduler fires. */
   const starter = (
     event: (voice: LiveVoice, at: number, level: number, pan: number) => ToProcessor,
+    patch: { envelope?: Envelope; duration?: number },
   ): Starter => {
+    // Its kernel ends it on the audio thread; the engine needs the same end to decide steals by.
+    const { release } = resolveEnvelope(patch.envelope);
+    const gate = patch.duration;
     let source: WorkletSource | null = null;
     let post: (e: ToProcessor) => void = () => {};
     return {
       ready: () => true,
-      book(voice, at): Booking {
+      book(voice, at) {
+        // Everything that can throw, before the engine claims a slot and posts a steal.
         const bus = ensureBus(at.bus);
-        post = (e) => { bus.node.port.postMessage(e); };
-        post(event(voice, at.when / 1000, at.level, at.pan));
-        source = workletSource(post, voice.id);
-        bus.booked.set(voice.id, { voice, source });
-        voice.retune = () => { post({ kind: 'retune', id: voice.id, rate: voice.rate, detune: voice.detune }); };
-        return {
-          out: workletOut(ctx, post, voice.id),
-          cancel: () => { post({ kind: 'stop', id: voice.id, at: 0 }); },
+        const first = event(voice, at.when / 1000, at.level, at.pan);
+        voice.ends = gate === undefined ? Infinity : at.when + gate + release;
+        const commit = (): Booking => {
+          post = (e) => { bus.node.port.postMessage(e); };
+          post(first);
+          source = workletSource(post, voice.id);
+          bus.booked.set(voice.id, { voice, source });
+          voice.retune = () => { post({ kind: 'retune', id: voice.id, rate: voice.rate, detune: voice.detune }); };
+          return {
+            out: workletOut(ctx, post, voice.id),
+            cancel: () => {
+              post({ kind: 'stop', id: voice.id, at: 0 });
+              // Nothing waits on the `ended` of a voice that never started, and a suspended context may not send it.
+              bus.booked.delete(voice.id);
+            },
+          };
         };
+        return { commit };
       },
       start(voice) {
-        voice.release = () => { post({ kind: 'release', id: voice.id }); };
+        voice.release = () => {
+          post({ kind: 'release', id: voice.id });
+          const at = Math.max(ctx.currentTime * 1000, voice.when);
+          if (gate === undefined || at - voice.when < gate) voice.ends = at + release;
+        };
         return source!;
       },
     };
   };
 
   return {
-    ready: () => ready,
+    ready: (bus) => ready && (bus === undefined || !failed.has(bus)),
     loaded,
     note(note) {
-      resolveNote(note);
-      const { wave, envelope, glide } = note;
-      const patch = {
-        pitch: processorPitch(note.pitch),
-        wave: wave && isInharmonic(wave)
-          ? { partials: wave.partials.map(({ ratio, gain, decay }) => ({ ratio, gain, decay })) }
-          : typeof wave === 'string' || !wave ? wave : Array.from(wave),
-        envelope: envelope && resolveEnvelope(envelope),
-        glide: glide && { to: processorPitch(glide.to), ms: glide.ms, curve: glide.curve },
-        filter: processorFilter(note.filter),
-        duration: note.duration,
-      };
+      const { patch } = ownNote(note);
       return starter((voice, at, level, pan) => ({
         kind: 'note', id: voice.id, at, level, pan, rate: voice.rate, detune: voice.detune, patch,
-      }));
+      }), patch);
     },
     noise(noise) {
-      checkNoise(noise);
-      const patch = {
-        noise: noise.noise, duration: noise.duration,
-        envelope: noise.envelope && resolveEnvelope(noise.envelope),
-        filter: processorFilter(noise.filter),
-      };
+      const patch = ownNoise(noise);
       return starter((voice, at, level, pan) => ({
         kind: 'noise', id: voice.id, at, level, pan, rate: voice.rate, detune: voice.detune, patch,
         // A random point in the loop, so two hits in a row are not the same hit.
         seed: deps.random(),
-      }));
+      }), patch);
     },
     dispose() {
-      for (const [name, bus] of buses) {
-        deps.slots(name).watch = undefined;
+      for (const [name, bus] of [...buses]) {
         bus.node.port.postMessage({ kind: 'dispose' } satisfies ToProcessor);
-        bus.node.port.onmessage = null;
-        bus.node.disconnect();
-        // The processor's `ended` can no longer arrive, so every voice ends here.
-        for (const { source } of bus.booked.values()) source.end();
-        bus.booked.clear();
+        close(name, bus, null);
       }
-      buses.clear();
     },
   };
 }

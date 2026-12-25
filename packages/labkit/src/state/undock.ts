@@ -1,5 +1,6 @@
 import { isPlainObject, setOwn } from '@weasel-js/registry';
 import type { StateCreator } from 'zustand/vanilla';
+import { encodeName } from './labRecords';
 
 /** A sidebar section torn out of its trial, and where it went. */
 export interface UndockedPanel {
@@ -11,9 +12,10 @@ export interface UndockedPanel {
 /** Undocked panels, keyed by {@link panelKey}. */
 export type UndockedPanels = Record<string, UndockedPanel>;
 
-/** The `UndockedPanels` key for one trial's section. */
+/** The `UndockedPanels` key for one trial's section. Each part is encoded, so it holds no `:` and two different
+ *  pairs never meet at one key; an id of letters, digits and `-_.!~*'()` keys as it reads. */
 export function panelKey(trialId: string, sectionId: string): string {
-  return `${trialId}::${sectionId}`;
+  return `${encodeName(trialId)}::${encodeName(sectionId)}`;
 }
 
 /** `panels` with the section marked undocked `as` a tile or a floating panel,
@@ -54,12 +56,12 @@ function isUndockedPanel(value: unknown): value is UndockedPanel {
 }
 
 /** A stored value read as undocked panels: each entry that is not a panel left out, and nothing for
- *  a value that is not a record. */
+ *  a value that is not a record. Each is keyed by its own trial and section, whatever key it was stored under. */
 export function undockedPanelsOf(value: unknown): UndockedPanels {
   const out: UndockedPanels = {};
   if (!isPlainObject(value)) return out;
-  for (const [key, panel] of Object.entries(value)) {
-    if (isUndockedPanel(panel)) setOwn(out, key, panel);
+  for (const panel of Object.values(value)) {
+    if (isUndockedPanel(panel)) setOwn(out, panelKey(panel.trialId, panel.sectionId), panel);
   }
   return out;
 }

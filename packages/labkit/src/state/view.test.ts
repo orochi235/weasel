@@ -190,6 +190,13 @@ describe('as3DView', () => {
     expect(as3DView(narrow)).toBe(narrow);
   });
 
+  it('gives a stored field of view of pi or more the default', () => {
+    expect(as3DView({ ...cam, fov: Math.PI })).toEqual(cam);
+    expect(as3DView({ ...cam, fov: (200 * Math.PI) / 180 })).toEqual(cam);
+    const wide = { ...cam, fov: 3 };
+    expect(as3DView(wide)).toBe(wide);
+  });
+
   it('brings pitch and distance inside the limits it is given', () => {
     expect(as3DView(cam, { maxDistance: 4, maxPitch: 0.1 })).toMatchObject({
       distance: 4,

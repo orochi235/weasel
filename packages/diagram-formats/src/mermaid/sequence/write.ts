@@ -6,7 +6,7 @@ import { ACC_WORDS } from '../common/lines';
 import { mermaidIds } from '../common/text';
 import { SEQUENCE_COVERAGE } from './coverage';
 import { trimmedLine } from '../../graphRead';
-import { arrowOf, leadingColor, mermaidSeqText, typeOf } from './syntax';
+import { CLEAR, TRANSPARENT, arrowOf, clearSpelling, leadingColor, mermaidSeqText, typeOf } from './syntax';
 
 const SECTION_WORDS = { loop: null, alt: 'else', opt: null, par: 'and', critical: 'option', break: null, region: null } as const;
 
@@ -78,7 +78,12 @@ class SequenceWriter {
   participants(created: ReadonlySet<string>): void {
     type Box = NonNullable<SequenceData['boxes']>[number];
     const boxOf = new Map<string, Box>();
-    for (const b of this.data.boxes ?? []) for (const m of b.members) if (!boxOf.has(m)) boxOf.set(m, b);
+    for (const b of this.data.boxes ?? []) {
+      for (const m of b.members) {
+        if (!boxOf.has(m)) boxOf.set(m, b);
+        else if (boxOf.get(m) !== b) this.warnings.add('Mermaid holds a participant in one box; members a later box also lists were left in the first.');
+      }
+    }
     const declared = new Map(this.data.participants.map((p) => [p.id, p]));
     const named = new Set(this.ids.keys());
     for (const [m] of boxOf) if (created.has(m)) this.warnings.add('Participants a step creates were written outside their boxes.');
@@ -94,10 +99,17 @@ class SequenceWriter {
       if (done.has(box.id)) return;
       done.add(box.id);
       const members = new Set(box.members.filter((m) => boxOf.get(m) === box && kept(m)));
-      if (members.size === 0) return;
+      if (members.size === 0) {
+        this.warnings.add('Mermaid draws a box around the participants it declares; boxes left with none were dropped.');
+        return;
+      }
       if (box.colors !== undefined) this.report.boxColors(box.colors);
-      const label = box.label === undefined ? undefined : mermaidSeqText(box.label);
-      const color = this.fill(box.colors?.fill) ?? (label !== undefined && leadingColor(label) !== undefined ? 'transparent' : undefined);
+      // Trimmed as the reader trims it, so the color test sees the word the reader will meet first.
+      const text = box.label === undefined ? '' : trimmedLine(box.label);
+      const label = text === '' ? undefined : mermaidSeqText(text);
+      const fill = this.fill(box.colors?.fill);
+      const color = fill !== undefined && clearSpelling(fill) === TRANSPARENT ? CLEAR
+        : fill ?? (label !== undefined && leadingColor(label) !== undefined ? TRANSPARENT : undefined);
       this.out(1, ['box', color, label].filter((t) => t !== undefined).join(' '));
       for (const q of this.data.participants) if (members.has(q.id)) declare(q, 2);
       for (const m of members) if (!declared.has(m)) declare({ id: m }, 2);
@@ -113,6 +125,10 @@ class SequenceWriter {
     const order = this.data.participants.map((p) => p.id).filter((id) => !created.has(id));
     const moved = written.filter((id) => declared.has(id));
     if (order.some((id, k) => moved[k] !== id)) this.warnings.add('Mermaid declares a box\'s members together; members declared apart were moved beside each other.');
+    // A created participant is declared where it is created, so it reads back after every one declared up front.
+    const all = this.data.participants.map((p) => p.id);
+    const read = [...order, ...[...created].filter((id) => declared.has(id))];
+    if (all.some((id, k) => read[k] !== id)) this.warnings.add('Mermaid places a participant a step creates after those declared before it; created participants were moved right of the rest.');
   }
 
   /** A box's or a rect's fill as Mermaid reads one back, or none, with a warning, for a fill it would not. */
@@ -137,6 +153,9 @@ class SequenceWriter {
         this.report.message(s);
         const { arrow, dropsBoth } = arrowOf(s);
         if (dropsBoth) this.warnings.add('A second head on a message whose head is not an arrow was dropped.');
+        if (s.head === 'open' && s.async !== true) this.warnings.add('Mermaid reads every open-headed message as asynchronous; those not sent so read back as asynchronous.');
+        if (s.head !== 'open' && s.async === true) this.warnings.add('Mermaid tells an asynchronous message by its open head; those with another head read back as ordinary ones.');
+        if (s.activate === 'from') this.warnings.add('Mermaid cannot start the sender\'s activation at the message itself, so it was written as a step after the message.');
         const mark = s.activate === 'to' ? '+' : s.deactivate === 'from' ? '-' : '';
         const [from, to] = [this.id(s.from), this.id(s.to)];
         this.out(depth, `${from}${arrow}${mark}${to}: ${mermaidSeqText(s.text ?? '')}`.trimEnd());
@@ -159,7 +178,8 @@ class SequenceWriter {
         if (s.type === 'region') {
           if (s.colors !== undefined) this.report.regionColors(s.colors);
           if (s.sections.some((sec) => sec.label !== undefined && sec.label !== '')) this.warnings.add('Labels on colored regions were dropped.');
-          this.out(depth, `rect ${this.fill(s.colors?.fill) ?? 'transparent'}`);
+          const fill = this.fill(s.colors?.fill);
+          this.out(depth, `rect ${fill === undefined ? CLEAR : clearSpelling(fill) === CLEAR ? TRANSPARENT : fill}`);
         } else {
           this.out(depth, `${s.type}${label(0)}`);
         }

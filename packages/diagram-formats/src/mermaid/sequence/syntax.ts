@@ -61,3 +61,16 @@ export function leadingColor(text: string): string | undefined {
   const color = /^(rgba?\([^)]*\)|hsla?\([^)]*\)|#[0-9a-f]{3,8}\b|[a-z]+(?=\s|$))/i.exec(text)?.[0];
   return color !== undefined && (!/^[a-z]+$/i.test(color) || drawableColor(color)) ? color : undefined;
 }
+
+/** Two spellings Mermaid draws alike, as nothing, given a box's and a rect's two meanings. `rect transparent` is a fill set
+ *  to transparent, as written, and a rect with no fill is written `rect rgba(0, 0, 0, 0)`, which reads back as none. A
+ *  box keeps `transparent` as no color, Mermaid's own idiom for a label opening with a color word (`box transparent
+ *  Aqua`), so a box filled transparent is written `rgba(0, 0, 0, 0)` instead, which reads back as that fill. */
+export const TRANSPARENT = 'transparent';
+export const CLEAR = 'rgba(0, 0, 0, 0)';
+
+/** Which of {@link TRANSPARENT} and {@link CLEAR} `color` spells, in any case and spacing, or `undefined`. */
+export function clearSpelling(color: string): typeof TRANSPARENT | typeof CLEAR | undefined {
+  const c = color.replace(/\s+/g, '').toLowerCase();
+  return c === TRANSPARENT ? TRANSPARENT : c === CLEAR.replace(/\s+/g, '') ? CLEAR : undefined;
+}

@@ -281,3 +281,109 @@ function entryToSerial(e: Entry, logger: HistoryLogger): SerializedHistoryEntry 
 export function entryTouchedIds(forwardOps: readonly Op[], baseOps: readonly Op[]): ReadonlySet<string> {
   return touchedIdsOf(baseOps === forwardOps ? forwardOps : [...baseOps, ...forwardOps]);
 }
+
+/**
+ * `saved` without the ops `drop` names, projected as `snapshot` projects a history's `sessionOnly` ops: each entry
+ * loses them from both halves, its runs keep their counts and pairs over what is left, an entry left with no op is
+ * dropped, and a branch forked from a dropped entry forks from the state that entry was made from. For a snapshot
+ * written before some ops were left out of one. `droppedEntries` does not count what this leaves out.
+ */
+export function withoutSerializedOps<T extends SerializedHistory>(
+  saved: T,
+  drop: (op: SerializedOp) => boolean,
+): T {
+  const emptied = new Set<number>();
+  let changed = false;
+  const project = (entries: readonly SerializedHistoryEntry[]): SerializedHistoryEntry[] => {
+    const out: SerializedHistoryEntry[] = [];
+    for (const e of entries) {
+      const kept = entryWithout(e, drop);
+      if (kept !== e) changed = true;
+      if (kept) out.push(kept);
+      else emptied.add(e.id);
+    }
+    return out;
+  };
+  const undoStack = project(saved.undoStack);
+  const redoStack = project(saved.redoStack);
+  const branches = saved.branches?.map((b) => ({ at: b.at, entries: project(b.entries) }));
+  if (!changed) return saved;
+
+  // Each dropped entry's id, by the state it was made from, walking every line in time order.
+  const under = new Map<number, number>();
+  const walk = (entries: readonly SerializedHistoryEntry[], at: number): number => {
+    for (const e of entries) {
+      if (emptied.has(e.id)) under.set(e.id, at);
+      at = e.id;
+    }
+    return at;
+  };
+  const now = walk(saved.undoStack, saved.floor ?? 0);
+  walk([...saved.redoStack].reverse(), now);
+  for (const b of saved.branches ?? []) walk(b.entries, b.at);
+  const stateOf = (id: number): number => {
+    for (let below = under.get(id); below !== undefined; below = under.get(id)) id = below;
+    return id;
+  };
+  const kept = branches
+    ?.filter((b) => b.entries.length > 0)
+    .map((b) => ({ at: stateOf(b.at), entries: b.entries }));
+  const { branches: _was, ...rest } = saved;
+  return { ...rest, undoStack, redoStack, ...(kept && kept.length > 0 ? { branches: kept } : {}) } as T;
+}
+
+/** `e` without the ops `drop` names, or null when none is left. */
+function entryWithout(
+  e: SerializedHistoryEntry,
+  drop: (op: SerializedOp) => boolean,
+): SerializedHistoryEntry | null {
+  const keep = (op: SerializedOp): boolean => !drop(op);
+  if (e.forwardOps.every(keep) && e.baseOps.every(keep)) return e;
+  const hadOps = e.forwardOps.length + e.baseOps.length > 0;
+  const { runs: _runs, ...rest } = e;
+  let forwardOps: SerializedOp[];
+  let baseOps: SerializedOp[];
+  let runs: SerializedRun[] | undefined;
+  if (!e.runs) {
+    forwardOps = e.forwardOps.filter(keep);
+    baseOps = e.baseOps.filter(keep);
+  } else {
+    forwardOps = [];
+    baseOps = [];
+    runs = [];
+    let f = 0;
+    let b = 0;
+    for (const run of e.runs) {
+      const forward = e.forwardOps.slice(f, f + run.forward);
+      const base = e.baseOps.slice(b, b + run.base);
+      f += run.forward;
+      b += run.base;
+      const fwd = forward.filter(keep);
+      const bse = base.filter(keep);
+      forwardOps.push(...fwd);
+      baseOps.push(...bse);
+      if (fwd.length + bse.length === 0) continue;
+      if (!run.pairs) {
+        runs.push({ forward: fwd.length, base: bse.length });
+        continue;
+      }
+      const baseAt = new Map<number, number>();
+      base.forEach((op, j) => {
+        if (keep(op)) baseAt.set(j, baseAt.size);
+      });
+      const pairs = run.pairs
+        .filter((_, i) => forward[i] !== undefined && keep(forward[i]))
+        .map((j) => (j === null ? null : (baseAt.get(j) ?? null)));
+      runs.push({
+        forward: fwd.length,
+        base: bse.length,
+        pairs,
+        ...(run.repeated ? { repeated: run.repeated } : {}),
+      });
+    }
+    // Runs whose halves are the same ops are the same as no runs, which is how a snapshot writes them.
+    if (runs.every((r) => !r.pairs)) runs = undefined;
+  }
+  if (hadOps && forwardOps.length === 0 && baseOps.length === 0) return null;
+  return { ...rest, forwardOps, baseOps, ...(runs ? { runs } : {}) };
+}

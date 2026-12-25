@@ -122,3 +122,56 @@ describe('a floating trial sidebar', () => {
     );
   });
 });
+
+describe('focus across a dock or an undock, by keyboard', () => {
+  const notes: TrialContribution = {
+    id: 'notes',
+    region: 'sidebar',
+    item: { title: 'Notes', body: <p>jot</p> },
+  };
+  const button = (name: string) => screen.getByRole('button', { name, hidden: true });
+  const trial = () => document.querySelector('section.lk-trial') as HTMLElement;
+
+  it('goes to the torn-out section when the floating panel loses its last one, and to the trial when it docks back', async () => {
+    await renderSettled(<Lab instruments={[Bare]} sidebar="float" chrome={[notes]} />, {
+      wrapper: withIcons,
+    });
+    const user = userEvent.setup();
+    toggle().focus();
+    await user.keyboard('{Enter}');
+    button('Undock Notes').focus();
+    await user.keyboard('{Enter}');
+    expect(screen.queryByRole('button', { name: 'Trial settings' })).toBeNull();
+    await waitFor(() => expect(button('Dock Notes')).toHaveFocus());
+
+    await user.keyboard('{Enter}');
+    // The section went back into a closed panel, so there is no Undock button to take focus.
+    await waitFor(() => expect(trial()).toHaveFocus());
+  });
+
+  it('goes to the Dock button of a section torn out of the docked sidebar, and back to its Undock button', async () => {
+    await renderSettled(<Lab instruments={[Bare]} chrome={[notes]} />, { wrapper: withIcons });
+    const user = userEvent.setup();
+    button('Undock Notes').focus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(button('Dock Notes')).toHaveFocus());
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(button('Undock Notes')).toHaveFocus());
+  });
+
+  it('stays in the floating panel while it holds other sections', async () => {
+    await renderSettled(<Lab instruments={[Gridded]} sidebar="float" chrome={[notes]} />, {
+      wrapper: withIcons,
+    });
+    const user = userEvent.setup();
+    toggle().focus();
+    await user.keyboard('{Enter}');
+    const dialog = screen.getByRole('dialog');
+    button('Undock Notes').focus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement));
+    // Past the handoff's wait, nothing pulls focus out of the panel.
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+  });
+});

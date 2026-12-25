@@ -1,8 +1,9 @@
 import { DevtoolsLabel } from '@weasel-js/core';
-import { type ReactNode, useContext } from 'react';
+import { type ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { AnnotationsContext } from '../annotations/AnnotationsContext';
 import { drawsDom } from '../chrome/builtins';
 import { canUndock, isDocked } from '../chrome/regions/docked';
+import { createDockFocusHandoff, DockFocusContext } from '../chrome/regions/dockFocus';
 import { PaletteRegion } from '../chrome/regions/PaletteRegion';
 import { SidebarRegion } from '../chrome/regions/SidebarRegion';
 import { StatusRegion } from '../chrome/regions/StatusRegion';
@@ -230,10 +231,11 @@ export function TrialChrome({
   const { docked, undocked, kept } = useTrialSidebar(inRegion('sidebar'), ctx);
 
   useLabChords(trialId, trialChords(presented, offered, ctx));
+  const { ref, handoff } = useDockFocus(presentedRef);
 
   return (
     <section
-      ref={presentedRef}
+      ref={ref}
       className="lk-trial"
       data-trial-id={trialId}
       data-focused={!isLastTrial && lab.focusedTrialId === trialId ? 'true' : undefined}
@@ -241,38 +243,58 @@ export function TrialChrome({
       aria-label={`Trial ${title}`}
       tabIndex={-1}
     >
-      <FloatSidebarContext.Provider value={floating ? { title, sections: docked } : null}>
-        <TrialTitleBar
-          title={
-            instrument.renderTitle ? instrument.renderTitle(title, { config: settled }) : title
-          }
-          lead={<TitleBarRegion placement="lead" contributions={inRegion('titlebar')} ctx={ctx} />}
-        >
-          <TitleBarRegion contributions={inRegion('titlebar')} ctx={ctx} />
-        </TrialTitleBar>
-      </FloatSidebarContext.Provider>
-      <div className="lk-trial__toolbar">
-        <ToolbarRegion contributions={inRegion('toolbar')} ctx={ctx} />
-      </div>
-      <div className="lk-trial__body">
-        <PaletteRegion contributions={inRegion('palette')} ctx={ctx} />
-        <TrialBody
-          width={record.sidebarWidth}
-          onWidthChange={(w) => store.getState().updateTrialSidebarWidth(trialId, w)}
-          contentClassName={contentClassOf(instrument, presented)}
-          sidebar={floating ? null : docked}
-        >
-          <TrialTheme mode={drawsDom(instrument) ? (record.colorMode ?? 'auto') : null}>
-            <Titled title={title}>{children}</Titled>
-          </TrialTheme>
-          <ViewportRegion contributions={inRegion('viewport')} ctx={ctx} />
-          {undocked}
-        </TrialBody>
-        {kept}
-      </div>
-      <TrialStatus job={job} contributions={inRegion('status')} ctx={ctx} />
+      <DockFocusContext.Provider value={handoff}>
+        <FloatSidebarContext.Provider value={floating ? { title, sections: docked } : null}>
+          <TrialTitleBar
+            title={
+              instrument.renderTitle ? instrument.renderTitle(title, { config: settled }) : title
+            }
+            lead={
+              <TitleBarRegion placement="lead" contributions={inRegion('titlebar')} ctx={ctx} />
+            }
+          >
+            <TitleBarRegion contributions={inRegion('titlebar')} ctx={ctx} />
+          </TrialTitleBar>
+        </FloatSidebarContext.Provider>
+        <div className="lk-trial__toolbar">
+          <ToolbarRegion contributions={inRegion('toolbar')} ctx={ctx} />
+        </div>
+        <div className="lk-trial__body">
+          <PaletteRegion contributions={inRegion('palette')} ctx={ctx} />
+          <TrialBody
+            width={record.sidebarWidth}
+            onWidthChange={(w) => store.getState().updateTrialSidebarWidth(trialId, w)}
+            contentClassName={contentClassOf(instrument, presented)}
+            sidebar={floating ? null : docked}
+          >
+            <TrialTheme mode={drawsDom(instrument) ? (record.colorMode ?? 'auto') : null}>
+              <Titled title={title}>{children}</Titled>
+            </TrialTheme>
+            <ViewportRegion contributions={inRegion('viewport')} ctx={ctx} />
+            {undocked}
+          </TrialBody>
+          {kept}
+        </div>
+        <TrialStatus job={job} contributions={inRegion('status')} ctx={ctx} />
+      </DockFocusContext.Provider>
     </section>
   );
+}
+
+/** The trial's root ref, chained to `ref`, and the handoff that gives focus a dock or an undock drops to the
+ *  section's control on its new side, or to the trial. */
+function useDockFocus(ref: (el: HTMLElement | null) => void) {
+  const root = useRef<HTMLElement | null>(null);
+  const [handoff] = useState(() => createDockFocusHandoff(() => root.current));
+  useEffect(() => () => handoff.dispose(), [handoff]);
+  const chained = useCallback(
+    (el: HTMLElement | null) => {
+      root.current = el;
+      ref(el);
+    },
+    [ref],
+  );
+  return { ref: chained, handoff };
 }
 
 /** The strip along a trial's foot: its job's progress, then the status readouts. */

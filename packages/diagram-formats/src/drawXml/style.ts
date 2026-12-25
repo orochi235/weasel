@@ -55,6 +55,11 @@ export const styleFlag = <K extends string>(style: CellStyle<K>, key: NoInfer<K>
 export const hasStyleName = (style: CellStyle<'shape'>, name: string): boolean =>
   style.names.includes(name) || style.values.get('shape') === name;
 
+/** Whether the style draws `name`'s shape: its `shape` pair names it, or, with no `shape` pair, a bare name does. A pair
+ *  overrides a bare name's shape, as in a draw app, though the bare name's other keys still hold. */
+export const drawsShape = (style: CellStyle<'shape'>, name: string): boolean =>
+  (style.values.get('shape') ?? (style.names.includes(name) ? name : undefined)) === name;
+
 /** The shape a style draws: its `shape` pair, else its first bare name. */
 export function shapeOf(style: CellStyle<'shape'>): string | undefined {
   return style.values.get('shape') ?? style.names[0];
