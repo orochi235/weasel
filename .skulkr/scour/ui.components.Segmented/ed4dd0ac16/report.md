@@ -1,11 +1,11 @@
 # ui.components.Segmented: saturation
 
-Repeated blind reviews of the area `ui.components.Segmented` (13 files, 1741 lines) at the frozen commit
+Repeated blind reviews of the area `ui.components.Segmented` (10 files, 1741 lines) at the frozen commit
 `ed4dd0ac16`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (15.0%). The next defect should cost about $0.12. `skulkr scour report ui.components.Segmented` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
+Stopped: D24 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.16. `skulkr scour report ui.components.Segmented` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -20,6 +20,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   3 | codex  |       11 |   3 |       17 |   8 |   8 |       19.7 |    2.7 |    14.8% | $0.31 |    $0.04 |     2.2 |
 |   4 | codex  |       13 |   2 |       19 |   5 |   6 |       20.6 |    1.6 |     6.8% | $0.34 |    $0.05 |     2.8 |
 |   5 | codex  |       12 |   4 |       23 |   9 |   2 |       39.2 |   16.2 |    15.0% | $0.36 |    $0.06 |     2.4 |
+|   6 | codex  |        7 |   7 |       30 |  16 |   2 |       83.3 |   53.3 |    25.0% | $0.33 |    $0.06 |     1.3 |
+|   7 | codex  |        7 |   2 |       32 |  13 |   7 |       42.3 |   10.3 |    16.2% | $0.34 |    $0.06 |     1.1 |
+|   8 | codex  |        7 |   3 |       35 |  15 |   5 |       54.7 |   19.7 |    18.3% | $0.36 |    $0.07 |     1.2 |
+|   9 | codex  |        6 |   3 |       38 |  18 |   5 |       66.8 |   28.8 |    20.8% | $0.40 |    $0.07 |     1.6 |
+|  10 | codex  |        6 |   1 |       39 |  19 |   3 |       93.2 |   54.2 |    21.1% | $0.34 |    $0.08 |     1.2 |
 
 ## Estimates
 
@@ -28,8 +33,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       23 |       39.2 |   16.2 |    15.0% |       – |
-| all sources | Chao2     |         5 |       23 |        5.0 |   16.2 |    15.0% |       – |
+| codex       | Chao2     |         5 |       16 |       34.0 |   18.0 |    28.9% |       – |
+| all sources | Chao2     |        10 |       39 |       10.0 |   54.2 |    21.1% |       – |
 
 ## Defects
 
@@ -60,3 +65,19 @@ Each source's column counts the occasions that found the defect.
 | D21 | Pointer cancellation can leave the bar blocking clicks until unrelated input arrives.               | packages/ui/src/components/Segmented/segmentSweep.tsx:60 (useSweepGuard)                                   |     5 |     1 | low      |
 | D22 | Dragging a segment on an overflowing arc can scroll the bar and sweep segments in the same gesture. | packages/ui/src/components/Segmented/segmentsAlong.tsx:43 (SegmentsAlong)                                  |     5 |     1 | medium   |
 | D23 | An explicit outer bar height overrides the smaller slot bar's default height.                       | packages/ui/src/components/Segmented/segmentedRow.tsx:105 (SegmentedRow)                                   |     5 |     1 | medium   |
+| D24 | A curved bar reserves drags that its sweep rejects, so the press neither scrolls nor sweeps         | packages/ui/src/components/Segmented/SegmentedBar.tsx:210 (ownsPress)                                      |     6 |     5 | medium   |
+| D25 | Another finger's press corrupts sweep cancellation tracking                                         | packages/ui/src/components/Segmented/segmentSweep.tsx:183 (SegmentSweeper)                                 |     6 |     5 | medium   |
+| D26 | A key press can unguard a canceled sweep before its pointer releases                                | packages/ui/src/components/Segmented/segmentSweep.tsx:87 (useSweepGuard)                                   |     6 |     1 | low      |
+| D27 | Canceling a sweep after a reorder undoes changes to segments the sweep never touched                | packages/ui/src/components/Segmented/segmentSweep.tsx:179 (SegmentSweeper)                                 |     6 |     5 | medium   |
+| D28 | Canceling an edit of a mixed segment can leave it off instead of restoring the mixed state          | packages/ui/src/components/Segmented/segmentSweep.tsx:180 (SegmentSweeper)                                 |     6 |     2 | medium   |
+| D29 | A curved minimal bar drops its explicit height                                                      | packages/ui/src/components/Segmented/segmentsAlong.module.css:42 (.root variant rules)                     |     6 |     1 | low      |
+| D30 | Forced colors hide keyboard focus on a curved mixed segment                                         | packages/ui/src/components/Segmented/segmentsAlong.module.css:133 (.root mixed forced-colors rule)         |     6 |     3 | medium   |
+| D31 | A disabled sweep bar still consumes page-pan gestures, so touch drags on it do not scroll the page  | packages/ui/src/components/Segmented/SegmentedBar.tsx:208 (SegmentedBar)                                   |     7 |     1 | medium   |
+| D32 | The toolbar's cross-axis arrow keys move focus and prevent page scrolling                           | packages/ui/src/components/Segmented/SegmentedBar.tsx:202 (SegmentedBar)                                   |     7 |     3 | low      |
+| D33 | Reordering back to the original order resumes a sweep that had stopped                              | packages/ui/src/components/Segmented/segmentSweep.tsx:178 (SegmentSweeper)                                 |     8 |     1 | low      |
+| D34 | Disabled selected segments on a curved well keep a fully saturated fill                             | packages/ui/src/components/Segmented/segmentsAlong.module.css:18 (disabled segment rule)                   |     8 |     1 | low      |
+| D35 | Forced colors can hide the focus ring on selected minimal cells                                     | packages/ui/src/components/Segmented/segmentedControl.module.css:451 (minimal cell focus rule)             |     8 |     1 | low      |
+| D36 | Hover replaces the selected label color on a default curved bar                                     | packages/ui/src/components/Segmented/segmentedControl.module.css:121 (segment hover rule)                  |     9 |     1 | medium   |
+| D37 | A sweep can change its first segment after it becomes disabled                                      | packages/ui/src/components/Segmented/segmentSweep.tsx:189 (SegmentSweeper)                                 |     9 |     1 | medium   |
+| D38 | A curved well keeps observing a detached first segment when cells are introduced                    | packages/ui/src/components/Segmented/segmentsAlong.tsx:132 (useWellEnds)                                   |     9 |     1 | low      |
+| D39 | Turning sweep on or off remounts the entire bar                                                     | packages/ui/src/components/Segmented/SegmentedBar.tsx:264 (SegmentedBar)                                   |    10 |     1 | medium   |

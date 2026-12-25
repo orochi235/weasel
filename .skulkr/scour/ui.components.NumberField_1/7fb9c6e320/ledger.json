@@ -1,0 +1,1178 @@
+{
+ "area": "ui.components.NumberField_1",
+ "commit": "7fb9c6e320441c07dff34a0c2daf81de933b8937",
+ "files": [
+  "packages/ui/src/components/NumberField/NumberField.module.css",
+  "packages/ui/src/components/NumberField/NumberField.stories.module.css",
+  "packages/ui/src/components/NumberField/NumberField.stories.tsx",
+  "packages/ui/src/components/NumberField/NumberField.tsx",
+  "packages/ui/src/components/NumberField/Steppers.tsx",
+  "packages/ui/src/components/NumberField/UnitField.stories.tsx",
+  "packages/ui/src/components/NumberField/UnitField.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2822478,
+   "minutes": 1.3163166666666666,
+   "at": "2026-12-24T00:39:07.049Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3134888,
+   "minutes": 1.4446,
+   "at": "2026-12-24T00:40:37.732Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.31094310000000003,
+   "minutes": 1.2553666666666667,
+   "at": "2026-12-24T00:41:59.727Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4321882,
+   "minutes": 2.1761166666666667,
+   "at": "2026-12-24T00:44:16.669Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.46094110000000005,
+   "minutes": 2.4948833333333336,
+   "at": "2026-12-24T00:46:54.583Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A disabled named UnitField still submits its value through a hidden input that never gets the disabled state",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:144",
+   "severity": "low",
+   "scenario": "A UnitField with `name`, disabled directly or through the kit's disabled scope, inside a submitted form: its value still appears in FormData",
+   "fix": [
+    "packages/ui/src/components/NumberField/UnitField.tsx"
+   ],
+   "size": "line",
+   "cause": "hidden input not passed disabled state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.NumberField",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D1",
+    "sightings": [
+     1,
+     4,
+     6,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The wheel handler compares the input with the document's active element (the shadow host inside a shadow root), so a focused field there scrolls instead of stepping",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:257",
+   "severity": "low",
+   "scenario": "A UnitField focused inside a shadow root receives a wheel event: document.activeElement is the shadow host, so the handler treats the input as unfocused and lets the page scroll",
+   "fix": [
+    "packages/ui/src/components/NumberField/UnitField.tsx"
+   ],
+   "size": "line",
+   "cause": "document.activeElement ignores shadow roots",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.NumberField",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A held-disabled NumberField dims its steppers twice",
+   "where": "packages/ui/src/components/NumberField/NumberField.module.css:75 (.frame[data-disabled] .stepper:disabled)",
+   "severity": "low",
+   "scenario": "`<NumberField disabled disabledReason=\"…\">`. `racHold` turns this into React Aria `isReadOnly` plus `data-held=\"disabled\"` on the root, not `isDisabled`. The frame dims to 0.5 through Field.module.css's `.field:is([data-disabled], [data-held='disabled']) .frame`. React Aria disables the read-only field's increment and decrement buttons, so `.stepper:disabled` gives them opacity 0.4 as well. The opacity-1 reset only matches `.frame[data-disabled]`, and React Aria's Group carries `data-disabled` only under `isDisabled`. So the steppers show at 0.2, against the rule's own comment (\"A disabled field dims at its frame, steppers included\"). A plain `disabled` NumberField, and UnitField (whose frame takes `data-disabled` for any disabled state), are unaffected.",
+   "fix": [
+    "packages/ui/src/components/NumberField/NumberField.module.css",
+    "packages/ui/src/components/NumberField/NumberField.tsx"
+   ],
+   "size": "line",
+   "cause": "the reset selector misses the `data-held='disabled'` path",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.NumberField",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D4",
+    "sightings": [
+     2,
+     3,
+     5,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The wheel steps once per wheel event, so a trackpad swipe takes dozens of steps",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:252 (useWheelSteps)",
+   "severity": "medium",
+   "scenario": "with the UnitField focused, a short two-finger swipe on a macOS trackpad fires many `wheel` events, each with a small `deltaY`. Each one with `deltaY !== 0` calls `spin`, so a slight swipe moves the value by 30 or more steps and commits each through `onChange`. The prop doc describes \"a wheel notch\" adding one step, and that holds only for a notched mouse in line mode. Nothing adds up `deltaY` or honors `deltaMode`.",
+   "fix": [
+    "packages/ui/src/components/NumberField/UnitField.tsx"
+   ],
+   "size": "function",
+   "cause": "no delta accumulation per step",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.NumberField",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D5",
+    "sightings": [
+     2,
+     4,
+     5,
+     6,
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A held UnitField stepper keeps repeating after the window loses focus mid-hold",
+   "where": "packages/ui/src/components/NumberField/Steppers.tsx:54 (Stepper)",
+   "severity": "medium",
+   "scenario": "the user holds the mouse down on ▲ in a field with no `maxValue`, then Cmd+Tabs away (or a system dialog takes focus) before releasing. The release goes to another window, so `pointerup` never reaches the button, and `pointerleave` fires only if the pointer later moves over the page. `createStepRepeat` stops only on `stop()` or when `spent` says the key is at a bound, so the value keeps climbing every 60 ms, committing `onChange` each time, until the pointer comes back. Expected: the hold ends on window blur (or the button takes pointer capture and listens for `lostpointercapture`).",
+   "fix": [
+    "packages/ui/src/components/NumberField/Steppers.tsx",
+    "packages/ui/src/components/NumberField/useStepRepeat.ts"
+   ],
+   "size": "function",
+   "cause": "release only via element pointer events",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.NumberField",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D7",
+    "sightings": [
+     3,
+     4,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Stepper labels are hard-coded English, overriding React Aria's localized ones",
+   "where": "packages/ui/src/components/NumberField/NumberField.tsx:104 (NumberField); packages/ui/src/components/NumberField/Steppers.tsx:28 (Steppers)",
+   "severity": "low",
+   "scenario": "a `NumberField` under `<I18nProvider locale=\"de-DE\">` (or a `UnitField` with `locale=\"fr-FR\"`, which already formats its number in French). React Aria gives the increment/decrement slots localized labels that name the field (\"Erhöhen Breite\"). The explicit `aria-label=\"Increment\"` replaces them, so a screen reader announces English \"Increment\"/\"Decrement\" with no field name in every locale. `UnitField`'s own steppers have the same fixed English labels.",
+   "fix": [
+    "packages/ui/src/components/NumberField/NumberField.tsx",
+    "packages/ui/src/components/NumberField/Steppers.tsx"
+   ],
+   "size": "function",
+   "cause": "literal English aria-labels",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.NumberField",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D8",
+    "sightings": [
+     3,
+     6,
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "UnitField takes `ref` as a plain prop, which React 18 strips, though the package's peer range allows React 18",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:96 (UnitFieldProps.ref / UnitField)",
+   "severity": "low",
+   "scenario": "under React 18 (`peerDependencies.react: \">=18\"`), `<UnitField ref={r} />` hands nothing to `useObjectRef(ref)`, since React 18 does not pass `ref` to a function component, so `r.current` stays null and the doc's \"Receives the `<input>`, to move focus to it\" fails silently (with a dev warning). NumberField uses `forwardRef` for this reason; UnitField should too, or the peer range should say 19.",
+   "size": "function",
+   "cause": "ref-as-prop needs React 19",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.NumberField",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D10",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "UnitField's required only sets aria-required, so a form submits it empty, unlike NumberField",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:201 (UnitFieldBody, aria-required)",
+   "severity": "low",
+   "scenario": "put `<UnitField required name=\"w\" value={NaN} …/>` in a `<form>` and submit. The visible input gets only `aria-required`, and the submitted `<input type=\"hidden\">` cannot be required, so the form submits `w=` with no validation message. `NumberField required` becomes React Aria's `isRequired`, which uses native validation by default, and blocks the submit. `FieldStateProps.required` promises \"A value is needed before the form submits\", so the two fields answer the same prop differently.",
+   "fix": [
+    "packages/ui/src/components/NumberField/UnitField.tsx"
+   ],
+   "size": "line",
+   "cause": "required only announced, not enforced",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.NumberField",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D12",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Wheel events arriving before the field re-renders all step from the same stale value, so steps are lost",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:177 (UnitFieldBody, latestSpin/latestSpent effect); useUnitTyping.ts:59 (from)",
+   "severity": "medium",
+   "scenario": "a free-spinning mouse wheel or a fast trackpad sends several wheel events within one frame. `spin` computes `from()` from the `value` prop captured in the render whose closure `latestSpin` holds; the native listener's `onChange(next)` schedules the parent's re-render (continuous priority, not sync), and `latestSpin.current` is only replaced in a passive effect after that render commits. Every event until then computes the same `next` from the same old value and calls `onChange(next)` again, so three notches move one step. The step should start from the last value this field sent (e.g. held in a ref updated by `spin`), not only the prop.",
+   "fix": [
+    "packages/ui/src/components/NumberField/useUnitTyping.ts",
+    "packages/ui/src/components/NumberField/UnitField.tsx"
+   ],
+   "size": "function",
+   "cause": "step base read from stale prop closure",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.NumberField",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D13",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A ctrl+wheel trackpad pinch over a focused UnitField steps the value and blocks page zoom",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:247 (useWheelSteps)",
+   "severity": "low",
+   "scenario": "with the field focused, a pinch on a macOS trackpad arrives as `wheel` events with `ctrlKey: true` (the kit treats these as pinch elsewhere, unruled.md 2026-11-13 minimap). The listener ignores `ctrlKey`, steps the value on each event and calls `preventDefault`, so the user's zoom gesture edits the number instead. It should leave ctrl-wheel alone.",
+   "size": "line",
+   "cause": "no ctrlKey check",
+   "confidence": "likely",
+   "fix": [
+    "packages/ui/src/components/NumberField/UnitField.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.NumberField",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D15",
+    "sightings": [
+     6,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A UnitField's hidden form input submits the string \"Infinity\" when the value is endless",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:159 (UnitField, hidden input)",
+   "severity": "low",
+   "scenario": "`<UnitField name=\"w\" endless=… />` holding `Infinity` (typed, or stepped past the bound) submits `w=Infinity` via `String(shown)`. The prop's docs promise \"a plain number in the unit the field shows\". The output is not a number that a typical server-side number parser accepts, and nothing documents it.",
+   "fix": [
+    "packages/ui/src/components/NumberField/UnitField.tsx"
+   ],
+   "size": "line",
+   "cause": "String() of a non-finite value",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.NumberField",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D17",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "inputMode=\"decimal\" gives touch keyboards no minus sign, so negative values and +=/-= offsets cannot be typed",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:209 (UnitFieldBody input)",
+   "severity": "low",
+   "scenario": "On iOS Safari, `inputmode=\"decimal\"` shows a keypad of digits and a decimal separator only. In a UnitField with `minValue={-100}`, or one documented to take `-=2mm` offsets and unit suffixes such as `mm` from `accepts`, a person on a phone cannot type `-5`, `+=5` or `12mm`. That leaves the field's own reason to exist, typed units, unreachable on that platform. Expected: an input mode that offers those characters, e.g. `text`, at least whenever `accepts`, an `onOffset` handler or a negative bound is present.",
+   "fix": [
+    "packages/ui/src/components/NumberField/UnitField.tsx"
+   ],
+   "size": "line",
+   "cause": "input mode too narrow for the grammar the field reads",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.NumberField",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D18",
+    "sightings": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "An unrelated pointer's release or cancel ends another pointer's held stepper repeat",
+   "where": "packages/ui/src/components/NumberField/Steppers.tsx:81 (Stepper)",
+   "severity": "medium",
+   "scenario": "Hold Increment with one finger, then tap Decrement with another and release that second finger. Both buttons share one stop callback and the release has no pointer ownership check, so the second finger can stop the first finger's repeat while it is still held.",
+   "fix": [
+    "packages/ui/src/components/NumberField/useStepRepeat.ts"
+   ],
+   "size": "function",
+   "cause": "release handlers lack pointer identity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.NumberField",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D20",
+    "sightings": [
+     13,
+     14,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A stepper's accessible name can name a different field than the input it changes",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:254 (UnitFieldBody)",
+   "severity": "medium",
+   "scenario": "Give a field aria-labelledby pointing at a visible Width label and aria-label=\"Dimension\" as a fallback. The input's accessible name is Width, but the buttons say Increase Dimension and Decrease Dimension.",
+   "size": "line",
+   "cause": "stepper naming reverses accessible-name precedence",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.NumberField",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D24",
+    "sightings": [
+     13,
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "An inherited invalid state suppresses the field's own error message",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:134 (UnitField)",
+   "severity": "medium",
+   "scenario": "Put a UnitField with errorMessage=\"Width is required\" inside an invalid Field and omit UnitField's invalid prop. The input is announced invalid and its frame is styled invalid, but its error slot gets no ID and the message does not render.",
+   "size": "function",
+   "cause": "slot IDs use local invalidity while the control uses effective invalidity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.NumberField",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D25",
+    "sightings": [
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A fitted field can clip its steppers in a narrow layout",
+   "where": "packages/ui/src/components/NumberField/NumberField.module.css:112 (.fit .frame input)",
+   "severity": "medium",
+   "scenario": "Put a fitted field with visible steppers in a 75px property cell and set --wzl-number-field-width to 12ch. The frame caps its width and hides overflow, but the input cannot shrink, so with steppers at the end the input can leave both buttons completely outside the visible frame. The input should yield room to the controls.",
+   "size": "line",
+   "cause": "inflexible input inside capped overflow-hidden frame",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.NumberField",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D26",
+    "sightings": [
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A partial wheel gesture's accumulated remainder can carry across reaching a bound",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:286 (useWheelSteps)",
+   "severity": "low",
+   "scenario": "Accumulate 40 px upward in a focused field with a 48 px threshold, use ArrowUp to reach the maximum, continue scrolling upward, then use ArrowDown to leave the maximum. An 8 px upward movement now steps the value because the handler left the old 40 px intact while it passed wheel input through to the page at the bound.",
+   "size": "line",
+   "cause": "pass-through at the bound leaves old travel in the accumulator",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.NumberField",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D28",
+    "sightings": [
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A native external label names the input but leaves its steppers with generic names",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:253 (UnitFieldBody)",
+   "severity": "medium",
+   "scenario": "Use the documented id prop with an external label for Width and enable steppers. The input is named Width through the native label, but the buttons are named only Increase and Decrease. In a form with several externally labeled fields, the stepper names should identify their respective fields.",
+   "fix": [
+    "packages/ui/src/components/NumberField/Steppers.tsx"
+   ],
+   "size": "function",
+   "cause": "stepper naming only uses explicit ARIA attributes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.NumberField",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D29",
+    "sightings": [
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A named required field can submit an empty value while its draft is nonempty",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:148 (UnitField)",
+   "severity": "medium",
+   "scenario": "Start with an empty required field and use a form whose keyboard shortcut calls requestSubmit without moving focus. Type 12 and submit before idle settlement. Native validation checks the visible draft and passes, but FormData gets an empty string from the hidden input. Submission should validate and serialize the same value.",
+   "size": "design",
+   "cause": "native validation and successful form control use different values",
+   "confidence": "sure",
+   "fix": [
+    "packages/ui/src/components/NumberField/useUnitTyping.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.NumberField",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D30",
+    "sightings": [
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A decimal keypad is shown where offset syntax is supported, so the offset characters cannot be typed",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:264 (keypadReads)",
+   "severity": "medium",
+   "scenario": "On a touch device, use a default-display field with minValue={0} and no onOffset callback. The field supports applying +=5 to its value by contract, but requests a decimal keypad that cannot enter the offset operator. Presence of onOffset changes where offsets go and has no effect on whether their syntax is supported.",
+   "size": "design",
+   "cause": "keypad capability check equates offset support with a callback",
+   "confidence": "sure",
+   "recurs": "D18",
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "ui.components.NumberField",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D31",
+    "sightings": [
+     14,
+     15,
+     16
+    ]
+   },
+   "firstOccasion": 1,
+   "fix": [
+    "packages/ui/src/components/NumberField/UnitField.tsx"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "A second touch can replace the active stepper hold",
+   "where": "packages/ui/src/components/NumberField/Steppers.tsx:77 (Stepper)",
+   "severity": "medium",
+   "scenario": "Hold increment with one finger and put a second finger on decrement → both touches report button 0, so isPrimaryPress accepts the second touch, which immediately decrements and replaces the existing hold.",
+   "fix": [
+    "packages/ui/src/components/NumberField/useStepRepeat.ts"
+   ],
+   "size": "function",
+   "cause": "primary button test does not establish pointer ownership",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.NumberField",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D32",
+    "sightings": [
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "German steppers put the field name after the verb when a visible label names the field",
+   "where": "packages/ui/src/components/NumberField/Steppers.tsx:30 (Steppers)",
+   "severity": "low",
+   "scenario": "With locale de-DE and label=\"Breite\", the increment button's accessible name is assembled as \"erhöhen Breite\". The same field named with aria-label=\"Breite\" gets \"Breite erhöhen\", the order specified by the German template.",
+   "fix": [
+    "packages/ui/src/components/NumberField/stepperLabels.ts"
+   ],
+   "size": "design",
+   "cause": "external label reference is always appended after the localized verb",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.NumberField",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D39",
+    "sightings": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A focused UnitField can submit its previous value while showing a newly typed, uncommitted one",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:161 (UnitField)",
+   "severity": "medium",
+   "scenario": "In a form with a named field holding 20, type 30 and immediately submit with a keyboard shortcut that calls requestSubmit while the field retains focus. Before idle settle, the visible input shows 30, native required validation passes, and the hidden input submits 20. The form should settle the draft before submitting its numeric value.",
+   "size": "design",
+   "cause": "form serialization and validation bypass draft settlement",
+   "confidence": "sure",
+   "recurs": "D19",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A focused UnitField consumes diagonal scrolling that was intended to move sideways",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:307 (useWheelSteps)",
+   "severity": "medium",
+   "scenario": "Swipe horizontally across a scrollable toolbar while its UnitField is focused and can step. A trackpad delta with a large X component and a small nonzero Y component has its entire default action canceled, and repeated events may change the number. A horizontal-dominant swipe should scroll the toolbar.",
+   "size": "function",
+   "cause": "any nonzero vertical delta claims the whole wheel event",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/NumberField/UnitField.tsx"
+   ]
+  },
+  {
+   "id": "D25",
+   "claim": "Adding a disabled reason makes a disabled NumberField submit its value",
+   "where": "packages/ui/src/components/NumberField/NumberField.tsx:120 (NumberField)",
+   "severity": "medium",
+   "scenario": "A named NumberField with defaultValue=3 and disabled is omitted from FormData. Add disabledReason so the user can discover why it is disabled, and FormData now includes 3. The reason changes focusability and explanation, while submission should still omit the disabled field as UnitField does.",
+   "size": "line",
+   "cause": "hidden input uses React Aria's focusability mapping instead of control access",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/NumberField/NumberField.tsx"
+   ]
+  },
+  {
+   "id": "D26",
+   "claim": "A required NumberField treats a mixed selection as a missing value",
+   "where": "packages/ui/src/components/NumberField/NumberField.tsx:101 (NumberField)",
+   "severity": "medium",
+   "scenario": "In a validating form, set required and mixed for a field representing a selection whose members already have different widths. The wrapper sends NaN to React Aria while retaining required validation, so the mixed selection fails validation until the user replaces the existing values. UnitField allows that same mixed state through required validation.",
+   "size": "line",
+   "cause": "mixed display sentinel is also used as the required-validation value",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A touch or pen stepper hold can keep repeating after the pointer moves outside the stepper",
+   "where": "packages/ui/src/components/NumberField/Steppers.tsx:66 (Stepper)",
+   "severity": "medium",
+   "scenario": "Press the increment button with a pen or finger on a direct-manipulation browser, slide outside the button without triggering a browser pan, and keep contact. Implicit pointer capture suppresses the leave event, so the button keeps stepping until release. Moving a mouse outside ends the same hold.",
+   "fix": [
+    "packages/ui/src/components/NumberField/Steppers.tsx",
+    "packages/ui/src/components/NumberField/useStepRepeat.ts"
+   ],
+   "size": "function",
+   "cause": "hold exit depends on pointerleave during implicit pointer capture",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Partial wheel travel left over from one gesture carries into a later, unrelated gesture",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:309 (useWheelSteps)",
+   "severity": "low",
+   "scenario": "While a UnitField stays focused, move a trackpad 40 pixels vertically and stop. Minutes later move eight pixels in the same direction. The second gesture changes the value immediately because it inherits the first gesture's travel, even though neither gesture reached the 48-pixel step threshold by itself.",
+   "fix": [
+    "packages/ui/src/components/NumberField/UnitField.tsx"
+   ],
+   "size": "function",
+   "cause": "accumulated wheel travel has no idle expiry",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Submitting the form synchronously from UnitField's onBlur sends the previous value",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:256 (UnitFieldBody)",
+   "severity": "medium",
+   "scenario": "A form keeps a named UnitField's value in React state and calls requestSubmit from onBlur. With idle settling disabled, change 20 to 25 and tab out. typing.blur calls onChange(25) and queues the parent update, then onBlur submits before React updates the hidden input. FormData still reads 20.",
+   "fix": [
+    "packages/ui/src/components/NumberField/UnitField.tsx"
+   ],
+   "size": "design",
+   "cause": "the blur callback runs before the submitted value reflects the commit",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A mixed UnitField is announced as required even when it may be left empty",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:241 (UnitFieldBody)",
+   "severity": "low",
+   "scenario": "Open an inspector for several items with different values in a UnitField configured with required and mixed. The input shows Mixed and deliberately permits form submission untouched, but aria-required stays true, telling a screen-reader user they need to supply a value. When mixed clears, both native and announced required state should apply again.",
+   "size": "line",
+   "cause": "native and accessible required attributes use different predicates",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Ghost fields retain the frame's resting bevel",
+   "where": "packages/ui/src/components/NumberField/NumberField.module.css:83 (.ghost)",
+   "severity": "low",
+   "scenario": "Render a ghost NumberField under a theme that defines a visible `--wzl-bevel-sunken`. The unfocused field still draws the shared frame’s inset box shadow around the readout. The ghost treatment promises a boxless resting field.",
+   "size": "line",
+   "cause": "the ghost overrides the focus shadow only",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "NumberField can reset to a mixed placeholder after mixed mode clears",
+   "where": "packages/ui/src/components/NumberField/NumberField.tsx:99 (NumberField)",
+   "severity": "medium",
+   "scenario": "Mount a named uncontrolled field inside a form with `defaultValue={5}` and `mixed`. Turn off mixed, edit the field to 7, and reset the form. React Aria captured NaN as its reset value at mount and the wrapper never supplies the declared default. Reset empties the field instead of restoring 5.",
+   "size": "design",
+   "cause": "the temporary mixed value becomes the form's reset baseline",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Trackpad step count depends on how the browser groups wheel deltas into events",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:311 (useWheelSteps)",
+   "severity": "low",
+   "scenario": "With an unbounded focused field, scroll 96 pixels as four 24-pixel events or three 32-pixel events. The first produces two steps and the second produces one. Both inputs cover two 48-pixel thresholds and neither requires more than one step in any event. The 16-pixel remainder from the second event in the latter sequence is discarded.",
+   "size": "line",
+   "cause": "the wheel clears the entire accumulator at each threshold crossing",
+   "confidence": "sure",
+   "recurs": "D4",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "An external form receives NumberField data without validating the field",
+   "where": "packages/ui/src/components/NumberField/NumberField.tsx:111 (NumberField)",
+   "severity": "medium",
+   "scenario": "Put an empty `<NumberField name=\"width\" form=\"settings\" required />` beside the form with id `settings`. The hidden input belongs to that form and submits an empty width. The actual required input has no `form` attribute and does not block submission. The form's reset also misses the field because React Aria registers the reset listener through the visible input's form owner.",
+   "size": "line",
+   "cause": "only the hidden input is associated with the explicit form owner",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "NumberField stepper names omit an external native label",
+   "where": "packages/ui/src/components/NumberField/NumberField.tsx:138 (Stepper)",
+   "severity": "low",
+   "scenario": "Use a native label with htmlFor=\"width\" and a NumberField with id=\"width\" and no other label props. The input is named by the native label, but neither field aria props nor the React Aria button slots provide that label's text or id. The buttons announce just “Increase” and “Decrease”, leaving adjacent numeric fields' buttons indistinguishable. UnitField supports this same label arrangement.",
+   "fix": [
+    "packages/ui/src/components/NumberField/NumberField.tsx",
+    "packages/ui/src/components/NumberField/useNativeLabel.ts"
+   ],
+   "size": "function",
+   "cause": "stepper naming omits native label associations",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "UnitField lets an enclosing Field claim its internally labeled input",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:149 (UnitField)",
+   "severity": "low",
+   "scenario": "Render <Field label=\"Dimensions\"><UnitField label=\"Width\" value={20} onChange={setWidth} /></Field>. UnitField registers its own label through aria-labelledby but omits labeled=true, so useFieldControl tells the enclosing Field to point its label at the same input. Clicking Dimensions focuses Width even though a control drawing its own label is documented to withdraw the outer label's target. NumberField passes the labeled flag in this arrangement.",
+   "size": "line",
+   "cause": "own label omitted from the field target contract",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "An active UnitField draft overrides a newly mixed selection",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:250 (UnitFieldBody)",
+   "severity": "medium",
+   "scenario": "With idle settling off, type 12 into a UnitField, then change its props to mixed=true while it is still focused, as when a selection changes through a keyboard shortcut. The component still renders the old draft instead of the empty Mixed state. A later blur can commit 12 using the current callbacks even though the draft predates the mixed selection.",
+   "fix": [
+    "packages/ui/src/components/NumberField/UnitField.tsx",
+    "packages/ui/src/components/NumberField/useUnitTyping.ts",
+    "packages/ui/src/components/NumberField/useTypedDraft.ts"
+   ],
+   "size": "design",
+   "cause": "mixed transition leaves the previous draft active",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "UnitField's visible label overrides an explicit aria-label",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:152 (UnitField)",
+   "severity": "low",
+   "scenario": "Give a UnitField label=\"Width\" and aria-label=\"Page width in centimeters\" with no aria-labelledby. The component sets aria-labelledby to its generated visual label id anyway, so the input and its stepper buttons read “Width” and lose the caller's accessible context. NumberField leaves aria-label in charge when supplied alongside a visible label.",
+   "size": "line",
+   "cause": "generated label reference takes precedence over the caller's name",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "ui.components.NumberField",
+ "carried": {
+  "area": "ui.components.NumberField",
+  "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+  "reviewAt": "8076185b1932e608bd19a7a54a1f1244dfbdbc87",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.2209036,
+    "minutes": 0.25651666666666667,
+    "at": "2026-11-27T00:29:49.158Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.0769472,
+    "minutes": 2.5557166666666666,
+    "at": "2026-11-29T01:47:43.533Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.1588376,
+    "minutes": 2.752366666666667,
+    "at": "2026-11-29T01:50:28.973Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 6
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.9605024,
+    "minutes": 3.256266666666667,
+    "at": "2026-11-29T01:53:44.574Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.8653966000000001,
+    "minutes": 2.7401833333333334,
+    "at": "2026-11-29T01:56:29.307Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 0.8276000000000001,
+    "minutes": 2.8092166666666665,
+    "at": "2026-11-29T01:59:18.138Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 6
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 0.6576930000000001,
+    "minutes": 2.2986333333333335,
+    "at": "2026-11-29T02:01:36.395Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 0.7638482000000002,
+    "minutes": 2.3095,
+    "at": "2026-11-29T02:03:55.199Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 0.8362718,
+    "minutes": 2.5420833333333337,
+    "at": "2026-11-29T02:06:28.166Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 0.7722294,
+    "minutes": 2.420866666666667,
+    "at": "2026-11-29T02:08:53.646Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 0.8549597999999999,
+    "minutes": 2.4932,
+    "at": "2026-11-29T02:11:23.429Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 7
+   },
+   {
+    "n": 12,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/12-codex.md",
+    "costUsd": 0.1528242,
+    "minutes": 0.09646666666666667,
+    "at": "2026-12-23T01:24:03.345Z",
+    "matcher": "claude-opus-5-6",
+    "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "findings": 1
+   },
+   {
+    "n": 13,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/13-codex.md",
+    "costUsd": 0.2970802,
+    "minutes": 1.0969333333333333,
+    "at": "2026-12-23T01:25:11.205Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 14,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/14-codex.md",
+    "costUsd": 0.3451538,
+    "minutes": 1.3692833333333334,
+    "at": "2026-12-23T01:26:36.259Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 11
+   },
+   {
+    "n": 15,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/15-codex.md",
+    "costUsd": 0.3714241,
+    "minutes": 1.5444666666666667,
+    "at": "2026-12-23T01:28:10.403Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 12
+   },
+   {
+    "n": 16,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/16-codex.md",
+    "costUsd": 0.3240544,
+    "minutes": 1.3864166666666666,
+    "at": "2026-12-23T01:29:35.239Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 17,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/17-codex.md",
+    "costUsd": 0.31849380000000005,
+    "minutes": 1.2131166666666666,
+    "at": "2026-12-23T01:30:50.305Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 9
+   }
+  ],
+  "after": 17,
+  "lines": 891
+ },
+ "reviewAt": "bdaaf4c74c52ad09858d6c4b229f9fcbef617482",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "7fb9c6e320441c07dff34a0c2daf81de933b8937",
+   "to": "bdaaf4c74c52ad09858d6c4b229f9fcbef617482",
+   "kept": 1
+  }
+ ],
+ "lines": 809
+}

@@ -5,9 +5,6 @@
   "packages/ui/src/components/Segmented/SegmentedBar.stories.tsx",
   "packages/ui/src/components/Segmented/SegmentedBar.tsx",
   "packages/ui/src/components/Segmented/index.ts",
-  "packages/ui/src/components/Segmented/lab/SegmentsArc.stories.module.css",
-  "packages/ui/src/components/Segmented/lab/SegmentsArc.stories.tsx",
-  "packages/ui/src/components/Segmented/lab/SegmentsArcView.tsx",
   "packages/ui/src/components/Segmented/segmentCell.tsx",
   "packages/ui/src/components/Segmented/segmentSweep.tsx",
   "packages/ui/src/components/Segmented/segmentedControl.module.css",
@@ -71,6 +68,61 @@
    "at": "2026-12-06T03:28:40.723Z",
    "matcher": "gpt-6.2-sol",
    "findings": 12
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3348472,
+   "minutes": 1.2885,
+   "at": "2026-12-24T02:29:32.282Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.33549439999999997,
+   "minutes": 1.1077333333333332,
+   "at": "2026-12-24T02:30:43.546Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.361021,
+   "minutes": 1.1671833333333332,
+   "at": "2026-12-24T02:31:57.388Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.398748,
+   "minutes": 1.5949,
+   "at": "2026-12-24T02:33:39.580Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3395322,
+   "minutes": 1.2259833333333332,
+   "at": "2026-12-24T02:34:55.654Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -278,6 +330,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "apps.ui-lab.src",
+    "id": "D10"
    }
   },
   {
@@ -618,8 +674,403 @@
      5
     ]
    }
+  },
+  {
+   "id": "D24",
+   "claim": "A curved bar reserves drags that its sweep rejects, so the press neither scrolls nor sweeps",
+   "where": "packages/ui/src/components/Segmented/SegmentedBar.tsx:210 (ownsPress)",
+   "severity": "medium",
+   "scenario": "Put a long bar on a short curved run and pass a sweep predicate that permits only Alt presses. An ordinary drag starting on a segment neither sweeps nor scrolls the bar. The same dead zone occurs on a disabled segment. Those presses should remain available to the run's scroll behavior.",
+   "fix": [
+    "packages/ui/src/components/Segmented/segmentSweep.tsx",
+    "packages/ui/src/components/Along/useRunScroll.ts",
+    "packages/ui/src/components/Along/useRunRow.tsx"
+   ],
+   "size": "design",
+   "cause": "drag reservation checks an attribute without checking whether the sweep accepts the press",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Another finger's press corrupts sweep cancellation tracking",
+   "where": "packages/ui/src/components/Segmented/segmentSweep.tsx:183 (SegmentSweeper)",
+   "severity": "medium",
+   "scenario": "Start sweeping with one finger, then put a second finger on the bar and lift that finger while the first remains down. If Escape now cancels the sweep, finish treats the original pointer as lost and clears the click guard on a timer. Releasing the original pointer later can activate a segment as a click if the release produces one.",
+   "size": "function",
+   "cause": "finish reads the down state of the most recent press instead of the sweep pointer",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Segmented/segmentSweep.tsx"
+   ]
+  },
+  {
+   "id": "D26",
+   "claim": "A key press can unguard a canceled sweep before its pointer releases",
+   "where": "packages/ui/src/components/Segmented/segmentSweep.tsx:87 (useSweepGuard)",
+   "severity": "low",
+   "scenario": "Cancel a mouse sweep with Escape while still holding the button, then press an ordinary key such as Shift followed by an arrow. The arrow clears the cancellation guard and removes its release listener. A later release over the original button can click and change the selection that Escape restored. Keyboard interaction can be allowed while the canceled pointer's release remains guarded.",
+   "fix": [
+    "packages/ui/src/components/Segmented/SegmentedBar.tsx"
+   ],
+   "size": "design",
+   "cause": "one global flag guards both keyboard and pointer clicks",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Canceling a sweep after a reorder undoes changes to segments the sweep never touched",
+   "where": "packages/ui/src/components/Segmented/segmentSweep.tsx:179 (SegmentSweeper)",
+   "severity": "medium",
+   "scenario": "Sweep across A in an each-mode bar, then let the backing view independently turn on C and reorder the items before Escape. Cancellation takes the by-value path and turns C back off even though this sweep never reached it. C's independent change should survive cancellation.",
+   "size": "design",
+   "cause": "reordered rollback applies the full press-time snapshot by value",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/ui-input/src/selection.ts"
+   ]
+  },
+  {
+   "id": "D28",
+   "claim": "Canceling an edit of a mixed segment can leave it off instead of restoring the mixed state",
+   "where": "packages/ui/src/components/Segmented/segmentSweep.tsx:180 (SegmentSweeper)",
+   "severity": "medium",
+   "scenario": "Enable sweeping on the same controlled text-style bar pattern as MultipleWithMixed. Sweep from mixed Italic to set it on. Its onChange resolves Italic and removes it from mixedValues. Escape reverts the on-list only, leaving Italic off instead of restoring its previous mixed state.",
+   "fix": [
+    "packages/ui/src/components/Segmented/SegmentedBar.tsx",
+    "packages/ui-input/src/selection.ts"
+   ],
+   "size": "design",
+   "cause": "the sweep editing contract can restore selected values only",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A curved minimal bar drops its explicit height",
+   "where": "packages/ui/src/components/Segmented/segmentsAlong.module.css:42 (.root variant rules)",
+   "severity": "low",
+   "scenario": "Set height to 32 on a minimal bar inside a curved Along. SegmentsAlong sets the height custom property, but minimal segments use the intrinsic label height and line height. The equivalent straight minimal bar honors 32px, as both curved default and curved flat use the height for their segments.",
+   "size": "line",
+   "cause": "curved minimal segments have no block-size rule consuming the height",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Forced colors hide keyboard focus on a curved mixed segment",
+   "where": "packages/ui/src/components/Segmented/segmentsAlong.module.css:133 (.root mixed forced-colors rule)",
+   "severity": "medium",
+   "scenario": "In forced-colors mode, move keyboard focus onto an ordinary curved mixed segment without an after slot. Its dashed mixed-state outline stays the same when it gains focus because the mixed rule overrides the button's focus-visible outline. The focused segment needs a visible change while retaining its mixed indicator.",
+   "size": "line",
+   "cause": "mixed-state marker and focus ring use the same CSS outline",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A disabled sweep bar still consumes page-pan gestures, so touch drags on it do not scroll the page",
+   "where": "packages/ui/src/components/Segmented/SegmentedBar.tsx:208 (SegmentedBar)",
+   "severity": "medium",
+   "scenario": "Disable a straight multiple bar with sweep enabled inside a vertically scrolling panel. A finger starting on the bar cannot pan the panel because the row still gets data-sweeps and touch-action none, although every sweep candidate is rejected.",
+   "size": "line",
+   "cause": "the touch-action marker ignores whether the bar is held",
+   "confidence": "sure",
+   "recurs": "D18",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "The toolbar's cross-axis arrow keys move focus and prevent page scrolling",
+   "where": "packages/ui/src/components/Segmented/SegmentedBar.tsx:202 (SegmentedBar)",
+   "severity": "low",
+   "scenario": "Focus the first button of a horizontal momentary bar in a scrolling panel and press Down. The bar consumes the key and moves focus to its next action. An ordinary horizontal toolbar should leave Down to the page. A vertical momentary bar similarly consumes Left and Right despite declaring vertical orientation.",
+   "size": "function",
+   "cause": "one-axis toolbars use the roving hook's both-axis default",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Segmented/segmentedRow.tsx"
+   ]
+  },
+  {
+   "id": "D33",
+   "claim": "Reordering back to the original order resumes a sweep that had stopped",
+   "where": "packages/ui/src/components/Segmented/segmentSweep.tsx:178 (SegmentSweeper)",
+   "severity": "low",
+   "scenario": "Start sweeping A, B, C. While the pointer is down, reorder the items to A, C, B and then back to A, B, C. Cross an unvisited segment. The sweep edits it because the current order matches the original again, despite the stated rule that it reaches no more once the values move.",
+   "fix": [
+    "packages/ui/src/components/Segmented/segmentSweep.tsx"
+   ],
+   "size": "function",
+   "cause": "invalidation compares the current order without remembering a change",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Disabled selected segments on a curved well keep a fully saturated fill",
+   "where": "packages/ui/src/components/Segmented/segmentsAlong.module.css:18 (disabled segment rule)",
+   "severity": "low",
+   "scenario": "Select a disabled option in a default curved bar, such as a currently selected view that has become unavailable. The label dims, but the selected accent stroke stays full strength because it is painted separately from the disabled segment. In the straight bar the entire selected segment dims.",
+   "fix": [
+    "packages/ui/src/components/Segmented/segmentsAlong.tsx",
+    "packages/ui/src/components/Segmented/segmentedRow.tsx",
+    "packages/ui/src/components/Segmented/SegmentedBar.tsx"
+   ],
+   "size": "function",
+   "cause": "the SVG well receives selection state without disabled state",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Forced colors can hide the focus ring on selected minimal cells",
+   "where": "packages/ui/src/components/Segmented/segmentedControl.module.css:451 (minimal cell focus rule)",
+   "severity": "low",
+   "scenario": "Open the minimal AfterSlot example in forced colors and focus the selected Queue button. The selected cell is painted Highlight and opts out of forced color adjustment. The minimal cell focus rule has greater specificity than the forced-colors override, so its outline still uses the theme focus token and can blend into Highlight instead of using HighlightText.",
+   "fix": [
+    "packages/ui/src/components/Segmented/segmentedControl.module.css"
+   ],
+   "size": "line",
+   "cause": "the variant focus selector outranks the forced-colors selector",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Hover replaces the selected label color on a default curved bar",
+   "where": "packages/ui/src/components/Segmented/segmentedControl.module.css:121 (segment hover rule)",
+   "severity": "medium",
+   "scenario": "Hover a selected segment in a default curved bar. The row paints the selection stroke and omits the `segmentSelected` class. The hover rule wins over the curved on-state color and changes the label to the ordinary foreground, which can be illegible on the accent stroke. The label should keep its on-accent color.",
+   "fix": [
+    "packages/ui/src/components/Segmented/segmentsAlong.module.css"
+   ],
+   "size": "line",
+   "cause": "hover exclusion recognizes the straight selection class only",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A sweep can change its first segment after it becomes disabled",
+   "where": "packages/ui/src/components/Segmented/segmentSweep.tsx:189 (SegmentSweeper)",
+   "severity": "medium",
+   "scenario": "Press an enabled segment in multiple mode with a normal sweep, then let an app update disable it before the pointer crosses the drag threshold. Crossing the threshold still enters the saved first item, bypassing the later hit-test eligibility check. The disabled segment changes anyway.",
+   "size": "line",
+   "cause": "first sweep entry trusts press-time eligibility",
+   "confidence": "sure",
+   "recurs": "D16",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A curved well keeps observing a detached first segment when cells are introduced",
+   "where": "packages/ui/src/components/Segmented/segmentsAlong.tsx:132 (useWellEnds)",
+   "severity": "low",
+   "scenario": "Add an `after` slot to the second item of a mounted default curved bar while preserving the first item's value. The first item changes from a button to a cell, keeping its key. The well's resize observer still watches the original detached button. Resizing the control without changing the root box can leave the rounded-end measurement stale.",
+   "size": "function",
+   "cause": "resize observation follows the key rather than the measured element",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Turning sweep on or off remounts the entire bar",
+   "where": "packages/ui/src/components/Segmented/SegmentedBar.tsx:264 (SegmentedBar)",
+   "severity": "medium",
+   "scenario": "Focus a step in a multiple bar whose sweep is enabled only in edit mode, then toggle edit mode with a shortcut. The focused button is destroyed and recreated, losing focus. The row and its slot controls should survive the sweep setting change.",
+   "size": "line",
+   "cause": "conditional fragment around the row",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 2600,
- "lines": 1741
+ "lines": 1741,
+ "reviewAt": "13ca673c4502d2c04f92a87c8f75e6f94cc6b7ea",
+ "fixMoves": [
+  {
+   "run": 333,
+   "after": 5,
+   "from": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "to": "b554685e40f0d9e8898e8f1e2be75a6e756d00d4",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "b554685e40f0d9e8898e8f1e2be75a6e756d00d4",
+   "to": "13ca673c4502d2c04f92a87c8f75e6f94cc6b7ea",
+   "kept": 0.974,
+   "lost": 3
+  }
+ ]
 }

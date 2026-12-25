@@ -59,6 +59,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
    "findings": 1
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.449165,
+   "minutes": 1.9743166666666667,
+   "at": "2026-12-23T21:49:46.994Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3920733,
+   "minutes": 1.5218166666666666,
+   "at": "2026-12-23T21:51:19.712Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3308677,
+   "minutes": 1.2486333333333335,
+   "at": "2026-12-23T21:52:37.353Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5231609,
+   "minutes": 2.246316666666667,
+   "at": "2026-12-23T21:54:53.336Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3246816,
+   "minutes": 1.0902666666666667,
+   "at": "2026-12-23T21:55:59.910Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
   }
  ],
  "defects": [
@@ -87,6 +142,508 @@
      3
     ]
    }
+  },
+  {
+   "id": "D2",
+   "claim": "A left container header that fills the box gets a bottom divider",
+   "where": "packages/diagram/src/shape.ts:117 (dividerPath)",
+   "severity": "low",
+   "scenario": "Shrink a side-header pool to its header width. headerBox clamps the strip to the full width, so the painter switches to a horizontal divider at the bottom even though the declared header is still on the left.",
+   "size": "function",
+   "cause": "inferring header side from clamped width",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The forest can assign a node to a parent the depth-first walk reaches later",
+   "where": "packages/diagram/src/tree.ts:66 (forestOf)",
+   "severity": "medium",
+   "scenario": "Lay out a decision graph with R → A, R → B, A → B and A first in the child order. A depth-first walk reaches B via A, but the layout claims B for R before visiting A and places B one rank too high.",
+   "size": "function",
+   "cause": "claiming every sibling before descending",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A drag parallel to a segment can rewrite its authored route",
+   "where": "packages/diagram/src/waypointAction.ts:118 (waypointsAt)",
+   "severity": "medium",
+   "scenario": "Drag the middle bar of a horizontal orthogonal connector along its length with snapping disabled. The nonzero horizontal delta passes the early guard and dragSegment with zero offset serializes every drawn elbow as an authored waypoint. The connector should retain its original waypoint data when the bar never moves across its axis.",
+   "size": "line",
+   "cause": "checking pointer displacement before projecting onto the slide axis",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Layout reports use rigid composition for specs built with another composition",
+   "where": "packages/diagram/src/sceneSync.ts:86 (diagramLayoutOf)",
+   "severity": "medium",
+   "scenario": "Build a diagram with a container and member under a composition that scales child positions with the parent. diagramScene stores the member in that composition's local coordinates, but diagramLayoutOf always unfolds them rigidly and reports a different world position from the one laid out.",
+   "size": "design",
+   "cause": "report API has no composition input",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Carrying an authored route reports it as a layout-owned route",
+   "where": "packages/diagram/src/sceneSync.ts:57 (routeOf)",
+   "severity": "medium",
+   "scenario": "Move both ends of a connector with authored waypoints together in a scene using waypointFollower and useSceneSync. The follower translates the authored stops, then onMove emits them as EdgeRoute, whose documented storage is routed. A controlled host following that contract leaves the original waypoints in place, which take precedence when the diagram is rebuilt.",
+   "fix": [
+    "packages/diagram/src/diagramViewProps.ts",
+    "packages/diagram/src/applyEdit.ts"
+   ],
+   "size": "design",
+   "cause": "route reporting discards waypoint ownership",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Double-click offers to delete an automatic loop bend that immediately reappears",
+   "where": "packages/diagram/src/waypointLayer.ts:65 (routeStateOf)",
+   "severity": "low",
+   "scenario": "Select a straight self-edge with default ports and no authored waypoints, then double-click its bend dot. The bend came from edgeRouter's automatic via point. The removal command treats it as an authored vertex and commits an empty waypoint list, which regenerates the same bend and can consume the double-click or report a spurious edit.",
+   "fix": [
+    "packages/diagram/src/routeCommands.ts"
+   ],
+   "size": "design",
+   "cause": "generated loop stops exposed as removable author data",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Pinning a segment misorders waypoints when a route revisits a point",
+   "where": "packages/diagram/src/waypoints.ts:168 (pinSegment)",
+   "severity": "medium",
+   "scenario": "Route an avoid connector through a waypoint, around a loop and back to that same waypoint. Slide a segment within the loop. Both visits are assigned the index of the first occurrence, moving the later waypoint ahead of the new pins. Sliding the segment should preserve the order of the other authored stops.",
+   "size": "function",
+   "cause": "matching each stop from the beginning of the drawn route",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Translating cluster endpoints leaves their authored waypoints behind",
+   "where": "packages/diagram/src/waypointFollower.ts:52 (followers)",
+   "severity": "medium",
+   "scenario": "Connect a cluster box to a node with an authored bend, then move all cluster members and the other endpoint by the same offset. The cluster's derived box follows its members, but worldWith uses its stored pose and only walks parents. The two measured deltas differ, so the bend stays where it was.",
+   "fix": [
+    "packages/diagram/src/worldWith.ts",
+    "packages/diagram/src/waypointFollower.ts"
+   ],
+   "size": "design",
+   "cause": "measuring stored frames for dependency-derived endpoints",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Nested stencil insertion ignores the chosen parent's layer",
+   "where": "packages/diagram/src/stencilTool.ts:109 (builtAt)",
+   "severity": "low",
+   "scenario": "Configure a diagram container on a separate layer from the scene's default insertion layer and draw a stencil inside it with no explicit layer override. The body and rows are assigned the fallback layer even though insertSite supplies the destination layer for a nested insert. Layer-based visibility and ordering can therefore differ from an ordinary insert into the same container.",
+   "size": "function",
+   "cause": "resolving the layer independently of the insertion site",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A route drag can overwrite waypoint changes made during the gesture",
+   "where": "packages/diagram/src/waypointAction.ts:174 (createRouteEditAction)",
+   "severity": "medium",
+   "scenario": "Start dragging a waypoint in a controlled DiagramView and replace its specs with an updated route for the same edge before release. The end handler resolves the current edge and checks eligibility but derives the final waypoints from the press-time route. Its callback can restore every other waypoint to its old position, or reintroduce a waypoint the update removed.",
+   "size": "function",
+   "cause": "checking current eligibility without validating the captured route",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Bodies with a slot or ports row lose their divider rules",
+   "where": "packages/diagram/src/shape.ts:77 (diagramShape paint)",
+   "severity": "medium",
+   "scenario": "Insert a stencil with a label, a divider and a slot. bodyLayoutOf records the divider in the fixed body layout, but the painter delegates to bodyRules, which immediately returns no rules without trait.body.dividers. The divider takes vertical space and is never drawn.",
+   "fix": [
+    "packages/diagram/src/bodyRules.ts",
+    "packages/diagram/src/bodyRelayout.ts"
+   ],
+   "size": "function",
+   "cause": "rule painting recognizes only relayoutable bodies",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Sliding a short single-segment connector can leave no shifted segment",
+   "where": "packages/diagram/src/waypoints.ts:138 (dragSegment)",
+   "severity": "medium",
+   "scenario": "Zoom in on a horizontal orthogonal connector with a gap shorter than twice JOG and drag its only segment vertically. Each endpoint stub consumes half the gap, so the two shifted endpoints coincide. The intended horizontal run shrinks to a point and the route instead has to double back at the midpoint.",
+   "size": "function",
+   "cause": "independently spending half the segment on each endpoint stub",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Double-clicking a straight orthogonal run can commit a route edit without removing a jog",
+   "where": "packages/diagram/src/waypoints.ts:196 (removeSegment)",
+   "severity": "medium",
+   "scenario": "Place three collinear waypoints between two facing ports. The orthogonal router retains each stop and the handle layer exposes the middle segments. Double-click an interior segment with a successor that also does not meet a port. removeSegment calls dragSegment with a nonzero offset computed along the clicked segment, which dragSegment applies across the parallel successor and can introduce a detour on a previously straight route. The straightening command should decline where there is no jog.",
+   "size": "function",
+   "cause": "unverified neighboring segment axes",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Clearing authored stops can leave the old avoidance line visible",
+   "where": "packages/diagram/src/waypointAction.ts:49 (routedData)",
+   "severity": "medium",
+   "scenario": "Use the exported route reset action with its default scene commit on an avoidance edge that has a cached obstacle detour through an authored stop but whose direct line is now unobstructed. The commit clears waypoints while preserving route. The avoid router can accept any cached detour that holds the new empty stop list, so the edge retains the old bends unless a separate routing pass replaces them. Reset should invalidate geometry computed for the old constraints.",
+   "size": "line",
+   "cause": "derived route retained after constraint edit",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Self-loops can fall back through the node despite having a usable port pair",
+   "where": "packages/diagram/src/selfLoop.ts:55 (selfLoop)",
+   "severity": "medium",
+   "scenario": "Give a participant an east port, a northwest-facing port, and a southwest-facing port, and draw an automatic self-edge. The east port wins the first ranking, but neither diagonal passes its across filter. The two diagonal ports pass each other's across filter and could form a loop. Returning null instead leaves the edge resolver aiming both ends at the same node center.",
+   "size": "function",
+   "cause": "greedy selection of the first port",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Moving both ends of a hand-routed edge loses the waypoint translation on data round-trip",
+   "where": "packages/diagram/src/sceneSync.ts:127 (changes)",
+   "severity": "medium",
+   "scenario": "Use the README's onMove callback with applyDiagramEdit and an edge with explicit DataEdge.waypoints. Move both endpoints together. The follower translates the waypoints in the scene, but the sync report stores the new points as routed and dataEdges.ts gives the old explicit waypoints priority on rebuild. The rebuilt edge should retain the translated authored points and their ownership.",
+   "fix": [
+    "packages/diagram/src/applyEdit.ts"
+   ],
+   "size": "design",
+   "cause": "route reports omit waypoint ownership",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A stencil placed by click under a rotated parent inherits the parent's rotation, while a drag preserves its world-space orientation",
+   "where": "packages/diagram/src/stencil.ts:56 (placedBounds)",
+   "severity": "low",
+   "scenario": "With a rotatable container admitting a stencil, click inside it instead of dragging. stencilTool localizes the unrotated placement into the container frame, then placedBounds rebuilds the click pose from x, y, width and height and drops the compensating angle. The drag branch retains the localized pose. Both placements should preserve the world orientation of the placement supplied by the tool.",
+   "size": "line",
+   "cause": "click sizing discards pose fields",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The waypoint follower drops parent changes when the stored pose is unchanged",
+   "where": "packages/diagram/src/waypointFollower.ts:70 (movedBy)",
+   "severity": "medium",
+   "scenario": "A transform batch reparents both endpoints into the same translated group and writes their existing local pose objects as their poses. writtenBy reports the new parents, but movedBy skips both entries because the pose references match. Both ends move by the same world offset while the waypoints stay behind.",
+   "fix": [
+    "packages/core/src/core/ops/writtenBy.ts"
+   ],
+   "size": "function",
+   "cause": "pose identity used as the sole movement test",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Stencil rows can land off the body inside a rotated container",
+   "where": "packages/diagram/src/stencil.ts:96 (stencilInsertOps)",
+   "severity": "medium",
+   "scenario": "Draw a multi-row stencil inside a container rotated 90 degrees. The insertion tool decomposes the drag box into the container frame, giving the stencil a compensating rotation. buildBody lays out row centers on the unrotated box and copies the angle to the row poses without rotating their centers. Localizing those poses preserves the misplaced centers, so rows can appear beside the body instead of stacked within it.",
+   "fix": [
+    "packages/diagram/src/buildBody.ts"
+   ],
+   "size": "function",
+   "cause": "row centers are laid out in a different frame from the body",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The stencil insert dep reports success after a rejected batch",
+   "where": "packages/diagram/src/stencilTool.ts:140 (useStencilInsert)",
+   "severity": "medium",
+   "scenario": "Configure the stencil insert layer to a layer absent from the current scene and draw with the stencil tool. The built ops request insertion on that layer. When the scene rejects the batch, the dep still returns the minted ID, so the insert action takes its success path, including skipping restoration of the prior selection.",
+   "size": "line",
+   "cause": "commit result discarded",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Pinning a short single-segment avoid route creates coincident waypoints",
+   "where": "packages/diagram/src/waypoints.ts:165 (pinSegment)",
+   "severity": "medium",
+   "scenario": "Slide a straight avoid edge whose entire length is at most twice JOG. Both port stubs consume half the segment, so their shifted tips coincide and the stored pair cannot describe a displaced segment. Leave room between the stub tips for the segment being pinned.",
+   "size": "line",
+   "cause": "endpoint jogs can consume the entire segment",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Coincident stops produce an insertion handle on top of a waypoint",
+   "where": "packages/diagram/src/waypoints.ts:84 (routeHandles)",
+   "severity": "low",
+   "scenario": "Drag a vertex on a straight edge onto the next waypoint, using the supported neighbor snap. The resulting zero-length leg gets a hollow insertion handle at exactly the same point as both vertex handles, although there is no leg there to insert into.",
+   "size": "function",
+   "cause": "insertion handles include zero-length legs",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -105,8 +662,27 @@
     "at": "2026-11-25T21:16:35.457Z",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 3736
  },
  "lines": 1882,
- "firstArea": "diagram.part4_2"
+ "firstArea": "diagram.part4_2",
+ "reviewAt": "d445ca65b8c34898e1d0ea76cc134d0f7d88dbf7",
+ "fixMoves": [
+  {
+   "run": 623,
+   "after": 3,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "2cf36a52d78f0910d00c5ffba87378a61c9bb59c",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "2cf36a52d78f0910d00c5ffba87378a61c9bb59c",
+   "to": "d445ca65b8c34898e1d0ea76cc134d0f7d88dbf7",
+   "kept": 0.929
+  }
+ ]
 }
