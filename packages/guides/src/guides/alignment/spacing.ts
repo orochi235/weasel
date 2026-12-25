@@ -175,6 +175,14 @@ function runsInto(b: Bounds, placed: Bounds, axis: Axis, kept: readonly Measured
   return kept.every((m) => deeper.some((t) => sharedRange(m.span, rangeOf(t, c)) !== null));
 }
 
+/** Whether a box taken from `start` to `landed` overlaps, on both axes, a target it stood clear of at `start`: what
+ *  a placement moving more than one axis at once must not do, since each axis's offer was checked with the other
+ *  unmoved, against the targets in its own row. */
+export function runsIntoAt(start: Bounds, landed: Bounds, targets: readonly Bounds[]): boolean {
+  const meets = (a: Bounds, t: Bounds) => collide(a, t, 'x') && collide(a, t, 'y');
+  return targets.some((t) => meets(landed, t) && !meets(start, t));
+}
+
 /** Every equal-spacing placement on one axis within `reach`, none for a `reach` that is not a length: each
  *  reference gap reproduced beside a neighbor on a side that moves, the gap a resize keeps on its fixed side matched
  *  on the other, and centering between two neighbors. A gap counts only where the box stands inside it neither at `b`
@@ -265,8 +273,10 @@ export function referenceGaps(bounds: Bounds, measured: readonly MeasuredGap[]):
  * upper side of the box `bounds` covers, and `dx`/`dy` move that side.
  *
  * A reference gap the box stands inside where it lands does not count, and no
- * placement is offered across a gap another box blocks. A snap on one axis
- * that the other's carries away from the gap it reproduced is dropped, so
+ * placement is offered across a gap another box blocks, nor one that runs
+ * the box into a target it stood clear of. Where the two axes' snaps
+ * together undo one's gap or run the box into a target, one is dropped: the
+ * one that lost its gap when only one did, else the farther, x on a tie. So
  * every gap marked is one the box has. The returned gaps are every gap equal
  * to the one snapped to, with the box at its snapped position — ready to draw
  * with `createGuidesLayer`'s `getGaps`.
@@ -283,15 +293,20 @@ export function matchSpacing(
   const box = coveredBox(bounds) ?? bounds;
   let x = moving.x === null ? null : bestAxis(box, 'x', moving.x, finite, gapsOnX, worldTolerance.x);
   let y = moving.y === null ? null : bestAxis(box, 'y', moving.y, finite, gapsOnY, worldTolerance.y);
-  // Each axis placed the box from where it started; a snap the other axis's move undoes is dropped,
-  // and dropping it can undo the other, so check again until both stand.
+  // Each axis placed the box with the other unmoved, so either offer alone stands. Together, one axis's move can
+  // carry the box out of the row of the other's gap, or into a target diagonal to it. Then one snap is dropped:
+  // the one that lost its gaps when only one did, else the farther, x on a tie.
   let final = applyEdges(box, x?.delta ?? 0, y?.delta ?? 0, moving);
-  for (;;) {
-    const keepX = x === null || equalGaps(final, 'x', moving.x!, x.size, finite, gapsOnX).length > 0;
-    const keepY = y === null || equalGaps(final, 'y', moving.y!, y.size, finite, gapsOnY).length > 0;
-    if (keepX && keepY) break;
-    if (!keepX) x = null;
-    if (!keepY) y = null;
+  if (x !== null && y !== null) {
+    const lostX = equalGaps(final, 'x', moving.x!, x.size, finite, gapsOnX).length === 0;
+    const lostY = equalGaps(final, 'y', moving.y!, y.size, finite, gapsOnY).length === 0;
+    const hits = runsIntoAt(box, final, finite);
+    if (lostX && !lostY && !hits) x = null;
+    else if (lostY && !lostX && !hits) y = null;
+    else if (lostX || lostY || hits) {
+      if (Math.abs(x.delta) <= Math.abs(y.delta)) y = null;
+      else x = null;
+    }
     final = applyEdges(box, x?.delta ?? 0, y?.delta ?? 0, moving);
   }
   const dx = x?.delta ?? 0;

@@ -150,6 +150,20 @@ describe('equal spacing, property', () => {
     t.atLeast('y', 50);
   }, TIMEOUT);
 
+  it('a match never ends overlapping a target the box started clear of', async () => {
+    const t = tally();
+    const meets = (a: Bounds, r: Bounds) => (['x', 'y'] as const).every((axis) => lo(a, axis) < hi(r, axis) - EPS && hi(a, axis) > lo(r, axis) + EPS);
+    await fc.assert(fc.property(scene, ({ b, targets }) => {
+      const m = matchSpacing(b, targets, { x: 5, y: 5 });
+      const final = applyEdges(b, m.dx, m.dy, { x: 'both', y: 'both' });
+      for (const r of targets) if (!meets(b, r)) expect(meets(final, r), JSON.stringify({ b, final, r })).toBe(false);
+      if (m.dx !== 0 && m.dy !== 0) t.count('both axes');
+      if (m.dx !== 0 || m.dy !== 0) t.count('snapped');
+    }), RUNS);
+    t.atLeast('snapped', 30);
+    t.atLeast('both axes', 3);
+  }, TIMEOUT);
+
   it('a match moves the box no farther than the tolerance, and only the edges it may move', async () => {
     const t = tally();
     const edge = fc.constantFrom<SpacingEdge | null>('both', 'both', 'min', 'max', null);

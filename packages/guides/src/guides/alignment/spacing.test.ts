@@ -324,3 +324,34 @@ describe('turned and flipped boxes count as the boxes they cover', () => {
     expect(turned.gapsX).toHaveLength(2);
   });
 });
+
+describe('snaps on both axes that do not stand together', () => {
+  const pairs = [bx(400, 10, 400), bx(430, 10, 400), bx(300, 10, 300), bx(300, 10, 330)];
+
+  it('drops one when the two together run the box into a target diagonal to it', () => {
+    // x offers +4 (20 from L), y +4 (20 from T); at (4, 4) the box overlaps D, which it started clear of.
+    const targets = [bx(-26, 10, 0), bx(0, 10, -26), bx(12, 10, 12), ...pairs];
+    const m = matchSpacing(bx(0, 10, 0), targets, tol(5));
+    expect([m.dx, m.dy]).toEqual([4, 0]);
+    expect(m.gapsX.map((g) => [g.min, g.max])).toEqual([[-16, 4], [410, 430]]);
+    expect(m.gapsY).toEqual([]);
+  });
+
+  it('keeps one when each undoes the other, though either alone holds', () => {
+    // At (4, 4) the box shares neither L's rows nor T's columns.
+    const targets = [bx(-26, 10, -8), bx(-8, 10, -26), ...pairs];
+    const m = matchSpacing(bx(0, 10, 0), targets, tol(5));
+    expect([m.dx, m.dy]).toEqual([4, 0]);
+    expect(m.gapsX).toHaveLength(2);
+    expect(m.gapsY).toEqual([]);
+  });
+
+  it('drops the one that lost its gap when only one did, though it is the nearer', () => {
+    // x offers +2 (20 from L, rows -8..2), lost once y moves +4; T is wide, so y +4 keeps its gap at any x here.
+    const targets = [bx(-28, 10, -8), bx(-20, 40, -26), ...pairs];
+    const m = matchSpacing(bx(0, 10, 0), targets, tol(5));
+    expect([m.dx, m.dy]).toEqual([0, 4]);
+    expect(m.gapsX).toEqual([]);
+    expect(m.gapsY).toHaveLength(2);
+  });
+});

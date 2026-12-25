@@ -1,6 +1,6 @@
 import { asNodeId, sceneMagnification, type Bounds, type SnapCollect, type SnapMark, type SnapSource } from '@weasel-js/core';
 import {
-  equalGaps, measureGapSpans, spacingOffers, type MeasuredGap,
+  equalGaps, measureGapSpans, runsIntoAt, spacingOffers, type MeasuredGap,
 } from '../guides/alignment/spacing';
 import { coveredBoxes } from '../guides/alignment/finite';
 import type { SpacingEdge } from '../guides/alignment/types';
@@ -58,7 +58,8 @@ function gapMark(g: SpacingGap, color: string | undefined, magnification: number
  * the sides it drags; on a turned or skewed box, the sides of its
  * axis-aligned extent the drag moves. When the result meets one, it marks
  * every gap of that size, the box's own included, where the box lands; a
- * placement whose gap the box does not have where it lands does not hold.
+ * placement whose gap the box does not have where it lands, or that lands it
+ * on a target it stood clear of, does not hold.
  */
 export function spacingSnapSource(opts: SpacingSnapSourceOptions = {}): SnapSource {
   const fromScene = cachedPerScene(measureAll, opts.filter);
@@ -91,8 +92,12 @@ export function spacingSnapSource(opts: SpacingSnapSourceOptions = {}): SnapSour
               const landed = landedBox(q, delta) ?? box;
               return equalGaps(landed, axis, edge, o.size, measured.boxes, measured[axis]).map((g) => gapMark(g, opts.color, magnification));
             },
-            // Another axis's snap can carry the box to where its neighbors leave it no such gap.
-            holds: (delta: Point) => equalGaps(landedBox(q, delta) ?? box, axis, edge, o.size, measured.boxes, measured[axis]).length > 0,
+            // Another axis's snap can carry the box to where its neighbors leave it no such gap, or into a target
+            // diagonal to it that this axis's offer, checked with the other unmoved, did not meet.
+            holds: (delta: Point) => {
+              const landed = landedBox(q, delta) ?? box;
+              return equalGaps(landed, axis, edge, o.size, measured.boxes, measured[axis]).length > 0 && !runsIntoAt(box, landed, measured.boxes);
+            },
           };
         }
       }

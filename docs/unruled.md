@@ -9133,3 +9133,7 @@ Calls the lanes made without a ruling:
   The fact reaches the action as `InvocationCtx.unseenRelease`, set on the ending (and on that release where it is fed to the drag
   as a move first), from a `pointerup` the pointer channel marks `unseen`. Every other dispatcher drag still ends at the returning
   move (2026-11-24); the flag only lets an action tell the two apart (routing.interactions D79).
+- 2026-12-25 (the ruling's direction, scour fix 1824): where `matchSpacing`'s two axes' snaps together undo one's
+  equal gap or run the box into a target it stood clear of (overlapping it on both axes where it lands), one snap is
+  dropped and the other kept: the one that lost its gap when only one did, else the one with the smaller |delta|, x on
+  a tie. The spacing snap source's `holds` makes the same collision check from `q.box` (guides.guides D35, D36).
