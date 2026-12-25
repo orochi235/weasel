@@ -54,8 +54,8 @@ function evaluate(c: PrefCondition, at: string, drawn: ReadonlySet<string>, trut
 }
 
 describe('a condition as a flow, over random conditions', () => {
-  it('draws and reaches each test exactly when evaluation can, the end exactly when it can hold, and no path twice', () => {
-    fc.assert(fc.property(condition, (c) => {
+  it('draws and reaches each test exactly when evaluation can, the end exactly when it can hold, and no path twice', async () => {
+    await fc.assert(fc.property(condition, (c) => {
       const flow = prefConditionFlow(c, SCHEMA);
       const tests = flow.nodes.map((n) => n.id).filter((id) => id.startsWith('test:'));
       fc.pre(tests.length <= MOST_TESTS);
