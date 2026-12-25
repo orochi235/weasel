@@ -36,6 +36,15 @@ const FLOW: DiagramData = {
   ],
 };
 
+describe('an id holding a combining mark', () => {
+  it('is written as it is and read back as the same id', () => {
+    const id = 'cafe\u0301';
+    const { text } = writeFlowchart(pageOf({ nodes: [{ id }, { id: 'b' }], edges: [{ from: id, to: 'b' }] }));
+    expect(text).toContain(`${id} --> b`);
+    expect(back(pageOf({ nodes: [{ id }, { id: 'b' }], edges: [{ from: id, to: 'b' }] })).data.nodes.map((n) => n.id)).toEqual([id, 'b']);
+  });
+});
+
 describe('writing Mermaid', () => {
   it('leaves out, with a warning, a link whose end is on no shape or box of the page, rather than invent one', () => {
     const doc = pageOf({ nodes: [{ id: 'a' }, { id: 'b' }], edges: [{ from: 'a', to: 'b' }, { from: 'a', to: 'z' }] });

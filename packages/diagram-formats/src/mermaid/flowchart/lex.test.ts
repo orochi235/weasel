@@ -105,6 +105,11 @@ describe('lexFlowchart', () => {
     ]);
   });
 
+  it('keeps combining marks inside an id, as written and not normalized', () => {
+    expect(lex('cafe\u0301 --> B-\u0301x')).toEqual(['word:cafe\u0301', 'link:normal>', 'word:B-\u0301x']);
+    expect(() => lexFlowchart('\u0301A')).toThrow(/cannot read/);
+  });
+
   it('keeps hyphens and dots inside ids, but not an arrow after one', () => {
     expect(lex('my-node.x-->x-y')).toEqual(['word:my-node.x', 'link:normal>', 'word:x-y']);
   });

@@ -9,7 +9,7 @@ import { withEdgeIds } from '../../graphRead';
 import { rowText } from '../../rowLines';
 import { POOLS } from '../common/coverage';
 import { FLOWCHART_COVERAGE } from './coverage';
-import { REST_KEYWORDS } from './lex';
+import { REST_KEYWORDS, WORD_PATTERN } from './lex';
 import { DOTTED_DASH } from './read';
 
 const HEADER: Readonly<Record<LayoutDirection, string>> = { down: 'TD', up: 'BT', right: 'LR', left: 'RL' };
@@ -26,8 +26,8 @@ const NEAREST: Readonly<Record<string, string>> = {
 
 const px = (n: number) => `${n}px`;
 
-/** An id the lexer reads as one word: hyphens and dots kept between word characters, a leading digit allowed. */
-export const FLOW_ID = /^[\p{L}\p{N}_](?:[\p{L}\p{N}_]|[-.](?=[\p{L}\p{N}_]))*$/u;
+/** An id the lexer reads as one word. */
+export const FLOW_ID = new RegExp(`^(?:${WORD_PATTERN})$`, 'u');
 
 class MermaidWriter {
   readonly lines: string[] = [];

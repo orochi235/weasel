@@ -45,7 +45,12 @@ export const SHAPES: readonly (readonly [string, readonly (readonly [string, Mer
   ['[', [[']', 'rect']]], ['{{', [['}}', 'hexagon']]], ['{', [['}', 'diamond']]], ['>', [[']', 'asymmetric']]],
 ];
 
-const WORD = /[\p{L}\p{N}_](?:[\p{L}\p{N}_]|[-.](?=[\p{L}\p{N}_]))*/uy;
+/**
+ * A word: an id, a keyword or a class name. It starts with a letter, a digit or `_`, then may take combining marks, so a
+ * decomposed accent or a script that needs marks stays one word, and keeps a `-` or `.` only between word characters.
+ */
+export const WORD_PATTERN = '[\\p{L}\\p{N}_](?:[\\p{L}\\p{M}\\p{N}_]|[-.](?=[\\p{L}\\p{M}\\p{N}_]))*';
+const WORD = new RegExp(WORD_PATTERN, 'uy');
 const LINK = /([<ox])?(-{2,}|={2,}|-\.+-?|~{3,})([>ox])?/uy;
 const CLOSERS: Readonly<Record<'-' | '=' | '.', RegExp>> = { '-': /[ \t]*(--+[>ox]|---+)/y, '=': /[ \t]*(==+[>ox]|===+)/y, '.': /[ \t]*(\.+-+[>ox]?)/y };
 
