@@ -1,17 +1,22 @@
 import type { AnnotationsCapability, AnnotationTarget, CaptureSource, ContentWindow, TrialInfo } from '@weasel-js/labkit';
-import { cssRulesOf, sheetsOf } from '../frame/cssVarUse';
-import { scanCssVars } from '../frame/cssVars';
-import { FLAT_LIVE_STATE_CSS, LIVE_STATE_CSS, liveCss } from './captureLive';
-import { FLAT_CSS, FLAT_LAYER } from './captureBaseline';
+import { sheetsOf } from '../frame/cssVarUse';
+import { cssVarNames } from '../frame/cssVars';
+import { FLAT_LIVE_STATE_CSS, LIVE_STATE_CSS, liveMedia, liveSheetCss } from './captureLive';
+import { createBaselines, FLAT_CSS, FLAT_LAYER, MOTION } from './captureBaseline';
 import { copyCapture } from './captureShadow';
 import type { StoryHosts } from './storyHosts';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-/** Every rule the document can read, its adopted sheets' included. A cross-origin sheet refuses, and is skipped. */
+/**
+ * Every rule the document applies, its adopted sheets' included, as the live window decides it: a sheet or rule whose
+ * media do not hold is left out, and an import's rules stand where it did. A cross-origin sheet refuses, and is skipped.
+ */
 function documentCss(doc: Document): string {
+  const matches = liveMedia(doc);
   return sheetsOf(doc)
-    .flatMap((sheet) => Array.from(cssRulesOf(sheet) ?? [], liveCss))
+    .map((sheet) => liveSheetCss(sheet, matches))
+    .filter(Boolean)
     .join('\n');
 }
 
@@ -19,42 +24,124 @@ function documentCss(doc: Document): string {
 export interface StoryBox {
   /** The scrolled content's size, never smaller than the host's own box. */
   content: { width: number; height: number };
-  /** The host's layout box, at the scroller's offset into the content. */
+  /** The host's layout box, at its offset into the content, measured from the content's left and top edges. */
   shown: ContentWindow;
+}
+
+/** A story host's box, and its scroller's raw scroll offset and client size, which the capture lays the copy out by. */
+interface StoryGeometry {
+  box: StoryBox;
+  scroll: { left: number; top: number };
+  client: { width: number; height: number };
+}
+
+/**
+ * Measures `host` once, in its content's coordinates. Right to left, `scrollLeft` runs from 0 at the content's right
+ * edge into negatives, so the offset from the left edge adds the width that spills past it; a scrollbar on the left
+ * (`clientLeft`) puts the host's own edge that much before the part the scroller shows. Layout sizes, which a zoomed
+ * stage leaves alone.
+ */
+function measureStory(host: HTMLElement | null): StoryGeometry {
+  const w = Math.max(1, host?.offsetWidth ?? 0);
+  const h = Math.max(1, host?.offsetHeight ?? 0);
+  const scroller = host?.querySelector<HTMLElement>(':scope > .fg-story__scroll') ?? null;
+  const scroll = { left: scroller?.scrollLeft ?? 0, top: scroller?.scrollTop ?? 0 };
+  const scrollWidth = scroller?.scrollWidth ?? 0;
+  const client = { width: scroller?.clientWidth || w, height: scroller?.clientHeight || h };
+  const rtl = !!scroller && getComputedStyle(scroller).direction === 'rtl';
+  const left = rtl ? scroll.left + Math.max(scrollWidth, client.width) - client.width : scroll.left;
+  return {
+    box: {
+      content: { width: Math.max(w, scrollWidth), height: Math.max(h, scroller?.scrollHeight ?? 0) },
+      shown: { x: left - (scroller?.clientLeft ?? 0), y: scroll.top - (scroller?.clientTop ?? 0), width: w, height: h },
+    },
+    scroll,
+    client,
+  };
 }
 
 /**
  * Measures `host` in its content's coordinates. The scroller fills the host, so a point of the content sits at the
- * same place in both once the scroll offset is taken off. Layout sizes, which a zoomed stage leaves alone.
+ * same place in both once the scroll offset is taken off.
  */
 export function storyBox(host: HTMLElement | null): StoryBox {
-  const w = Math.max(1, host?.offsetWidth ?? 0);
-  const h = Math.max(1, host?.offsetHeight ?? 0);
-  const scroller = host?.querySelector<HTMLElement>(':scope > .fg-story__scroll') ?? null;
-  return {
-    content: { width: Math.max(w, scroller?.scrollWidth ?? 0), height: Math.max(h, scroller?.scrollHeight ?? 0) },
-    shown: { x: scroller?.scrollLeft ?? 0, y: scroller?.scrollTop ?? 0, width: w, height: h },
-  };
+  return measureStory(host).box;
+}
+
+/** What a stand-in must not take from the live parent: it lays out as if absent, and draws nothing of its own. */
+const NOT_RESTATED = new Set(['display', 'content']);
+
+/**
+ * Shallow stand-ins for `host`'s ancestors, outermost first, so the story's descendant rules (`.lk-root *`) match its
+ * copy as they match it live. Each is its ancestor's tag and attributes, laid out as if absent. The innermost restates
+ * what the host's parent computes and a child of it inherits: every inherited property, and each custom property the
+ * document refers to, read on that one element. Made in a document of their own, where a custom element's tag runs no
+ * constructor.
+ */
+function ancestorStandIns(host: HTMLElement): { outer: Element; inner: HTMLElement } {
+  const doc = host.ownerDocument;
+  const inert = doc.implementation.createHTMLDocument('');
+  const chain: Element[] = [];
+  for (let at = host.parentElement; at; at = at.parentElement) chain.unshift(at);
+  const stands = chain.map((ancestor) => {
+    const stand = inert.createElementNS(ancestor.namespaceURI, ancestor.localName);
+    for (const attr of Array.from(ancestor.attributes)) stand.setAttributeNS(attr.namespaceURI, attr.name, attr.value);
+    return stand;
+  });
+  if (stands.length === 0) stands.push(inert.createElement('div'));
+  stands.reduce((outer, inner) => (outer.append(inner), inner));
+  const inner = stands.at(-1) as HTMLElement;
+  const parent = host.parentElement;
+  if (parent) {
+    const baselines = createBaselines(doc);
+    try {
+      const live = getComputedStyle(parent);
+      const bare = getComputedStyle(baselines.of(parent, { localName: 'div', namespaceURI: 'http://www.w3.org/1999/xhtml' }));
+      // A property a bare child computes as the parent does is one it inherits, or one at its initial value either way.
+      for (const name of Array.from(live)) {
+        if (name.startsWith('--') || MOTION.test(name) || NOT_RESTATED.has(name)) continue;
+        const value = live.getPropertyValue(name);
+        if (value === bare.getPropertyValue(name)) inner.style.setProperty(name, value);
+      }
+      for (const name of cssVarNames(doc)) {
+        const value = live.getPropertyValue(name).trim();
+        if (value) inner.style.setProperty(name, value);
+      }
+    } finally {
+      baselines.dispose();
+    }
+  }
+  for (const stand of stands) (stand as HTMLElement).style?.setProperty('display', 'contents', 'important');
+  inner.setAttribute('data-fg-capture', '');
+  return { outer: stands[0]!, inner };
+}
+
+/** The background `host` paints, for a backdrop behind its whole content rather than only the window the host shows. */
+function backdropCss(host: HTMLElement): string {
+  const style = getComputedStyle(host);
+  return ['background-color', 'background-image', 'background-size', 'background-repeat', 'background-position']
+    .map((name) => [name, style.getPropertyValue(name)] as const)
+    .filter(([, value]) => value)
+    .map(([name, value]) => `${name}:${value};`)
+    .join('');
 }
 
 /**
  * A story host's whole content as an SVG picture, however far it scrolls: its DOM inside a `<foreignObject>`, with
  * the document's stylesheets beside it, and the host's copy at the host's size with its content spilling out unscrolled.
  *
- * The capture root is a `<div>`, so nothing a rule hangs off `:root`, `html` or `body` reaches the story — hence the
- * custom properties, as they resolve on the host, restated on the root: theme tokens travel by them.
+ * The copy sits in stand-ins for the host's ancestors, so the rules that reach it through them still do, and what
+ * the parent hands down (fonts, line height, direction, theme tokens) is restated on the innermost: nothing a rule
+ * hangs off `:root` reaches it otherwise.
  */
 export function captureHost(host: HTMLElement): Extract<CaptureSource, { kind: 'svg' }> {
   const doc = host.ownerDocument;
-  const { content, shown } = storyBox(host);
+  const { box, scroll, client } = measureStory(host);
+  const { content, shown } = box;
   const { width: w, height: h } = content;
-  const root = doc.createElement('div');
-  root.setAttribute('data-fg-capture', '');
-  const tokens = scanCssVars(doc, undefined, host)
-    .filter((v) => v.value)
-    .map((v) => `${v.name}: ${v.value};`)
-    .join('');
-  const { copy, shadowRules } = copyCapture(host);
+  const { outer, inner } = ancestorStandIns(host);
+  const scroller = host.querySelector<HTMLElement>(':scope > .fg-story__scroll');
+  const { copy, shadowRules } = copyCapture(host, scroller);
   // Pending only hides the host from view until its fonts have painted; a still picture has no jump to hide.
   copy.removeAttribute('data-pending');
   const isolation = doc.createElement('style');
@@ -65,20 +152,25 @@ ${shadowRules.join('\n')}}`;
   style.textContent = [
     documentCss(doc),
     LIVE_STATE_CSS,
-    `[data-fg-capture]{${tokens}}`,
-    // The host is the size container cells sized in `cqb` read: its copy keeps the host's size and lets the content
-    // spill, so the cells lay out as they do live, at the offsets the marks were placed at.
-    `[data-fg-capture] > .fg-story{width:${shown.width}px;height:${shown.height}px;contain:none;overflow:visible}`,
-    '[data-fg-capture] > .fg-story > .fg-story__scroll{overflow:visible}',
+    // The host is the size container cells sized in `cqb` read: its copy keeps the host's size, where the host's window
+    // was, for the overlays it holds beside the scroller to stay where they were drawn over the content.
+    `[data-fg-capture] > .fg-story{width:${shown.width}px;height:${shown.height}px;contain:none;overflow:visible;translate:${shown.x}px ${shown.y}px;background:none}`,
+    // The scroller lays its content out in the area it showed it in, less any scrollbar, and moves back by its scroll
+    // offset, so the content's left and top edges are the picture's, at the offsets the marks were placed at.
+    `[data-fg-capture] > .fg-story > .fg-story__scroll{overflow:visible;width:${client.width}px;height:${client.height}px;translate:${-scroll.left}px ${-scroll.top}px}`,
+    `[data-fg-capture] > [data-fg-backdrop]{position:absolute;left:0;top:0;width:${w}px;height:${h}px;${backdropCss(host)}}`,
   ].join('\n');
-  root.append(isolation, style, copy);
+  const backdrop = doc.createElement('div');
+  backdrop.setAttribute('data-fg-backdrop', '');
+  outer.prepend(isolation, style);
+  inner.append(backdrop, copy);
   // XML, not HTML: an `<svg>` base is parsed again as XML, where `<br>` and friends have to be closed.
-  const inner = new XMLSerializer().serializeToString(root);
+  const markup = new XMLSerializer().serializeToString(outer);
   return {
     kind: 'svg',
     // The size an out-of-view host shows only once rendered for the capture, so the export and its marks follow it.
     content,
-    markup: `<svg xmlns="${SVG_NS}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><foreignObject x="0" y="0" width="${w}" height="${h}">${inner}</foreignObject></svg>`,
+    markup: `<svg xmlns="${SVG_NS}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><foreignObject x="0" y="0" width="${w}" height="${h}">${markup}</foreignObject></svg>`,
   };
 }
 

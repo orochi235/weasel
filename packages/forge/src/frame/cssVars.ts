@@ -25,15 +25,21 @@ export function scanCssVars(
   overridden: (name: string) => boolean = () => false,
   root: Element = doc.documentElement,
 ): CssVarReport[] {
-  const names = new Set<string>();
-  for (const el of Array.from(doc.querySelectorAll('[style]'))) collect(el.getAttribute('style') ?? '', names);
-  for (const sheet of sheetsOf(doc)) walkRules(sheet, names);
+  const names = cssVarNames(doc);
 
   const values = resolveValues(doc, names, root);
   const used = usedCssVars(doc, root);
   return [...names]
     .sort()
     .map((name) => ({ name, value: values.get(name) ?? '', overridden: overridden(name), used: used.has(name) }));
+}
+
+/** Every custom property the document references with `var()`, from inline styles and stylesheet rules, imports followed. */
+export function cssVarNames(doc: Document): Set<string> {
+  const names = new Set<string>();
+  for (const el of Array.from(doc.querySelectorAll('[style]'))) collect(el.getAttribute('style') ?? '', names);
+  for (const sheet of sheetsOf(doc)) walkRules(sheet, names);
+  return names;
 }
 
 function resolveValues(doc: Document, names: Iterable<string>, root: Element): Map<string, string> {

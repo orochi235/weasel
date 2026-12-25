@@ -1,4 +1,5 @@
 import { splitTopLevel } from '@weasel-js/svg';
+import { cssRulesOf } from '../frame/cssVarUse';
 import { FLAT } from './captureBaseline';
 
 function keepInput(el: HTMLInputElement, out: HTMLInputElement): void {
@@ -44,8 +45,52 @@ function keepChecked(el: HTMLInputElement, out: HTMLInputElement): void {
 
 const MIXED_SELECTOR_TOKEN = /"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|\\[\s\S]|(:indeterminate)(?![-\w\u0080-\uFFFF\\])/gi;
 
-/** Only selectors can refer to the live pseudo-class. */
-export function liveCss(rule: CSSRule): string {
+/** Whether a media query list holds where the story is shown. */
+export type MediaMatch = (media: string) => boolean;
+
+/** `doc`'s window's answer to a media query list; every list holds where it has no `matchMedia`. */
+export function liveMedia(doc: Document): MediaMatch {
+  const view = doc.defaultView;
+  return (media) => {
+    const query = media.trim();
+    if (!query || query === 'all' || typeof view?.matchMedia !== 'function') return true;
+    return view.matchMedia(query).matches;
+  };
+}
+
+/**
+ * `sheet`'s rules as the live document applies them, for a copy in another document with another viewport: nothing
+ * when its media do not hold, its imports followed, and every media condition answered already.
+ */
+export function liveSheetCss(sheet: CSSStyleSheet, matches: MediaMatch): string {
+  if (!matches(sheet.media?.mediaText ?? '')) return '';
+  const rules = cssRulesOf(sheet);
+  return rules ? Array.from(rules, (rule) => liveCss(rule, matches)).filter(Boolean).join('\n') : '';
+}
+
+/** An `@import`'s rules where it stood: wrapped in its layer and its `@supports` condition, and dropped when its media do not hold. */
+function importedCss(rule: CSSImportRule, matches: MediaMatch): string {
+  // A cross-origin sheet refuses to be read, and is skipped.
+  if (!rule.styleSheet || !matches(rule.media?.mediaText ?? '')) return '';
+  let body = liveSheetCss(rule.styleSheet, matches);
+  const supports = (rule as CSSImportRule & { supportsText?: string | null }).supportsText;
+  if (supports) body = `@supports ${supports}{${body}}`;
+  const layer = (rule as CSSImportRule & { layerName?: string | null }).layerName;
+  if (layer != null) body = `@layer${layer ? ` ${layer}` : ''}{${body}}`;
+  return body;
+}
+
+/**
+ * `rule` as the copy of a story needs it. Only selectors can refer to the live pseudo-class, which is rewritten to the
+ * mark `keepChecked` leaves. A media condition is answered by `matches`, the live window's, since the copy is drawn in
+ * a document whose viewport is the picture: a rule under one that holds stays, under `@media all`, and the rest go.
+ */
+export function liveCss(rule: CSSRule, matches: MediaMatch = () => true): string {
+  if (typeof CSSImportRule !== 'undefined' && rule instanceof CSSImportRule) return importedCss(rule, matches);
+  if (typeof CSSMediaRule !== 'undefined' && rule instanceof CSSMediaRule) {
+    if (!matches(rule.media?.mediaText ?? '')) return '';
+    return `@media all{${Array.from(rule.cssRules, (child) => liveCss(child, matches)).join('\n')}}`;
+  }
   const text = rule.cssText;
   const selector = rule instanceof CSSStyleRule ? rule.selectorText : '';
   const rewritten = selector.replace(MIXED_SELECTOR_TOKEN, (token, mixed) =>
@@ -57,7 +102,7 @@ export function liveCss(rule: CSSRule): string {
     for (const child of Array.from(rule.cssRules as CSSRuleList)) {
       const start = text.indexOf(child.cssText, end);
       if (start < 0) continue;
-      result += text.slice(end, start) + liveCss(child);
+      result += text.slice(end, start) + liveCss(child, matches);
       end = start + child.cssText.length;
     }
   }
@@ -141,5 +186,31 @@ function imagePixels(el: HTMLImageElement): string | undefined {
     return canvas.toDataURL();
   } catch {
     return;
+  }
+}
+
+/**
+ * Shows the copy of `el`'s content where `el`'s scroll offset left it, which markup cannot hold. `children` pairs each
+ * child `el` shows with its copy: each element copy is translated back by the offset, on top of its own translate, and
+ * each text copy wrapped in an inline box offset the same way. Layout is unchanged; only where the content paints
+ * moves, as scrolling moves it.
+ */
+export function keepScroll(el: Element, children: readonly (readonly [Node, Node])[]): void {
+  const [dx, dy] = [-el.scrollLeft, -el.scrollTop];
+  if (!dx && !dy) return;
+  for (const [source, copy] of children) {
+    if (copy.nodeType === Node.TEXT_NODE) {
+      if (!copy.textContent?.trim() || !copy.parentNode) continue;
+      const box = copy.ownerDocument!.createElement('fg-scrolled');
+      box.setAttribute('style', `position:relative !important;left:${dx}px !important;top:${dy}px !important`);
+      copy.parentNode.replaceChild(box, copy);
+      box.append(copy);
+      continue;
+    }
+    if (!(source instanceof Element) || !(copy instanceof Element) || !('style' in copy)) continue;
+    const own = getComputedStyle(source).translate;
+    const [x = '0px', y = '0px', z] = own && own !== 'none' ? splitTopLevel(own, ' ').filter(Boolean) : [];
+    const moved = [`calc(${x} + ${dx}px)`, `calc(${y} + ${dy}px)`, ...(z ? [z] : [])].join(' ');
+    (copy as HTMLElement).style.setProperty('translate', moved, 'important');
   }
 }

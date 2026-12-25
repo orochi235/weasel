@@ -124,8 +124,9 @@ describe('captureHost', () => {
     expect(doc.documentElement.getAttribute('viewBox')).toBe('0 0 320 900');
     // The host is the size container a story's `100cqb` reads, so its copy keeps the host's size for cells to lay out as live.
     const css = Array.from(doc.getElementsByTagName('style'), (sheet) => sheet.textContent).join('\n');
-    expect(css).toContain('[data-fg-capture] > .fg-story{width:320px;height:200px;contain:none;overflow:visible}');
-    expect(css).toContain('[data-fg-capture] > .fg-story > .fg-story__scroll{overflow:visible}');
+    // Laid where the host's window was, its scroller moved back by the scroll so the content starts at the picture's origin.
+    expect(css).toContain('[data-fg-capture] > .fg-story{width:320px;height:200px;contain:none;overflow:visible;translate:0px 150px;background:none}');
+    expect(css).toContain('[data-fg-capture] > .fg-story > .fg-story__scroll{overflow:visible;width:320px;height:200px;translate:0px -150px}');
   });
 
   it('pictures a host still pending its first paint, which would otherwise draw at opacity 0', () => {
@@ -225,9 +226,43 @@ describe('captureHost', () => {
       host.remove();
       sheet.remove();
     });
-    const markup = captureHost(host).markup;
-    expect(markup).toContain('[data-fg-capture]{');
-    expect(markup).toContain('--fg-probe: #123456;');
+    const capture = parse(captureHost(host).markup).querySelector('[data-fg-capture]');
+    expect(capture?.getAttribute('style')).toContain('--fg-probe: #123456');
+  });
+
+  it('restates only what the host inherits, not a custom property one element inside it declares', () => {
+    const sheet = document.createElement('style');
+    sheet.textContent = '.card{--pad-bg:red}.other{background:var(--pad-bg, blue)}';
+    document.head.append(sheet);
+    const host = document.createElement('div');
+    host.innerHTML = '<div class="card">a</div><div class="other">b</div>';
+    document.body.append(host);
+    cleanups.push(() => {
+      host.remove();
+      sheet.remove();
+    });
+    const capture = parse(captureHost(host).markup).querySelector('[data-fg-capture]');
+    expect(capture?.getAttribute('style') ?? '').not.toContain('--pad-bg');
+  });
+
+  it("wraps the copy in stand-ins for the host's ancestors, with their tags and attributes, laid out as if absent", () => {
+    const root = document.createElement('section');
+    root.className = 'lk-root';
+    root.setAttribute('lang', 'he');
+    root.setAttribute('dir', 'rtl');
+    const host = document.createElement('div');
+    host.className = 'fg-story';
+    root.append(host);
+    document.body.append(root);
+    cleanups.push(() => root.remove());
+    const doc = parse(captureHost(host).markup);
+    const stand = doc.querySelector('section.lk-root');
+    expect(stand?.getAttribute('lang')).toBe('he');
+    expect(stand?.getAttribute('dir')).toBe('rtl');
+    expect(stand?.getAttribute('style')).toContain('display: contents !important');
+    expect(stand?.hasAttribute('data-fg-capture')).toBe(true);
+    expect(doc.querySelector('[data-fg-capture] > .fg-story')).not.toBeNull();
+    expect(doc.querySelector('body > section.lk-root')).not.toBeNull();
   });
 });
 
