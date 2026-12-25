@@ -5,11 +5,28 @@
  */
 import { loadScene, type NodeId, type PoseHold, type PoseOverride, type ProposedNode, type ShownOverride } from '@weasel-js/core';
 import type { DiagramTheme, MeasureRowText } from '@weasel-js/diagram';
-import { createPart, deepEqual } from '@weasel-js/registry';
+import { createPart, isPlainObject } from '@weasel-js/registry';
 import { useCallback, useSyncExternalStore } from 'react';
 import type { ChartData, ChartPose, ChartScene } from '../chartDocument';
 import { applyChartTheme } from './applyChartTheme';
 import { chartThemeOf } from './themeCommands';
+
+/** Whether two values of node data or poses hold the same: plain arrays and objects by their entries, a typed array
+ *  (a path's commands and coordinates) by its elements, anything else by identity. */
+function sameValue(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (ArrayBuffer.isView(a) && ArrayBuffer.isView(b)) {
+    if (a.constructor !== b.constructor || a instanceof DataView || b instanceof DataView) return false;
+    const [x, y] = [a as unknown as ArrayLike<unknown>, b as unknown as ArrayLike<unknown>];
+    if (x.length !== y.length) return false;
+    for (let i = 0; i < x.length; i++) if (!Object.is(x[i], y[i])) return false;
+    return true;
+  }
+  if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((v, i) => sameValue(v, b[i]));
+  if (!isPlainObject(a) || !isPlainObject(b)) return false;
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every((k) => Object.hasOwn(b, k) && sameValue(a[k], b[k]));
+}
 
 /** What applying a theme would show: changed data and poses of nodes that stay, nodes it adds, and ids it removes. */
 export interface ThemePreviewFrame {
@@ -20,8 +37,8 @@ export interface ThemePreviewFrame {
 
 /**
  * What applying `theme` to `scene` would change, from the document as it stands, without changing it. Worked out on
- * a copy loaded from `toJSON` and set against a second, untouched copy, so a field the round trip leaves out or
- * reshapes reads as no change.
+ * a copy loaded from `toJSON` and set against a second, untouched copy, so what the round trip itself reshapes reads
+ * as no change.
  */
 export function themePreviewFrame(scene: ChartScene, theme: DiagramTheme, measure?: MeasureRowText): ThemePreviewFrame {
   const json = scene.toJSON();
@@ -37,11 +54,11 @@ export function themePreviewFrame(scene: ChartScene, theme: DiagramTheme, measur
       continue;
     }
     const entry: ShownOverride<ChartPose, ChartData> = {};
-    if (!deepEqual(was.data, node.data)) {
+    if (!sameValue(was.data, node.data)) {
       const data = node.data;
       entry.data = () => data;
     }
-    if (!deepEqual(was.pose, node.pose)) entry.pose = node.pose;
+    if (!sameValue(was.pose, node.pose)) entry.pose = node.pose;
     if (entry.data !== undefined || entry.pose !== undefined) frame.shown.push([node.id, entry]);
   }
   for (const id of before.nodes.keys()) if (!copy.nodes.has(id)) frame.removed.push(id);
