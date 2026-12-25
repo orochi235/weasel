@@ -5,10 +5,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from 'vitest';
 import { _resetFontRegistryForTests } from './registerFont';
 import { resolveFontVariant } from './resolveFontVariant';
+import { faceMetricsFor } from './atlasState';
+import { faceMetricsOf } from './faceMetrics';
 import { warmFonts } from './warmFonts';
 import { _resetFallbackForTests } from './fallback';
 import { _resetDynamicFontsForTests } from './dynamic/dynamicAtlas';
-import { registerFontOutlines, _resetFontOutlinesForTests } from './outline/outlineRegistry';
+import { outlineFace, registerFontOutlines, _resetFontOutlinesForTests } from './outline/outlineRegistry';
 import type { OutlineFace } from './outline/OutlineFace';
 import { registerTestFont } from './testing/registerTestFont';
 
@@ -66,5 +68,34 @@ describe('the substitute policy warning once', () => {
     expect(warnings()).toHaveLength(1);
     resolveFontVariant('Comic', 700, 'normal');
     expect(warnings()).toHaveLength(2);
+  });
+});
+
+describe('the exact metrics lookup beside an outline for an atlas face', () => {
+  it('answers the atlas\'s metrics, absent ones included, as resolving the variant does', async () => {
+    await registerTestFont('F', 400);
+    const face: OutlineFace = {
+      unitsPerEm: 1000, ascender: 0.8, advanceOf: () => 0.5, kernOf: () => 0, glyphD: () => null,
+      faceMetrics: { underline: { offset: 0.1, thickness: 0.05 } },
+    };
+    registerFontOutlines('F', { weight: 400 }, new ArrayBuffer(4), { parser: () => face });
+    outlineFace('F', 400, 'normal');
+    await new Promise((r) => setTimeout(r, 0));
+    expect(outlineFace('F', 400, 'normal')).toBe(face);
+
+    const result = resolveFontVariant('F', 400, 'normal');
+    expect(result.source).toBe('atlas');
+    expect(faceMetricsOf(result)).toBeUndefined();
+    expect(faceMetricsFor('F', 400, 'normal')).toBeUndefined();
+  });
+
+  it('answers a loaded outline face\'s metrics where no atlas has the variant', async () => {
+    const face: OutlineFace = {
+      unitsPerEm: 1000, ascender: 0.8, advanceOf: () => 0.5, kernOf: () => 0, glyphD: () => null,
+      faceMetrics: { underline: { offset: 0.1, thickness: 0.05 } },
+    };
+    registerFontOutlines('G', { weight: 400 }, new ArrayBuffer(4), { parser: () => face });
+    await warmFonts([{ family: 'G', weight: 400 }]);
+    expect(faceMetricsFor('G', 400, 'normal')).toEqual(face.faceMetrics);
   });
 });
