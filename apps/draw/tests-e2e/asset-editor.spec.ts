@@ -145,16 +145,22 @@ test('every pane fits the window, and the page does not scroll', async ({ page }
 
 test('dragging a row above another reorders the group, and Alt+Up moves the selected row', async ({ page }) => {
   const ids = () => tree(page).getByRole('treeitem').evaluateAll((rows) => rows.map((r) => r.getAttribute('data-tree-id')));
+  // Both rows still in the tree, the first above the second: a row that vanished is not one moved up.
+  const above = async (first: string, second: string) => {
+    const all = await ids();
+    const [i, j] = [all.indexOf(first), all.indexOf(second)];
+    return i >= 0 && j >= 0 && i < j;
+  };
   const from = (await row(page, /^Snap to grid/).locator(':scope > *').first().boundingBox())!;
   const to = (await row(page, /^Show grid/).locator(':scope > *').first().boundingBox())!;
   await page.mouse.move(from.x + 40, from.y + from.height / 2);
   await page.mouse.down();
   for (let k = 1; k <= 12; k++) await page.mouse.move(from.x + 40, from.y + (to.y + 3 - from.y) * k / 12);
   await page.mouse.up();
-  await expect.poll(async () => { const all = await ids(); return all.indexOf('view/grid/snap') < all.indexOf('view/grid/visible'); }).toBe(true);
+  await expect.poll(() => above('view/grid/snap', 'view/grid/visible')).toBe(true);
   await row(page, /^Spacing hints/).click();
   await page.keyboard.press('Alt+ArrowUp');
-  await expect.poll(async () => { const all = await ids(); return all.indexOf('view/spacingHints') < all.indexOf('view/symmetry'); }).toBe(true);
+  await expect.poll(() => above('view/spacingHints', 'view/symmetry')).toBe(true);
 });
 
 test('a Shown if condition hides the pref in the preview until it holds', async ({ page }) => {
