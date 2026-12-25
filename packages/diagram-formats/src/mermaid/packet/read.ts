@@ -13,22 +13,25 @@ export const PACKET_PAGE = { width: 800, height: 400 } as const;
 
 const FIELD = /^(?:(\d+)(?:\s*-\s*(\d+))?|\+(\d+))\s*:\s*("[^"]*"|'[^']*')$/;
 
-/** `0-15: "label"`, `16: "label"` or `+8: "label"` as a field after one ending at `after`. Throws, naming the line, on
- *  a line that is not one, or a field that runs backward or overlaps the one before. */
-function fieldOf(s: Statement, after: number): PacketField {
+/** `0-15: "label"`, `16: "label"` or `+8: "label"` as a field after one ending at `after`, `gap` where its label is
+ *  empty, and a label that is blank but not empty (`" "`, how a writer spells a field with no label) read as `''`.
+ *  Throws, naming the line, on a line that is not one, or a field that runs backward or overlaps the one before. */
+function fieldOf(s: Statement, after: number): PacketField & { gap: boolean } {
   const m = FIELD.exec(s.text);
   if (m === null) throw lineError('Mermaid', s.line, `"${s.text}" is not a packet field`);
-  const label = unquote(m[4]!);
+  const raw = unquote(m[4]!);
+  const gap = raw === '';
+  const label = raw.trim() === '' ? '' : raw;
   if (m[3] !== undefined) {
     const count = requireNumber(m[3], s.line);
     if (count < 1) throw lineError('Mermaid', s.line, 'a field takes at least one bit');
-    return { start: after + 1, end: after + count, label, relative: true };
+    return { start: after + 1, end: after + count, label, relative: true, gap };
   }
   const start = requireNumber(m[1]!, s.line);
   const end = m[2] !== undefined ? requireNumber(m[2], s.line) : start;
   if (end < start) throw lineError('Mermaid', s.line, `a field runs from its first bit to its last, and ${start}-${end} runs backward`);
   if (start <= after) throw lineError('Mermaid', s.line, `the field at ${start} overlaps the one before, which ends at bit ${after}`);
-  return { start, end, label };
+  return { start, end, label, gap };
 }
 
 /** Bits per row as Mermaid takes them: a whole number from 1. */
@@ -51,9 +54,9 @@ export function readMermaidPacket(text: string): ImportResult {
       own = t[1]?.trim() || undefined;
       continue;
     }
-    const field = fieldOf(s, after);
+    const { gap, ...field } = fieldOf(s, after);
     after = field.end;
-    if (field.label !== '') fields.push(field);
+    if (!gap) fields.push(field);
   }
   const bits = settingOf(src, 'packet', 'bitsPerRow', bitsOf);
   const name = readPageName(bits.rest, warnings, own);
