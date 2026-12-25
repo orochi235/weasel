@@ -113,11 +113,13 @@ function useStackSurface({
   element,
   ticks,
   worldSpec,
+  touch,
 }: Omit<CanvasStackSurface, 'paints' | 'layers'> & {
   layers: CanvasLayerDescriptor[];
   view: ViewTransform2D;
   frame: WorldFrame;
   canvases: RefObject<Map<string, HTMLCanvasElement>>;
+  touch: CanvasStackContextValue['touch'];
 }): CanvasStackContextValue {
   const [paints] = useState(() => createEmitter());
   useLayerScheduler({
@@ -135,8 +137,9 @@ function useStackSurface({
       view,
       frame,
       surface: { element, size, canvases, layers, worldSpec, ticks, paints: paints.subscribe },
+      touch,
     }),
-    [view, frame, element, size, canvases, layers, worldSpec, ticks, paints],
+    [view, frame, element, size, canvases, layers, worldSpec, ticks, paints, touch],
   );
   useStackRegion(element, value);
   return value;
@@ -198,7 +201,9 @@ export function CanvasStack({
     () => ({ view: camera, frame, element: () => containerRef.current, viewId }),
     [camera, frame, viewId],
   );
+  const touch = touchMode(resolveGestures(gestures));
   const ctxValue = useStackSurface({
+    touch,
     layers,
     view,
     frame,
@@ -241,7 +246,7 @@ export function CanvasStack({
             {/* The touch policy sits on the layers, not the host, so it does not reach the overlay's controls. */}
             <div
               className="lk-canvas-stack__layers"
-              data-lk-touch={touchMode(resolveGestures(gestures))}
+              data-lk-touch={touch}
             >
               {layers.map((layer) => (
                 <canvas

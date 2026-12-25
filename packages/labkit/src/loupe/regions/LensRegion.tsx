@@ -136,8 +136,16 @@ export function LensRegion<TData = unknown, TLayer extends string = string, TPos
     for (const s of Object.values(built.sources)) s?.refresh?.();
   });
 
+  // An empty region over a stack fills its overlay and takes the pointer there (routing finds it by hit test), so it
+  // carries the camera's touch policy that the layers beneath carry. A region with children holds controls, which the
+  // stack keeps the policy off on purpose.
+  const touch = children == null ? stack?.touch : undefined;
   return (
-    <div ref={ref} className={className ? `lk-lens-region ${className}` : 'lk-lens-region'}>
+    <div
+      ref={ref}
+      className={className ? `lk-lens-region ${className}` : 'lk-lens-region'}
+      data-lk-touch={touch}
+    >
       {children}
       {built.portals && <RenderSourcePortals source={built.portals} />}
     </div>

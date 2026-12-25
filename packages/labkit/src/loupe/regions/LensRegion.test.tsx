@@ -2,6 +2,7 @@ import { act, cleanup, render } from '@testing-library/react';
 import type { View } from '@weasel-js/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CameraContext, type CameraContextValue } from '../../canvas/cameraScope';
+import { CanvasStackContext, type CanvasStackContextValue } from '../../canvas/CanvasStackContext';
 import type { LoupeRenderArgs } from '../lite/types';
 import type { LensSourceHandle, LensSourceRequest } from '../sources/lensSource';
 import { LensRegion } from './LensRegion';
@@ -149,6 +150,25 @@ describe('<LensRegion>', () => {
     tick();
     expect(seen.at(-1)?.view).not.toEqual(before);
     slot.remove();
+  });
+
+  it("carries the stack's touch policy when empty, and leaves it off a region holding controls", () => {
+    const stack = {
+      view: { zoom: 1, pan: { x: 0, y: 0 } },
+      frame: {},
+      touch: 'none',
+    } as unknown as CanvasStackContextValue;
+    const { container } = render(
+      <CanvasStackContext.Provider value={stack}>
+        <LensRegion mode="pixel" />
+        <LensRegion mode="pixel">
+          <button type="button">x</button>
+        </LensRegion>
+      </CanvasStackContext.Provider>,
+    );
+    const [empty, holding] = container.querySelectorAll<HTMLElement>('.lk-lens-region');
+    expect(empty?.dataset.lkTouch).toBe('none');
+    expect(holding?.hasAttribute('data-lk-touch')).toBe(false);
   });
 });
 

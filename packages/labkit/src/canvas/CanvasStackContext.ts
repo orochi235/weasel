@@ -31,6 +31,9 @@ export interface CanvasStackContextValue {
   frame: WorldFrame;
   /** Absent from a context assembled by hand, which has no stack behind it. */
   surface?: CanvasStackSurface;
+  /** The touch the stack's camera leaves to the browser, as its layers carry it in `data-lk-touch`: for an overlay
+   *  child that takes the pointer over the layers and must not let the browser take the camera's gestures. */
+  touch?: 'none' | 'pinch' | 'scroll' | 'auto';
 }
 
 /** Context carrying the surrounding canvas stack's view and world frame. */
