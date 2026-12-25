@@ -9023,3 +9023,6 @@ Calls the lanes made without a ruling:
   row typing it comes before or after, and the held row is stored once the other is renamed or removed. The later of
   two rows with one key winning was the old rule. A map entry's draft is the record its commit would write, and a held
   row has none (ui.components.Prefs.leaves D55, D48).
+- 2026-12-25 (the ruling's direction, scour fix 1800): a map entry that the item's own condition disables keeps its
+  remove button enabled while its key field is disabled, as a list's disabled entry can still be removed
+  (ui.components.Prefs.leaves D58).

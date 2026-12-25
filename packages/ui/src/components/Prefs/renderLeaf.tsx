@@ -131,6 +131,7 @@ export function renderLeaf(ctx: LeafContext, parts: LeafParts, name = ctx.pref.n
         onChange={setValue}
         onDraft={ctx.drafts?.setValue}
         disabled={entriesDisabled(ctx)}
+        entryDisabled={(key, held) => entryConditions(ctx, `${ctx.path}.${key}`, map.item, held).disabled === true}
         readOnly={isReadout(map)}
         renderValue={(held, set, entryName, key, draft) => renderNestedLeaf(entryContext(ctx, key, map.item, held, set, entryName, draft), parts)}
       />

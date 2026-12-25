@@ -18,6 +18,9 @@ export interface MapEditorProps {
   /** Draws one entry's value as the map's `item` leaf, named `name` for assistive tech. `draft` previews a value for
    *  it through `onDraft`; an entry held back from the record, and every entry with no `onDraft`, has none. */
   renderValue: (value: unknown, set: (next: unknown) => void, name: string, key: string, draft?: (next: unknown) => void) => ReactNode;
+  /** Whether the entry `key`, holding `value`, takes no new key. It can still be removed, and `renderValue` disables
+   *  its value. */
+  entryDisabled?: (key: string, value: unknown) => boolean;
   /** The map takes no input: no key is typed, and no entry is added or removed. `renderValue` disables what it draws. */
   disabled?: boolean;
   /** The map is shown, not edited: no key is typed, and no entry is added or removed. `renderValue` draws its
@@ -32,7 +35,7 @@ export interface MapEditorProps {
  * the row typing it sits, and the row is stored once its key is its own. An owner that renders on with the record it
  * had refuses the edit, and its entries come back.
  */
-export function MapEditor({ pref, value, onChange, onDraft, renderValue, disabled, readOnly }: MapEditorProps) {
+export function MapEditor({ pref, value, onChange, onDraft, renderValue, entryDisabled, disabled, readOnly }: MapEditorProps) {
   const record = value !== null && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : NONE;
@@ -62,7 +65,7 @@ export function MapEditor({ pref, value, onChange, onDraft, renderValue, disable
         return (
           <div className={s.entry}>
             <Input aria-label={`${name} key`} className={s.key} placeholder="Key" value={row.key}
-              disabled={disabled} readOnly={readOnly}
+              disabled={disabled === true || entryDisabled?.(row.key, shown) === true} readOnly={readOnly}
               onChange={(next) => set(retypedRow(now.rows, i, next))} />
             <div className={s.value}>
               {renderValue(shown, (next) => set({ ...row, value: next }), row.key === '' ? name : `${label} ${row.key}`, row.key, draft)}
