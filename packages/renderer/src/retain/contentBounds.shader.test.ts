@@ -130,8 +130,8 @@ describe('a fragment position read hidden behind a GLSL macro', () => {
     ['a function-like macro given the corrected read', '#define TWICE(x) 2.0 * x\nvoid main() { o = vec4(TWICE(gl_FragCoord.x - u_fragOrigin.x)); }'],
     ['a macro standing for an operator beside the read', '#define SCALE 2.0 *\nvoid main() { o = vec4(SCALE gl_FragCoord.x - u_fragOrigin.x); }'],
     ['a macro redefining u_fragOrigin', '#define u_fragOrigin vec2(0.0)\nvoid main() { o = vec4(gl_FragCoord.x - u_fragOrigin.x); }'],
-  ])('reads raw for %s', (_, body) => {
-    expect(read(`macro-${body.length}`, ORIGIN + body)).toBe(true);
+  ])('reads raw for %s', (label, body) => {
+    expect(read(`macro-${label}`, ORIGIN + body)).toBe(true);
   });
 
   it('stays corrected for a parenthesized macro', () => {
