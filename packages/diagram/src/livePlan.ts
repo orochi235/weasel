@@ -37,10 +37,9 @@ function sameValue(a: unknown, b: unknown): boolean {
     const y = b as unknown[];
     return a.length === y.length && a.every((v, i) => sameValue(v, y[i]));
   }
-  const keys = (o: object) => Object.keys(o).filter((k) => (o as Record<string, unknown>)[k] !== undefined).sort();
-  const [ka, kb] = [keys(a), keys(b)];
-  return ka.length === kb.length
-    && ka.every((k, i) => k === kb[i] && sameValue((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]));
+  const defined = (o: object) => Object.entries(o).filter(([, v]) => v !== undefined).sort(([p], [q]) => (p < q ? -1 : p > q ? 1 : 0));
+  const [ea, eb] = [defined(a), defined(b)];
+  return ea.length === eb.length && ea.every(([k, v], i) => k === eb[i]![0] && sameValue(v, eb[i]![1]));
 }
 
 /** `items` in id order, so two graphs read alike whatever order their source gave. */

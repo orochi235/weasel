@@ -10,6 +10,7 @@
  */
 import { JOG } from './routeJog';
 import type { Vec2 } from '@weasel-js/core/math';
+import { lerp } from '@weasel-js/geom';
 import { avoid, orthogonal, type Router } from './edge';
 import { simplifyStops } from './polyline';
 
@@ -85,7 +86,7 @@ function pointAt(drawn: readonly Vec2[], at: number): Vec2 {
   const t = at - i;
   if (t === 0 || i + 1 >= drawn.length) return drawn[Math.min(i, drawn.length - 1)]!;
   const [p, q] = [drawn[i]!, drawn[i + 1]!];
-  return { x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t };
+  return { x: lerp(p.x, q.x, t), y: lerp(p.y, q.y, t) };
 }
 
 /** The point halfway along `drawn` between places `a` and `b`, by length. */

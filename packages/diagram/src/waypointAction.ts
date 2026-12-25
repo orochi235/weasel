@@ -7,6 +7,7 @@
  */
 import { SNAP_ROLES, snapMods, type Action, type InvocationCtx, type OngoingHandle, type SnapSession } from '@weasel-js/core';
 import type { Vec2 } from '@weasel-js/core/math';
+import { deepEqual } from '@weasel-js/registry';
 import { createEdgeEnds, edgeEditEligibility, type EdgeEndOptions } from './edgeEndLayer';
 import { diagramEdgeOf, samePoints, type DiagramEdge } from './edgeTrait';
 import { offersPorts, type ParticipantPose, type ParticipantSource } from './portAffordance';
@@ -133,7 +134,7 @@ function waypointsAt(p: RoutePress, d: Vec2, stored: DiagramEdge): readonly Vec2
 function sameRouting(then: DiagramEdge, now: DiagramEdge): boolean {
   return samePoints(then.waypoints ?? [], now.waypoints ?? []) && then.router === now.router
     && samePoints(then.route ?? [], now.route ?? [])
-    && JSON.stringify([then.from, then.to]) === JSON.stringify([now.from, now.to]);
+    && deepEqual(then.from, now.from) && deepEqual(then.to, now.to);
 }
 
 /** Edge `id` as `participants` hold it, with its trait; null when it is gone or no longer an edge. */
