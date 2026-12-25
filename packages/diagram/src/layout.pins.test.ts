@@ -28,10 +28,22 @@ const nudge: LayoutFn = (g, opts = {}) => {
 const settled: LayoutFn = (g, opts) => untilSettled(nudge, g, opts, 3);
 
 describe.each([...Object.entries(LAYOUTS), ['a layout run untilSettled', settled] as const])('%s', (_name, layout) => {
-  it('holds pins given as an iterator as it holds them given as an array', () => {
+  it('holds pins given as a set as it holds them given as an array, on every run of the same options', () => {
     const base: LayoutOptions = { direction: 'right', nodeGap: 8, chain: ['hub'] };
     const listed = layout(graph, { ...base, pin: PINS });
     expect(listed.size).toBeGreaterThan(0);
-    expect([...layout(graph, { ...base, pin: new Set(PINS).values() })]).toEqual([...listed]);
+    const held: LayoutOptions = { ...base, pin: new Set(PINS) };
+    expect([...layout(graph, held)]).toEqual([...listed]);
+    expect([...layout(graph, held)]).toEqual([...listed]);
+  });
+});
+
+describe('LayoutOptions.pin', () => {
+  it('takes a list or a set, and refuses an iterator, which a second read finds empty', () => {
+    const listed: LayoutOptions = { pin: PINS };
+    const set: LayoutOptions = { pin: new Set(PINS) };
+    // @ts-expect-error an iterator is read once
+    const once: LayoutOptions = { pin: new Set(PINS).values() };
+    expect([listed, set, once]).toHaveLength(3);
   });
 });
