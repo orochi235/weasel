@@ -1,3 +1,5 @@
+import type { ShortcutInput } from '@weasel-js/gestures';
+import { getOwn } from '@weasel-js/registry';
 import { ToolRail, type ToolRailItem } from '@weasel-js/ui/components/ToolRail';
 import type { RailItem, RegionContribution, ToolSlotContext, TrialChromeContext } from '../types';
 import { drawnGroups, groupsOf, inRegion } from './groupsOf';
@@ -9,6 +11,13 @@ export interface PaletteRegionProps<TCtx extends ToolSlotContext = TrialChromeCo
   /** Which region's items to lay out. A trial's rail and the lab's are both `palette`, the only region holding
    *  tools. */
   region?: 'palette';
+}
+
+/** The key a tool's button shows: the first its slot reports the tool answers to now (none, for an empty list), else
+ *  the one it declares. */
+function shownKey(ctx: ToolSlotContext, id: string, declared: ShortcutInput | undefined) {
+  const live = getOwn(ctx.toolShortcuts, id);
+  return live ? live[0] : declared;
 }
 
 /** A rail of tools and commands: a trial's, or the lab's. Selection lives in
@@ -32,7 +41,7 @@ export function PaletteRegion<TCtx extends ToolSlotContext = TrialChromeContext>
       group: c.group,
       icon: item.icon,
       label: item.label,
-      shortcut: item.shortcut,
+      shortcut: command ? item.shortcut : shownKey(ctx, c.id, item.shortcut),
       disabled: item.disabled,
       disabledReason: item.disabledReason,
       active: command ? command.pressed === true : ctx.activeToolId === c.id,
