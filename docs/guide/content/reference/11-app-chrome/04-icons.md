@@ -236,7 +236,7 @@ Core mounts these for you: `<WeaselProvider icons iconVariants>` wraps its stack
 | `WeaselIconsOptions` | Type | Default | Meaning |
 |---|---|---|---|
 | `mode` | `'library' | 'app'` | required | `library` only rewrites `icon()` calls. `app` also emits `virtual:weasel-icons` and its variants. Any other value throws. |
-| `variants` | `Record<string, VariantFilter>` | `{}` | Extra variants, each loadable as `virtual:weasel-icons/<name>`. A name may not be `'all'` or empty (throws at creation), nor a namespace in the build (fails the build). |
+| `variants` | `Record<string, VariantFilter>` | `{}` | App mode only. Extra variants, each loadable as `virtual:weasel-icons/<name>`. A name may not be `'all'` or empty (throws at creation), nor a namespace in the build (fails the build). The options are a union on `mode`: library mode emits no virtual module, so `variants` there is a type error, and throws at creation for an untyped caller. |
 
 | | `mode: 'library'` | `mode: 'app'` |
 |---|---|---|

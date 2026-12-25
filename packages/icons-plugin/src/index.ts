@@ -15,17 +15,22 @@ import { markedVariant, resolvedId, variantMarker, variantOf, type VariantFilter
 export type { VariantFilter } from './virtual.ts';
 export { collectIconRefs } from './collect.ts';
 
-/** How {@link weaselIcons} treats the build it runs in. */
-export interface WeaselIconsOptions {
-  /**
-   * `library` only rewrites `icon()` calls, under vite, rollup, rolldown or esbuild. `app` also emits
-   * `virtual:weasel-icons` and its variants, and needs vite, rollup or rolldown: the others have no
-   * hook to fill them in once every module is seen.
-   */
-  mode: 'library' | 'app';
-  /** Extra variants, each loadable as `virtual:weasel-icons/<name>`. */
-  variants?: Record<string, VariantFilter>;
-}
+/**
+ * How {@link weaselIcons} treats the build it runs in. `library` only rewrites `icon()` calls, under vite, rollup,
+ * rolldown or esbuild. `app` also emits `virtual:weasel-icons` and its variants, and needs vite, rollup or rolldown:
+ * the others have no hook to fill them in once every module is seen.
+ */
+export type WeaselIconsOptions =
+  | {
+      mode: 'library';
+      /** Library mode emits no virtual module for a variant to fill, so it takes none. */
+      variants?: never;
+    }
+  | {
+      mode: 'app';
+      /** Extra variants, each loadable as `virtual:weasel-icons/<name>`. */
+      variants?: Record<string, VariantFilter>;
+    };
 
 const MINIFIED = 'esbuild drops the @icon annotation that library mode leaves on each icon ref when it minifies whitespace; set minifyWhitespace to false, or leave minify unset';
 
@@ -76,6 +81,9 @@ function compiledPlugin<R>(transform: (this: Ctx, code: string, id: string) => R
  */
 export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnplugin((options: WeaselIconsOptions, meta) => {
   assertBundler(options.mode, meta.framework);
+  if (options.mode === 'library' && options.variants !== undefined) {
+    throw new Error('weaselIcons: library mode emits no virtual:weasel-icons module, so it takes no variants');
+  }
   const variants = options.variants ?? {};
   for (const name of Object.keys(variants)) {
     if (name === 'all' || name === '') throw new Error(`weaselIcons: a custom variant cannot be named "${name}"`);

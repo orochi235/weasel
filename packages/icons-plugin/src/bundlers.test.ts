@@ -29,4 +29,12 @@ describe('the bundlers weaselIcons runs under', () => {
     expect(() => weaselIcons.esbuild({ mode: 'library' })).not.toThrow();
     expect(() => weaselIcons.vite({ mode: 'app' })).not.toThrow();
   });
+
+  it('refuses variants in library mode, where no virtual module could hold them', () => {
+    const variants = { picker: { tags: ['tool'] } };
+    // @ts-expect-error library mode's options have no variants
+    expect(() => weaselIcons.vite({ mode: 'library', variants })).toThrow(/library mode .* takes no variants/);
+    expect(() => weaselIcons.vite({ mode: 'library', variants: undefined })).not.toThrow();
+    expect(() => weaselIcons.rollup({ mode: 'app', variants })).not.toThrow();
+  });
 });
