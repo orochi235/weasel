@@ -30,7 +30,9 @@ export interface MermaidLink {
 
 export type MermaidStmt =
   | { kind: 'chain'; groups: MermaidNodeRef[][]; links: MermaidLink[]; line: number }
-  | { kind: 'subgraph'; id: string; title?: string; stmts: MermaidStmt[]; line: number }
+  /** `anonymous` where it is declared by a title alone that holds whitespace: then `id` is its title and names nothing,
+   *  as in Mermaid, and each such declaration is a subgraph of its own. */
+  | { kind: 'subgraph'; id: string; title?: string; anonymous?: true; stmts: MermaidStmt[]; line: number }
   | { kind: 'direction'; value: string; line: number }
   | { kind: 'classDef'; names: string[]; props: StyleProps; line: number }
   | { kind: 'class'; ids: string[]; className: string; line: number }
@@ -143,6 +145,7 @@ export function parseFlowchart(text: string): MermaidFlowchart {
     const t = peek();
     let id: string;
     let title: string | undefined;
+    let anonymous = false;
     if (t?.kind === 'word') {
       i++;
       id = t.value;
@@ -154,10 +157,11 @@ export function parseFlowchart(text: string): MermaidFlowchart {
     } else if (t?.kind === 'rest') {
       i++;
       id = title = /^"([^"]*)"$/.exec(t.value)?.[1] ?? t.value;
+      anonymous = /\s/.test(id);
     } else {
       throw lineError('Mermaid', line, 'a subgraph needs a name');
     }
-    return { kind: 'subgraph', id, ...(title !== undefined ? { title } : {}), stmts: block(line), line };
+    return { kind: 'subgraph', id, ...(title !== undefined ? { title } : {}), ...(anonymous ? { anonymous: true as const } : {}), stmts: block(line), line };
   }
 
   function nodeRef(): MermaidNodeRef {

@@ -65,7 +65,11 @@ class MermaidReader {
   accDescr: string | undefined;
   links = 0;
 
-  constructor(readonly subgraphIds: ReadonlySet<string>, readonly edgeIds: ReadonlySet<string>) {}
+  constructor(
+    readonly subgraphIds: ReadonlySet<string>, readonly edgeIds: ReadonlySet<string>,
+    /** The ids given subgraphs a file names none for. */
+    readonly anonymous: ReadonlyMap<MermaidStmt, string>,
+  ) {}
 
   mention(ref: MermaidNodeRef, cluster: string | null): void {
     if (this.edgeIds.has(ref.id) && ref.shape === undefined && ref.meta !== undefined) {
@@ -158,9 +162,11 @@ class MermaidReader {
           }
         });
       } else if (s.kind === 'subgraph') {
-        this.membership.openCluster(s.id, cluster);
-        if (!this.subgraphs.has(s.id)) this.subgraphs.set(s.id, s.title);
-        this.walk(s.stmts, s.id);
+        const id = this.anonymous.get(s) ?? s.id;
+        this.membership.openCluster(id, cluster);
+        if (!this.subgraphs.has(id)) this.subgraphs.set(id, s.title);
+        else this.warnings.list('Mermaid subgraphs declared twice were joined under the first, its title and place kept', id);
+        this.walk(s.stmts, id);
       } else if (s.kind === 'direction') {
         this.warnings.add('Mermaid subgraph directions were dropped; the page runs one way.');
       } else if (s.kind === 'classDef') {
@@ -209,7 +215,39 @@ function edgeIdsOf(stmts: readonly MermaidStmt[], out = new Set<string>()): Set<
 }
 
 function subgraphIdsOf(stmts: readonly MermaidStmt[], out = new Set<string>()): Set<string> {
-  for (const s of stmts) if (s.kind === 'subgraph') subgraphIdsOf(s.stmts, out.add(s.id));
+  for (const s of stmts) if (s.kind === 'subgraph') subgraphIdsOf(s.stmts, s.anonymous ? out : out.add(s.id));
+  return out;
+}
+
+/** Every id the file names: its nodes', its links', and its named subgraphs'. */
+function namedIdsOf(stmts: readonly MermaidStmt[], out = new Set<string>()): Set<string> {
+  for (const s of stmts) {
+    if (s.kind === 'subgraph') namedIdsOf(s.stmts, s.anonymous ? out : out.add(s.id));
+    if (s.kind === 'chain') {
+      for (const g of s.groups) for (const ref of g) out.add(ref.id);
+      for (const l of s.links) if (l.id !== undefined) out.add(l.id);
+    }
+  }
+  return out;
+}
+
+/** An id for each subgraph declared by a title holding whitespace: its title where that is free, else the first free
+ *  `title-n`, free of every id the file names. */
+function anonymousIdsOf(stmts: readonly MermaidStmt[]): Map<MermaidStmt, string> {
+  const taken = namedIdsOf(stmts);
+  const out = new Map<MermaidStmt, string>();
+  const visit = (list: readonly MermaidStmt[]): void => {
+    for (const s of list) {
+      if (s.kind !== 'subgraph') continue;
+      if (s.anonymous) {
+        const id = freshId(s.id, taken, { bare: true });
+        taken.add(id);
+        out.set(s, id);
+      }
+      visit(s.stmts);
+    }
+  };
+  visit(stmts);
   return out;
 }
 
@@ -228,7 +266,7 @@ function subgraphContainerIds(subgraphs: readonly string[], nodes: ReadonlyMap<s
 /** Reads a Mermaid flowchart into a one-page document, its `notation` unset. Throws, naming the line, on text that is not one. */
 export function readFlowchart(text: string): ImportResult {
   const chart = parseFlowchart(text);
-  const r = new MermaidReader(subgraphIdsOf(chart.stmts), edgeIdsOf(chart.stmts));
+  const r = new MermaidReader(subgraphIdsOf(chart.stmts), edgeIdsOf(chart.stmts), anonymousIdsOf(chart.stmts));
   r.walk(chart.stmts, null);
   for (const i of r.linkStyles.keys()) {
     if (i !== 'default' && i >= r.links) r.warnings.list('Mermaid linkStyle numbers that match no link were dropped', String(i));

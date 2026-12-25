@@ -211,6 +211,25 @@ describe('a subgraph title holding a character reference', () => {
   });
 });
 
+describe('subgraphs declared by the same title', () => {
+  it('stay apart, nested or side by side, where the title holds a space', () => {
+    const nested = readFlowchart('flowchart TD\nsubgraph "In review"\nA\nsubgraph "In review"\nB\nend\nend');
+    const data = asGraph(nested.document.pages[0]!).data;
+    expect(data.containers?.map((c) => [c.id, c.label, c.members])).toEqual([
+      ['In review', 'In review', ['A', 'In review-1']], ['In review-1', 'In review', ['B']],
+    ]);
+    expect(nested.warnings).toEqual([]);
+    const siblings = asGraph(readFlowchart('flowchart TD\nsubgraph In review\nA\nend\nsubgraph In review\nB\nend').document.pages[0]!).data;
+    expect(siblings.containers?.map((c) => [c.id, c.members])).toEqual([['In review', ['A']], ['In review-1', ['B']]]);
+  });
+
+  it('join under the first where the title is one word, which is its id, with a warning naming it', () => {
+    const read = readFlowchart('flowchart TD\nsubgraph S [First]\nA\nend\nsubgraph S [Second]\nB\nend');
+    expect(asGraph(read.document.pages[0]!).data.containers?.map((c) => [c.id, c.label, c.members])).toEqual([['S', 'First', ['A', 'B']]]);
+    expect(read.warnings).toEqual(['Mermaid subgraphs declared twice were joined under the first, its title and place kept: S.']);
+  });
+});
+
 describe('reading a linkStyle curve', () => {
   it('keeps the styles after "interpolate <curve>", and warns that the curve was dropped', () => {
     const { document, warnings } = readFlowchart('flowchart TD\nA-->B\nlinkStyle 0 interpolate basis stroke:#f00,stroke-width:4px');
