@@ -11,7 +11,9 @@
   "packages/core/src/input/usePublishPointer.ts",
   "packages/core/src/kitSettings.ts",
   "packages/core/src/kitSettingsSchema.ts",
+  "packages/core/src/layout/dropOps.ts",
   "packages/core/src/layout/index.ts",
+  "packages/core/src/layout/sceneKey.ts",
   "packages/core/src/layout/types.ts",
   "packages/core/src/test-hook/createTestHook.ts",
   "packages/core/src/test-hook/install.ts",
@@ -112,6 +114,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "de0cefd2b21863013c47074631217af414c4082a",
    "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3194628,
+   "minutes": 1.4007666666666667,
+   "at": "2026-12-24T06:02:13.932Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3201482,
+   "minutes": 1.2227,
+   "at": "2026-12-24T06:03:30.083Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.30002359999999995,
+   "minutes": 1.2693999999999999,
+   "at": "2026-12-24T06:04:47.543Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.35653670000000004,
+   "minutes": 1.7323,
+   "at": "2026-12-24T06:06:35.387Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3377306,
+   "minutes": 1.2563666666666666,
+   "at": "2026-12-24T06:07:53.401Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -338,6 +395,525 @@
      7
     ]
    }
+  },
+  {
+   "id": "D11",
+   "claim": "Element-scoped key polling can leave keys stuck down when its iframe loses focus",
+   "where": "packages/core/src/input/keyState.ts:166 (createKeyState.attach)",
+   "severity": "medium",
+   "scenario": "Attach to a focused game host inside a same-origin iframe from the parent React tree. Hold a movement key and switch to another window. Blur and visibility listeners are installed on the parent's globals, so an iframe blur can leave movement held when the corresponding keyup is missed.",
+   "size": "function",
+   "cause": "lifecycle listeners use ambient globals instead of the target's document and window",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "packages/core/src/input/keyState.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "Releasing an owned key in a text field still cancels its keyup",
+   "where": "packages/core/src/input/keyState.ts:158 (createKeyState.attach)",
+   "severity": "low",
+   "scenario": "A window-scoped game poll owns Space. Type a space in an editable control that checks defaultPrevented in a keyup handler. The poll skips the editable keydown but claims the keyup even though it never owned the press. It should update its held state without claiming the editable event.",
+   "size": "line",
+   "cause": "release bookkeeping and default prevention share an unconditional keyup path",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     12
+    ]
+   },
+   "fix": [
+    "packages/core/src/input/keyState.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "Captured drags leave a stale published pointer after release outside the surface",
+   "where": "packages/core/src/input/usePublishPointer.ts:66 (usePublishPointer)",
+   "severity": "medium",
+   "scenario": "Press on a surface that captures the pointer, drag outside, and release. Captured moves still target the surface, so they remove the outside flag even though the point is physically outside. The held-set subscriber then skips cleanup. A later pointerleave can repair this on browsers that deliver one, but the release itself leaves the stale position.",
+   "size": "function",
+   "cause": "outside tracking uses event targeting under capture",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     12
+    ]
+   },
+   "fix": [
+    "packages/core/src/input/usePublishPointer.ts"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "A code-less key can stay down when its key value changes before release",
+   "where": "packages/core/src/input/keyState.ts:67 (idOf)",
+   "severity": "low",
+   "scenario": "A virtual keyboard reports an empty code and a key of \"!\" on Shift+1. Release Shift before releasing the digit, which now reports \"1\". The release deletes the entry for \"1\" and isKeyDown(\"!\") remains true until a lifecycle reset.",
+   "size": "function",
+   "cause": "code-less keyup assumes the same logical key value as keydown",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Same-position updates cannot transfer ownership between pointer publishers",
+   "where": "packages/core/src/input/usePublishPointer.ts:49 (usePublishPointer)",
+   "severity": "medium",
+   "scenario": "Two publishers with the same camera coordinates and null view IDs share a provider. An outside drag from A publishes a point, then a move on B publishes that same world point. The store deduplicates B's value and B never becomes its owner. Releasing A outside clears B's pointer even though B published most recently.",
+   "fix": [
+    "packages/routing/src/ambient/PointerContext.tsx",
+    "packages/core/src/input/usePublishPointer.ts"
+   ],
+   "size": "design",
+   "cause": "publisher ownership is inferred from changes in the position value",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Pointer cancellation inside the element leaves a touch position published",
+   "where": "packages/core/src/input/usePublishPointer.ts:78 (usePublishPointer)",
+   "severity": "low",
+   "scenario": "Move a held touch inside the surface and let the browser cancel the gesture for scrolling. The held tracker removes the pointer before the terminating pointerleave. Cleanup currently relies on that leave reaching the element because the held subscriber only processes already-outside pointers. If the surface is reparented during the browser gesture and the original boundary event misses it, the canceled touch remains the paste point.",
+   "size": "function",
+   "cause": "cancel is treated as an ordinary release and never directly clears the position",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Rotated drop-region callbacks are documented in the wrong frame",
+   "where": "packages/core/src/layout/types.ts:178 (LayoutStrategy)",
+   "severity": "medium",
+   "scenario": "Define a dropRegion covering the leading half of a rotated container using the promised upright frame. The drop picker passes bounds from the rotated pose's world AABB and subtracts that AABB's origin from the world point. The region stays aligned to world axes, so the drop can land outside the half the author intended or reject a point inside it.",
+   "fix": [
+    "packages/editing/src/actions/move/layout/container.ts",
+    "packages/core/src/layout/types.ts"
+   ],
+   "size": "function",
+   "cause": "the blanket frame contract conflicts with the drop hit-test path",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Core's entry documentation points to a function exported by Editing, not core",
+   "where": "packages/core/src/index.ts:16 (package documentation)",
+   "severity": "low",
+   "scenario": "Follow the core entry's non-rect pose instructions and import snapBackOrDelete from the package being documented. The named import fails because the function is exported from @weasel-js/editing. The example needs to identify the package that supplies the behavior.",
+   "size": "line",
+   "cause": "documentation references an editing export without its package",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A density listener can run indefinitely when it rearms the same query during fire",
+   "where": "packages/core/src/testing/matchMedia.ts:27 (makeMatchMedia.fire)",
+   "severity": "low",
+   "scenario": "Fire a resolution query while testing watchDevicePixelRatio with the same devicePixelRatio, such as when simulating a delayed notification after zooming away and back. The watcher removes and re-adds its callback for the same query. The live Set iterator visits the newly appended callback indefinitely, so the test hangs. A browser dispatch does not recursively deliver one event to the replacement registration.",
+   "size": "line",
+   "cause": "dispatch iterates a live listener set that callbacks can mutate",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Adopting a surface into a popout strands its outside-drag listener on the old document",
+   "where": "packages/core/src/input/usePublishPointer.ts:95 (usePublishPointer)",
+   "severity": "medium",
+   "scenario": "Adopt the same publishing element into a same-origin popout, press there, and drag outside without pointer capture. heldPointers rehomes on the new press, but the publisher listens for outside moves on the old document. The shared store stops following the drag at the edge instead of reporting the new document's moves.",
+   "fix": [
+    "packages/core/src/input/usePublishPointer.ts"
+   ],
+   "size": "function",
+   "cause": "document captured at setup",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Internal focus changes clear held keys when the surface is in a popout",
+   "where": "packages/core/src/input/keyState.ts:172 (createKeyState)",
+   "severity": "medium",
+   "scenario": "Attach to a host in a same-origin popout and hold a key while tabbing between two descendants. The new focus node belongs to the popout realm and fails the opener's instanceof Node check, so focusout clears the poll and untaken presses. Focus remains inside the attached host and the state should survive.",
+   "fix": [
+    "packages/core/src/input/keyState.ts"
+   ],
+   "size": "line",
+   "cause": "cross-realm Node check",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Imperative tool activation disappears when tools have no shortcuts",
+   "where": "packages/core/src/tools/useKeybindings.ts:87 (useKeybindings)",
+   "severity": "medium",
+   "scenario": "Mount with a nonempty tool registry whose tool definitions omit keybinding, then call the documented registry.trigger('tool.activate', { toolId }) from a toolbar. No binding is built, so the action is never registered and the toolbar cannot activate an otherwise eligible tool. Removing the last shortcut should remove the key binding while retaining the documented imperative action.",
+   "fix": [
+    "packages/core/src/tools/useKeybindings.ts"
+   ],
+   "size": "line",
+   "cause": "action registration depends on shortcut count",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A refused test hook installation still modifies the window",
+   "where": "packages/core/src/test-hook/install.ts:28 (installTestHookIfRequested)",
+   "severity": "low",
+   "scenario": "In a development page with ?test=1, let a host own window.__weaselTest and mount a canvas. Installation returns null as promised, but liveList has already written an empty array to the window under the shared symbol. The documented refusal leaves the window untouched.",
+   "fix": [
+    "packages/core/src/test-hook/install.ts"
+   ],
+   "size": "line",
+   "cause": "allocation before ownership check",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A keyup whose propagation is stopped never reaches the key state, leaving the raw key poll stuck down",
+   "where": "packages/core/src/input/keyState.ts:178 (createKeyState)",
+   "severity": "medium",
+   "scenario": "Hold W on a window-scoped game, then focus an overlay which stops keyup propagation while W is still held. Releasing W in that overlay never reaches the window's bubble listener, so the game keeps moving until the next W release or window blur. The raw poll promises to see keys regardless of whether a binding claims them.",
+   "size": "line",
+   "cause": "raw keyboard tracking uses bubbling listeners",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A held drag can switch from the inner publisher to the outer publisher while the pointer is off both surfaces",
+   "where": "packages/core/src/input/usePublishPointer.ts:88 (usePublishPointer)",
+   "severity": "medium",
+   "scenario": "Two nested surfaces share a pointer store and return different world positions. The outer surface mounts first, then the inner one mounts. A press inside the inner surface is tracked by both. Upon dragging outside both, the outer document listener runs first and marks the event published, so the inner surface loses the precedence it had for moves inside it.",
+   "size": "design",
+   "cause": "document listeners arbitrate by registration order rather than surface nesting",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A synchronous pointer subscriber that writes during a publish can make the publisher clear another writer's position",
+   "where": "packages/core/src/input/usePublishPointer.ts:50 (usePublishPointer)",
+   "severity": "low",
+   "scenario": "A store subscriber supplied by a host synchronously replaces a published position with its own constrained position. The store notifies before set returns, so the publisher reads back the subscriber's replacement and claims it as its own. Leaving the element or unmounting clears that replacement even though another writer set it.",
+   "fix": [
+    "packages/routing/src/ambient/PointerContext.tsx"
+   ],
+   "size": "design",
+   "cause": "ownership is inferred from the store after synchronous notifications",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Disposing an older probe registration can delete the newer registration that replaced it",
+   "where": "packages/core/src/test-hook/createTestHook.ts:29 (createTestHook)",
+   "severity": "low",
+   "scenario": "A demo registers a stable getter under one probe name, then registers that same getter again before disposing the first registration. The older disposer sees the same function reference and deletes the replacement, so the probe reads undefined while its newer registration is still live.",
+   "size": "function",
+   "cause": "the callback identity is reused as the registration identity",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "packages/core/src/test-hook/createTestHook.ts"
+   ]
+  },
+  {
+   "id": "D28",
+   "claim": "A sibling surface's hover can override the position published by the surface holding the drag",
+   "where": "packages/core/src/input/usePublishPointer.ts:88 (usePublishPointer)",
+   "severity": "medium",
+   "scenario": "Press in surface A, then move over surface B without capture, with both sharing a store. B publishes in its element listener. A's document listener sees that the event already reached the store and skips its own publication, even though A is still held. On the next move over plain DOM the same drag switches back to A. A drag consumer polling the store can receive coordinates in B's unrelated camera while the drag remains owned by A.",
+   "size": "function",
+   "cause": "hover claims the event before the held publisher",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "An element-scoped key poll clears held keys when focus moves to a slotted child",
+   "where": "packages/core/src/input/keyState.ts:170 (createKeyState)",
+   "severity": "low",
+   "scenario": "Attach to a shadow-tree wrapper around a slot. Hold a movement key on a focusable child of the wrapper, then Tab to a focusable light-DOM child assigned to the slot. The wrapper continues to receive the slotted child's keyboard events through the composed path, but contains() returns false for the new focus target and clears the movement key prematurely.",
+   "size": "function",
+   "cause": "focus containment uses the light DOM tree",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "The contains fallback documentation gives the wrong boundary for a turned container",
+   "where": "packages/core/src/layout/types.ts:229 (LayoutStrategy.contains)",
+   "severity": "low",
+   "scenario": "Omit contains for a turned rectangle and release over a corner of its world AABB outside the turned body. The documented axis-aligned test predicts a hit. poseHoldsPoint maps the point into the upright view before testing its bounds, so the drop misses.",
+   "size": "line",
+   "cause": "stale fallback documentation",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Test snapshots expose the scene's own typed-array payloads instead of copies",
+   "where": "packages/core/src/test-hook/createTestHook.ts:14 (createTestHook.getScene)",
+   "severity": "medium",
+   "scenario": "A canvas stores a typed-array payload and a test modifies the array from getScene to prepare an expected snapshot. sharedJSON returns the scene's array and development freezing skips typed arrays, so the write changes the live payload without an operation or notification. The regular scene snapshot copies typed arrays.",
+   "fix": [
+    "packages/core/src/test-hook/types.ts"
+   ],
+   "size": "line",
+   "cause": "internal shared serialization used for public snapshots",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A held pointer stops publishing outside the surface when the move event targets the document itself",
+   "where": "packages/core/src/input/usePublishPointer.ts:88 (onDocMove)",
+   "severity": "medium",
+   "scenario": "Start a drag on a publishing canvas and move outside it. An outside element that stops pointermove propagation prevents the document bubble listener from seeing the move, so the world position freezes during the drag despite the capture-phase hold tracker still recognizing that pointer.",
+   "fix": [
+    "packages/core/src/input/usePublishPointer.ts"
+   ],
+   "size": "function",
+   "cause": "outside moves depend on document bubbling",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Escape can keep the default from a replaced tools takeover",
+   "where": "packages/core/src/tools/useKeybindings.ts:64 (useKeybindings)",
+   "severity": "medium",
+   "scenario": "Pass one consumer ToolsApi to SceneCanvas, then replace it with a different tool set whose starting active tool has a different ID. After selecting a second tool in the replacement set, Escape still targets the first set's initial ID. If the replacement has no such ID, Escape does nothing.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/useToolKeybindings.ts"
+   ],
+   "size": "design",
+   "cause": "a single mount snapshot spans all takeover APIs",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -356,8 +932,28 @@
     "at": "2026-11-25T21:13:47.710Z",
     "findings": 3
    }
-  ]
+  ],
+  "lines": 2937
  },
  "lines": 1320,
- "firstArea": "core_2"
+ "firstArea": "core_2",
+ "reviewAt": "827fe365d14afb65ea7c22a3528b773abd403ace",
+ "fixMoves": [
+  {
+   "run": 576,
+   "after": 7,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "a1614e8cd6422d071cc830c1b01b2a8d7c062ec0",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 7,
+   "from": "a1614e8cd6422d071cc830c1b01b2a8d7c062ec0",
+   "to": "827fe365d14afb65ea7c22a3528b773abd403ace",
+   "kept": 0.958,
+   "gained": 2
+  }
+ ]
 }

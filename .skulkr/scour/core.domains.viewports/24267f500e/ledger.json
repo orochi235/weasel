@@ -33,6 +33,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.328351,
+   "minutes": 1.4333500000000001,
+   "at": "2026-12-24T04:46:30.091Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3270785,
+   "minutes": 1.5475333333333334,
+   "at": "2026-12-24T04:48:20.410Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3309138,
+   "minutes": 1.5206666666666668,
+   "at": "2026-12-24T04:49:57.530Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3124002,
+   "minutes": 1.24175,
+   "at": "2026-12-24T04:51:19.956Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3120459,
+   "minutes": 1.3524333333333334,
+   "at": "2026-12-24T04:52:59.869Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
   }
  ],
  "defects": [
@@ -62,6 +117,404 @@
    "cause": "preview map not cleared or rebased on scene change",
    "size": "function",
    "confidence": "likely"
+  },
+  {
+   "id": "D2",
+   "claim": "Canceling from a pose producer can leave a frozen preview behind",
+   "where": "packages/core/src/domains/poseRun/usePoseRun.ts:157 (tick)",
+   "severity": "medium",
+   "scenario": "A step callback calls the run's cancel method when its layout loses its target and returns a frame. Cancel drops the hold, but the same tick then publishes the returned poses and requests another frame. The next tick sees the run stopped and returns, leaving those overrides visible. A canceled run should discard that frame.",
+   "size": "function",
+   "cause": "frame publication proceeds after reentrant cancellation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/core/src/domains/poseRun/usePoseRun.ts"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "Presentation can repeatedly advance to the same page",
+   "where": "packages/core/src/domains/presentation/presentationStep.ts:59 (pageShown)",
+   "severity": "medium",
+   "scenario": "Place a 100×400 page between two 600×400 pages with 20 world units between them in a horizontal run, and present in a 1000×400 viewport. Fitting the narrow page shows the whole page plus more area from each neighbor than from the page itself. If the preceding page wins the overlap tie, every Next press after arriving at the narrow page advances back to that same narrow page. A press following a successful fit should advance from the page fitted.",
+   "size": "design",
+   "cause": "navigation infers the fitted page from overlap",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/core/src/domains/presentation/presentationStep.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "A zero-area page claims presentation keys without moving the camera",
+   "where": "packages/core/src/domains/presentation/presentationContribution.ts:73 (presentationAction)",
+   "severity": "medium",
+   "scenario": "A scene page run begins with a 0×0 page, which page validation permits. Home finds that page and enables the action, but the fit rejects it and leaves the camera unchanged. The key should fall through when the action cannot perform the step.",
+   "fix": [
+    "packages/core/src/domains/presentation/presentationContribution.ts",
+    "packages/core/src/domains/presentation/presentationStep.ts"
+   ],
+   "size": "function",
+   "cause": "eligibility checks page lookup without checking fit",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Entered operand outlines can show geometry clipped out of the boolean input",
+   "where": "packages/core/src/domains/selection/enteredOperands.ts:26 (enteredOperandOutlines)",
+   "severity": "medium",
+   "scenario": "Enter a boolean group with a clipped ordinary group as one operand. Place a rectangle across the clip edge within that operand. The boolean derivation cuts the group operand to its clip, but the overlay skips the group and outlines the entire rectangle, including the part that contributes nothing. Operand outlines should respect the group's clip.",
+   "size": "function",
+   "cause": "descendant outline walk discards group clips",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Read-only CanvasViews still offer marker drag targets",
+   "where": "packages/core/src/domains/viewports/viewMarker.ts:113 (grabViewMarker)",
+   "severity": "medium",
+   "scenario": "Give a CanvasView a controlled view and omit onViewChange, then draw its marker in a different view. Pressing on the marker returns a grab and starts the drag action, but useViewAim rejects every setAim write. That press should fall through because the source has no writer.",
+   "fix": [
+    "packages/core/src/domains/viewports/viewMarker.ts",
+    "packages/core/src/canvas/viewRegistry.tsx",
+    "packages/core/src/canvas/useViewAim.ts"
+   ],
+   "size": "design",
+   "cause": "named source treated as writable without checking capabilities",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Replacing a marker's external source leaves its redraw listener on the old source",
+   "where": "packages/core/src/domains/viewports/viewMarker.ts:61 (createViewMarkerLayer)",
+   "severity": "medium",
+   "scenario": "Keep the same ViewMarker id and target while switching its source between two external stores with stable subscriptions. The prop update redraws once using the new aim, then notifications from the new store leave the outline stale until another canvas redraw. The old store retains the listener until the layer is resubscribed or removed.",
+   "fix": [
+    "packages/core/src/canvas/ViewMarker.tsx"
+   ],
+   "size": "line",
+   "cause": "source changes do not refresh the layer subscription",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Off-frame marker area can make its visible interior undraggable",
+   "where": "packages/core/src/domains/viewports/viewMarker.ts:120 (grabViewMarker)",
+   "severity": "medium",
+   "scenario": "In a 100×100 frame the marker spans x=-100 to 30 and y=0 to 100. It covers only 30% of the frame, but its full polygon area exceeds 75% of the frame, so an interior press at (15,50) misses. The documented threshold is how much of the frame the marker covers.",
+   "size": "function",
+   "cause": "coverage uses unclipped polygon area",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/core/src/domains/viewports/viewMarker.ts"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "Viewport accepts incompatible source data types without a mapper",
+   "where": "packages/core/src/domains/viewports/viewportLayer.ts:114 (createViewportLayer)",
+   "severity": "medium",
+   "scenario": "A caller builds createViewportLayer<Outer, Inner> with a source layer whose draw reads an Inner-only nested property and omits data. This typechecks, but the layer receives an Outer and throws when reading the nested property. The options should require a mapper when outer data cannot be passed to the source layers.",
+   "size": "design",
+   "cause": "optional data mapper with independently selectable source type",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/core/src/domains/viewports/viewportLayer.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "A thunked viewport stack draws replacement layers without subscribing to them",
+   "where": "packages/core/src/domains/viewports/viewportLayer.ts:123 (createViewportLayer)",
+   "severity": "medium",
+   "scenario": "A raw viewport uses a source thunk that switches between two subscribed layers. After a redraw the second layer is visible, but only changes from the original layer schedule a redraw until the viewport is resubscribed. Changes from the visible layer should repaint it.",
+   "size": "design",
+   "cause": "draw reads live sources while subscription takes a snapshot",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     6
+    ]
+   },
+   "fix": [
+    "packages/core/src/domains/viewports/viewportLayer.ts"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "A kept descendant can be removed with a hidden source group",
+   "where": "packages/core/src/domains/pathEffects/hiddenSources.ts:47 (hiddenSourcesTakenWith)",
+   "severity": "medium",
+   "scenario": "Removing an effect whose hidden source is a group, with a member of that group named in keep, still takes the entire group. The keep check only sees the source root, so the member is removed along with it despite the documented keep behavior.",
+   "fix": [
+    "packages/core/src/domains/pathEffects/hiddenSources.ts"
+   ],
+   "size": "line",
+   "cause": "keep is checked before expanding the removal closure",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A pose run previews a move that it refuses to commit for locked nodes",
+   "where": "packages/core/src/domains/poseRun/usePoseRun.ts:160 (tick)",
+   "severity": "medium",
+   "scenario": "A layout frame moves a previously unlocked node, then the user locks it while the run is active. Later frames still move its visible pose because publication filters pins only. Once the run finishes, commit skips the locked node and it snaps back to its saved position.",
+   "fix": [
+    "packages/core/src/domains/poseRun/usePoseRun.ts"
+   ],
+   "size": "function",
+   "cause": "publication and commit apply different eligibility checks",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Exact aim fitting and marker outlines disagree for a framed rectangle",
+   "where": "packages/core/src/domains/viewports/aim.ts:67 (rectAim.outlineIn)",
+   "severity": "medium",
+   "scenario": "Pass a 100 by 50 rectangle with a quarter-turn rotation as an AimRect. AimRect extends Bounds, which accepts the rotation. viewForAim fits the transformed 50 by 100 box through fitViewToBounds, while the marker projects the unturned 100 by 50 corners. The camera and marker should share a rectangle interpretation.",
+   "size": "design",
+   "cause": "AimRect admits frame fields only the camera honors",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Invoking the marker drag with a different affordance payload throws on movement",
+   "where": "packages/core/src/domains/viewports/viewMarkerDrag.ts:36 (createViewMarkerDragAction)",
+   "severity": "low",
+   "scenario": "A host binds the registered action to a drag with its own affordance and a payload such as { handle: 'center' }. The action accepts the payload as a marker grab and later calls its nonexistent moveTo method. It should decline presses without a marker grab.",
+   "size": "function",
+   "cause": "unchecked affordance payload cast",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The presentation step action accepts conflicting destinations",
+   "where": "packages/core/src/domains/presentation/presentationContribution.ts:44 (requestOf)",
+   "severity": "low",
+   "scenario": "A typed command supplies both by: 1 and end: 'last'. The step action claims one variant per invocation, but its parameter schema accepts both and requestOf silently jumps to the last slide.",
+   "fix": [
+    "packages/core/src/interactions/actions/actionParamSchema.ts"
+   ],
+   "size": "design",
+   "cause": "variant fields are independently optional",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "An exact aim fit is oversized for a subpixel frame",
+   "where": "packages/core/src/domains/viewports/aim.ts:115 (viewForAim)",
+   "severity": "low",
+   "scenario": "During a pane collapse, a CSS frame can be 0.5 px wide while still having positive height. An exact fit of a 100-unit-wide aim asks fitViewToBounds to use the frame width, but that helper floors the available width to 1 px. The resulting camera shows 50 world units across that frame instead of the requested 100.",
+   "size": "function",
+   "cause": "exact fitting inherits the padded fit's one-pixel minimum",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A stale pose hold suppresses the commit callback after switching scenes",
+   "where": "packages/core/src/domains/poseRun/usePoseRun.ts:117 (release), packages/core/src/domains/poseRun/usePoseRun.ts:123 (commit)",
+   "severity": "low",
+   "scenario": "Run a frame in scene A, cancel, replace the scene prop with B, then start and stop before the first frame. The dropped A hold still triggers the scene-mismatch return, skipping B's commitWith(false) and onCommit(0). The same start and stop on a freshly mounted hook invokes both callbacks.",
+   "size": "line",
+   "cause": "released hold retained across runs",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -80,8 +533,27 @@
     "at": "2026-11-25T21:14:42.798Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 2887
  },
  "lines": 1457,
- "firstArea": "core.domains_2"
+ "firstArea": "core.domains_2",
+ "reviewAt": "507b30b67b15aecadb423eee425c48367f2b945d",
+ "fixMoves": [
+  {
+   "run": 575,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "a1614e8cd6422d071cc830c1b01b2a8d7c062ec0",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "a1614e8cd6422d071cc830c1b01b2a8d7c062ec0",
+   "to": "507b30b67b15aecadb423eee425c48367f2b945d",
+   "kept": 0.938
+  }
+ ]
 }
