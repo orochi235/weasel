@@ -70,6 +70,13 @@ describe('createIndexedDbAdapter — stores and versions', () => {
     expect(await records.list('')).toEqual([['a', 1], ['b', 3]]);
   });
 
+  it('gives each of many stores first used at once in a new database its store', async () => {
+    const database = fresh();
+    const adapters = Array.from({ length: 8 }, (_, i) => createIndexedDbAdapter({ database, store: `s${i}` }));
+    await Promise.all(adapters.map((adapter, i) => adapter.set('k', i)));
+    expect(await Promise.all(adapters.map((adapter) => adapter.get('k')))).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+  });
+
   it('opens a database another writer has taken past version 1', async () => {
     const database = fresh();
     await new Promise<void>((resolve, reject) => {

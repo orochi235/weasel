@@ -31,12 +31,15 @@ function request(database: string, store: string, version: number | undefined): 
 async function openWithStore(database: string, store: string): Promise<IDBDatabase> {
   if (typeof indexedDB === 'undefined') throw new StorageAbsentError('[storage] IndexedDB is not available here');
   let db = await request(database, store, undefined);
-  // Another connection upgrading first makes the version stale, so a few tries.
-  for (let tries = 0; typeof db === 'number' && tries < 3; tries++) {
-    db = await request(database, store, db + 1).catch((error: unknown) => {
+  // Another connection upgrading first makes the version stale. Each such round still moves the version on, and one
+  // store more exists after it, so tries go on while it moves; a few rounds that do not move it end them.
+  for (let stalls = 0; typeof db === 'number' && stalls < 3; ) {
+    const was: number = db;
+    db = await request(database, store, was + 1).catch((error: unknown) => {
       if (error instanceof DOMException && error.name === 'VersionError') return request(database, store, undefined);
       throw error;
     });
+    stalls = typeof db === 'number' && db <= was ? stalls + 1 : 0;
   }
   if (typeof db === 'number') {
     throw new Error(`[storage] IndexedDB database "${database}" would not take a store "${store}"`);
