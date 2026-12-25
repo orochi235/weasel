@@ -216,6 +216,12 @@ function watchListeners({ scope, records, replace, teardown }: Patch): void {
   });
 }
 
+/** The global `eval` of `scope`, called indirectly so its code runs in the global scope, not this module's. */
+const globalEval = (scope: Scope): ((code: string) => unknown) => {
+  const own = scope.eval;
+  return typeof own === 'function' ? (code) => own.call(undefined, code) : (code) => globalThis.eval.call(undefined, code);
+};
+
 function watchTimer(
   { scope, records, replace }: Patch,
   pending: Map<number, Pending>,
@@ -233,6 +239,8 @@ function watchTimer(
         records.delete(rec);
       }
       if (typeof cb === 'function') (cb as (...a: unknown[]) => void)(...args);
+      // A string handler runs as script in the global scope, as the timer it stands in for would run it.
+      else globalEval(scope)(String(cb));
     };
     const id = realSet(fire, ms) as unknown as number;
     pending.set(id, { rec, run: fire, clear: () => realClear(id) });

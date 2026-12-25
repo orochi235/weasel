@@ -92,6 +92,29 @@ describe('installLeakProbe', () => {
     expect(probe.live().length).toBe(before);
   });
 
+  it('runs a string timer handler, whether it comes due or is flushed', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const inner = installLeakProbe();
+      const heard = vi.fn();
+      window.addEventListener('leak-probe-ready', heard);
+      try {
+        const later = setTimeout as unknown as (handler: string, ms: number) => number;
+        later("window.dispatchEvent(new Event('leak-probe-ready'))", 10);
+        vi.advanceTimersByTime(10);
+        expect(heard).toHaveBeenCalledTimes(1);
+        later("window.dispatchEvent(new Event('leak-probe-ready'))", 60_000);
+        inner.flush();
+        expect(heard).toHaveBeenCalledTimes(2);
+      } finally {
+        window.removeEventListener('leak-probe-ready', heard);
+        inner.restore();
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('takes its own once helper off a target when a once listener is removed before it fires', () => {
     const inner = installLeakProbe();
     const before = probe.live().length;
