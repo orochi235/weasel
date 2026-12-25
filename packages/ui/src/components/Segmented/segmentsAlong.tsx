@@ -1,4 +1,4 @@
-import { Fragment, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactElement, type RefObject } from 'react';
+import { Fragment, useId, useLayoutEffect, useState, type CSSProperties, type ReactElement, type RefObject } from 'react';
 import { clamp, runPlaceAt, trackShapeD, type RunAlign, type TrackRun, type TrackShape } from '@weasel-js/geom';
 import { screenDirection } from '../Along/rowRun';
 import { useRowRun } from '../Along/useRowRun';
@@ -127,26 +127,22 @@ function Well({ run, pad, cap, stretches }: { run: TrackRun; pad: number; cap: n
 function useWellEnds(root: RefObject<HTMLElement | null>): { pad: number; cap: number } {
   const [pad, setPad] = useState(0);
   const [cap, setCap] = useState(0);
-  const watched = useRef<{ el: HTMLElement; segment: HTMLElement | null; stop: () => void } | null>(null);
-  // After every commit, since a segment can change element under the same key; the observer moves only when it does.
+  const [ends, setEnds] = useState<{ el: HTMLElement | null; segment: HTMLElement | null }>({ el: null, segment: null });
+  // After every commit, since a segment can change element under the same key; it re-renders only when one does.
   useLayoutEffect(() => {
     const el = root.current;
     const segment = el?.querySelector<HTMLElement>(`[${SEGMENT}]`) ?? null;
-    const was = watched.current;
-    if (was !== null && was.el === el && was.segment === segment) return;
-    was?.stop();
-    watched.current = null;
-    if (!el) return;
+    setEnds((was) => (was.el === el && was.segment === segment ? was : { el, segment }));
+  });
+  useLayoutEffect(() => {
+    const { el, segment } = ends;
+    if (el === null) return;
     const measure = (): void => {
       setPad(cssPx(getComputedStyle(el).paddingInlineStart));
       setCap(segment?.offsetHeight ?? 0);
     };
     measure();
-    watched.current = { el, segment, stop: watchResize([el, segment], measure) };
-  });
-  useLayoutEffect(() => () => {
-    watched.current?.stop();
-    watched.current = null;
-  }, []);
+    return watchResize([el, segment], measure);
+  }, [ends]);
   return { pad, cap };
 }
