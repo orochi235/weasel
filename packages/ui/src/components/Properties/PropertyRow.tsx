@@ -1,5 +1,6 @@
-import { type ReactNode, useId, useLayoutEffect, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useId, useLayoutEffect, useMemo, useState } from 'react';
 import { FieldScope } from '../Field/fieldSemantics';
+import { targetOf, useLabelTarget } from '../Field/labelTarget';
 import { type PropertyMetricProps, propertyMetricClass } from './metrics';
 import { RowPropertyHelp } from './PropertyHelp';
 import { drawn } from '../MotifFrame/root';
@@ -168,9 +169,10 @@ export function PropertyRow(props: PropertyRowProps) {
   const tail = trailing ? <em className={`${s.readout} ${s.readoutAfter}`} {...{ [ROW_READOUT_ATTR]: '' }}>{readout}</em> : null;
   const { invalid, describedBy, message } = useRowError(error);
   const multi = { [ROW_ATTR]: '', ...(multiline ? { 'data-multiline': '' } : {}), ...(changed ? { 'data-changed': '' } : {}), ...(mixed ? { 'data-mixed': '' } : {}), ...(disabled ? { 'data-disabled': '' } : {}), ...(invalid ? { 'data-invalid': '' } : {}) };
+  const { target, claim, arrived } = useRowLabelTarget(rowEl, group ? undefined : htmlFor);
   const field = useMemo(
-    () => ({ id: group ? undefined : htmlFor, labelId, label, describedBy, invalid }),
-    [group, htmlFor, labelId, label, describedBy, invalid],
+    () => ({ id: group ? undefined : htmlFor, labelId, label, describedBy, invalid, claim, arrived }),
+    [group, htmlFor, labelId, label, describedBy, invalid, claim, arrived],
   );
   // The readout in the head is the row's too: a slider's names itself after the label as its track does.
   const control = <InsideRow scope={scope}><ReasonTold reason={why} by={helpId}>{holdScope(holds ? props : { ...props, disabled: false }, children)}</ReasonTold></InsideRow>;
@@ -188,13 +190,42 @@ export function PropertyRow(props: PropertyRowProps) {
   ) : (
     <label
       className={cls}
-      htmlFor={htmlFor}
+      htmlFor={target ?? undefined}
       ref={rowRef}
       {...multi}
     >
       {body}
     </label>
   );
+}
+
+/**
+ * What a row's `<label>` points at. A control that names itself keeps its own id and claims it, and the label
+ * follows, or points at nothing when it carries no id, so the wrapping label activates the control inside it. While
+ * an element carrying the row's own id is in the row, that id wins over any claim: it is the control the row was
+ * given. With no `htmlFor` it claims nothing and the label wraps its control.
+ */
+function useRowLabelTarget(
+  row: HTMLElement | null,
+  htmlFor: string | undefined,
+): { target: string | null | undefined; claim?: (id: string | null) => () => void; arrived?: () => void } {
+  const label = useLabelTarget(htmlFor ?? '');
+  const [held, setHeld] = useState(false);
+  const recheck = useCallback(() => {
+    const el = row && htmlFor ? targetOf(row, htmlFor) : null;
+    setHeld(!!el && row!.contains(el));
+  }, [row, htmlFor]);
+  // Each render: the control carrying the row's id may have come or gone with it.
+  useLayoutEffect(recheck);
+  const { arrived: read, claim } = label;
+  const arrived = useCallback(() => {
+    read();
+    recheck();
+  }, [read, recheck]);
+  const labelRef = label.labelRef;
+  useLayoutEffect(() => labelRef(row), [labelRef, row]);
+  if (htmlFor === undefined) return { target: undefined };
+  return { target: held ? htmlFor : label.target, claim, arrived };
 }
 
 /**
