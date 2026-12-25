@@ -189,10 +189,25 @@ it('reads a pnpm packages list at column 0, around comments, or as a flow sequen
     mkdirSync(join(root, d));
     writeFileSync(join(root, d, 'package.json'), '{}');
   }
-  for (const yaml of ['packages:\n- a\n# between\n\n- "b"\ncatalog:\n  x: 1\n', "packages: ['a', b] # both\n"]) {
+  for (const yaml of [
+    'packages:\n- a\n# between\n\n- "b"\ncatalog:\n  x: 1\n',
+    "packages: ['a', b] # both\n",
+    "packages: [\n  'a',\n  b,\n]\n",
+    'packages: ["{a,b}"]\n',
+    '\uFEFFpackages:\n  - "{a,b}"\n',
+  ]) {
     writeFileSync(join(root, 'pnpm-workspace.yaml'), yaml);
     expect(workspacePackageDirs(root)?.sort()).toEqual([join(root, 'a'), join(root, 'b')]);
   }
+});
+
+it('hears a pnpm workspace file that will not parse, and still stops there', () => {
+  const root = temp();
+  writeFileSync(join(root, 'pnpm-workspace.yaml'), 'packages: [a\n  - b: {\n');
+  const heard: string[] = [];
+  expect(workspacePackageDirs(root, (file) => heard.push(file))).toEqual([]);
+  expect(heard).toEqual([join(root, 'pnpm-workspace.yaml')]);
+  expect(() => workspacePackageDirs(root)).toThrow();
 });
 
 it('reads the namespace of a compiled icons.gen whatever its compiler named the call', () => {

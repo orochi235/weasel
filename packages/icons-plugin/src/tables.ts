@@ -1,6 +1,7 @@
 import { existsSync, globSync, lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { basename, dirname, join, parse, resolve } from 'node:path';
 import type { IconTable } from '@weasel-js/icons';
+import { parse as parseYaml } from 'yaml';
 
 /** A JSON file's value, less the byte-order mark some editors write and npm tolerates. */
 export const readJson = (file: string): unknown => JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
@@ -133,24 +134,24 @@ function packageTables(pkg: string, unreadable?: Unreadable): Reach {
   return { files: [...own, ...files, ...(built ? [built] : [])], tables: fromSource.length > 0 ? fromSource : readTables(files, unreadable) };
 }
 
-/** The workspace patterns a `pnpm-workspace.yaml` lists under `packages:`, as a block or a flow sequence. */
-function pnpmWorkspacePatterns(file: string): string[] {
-  const out: string[] = [];
-  const unquote = (item: string) => item.trim().replace(/^(['"])(.*)\1$/, '$2');
-  let inPackages = false;
-  for (const line of readFileSync(file, 'utf8').replace(/^\uFEFF/, '').split(/\r?\n/)) {
-    if (/^\s*(?:#.*)?$/.test(line)) continue;
-    // A block sequence may sit at the key's own indentation, column 0 included.
-    if (!inPackages || !/^\s*-/.test(line)) {
-      if (/^\S/.test(line)) inPackages = /^packages\s*:/.test(line);
-      const flow = /^packages\s*:\s*\[(.*)\]\s*(?:#.*)?$/.exec(line);
-      if (flow) out.push(...flow[1]!.split(',').map(unquote).filter(Boolean));
-      continue;
+/**
+ * The workspace patterns a `pnpm-workspace.yaml` lists under `packages:`. One that will not parse, heard by `unreadable`,
+ * lists none: it still marks a workspace root.
+ */
+function pnpmWorkspacePatterns(file: string, unreadable?: Unreadable): string[] {
+  const read = () => parseYaml(readFileSync(file, 'utf8'), { logLevel: 'error' }) as { packages?: unknown } | null;
+  let doc: { packages?: unknown } | null;
+  if (!unreadable) doc = read();
+  else {
+    try {
+      doc = read();
+    } catch (error) {
+      unreadable(file, error as Error);
+      return [];
     }
-    const item = /^\s*-\s*(['"]?)(.*?)\1\s*(?:#.*)?$/.exec(line);
-    if (item?.[2]) out.push(item[2]);
   }
-  return out;
+  const packages = doc?.packages;
+  return Array.isArray(packages) ? packages.filter((p): p is string => typeof p === 'string') : [];
 }
 
 /** The workspace patterns a root declares: its `package.json` `workspaces` field, else its `pnpm-workspace.yaml`. */
@@ -162,7 +163,7 @@ function workspacePatterns(rootDir: string, unreadable?: Unreadable): string[] |
     if (patterns) return patterns;
   }
   const pnpm = join(rootDir, 'pnpm-workspace.yaml');
-  return existsSync(pnpm) ? pnpmWorkspacePatterns(pnpm) : undefined;
+  return existsSync(pnpm) ? pnpmWorkspacePatterns(pnpm, unreadable) : undefined;
 }
 
 /** The package directories a workspace root declares, by any glob, less those a `!` pattern excludes. */

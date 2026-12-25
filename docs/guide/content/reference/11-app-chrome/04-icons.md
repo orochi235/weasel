@@ -15,7 +15,7 @@ plugin that rewrites each name to a literal and ships only the glyphs a build na
 | `@weasel-js/icons` | `@weasel-js/registry` only. No React, no DOM. | `IconRef` and the name functions, `IconSpec` and the mark layers, the table types, and `createIconRegistry`. |
 | `@weasel-js/icons/shapes` | Nothing more. | `icons`: the `shape` namespace's table (polygons, round shapes, stars), for an app that registers tables by hand. |
 | `@weasel-js/icons/react` | React, an optional peer (`>=18`). | `IconRegistryProvider`, `IconRegistryScope`, `IconRegistryProviderIfRoot`, `useIconRegistry`, `useIconGlyph`, and `useIconVariant`. |
-| `@weasel-js/icons-plugin` | Node at build time. Installs `oxc-parser`, `unplugin`, and `magic-string`; `vite` (`^8.0.0`) is an optional peer. | `weaselIcons`, `WeaselIconsOptions`, `VariantFilter`, and `collectIconRefs`. |
+| `@weasel-js/icons-plugin` | Node at build time. Installs `oxc-parser`, `unplugin`, `magic-string`, and `yaml`; `vite` (`^8.0.0`) is an optional peer. | `weaselIcons`, `WeaselIconsOptions`, `VariantFilter`, and `collectIconRefs`. |
 | `@weasel-js/icons-plugin/virtual` | Types only. | Declarations for `virtual:weasel-icons` and `virtual:weasel-icons/*`. |
 
 `@weasel-js/icons` is tier `base`: core depends on it, so it depends on no other weasel package but
