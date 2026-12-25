@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { holderOf, outermost } from './tree';
+import { holderOf, outermost, type ParentOf } from './tree';
 
 // g ─ a ─ a1
 //   └ b
@@ -43,5 +43,34 @@ describe('a parentOf with a cycle', () => {
 
   it('throws from outermost rather than walking forever', () => {
     expect(() => outermost(['x', 'z'], cyclicParentOf)).toThrow(/cycle/);
+  });
+
+  it('throws from outermost when the cycle runs through selected ids', () => {
+    expect(() => outermost(['a', 'b'], cyclicParentOf)).toThrow(RangeError);
+    expect(() => outermost(['a', 'z'], cyclicParentOf)).toThrow(RangeError);
+    expect(() => outermost(['x', 'a'], cyclicParentOf)).toThrow(RangeError);
+  });
+});
+
+describe('outermost over shared ancestry', () => {
+  it('asks parentOf once per node however many listed ids share it', () => {
+    // A chain n0 ← n1 ← … ← n199, every id listed.
+    const ids = Array.from({ length: 200 }, (_, i) => `n${i}`);
+    let calls = 0;
+    const chain = (id: string) => { calls++; const i = Number(id.slice(1)); return i > 0 ? `n${i - 1}` : null; };
+    expect(outermost([...ids].reverse(), chain)).toEqual(['n0']);
+    expect(calls).toBeLessThanOrEqual(2 * ids.length);
+  });
+});
+
+describe('an id in a tree is never null or undefined', () => {
+  it('refuses either as an id type, since both mean a root has no parent', () => {
+    // @ts-expect-error undefined is never an id, so it cannot be a selected root
+    expect(holderOf(new Set([undefined]), undefined, () => null)).toBeNull();
+    // @ts-expect-error nor can null
+    const nullable: ParentOf<string | null> = () => null;
+    expect(nullable('a')).toBeNull();
+    // @ts-expect-error nor in outermost
+    expect(outermost([null, 'a'], () => undefined)).toEqual([null, 'a']);
   });
 });

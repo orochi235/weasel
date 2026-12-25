@@ -21,14 +21,15 @@ export interface SelectPolicy {
   readonly range?: SelectionExtendKey;
 }
 
-/** What is selected, and the end a range extends from. */
-export interface Selection<K> {
+/** What is selected, and the end a range extends from: `anchor` is `null` when there is none. An id
+ *  is anything but `null` or `undefined`, which never name one. */
+export interface Selection<K extends NonNullable<unknown>> {
   readonly ids: readonly K[];
   readonly anchor: K | null;
 }
 
 /** What a press is resolved against besides the selection: the order a range walks, and which ids are selected only alone. */
-export interface SelectContext<K> {
+export interface SelectContext<K extends NonNullable<unknown>> {
   /** The sequence a range walks. A range without one replaces. */
   readonly order?: readonly K[];
   /** The ids a range from `from` to `to` covers, where the surface decides that rather than an
@@ -50,7 +51,7 @@ export function intentOf(modifiers: SelectModifiers, policy: SelectPolicy): Sele
 
 /** The ids from `from` to `to` in `order`, ends included, in order, less those `forceSingle` holds.
  *  Empty when either end is not in `order`. */
-export function rangeOf<K>(order: readonly K[], from: K, to: K, forceSingle: (id: K) => boolean = never): K[] {
+export function rangeOf<K extends NonNullable<unknown>>(order: readonly K[], from: K, to: K, forceSingle: (id: K) => boolean = never): K[] {
   const a = order.findIndex((id) => sameId(id, from));
   const b = order.findIndex((id) => sameId(id, to));
   if (a < 0 || b < 0) return [];
@@ -59,7 +60,7 @@ export function rangeOf<K>(order: readonly K[], from: K, to: K, forceSingle: (id
 
 /** The selection after pressing `id` with `intent`. Returns `state` itself when nothing changes
  *  hands, so a caller can compare by reference. */
-export function select<K>(state: Selection<K>, id: K, intent: SelectIntent, context: SelectContext<K> = {}): Selection<K> {
+export function select<K extends NonNullable<unknown>>(state: Selection<K>, id: K, intent: SelectIntent, context: SelectContext<K> = {}): Selection<K> {
   const forceSingle = context.forceSingle ?? never;
   if (forceSingle(id)) intent = 'alone';
   if (intent === 'toggle') {
@@ -73,12 +74,12 @@ export function select<K>(state: Selection<K>, id: K, intent: SelectIntent, cont
   return settle(state, { ids: [id], anchor: id });
 }
 
-function rangeIn<K>(context: SelectContext<K>, from: K, to: K, forceSingle: (id: K) => boolean): K[] {
+function rangeIn<K extends NonNullable<unknown>>(context: SelectContext<K>, from: K, to: K, forceSingle: (id: K) => boolean): K[] {
   if (context.between) return once(context.between(from, to)).filter((id) => !forceSingle(id));
   return context.order ? rangeOf(context.order, from, to, forceSingle) : [];
 }
 
-function settle<K>(state: Selection<K>, next: Selection<K>): Selection<K> {
+function settle<K extends NonNullable<unknown>>(state: Selection<K>, next: Selection<K>): Selection<K> {
   const same = sameId(next.anchor, state.anchor)
     && next.ids.length === state.ids.length
     && next.ids.every((id, i) => sameId(id, state.ids[i]));

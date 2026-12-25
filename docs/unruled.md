@@ -1623,9 +1623,6 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-12-07 (the fixer's call, scour fix 380): `foldText`, and so `matchQuery`, typeahead and menu access letters,
   folds a letter whose capital is several letters to those letters, so `STRASSE` finds `Straße` and `fi` finds `ﬁ`.
   Other letters lowercase as before, so the dotless `ı` stays apart from `i`.
-- Open (2026-11-11): `holderOf` and `outermost` never return on a `parentOf` whose parents loop without reaching a
-  selected id.
-- Open (2026-11-11): a range whose `between` lists an id twice selects it twice; a selection store holds it once.
 - 2026-11-18: A keystroke whose bindings' actions all refuse it says why in a toast: `ToastRegion` tells it by
   default (`refusals={false}` opts out), titled with the action's label and reading its reason, one at a time, and
   of several regions only the one mounted last. An autorepeat and a `keyHeld` binding tell nothing, and nor does a
@@ -5110,6 +5107,15 @@ Calls the lanes made without a ruling:
 - 2026-11-28 (the fixer's call): `holderOf`, and `outermost` through it, throw a `RangeError` naming an id when
   `parentOf` leads back to one the walk already passed, with no override. Stopping at the cycle and answering
   `null` was the alternative; it would hide a broken tree as an unselected node.
+  `holderOf` stops at the first selected id it meets, so a cycle beyond it goes unseen; `outermost` walks every listed
+  id's ancestry to its root on its own (2026-12-24, scour fix 1728), so a cycle through selected ids throws there too
+  rather than dropping each of them as held by another.
+- 2026-12-24 (the ruling's direction, scour fix 1728): an id is never `null` or `undefined`. `Selection`,
+  `SelectContext`, `select`, `rangeOf`, `ParentOf`, `holderOf` and `outermost` constrain `K extends
+  NonNullable<unknown>`, so an id type that would collide with "no anchor", "no parent" or "nothing holds it" is a
+  compile error rather than a silent wrong answer. A tagged anchor (`{ id: K } | null`) and a tagged holder result were
+  the alternative; they would keep nullable ids at the cost of every reader unwrapping one, and `ParentOf` would
+  still need a sentinel. `SelectionStore` stays unconstrained: it holds ids and gives none of them a meaning.
 
 ## Audit scour fix twenty-one (2026-11-28): scale
 
