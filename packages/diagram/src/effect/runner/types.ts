@@ -15,7 +15,8 @@ export interface EffectEvalContext {
   sources: Readonly<Record<string, unknown>>;
   /** Seconds of play time. */
   time: number;
-  /** Aborted when the run is abandoned. */
+  /** Aborted when the run is abandoned: its signal aborts, or a runner resets or drops the step under way (a new
+   *  pipeline, sources or options). Never aborted for a run that reached its end. */
   signal: AbortSignal;
 }
 

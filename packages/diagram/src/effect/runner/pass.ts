@@ -32,7 +32,8 @@ export interface EffectPass {
   /** The run so far: a new object after each step. */
   readonly run: EffectRun;
   /** Disposes every value the pass made. Its previews are the caller's. A disposer that throws is
-   *  reported as an uncaught error, and the rest still run. */
+   *  reported as an uncaught error, and the rest still run. A pass with stages left is abandoned: the signal its
+   *  evaluators were handed aborts, and a step under way rejects; what that step made is disposed once it settles. */
   dispose(): void;
 }
 
@@ -53,7 +54,20 @@ export function createOwnedPass(
   const owned: Array<[EffectStage, Readonly<Record<string, unknown>>]> = [];
   const sources = opts.sources ?? {};
   const size = previewBoxFor(opts.previewSize);
-  const signal = opts.signal ?? new AbortController().signal;
+  // The pass's own abandonment: it follows `opts.signal`, and `dispose` aborts it while the pass has stages left.
+  const abandon = new AbortController();
+  const signal = abandon.signal;
+  const outer = opts.signal;
+  const follow = () => abandon.abort(outer?.reason);
+  if (outer?.aborted === true) follow();
+  else outer?.addEventListener('abort', follow, { once: true });
+  const unfollow = () => outer?.removeEventListener('abort', follow);
+  // Set once no stage is left to evaluate: a pass that ran to its end is not abandoned by its disposal.
+  let finished = false;
+  const end = () => {
+    finished = true;
+    unfollow();
+  };
   let run: EffectRun = { stages: {} };
 
   const kindOf = (type: string) => (opts.kinds ? getOwn(opts.kinds, type) : undefined);
@@ -98,8 +112,10 @@ export function createOwnedPass(
       if ((stage.inputs?.length ?? 0) > 0 && Object.keys(inputs).length === 0) continue;
       await evaluate(stage, inputs);
       signal.throwIfAborted();
+      if (queue.length === 0) end();
       return stage.id;
     }
+    end();
     return undefined;
   };
   let tail = Promise.resolve();
@@ -132,6 +148,9 @@ export function createOwnedPass(
     dispose() {
       if (disposed) return;
       disposed = true;
+      unfollow();
+      // Abandoned with stages left: the evaluator under way hears it, and the step rejects.
+      if (!finished) abandon.abort();
       if (!active) release();
     },
   };

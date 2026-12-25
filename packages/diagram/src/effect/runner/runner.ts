@@ -86,7 +86,14 @@ async function stepRun(
   for (;;) {
     if (signal.aborted) return;
     const pass = stepping.pass ??= make();
-    const at = await pass.step();
+    let at: string | undefined;
+    try {
+      at = await pass.step();
+    } catch (err) {
+      // Dropped mid-stage, the pass aborts its evaluator's signal and rejects: go on with a new one.
+      if (stepping.pass !== pass) continue;
+      throw err;
+    }
     if (stepping.pass !== pass) continue;
     if (at === undefined && !wrapped) {
       wrapped = true;

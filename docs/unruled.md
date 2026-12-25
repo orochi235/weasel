@@ -15,6 +15,10 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   the type of `EffectStage.inputs` and `EffectStageType.inputs`, so an output declaring it no longer types. A saved
   document whose output carries it still loads, the key unread. Rejecting it at load was the alternative; it would
   refuse documents over a setting that never did anything.
+- 2026-12-25 (the ruling's direction, scour fix 1747): an effect pass owns its evaluators' `signal`, following the
+  runner's and aborted when the pass is disposed with stages left, so a step dropped by `setPipeline`, `setSources` or
+  `setOptions` is abandoned and its `step()` rejects; the runner starts the step over on a new pass. A pass whose last
+  stage has been evaluated counts as finished, and disposing it aborts nothing.
 
 ## Audit scour fix 1725 (2026-12-24): group entry and the select presets
 
