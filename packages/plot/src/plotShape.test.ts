@@ -165,6 +165,19 @@ describe('a plot’s aggregate rung', () => {
     expect(draw(scene, 1, state).painted).toContain('plot/bar:0:7');
   });
 
+  it('keeps a background and border a host gives the root under its summary, as at full zoom', () => {
+    const scene = sceneOf(chart());
+    const root = scene.get(asNodeId('plot'))!;
+    const styled = { ...(root.data as object), background: { paint: { color: '#f4f4f4' } }, border: { paint: { color: '#333333' }, width: 2 } };
+    scene.update(asNodeId('plot'), { data: styled as PlotSceneData });
+    const rect = { kind: 'rect', x: 100, y: 50, ...SIZE };
+    const far = draw(scene, 1).summary;
+    expect(far[0]).toMatchObject({ kind: 'path', path: rect, fill: expect.anything(), stroke: expect.anything() });
+    expect(far[1]).toMatchObject({ kind: 'group' });
+    const near = draw(scene, 1000).summary;
+    expect(near).toEqual([far[0]]);
+  });
+
   it('writes nothing to the scene', () => {
     const scene = sceneOf(chart());
     const before = JSON.stringify(scene.toJSON());
