@@ -82,6 +82,15 @@ function curveSegment(t: number, curvature: number, bend: number, erosion: numbe
   return Math.min(v, 1 - erosion);
 }
 
+/**
+ * {@link curveSegment} carried past the valley (t < 0) as its point reflection there, so a branch keeps its slope
+ * through the join. Held flat at the valley instead, each branch would have a corner of its own there, which the
+ * smooth max would average into a corner of the outline.
+ */
+function branch(t: number, curvature: number, bend: number, erosion: number): number {
+  return t >= 0 ? curveSegment(t, curvature, bend, erosion) : -curveSegment(-t, curvature, bend, erosion);
+}
+
 /** The radius profile r(s) of one octant: s = 0 is the cardinal direction, s = 1 the diagonal. */
 export function quatrefoilRadius(params: BadgeQuatrefoilBaseParams = {}): (s: number) => number {
   const cfg = withDefaults(DEFAULTS, params);
@@ -101,12 +110,12 @@ export function quatrefoilRadius(params: BadgeQuatrefoilBaseParams = {}): (s: nu
     2 * clampParam(cfg.valleySmooth, 0, Infinity, d.valleySmooth), (spike - valley) * (1 - sErode), (lobe - valley) * (1 - lErode),
   );
   return (s) => {
-    // t1: spike-side parameter, 1 at cardinal (s=0), 0 at valley (s=vAt). Clamped to ≥ 0.
+    // t1: spike-side parameter, 1 at cardinal (s=0), 0 at valley (s=vAt), negative past it.
     const t1 = (vAt - s) / vAt;
-    // t2: lobe-side parameter, 0 at valley (s=vAt), 1 at diagonal (s=1). Clamped to ≥ 0.
+    // t2: lobe-side parameter, 0 at valley (s=vAt), 1 at diagonal (s=1), negative before it.
     const t2 = (s - vAt) / (1 - vAt);
-    const rSpike = lerp(valley, spike, curveSegment(Math.max(0, t1), sCurv, sBend, sErode));
-    const rLobe  = lerp(valley, lobe, curveSegment(Math.max(0, t2), lCurv, lBend, lErode));
+    const rSpike = lerp(valley, spike, branch(t1, sCurv, sBend, sErode));
+    const rLobe  = lerp(valley, lobe, branch(t2, lCurv, lBend, lErode));
     return smoothMax(rSpike, rLobe, band);
   };
 }

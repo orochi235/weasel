@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { quatrefoilRadius, quatrefoilVertices } from './Quatrefoil';
+import { type BadgeQuatrefoilBaseParams, quatrefoilRadius, quatrefoilVertices } from './Quatrefoil';
 import { MAX_SAMPLES } from './polygonSampler';
 
 describe('quatrefoilRadius', () => {
@@ -19,6 +19,15 @@ describe('quatrefoilRadius', () => {
     expect(r(0.5)).toBeCloseTo(26.5, 10);
     expect(r(1)).toBeCloseTo(42, 10);
     expect(quatrefoilRadius({ valleySmooth: 20 })(0)).toBeCloseTo(50, 10);
+  });
+
+  it('has one slope through the smoothed valley', () => {
+    for (const params of [{}, { valleyAt: 0.3, valleySmooth: 6 }, { spikeR: 40, lobeR: 48, valleyR: 10 }] as BadgeQuatrefoilBaseParams[]) {
+      const r = quatrefoilRadius(params);
+      const at = params.valleyAt ?? 0.5;
+      const e = 1e-6;
+      expect((r(at + e) - r(at)) / e).toBeCloseTo((r(at) - r(at - e)) / e, 2);
+    }
   });
 
   it('truncates a tip by its erosion', () => {
