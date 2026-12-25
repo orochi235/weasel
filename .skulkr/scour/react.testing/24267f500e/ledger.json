@@ -1,0 +1,998 @@
+{
+ "area": "react.testing",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/react/src/adoptCss.ts",
+  "packages/react/src/assignRef.ts",
+  "packages/react/src/claimAttribute.ts",
+  "packages/react/src/colorScheme.ts",
+  "packages/react/src/containingBlock.ts",
+  "packages/react/src/copyText.ts",
+  "packages/react/src/cssPx.ts",
+  "packages/react/src/elementRoots.ts",
+  "packages/react/src/index.ts",
+  "packages/react/src/kitSettings.ts",
+  "packages/react/src/media.ts",
+  "packages/react/src/pageStorage.ts",
+  "packages/react/src/pbt.fixture.ts",
+  "packages/react/src/reducedMotion.ts",
+  "packages/react/src/scheduledFrame.ts",
+  "packages/react/src/slowRecheck.ts",
+  "packages/react/src/test-seams.ts",
+  "packages/react/src/testing/abandonRender.tsx",
+  "packages/react/src/testing/baselineOf.ts",
+  "packages/react/src/testing/domResidue.ts",
+  "packages/react/src/testing/giveKeys.ts",
+  "packages/react/src/testing/leakProbe.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1419332,
+   "minutes": 0.11263333333333334,
+   "at": "2026-12-23T23:17:17.606Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3764418,
+   "minutes": 2.36855,
+   "at": "2026-12-23T23:19:48.043Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 18
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.32101080000000004,
+   "minutes": 1.4529833333333333,
+   "at": "2026-12-23T23:21:20.970Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 15
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.31854190000000004,
+   "minutes": 1.6441,
+   "at": "2026-12-23T23:23:02.410Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 15
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3559407,
+   "minutes": 2.0156,
+   "at": "2026-12-23T23:25:13.446Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 17
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3157214,
+   "minutes": 1.6136833333333334,
+   "at": "2026-12-23T23:26:53.215Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 15
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A canceled update invoked from a drained paint snapshot cancels its replacement handle and runs in the stale slot",
+   "where": "packages/react/src/scheduledFrame.ts:29",
+   "severity": "medium",
+   "scenario": "A paint frame and two update loops share one clock; while the paint drains its update snapshot, the first update cancels the second and requests it again. The snapshot still calls the canceled entry, which cancels the replacement and runs it in the stale slot instead of leaving it queued on its own frame",
+   "fix": [
+    "packages/react/src/scheduledFrame.ts"
+   ],
+   "size": "line",
+   "cause": "no identity check in early callback",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "react",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A canceled update's early callback from a stale queue snapshot bypasses the handle check, cancels the replacement handle and runs the update in the old frame slot",
+   "where": "packages/react/src/scheduledFrame.ts:103",
+   "severity": "medium",
+   "scenario": "An update is canceled and rescheduled while an earlier queue snapshot is draining; the early callback from that snapshot is not checked against the current handle, so it cancels the replacement handle and runs the update in the old frame slot",
+   "cause": "the callback's handle is checked only when it is invoked directly by its clock",
+   "recurs": "D1",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "fix": [
+    "packages/react/src/scheduledFrame.ts"
+   ],
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D3",
+   "claim": "Claims for differently capitalized HTML attribute names compete without sharing ownership",
+   "where": "packages/react/src/claimAttribute.ts:31 (claimAttribute)",
+   "severity": "medium",
+   "scenario": "Claim `INERT` on an HTML element, then claim `inert` with the same empty value. Releasing the first claim removes the attribute while the second claim remains live. Both names address the same HTML attribute and should share a claim stack.",
+   "fix": [
+    "packages/react/src/claimAttribute.ts"
+   ],
+   "size": "function",
+   "cause": "claim keys preserve spelling while HTML folds case",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Stylesheet fallback throws for documents with no head",
+   "where": "packages/react/src/adoptCss.ts:41 (adoptCss)",
+   "severity": "low",
+   "scenario": "Pass an SVG document from DOMParser to adoptCss. It has no defaultView and no head, so the fallback throws instead of installing the stylesheet in the document. adoptCssOnce also records the rules before that throw and skips a subsequent attempt.",
+   "fix": [
+    "packages/react/src/adoptCss.ts"
+   ],
+   "size": "function",
+   "cause": "fallback assumes an HTML head and caches before installation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Settings paths with dots in a declared key are advertised but unreadable",
+   "where": "packages/react/src/kitSettings.ts:35 (leafAt)",
+   "severity": "low",
+   "scenario": "Create a typed store with a literal key `\"editor.snap\"` set to true. The types accept get(\"editor.snap\") and flatten records it as changed, but get splits the key and returns undefined.",
+   "fix": [
+    "packages/react/src/kitSettings.ts"
+   ],
+   "size": "design",
+   "cause": "path types admit the separator in keys",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Early paint can promote an update registered for the next frame",
+   "where": "packages/react/src/scheduledFrame.ts:142 (useScheduledFrame)",
+   "severity": "medium",
+   "scenario": "Update A requests previously idle update B and a paint while its native frame is running. The early paint drains dueUpdates, which already includes B. B runs at A's timestamp even though its request was made during the frame and the clock scheduled it for the next one. The same B request waits a frame when A does not request paint.",
+   "fix": [
+    "packages/react/src/scheduledFrame.ts"
+   ],
+   "size": "design",
+   "cause": "due updates are grouped by clock without a frame boundary",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Rendering equal values suspends the initial mount in the abandon helper",
+   "where": "packages/react/src/testing/abandonRender.tsx:36 (renderThenAbandon)",
+   "severity": "medium",
+   "scenario": "Call renderThenAbandon(false, false, view) to test an abandoned rerender with identical props. Hang suspends the first render, so view(false) never commits. Suspension should depend on which render was requested. With NaN the same comparison misses the second suspension entirely.",
+   "fix": [
+    "packages/react/src/testing/abandonRender.tsx"
+   ],
+   "size": "function",
+   "cause": "suspension is keyed to props equality",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Rendering a view without a canvas can activate another view's canvas",
+   "where": "packages/react/src/testing/giveKeys.ts:30 (renderWithKeys)",
+   "severity": "medium",
+   "scenario": "Mount a canvas, then call renderWithKeys on a separate toolbar mounted alongside it. The toolbar has no canvas and the helper presses the previously mounted canvas. It promises to press only a canvas from the render it just performed.",
+   "fix": [
+    "packages/react/src/testing/giveKeys.ts"
+   ],
+   "size": "function",
+   "cause": "document-wide fallback has no mount ownership check",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The baseline probe can wrap onto a second line",
+   "where": "packages/react/src/testing/baselineOf.ts:16 (baselineOf)",
+   "severity": "medium",
+   "scenario": "Measure a narrow paragraph whose first text node wraps onto several lines or ends with a line break under pre-wrap. The appended inline box follows the end of the text and measures a later baseline instead of the first text's baseline.",
+   "fix": [
+    "packages/react/src/testing/baselineOf.ts"
+   ],
+   "size": "function",
+   "cause": "probe is inserted after the entire text node",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Residue snapshots miss text overlays left directly in a portal host",
+   "where": "packages/react/src/testing/domResidue.ts:10 (domResidue)",
+   "severity": "low",
+   "scenario": "A preexisting live-region portal host gains a text node that remains after unmount, or a tree leaves a text node directly under body. The before and after snapshots match because children and getElementsByTagName count only elements.",
+   "fix": [
+    "packages/react/src/testing/domResidue.ts"
+   ],
+   "size": "function",
+   "cause": "residue counts omit text nodes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Store reads and notifications disagree for class-based settings",
+   "where": "packages/react/src/kitSettings.ts:44 (flatten)",
+   "severity": "low",
+   "scenario": "Use a settings class with a readonly own field defined by a non-enumerable property descriptor. get reads that own field, but replacing the settings with another instance that has a different field value changes get without notifying any subscriber. This also makes the provider snapshot omit the field.",
+   "fix": [
+    "packages/react/src/kitSettings.ts"
+   ],
+   "size": "function",
+   "cause": "lookup accepts own properties that enumeration skips",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "An abortable listener retains its target after manual removal",
+   "where": "packages/react/src/testing/leakProbe.ts:144 (watchListeners)",
+   "severity": "medium",
+   "scenario": "Register a listener on a mounted node using a long-lived signal and remove the listener during teardown. The probe's abort handler remains attached to the signal, retaining the target and callback after the node is detached. Repeated mounts accumulate these handlers until abort.",
+   "fix": [
+    "packages/react/src/testing/leakProbe.ts"
+   ],
+   "size": "function",
+   "cause": "abort bookkeeping has no unsubscribe on drop",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Duplicate registration of a preexisting once listener reports a new leak",
+   "where": "packages/react/src/testing/leakProbe.ts:133 (watchListeners)",
+   "severity": "low",
+   "scenario": "Add a once listener to document before installing the probe, then register the same callback during measurement. The extra helper is installed even though the browser deduplicates the existing listener, so the probe reports a new live registration before dispatch.",
+   "fix": [
+    "packages/react/src/testing/leakProbe.ts"
+   ],
+   "size": "design",
+   "cause": "bookkeeping cannot identify registrations made outside its wrappers",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Restoring the probe leaves its once helpers registered",
+   "where": "packages/react/src/testing/leakProbe.ts:365 (installLeakProbe.restore)",
+   "severity": "medium",
+   "scenario": "Register a once listener on document and restore the probe before its event fires. Remove the original listener using the restored API. The probe's extra listener still remains until the event and retains the original callback through the entry. Restore should remove its own registrations.",
+   "fix": [
+    "packages/react/src/testing/leakProbe.ts"
+   ],
+   "size": "design",
+   "cause": "restore undoes method patches without removing listener instrumentation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Flush invokes callbacks canceled earlier in the same batch",
+   "where": "packages/react/src/testing/leakProbe.ts:319 (runAll)",
+   "severity": "medium",
+   "scenario": "Queue two animation frames where the first cancels the second. flush snapshots both, then runs the second even after cancelAnimationFrame removed it from the pending map. The same applies to one timeout clearing another. Teardown tests can therefore execute or count work that was canceled.",
+   "fix": [
+    "packages/react/src/testing/leakProbe.ts"
+   ],
+   "size": "function",
+   "cause": "the flush snapshot is executed without checking registration identity",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The probe misses connected targets and browser APIs in popouts",
+   "where": "packages/react/src/testing/leakProbe.ts:77 (reachable)",
+   "severity": "medium",
+   "scenario": "Mount a component into an iframe document and leave behind a listener on its window or on one of its still-connected elements. The probe patches the current realm and only recognizes its own window, document and Node instances. Popout clocks and observer constructors also bypass the current-scope wrappers.",
+   "fix": [
+    "packages/react/src/testing/leakProbe.ts"
+   ],
+   "size": "design",
+   "cause": "instrumentation and reachability are limited to one realm",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "String timer handlers stop executing while the probe is installed",
+   "where": "packages/react/src/testing/leakProbe.ts:182 (watchTimer)",
+   "severity": "low",
+   "scenario": "In a browser, schedule a documented HTML string timer such as setTimeout(\"window.dispatchEvent(new Event('ready'))\", 0). The probe replaces the script with a closure that discards it, so the event never fires.",
+   "fix": [
+    "packages/react/src/testing/leakProbe.ts"
+   ],
+   "size": "function",
+   "cause": "timer wrapper only executes function handlers",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The media mock misses onchange and accepts listeners the browser keeps distinct",
+   "where": "packages/react/src/testing/leakProbe.ts:290 (watchMedia)",
+   "severity": "medium",
+   "scenario": "Assign a callback to matchMedia(\"(min-width: 1px)\").onchange and forget to clear it. No media registration is recorded. Also, adding the same callback with capture true and false and removing only one registration clears the mock's sole entry.",
+   "fix": [
+    "packages/react/src/testing/leakProbe.ts"
+   ],
+   "size": "function",
+   "cause": "mock models only one registration per callback and treats onchange as plain data",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Restoring the probe retains canceled timer callbacks and lets a later flush run them",
+   "where": "packages/react/src/testing/leakProbe.ts:365 (installLeakProbe.restore)",
+   "severity": "medium",
+   "scenario": "Keep a probe handle after restoring it with a pending timeout. Restore cancels the underlying timer but keeps its closure and record in the map. live still reports the timeout and flush subsequently runs it.",
+   "fix": [
+    "packages/react/src/testing/leakProbe.ts"
+   ],
+   "size": "function",
+   "cause": "restore cancels handles without clearing the probe's bookkeeping",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Canceling and requesting paint during an update loses the replacement frame",
+   "where": "packages/react/src/scheduledFrame.ts:143 (useScheduledFrame)",
+   "severity": "medium",
+   "scenario": "Paint's browser callback runs an update early. That update calls the paint handle's cancel() and then request() to replace the outstanding work. The old paint callback resumes, clears the replacement's handle, and consumes its request at the old timestamp. The replacement should remain scheduled for the next frame.",
+   "size": "function",
+   "cause": "schedule identity is checked before calling updates but never after",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/react/src/scheduledFrame.ts"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "An update can make paint run after its visibility gate has closed",
+   "where": "packages/react/src/scheduledFrame.ts:143 (useScheduledFrame)",
+   "severity": "medium",
+   "scenario": "A paint loop and update loop share a clock. The paint callback pulls the update forward, and the update synchronously commits a render that removes the paint loop's hidden-running escape hatch while the document is hidden. Suspension cancels the schedule but keeps its request pending. Paint resumes and consumes the held request while hidden, leaving nothing to re-arm on resume.",
+   "fix": [
+    "packages/react/src/useVisibleRaf.ts"
+   ],
+   "size": "function",
+   "cause": "schedule and visibility are not revalidated after running updates",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A detached shadow tree can be missed when attached to a different document",
+   "where": "packages/react/src/elementRoots.ts:49 (trackElement)",
+   "severity": "medium",
+   "scenario": "Track a node in a detached shadow host created in the main document, then append the host directly into an iframe document. The old document has no removal mutation, the shadow root has no child mutation, and the new document is unwatched. The tracker never reports the new document or root chain until an unrelated sync, leaving document-bound subscriptions stale.",
+   "size": "design",
+   "cause": "mutation subscriptions cover only roots known before cross-document insertion",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/react/src/elementRoots.ts"
+   ]
+  },
+  {
+   "id": "D23",
+   "claim": "A throwing update delays paint that it already requested",
+   "where": "packages/react/src/scheduledFrame.ts:65 (runUpdate)",
+   "severity": "low",
+   "scenario": "An update writes state, requests a paint on the same clock, and then throws while calling another application callback. The update restores the phase marker, but skips draining the paint it queued. The paint waits a browser frame despite the same-frame guarantee, even when another loop catches and reports the update's exception through runDue.",
+   "size": "function",
+   "cause": "the paint drain is after the finally block",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/react/src/scheduledFrame.ts"
+   ]
+  },
+  {
+   "id": "D24",
+   "claim": "An omitted jsdom position is treated as an absolute containing block",
+   "where": "packages/react/src/containingBlock.ts:36 (isContainingBlock)",
+   "severity": "low",
+   "scenario": "A jsdom caller checks a plain unstyled div as a candidate containing block for an absolute child. jsdom reports an empty computed position where the initial value is static, and the div is classified as positioned. The same div with explicit position: static returns false.",
+   "size": "line",
+   "cause": "empty computed position is not normalized to its initial value",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "React 18 ref detachment skips the component's release callback",
+   "where": "packages/react/src/assignRef.ts:36 (relayRef)",
+   "severity": "medium",
+   "scenario": "A component returns relayRef(ref, node, release) from its ref callback and uses release to undo setup. On React 18, unmount calls the callback with null and ignores the cleanup returned at attach time. The null branch clears the forwarded ref and skips release, leaving the component's setup in place.",
+   "size": "design",
+   "cause": "component cleanup exists only in the returned callback",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Reverting staged settings before flush still emits a change",
+   "where": "packages/react/src/kitSettings.ts:101 (createStagedKitSettingsStore)",
+   "severity": "low",
+   "scenario": "Stage a typeahead delay of 400 over 500, stage 500 again, then flush. Subscribers are notified even though every leaf matches the last published values.",
+   "size": "function",
+   "cause": "pending tracks any intermediate change",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/react/src/kitSettings.ts"
+   ]
+  },
+  {
+   "id": "D27",
+   "claim": "Moving aria-hidden between equivalent siblings can pass residue comparison",
+   "where": "packages/react/src/testing/domResidue.ts:18 (domResidue)",
+   "severity": "medium",
+   "scenario": "Two anonymous sibling sections have equal descendant counts. Before mount only the first section has aria-hidden=\"true\". Teardown clears it from the first and leaves it on the second. The hidden entries and structural counts compare equal despite the wrong section remaining hidden.",
+   "size": "function",
+   "cause": "hidden entries omit the location of the element",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A bound global event listener can be tracked against the wrong target",
+   "where": "packages/react/src/testing/leakProbe.ts:156 (watchListeners)",
+   "severity": "medium",
+   "scenario": "In a test environment that copies bound window methods to a separate global object, use globalThis.addEventListener and leave the listener attached. The bound native method adds it to window, but the probe records globalThis as the target. Where globalThis and window differ, the reachability predicate rejects it.",
+   "size": "function",
+   "cause": "wrapper receiver differs from the bound registration target",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Tracking misses moves into an already attached, previously unknown shadow root",
+   "where": "packages/react/src/elementRoots.ts:57 (trackElement)",
+   "severity": "medium",
+   "scenario": "Track an element in a detached subtree, then insert that subtree directly into an existing shadow root without an owner commit. The tracker watches the document only. The insertion is inside a shadow tree, so no watched mutation fires and the new style or observation root goes undiscovered.",
+   "size": "design",
+   "cause": "only known roots can trigger root rediscovery",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Mutating settings overrides changes live reads without publishing",
+   "where": "packages/react/src/kitSettings.ts:93 (createStagedKitSettingsStore)",
+   "severity": "medium",
+   "scenario": "Create a writable store from a mutable overrides object with a 100 ms setting and subscribe. Edit the same object's leaf to 200 while preparing the next set call. get already returns 200 before set and subscribers still see the old snapshot. Reads should reflect the last installed values until a store operation publishes the new ones.",
+   "fix": [
+    "packages/react/src/kitSettings.ts"
+   ],
+   "size": "function",
+   "cause": "live reads alias caller data while change detection snapshots it",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "An adopted shadow tree can receive styles in the wrong root",
+   "where": "packages/react/src/adoptCss.ts:7 (styleRootOf)",
+   "severity": "medium",
+   "scenario": "Move a host with an existing shadow tree from a same-origin iframe to the main document using adoptNode or appendChild. The shadow root retains its original realm's prototype while ownerDocument changes. styleRootOf tests the new realm's constructor, returns the document, and adoptCssOnce installs rules outside the shadow tree.",
+   "fix": [
+    "packages/react/src/adoptCss.ts"
+   ],
+   "size": "line",
+   "cause": "current owner document mistaken for the root object's realm",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A failed CSS installation suppresses later retries",
+   "where": "packages/react/src/adoptCss.ts:61 (adoptCssOnce)",
+   "severity": "low",
+   "scenario": "Install fixed rules in an HTML document with no head yet on the style-element path. Appending the style throws. After a head is inserted, a retry for the same rules returns without installing them, because the first attempt already recorded success.",
+   "fix": [
+    "packages/react/src/adoptCss.ts"
+   ],
+   "size": "line",
+   "cause": "deduplication entry written before installation succeeds",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Moving a tracked node between a detached subtree and its document suppresses the change callback",
+   "where": "packages/react/src/elementRoots.ts:53 (trackElement)",
+   "severity": "medium",
+   "scenario": "A stable ref still points to an element when its parent is removed from the document and later reinserted. The document observer calls sync on each move, but the fallback owner document makes the detached root list identical to the connected one. Consumers receive no callback to re-read the element's changed placement.",
+   "size": "function",
+   "cause": "observation fallback conflated with actual root membership",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Detached documents require a global ShadowRoot even when the root is an ordinary document",
+   "where": "packages/react/src/adoptCss.ts:7 (styleRootOf)",
+   "severity": "low",
+   "scenario": "A Node DOM consumer passes an element from a parsed HTML document with no defaultView and no globally installed ShadowRoot. styleRootOf evaluates the unbound identifier and throws before returning the owner document.",
+   "size": "line",
+   "cause": "unguarded fallback to an ambient DOM constructor",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "DOM residue misses leaked attributes on persistent overlay hosts",
+   "where": "packages/react/src/testing/domResidue.ts:9 (domResidue)",
+   "severity": "low",
+   "scenario": "An overlay leaves a scroll lock style or class on a persistent application wrapper under body. The before and after snapshots compare equal when its ID and descendant count stay the same and the wrapper has none of the queried accessibility attributes.",
+   "size": "function",
+   "cause": "persistent descendants represented only by tag, ID and count",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "The media stand-in keeps listeners removed by an abort signal in the leak count",
+   "where": "packages/react/src/testing/leakProbe.ts:309 (watchMedia)",
+   "severity": "low",
+   "scenario": "A test mounts code that attaches a MediaQueryList change listener with an AbortController and aborts during teardown. Native registration would be cleaned up. The fake ignores the options and still counts the listener, failing a teardown test for correct application code.",
+   "size": "function",
+   "cause": "event listener options dropped by the stand-in",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "react",
+ "carried": {
+  "area": "react",
+  "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1715334,
+    "minutes": 0.16215,
+    "at": "2026-11-26T05:20:19.023Z",
+    "findings": 2
+   }
+  ],
+  "lines": 1900
+ },
+ "firstArea": "react_1",
+ "reviewAt": "f3f182f3e090a949a7e1f45d9a601e4cbcc288ff",
+ "fixMoves": [
+  {
+   "run": 767,
+   "after": 0,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "b35a8c6c384a2e0ff7c9bf5b1ee0dbecfb0ead8d",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 0,
+   "from": "b35a8c6c384a2e0ff7c9bf5b1ee0dbecfb0ead8d",
+   "to": "f3f182f3e090a949a7e1f45d9a601e4cbcc288ff",
+   "kept": 0.798,
+   "gained": 5
+  }
+ ],
+ "lines": 1009
+}

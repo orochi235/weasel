@@ -37,6 +37,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
    "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.32100490000000004,
+   "minutes": 1.4027166666666666,
+   "at": "2026-12-24T03:20:41.017Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2873407,
+   "minutes": 1.0429666666666666,
+   "at": "2026-12-24T03:21:46.466Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4010751,
+   "minutes": 1.8734,
+   "at": "2026-12-24T03:23:43.586Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3131312,
+   "minutes": 1.2449166666666667,
+   "at": "2026-12-24T03:25:00.882Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3215768,
+   "minutes": 1.5005833333333334,
+   "at": "2026-12-24T03:26:34.028Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -73,10 +128,351 @@
      2
     ]
    }
+  },
+  {
+   "id": "D3",
+   "claim": "The FPS panel covers the layer list when both features are enabled",
+   "where": "packages/core/src/debug/overlayPanels.ts:84 (emitFramePanel)",
+   "severity": "medium",
+   "scenario": "Open a narrow canvas with `?debug=all` and a stack with a long layer ID. The layer list extends left from the right edge while the timing table extends right from the left edge at the same y coordinate. The FPS background and text overpaint the layer list where they intersect. Both readouts should remain legible together.",
+   "fix": [
+    "packages/core/src/debug/createDebugOverlayLayer.ts",
+    "packages/core/src/debug/overlayPanels.ts"
+   ],
+   "size": "function",
+   "cause": "independently anchored panels with no shared layout",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "ID reads on tiled canvases count as visible repaints in the FPS panel",
+   "where": "packages/core/src/debug/createDebugOverlayLayer.ts:47 (createDebugOverlayLayer)",
+   "severity": "medium",
+   "scenario": "Enable FPS on a tiled canvas and call an ID reader between visible paints. The tiled path in `useCanvasPaint` saves a lazy `drawLayers` call for the ID readers, and `useIdReaders` invokes it through `last.commands()`. This builds the overlay and appends a timestamp even though the screen was not repainted. The next FPS sample includes that extra timestamp.",
+   "fix": [
+    "packages/core/src/canvas/useCanvasPaint.ts",
+    "packages/core/src/debug/useDebugSink.ts"
+   ],
+   "size": "design",
+   "cause": "repaint accounting in reusable command construction",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The debug font remains explicitly registered after the last overlay is gone",
+   "where": "packages/core/src/debug/overlayPanels.ts:22 (debugText)",
+   "severity": "low",
+   "scenario": "Enable the layer list on a canvas that has no prior registration for the overlay font, then disable debugging or unmount the canvas. The first text command takes an explicit font hold and discards its release function. The font still appears in the global canvas font registry and can be served even under a restrictive fallback policy after the overlay is gone.",
+   "fix": [
+    "packages/core/src/debug/useDebugSink.ts",
+    "packages/core/src/canvas/renderDebugSnapshot.ts",
+    "packages/core/src/debug/createDebugOverlayLayer.ts"
+   ],
+   "size": "design",
+   "cause": "font registration ownership lost during drawing",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The debug override hook promises the input type after changing the value",
+   "where": "packages/core/src/debug/override.ts:26 (useDebugOverride)",
+   "severity": "low",
+   "scenario": "A caller passes the literal `false` to the hook and applies `{ bounds: true }` through its returned setter, as the inspector can do. The next render returns an object typed as `false`. The same cast also preserves a literal flag type even if the inspector flips that flag.",
+   "size": "design",
+   "cause": "unchecked cast to input type after override merge",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The previous viewport outline changes size when the canvas is resized",
+   "where": "packages/core/src/debug/createDebugOverlayLayer.ts:318 (emitViewport)",
+   "severity": "low",
+   "scenario": "Pan on an 800-pixel-wide canvas, then shrink it to 400 pixels without another pan or zoom. The latest viewport record survives, but its outline is calculated using the new width and covers only half the viewport that the gesture started from. The outline should retain the original viewport extent and project it through the current view.",
+   "fix": [
+    "packages/core/src/debug/types.ts",
+    "packages/core/src/debug/createDebugSink.ts",
+    "packages/routing/src/vocabulary.ts",
+    "packages/core/src/interactions/actions/defaults/viewportDragPan.ts",
+    "packages/core/src/interactions/actions/defaults/viewportWheelPan.ts",
+    "packages/core/src/interactions/actions/defaults/viewportZoom.ts",
+    "packages/core/src/interactions/actions/defaults/touchZoom.ts"
+   ],
+   "size": "design",
+   "cause": "current canvas dimensions used for a historical viewport",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Mutating a highlight list leaves bounds filtering on the previous IDs",
+   "where": "packages/core/src/debug/createDebugSink.ts:32 (isHighlighted)",
+   "severity": "low",
+   "scenario": "A caller gives createDebugSink and createDebugOverlayLayer the same config with a mutable string array containing a hovered node ID. The caller changes the array entry to a second ID and records the next frame with bounds and ids off. The overlay reads the new ID, but the sink only records the old ID, so neither node is outlined.",
+   "size": "function",
+   "cause": "highlight membership cached by array identity",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The FPS panel cannot show a repaint rate of one frame per second or slower",
+   "where": "packages/core/src/debug/createDebugOverlayLayer.ts:51 (createDebugOverlayLayer)",
+   "severity": "low",
+   "scenario": "An on-demand canvas is repainted every two seconds by a live status feed. Every paint drops the preceding stamp before building the panel, leaving both rate and interval blank indefinitely. A regularly repainting canvas should show the measured 0.5 fps and 2000 ms interval.",
+   "size": "function",
+   "cause": "fixed age cutoff discards every interval on slow surfaces",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/core/src/debug/overlayPanels.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "Inspector overrides stay on an old URL configuration after navigation",
+   "where": "packages/core/src/debug/override.ts:26 (useDebugOverride)",
+   "severity": "low",
+   "scenario": "A mounted SceneCanvas inherits ?debug=bounds and the inspector adds a highlight. A client-side navigation changes the search to ?debug=origins and rerenders the same canvas with the same undefined debug prop and inspector state. The memo retains bounds and misses origins. Without the inspector override, useDebugSink resolves the current search on that render.",
+   "size": "function",
+   "cause": "memo dependencies omit the URL input",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A long layer label makes the start of the layer panel disappear",
+   "where": "packages/core/src/debug/overlayPanels.ts:95 (emitLayersPanel)",
+   "severity": "medium",
+   "scenario": "On a 240 px canvas, a 40-character layer ID makes the panel wider than the canvas. Right anchoring places the entire left margin and the row's index and leading ID characters outside the viewport. A readable panel should preserve the row's beginning and accommodate the available width.",
+   "size": "function",
+   "cause": "Unclamped right-anchored panel width",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Cached scene layers lose their per-node diagnostics after the first paint",
+   "where": "packages/core/src/debug/useDebugSink.ts:85 (beginDebugFrame)",
+   "severity": "medium",
+   "scenario": "Turn on bounds, origins, or IDs on a layered SceneCanvas whose scene-layer commands are memoized. The initial layer build records node diagnostics, but a repaint requested with unchanged scene-layer dependencies clears those records and reuses the drawing commands without running the recorder. The nodes still paint while their diagnostics disappear. Hovering a new highlight can likewise repaint without collecting the highlighted node's bounds.",
+   "fix": [
+    "packages/core/src/canvas/buildSceneLayer.ts",
+    "packages/core/src/core/layers/render.ts"
+   ],
+   "size": "design",
+   "cause": "Per-paint clearing with recording confined to command construction",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A synchronous paint during commit can use the previous highlight",
+   "where": "packages/core/src/debug/useDebugSink.ts:50 (useDebugSink)",
+   "severity": "low",
+   "scenario": "Update the inspector highlight from A to B in a commit where a descendant layout effect requests a synchronous Canvas paint. Canvas has published the new paint inputs from insertion effects, but the parent Canvas layout effect has yet to update the shared recording config. That paint outlines A while the committed prop requests B.",
+   "size": "line",
+   "cause": "Highlight is committed later than the paint inputs",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Toggling an unrelated diagnostic erases the last viewport gesture",
+   "where": "packages/core/src/debug/useDebugSink.ts:38 (useDebugSink)",
+   "severity": "low",
+   "scenario": "With viewport debugging enabled, pan the canvas, then use the inspector to enable the layers panel. The new flags recreate the sink, resetting its viewport record to null. The previous-viewport outline and readout disappear until the next gesture even though viewport debugging stayed enabled and the record is documented to survive until replaced.",
+   "fix": [
+    "packages/core/src/debug/createDebugSink.ts"
+   ],
+   "size": "function",
+   "cause": "Whole-sink replacement on any non-highlight config change",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A registered layer can paint over the debug overlay",
+   "where": "packages/core/src/debug/createDebugOverlayLayer.ts:42 (createDebugOverlayLayer)",
+   "severity": "medium",
+   "scenario": "Register an opaque screen-space layer through the canvas extension API, then enable fps. The stack puts registered extras after the debug layer, and alwaysOn keeps the debug layer visible without raising its draw order. The extra covers the frame panel that is documented to sit above the canvas's layers.",
+   "fix": [
+    "packages/core/src/canvas/useLayerStack.ts"
+   ],
+   "size": "line",
+   "cause": "debug layer inserted before registered extras",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Hitboxes reported by input actions between paints are cleared at frame start, before the overlay draws them",
+   "where": "packages/core/src/debug/useDebugSink.ts:85 (beginDebugFrame)",
+   "severity": "medium",
+   "scenario": "A custom action takes the documented routing debug dep, calls recordHitbox for the tested region, and updates the scene to trigger the next paint. beginDebugFrame clears that array before the overlay snapshots it, so input-time reports never reach the overlay. Hitboxes generated during the draw survive, which makes the same recording API behave differently between the two paths.",
+   "fix": [
+    "packages/core/src/debug/createDebugSink.ts",
+    "packages/routing/src/vocabulary.ts"
+   ],
+   "size": "design",
+   "cause": "input and paint records share a prepaint reset",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
   }
  ],
  "lines": 1003,
- "reviewAt": "e90149c36037325cfbf4839c56a3b82451d881be",
+ "reviewAt": "df9beab2088a63dda1a3c5ca0d62baa8caaff8ea",
  "fixMoves": [
   {
    "run": 570,
@@ -91,6 +487,21 @@
    "from": "95da8950d3b1faf038233bed7c49b058ea568e8e",
    "to": "e90149c36037325cfbf4839c56a3b82451d881be",
    "changed": false
+  },
+  {
+   "run": 764,
+   "after": 2,
+   "from": "e90149c36037325cfbf4839c56a3b82451d881be",
+   "to": "e0b017fb09d8f04a6efa24dadd5a6abe4546d3cb",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 2,
+   "from": "e0b017fb09d8f04a6efa24dadd5a6abe4546d3cb",
+   "to": "df9beab2088a63dda1a3c5ca0d62baa8caaff8ea",
+   "kept": 0.986
   }
  ]
 }
