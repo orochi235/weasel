@@ -8,7 +8,7 @@ const group = (stencil: StencilGroup['stencils'][number]): StencilGroup => ({ id
 describe('expectStencilsBuild', () => {
   it.each([false, true])('checks a diamond header and aside with a body row present: %s', (body) => {
     expectStencilsBuild(group({
-      id: 'table', label: 'Table', outline: 'diamond', size: { width: 160, height: 100 }, verticalAlign: 'top', icon: icon('shape:diamond'),
+      id: 'table', label: 'Table', outline: 'diamond', size: { width: 160, height: 120 }, verticalAlign: 'top', icon: icon('shape:diamond'),
       rows: [{ kind: 'header', text: 'Table', aside: 'T' }, ...(body ? [{ kind: 'label' as const, text: 'ID' }] : [])],
     }));
   });

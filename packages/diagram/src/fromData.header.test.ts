@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createScene, type RectPose } from '@weasel-js/core';
-import { HEADER_PAD } from './body';
+import { HEADER_PAD, headerBandBox } from './body';
 import { relayoutBodies, type RelayoutScene } from './bodyRelayout';
 import { HEADER_ASIDE_OPACITY } from './dataColors';
 import { withDiagramRegistry } from './edge';
@@ -126,7 +126,7 @@ describe('the header band', () => {
     return { pose: box.pose as { x: number; y: number; width: number; height: number }, cmds: diagramShape().paint(box as never, box.pose as never) as Cmd[] };
   };
 
-  it('fills between the outline\'s fill and its stroke, clipped to the outline, in the stroke\'s color', () => {
+  it('fills between the outline\'s fill and its stroke, clipped to the outline, in the stroke\'s color, down past its title', () => {
     const { pose, cmds } = paint(scene({ ...NODE, outline: 'roundRect' }));
     expect(cmds.slice(0, 3).map((c) => c.kind)).toEqual(['path', 'group', 'path']);
     expect(cmds[0]).toHaveProperty('fill');
@@ -134,7 +134,7 @@ describe('the header band', () => {
     expect(cmds[2]).toHaveProperty('stroke');
     expect(cmds[1]!.clip).toEqual(cmds[0]!.path);
     expect(cmds[1]!.children![0]).toMatchObject({
-      path: { kind: 'rect', x: pose.x, y: pose.y, width: pose.width, height: BAND },
+      path: { kind: 'rect', ...headerBandBox('roundRect', pose, { height: BAND }) },
       fill: { paint: { color: DEFAULT_NODE_STYLE.stroke } },
     });
   });
