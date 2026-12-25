@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { matchSpec } from '@weasel-js/gestures';
 import { historyKey, matchesKeyBinding, typedWithAltGraph, undoKeyStep } from './keyHelpers';
 
 const key = (k: string, mods: { meta?: boolean; ctrl?: boolean; shift?: boolean; alt?: boolean } = {}) => ({
@@ -115,5 +116,42 @@ describe('typedWithAltGraph', () => {
 
   it('reads AltGr on a number key typing a symbol as typed', () => {
     expect(typedWithAltGraph(ctrlAlt('~', 'Digit2'))).toBe(true);
+  });
+});
+
+describe('matchesKeyBinding on a modifier key itself', () => {
+  /** Each modifier key's own keydown, which reports its own flag held. */
+  const own = { Shift: { shift: true }, Control: { ctrl: true }, Alt: { alt: true }, Meta: { meta: true } } as const;
+
+  it.each([true, false])('matches { key } against that key\'s own keydown (apple: %s)', (apple) => {
+    for (const [name, flag] of Object.entries(own)) {
+      expect(matchesKeyBinding(key(name, flag), { key: name }, apple)).toBe(true);
+    }
+  });
+
+  it.each([true, false])('still refuses another modifier held beside it (apple: %s)', (apple) => {
+    expect(matchesKeyBinding(key('Shift', { shift: true, ctrl: true }), { key: 'Shift' }, apple)).toBe(false);
+    expect(matchesKeyBinding(key('Control', { ctrl: true, alt: true }), { key: 'Control' }, apple)).toBe(false);
+    expect(matchesKeyBinding(key('Alt', { alt: true, meta: true }), { key: 'Alt' }, apple)).toBe(false);
+    expect(matchesKeyBinding(key('Meta', { meta: true, shift: true }), { key: 'Meta' }, apple)).toBe(false);
+    expect(matchesKeyBinding(key('Meta', { meta: true, shift: true }), { key: 'Meta', shift: 'optional' }, apple)).toBe(true);
+    expect(matchesKeyBinding(key('Meta', { meta: true, alt: true }), { key: 'Meta' }, apple)).toBe(false);
+  });
+
+  it('agrees with the gesture matcher over a table of keys and modifiers', () => {
+    const keys = ['a', 'Shift', 'Control', 'Alt', 'Meta', 'Enter'];
+    const flags = [false, true];
+    for (const apple of [true, false]) {
+      for (const k of keys) {
+        for (const meta of flags) for (const ctrl of flags) for (const shift of flags) for (const alt of flags) {
+          const e = key(k, { meta, ctrl, shift, alt });
+          for (const b of [{ key: k }, { key: k, mod: true }, { key: k, alt: true }, { key: k, shift: true }, { key: k, shift: 'optional' as const }]) {
+            const spec = { kind: 'key' as const, key: k, mods: { mod: b.mod === true, alt: b.alt === true, shift: b.shift ?? false } };
+            expect(matchesKeyBinding(e, b, apple), `${JSON.stringify(b)} ${JSON.stringify(e)} apple=${apple}`)
+              .toBe(matchSpec({ kind: 'key', ...e }, spec, apple));
+          }
+        }
+      }
+    }
   });
 });

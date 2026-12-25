@@ -112,7 +112,7 @@ export { ANY_MODS, hitPredicate, bodyPredicate } from './ui/spec';
 
 // Pure matcher functions
 export type { KeyRequirement, KeyRequirements } from './ui/match';
-export { matchSpec, matchModifiers, modRequirements, matchKey, matchKeyEvent, matchTarget, matchPhase, parseTargetSpec, chordCodesFor } from './ui/match';
+export { matchSpec, matchModifiers, matchKeystrokeModifiers, modRequirements, matchKey, matchKeyEvent, matchTarget, matchPhase, parseTargetSpec, chordCodesFor } from './ui/match';
 export { CHORD_MODIFIERS, chordKey, codeLetter } from './ui/keyLetter';
 export { fieldChord, typedWithAltGraph } from './ui/fieldChord';
 export type { AltGraphPress } from './ui/fieldChord';

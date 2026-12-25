@@ -9,7 +9,7 @@
  * @packageDocumentation
  */
 
-import { historyKey, isApplePlatform, isEditableTarget, matchKeyEvent, matchModifiers } from '@weasel-js/gestures';
+import { historyKey, isApplePlatform, isEditableTarget, matchKeyEvent, matchKeystrokeModifiers } from '@weasel-js/gestures';
 
 export { activatesFocusedControl, fieldChord, focusedControlOwnsKey, historyKey, isEditableTarget, typedWithAltGraph } from '@weasel-js/gestures';
 
@@ -56,7 +56,7 @@ export interface KeyBinding {
  */
 export function matchesKeyBinding(e: KeyBindingEvent, b: KeyBinding, apple = isApplePlatform()): boolean {
   if (!matchKeyEvent(e, b.key)) return false;
-  return matchModifiers(e, { mod: b.mod === true, alt: b.alt === true, shift: b.shift ?? false }, apple);
+  return matchKeystrokeModifiers(e, { mod: b.mod === true, alt: b.alt === true, shift: b.shift ?? false }, apple);
 }
 
 /** The fields of a keyboard event {@link matchesKeyBinding} reads, so a React event passes as readily as a DOM one. */
