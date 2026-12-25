@@ -36,6 +36,7 @@ export const FIGURE_THEMES: Record<'light' | 'dark', DiagramTheme> = {
 /**
  * Draw `source`, a Mermaid diagram, with weasel's own diagram and plot packages, and write its first page as SVG
  * with its text kept selectable and its faces embedded. `scheme` picks one of `FIGURE_THEMES`; unset, the default theme.
+ * Rejects when a face fails to load, since its text could not be embedded.
  */
 export async function renderFigure(source: string, scheme?: keyof typeof FIGURE_THEMES): Promise<RenderedFigure> {
   const read = await readDocument(source, 'figure.mmd');
@@ -47,10 +48,17 @@ export async function renderFigure(source: string, scheme?: keyof typeof FIGURE_
   scene.untracked(() => addDocumentScene(scene, documentSpecs(document, { measure: rendererMeasure })));
   const page = placedPagesOf(scene)[0];
   if (page === undefined) throw new Error('the figure drew no page');
+  // A face that failed to load leaves its text live, needing the viewer's fonts, so the figure fails rather than
+  // publish. Other diagnostics, such as a stroke written as its outline, stay advisory.
+  let fontLost: string | undefined;
   const svg = await exportPageSvg(scene, page, {
     text: 'embed',
-    onDiagnostic: (d) => out.push(d.message),
+    onDiagnostic: (d) => {
+      if (d.kind === 'font') fontLost ??= d.message;
+      else out.push(d.message);
+    },
   });
+  if (fontLost !== undefined) throw new Error(fontLost);
   const atlas = getAtlasFont(FIGURE_FACE.family, FIGURE_FACE.weight, FIGURE_FACE.style);
   if (atlas === null) throw new Error(`the figure face ${FIGURE_FACE.family} has not landed`);
   assertGlyphsCovered(svg, (cp) => atlas.font.charMap.has(cp));
