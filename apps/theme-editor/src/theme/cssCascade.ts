@@ -1,3 +1,4 @@
+import { cssUnescape } from '@weasel-js/registry';
 import { cssTokens, splitTopLevel, stripComments } from '@weasel-js/svg';
 import type { Block } from './cssBlocks';
 import { compareMatch, matching, pseudosIn, type Match } from './cssMatch';
@@ -13,7 +14,8 @@ export interface Declaration {
   readonly order: number;
 }
 
-/** `cssText`'s declarations, numbered in order from `firstOrder`. */
+/** `cssText`'s declarations, numbered in order from `firstOrder`. A custom property's name is unescaped, so `--gr\f6 ße` and
+ *  `--größe` are one property, as the `var()`s that read it name it. */
 export function declarationsOf(cssText: string, firstOrder: number): Declaration[] {
   return splitTopLevel(cssText, ';')
     .flatMap((part) => {
@@ -21,7 +23,9 @@ export function declarationsOf(cssText: string, firstOrder: number): Declaration
       if (colon < 0) return [];
       const value = part.slice(colon + 1);
       const important = IMPORTANT.test(value);
-      return [{ prop: part.slice(0, colon).trim(), value: important ? value.replace(IMPORTANT, '') : value, important }];
+      const written = part.slice(0, colon).trim();
+      const prop = written.startsWith('--') ? cssUnescape(written) : written;
+      return [{ prop, value: important ? value.replace(IMPORTANT, '') : value, important }];
     })
     .map((d, i) => ({ ...d, order: firstOrder + i }));
 }

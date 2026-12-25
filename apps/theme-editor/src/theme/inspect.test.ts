@@ -175,6 +175,24 @@ describe('tokensReadAt', () => {
     expect(tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets())).toEqual(['fg', 'border']);
   });
 
+  it('reads var()s by token: never in a comment or a string, nor a function named like one', () => {
+    document.head.innerHTML = `<style>
+      .btn { --a: var(--wzl-fg) /* was var(--wzl-danger) */; color: var(--a); }
+      .btn { --b: /* don't */ var(--wzl-accent) /* can't */; border-color: var(--b); }
+      .btn { outline-color: var(/* c */ --wzl-border); background-image: my-var(--wzl-danger); content: "var(--wzl-danger)"; }
+    </style>`;
+    document.body.innerHTML = '<div class="pane"><button class="btn" id="t">x</button></div>';
+    expect(tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets())).toEqual(['fg', 'accent', 'border']);
+  });
+
+  it('reads a custom property whose name has a non-ASCII or escaped character', () => {
+    document.head.innerHTML = `<style>
+      .btn { --größe: var(--wzl-space-md); width: var(--größe); --gr\\f6 ße2: var(--wzl-space-lg); height: var(--größe2); min-width: var(--fehlt-ö, var(--wzl-space-sm)); }
+    </style>`;
+    document.body.innerHTML = '<div class="pane"><button class="btn" id="t">x</button></div>';
+    expect(tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets())).toEqual(['space-md', 'space-lg', 'space-sm']);
+  });
+
   it('follows an alias the pane or an ancestor of it sets, but not a token the theme aliases there', () => {
     document.head.innerHTML = `<style>
       .pane { --control-fg: var(--wzl-fg); --wzl-surface: var(--wzl-gray-800); }

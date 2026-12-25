@@ -1,10 +1,8 @@
+import { closeOf, tokenAt } from '@weasel-js/svg';
 import { blocksOf } from './cssBlocks';
 import { cascadeAt, longhandExpander, readBlocks, type Cascade, type Declaration } from './cssCascade';
 import { pseudosIn } from './cssMatch';
 
-/** A `var()`'s head, its function name in any case; the custom property name after it keeps its own. */
-const VAR = /^var\(\s*--([\w-]+)\s*/i;
-const STRING = /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/g;
 const TOKEN = 'wzl-';
 
 /** A `var()` in a value: the custom property it reads, and the fallback text that stands in when that property is invalid. */
@@ -13,23 +11,35 @@ interface VarRef {
   readonly fallback: string | null;
 }
 
-/** The outermost `var()`s in `value`; one nested in another's fallback is that fallback's own. */
+/** The first token of `s` from `i` that is neither space nor comment. */
+function significantAt(s: string, i: number) {
+  for (let t = tokenAt(s, i); t; t = tokenAt(s, t.end)) if (t.kind !== 'space' && t.kind !== 'comment') return t;
+  return null;
+}
+
+/**
+ * The outermost `var()`s in `value`, read by token, so one in a comment, a string or a `url()` is not one, nor is a function
+ * whose name merely ends in `var`. The name is the custom property's, unescaped and without its `--`; one nested in
+ * another's fallback is that fallback's own.
+ */
 function varsIn(value: string): VarRef[] {
-  const s = value.replace(STRING, '');
   const refs: VarRef[] = [];
-  const open = /var\(/gi;
-  for (let m = open.exec(s); m; m = open.exec(s)) {
-    const i = m.index;
-    const head = VAR.exec(s.slice(i));
-    let close = i + 4;
-    for (let depth = 1; close < s.length; close++) {
-      if (s[close] === '(') depth++;
-      else if (s[close] === ')' && --depth === 0) break;
+  for (let t = tokenAt(value, 0); t; ) {
+    if (t.kind !== 'function' || t.value.toLowerCase() !== 'var') {
+      t = tokenAt(value, t.end);
+      continue;
     }
-    if (head) {
-      const after = i + head[0].length;
-      refs.push({ name: head[1], fallback: s[after] === ',' ? s.slice(after + 1, close) : null });
-      open.lastIndex = close + 1;
+    const closed = closeOf(value, t.start);
+    const end = closed ?? value.length;
+    const inner = closed === null ? end : end - 1;
+    const name = significantAt(value, t.end);
+    if (name?.kind === 'ident' && name.value.startsWith('--') && name.end <= inner) {
+      const after = significantAt(value, name.end);
+      const comma = after !== null && after.start < inner && after.kind === 'delim' && after.value === ',';
+      refs.push({ name: name.value.slice(2), fallback: comma ? value.slice(after.end, inner) : null });
+      t = tokenAt(value, end);
+    } else {
+      t = tokenAt(value, t.end);
     }
   }
   return refs;
