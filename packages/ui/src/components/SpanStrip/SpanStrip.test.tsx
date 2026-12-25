@@ -110,7 +110,7 @@ describe('SpanStrip', () => {
     rerender(<SpanStrip spans={[{ id: 'fix', label: 'two', ms: 600 }, { id: 'end', label: 'end', ms: 400 }]} at={0} aria-label="lane" />);
     expect(error.mock.calls.filter(([m]) => String(m).includes('same key'))).toEqual([]);
     error.mockRestore();
-    expect(container.querySelectorAll('[title="two"]').length).toBe(2);
+    expect(container.querySelectorAll('[title="two"]').length).toBe(1);
     expect(container.querySelectorAll('[title="one"]').length).toBe(0);
   });
 
