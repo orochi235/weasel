@@ -143,15 +143,15 @@ describe('UnitField, as NumberField', () => {
     expect(order).toEqual(['change', 'blur']);
   });
 
-  // A touch decimal keypad has no minus sign, letters, or `=`.
-  it('asks a touch keyboard for text wherever a decimal keypad could not type what the field reads', () => {
+  // A touch decimal keypad has no minus sign, letters, or `=`, and every field reads `+=5`.
+  it('asks a touch keyboard for text, which can type everything the field reads', () => {
     const mode = (props: Partial<UnitFieldProps>) => {
       const { unmount } = render(<UnitField label="Width" value={2} onChange={none} {...props} />);
       const got = screen.getByRole('spinbutton').getAttribute('inputmode');
       unmount();
       return got;
     };
-    expect(mode({ minValue: 0 })).toBe('decimal');
+    expect(mode({ minValue: 0 })).toBe('text');
     expect(mode({})).toBe('text');
     expect(mode({ minValue: -100 })).toBe('text');
     expect(mode({ minValue: 0, accepts: { mm: 0.1, cm: 1 } })).toBe('text');
