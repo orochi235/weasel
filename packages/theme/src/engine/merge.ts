@@ -29,9 +29,35 @@ function ownTokens(def: ThemeDefinition, read: (entry: unknown) => string[]): Se
   return names;
 }
 
-/** A child's by-axis pin with the axis values it leaves out taken from the parent's pin of the same name. */
+/** The `type` every leaf of a pin gives, or undefined when a leaf gives none or two leaves differ. */
+function typeOfPin(v: unknown): string | undefined {
+  if (!isByAxis(v)) return isPlainObject(v) && 'value' in v && typeof v.type === 'string' ? v.type : undefined;
+  const types = new Set(Object.entries(v).filter(([k]) => k !== 'by').map(([, x]) => typeOfPin(x)));
+  return types.size === 1 ? [...types][0] : undefined;
+}
+
+/**
+ * A pin leaf that omits its type, given the type of the parent's pin it replaces, as a pin over a component takes the
+ * component's (`pinToken`); split by the parent's axis where its branches differ.
+ */
+function typedFromParent(child: unknown, parent: unknown, axes: AxisDefs): unknown {
+  if (parent === undefined || (isPlainObject(child) && 'value' in child && child.type !== undefined)) return child;
+  const type = typeOfPin(parent);
+  if (type !== undefined) return { ...(isPlainObject(child) && 'value' in child ? child : { value: child }), type };
+  const values = isByAxis(parent) ? Object.keys(getOwn(axes, parent.by)?.values ?? {}) : [];
+  if (!isByAxis(parent) || values.length === 0) return child;
+  const out: Record<string, unknown> = { by: parent.by };
+  for (const v of values) setOwn(out, v, typedFromParent(child, getOwn(parent, v), axes));
+  return out;
+}
+
+/**
+ * A child's pin with the axis values a `by` leaves out taken from the parent's pin of the same name, and each leaf
+ * that omits its type given the parent's.
+ */
 function fillFromParent(child: unknown, parent: unknown, axes: AxisDefs): unknown {
-  if (!isByAxis(child) || parent === undefined) return child;
+  if (parent === undefined) return child;
+  if (!isByAxis(child)) return typedFromParent(child, parent, axes);
   const values = Object.keys(getOwn(axes, child.by)?.values ?? {});
   const out: Record<string, unknown> = { ...child };
   for (const v of values) {
