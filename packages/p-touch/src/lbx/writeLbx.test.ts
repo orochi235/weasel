@@ -104,6 +104,22 @@ describe('lbxConfig', () => {
     expect((config.objects[0] as ImageObject).position).toEqual({ x: 10, y: 20, width: 4, height: 2 });
   });
 
+  it('ends an image where the label does when the rasterizer rounds the label\'s size up a pixel', async () => {
+    // 10.3pt at 180dpi is 25.75 dots, drawn 26 wide; the last column holds ink.
+    const rasterize = vi.fn(async (_c: readonly DrawCommand[], r: { width: number; height: number }, scale: number) => {
+      const width = Math.round(r.width * scale);
+      const height = Math.round(r.height * scale);
+      const data = new Uint8ClampedArray(width * height * 4);
+      for (let y = 0; y < height; y++) data[(y * width + width - 1) * 4 + 3] = 255;
+      return { width, height, data };
+    });
+    const translucent = rect(0, 0, 10.3, 5, { fill: { paint: { color: '#000', opacity: 0.5 } } });
+    const { config } = await lbxConfig({ length: 10.3, tape, commands: [translucent], autoLength: true }, { rasterize });
+    const { position } = config.objects[0] as ImageObject;
+    expect(position.x + position.width).toBeCloseTo(10.3, 9);
+    expect(position.y + position.height).toBeLessThanOrEqual(tape.widthPt + 1e-9);
+  });
+
   it('reports what it could not draw without a rasterizer', async () => {
     const { config, skipped } = await lbxConfig(page([rect(0, 0, 5, 5, { fill: { paint: { color: '#000', opacity: 0.5 } } })]));
     expect(config.objects).toEqual([]);

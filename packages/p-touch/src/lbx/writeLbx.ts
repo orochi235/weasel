@@ -236,9 +236,16 @@ async function rasterObject(
   const img = await rasterize(commands, { x: 0, y: 0, width: page.length, height: page.tape.widthPt }, scale, page.view);
   const box = inkBounds(img);
   if (!box) return undefined;
+  // A rasterizer rounds the label's size to whole pixels, so the last column or row can reach past the label; the
+  // image ends where the label does, or P-touch would grow an auto-length label for it.
+  const x = box.x / scale, y = box.y / scale;
   return {
     type: 'image',
-    position: { x: box.x / scale, y: box.y / scale, width: box.width / scale, height: box.height / scale },
+    position: {
+      x, y,
+      width: Math.min(box.width / scale, page.length - x),
+      height: Math.min(box.height / scale, page.tape.widthPt - y),
+    },
     imageData: encodeBmp32(crop(img, box), box.width, box.height),
   };
 }
