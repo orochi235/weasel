@@ -136,6 +136,32 @@ describe('setEntries', () => {
     expect((heard[0] as Map<MenuEntry, MenuEntry>).get(inside(before, 1))).toBe(inside(after, 1));
   });
 
+  it('holds an edited number within the bounds a redraw narrows, and writes that value when the host asks for it', () => {
+    const set = vi.fn();
+    const zoom = (max: number): MenuNumberEntry => ({ kind: 'number', key: 'zoom', label: 'Zoom', value: 10, max, set });
+    const opened = zoom(100);
+    const { c } = setup([opened]);
+    c.setNumber(opened, 80);
+    const narrowed = zoom(50);
+    c.setEntries([narrowed]);
+    expect(c.numberValue(narrowed)).toBe(50);
+    expect(set.mock.calls).toEqual([[80]]);
+    c.setNumber(narrowed, 50);
+    expect(set.mock.calls).toEqual([[80], [50]]);
+    c.setNumber(narrowed, 50);
+    expect(set).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps an endless infinity the redrawn row still allows', () => {
+    const zoom = (max: number): MenuNumberEntry => ({ kind: 'number', key: 'zoom', label: 'Zoom', value: 10, max, endless: 'max', set: () => {} });
+    const opened = zoom(100);
+    const { c } = setup([opened]);
+    c.setNumber(opened, Infinity);
+    const narrowed = zoom(50);
+    c.setEntries([narrowed]);
+    expect(c.numberValue(narrowed)).toBe(Infinity);
+  });
+
   it('pairs a row redrawn as another kind by its key, as the highlight follows it, without moving a held value onto it', () => {
     const before = [item('more'), { kind: 'text', key: 'name', label: 'Name', value: undefined, set: () => {} } as MenuTextEntry];
     const heard: Map<MenuEntry, MenuEntry>[] = [];

@@ -32,7 +32,14 @@ export function menuNumberCanStep(e: MenuNumberEntry, value: number | undefined,
 export function createNumberValues(
   changed: () => void, closed: () => boolean,
 ): MenuNumberValues & { carry(moved: ReadonlyMap<object, object>): void } {
-  const { heldValue: numberValue, write, clear, carry, live } = createHeld<MenuNumberEntry, number>(changed, closed);
+  // A held number stays within its row's bounds when a redraw narrows them, without writing it: a redraw is not a
+  // user's write.
+  const fit = (e: MenuNumberEntry, v: number | undefined) => {
+    if (v === undefined) return v;
+    const next = clampToBounds(v, bounds(e));
+    return Number.isNaN(next) ? v : next;
+  };
+  const { heldValue: numberValue, write, clear, carry, live } = createHeld<MenuNumberEntry, number>(changed, closed, fit);
   /** Written within the bounds of the row `e` is now. */
   const writeNumber = (e: MenuNumberEntry, value: number): boolean => {
     const at = live(e);

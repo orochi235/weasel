@@ -7,8 +7,12 @@ interface Held<T> { kind: string; value: T | undefined; disabled?: boolean; set?
 /** Rows that remember what was set while the menu is open: what each holds now, and how it is written. A row is
  *  named by the entry a caller captured, which a redraw may since have replaced: each of these acts on the row that
  *  entry is now, followed through every redraw, or on the entry itself where its row is gone. */
-export function createHeld<E extends Held<T>, T>(changed: () => void, closed: () => boolean) {
+export function createHeld<E extends Held<T>, T>(
+  changed: () => void, closed: () => boolean, fit?: (row: E, value: T | undefined) => T | undefined,
+) {
   let held = new Map<E, T | undefined>();
+  /** Rows whose held value the host was never told, since `fit` changed it in a redraw: a write of it still runs. */
+  let untold = new Set<E>();
   /** Each replaced row to the row a redraw put in its place, of the same kind. */
   const forward = new WeakMap<E, E>();
   /** The row `e` is now. */
@@ -31,7 +35,7 @@ export function createHeld<E extends Held<T>, T>(changed: () => void, closed: ()
     const at = live(e);
     const write = run(at);
     if (closed() || at.disabled || !write) return false;
-    if (value === heldValue(at)) return true;
+    if (value === heldValue(at) && !untold.has(at)) return true;
     const had = held.has(at);
     const was = held.get(at);
     // Held before the setter runs, so a host that reads the row back from inside it sees the new value.
@@ -47,6 +51,7 @@ export function createHeld<E extends Held<T>, T>(changed: () => void, closed: ()
       }
       throw err;
     }
+    untold.delete(at);
     changed();
     return true;
   };
@@ -54,18 +59,24 @@ export function createHeld<E extends Held<T>, T>(changed: () => void, closed: ()
   /** {@link put} of no value. */
   const clear = (e: E, run: (at: E) => (() => void) | undefined): boolean => put(e, undefined, run);
   /** The entries are redrawn: each held value moves to the row its own is redrawn as, unless that row is of another
-   *  kind, or brings a value other than the one its own opened with, which is newer than the one held. */
+   *  kind, or brings a value other than the one its own opened with, which is newer than the one held. A moved value is
+   *  `fit` to its new row; one that changes is not yet the host's, so its next write still reaches `set`. */
   const carry = (moved: ReadonlyMap<object, object>): void => {
     for (const to of moved.values()) forward.delete(to as E);
     for (const [from, to] of moved) {
       if (from !== to && (to as E).kind === (from as E).kind) forward.set(from as E, to as E);
     }
     const next = new Map<E, T | undefined>();
+    const nextUntold = new Set<E>();
     for (const [e, v] of held) {
       const to = moved.get(e) as E | undefined;
-      if (to && to.kind === e.kind && Object.is(to.value, e.value)) next.set(to, v);
+      if (!to || to.kind !== e.kind || !Object.is(to.value, e.value)) continue;
+      const fitted = fit ? fit(to, v) : v;
+      next.set(to, fitted);
+      if (untold.has(e) || !Object.is(fitted, v)) nextUntold.add(to);
     }
     held = next;
+    untold = nextUntold;
   };
   return { heldValue, write, clear, carry, live };
 }
