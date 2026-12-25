@@ -1,0 +1,350 @@
+{
+ "run": 1731,
+ "areas": [
+  {
+   "area": "path-tools.shared",
+   "ledgerCommit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "64d9e0566c1d13eaa45fd657dc3e7c54b9f5b876",
+     "defects": [
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/shared/scenePaths.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 05a7e91589 (guided)",
+       "sha": "05a7e91589"
+      }
+     ],
+     "commits": 16,
+     "branch": "scour1731-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 73.3438,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "path-tools.knead",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 8,
+   "batches": [
+    {
+     "n": 1,
+     "on": "64d9e0566c1d13eaa45fd657dc3e7c54b9f5b876",
+     "defects": [
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/host/createMachinePathEditHost.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/host/createPathEditHost.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": true,
+       "files": [
+        "packages/path-tools/src/host/createPathEditHost.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": true,
+       "files": [
+        "packages/path-tools/src/host/createMachinePathEditHost.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": true,
+       "files": [
+        "packages/path-tools/src/host/createPathEditHost.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/host/usePathEditMode.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/host/usePathEditMode.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/handleSnap/handleSnap.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed e3e0190f26 (guided)",
+       "sha": "e3e0190f26"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed a9d1cf4609 (guided)",
+       "sha": "a9d1cf4609"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] (scour): fixed cca9cbf3aa (guided)",
+       "sha": "cca9cbf3aa"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed cca9cbf3aa (guided)",
+       "sha": "cca9cbf3aa"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed cca9cbf3aa (guided)",
+       "sha": "cca9cbf3aa"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] (scour): fixed e90ba1528e (guided)",
+       "sha": "e90ba1528e"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] (scour): fixed e90ba1528e (guided)",
+       "sha": "e90ba1528e"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed a34d19a93a (guided)",
+       "sha": "a34d19a93a"
+      }
+     ],
+     "commits": 16,
+     "branch": "scour1731-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 73.3441,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "path-tools.outlines",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "64d9e0566c1d13eaa45fd657dc3e7c54b9f5b876",
+     "defects": [
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/index.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] (scour): fixed 641f5cd838 (guided)",
+       "sha": "641f5cd838"
+      }
+     ],
+     "commits": 16,
+     "branch": "scour1731-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 73.34435,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "path-tools.part2_2",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 9,
+   "batches": [
+    {
+     "n": 1,
+     "on": "64d9e0566c1d13eaa45fd657dc3e7c54b9f5b876",
+     "defects": [
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/poise/poiseHandles.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/poise/poiseHandles.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": true,
+       "files": [
+        "packages/path-tools/src/reach/reachToMeet.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/reach/reachToMeet.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": true,
+       "files": [
+        "packages/path-tools/src/pathEffects/hiding.ts",
+        "packages/path-tools/src/pathEffects/retarget.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pathEffects/spine.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pathStructure/pathStructure.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pbt.fixture.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/poise/poiseMarks.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed eb9d10d088 (guided)",
+       "sha": "eb9d10d088"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] (scour): fixed 0c4f55e35c (guided)",
+       "sha": "0c4f55e35c"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed d813bc63d0 (guided)",
+       "sha": "d813bc63d0"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed d813bc63d0 (guided)",
+       "sha": "d813bc63d0"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed 933666bfd9 (guided)",
+       "sha": "933666bfd9"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed 2cd4d49774 (guided)",
+       "sha": "2cd4d49774"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] (scour): fixed 7111f6f550 (guided)",
+       "sha": "7111f6f550"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] (scour): fixed cdfb09dfd8 (guided)",
+       "sha": "cdfb09dfd8"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed 2115cf596e (guided)",
+       "sha": "2115cf596e"
+      }
+     ],
+     "commits": 16,
+     "branch": "scour1731-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 73.34458333333333,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "64d9e0566c1d13eaa45fd657dc3e7c54b9f5b876",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T03:30:02.657Z",
+ "landing": "main merged 606e759f67 by hand",
+ "landedAt": "2026-12-25T04:08:29.000Z"
+}

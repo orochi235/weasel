@@ -3,14 +3,13 @@
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
   "packages/path-tools/src/handleSnap/handleSnap.ts",
+  "packages/path-tools/src/host/createMachinePathEditHost.ts",
   "packages/path-tools/src/host/createPathEditHost.ts",
   "packages/path-tools/src/host/usePathEditMode.ts",
   "packages/path-tools/src/icons.gen.ts",
   "packages/path-tools/src/icons.table.ts",
   "packages/path-tools/src/index.ts",
-  "packages/path-tools/src/kitSettings.ts",
-  "packages/path-tools/src/knead/knead.ts",
-  "packages/path-tools/src/knead/kneadTargets.ts"
+  "packages/path-tools/src/kitSettings.ts"
  ],
  "occasions": [
   {
@@ -68,6 +67,61 @@
    "at": "2026-12-06T04:56:08.846Z",
    "matcher": "gpt-6.2-sol",
    "findings": 9
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.30459,
+   "minutes": 1.0863333333333334,
+   "at": "2026-12-24T02:51:44.006Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2707459,
+   "minutes": 1.1130833333333332,
+   "at": "2026-12-24T02:52:54.820Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.26753380000000004,
+   "minutes": 0.9527666666666667,
+   "at": "2026-12-24T02:53:53.816Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.28090509999999996,
+   "minutes": 0.9434166666666667,
+   "at": "2026-12-24T02:54:51.471Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.2831088,
+   "minutes": 0.9534166666666666,
+   "at": "2026-12-24T02:55:49.757Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
   }
  ],
  "defects": [
@@ -128,7 +182,11 @@
     ]
    },
    "firstOccasion": 2,
-   "confidence": "sure"
+   "confidence": "sure",
+   "movedTo": {
+    "area": "path-tools.outlines",
+    "id": "D18"
+   }
   },
   {
    "id": "D3",
@@ -281,6 +339,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "path-tools.outlines",
+    "id": "D19"
    }
   },
   {
@@ -305,6 +367,10 @@
      2,
      4
     ]
+   },
+   "movedTo": {
+    "area": "path-tools.outlines",
+    "id": "D56"
    }
   },
   {
@@ -327,6 +393,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "path-tools.outlines",
+    "id": "D20"
    }
   },
   {
@@ -349,6 +419,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "path-tools.outlines",
+    "id": "D21"
    }
   },
   {
@@ -405,7 +479,11 @@
    },
    "fix": [
     "packages/path-tools/src/knead/knead.text.test.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "path-tools.outlines",
+    "id": "D22"
+   }
   },
   {
    "id": "D14",
@@ -541,7 +619,11 @@
    },
    "fix": [
     "packages/path-tools/src/knead/knead.replay.test.tsx"
-   ]
+   ],
+   "movedTo": {
+    "area": "path-tools.outlines",
+    "id": "D23"
+   }
   },
   {
    "id": "D20",
@@ -563,6 +645,223 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "path-tools.outlines",
+    "id": "D57"
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "When the mode machine's target changes to another path, the host carries the old path's anchor selection over to the new path",
+   "where": "packages/path-tools/src/host/createPathEditHost.ts:132 (createPathEditHost)",
+   "severity": "medium",
+   "scenario": "Open path A, select anchor 2, and call enterModeOn on the exposed machine to switch to path B. The host reads B from the machine, but selectedAnchors still returns A's index 2. Anchor edits can then act on B's anchor 2 without the user selecting it. Selection should reset when the machine moves to a different path.",
+   "size": "function",
+   "cause": "selection ownership is reconciled only by setEditingId",
+   "confidence": "sure",
+   "recurs": "D14",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A refused retarget clears the anchor selection on the path that is still being edited",
+   "where": "packages/path-tools/src/host/createPathEditHost.ts:115 (setEditingId)",
+   "severity": "medium",
+   "scenario": "Configure path-edit as a strict mode using the hook's custom definitions, open A, and select an anchor. Calling setEditingId('B') clears the selection before enterModeOn silently refuses to leave the strict mode. A stays open and should keep its selection.",
+   "size": "design",
+   "cause": "selection is cleared before confirming a target change",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/path-tools/src/host/createMachinePathEditHost.ts"
+   ]
+  },
+  {
+   "id": "D23",
+   "claim": "Host options for a target-backed host accept an exit mode that the host never uses",
+   "where": "packages/path-tools/src/host/createPathEditHost.ts:53 (PathEditHostOptions)",
+   "severity": "low",
+   "scenario": "A caller supplies a machine target and exitMode: 'inspect'. The type accepts the documented exit destination, but closing uses target.close exclusively and never uses the supplied exitMode. The target-backed variant should reject exitMode so the caller configures the destination through its target.",
+   "size": "design",
+   "cause": "registry-only option is declared on both variants",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Creating a host reads the mode machine's target even when the machine is not in path-edit mode",
+   "where": "packages/path-tools/src/host/createPathEditHost.ts:87 (createPathEditHost)",
+   "severity": "medium",
+   "scenario": "Construct a target-backed host while its registry is in normal mode. A custom target getter that requires an active path-edit transaction can throw during construction, even though the interface promises to read it only while the registry is in path-edit mode. The host should start closed without calling the getter.",
+   "size": "line",
+   "cause": "initial owner lookup bypasses the mode check",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A later render sends a path-open notification again after it was already delivered",
+   "where": "packages/path-tools/src/host/usePathEditMode.ts:64 (usePathEditMode)",
+   "severity": "low",
+   "scenario": "Mount with no open path and subscribe to pathEdit. Open A through the host, then rerender with the same options. The registry already notified the subscriber when A opened, but the layout effect still compares A with the null recorded on the previous render and notifies it again, even though neither the target nor its editability changed on this render.",
+   "size": "function",
+   "cause": "render-only comparison misses notifications delivered between renders",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "When the editable predicate changes, the open path can close and subscribers are never notified",
+   "where": "packages/path-tools/src/host/usePathEditMode.ts:64 (usePathEditMode)",
+   "severity": "medium",
+   "scenario": "Mount with no open path. Open A with pathEdit.setEditingId in an event that does not rerender the hook owner, so subscribers hear A while the layout effect still remembers null. Then rerender the owner with an editable predicate rejecting A. editingId returns null, but the effect compares it with the original null and skips the notification that the canvas dependency registry and other subscribers rely on.",
+   "size": "function",
+   "cause": "notification baseline tracks renders but misses mode transitions",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Snap guides stop short of a handle that was lengthened during the drag",
+   "where": "packages/path-tools/src/handleSnap/handleSnap.ts:50 (handleSnapSource)",
+   "severity": "low",
+   "scenario": "Press a handle 20 units from its anchor and drag it out to 80 units along the 45-degree step. The snapped handle preserves its new length, but the guide extends only 25 units toward it. The guide should reach the snapped handle and extend beyond it as described by LINE_OVERSHOOT.",
+   "fix": [
+    "packages/core/src/domains/snap"
+   ],
+   "size": "design",
+   "cause": "guide length uses press distance instead of current handle distance",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Closing a strict path-edit mode through the host silently does nothing",
+   "where": "packages/path-tools/src/host/createMachinePathEditHost.ts:21 (createMachinePathEditHost)",
+   "severity": "medium",
+   "scenario": "Use a strict custom mode as the configured path-edit mode and start on A through usePathEditMode. Calling pathEdit.setEditingId(null) invokes exitMode, which only closes soft modes. A remains open despite the host's close contract. The API needs either a defined strict-mode close outcome or a restriction on which modes can back this host.",
+   "size": "design",
+   "cause": "soft-only exit behind a mode-independent close contract",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "The package overview points Drape users to a subpath that does not export the Drape factory",
+   "where": "packages/path-tools/src/index.ts:4 (package documentation)",
+   "severity": "low",
+   "scenario": "Follow the overview's direction that presets are on @weasel-js/path-tools/presets and import the named createDrapePreset to opt into Drape. That import fails because the presets subpath exports no Drape factory. The factory is exported by the package root.",
+   "size": "line",
+   "cause": "omitted import location for the Drape factory",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   },
+   "movedTo": {
+    "area": "path-tools.outlines",
+    "id": "D58"
    }
   }
  ],
@@ -582,8 +881,29 @@
     "at": "2026-11-26T05:15:55.863Z",
     "findings": 4
    }
-  ]
+  ],
+  "lines": 4262
  },
  "lines": 884,
- "firstArea": "path-tools.part1_5"
+ "firstArea": "path-tools.part1_5",
+ "reviewAt": "57e30013e7c14d16bfe180500ff0d115a8e9eab0",
+ "fixMoves": [
+  {
+   "run": 406,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "b0a9ee65ac7c5d10988a9e8c6222b41f8c519869",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "b0a9ee65ac7c5d10988a9e8c6222b41f8c519869",
+   "to": "57e30013e7c14d16bfe180500ff0d115a8e9eab0",
+   "kept": 0.957,
+   "gained": 1,
+   "lost": 2
+  }
+ ]
 }

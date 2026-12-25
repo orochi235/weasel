@@ -2,6 +2,9 @@
  "area": "apps.site.demos_12",
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
+  "apps/site/demos/SceneDemo.tsx",
+  "apps/site/demos/SceneLabDemo.tsx",
+  "apps/site/demos/SceneScrollerDemo.module.css",
   "apps/site/demos/SceneScrollerDemo.tsx",
   "apps/site/demos/ScopedGridDemo.tsx",
   "apps/site/demos/ScoreDemo.module.css",
@@ -47,6 +50,61 @@
    "at": "2026-12-05T00:33:39.681Z",
    "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
    "findings": 0
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.41373129999999997,
+   "minutes": 1.8460999999999999,
+   "at": "2026-12-24T08:29:11.101Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3424715,
+   "minutes": 1.4119166666666667,
+   "at": "2026-12-24T08:30:37.155Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4276495,
+   "minutes": 1.7167666666666668,
+   "at": "2026-12-24T08:32:21.929Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.34404480000000004,
+   "minutes": 1.3867666666666665,
+   "at": "2026-12-24T08:33:46.514Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3274702,
+   "minutes": 1.1954666666666667,
+   "at": "2026-12-24T08:34:59.556Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -81,6 +139,312 @@
    ],
    "size": "line",
    "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "The score roll uses the wrong chord after a cue change",
+   "where": "apps/site/demos/ScoreDemo.tsx:119 (ScoreDemo)",
+   "severity": "medium",
+   "scenario": "Play a cue for several bars, then switch to a cue with a different dominant mood. The roll restarts chord selection at bar zero because it passes cueBar as the second argument to scoreBar. The player keeps using the absolute bar to pick its chord and resets only the layer buildup, so the roll can display different notes from the booked bar.",
+   "fix": [
+    "apps/site/demos/ScoreDemo.tsx"
+   ],
+   "size": "line",
+   "cause": "cue age used as absolute bar index",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The score display advances before the corresponding bar sounds",
+   "where": "apps/site/demos/ScoreDemo.tsx:81 (ScoreDemo)",
+   "severity": "low",
+   "scenario": "Change the mood during playback. The roll, cue, and parameter readouts switch as soon as the next bar is booked, up to a scheduler lookahead before its audio starts, even though the display says it tracks the bar in force. The onBar callback supplies the scheduled time, which the demo discards.",
+   "fix": [
+    "apps/site/demos/ScoreDemo.tsx"
+   ],
+   "size": "function",
+   "cause": "scheduled audio time discarded",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Returning focus to the game silently overrides an explicit pause",
+   "where": "apps/site/demos/SceneScrollerDemo.tsx:271 (SceneScrollerDemoInner)",
+   "severity": "medium",
+   "scenario": "Start a run, pause it with the toolbar button, and tab or click back into the canvas. Focus immediately resumes simulation without activating the start control, so a player cannot keep the game paused with focus on its input surface.",
+   "fix": [
+    "apps/site/demos/SceneScrollerDemo.tsx"
+   ],
+   "size": "function",
+   "cause": "unconditional start on canvas focus",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Starting from the toolbar runs the game without giving it keyboard input",
+   "where": "apps/site/demos/SceneScrollerDemo.tsx:276 (SceneScrollerDemoInner)",
+   "severity": "medium",
+   "scenario": "Activate click to start using the keyboard. The stage begins simulating while focus stays on the toolbar. Arrow keys and WASD cannot steer the player and Space can activate the toolbar button again. Starting via the toolbar should place focus on the game input surface.",
+   "fix": [
+    "apps/site/demos/SceneScrollerDemo.tsx"
+   ],
+   "size": "function",
+   "cause": "start does not transfer focus to the input target",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The scrolling grid cannot wheel-pan outside its container",
+   "where": "apps/site/demos/ScrollingGridDemo.tsx:43 (ScrollingGridDemo)",
+   "severity": "low",
+   "scenario": "Wheel over the grid to reveal hidden tiles, then wheel over the blank margin beside it. The demo description promises view panning over that margin. Container scroll is independently registered but declines a point outside the group, and the canvas has no view preset to register the fallback wheel-pan action.",
+   "fix": [
+    "apps/site/demos/ScrollingGridDemo.tsx"
+   ],
+   "size": "line",
+   "cause": "missing view preset",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The property panel gives Windows and Linux users the wrong multiselect shortcut",
+   "where": "apps/site/demos/SelectionPanelDemo.tsx:42 (SelectionPanelDemo)",
+   "severity": "low",
+   "scenario": "Open the demo on Windows or Linux and follow its Cmd-click prompt to inspect shared properties. The selection hook defaults to Ctrl on those platforms, and a Meta-click passed through to the canvas does not extend the selection. The prompt should name the platform's actual modifier.",
+   "fix": [
+    "apps/site/demos/SelectionPanelDemo.tsx"
+   ],
+   "size": "line",
+   "cause": "hard-coded Apple modifier",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The selection convention control hides the supported Ctrl shortcut",
+   "where": "apps/site/demos/SelectDemo.tsx:18 (CONVENTIONS)",
+   "severity": "low",
+   "scenario": "Follow the list convention label on a PC keyboard. It advertises only Command for toggling despite the policy accepting Ctrl, leaving the control's keyboard guidance unusable on that keyboard. The label should include Ctrl.",
+   "fix": [
+    "apps/site/demos/SelectDemo.tsx"
+   ],
+   "size": "line",
+   "cause": "shortcut label omits a supported modifier",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A second play press cannot cancel a pending audio start",
+   "where": "apps/site/demos/ScoreDemo.tsx:72 (toggle)",
+   "severity": "low",
+   "scenario": "Press play twice while AudioContext resume is pending. The button still displays play and both presses schedule a start. Once resume completes, the score plays even though the user has toggled twice.",
+   "size": "function",
+   "cause": "pending unlock is absent from playback state",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The side-scroller advertises a start action after the game ends",
+   "where": "apps/site/demos/SceneScrollerDemo.tsx:276 (SceneScrollerDemoInner)",
+   "severity": "low",
+   "scenario": "Reach the flagpole or lose the last life, then press pause and start. The button toggles its label but frameWorld cannot advance gameplay for either terminal outcome. After the ending the control should reflect that a new run requires restart.",
+   "size": "function",
+   "cause": "toolbar ignores terminal game state",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The platformer's frame-time readout hides stalls beyond 100 ms",
+   "where": "apps/site/demos/SceneScrollerDemo.tsx:142 (SceneScrollerDemoInner)",
+   "severity": "low",
+   "scenario": "When the load test takes 180 ms between animator ticks, the frame readout shows 100.0 ms. The simulation can cap its timestep while the readout reports the actual interval.",
+   "size": "line",
+   "cause": "diagnostic records the capped simulation timestep",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The platformer advertises a movement key it never handles",
+   "where": "apps/site/demos/SceneScrollerDemo.tsx:328 (SceneScrollerDemoInner)",
+   "severity": "low",
+   "scenario": "With the canvas focused, try S from the advertised WASD controls. The input helper only maps A/D to horizontal motion and W to jump, so S does nothing.",
+   "size": "line",
+   "cause": "hint overstates the implemented controls",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The pause button leaves the ending animation running",
+   "where": "apps/site/demos/SceneScrollerDemo.tsx:276 (SceneScrollerDemoInner)",
+   "severity": "low",
+   "scenario": "Reach the flagpole and click pause during the slide. The toolbar switches to Start, but frameWorld continues to call stepEnding, advancing the slide and playing the landing cue. The toolbar should either control that presentation or stop offering pause once the run ends.",
+   "fix": [
+    "apps/site/demos/SceneScrollerDemo.tsx"
+   ],
+   "size": "function",
+   "cause": "toolbar state ignores the terminal game outcome",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A single swarm spawns pairs of walkers on identical trajectories",
+   "where": "apps/site/demos/SceneScrollerDemo.tsx:254 (swarm)",
+   "severity": "low",
+   "scenario": "Click Swarm over solid ground. Candidate 0 and candidate 20 have the same x and y, and createEnemies gives them the same velocity because both indices are even. The pattern repeats for each pair, so the extra walkers overlap and move together, giving the user fewer distinct walkers than were inserted.",
+   "fix": [
+    "apps/site/demos/SceneScrollerDemo.tsx"
+   ],
+   "size": "line",
+   "cause": "spawn positions repeat after twenty candidates",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -99,8 +463,28 @@
     "at": "2026-11-25T21:12:58.974Z",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 4335
  },
  "lines": 926,
- "firstArea": "apps.site.demos.part5_1"
+ "firstArea": "apps.site.demos.part5_1",
+ "reviewAt": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "fixMoves": [
+  {
+   "run": 649,
+   "after": 3,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "885bb9e1daaeed51b40dbe7b8bc83270d1af6efd",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "885bb9e1daaeed51b40dbe7b8bc83270d1af6efd",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "kept": 0.972,
+   "gained": 3
+  }
+ ]
 }

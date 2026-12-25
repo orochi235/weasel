@@ -19,8 +19,7 @@
   "packages/path-tools/src/sand/sand.ts",
   "packages/path-tools/src/sand/useSandTool.ts",
   "packages/path-tools/src/segmentType/convertSegments.ts",
-  "packages/path-tools/src/settingsFields.ts",
-  "packages/path-tools/src/shapeBuilder/index.ts"
+  "packages/path-tools/src/settingsFields.ts"
  ],
  "occasions": [
   {
@@ -67,6 +66,61 @@
    "at": "2026-12-20T05:50:22.716Z",
    "matcher": "claude-opus-5-5",
    "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5024305,
+   "minutes": 2.105933333333333,
+   "at": "2026-12-24T03:51:52.931Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.500959,
+   "minutes": 2.023016666666667,
+   "at": "2026-12-24T03:53:58.374Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.42715590000000003,
+   "minutes": 1.8840000000000001,
+   "at": "2026-12-24T03:55:56.823Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4009838,
+   "minutes": 1.784,
+   "at": "2026-12-24T03:57:45.262Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4805066,
+   "minutes": 2.1506666666666665,
+   "at": "2026-12-24T04:00:07.683Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -293,6 +347,10 @@
      2,
      4
     ]
+   },
+   "movedTo": {
+    "area": "path-tools.part3",
+    "id": "D44"
    }
   },
   {
@@ -319,6 +377,10 @@
      3,
      4
     ]
+   },
+   "movedTo": {
+    "area": "path-tools.part3",
+    "id": "D45"
    }
   },
   {
@@ -338,6 +400,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "path-tools.part3",
+    "id": "D46"
    }
   },
   {
@@ -377,6 +443,286 @@
      4
     ]
    }
+  },
+  {
+   "id": "D15",
+   "claim": "Releasing an effect can delete its own source when a dependent also hides it",
+   "where": "packages/path-tools/src/pathEffects/retarget.ts:106 (releasePathEffectAction)",
+   "severity": "high",
+   "scenario": "Make a hidden-source effect E from A and B, then make a second hidden-source effect from E and A. Release E alone. The second effect is in E's removal closure, but releasedOps sees it as a remaining hider of A. A is omitted from shown and hiddenSourceDeleteOps deletes it because both readers are going. Release should preserve and show A, a direct source of E.",
+   "size": "function",
+   "cause": "visibility planning ignores cascading deletions",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/path-tools/src/pathEffects/hiding.ts",
+    "packages/path-tools/src/pathEffects/retarget.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "Set Spine accepts a path with no measurable length and blanks the tween",
+   "where": "packages/path-tools/src/pathEffects/spine.ts:37 (spineTarget)",
+   "severity": "medium",
+   "scenario": "Select a working distance-spaced tween and an imported SVG path with a zero-length segment, such as M 10 10 L 10 10. Set Spine enables and installs it because it is a mark with no dependency loop. The tween loses its steps because there is no positive distance along the new run. The command should reject the unusable spine before replacing the working derivation.",
+   "size": "function",
+   "cause": "target validation skips spine measurement",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A closed subpath can prevent Reach from finding a nearby open subpath",
+   "where": "packages/path-tools/src/reach/reachToMeet.ts:71 (endNearPress)",
+   "severity": "medium",
+   "scenario": "On a compound path with a closed outline 1 px from the click and an open stroke 3 px from it, both are inside the default 6 px reach. The closed outline wins the distance search and yields no ends, so the tool ignores the open stroke even if its end could reach a boundary.",
+   "size": "function",
+   "cause": "subpaths ranked before checking for eligible ends",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/path-tools/src/reach/reachToMeet.ts"
+   ]
+  },
+  {
+   "id": "D18",
+   "claim": "Explicitly specifying the default poise grip radius changes hit testing",
+   "where": "packages/path-tools/src/poise/poiseMarks.ts:67 (createPoiseExtension)",
+   "severity": "low",
+   "scenario": "createPoiseExtension() and createPoiseExtension({ gripRadiusPx: 4 }) both draw a 4 px grip. A mouse press 6 px from its center hits the first through the default 8 px anchor hit radius and misses the second. Supplying the documented default should preserve the same grip behavior.",
+   "size": "line",
+   "cause": "inconsistent defaults for drawing and hit testing",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Sand treats an explicit replay radius as variable if it matches the last sample",
+   "where": "packages/path-tools/src/sand/sand.ts:138 (sandAction replay)",
+   "severity": "medium",
+   "scenario": "A live radius thunk starts at 30 px and ends at 12 px. Replay explicitly at 12 px. The action reuses the original gathered set, including anchors swept only by the 30 px portion, instead of applying 12 px to the full saved trail.",
+   "size": "function",
+   "cause": "comparing the override to only the final sample",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     8
+    ]
+   },
+   "fix": [
+    "packages/path-tools/src/sand/sand.ts"
+   ],
+   "movedTo": {
+    "area": "path-tools.part3",
+    "id": "D47"
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Reach can extend the farther endpoint of a compound path",
+   "where": "packages/path-tools/src/reach/reachToMeet.ts:80 (endNearPress)",
+   "severity": "medium",
+   "scenario": "Click at (0, 0) on a compound path with one horizontal subpath running from (-50, 0) to (50, 0) and another starting at (0, 2) and rising to (0, 30). Both are within the default six-pixel reach. The action looks at ends only on the horizontal subpath and can extend its end 50 pixels away even though the same node has an eligible end two pixels away.",
+   "size": "function",
+   "cause": "endpoint ranking is restricted to one contour",
+   "confidence": "sure",
+   "recurs": "D14",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Poise projects drags in world units, giving wrong handle changes under an anisotropic view",
+   "where": "packages/path-tools/src/poise/poiseHandles.ts:107 (poiseHandlesAction)",
+   "severity": "low",
+   "scenario": "With view scale (2, 1) and a grip whose slide vector is (10, 10) in world units, drag ten screen pixels right and twenty screen pixels up. This is perpendicular to the displayed slide vector (20, 10), so the closest displayed grip stays put. The world-space displacement (5, -20) instead reduces the factor to 0.25 and visibly flattens the curve.",
+   "size": "function",
+   "cause": "pointer projection uses the world metric instead of the screen metric",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Resample can discard a shape generator even when every anchor stays put",
+   "where": "packages/path-tools/src/resample/resample.ts:71 (resamplePathAction)",
+   "severity": "medium",
+   "scenario": "Select a four-sided polygon made with the Polygon tool and run Resample with the default count and Keep corners on. The four fixed corners and straight sides already satisfy the request. The action still passes the result to reshapeOps, which strips the shape generator, so the polygon loses its generator controls despite the unchanged outline.",
+   "size": "function",
+   "cause": "reshaping is unconditional even for geometrically unchanged output",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "path-tools.part3",
+    "id": "D48"
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Resample's anchor count field promises an exact result even when corners force a higher count",
+   "where": "packages/path-tools/src/resample/resample.ts:31 (RESAMPLE_PARAMS)",
+   "severity": "low",
+   "scenario": "Select a four-corner rectangle, leave Keep corners enabled, and set Anchors to 3. The form says this is how many anchors the result has, but the allocator must keep all four fixed corners and returns four. Explain the minimum imposed by retained corners and required endpoints in the form and parameter docs.",
+   "fix": [
+    "packages/path-tools/src/resample/resample.ts"
+   ],
+   "size": "line",
+   "cause": "requested count documented as an unconditional result",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   },
+   "movedTo": {
+    "area": "path-tools.part3",
+    "id": "D49"
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Reverse Path enables a command its optional adapter cannot commit",
+   "where": "packages/path-tools/src/pathStructure/pathStructure.ts:123 (reversePathAction)",
+   "severity": "medium",
+   "scenario": "A host supplies an EditAnchorsDep with getEditablePath and applyEdit but no optional editOps, as the interface permits. Select an asymmetric open path outside path edit. Reverse Path is enabled, but clicking it returns immediately at line 106. The batch command should be disabled when the adapter cannot produce its ops.",
+   "fix": [
+    "packages/path-tools/src/pathStructure/pathStructure.ts"
+   ],
+   "size": "line",
+   "cause": "enablement omits the batch operation capability",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "The path property assertion accepts a repeated close command",
+   "where": "packages/path-tools/src/pbt.fixture.ts:62 (checkPath)",
+   "severity": "low",
+   "scenario": "An operation under property test emits commands M L Z Z with matching finite coordinates. The second close consumes no coordinates and passes the assertion because drawn remains true from L. The checker should reject a second close that closes no newly drawn subpath.",
+   "fix": [
+    "packages/path-tools/src/pbt.fixture.ts"
+   ],
+   "size": "line",
+   "cause": "close leaves subpath drawing state set",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Poise commits the last move even when a length lock is active at release",
+   "where": "packages/path-tools/src/poise/poiseHandles.ts:113 (poiseHandlesAction)",
+   "severity": "low",
+   "scenario": "Move a poise grip with Mod up, press Mod while the pointer stays still, and release the pointer with Mod held. If there was no intervening move sample, the action commits the unlocked factor even though the release context carries the length lock. With a move while holding Mod, the same release makes no edit.",
+   "size": "function",
+   "cause": "commit uses cached move state without evaluating the release context",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -398,7 +744,7 @@
   ],
   "lines": 3279
  },
- "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "reviewAt": "fdd38ba9f7ea9457a240b73224f85b4d2f5c0390",
  "drifts": [
   {
    "after": 0,
@@ -406,7 +752,23 @@
    "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "kept": 0.971,
    "lost": 1
+  },
+  {
+   "after": 4,
+   "from": "dbb58c490b962b60f2784f4777764528912292bc",
+   "to": "fdd38ba9f7ea9457a240b73224f85b4d2f5c0390",
+   "kept": 0.999,
+   "lost": 1
   }
  ],
- "lines": 1555
+ "lines": 1555,
+ "fixMoves": [
+  {
+   "run": 843,
+   "after": 4,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "dbb58c490b962b60f2784f4777764528912292bc",
+   "changed": true
+  }
+ ]
 }
