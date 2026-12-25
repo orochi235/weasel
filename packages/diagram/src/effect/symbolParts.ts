@@ -69,10 +69,16 @@ export const placeAlong = (sides: Readonly<Record<Side, readonly (readonly [numb
 export function inputs(
   stage: EffectStage, pipeline: EffectPipeline, options: BranchOptions | undefined, steer?: string, place: Place = spread,
 ): PortSpec[] {
+  const { signal, steering } = splitInputs(stage, pipeline, steer);
+  const side = options?.controlSide === 'bottom' ? 'bottom' : 'top';
+  return [...place(signal, 'left'), ...place(steering, side)];
+}
+
+/** The stage's inputs as the signal and what steers the branch: control inputs, and `steer` where it is not the only input. */
+function splitInputs(stage: EffectStage, pipeline: EffectPipeline, steer?: string): { signal: EffectPort[]; steering: EffectPort[] } {
   const all = stage.inputs ?? [];
   const steering = all.filter((p) => isControl(pipeline, p.type) || (p.id === steer && all.length > 1));
-  const side = options?.controlSide === 'bottom' ? 'bottom' : 'top';
-  return [...place(all.filter((p) => !steering.includes(p)), 'left'), ...place(steering, side)];
+  return { signal: all.filter((p) => !steering.includes(p)), steering };
 }
 
 /** The stage's title on the side of the symbol away from its control inputs,
@@ -82,17 +88,32 @@ export const title = (stage: EffectStage, options: BranchOptions | undefined, ga
     ? { text: stage.title, at: { u: 0.5, v: 0 }, self: { u: 0.5, v: 1 }, offset: { x: 0, y: -gap } }
     : { text: stage.title, at: { u: 0.5, v: 1 }, self: { u: 0.5, v: 0 }, offset: { x: 0, y: gap } });
 
-/** Control from below enters a diamond by its lower-left edge, leaving the
- *  bottom vertex to the second exit. */
-const DIAMOND_SIDES = placeAlong({
-  left: [[0, 0], [0, 1]], top: [[0.5, 0], [0.5, 0]], right: [[1, 0], [1, 1]], bottom: [[0, 0.5], [0.5, 1]],
-});
+/** The point `s` edges along the diamond's left half, from its top vertex (0) through its left one (1) to its bottom one (2). */
+const onDiamondLeft = (s: number): PortAnchor => (s <= 1 ? { u: 0.5 - s / 2, v: s / 2 } : { u: (s - 1) / 2, v: (s + 1) / 2 });
+
+/**
+ * Inputs on a diamond whose control comes from below, as points on its drawn outline. Signals are centered on the
+ * left vertex, `1 / n` of an edge apart, so they stay within half an edge of it. Controls spread along the left half
+ * below the lowest signal (below the left vertex when there is none), short of the bottom vertex, which is the
+ * second exit's. So every signal sits above every control and no two inputs share a point, for any counts.
+ */
+function belowDiamond(signal: readonly EffectPort[], steering: readonly EffectPort[]): PortSpec[] {
+  const ns = signal.length;
+  const signalAt = (i: number) => 1 + (i - (ns - 1) / 2) / Math.max(ns, 1);
+  const lowest = ns > 0 ? signalAt(ns - 1) : 1;
+  const step = (2 - lowest) / (steering.length + 1);
+  return [
+    ...signal.map((p, i) => ({ id: p.id, type: p.type, at: onDiamondLeft(signalAt(i)) })),
+    ...steering.map((p, j) => ({ id: p.id, type: p.type, at: onDiamondLeft(lowest + (j + 1) * step) })),
+  ];
+}
 
 /** Two exits leave by the right vertex and by the bottom one, or the top
- *  when that faces the wire better and no input holds it. */
+ *  when that faces the wire better and no input holds it. Control from below enters by the lower-left edge. */
 export const diamond: BranchSymbol = (stage, pipeline, options) => {
   const exits = stage.outputs ?? [];
-  const ins = inputs(stage, pipeline, options, undefined, options?.controlSide === 'bottom' ? DIAMOND_SIDES : spread);
+  const split = options?.controlSide === 'bottom' ? splitInputs(stage, pipeline) : undefined;
+  const ins = split ? belowDiamond(split.signal, split.steering) : inputs(stage, pipeline, options);
   const topFree = !ins.some((p) => p.at.v === 0);
   const out: PortSpec[] = exits.length === 2
     ? [

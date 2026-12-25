@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { polygonFromPoints } from '@weasel-js/core/math';
 import { boxForContent, contentBox, outlinePath, registerOutline } from '../outline';
-import { outlinePolyline } from '../onOutline';
+import { outlinePolyline, portsOnOutline } from '../onOutline';
 import { turnedOutline } from '../outlines/table';
 import { BRANCH_SYMBOLS, branchNode, symbolNameFor, thrownToSecond } from './symbols';
 import type { EffectPipeline, EffectStage } from './types';
@@ -168,6 +168,38 @@ describe('branch symbols', () => {
     expect(at('when').at).toEqual({ u: 0.25, v: 0.75 });
     expect(at('no').at).toEqual({ u: 0.5, v: 1 });
     expect(at('no').sites).toEqual([{ u: 0.5, v: 0 }]);
+  });
+
+  it('gives every input of a diamond with control from below its own point on the outline, signals above controls', () => {
+    const bounds = { x: 0, y: 0, width: 80, height: 80 };
+    for (const direction of ['right', 'down'] as const) {
+      for (let signals = 0; signals <= 4; signals++) {
+        for (let controls = 1; controls <= 5; controls++) {
+          const stage: EffectStage = {
+            id: 'd', title: 'd', kind: 'decision',
+            inputs: [
+              ...Array.from({ length: signals }, (_, i) => ({ id: `s${i}`, type: 'image' })),
+              ...Array.from({ length: controls }, (_, i) => ({ id: `c${i}`, type: 'bool' })),
+            ],
+            outputs: [{ id: 'yes', type: 'image' }, { id: 'no', type: 'image' }],
+          };
+          const node = branchNode(stage, P, 'diamond', { direction, controlSide: direction === 'down' ? 'right' : 'bottom' });
+          const placed = portsOnOutline(node.ports!.map((p) => ({
+            id: p.id, nodeId: 'd', normal: null, point: { x: p.at.u * bounds.width, y: p.at.v * bounds.height },
+          })), node.outline!, bounds);
+          const keys = placed.map((p) => `${p.point.x.toFixed(3)},${p.point.y.toFixed(3)}`);
+          expect(new Set(keys).size).toBe(keys.length);
+          // Along the signal's run: down the left for a row, across the top for a column.
+          const run = (id: string) => {
+            const p = placed.find((q) => q.id === id)!.point;
+            return direction === 'right' ? p.y : p.x;
+          };
+          const order = [...stage.inputs!.map((p) => run(p.id))];
+          for (let i = 1; i < order.length; i++) expect(order[i]).toBeGreaterThan(order[i - 1]!);
+          expect(order[order.length - 1]).toBeLessThan(80);
+        }
+      }
+    }
   });
 
   it('moves a symbol\'s title above it when control comes from below, clear of the control port', () => {
