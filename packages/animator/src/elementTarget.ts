@@ -64,11 +64,20 @@ const bindings = new WeakMap<TargetState, ElementBinding>();
 /** The element behind `s`, where {@link createElementTarget} made it. */
 export const bindingOf = (s: TargetState): ElementBinding | undefined => bindings.get(s);
 
-function writeStyle(el: StyledElement, css: ElementStyle): void {
+/** Writes one inline property; an empty `v` removes it. */
+function writeProperty(el: StyledElement, key: string, v: string): void {
+  if (key.startsWith('--')) el.style.setProperty(key, v);
+  else if (key !== '__proto__') (el.style as unknown as Record<string, string>)[key] = v;
+}
+
+/** Writes `css` inline, and removes each property in `written` that it no longer names; `written`
+ *  becomes the properties `css` names. */
+function writeStyle(el: StyledElement, css: ElementStyle, written: Set<string>): void {
+  for (const key of written) if (!Object.hasOwn(css, key)) writeProperty(el, key, '');
+  written.clear();
   for (const key in css) {
-    const v = String(css[key]);
-    if (key.startsWith('--')) el.style.setProperty(key, v);
-    else if (key !== '__proto__') (el.style as unknown as Record<string, string>)[key] = v;
+    writeProperty(el, key, String(css[key]));
+    written.add(key);
   }
 }
 
@@ -93,7 +102,9 @@ export function createElementTarget<T>(opts: ElementTargetOptions<T>): Target<T>
   }
   const get = opts.get ?? (() => held);
   const set = opts.set ?? ((v: T) => { held = v; });
-  const write = (v: unknown): void => writeStyle(element, style(v as T));
+  /** The properties it last wrote: a value whose CSS leaves one out takes it off the element. */
+  const written = new Set<string>();
+  const write = (v: unknown): void => writeStyle(element, style(v as T), written);
   const target = createTarget<T>({ get, set, axes: opts.axes, show: write });
   bindings.set(stateOf(target) as unknown as TargetState, {
     element,

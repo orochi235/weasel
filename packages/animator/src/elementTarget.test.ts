@@ -49,3 +49,18 @@ describe('createElementTarget', () => {
     expect(element.style.opacity).toBe('1');
   });
 });
+
+describe('createElementTarget whose CSS changes properties', () => {
+  it('takes a property off the element once a value leaves it out', () => {
+    const element = fakeElement();
+    const style = (v: number): Record<string, string | number> => (v > 0 ? { transform: `translateX(${v}px)`, '--lit': 1 } : {});
+    const t = createElementTarget({ element, value: 4, style });
+    expect(element.style.transform).toBe('translateX(4px)');
+    expect(element.style['--lit']).toBe('1');
+    t.commit(0);
+    expect(element.style.transform).toBe('');
+    expect(element.style['--lit']).toBe('');
+    t.commit(2);
+    expect(element.style.transform).toBe('translateX(2px)');
+  });
+});
