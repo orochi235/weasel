@@ -1,7 +1,7 @@
 /**
  * What a plot's root draws in place of its marks when they stand too close on screen to tell apart: a summary of the
  * values they draw, binned in the plot's own frame, between the axes it keeps. The choice is the view's, by size.
- * Nothing is written to the scene, and no mark is visited to draw it.
+ * Nothing is written to the scene, and no mark is painted to draw it.
  */
 import { defaultNodeShapes, nodeShapesOf, type DrawCommand, type KeepReads, type NodeShapeEntry, type RectPose } from '@weasel-js/core';
 import { mat3 } from '@weasel-js/geom';
@@ -77,15 +77,38 @@ function createSummaryCache(): (view: object, trait: PlotRootTrait, bin: number,
 
 const isSeriesMark = (node: { data: unknown } | undefined): boolean => typeof plotMarkOf(node)?.datum?.series === 'number';
 
-/** The children a summary is drawn among: the title and axes ahead of the series' marks, what was added past them, and
- *  any mark that is selected. Walks in from each end, so it reads none of the marks between. */
+/** What a root's children were when last read: each child's node, and those that are no series mark, in child order. */
+interface KeptPlan { children: readonly string[]; nodes: readonly unknown[]; others: readonly string[] }
+
+/** Each root node's last plan. A redraw writes the root, so a new root object starts a new plan. */
+const planOf = createPart((_root: object): { plan: KeptPlan | null } => ({ plan: null }));
+
+/** Whether `plan` still answers for `children`: the same ids, each still the node it read. Comparing nodes rather than
+ *  reading their traits notices a child that loses or gains its series trait while the list stands. */
+function planHolds(plan: KeptPlan, children: readonly string[], get: KeepReads<unknown, RectPose>['get']): boolean {
+  if (plan.children.length !== children.length) return false;
+  const same = plan.children === children;
+  for (let i = 0; i < children.length; i++) {
+    if (!same && plan.children[i] !== children[i]) return false;
+    if (get(children[i]!) !== plan.nodes[i]) return false;
+  }
+  return true;
+}
+
+/** The children a summary is drawn among: every child that is no series mark (the title and axes, and whatever was
+ *  added, wherever it stands among the marks), in child order, and any series mark that is selected. The marks' traits
+ *  are read once per children list and node, not on every frame. */
 function keptChildren(node: { id: string }, children: readonly string[], { get, selected }: KeepReads<unknown, RectPose>): readonly string[] {
-  let head = 0;
-  while (head < children.length && !isSeriesMark(get(children[head]!))) head++;
-  let tail = children.length;
-  while (tail > head && !isSeriesMark(get(children[tail - 1]!))) tail--;
+  const slot = planOf(node);
+  if (slot.plan === null || !planHolds(slot.plan, children, get)) {
+    const nodes = children.map((id) => get(id));
+    slot.plan = { children, nodes, others: children.filter((_, i) => !isSeriesMark(nodes[i])) };
+  }
+  const others = slot.plan.others;
   const marks = selected.filter((id) => { const n = get(id); return n?.parent === node.id && isSeriesMark(n); });
-  return [...children.slice(0, head), ...marks, ...children.slice(tail)];
+  if (marks.length === 0) return others;
+  const pick = new Set([...others, ...marks]);
+  return children.filter((id) => pick.has(id));
 }
 
 /** The painter of a plot's root: nothing of its own in full, and a summary of its marks from a distance. */

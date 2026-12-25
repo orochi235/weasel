@@ -125,6 +125,40 @@ describe('a plot’s aggregate rung', () => {
     expect(kept).not.toContain('plot/point:1:1235');
   });
 
+  it('keeps a child added between series marks, and reads the marks again only when a child changes', () => {
+    const scene = sceneOf(chart());
+    const children = scene.childrenOf(asNodeId('plot'));
+    const at = children.indexOf(asNodeId('plot/bar:0:2000'));
+    const note = scene.add({ kind: 'mark', layer: 'main', parent: asNodeId('plot'), index: at + 1, data: {} as PlotSceneData, pose: { x: 0, y: 0, width: 5, height: 5 } });
+    expect(draw(scene, 1).painted).toContain(note);
+    // Count every read of a node's data through `get`, over nodes that keep their identity between frames.
+    let reads = 0;
+    const nodes = new Map<string, object>();
+    const get = (id: string) => {
+      const real = scene.get(asNodeId(id));
+      if (real === undefined) return undefined;
+      let node = nodes.get(id);
+      if (node === undefined) {
+        node = { ...real, get data() { reads++; return real.data; } };
+        nodes.set(id, node);
+      }
+      return node;
+    };
+    const root = { id: 'plot' };
+    const rung = registered(scene.get(asNodeId('plot'))!).ladder!.rungs[0]!;
+    const list = scene.childrenOf(asNodeId('plot'));
+    const first = rung.keeps!(root as never, list, { get: get as never, selected: [] });
+    expect(first).toContain(note);
+    expect(first.indexOf(note)).toBeGreaterThan(0);
+    expect(reads).toBeGreaterThan(2 * N);
+    reads = 0;
+    expect(rung.keeps!(root as never, list, { get: get as never, selected: [] })).toBe(first);
+    expect(reads).toBe(0);
+    // A child that loses its series trait with the list standing is noticed.
+    nodes.set('plot/bar:0:7', { id: 'plot/bar:0:7', data: {} });
+    expect(rung.keeps!(root as never, list, { get: get as never, selected: [] })).toContain('plot/bar:0:7');
+  });
+
   it('writes nothing to the scene', () => {
     const scene = sceneOf(chart());
     const before = JSON.stringify(scene.toJSON());
