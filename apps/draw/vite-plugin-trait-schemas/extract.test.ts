@@ -6,6 +6,7 @@ import type { TraitSchemaIndex } from '../src/dev/traitSchemas.types.ts';
 import { existsSync } from 'node:fs';
 import { SCHEMA_ENTRIES, extractTraitSchemas, isWatched, watchedFilesFor } from './extract.ts';
 import { extractOps } from './extract-ops.ts';
+import { EXTRA_DATA_ROW, extractShapes } from './extract-shapes.ts';
 import { GESTURE_CATALOG_KEYS } from '../src/dev/registryEntries.ts';
 
 const repoRoot = resolve(import.meta.dirname, '../../..');
@@ -108,16 +109,56 @@ describe('extractGestures', () => {
 });
 
 describe('extractShapes', () => {
-  it('has a schema per kind the insert dep builds, read from the node it builds', () => {
+  it('has a schema per kind the insert dep builds, read from the type its data is declared as', () => {
     expect(Object.keys(index.shapes).sort()).toEqual(
       ['ellipse', 'image', 'line', 'path', 'pencil', 'polygon', 'rect', 'star'],
     );
     const rect = index.shapes.rect!;
     expect(rect.pose.map((p) => p.name)).toEqual(expect.arrayContaining(['x', 'y', 'width', 'height']));
-    expect(rect.data.map((p) => p.name)).toEqual(['path', 'fill', 'stroke']);
-    expect(index.shapes.polygon?.data.map((p) => p.name)).toEqual(['path', 'generator', 'fill', 'stroke']);
-    expect(index.shapes.image?.data.map((p) => p.name)).toEqual(['image']);
+    expect(rect.data.map((p) => p.name)).toEqual(['path', 'fill', 'stroke', 'minSize']);
+    expect(index.shapes.polygon?.data.map((p) => p.name)).toEqual(['path', 'generator', 'fill', 'stroke', 'minSize']);
+    expect(index.shapes.image?.data.map((p) => p.name)).toEqual(['image', 'minSize']);
     expect(rect.source.file).toBe('packages/editing/src/deps/insert.ts');
+  });
+
+  it('lists the minimum size an insert adds after the kind builds its data, on every kind', () => {
+    for (const shape of Object.values(index.shapes)) {
+      expect(shape.data.find((p) => p.name === 'minSize'), shape.id).toMatchObject({ type: 'MinSize', optional: true });
+    }
+  });
+
+  it("keeps a pen path's painted fill and its caller's extra data", () => {
+    const data = index.shapes.path!.data;
+    const fill = data.find((p) => p.name === 'fill')!;
+    expect(fill.optional).toBe(true);
+    expect(fill.type).toMatch(/Fill/);
+    expect(fill.type).toMatch(/null/);
+    expect(data.find((p) => p.name === EXTRA_DATA_ROW)).toMatchObject({ type: 'unknown', optional: true });
+  });
+
+  it("gives a pencil's path by type, whichever branch built it", () => {
+    expect(index.shapes.pencil!.data.find((p) => p.name === 'path')?.type).toBe('PolygonPath | RectPath');
+  });
+
+  it('labels no expression as a default', () => {
+    for (const shape of Object.values(index.shapes)) {
+      for (const p of shape.data) expect(p.defaultLiteral, `${shape.id}.${p.name}`).toBeUndefined();
+    }
+  });
+
+  it("merges a union kind's members, a property some lack being optional", () => {
+    const project = new Project({ useInMemoryFileSystem: true });
+    project.createSourceFile('/repo/packages/editing/src/deps/insert.ts', [
+      "export const KIT_INSERT_KINDS = ['blob'];",
+      'interface KitInsertData { blob: { a: number; b: string } | { a: string; c?: boolean } }',
+    ].join('\n'));
+    const blob = extractShapes(project, '/repo').blob!;
+    expect(blob.data).toEqual([
+      { name: 'a', type: 'number | string', optional: false },
+      { name: 'b', type: 'string', optional: true },
+      { name: 'c', type: expect.any(String), optional: true },
+    ]);
+    expect(blob.source.line).toBe(2);
   });
 });
 

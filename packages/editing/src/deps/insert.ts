@@ -10,11 +10,11 @@ import { getOwn } from '@weasel-js/registry';
 import { useMemo, useRef } from 'react';
 import { useDepRegistry, useDepSource } from '@weasel-js/routing/react';
 import { useLatest } from '@weasel-js/react';
-import type { InsertDep, InsertEnds, InsertExtras, InsertLive, ShapeGenerator } from '@weasel-js/core/engine';
+import type { InsertDep, InsertEnds, InsertExtras, InsertLive, PolygonGenerator, StarGenerator } from '@weasel-js/core/engine';
 import { paletteColorAt, solid, solidStroke, strokeWith } from '@weasel-js/paint';
 import { insertSite, minSizeOf } from '@weasel-js/core';
 import { poseDescriptorOf, createCommitSelectionOps, insertPreviewExtent } from '@weasel-js/core/engine';
-import type { Scene, NodeId, OpsApplier, Op, InsertNodeFactories, InsertNodeFactory, InsertedNode } from '@weasel-js/core';
+import type { Scene, NodeId, OpsApplier, Op, InsertNodeFactories, InsertNodeFactory, InsertedNode, MinSize } from '@weasel-js/core';
 import {
   rectPath,
   ellipsePath,
@@ -24,7 +24,7 @@ import {
   polylineFromPoints,
   schneiderFit,
   type PathFillRule,
-  type PolygonPath, type Rect,
+  type PolygonPath, type Rect, type RectPath,
 } from '@weasel-js/geom';
 import type { Stroke, Fill } from '@weasel-js/paint';
 import { DEFAULT_STROKE_WIDTH, type InsertStyle } from '../actions/insert/style';
@@ -66,6 +66,32 @@ export const KIT_INSERT_KINDS: readonly string[] = Object.freeze([
   'rect', 'ellipse', 'line', 'polygon', 'star', 'path', 'pencil', 'image',
 ]);
 
+/** What every kit-built node's data may carry besides its own: the insert's minimum size, added after the kind's data. */
+interface KitDataCommon {
+  /** The tool's minimum size for the node, from its extras (`minSizeOf`). */
+  minSize?: MinSize;
+}
+
+/**
+ * The data the `insert` dep builds for each of {@link KIT_INSERT_KINDS}, whichever branch builds it. Each return
+ * below `satisfies` its kind's entry, so the two cannot drift, and the dev inspector's shape schemas are read from
+ * this declaration.
+ */
+interface KitInsertData {
+  rect: { path: RectPath } & Painted & KitDataCommon;
+  ellipse: { path: PolygonPath } & Painted & KitDataCommon;
+  /** A line paints no fill. */
+  line: { path: PolygonPath; fill: null; stroke?: Stroke | null } & KitDataCommon;
+  polygon: { path: PolygonPath; generator: PolygonGenerator } & Painted & KitDataCommon;
+  star: { path: PolygonPath; generator: StarGenerator } & Painted & KitDataCommon;
+  /** A pen path, with whatever extra data the tool's extras carry (a Spiro path's `representation`); an open one
+   *  paints no fill. */
+  path: { path: PolygonPath } & Painted & KitDataCommon & { readonly [extra: string]: unknown };
+  /** A fitted trail, a polyline for a short one, or a box for a trail of one sample. */
+  pencil: { path: PolygonPath | RectPath } & Painted & KitDataCommon;
+  image: { image: { src: string; opacity?: number } } & KitDataCommon;
+}
+
 /** The kit's default data for a kind drawn as a box, or `null` for a kind it has none for. */
 function boxKindData(
   kind: string,
@@ -78,18 +104,18 @@ function boxKindData(
       // The rect path lives at the origin and the pose carries position:
       // `pathInPoseBox` rebases a rect path onto the pose box, so don't
       // double-count the position.
-      return { path: rectPath(0, 0, bounds.width, bounds.height), ...painted() };
+      return { path: rectPath(0, 0, bounds.width, bounds.height), ...painted() } satisfies KitInsertData['rect'];
     case 'ellipse':
-      return { path: ellipsePath(bounds), ...painted() };
+      return { path: ellipsePath(bounds), ...painted() } satisfies KitInsertData['ellipse'];
     case 'path': {
       const e = extras as { path: PolygonPath; closed: boolean; data?: Readonly<Record<string, unknown>> };
-      return { ...e.data, path: e.path, ...painted(), ...(e.closed ? {} : { fill: null }) };
+      return { ...e.data, path: e.path, ...painted(), ...(e.closed ? {} : { fill: null }) } satisfies KitInsertData['path'];
     }
     case 'image': {
       // The bitmap is loaded + cached by `imageCache` keyed on `src`;
       // only the (serializable) `src` lives on the node.
       const e = extras as Partial<{ src: string; opacity: number }>;
-      return { image: { src: e.src ?? '', ...(e.opacity !== undefined ? { opacity: e.opacity } : {}) } };
+      return { image: { src: e.src ?? '', ...(e.opacity !== undefined ? { opacity: e.opacity } : {}) } } satisfies KitInsertData['image'];
     }
     default:
       return null;
@@ -107,13 +133,13 @@ function kitData(
   const geom = extent.geometry;
   switch (geom.kind) {
     case 'line':
-      return { path: linePath(geom.a, geom.b), ...painted(), fill: null };
+      return { path: linePath(geom.a, geom.b), ...painted(), fill: null } satisfies KitInsertData['line'];
     case 'polygon':
       return {
         path: regularPolygonPath(geom.center, geom.radius, geom.sides, geom.rotation),
-        generator: { kind: 'polygon', sides: geom.sides, rotation: geom.rotation } satisfies ShapeGenerator,
+        generator: { kind: 'polygon', sides: geom.sides, rotation: geom.rotation },
         ...painted(),
-      };
+      } satisfies KitInsertData['polygon'];
     case 'star':
       return {
         path: starPath(geom.center, geom.outerRadius, geom.points, geom.innerRadius, geom.rotation),
@@ -122,14 +148,14 @@ function kitData(
           points: geom.points,
           innerRadiusRatio: geom.outerRadius === 0 ? 0.5 : geom.innerRadius / geom.outerRadius,
           rotation: geom.rotation,
-        } satisfies ShapeGenerator,
+        },
         ...painted(),
-      };
+      } satisfies KitInsertData['star'];
     case 'pencil': {
       const samples = geom.samples as { x: number; y: number }[];
-      if (samples.length >= 4) return { path: schneiderFit(samples, 2.0), ...painted() };
-      if (samples.length >= 2) return { path: polylineFromPoints(samples), ...painted() };
-      return { path: rectPath(0, 0, extent.bounds.width, extent.bounds.height), ...painted('rect') };
+      if (samples.length >= 4) return { path: schneiderFit(samples, 2.0), ...painted() } satisfies KitInsertData['pencil'];
+      if (samples.length >= 2) return { path: polylineFromPoints(samples), ...painted() } satisfies KitInsertData['pencil'];
+      return { path: rectPath(0, 0, extent.bounds.width, extent.bounds.height), ...painted('rect') } satisfies KitInsertData['pencil'];
     }
     case 'box':
       return boxKindData(kind, extent.bounds, extras, painted);
