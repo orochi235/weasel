@@ -6,7 +6,6 @@ import { EMPHASIS_ICONS, GRADE_ICONS } from '../appearanceIcons';
 import { EMPHASES, GRADES } from '@weasel-js/theme';
 import { BADGE_LOOKS, lookProps } from '../Badge/looks';
 import { Sequence, valuesSweep } from '@weasel-js/ui/components/Sequence';
-import { nodeText } from '../../nodeText';
 import s from './Button.stories.module.css';
 
 const SIZES: ButtonSize[] = ['xs', 'sm', 'md'];
@@ -27,12 +26,10 @@ const meta: Meta<typeof Button> = {
     disabled: { control: 'boolean' },
     loading: { control: 'boolean' },
     fullWidth: { control: 'boolean' },
-    iconOnly: { control: 'boolean' },
+    // Not a control: it changes what `children` means and makes `aria-label` required, so switching it on over a
+    // story's text label draws a wrong button. The IconOnly story shows the variant with real icons and names.
+    iconOnly: { table: { disable: true } },
   },
-  // The iconOnly control leaves a story's text children unread, as a spinner does a loading one's, so they name it.
-  render: (args) => (args.iconOnly
-    ? <Button {...args} iconOnly aria-label={args['aria-label'] ?? nodeText(args.children)} />
-    : <Button {...args} />),
 };
 
 export default meta;

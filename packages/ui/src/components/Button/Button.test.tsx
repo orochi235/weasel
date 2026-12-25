@@ -294,6 +294,12 @@ describe('the Button stories', () => {
     const { default: meta } = await import('./Button.stories');
     expect(meta.argTypes?.size?.options).toEqual(['xs', 'sm', 'md']);
   });
+
+  it('offer no iconOnly control, which would turn a text label into an icon', async () => {
+    const { default: meta } = await import('./Button.stories');
+    expect(meta.argTypes?.iconOnly).toEqual({ table: { disable: true } });
+    expect(meta.render).toBeUndefined();
+  });
 });
 
 describe('Button stylesheet selectors', () => {
