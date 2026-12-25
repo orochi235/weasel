@@ -138,6 +138,21 @@ function laneColors({ colors }: DataLane): Partial<NodeStyle> | undefined {
 
 const ownOf = (colors: Partial<NodeStyle> | undefined): Pick<Cluster, 'own'> => (colors === undefined ? {} : { own: colors });
 
+/** `style` less what a region's outline is not drawn with (`outlineOf` in `@weasel-js/diagram`): a dash, and on a lane
+ *  a width, unless the region's own `colors` give it, so that a dash or width read from a file still round-trips. */
+function drawnOutline<T extends Partial<NodeStyle>>(style: T, colors: Partial<NodeStyle> | undefined, lane: boolean): T {
+  const out = { ...style };
+  if (colors?.dash === undefined) delete out.dash;
+  if (lane && colors?.strokeWidth === undefined) delete out.strokeWidth;
+  return out;
+}
+
+/** {@link drawnOutline} of `colors` itself, `undefined` for nothing left. */
+const drawnOwn = (own: Partial<NodeStyle> | undefined, colors: Partial<NodeStyle> | undefined, lane: boolean) => {
+  const out = own === undefined ? undefined : drawnOutline(own, colors, lane);
+  return out !== undefined && Object.values(out).some((v) => v !== undefined) ? out : undefined;
+};
+
 function clusterTree(page: GraphPage, theme: DiagramTheme, styles: OwnStyles, warnings: Warnings, format: string, boxes: boolean) {
   const twice = `${format} puts a shape or box in one box only; these were left out of the others`;
   const loop = `${format} nests a box only inside another; boxes that held each other in a loop were written apart.`;
@@ -162,12 +177,15 @@ function clusterTree(page: GraphPage, theme: DiagramTheme, styles: OwnStyles, wa
   };
   const all: Cluster[] = [];
   for (const c of page.data.containers ?? []) {
-    all.push({ id: c.id, ...(c.label !== undefined ? { label: c.label } : {}), style: dataRegionStyle(c, theme), ...ownOf(styles.region(c)), nodes: [], clusters: [] });
+    all.push({
+      id: c.id, ...(c.label !== undefined ? { label: c.label } : {}), style: drawnOutline(dataRegionStyle(c, theme), c.colors, false),
+      ...ownOf(drawnOwn(styles.region(c), c.colors, false)), nodes: [], clusters: [],
+    });
     if (c.role !== 'pool') continue;
     (c.lanes ?? []).forEach((lane, i) => {
       const { fill: _fill, ...style } = dataRegionStyle({ role: 'lane', ...(lane.colors ? { colors: lane.colors } : {}) }, theme, i);
       const colors = laneColors(lane);
-      all.push({ id: lane.id, ...(lane.label !== undefined ? { label: lane.label } : {}), style, ...ownOf(colors), nodes: [], clusters: [] });
+      all.push({ id: lane.id, ...(lane.label !== undefined ? { label: lane.label } : {}), style: drawnOutline(style, lane.colors, true), ...ownOf(colors), nodes: [], clusters: [] });
     });
   }
   for (const g of page.data.clusters ?? []) {
