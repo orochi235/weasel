@@ -69,6 +69,24 @@ describe('valuesSweep', () => {
   });
 });
 
+describe('a step landing on the end', () => {
+  it('reaches a decimal end past a nonzero start, either way', () => {
+    const up = rangeSweep({ from: 10, to: 10.1, step: 0.1 });
+    expect(all(up)).toEqual([10, 10.1]);
+    expect(up.at(1)).toBe(10.1);
+    const down = rangeSweep({ from: 10.1, to: 10, step: 0.1 });
+    expect(all(down)).toEqual([10.1, 10]);
+    expect(down.at(1)).toBe(10);
+  });
+
+  it('shows the last frame of a run once, and `at(1)` is that frame', () => {
+    const s = framesSweep({ duration: 16.1, loop: 3 }, { every: 16.1, passes: 'all' });
+    const steps = all(s);
+    expect(steps).toHaveLength(4);
+    expect(steps.at(-1)).toBe(s.at(1));
+  });
+});
+
 describe('framesSweep', () => {
   it('stops a looping pass short of its end, which is the next pass’s start', () => {
     expect(all(framesSweep({ duration: 400, loop: true }, { every: 100 }))).toEqual([0, 100, 200, 300]);
