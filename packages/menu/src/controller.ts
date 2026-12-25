@@ -129,17 +129,11 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
   const pending = createPending(sched, () => closed);
   const { cancel } = pending;
   const entryAt = (level: number, index: number) => entriesAt(root, stack, level)[index];
-  const isRowAt = (level: number, index: number) => {
-    const e = entryAt(level, index);
-    return e !== undefined && isRow(e);
-  };
   const finish = () => {
     if (closing || closed) return;
     closing = true;
     try { opts.beforeClose?.(); } finally { closing = false; }
-    closed = true;
-    cancel();
-    onClose();
+    closed = true; cancel(); onClose();
   };
   const choose = (level: number, index: number) => {
     const e = entryAt(level, index);
@@ -184,13 +178,11 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
       pointer.hover(level, row, point);
     },
     press(level, index) {
-      if (closed || closing || level >= stack.length || !isRowAt(level, index)) return;
-      // Any press ends pending pointer work, a held-back hover's switch to a sibling included, even one that acts on
-      // nothing.
+      const e = level < stack.length ? entryAt(level, index) : undefined;
+      if (closed || closing || e === undefined || !isRow(e)) return;
+      // Any press ends pending pointer work, a held-back hover's switch to a sibling included.
       cancel();
-      const e = entryAt(level, index)!;
-      // A row a click does not act on neither takes the highlight nor closes the open child, as a disabled item's
-      // press does nothing.
+      // A row a click does not act on keeps the highlight and the open child where they are.
       if (!isChoosable(e)) return;
       if (stack[level] === index && stack.length > level + 1) return;
       if (e.kind === 'item') choose(level, index);
