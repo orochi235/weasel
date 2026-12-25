@@ -1,6 +1,6 @@
 import { useEffect, type ReactElement } from 'react';
 import { render } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { grownSince, installLeakProbe, type LeakKind, type LeakProbe } from './leakProbe';
 
 let probe: LeakProbe;
@@ -80,6 +80,44 @@ describe('installLeakProbe', () => {
     document.removeEventListener('keydown', noop);
     inner.restore();
     expect(probe.live().length).toBe(before);
+  });
+
+  it('takes its abort handler off the signal when the listener is removed by hand', () => {
+    const ac = new AbortController();
+    const off = vi.spyOn(ac.signal, 'removeEventListener');
+    document.body.addEventListener('click', noop, { signal: ac.signal });
+    document.body.removeEventListener('click', noop);
+    expect(off).toHaveBeenCalledWith('abort', expect.any(Function));
+  });
+
+  it('takes its own once helper off when restored before the event fires', () => {
+    const inner = installLeakProbe();
+    const before = probe.live().length;
+    document.addEventListener('keydown', noop, { once: true });
+    inner.restore();
+    document.removeEventListener('keydown', noop);
+    expect(probe.live().length).toBe(before);
+  });
+
+  it('takes its abort handler off the signal when restored', () => {
+    const inner = installLeakProbe();
+    const ac = new AbortController();
+    const off = vi.spyOn(ac.signal, 'removeEventListener');
+    document.body.addEventListener('click', noop, { signal: ac.signal });
+    inner.restore();
+    expect(off).toHaveBeenCalledWith('abort', expect.any(Function));
+    document.body.removeEventListener('click', noop);
+  });
+
+  it('forgets its timers and frames when restored, so neither live nor flush reaches them', () => {
+    const inner = installLeakProbe();
+    const ran = vi.fn();
+    setTimeout(ran, 60_000);
+    requestAnimationFrame(ran);
+    inner.restore();
+    expect(inner.live()).toEqual([]);
+    inner.flush();
+    expect(ran).not.toHaveBeenCalled();
   });
 
   it('passes a once listener on an element that stopped the event', () => {

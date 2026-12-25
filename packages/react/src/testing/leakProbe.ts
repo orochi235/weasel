@@ -83,11 +83,15 @@ function reachable(target: unknown): boolean {
 
 type Replace = <T extends object, K extends keyof T>(obj: T, key: K, value: T[K]) => void;
 
-/** What each part of the probe patches through: the global scope, the live set, and a replacer `restore` undoes. */
+/**
+ * What each part of the probe patches through: the global scope, the live set, a replacer `restore` undoes, and
+ * `teardown`, which takes what a part must undo of its own before the patches come off.
+ */
 interface Patch {
   scope: Scope;
   records: Set<Live>;
   replace: Replace;
+  teardown: (undo: () => void) => void;
 }
 
 /** A timer or frame callback still pending, kept so `flush` can run it now rather than wait out its delay. */
@@ -99,12 +103,33 @@ interface Pending {
 
 const always = () => true;
 
-function watchListeners({ scope, records, replace }: Patch): void {
+function watchListeners({ scope, records, replace, teardown }: Patch): void {
   type Add = EventTarget['addEventListener'];
   type Remove = EventTarget['removeEventListener'];
-  type Entry = { rec: Live; type: string; cb: EventListenerOrEventListenerObject; capture: boolean; off?: () => void };
+  type Entry = {
+    rec: Live;
+    type: string;
+    cb: EventListenerOrEventListenerObject;
+    capture: boolean;
+    /** Takes off everything the probe itself added for this entry: its once helper and its abort handler. */
+    off: () => void;
+    ref?: WeakRef<Entry>;
+  };
   // By target, held weakly: a story's elements come and go by the thousand, and none of them is the probe's to keep.
   const byTarget = new WeakMap<EventTarget, Entry[]>();
+  // Every entry still standing, for `restore` to take its helpers off. Weakly: an entry's closures hold its target.
+  const standing = new Set<WeakRef<Entry>>();
+  let pruneAt = 1024;
+  // While set, the probe is registering its own helpers, which an outer probe may count but this one does not.
+  let quiet = false;
+  const ownCall = (fn: () => void): void => {
+    quiet = true;
+    try {
+      fn();
+    } finally {
+      quiet = false;
+    }
+  };
   const captureOf = (o?: boolean | EventListenerOptions): boolean => (typeof o === 'boolean' ? o : !!o?.capture);
   const find = (target: EventTarget, type: string, cb: EventListenerOrEventListenerObject, capture: boolean) =>
     byTarget.get(target)?.find((e) => e.type === type && e.cb === cb && e.capture === capture);
@@ -113,40 +138,57 @@ function watchListeners({ scope, records, replace }: Patch): void {
     const at = list?.indexOf(e) ?? -1;
     if (at >= 0) list!.splice(at, 1);
     records.delete(e.rec);
-    e.off?.();
+    if (e.ref) standing.delete(e.ref);
+    e.off();
   };
   const watching = (add: Add, remove: Remove): Add =>
     function (this: EventTarget, type, cb, options) {
       const opts = typeof options === 'object' ? options : undefined;
       const capture = captureOf(options);
       // An aborted signal adds nothing, and a listener already added is not added again.
-      if (!cb || opts?.signal?.aborted || find(this, type, cb, capture)) {
+      if (quiet || !cb || opts?.signal?.aborted || find(this, type, cb, capture)) {
         add.call(this, type, cb, options);
         return;
       }
       const target = this;
+      const offs: (() => void)[] = [];
       const entry: Entry = {
         rec: onTarget({ kind: 'listener', what: `${nameOf(target)} ${type}`, stack: stackHere() }, target),
         type, cb, capture,
+        off: () => {
+          while (offs.length) offs.pop()!();
+        },
       };
       // Ahead of the listener, so one that stops the event's propagation still lets this see it fire.
       if (opts?.once) {
         const helper = () => drop(target, entry);
-        add.call(target, type, helper, { once: true, capture });
-        entry.off = () => remove.call(target, type, helper, capture);
+        ownCall(() => add.call(target, type, helper, { once: true, capture }));
+        offs.push(() => ownCall(() => remove.call(target, type, helper, capture)));
       }
       add.call(target, type, cb, options);
       const list = byTarget.get(target) ?? [];
       byTarget.set(target, list);
       list.push(entry);
       records.add(entry.rec);
-      // A test environment's `AbortSignal` can come from another realm than its `EventTarget`.
-      if (opts?.signal) opts.signal.addEventListener('abort', () => drop(target, entry), { once: true });
+      entry.ref = new WeakRef(entry);
+      standing.add(entry.ref);
+      if (standing.size >= pruneAt) {
+        for (const ref of standing) if (!ref.deref()) standing.delete(ref);
+        pruneAt = Math.max(1024, standing.size * 2);
+      }
+      // Through the signal's own methods: a test environment's `AbortSignal` can come from another realm than its
+      // `EventTarget`, whose methods would refuse it.
+      const signal = opts?.signal;
+      if (signal) {
+        const onAbort = () => drop(target, entry);
+        ownCall(() => signal.addEventListener('abort', onAbort, { once: true }));
+        offs.push(() => ownCall(() => signal.removeEventListener('abort', onAbort)));
+      }
     };
   const unwatching = (remove: Remove): Remove =>
     function (this: EventTarget, type, cb, options) {
       remove.call(this, type, cb, options);
-      if (!cb) return;
+      if (quiet || !cb) return;
       const entry = find(this, type, cb, captureOf(options));
       if (entry) drop(this, entry);
     };
@@ -161,6 +203,10 @@ function watchListeners({ scope, records, replace }: Patch): void {
     replace(scope, 'addEventListener', watching(add as Add, remove as Remove));
     replace(scope, 'removeEventListener', unwatching(remove as Remove));
   }
+  teardown(() => {
+    for (const ref of standing) ref.deref()?.off();
+    standing.clear();
+  });
 }
 
 function watchTimer(
@@ -329,6 +375,7 @@ function runAll(map: Map<number, Pending>): number {
 export function installLeakProbe(): LeakProbe {
   const records = new Set<Live>();
   const undo: (() => void)[] = [];
+  const own: (() => void)[] = [];
   const replace: Replace = (obj, key, value) => {
     const had = Object.prototype.hasOwnProperty.call(obj, key);
     const prev = obj[key];
@@ -338,7 +385,7 @@ export function installLeakProbe(): LeakProbe {
       else delete obj[key];
     });
   };
-  const patch: Patch = { scope: globalThis as Scope, records, replace };
+  const patch: Patch = { scope: globalThis as Scope, records, replace, teardown: (fn) => own.push(fn) };
   const pending = new Map<number, Pending>();
   const frames = new Map<number, Pending>();
   watchListeners(patch);
@@ -363,7 +410,13 @@ export function installLeakProbe(): LeakProbe {
       }
     },
     restore() {
+      // The probe's own registrations first, through methods still patched, so a probe installed around this one
+      // hears them go; then the patches.
+      while (own.length) own.pop()!();
       for (const p of [...pending.values(), ...frames.values()]) p.clear();
+      pending.clear();
+      frames.clear();
+      records.clear();
       while (undo.length) undo.pop()!();
     },
   };
