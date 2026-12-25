@@ -29,11 +29,9 @@ export const SEQUENCE_COVERAGE: SequenceCoverage = {
   },
   steps: {
     message: {
-      id: NAMED, from: 'kept', to: 'kept', text: 'kept', line: 'kept', head: 'kept', both: 'kept', activate: 'kept', deactivate: 'kept',
-      async: {
-        lost: 'Mermaid tells an asynchronous message by its open head; those with another head read back as ordinary ones.',
-        unless: (v, m) => !v || m.head === 'open',
-      },
+      id: NAMED, from: 'kept', to: 'kept', text: 'kept', line: 'kept', head: 'kept', both: 'kept', deactivate: 'kept',
+      // Mermaid has no flag for activating the sender, and an open head is always asynchronous, whatever the field says.
+      activate: 'warned', async: 'warned',
     },
     note: { id: NAMED, over: 'kept', side: 'kept', text: 'kept' },
     activate: mark, deactivate: mark, create: mark, destroy: mark,

@@ -153,6 +153,9 @@ class SequenceWriter {
         this.report.message(s);
         const { arrow, dropsBoth } = arrowOf(s);
         if (dropsBoth) this.warnings.add('A second head on a message whose head is not an arrow was dropped.');
+        if (s.head === 'open' && s.async !== true) this.warnings.add('Mermaid reads every open-headed message as asynchronous; those not sent so read back as asynchronous.');
+        if (s.head !== 'open' && s.async === true) this.warnings.add('Mermaid tells an asynchronous message by its open head; those with another head read back as ordinary ones.');
+        if (s.activate === 'from') this.warnings.add('Mermaid cannot start the sender\'s activation at the message itself, so it was written as a step after the message.');
         const mark = s.activate === 'to' ? '+' : s.deactivate === 'from' ? '-' : '';
         const [from, to] = [this.id(s.from), this.id(s.to)];
         this.out(depth, `${from}${arrow}${mark}${to}: ${mermaidSeqText(s.text ?? '')}`.trimEnd());

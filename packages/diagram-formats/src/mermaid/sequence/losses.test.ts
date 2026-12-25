@@ -25,6 +25,18 @@ describe('what the Mermaid sequence writer lost without a word', () => {
     expect(write({ steps: [{ ...call, head: 'open', async: true }] }).warnings).toEqual([]);
   });
 
+  it('warns of an open-headed message not sent asynchronously, which Mermaid reads back as one, async false or unset', () => {
+    const said = ['Mermaid reads every open-headed message as asynchronous; those not sent so read back as asynchronous.'];
+    expect(write({ steps: [{ ...call, head: 'open', async: false }] }).warnings).toEqual(said);
+    expect(write({ steps: [{ ...call, head: 'open' }] }).warnings).toEqual(said);
+  });
+
+  it('warns that an activation of the sender starts at the step after the message, and not of a deactivation of the recipient', () => {
+    expect(write({ steps: [{ ...call, activate: 'from' }] }).warnings)
+      .toEqual(['Mermaid cannot start the sender\'s activation at the message itself, so it was written as a step after the message.']);
+    expect(write({ steps: [{ ...call, activate: 'to' }, { ...call, id: 'm2', deactivate: 'to' }] }).warnings).toEqual([]);
+  });
+
   it('writes a note over three participants from the first to the last, and one beside two beside the first, as it is drawn', () => {
     const note = { kind: 'note', id: 'n', text: 'x' } as const;
     expect(write({ steps: [{ ...note, over: ['B', 'C', 'A'] }] }).text).toContain('Note over A,C: x');
