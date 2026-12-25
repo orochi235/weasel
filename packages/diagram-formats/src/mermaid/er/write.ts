@@ -22,8 +22,10 @@ const ENDS: Readonly<Record<string, readonly [string, string]>> = {
  *  warning, when it would not read as an attribute. */
 function entityParts(out: GraphOut, node: DataNode): { name: string; attributes: string[] } {
   const text = labelRows(node).filter((r) => r.kind === 'label' || r.kind === 'field');
-  const [first, ...rest] = text;
-  const name = first === undefined ? node.id : first.kind === 'label' ? first.text : `${first.label} ${first.value}`;
+  // Only a label row names the entity; with none first, its id does, and every row is an attribute.
+  const [first] = text;
+  const name = first?.kind === 'label' ? first.text : node.id;
+  const rest = first?.kind === 'label' ? text.slice(1) : text;
   const lines = rest.map((r) => oneLine(r.kind === 'field' ? `${r.label} ${r.value}` : (r as { text: string }).text, 'ER', (m) => out.warnings.add(m)).trim());
   const attributes = lines.filter((l) => ATTRIBUTE.test(l) && readsAsStatement(l));
   if (attributes.length < lines.length) {

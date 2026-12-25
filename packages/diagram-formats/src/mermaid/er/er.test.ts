@@ -239,3 +239,14 @@ describe('an attribute block on one line', () => {
     expect(warnings).toContain('Mermaid ER attributes are a type, a name, keys, and a quoted comment; rows that are not were dropped.');
   });
 });
+
+describe('an entity whose first row is a field', () => {
+  it('is named by its id and writes the field as an attribute', () => {
+    const { text, warnings } = writeErDiagram({ pages: [{ kind: 'graph', id: 'p', width: 100, height: 100, data: {
+      nodes: [{ id: 'customer', rows: [{ kind: 'field', label: 'string', value: 'email' }] }], edges: [],
+    } }] });
+    expect(text).toBe('erDiagram\n  customer {\n    string email\n  }\n');
+    expect(warnings).toEqual([]);
+    expect(node(text, 'customer').rows).toEqual([{ kind: 'label', text: 'customer' }, { kind: 'divider' }, { kind: 'field', label: 'string', value: 'email' }]);
+  });
+});
