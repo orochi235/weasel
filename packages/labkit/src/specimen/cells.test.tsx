@@ -282,6 +282,20 @@ describe('the specimen toast demo', () => {
     vi.useRealTimers();
   });
 
+  it('keeps one Saved toast however often Toast is pressed, and none once it is dismissed', () => {
+    renderWithIcons(<OverlaysAndFeedback />);
+    for (let i = 0; i < 6; i++) fireEvent.click(screen.getByRole('button', { name: 'Toast' }));
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(screen.getAllByText('Saved')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: /Dismiss|Close/ }));
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(screen.queryByText('Saved')).toBeNull();
+  });
+
   it('leaves a refused command to the host app region', () => {
     renderWithIcons(
       <DepRegistryProvider>
