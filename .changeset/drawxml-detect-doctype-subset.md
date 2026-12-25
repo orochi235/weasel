@@ -2,6 +2,6 @@
 '@weasel-js/diagram-formats': patch
 ---
 
-Draw-style XML that opens with a doctype holding an internal subset, such as `<!DOCTYPE mxfile [<!ENTITY title "Test">]>`, is recognized as draw-style XML.
+Draw-style XML is recognized past a doctype with an internal subset, such as `<!DOCTYPE mxfile [<!ENTITY t "x">]>`.
 
 <!-- entry: fix -->

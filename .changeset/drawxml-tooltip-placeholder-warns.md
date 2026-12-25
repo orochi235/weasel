@@ -2,6 +2,6 @@
 '@weasel-js/diagram-formats': patch
 ---
 
-Reading draw-style XML reports a cell's tooltip as dropped when its label names `%tooltip%`, which a draw app leaves as written rather than filling.
+Reading draw-style XML reports a tooltip as dropped when the label names `%tooltip%`, which is never filled.
 
 <!-- entry: fix -->
