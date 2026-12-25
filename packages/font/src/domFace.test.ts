@@ -122,10 +122,13 @@ describe('cssFontFamily', () => {
   it('drops the face of a variant whose replacement failed to load', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     await registerTestFont('sans-serif');
-    registerFontOutlines('sans-serif', {}, '/fonts/inter.ttf');
-    registerFontOutlines('sans-serif', { weight: 700 }, '/fonts/inter-bold.ttf');
+    // The 700 face loads when the canvas resolves it, and must load, or its failure takes its DOM face out too.
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(new ArrayBuffer(8))));
+    registerFontOutlines('sans-serif', {}, '/fonts/inter.ttf', { parser: () => PARSED });
+    registerFontOutlines('sans-serif', { weight: 700 }, '/fonts/inter-bold.ttf', { parser: () => PARSED });
     cssFontFamily('sans-serif');
     cssFontFamily('sans-serif', 700);
+    await loadFontOutlines('sans-serif', { weight: 700 });
     registerFontOutlines('sans-serif', {}, () => Promise.reject(new Error('gone')));
     await loadFontOutlines('sans-serif');
     cssFontFamily('sans-serif');

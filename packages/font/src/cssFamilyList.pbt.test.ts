@@ -14,7 +14,7 @@ const CSS_SPACE = [' ', '\t', '\n', '\r', '\f'];
 
 const char = fc.oneof(
   { weight: 6, arbitrary: fc.constantFrom('a', 'B', 'z', '0', 'f', '-', '_') },
-  { weight: 3, arbitrary: fc.constantFrom(' ', '\u00a0', '\u2003', '\u3000', '\t') },
+  { weight: 3, arbitrary: fc.constantFrom(' ', '  ', '\u00a0', '\u2003', '\u3000', '\t') },
   { weight: 2, arbitrary: fc.constantFrom('"', "'", '\\', ',', '/', '*', '(', ')', '&', 'é', '😀') },
 );
 const name = fc.string({ unit: char, minLength: 1, maxLength: 8 });
