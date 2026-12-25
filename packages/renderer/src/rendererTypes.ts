@@ -109,9 +109,11 @@ export interface RendererSettings {
   /** Device pixels per CSS pixel. */
   dpr: number;
   /** MIN_FILTER strategy for image textures (`GLImageCache`). Default
-   *  `'auto'`, which builds an image's mipmaps the first time a frame draws
-   *  the whole of it at half size or smaller. `'mipmap'` builds them for every
-   *  image at upload, as the headless `renderSceneToPixels` path does;
+   *  `'auto'`, which samples an image's mipmaps in each draw of the whole of it
+   *  at half size or smaller, building them the first time one asks, and in no
+   *  other draw, whatever has been drawn before. `'mipmap'` builds them for every
+   *  image at upload and samples them in every whole draw, as the headless
+   *  `renderSceneToPixels` path does;
    *  `'linear'` never does, and aliases an image drawn that small. Whatever the
    *  mode, draws of image subregions and `sprites` runs skip mipmaps, which
    *  would blend in the cells around the rect. */
