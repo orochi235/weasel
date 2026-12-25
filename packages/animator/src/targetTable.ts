@@ -179,6 +179,8 @@ function createRowIndex() {
   const free: number[] = [];
   /** Whether each row below `high` is in use: added and not removed since. */
   const taken: boolean[] = [];
+  /** Rows being removed: still taken, closed to `check`, and left out of `rows`. */
+  const closing = new Set<number>();
   return {
     get size() { return size; },
     take(): number {
@@ -188,16 +190,60 @@ function createRowIndex() {
       return row;
     },
     give(row: number): void {
+      closing.delete(row);
       taken[row] = false;
       free.push(row);
       size -= 1;
     },
-    /** Throws for a row not in use; `what` names the call. */
+    /** Marks `row` as being removed, until `give`. */
+    close(row: number): void { closing.add(row); },
+    closing: (row: number): boolean => closing.has(row),
+    /** Throws for a row not in use, or one being removed; `what` names the call. */
     check(row: number, what: string): void {
       if (taken[row] !== true) throw new Error(`target table: ${what} row ${row}, which is not in use`);
+      if (closing.has(row)) throw new Error(`target table: ${what} row ${row}, which is being removed`);
     },
-    rows: (): number[] => taken.flatMap((t, r) => (t ? [r] : [])),
+    rows: (): number[] => taken.flatMap((t, r) => (t && !closing.has(r) ? [r] : [])),
   };
+}
+
+/** Each row's target, made the first time it is asked for, and the state behind it. */
+function createRowTargets(n: number, rows: RowTable, committed: () => Float64Array, commit: (row: number, value: ArrayLike<number>) => void) {
+  const targets: (Target<number[]> | undefined)[] = [];
+  const states: (TargetState<number[]> | undefined)[] = [];
+  /** How many times each row has been removed: what tells a row's target from its last one's. */
+  const removals: number[] = [];
+  return {
+    states,
+    held: (row: number): Target<number[]> | undefined => targets[row],
+    target(row: number): Target<number[]> {
+      const held = targets[row];
+      if (held) return held;
+      const made = removals[row] ?? 0;
+      removals[row] = made;
+      const mine = (): void => {
+        if (removals[row] !== made) throw new Error(`target table: row ${row} was removed, and this is its old target`);
+      };
+      const target = rowTarget(n, row, rows, () => { mine(); return committed(); }, commit);
+      targets[row] = target;
+      states[row] = stateOf(target);
+      return target;
+    },
+    /** Forgets `row`'s target: it throws from here, and the row's next one is another. */
+    drop(row: number): void {
+      targets[row] = undefined;
+      removals[row] = (removals[row] ?? 0) + 1;
+      states[row] = undefined;
+    },
+  };
+}
+
+/** Drops each of `marks` on a row `owner` moves or nobody does; another animator's waits for its frame. */
+function settleMarks(marks: Set<number>, states: readonly ({ readonly owner: TargetOwner | null } | undefined)[], owner: TargetOwner): void {
+  for (const row of marks) {
+    const by = states[row]?.owner ?? null;
+    if (by === null || by === owner) marks.delete(row);
+  }
 }
 
 const tables = new WeakMap<TargetTable<ShownArray>, RowTable>();
@@ -228,17 +274,6 @@ export function createTargetTable<S extends ShownArray>(
   let committed = new Float64Array(rowsAtFirst(opts.capacity) * n);
   let shown = new Shown(committed.length);
   const index = createRowIndex();
-  const targets: (Target<number[]> | undefined)[] = [];
-  const states: (TargetState<number[]> | undefined)[] = [];
-  /** How many times each row has been removed: what tells a row's target from its last one's. */
-  const removals: number[] = [];
-  /** Rows being removed: closed to new animations, `target` and `set`, and not yet free. */
-  const closing = new Set<number>();
-  /** Throws for a row not in use, or one being removed; `what` names the call. */
-  const open = (row: number, what: string): void => {
-    index.check(row, what);
-    if (closing.has(row)) throw new Error(`target table: ${what} row ${row}, which is being removed`);
-  };
   /** Rows whose value on screen the pass over the table's columns does not give: read apart. */
   const marks = new Set<number>();
   /** The holds on its rows, once any has been held. */
@@ -248,18 +283,18 @@ export function createTargetTable<S extends ShownArray>(
   let passes = 0;
   /** The animator whose rows the pass under way fills. */
   let filling: TargetOwner | null = null;
-  const owns = (row: number): boolean => states[row]?.owner === filling;
+  const owns = (row: number): boolean => rowTargets.states[row]?.owner === filling;
 
   const flush = (): void => {
     for (const row of marks) {
-      const s = states[row];
+      const s = rowTargets.states[row];
       if (s) readTargetInto(s, shown, row * n);
     }
   };
 
   const commit = (row: number, value: ArrayLike<number>): void => {
     put(committed, n, row, value);
-    const s = states[row];
+    const s = rowTargets.states[row];
     if (s && s.live > 0) marks.add(row);
     else put(shown, n, row, value);
     opts.set?.(row);
@@ -282,10 +317,7 @@ export function createTargetTable<S extends ShownArray>(
       // What a mark stood for is on screen once it is read, and `owner`'s pass gives it from
       // here; a row another animator moves keeps its mark until that one's frame settles.
       flush();
-      for (const row of marks) {
-        const by = states[row]?.owner ?? null;
-        if (by === null || by === owner) marks.delete(row);
-      }
+      settleMarks(marks, rowTargets.states, owner);
     },
     fill(owner) {
       fillRows(owner);
@@ -296,11 +328,12 @@ export function createTargetTable<S extends ShownArray>(
     refill(owner) {
       fillRows(owner);
     },
-    rows: () => (closing.size > 0 ? index.rows().filter((row) => !closing.has(row)) : index.rows()),
+    rows: index.rows,
     holds: () => (holds ??= createHoldStore(n, committed.length / n, (row, out, at) => {
       for (let k = 0; k < n; k++) out[at + k] = committed[row * n + k]!;
     })),
   };
+  const rowTargets = createRowTargets(n, rows, () => committed, commit);
 
   const table: TargetTable<S> = {
     axes: n,
@@ -325,39 +358,26 @@ export function createTargetTable<S extends ShownArray>(
       return row;
     },
     remove(row) {
-      if (closing.has(row)) return;
+      if (index.closing(row)) return;
       index.check(row, 'remove of');
-      closing.add(row);
-      const s = states[row];
+      index.close(row);
+      const s = rowTargets.states[row];
       if (s) s.closed = true;
       try {
-        targets[row]?.stop();
+        rowTargets.held(row)?.stop();
       } finally {
-        targets[row] = undefined;
-        removals[row] = (removals[row] ?? 0) + 1;
-        states[row] = undefined;
+        rowTargets.drop(row);
         marks.delete(row);
-        closing.delete(row);
         index.give(row);
       }
     },
     set(row, value) {
-      open(row, 'set of');
+      index.check(row, 'set of');
       commit(row, value);
     },
     target(row) {
-      open(row, 'target for');
-      const held = targets[row];
-      if (held) return held;
-      const made = removals[row] ?? 0;
-      removals[row] = made;
-      const mine = (): void => {
-        if (removals[row] !== made) throw new Error(`target table: row ${row} was removed, and this is its old target`);
-      };
-      const target = rowTarget(n, row, rows, () => { mine(); return committed; }, commit);
-      targets[row] = target;
-      states[row] = stateOf(target);
-      return target;
+      index.check(row, 'target for');
+      return rowTargets.target(row);
     },
   };
   tables.set(table, rows);

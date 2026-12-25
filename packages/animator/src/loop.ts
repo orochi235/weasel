@@ -1,4 +1,4 @@
-import type { SupervisorFactory, WatchCompletion } from './supervisor';
+import type { Supervisor, SupervisorFactory, WatchCompletion } from './supervisor';
 import type {
   AnimationHandle,
   Animator,
@@ -11,6 +11,31 @@ import type {
 /** One pass of a loop: whether its `next` has acted. */
 interface Pass {
   advanced: boolean;
+}
+
+/** Throws for what pass `i`'s factory returned where the loop could never wait on it: another
+ *  animator's animation, the loop itself, or a loop whose passes lead back to it. */
+function refuseUnwaitable(supervisor: Supervisor, i: number, handle: AnimationHandle): void {
+  if (!supervisor.owns(handle)) {
+    throw new Error(`animator.loop: pass ${i}'s factory returned another animator's animation; start each pass on the loop's own animator`);
+  }
+  if (supervisor.loopsBack(handle)) {
+    throw new Error(`animator.loop: pass ${i}'s factory returned the loop itself, or a loop whose passes lead back to it; neither could ever advance`);
+  }
+}
+
+/** Cancels the loop when `pass` leaves without calling `next`: canceled, or retired for a throw.
+ *  Looked at on the next frame, by when a nested loop or stagger, which leaves before its
+ *  `onDone`, has called it. `inFlight` answers whether `pass` is still the loop's pass in flight. */
+function watchLeaving(
+  supervisor: Supervisor, watchCompletion: WatchCompletion, pass: AnimationHandle, inFlight: () => boolean,
+): void {
+  watchCompletion(pass.id, () => {
+    if (!inFlight()) return;
+    supervisor.setOnFrame(() => {
+      if (inFlight()) supervisor.cancel();
+    });
+  });
 }
 
 /**
@@ -74,19 +99,8 @@ export function createLoop(
    *  told apart by its start, not its index, since a loop played backward visits an index again. */
   let latest: Pass | null = null;
 
-  /** A pass that left without calling `next`: canceled, or retired for a throw. */
-  let left: AnimationHandle | null = null;
-  // Looked at on the next frame, by when a nested loop or stagger, which leaves before its
-  // `onDone`, has called `next`. A loop whose pass left without it is canceled.
   const watchPass = (pass: AnimationHandle): void => {
-    watchCompletion(pass.id, () => {
-      if (pass !== current || canceled) return;
-      left = pass;
-      supervisor.setOnFrame(() => {
-        if (left && left === current && !canceled) supervisor.cancel();
-        left = null;
-      });
-    });
+    watchLeaving(supervisor, watchCompletion, pass, () => pass === current && !canceled);
   };
 
   const advance = (): void => {
@@ -125,12 +139,7 @@ export function createLoop(
           handle.cancel(canceledWith ?? undefined);
           return handle;
         }
-        if (!supervisor.owns(handle)) {
-          throw new Error(`animator.loop: pass ${i}'s factory returned another animator's animation; start each pass on the loop's own animator`);
-        }
-        if (supervisor.loopsBack(handle)) {
-          throw new Error(`animator.loop: pass ${i}'s factory returned the loop itself, or a loop whose passes lead back to it; neither could ever advance`);
-        }
+        refuseUnwaitable(supervisor, i, handle);
         return handle;
       });
       if (!pass.advanced && !canceled) {

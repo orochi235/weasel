@@ -63,6 +63,6 @@ it('times the target table pass', () => {
     }
   }
   for (const [name, runs] of Object.entries(results)) {
-    console.log(`targetTable bench | ${name.padEnd(40)} | median ${median(runs).toFixed(3)} ms/frame | runs ${runs.map((x) => x.toFixed(3)).join(' ')}`);
+    process.stdout.write(`targetTable bench | ${name.padEnd(40)} | median ${median(runs).toFixed(3)} ms/frame | runs ${runs.map((x) => x.toFixed(3)).join(' ')}\n`);
   }
 }, 600_000);

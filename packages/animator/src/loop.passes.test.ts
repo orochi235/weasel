@@ -52,19 +52,20 @@ describe("a loop pass's next", () => {
 });
 
 describe('a loop canceled while a pass is starting', () => {
-  it.each([0, 1])('cancels pass %i, which the factory then returns, with the cancel\'s options', (cancelAt) => {
+  it.each([0, 1])('cancels pass %i, which the factory then returns', (cancelAt) => {
     const { animator, at } = setup();
     let committed = 0;
     const target = createTarget<number>({ get: () => committed, set: (v) => { committed = v; } });
     let loop: AnimationHandle | null = null;
     const stop = animator.watch((e) => {
-      if (e.type === 'start' && e.animation.kind === 'tween' && e.animation.label === `pass ${cancelAt}`) {
-        loop!.cancel({ commit: false });
-      }
+      if (e.type !== 'start' || e.animation.kind !== 'tween' || e.animation.label !== `pass ${cancelAt}`) return;
+      // Pass 0 starts before `loop` returns its handle, so its listener cancels by key.
+      if (cancelAt === 0) animator.cancelKey('looping');
+      else loop!.cancel({ commit: false });
     });
     loop = animator.loop((i, next) => animator.tween({
       target, to: 10, ms: 100, label: `pass ${i}`, onDone: next, ...(cancelAt === 1 && i === 0 ? { ms: 10 } : {}),
-    }), { count: 3 });
+    }), { count: 3, cancelKey: 'looping' });
     for (const t of [0, 16, 32, 48]) at(t);
     stop();
     expect(animator.isActive()).toBe(false);

@@ -116,7 +116,7 @@ describe('a Float32 table row read between frames', () => {
     const t = createTargetTable({ axes: 1, shown: Float32Array });
     const row = t.add([1]);
     const target = t.target(row);
-    act(() => { animator.tween({ target, to: 100000001, ms: 1000, easing: linear }); });
+    act(() => { animator.tween({ target, to: [100000001], ms: 1000, easing: linear }); });
     expect(target.read()).toEqual([1]);
     expect(t.shown[row]).toBe(1);
     const out = new Float32Array(1);
