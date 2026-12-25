@@ -34,20 +34,23 @@ export function declarationsOf(cssText: string, firstOrder: number): Declaration
 /** A declaration in force on one element, and how it got there. */
 export interface Winner {
   readonly declaration: Declaration;
-  /** Null for the style attribute, which outranks every selector. */
+  /** Null for the style attribute, which outranks every selector, and for a presentation attribute. */
   readonly match: Match | null;
+  /** An SVG presentation attribute, which ranks below every stylesheet declaration known to apply. */
+  readonly presentation?: boolean;
   /** The layer's rank for normal declarations; the style attribute's is unused. */
   readonly layerRank: number;
   readonly tentative: boolean;
 }
 
 /**
- * Whether `a` beats `b` in the cascade: a declaration known to apply beats a tentative one; then importance; then the style
- * attribute; then the layer, unlayered winning for normal declarations and the order reversed for important ones; then
- * specificity and scope proximity; then source order.
+ * Whether `a` beats `b` in the cascade: a declaration known to apply beats a tentative one; then anything beats an SVG
+ * presentation attribute; then importance; then the style attribute; then the layer, unlayered winning for normal
+ * declarations and the order reversed for important ones; then specificity and scope proximity; then source order.
  */
 export function beats(a: Winner, b: Winner): boolean {
   if (a.tentative !== b.tentative) return !a.tentative;
+  if (Boolean(a.presentation) !== Boolean(b.presentation)) return !a.presentation;
   if (a.declaration.important !== b.declaration.important) return a.declaration.important;
   if ((a.match === null) !== (b.match === null)) return a.match === null;
   if (a.match !== null && b.match !== null) {
@@ -146,7 +149,50 @@ export function readBlocks(blocks: readonly Block[]): { readonly read: readonly 
   return { read, nextOrder: order };
 }
 
-/** The cascade of `el`, or of its `pseudo` element, over `read` and, for the element itself, its style attribute. */
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+/** The properties SVG 2 lets any element set by a presentation attribute of the same name. */
+const PRESENTATION = new Set([
+  'alignment-baseline', 'baseline-shift', 'clip-path', 'clip-rule', 'color', 'color-interpolation', 'color-interpolation-filters',
+  'cursor', 'direction', 'display', 'dominant-baseline', 'fill', 'fill-opacity', 'fill-rule', 'filter', 'flood-color',
+  'flood-opacity', 'font-family', 'font-size', 'font-size-adjust', 'font-stretch', 'font-style', 'font-variant', 'font-weight',
+  'image-rendering', 'letter-spacing', 'lighting-color', 'marker-end', 'marker-mid', 'marker-start', 'mask', 'mask-type',
+  'opacity', 'overflow', 'paint-order', 'pointer-events', 'shape-rendering', 'stop-color', 'stop-opacity', 'stroke',
+  'stroke-dasharray', 'stroke-dashoffset', 'stroke-linecap', 'stroke-linejoin', 'stroke-miterlimit', 'stroke-opacity',
+  'stroke-width', 'text-anchor', 'text-decoration', 'text-overflow', 'text-rendering', 'transform', 'transform-origin',
+  'unicode-bidi', 'vector-effect', 'visibility', 'white-space', 'word-spacing', 'writing-mode',
+]);
+
+/** The geometry properties SVG 2 makes presentation attributes only on the elements that take them. */
+const BOXED = ['rect', 'image', 'foreignObject', 'svg', 'use'];
+const GEOMETRY: ReadonlyMap<string, ReadonlySet<string>> = new Map([
+  ['cx', new Set(['circle', 'ellipse'])],
+  ['cy', new Set(['circle', 'ellipse'])],
+  ['r', new Set(['circle'])],
+  ['rx', new Set(['rect', 'ellipse'])],
+  ['ry', new Set(['rect', 'ellipse'])],
+  ['x', new Set(BOXED)],
+  ['y', new Set(BOXED)],
+  ['width', new Set(BOXED)],
+  ['height', new Set(BOXED)],
+  ['d', new Set(['path'])],
+]);
+
+/** An SVG element's presentation attributes as declarations, numbered from `firstOrder`; none for any other element, nor
+ *  one that writes `!important`, which an attribute cannot carry. */
+function presentationOf(el: Element, firstOrder: number): Declaration[] {
+  if (el.namespaceURI !== SVG_NS) return [];
+  const out: Declaration[] = [];
+  for (const { name, value, namespaceURI } of Array.from(el.attributes)) {
+    if (namespaceURI !== null || IMPORTANT.test(value)) continue;
+    if (!PRESENTATION.has(name) && !GEOMETRY.get(name)?.has(el.localName)) continue;
+    out.push({ prop: name, value, important: false, order: firstOrder + out.length });
+  }
+  return out;
+}
+
+/** The cascade of `el`, or of its `pseudo` element, over `read` and, for the element itself, its style attribute and, on an
+ *  SVG element, its presentation attributes. */
 export function cascadeAt(
   el: Element,
   pseudo: string | null,
@@ -167,7 +213,10 @@ export function cascadeAt(
   // The attribute as written, not `el.style`, which loses the text of a `var()` shorthand a later longhand partly overrides;
   // so its comments are dropped here, and a declaration the browser refuses sets nothing in `longhands`.
   if (pseudo === null) {
-    put(out, declarationsOf(stripComments(el.getAttribute('style') ?? ''), inlineOrder), longhands, flow, { match: null, layerRank: 0, tentative: false });
+    const presentation = presentationOf(el, inlineOrder);
+    put(out, presentation, longhands, flow, { match: null, layerRank: 0, tentative: false, presentation: true });
+    const inline = declarationsOf(stripComments(el.getAttribute('style') ?? ''), inlineOrder + presentation.length);
+    put(out, inline, longhands, flow, { match: null, layerRank: 0, tentative: false });
   }
   return out;
 }

@@ -76,6 +76,17 @@ describe('tokensReadAt', () => {
     expect(tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets())).toEqual(['accent', 'fg', 'fg-strong', 'line']);
   });
 
+  it("counts an SVG element's presentation attributes, below every stylesheet declaration", () => {
+    document.head.innerHTML = `<style>
+      @layer base { rect { opacity: var(--wzl-gloss); } }
+      :where(rect) { stroke-width: var(--wzl-line-width); }
+    </style>`;
+    document.body.innerHTML = `<div class="pane" color="var(--wzl-danger)"><svg><g fill="var(--wzl-accent)">
+      <rect id="t" stroke="var(--wzl-border)" opacity="var(--wzl-danger)" stroke-width="var(--wzl-danger)" data-x="var(--wzl-danger)" r="var(--wzl-danger)" x="var(--wzl-space-sm)" />
+    </g></svg></div>`;
+    expect(tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets())).toEqual(['gloss', 'line-width', 'border', 'accent', 'space-sm']);
+  });
+
   it('follows a custom property a style attribute sets, on the element or an ancestor', () => {
     document.head.innerHTML = `<style>
       .thumb { width: var(--rp-thumb-size); height: var(--rp-track-height); }
