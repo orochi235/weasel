@@ -77,6 +77,7 @@ export function StoryTrial({ story, setup, ctx, hostRef, onRendered, onError }: 
   const decorators = frameDecorators(setup);
   const latestError = useLatest(onError);
   const reportError = useCallback((error: unknown) => latestError.current?.(error), [latestError]);
+  // What the trial and its lens copies render alike; only the trial's own render reports a throw to `onError`.
   const body = {
     story,
     config,
@@ -84,12 +85,11 @@ export function StoryTrial({ story, setup, ctx, hostRef, onRendered, onError }: 
     state: ctx.state,
     setState,
     decorators,
-    onError: reportError,
   };
   const render = (globals: StoryGlobals) => initialization.kind === 'pending' ? null : (
     <StoryRoleContext.Provider value={role}>
       <ClockContext.Provider value={clock}>
-        <StoryBody {...body} globals={globals} initializationFault={initialization.kind === 'fault' ? initialization : undefined} />
+        <StoryBody {...body} onError={reportError} globals={globals} initializationFault={initialization.kind === 'fault' ? initialization : undefined} />
       </ClockContext.Provider>
     </StoryRoleContext.Provider>
   );
