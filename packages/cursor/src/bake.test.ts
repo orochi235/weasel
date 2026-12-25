@@ -185,6 +185,18 @@ describe('bakeCursor rotation', () => {
     expect(decodeURIComponent(bakeCursor({ ...offset, hotspot: [12, 0] }, { angle: Math.PI / 2 }))).toContain('width="24"');
   });
 
+  it('turns a glyph whose stray arc SVG leaves out, and emits no such arc for Chromium to cap as a dot', () => {
+    const glyph: CursorGlyph = {
+      box: 24, hotspot: [12, 12],
+      paths: [{ role: 'ink', d: 'M 10 10 L 14 10 L 12 14 Z' }, { role: 'stroke', d: 'M 1 1 A 3 3 0 0 1 1 1', width: 2 }],
+    };
+    const svg = decodeURIComponent(bakeCursor(glyph, { angle: Math.PI / 2 }));
+    expect(svg).toContain('d="M 1 1"');
+    expect(svg).not.toContain('A 3 3');
+    // A path with no such arc is emitted as written.
+    expect(decodeURIComponent(bakeCursor(ARROW))).toContain('d="M 12 4 L 12 20"');
+  });
+
   it('quantizes to 22.5 degrees', () => {
     // Finer steps make the cursor snap visibly against a smoothly rotating
     // selection; coarser gains nothing. 16 steps is the whole cache bound.

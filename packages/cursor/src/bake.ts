@@ -1,5 +1,5 @@
 import { fallbackKeyword } from './fallback';
-import { readCursorPath } from './path';
+import { drawnCursorPath, readCursorPath } from './path';
 import { chromeLineWidthScale, cursorPaintOps } from './paint';
 import type { CursorPaintOp } from './paint';
 import { CURSOR_ANGLE_STEPS, CURSOR_MAX_CSS_PX, cursorOverflow, glyphPaths, rotationFitsInBox } from './types';
@@ -103,7 +103,7 @@ function renderOp(op: CursorPaintOp): string {
     ? ` stroke="${attr(op.stroke.color)}" stroke-width="${attr(op.stroke.width)}"` +
       ` stroke-linecap="round" stroke-linejoin="round"`
     : '';
-  return `<path d="${attr(op.d)}" fill="${attr(fill)}"${stroke}/>`;
+  return `<path d="${attr(drawnCursorPath(op.d))}" fill="${attr(fill)}"${stroke}/>`;
 }
 
 /** What a baked image holds, in CSS px but for `angle`. */
