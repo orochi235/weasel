@@ -335,7 +335,8 @@
   gap: var(--wzl-space-3);
   // Never wider than the viewport, less a margin, so a narrow frame can still place it whole.
   box-sizing: border-box;
-  inline-size: min(240px, 100vw - 2 * var(--wzl-space-2));
+  inline-size: 240px;
+  max-inline-size: calc(100vw - 2 * var(--wzl-space-2));
   padding: var(--wzl-space-4);
   background: var(--wzl-surface-raised);
   border: 1px solid var(--wzl-border);
