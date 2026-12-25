@@ -18,7 +18,11 @@ export interface WorkerAnimationContext {
 
 /** One program the page can play by its key. Return the handle of what it started, so the page
  *  can cancel, pause or rescale it; a program that starts several returns the one to steer, or
- *  none, and the page steers them by the keys it gave them. */
+ *  none, and the page steers them by the keys it gave them.
+ *
+ *  A play the page cancels before it is sent — by the handle's `cancel` or by `cancelAll`, both
+ *  queued with it for the same frame — never runs its program, whatever that program would have
+ *  started or changed: every run it would have begun, and any edit it would have made to the scene. */
 export type WorkerAnimation = (ctx: WorkerAnimationContext) => AnimationHandle | void;
 
 export interface WorkerAnimations {

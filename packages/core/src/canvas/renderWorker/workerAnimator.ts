@@ -10,6 +10,9 @@ import type { AnimationOp } from './protocol';
 /** One animation a worker program started, steered from the page. */
 export interface WorkerAnimationHandle {
   readonly id: number;
+  /** Stop the run this handle steers. Called before its `play` was sent, it drops the play, so
+   *  the program never runs: nothing it would have started, the runs it returned no handle for
+   *  included, begins. */
   cancel(): void;
   pause(): void;
   resume(): void;
@@ -24,6 +27,7 @@ export interface WorkerAnimator {
   cancelKey(key: string): void;
   pauseKey(key: string): void;
   resumeKey(key: string): void;
+  /** Stop every run. A `play` still waiting for a frame is dropped, so its program never runs. */
   cancelAll(): void;
   pause(): void;
   resume(): void;
