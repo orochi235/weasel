@@ -15,6 +15,7 @@ import { Steppers } from './Steppers';
 import { useRequiredValue } from './useRequiredValue';
 import { steppedField, useNativeLabel } from './useNativeLabel';
 import { useUnitTyping } from './useUnitTyping';
+import { useSettleOnSubmit } from './useSettleOnSubmit';
 import { useFieldLocale } from '../../useFieldLocale';
 import { WHEEL_LINE_PX, wheelPixels } from '@weasel-js/ui-input';
 
@@ -155,12 +156,10 @@ export const UnitField = forwardRef(function UnitField(props: UnitFieldProps, re
     labeled: shows(label),
   });
   const hold = useNativeHold({ disabled, disabledReason, readOnly, readOnlyReason, 'aria-describedby': field['aria-describedby'] });
-  const shown = props.mixed ? Number.NaN : props.value;
   return hold.wrap(
     <div className={fieldRootClass({ orientation, width, fit: s.fit, className: sized })} {...(invalid ? { 'data-invalid': '' } : {})}>
       {own.labelId !== undefined && <label id={own.labelId} htmlFor={field.id} className={f.label}>{label}</label>}
-      <UnitFieldBody {...body} inputRef={ref} field={{ ...field, 'aria-invalid': invalid || undefined }} required={required} hold={hold} />
-      {name !== undefined && <input type="hidden" name={name} value={Number.isNaN(shown) ? '' : String(shown)} disabled={hold.access.state === 'disabled'} />}
+      <UnitFieldBody {...body} inputRef={ref} field={{ ...field, 'aria-invalid': invalid || undefined }} required={required} name={name} hold={hold} />
       <NativeFieldFoot ids={own} description={description} error={errorMessage} />
     </div>,
   );
@@ -194,6 +193,7 @@ function UnitFieldBody({
   settleRef,
   field,
   required,
+  name,
 }: Omit<UnitFieldProps, keyof HoldProps | 'id' | 'aria-label' | 'aria-labelledby' | 'aria-describedby'> & { hold: NativeHold; field: FieldControlAttrs; required?: boolean; inputRef: Ref<HTMLInputElement> }) {
   const value = mixed ? Number.NaN : valueProp;
   const input = useObjectRef(inputRef);
@@ -212,8 +212,11 @@ function UnitFieldBody({
 
   // A mixed field stands for values, so it is not missing one: neither validated nor announced as required.
   const needed = !!required && !mixed;
-  useRequiredValue(input, needed && Number.isNaN(value) && !!typing.draft);
+  // The form sees what blur would commit: the hidden input and the required check read the text as it would settle,
+  // and a submit settles it first.
+  useRequiredValue(input, needed && !!typing.draft && Number.isNaN(typing.pending));
   useImperativeHandle(settleRef, () => typing.settle);
+  useSettleOnSubmit(input, typing.settle);
 
   const { 'aria-label': ariaLabel, 'aria-labelledby': labelledBy } = field;
   const nativeLabel = useNativeLabel(input, !!steppers && !labelledBy && !ariaLabel);
@@ -229,52 +232,55 @@ function UnitFieldBody({
   useWheelSteps(input, latestSpin, latestSpent);
 
   return (
-    <div
-      className={[f.frame, s.frame, ghost && s.ghost].filter(Boolean).join(' ')}
-      data-stepper-side={stepperSide}
-      {...(access.state === 'disabled' ? { 'data-disabled': '' } : {})}
-    >
-      <input
-        ref={input}
-        {...field}
-        type="text"
-        role="spinbutton"
-        // Every field reads `+=` and `-=`, which a touch decimal keypad cannot type.
-        inputMode="text"
-        autoComplete="off"
-        autoFocus={autoFocus}
-        aria-required={needed || undefined}
-        required={needed || undefined}
-        aria-valuenow={Number.isFinite(value) ? value : undefined}
-        aria-valuetext={shown?.spoken}
-        aria-valuemin={minValue}
-        aria-valuemax={maxValue}
-        placeholder={mixed ? MIXED_HINT : placeholder}
-        {...held} readOnly={disabled}
-        value={typing.draft ?? shown?.text ?? ''}
-        onChange={(e) => typing.type(e.target.value)}
-        onFocus={(e) => {
-          typing.focus();
-          onFocus?.(e);
-        }}
-        onBlur={(e) => {
-          typing.blur();
-          onBlur?.(e);
-        }}
-        onKeyDown={typing.key}
-        {...typing.composition}
-      />
-      {steppers && (
-        <Steppers
-          spin={latestSpin}
-          spent={latestSpent}
-          disabled={disabled}
-          atMax={typing.atMax}
-          atMin={typing.atMin}
-          naming={{ locale: locale.locale, ...steppedField(labelledBy, ariaLabel, nativeLabel) }}
+    <>
+      <div
+        className={[f.frame, s.frame, ghost && s.ghost].filter(Boolean).join(' ')}
+        data-stepper-side={stepperSide}
+        {...(access.state === 'disabled' ? { 'data-disabled': '' } : {})}
+      >
+        <input
+          ref={input}
+          {...field}
+          type="text"
+          role="spinbutton"
+          // Every field reads `+=` and `-=`, which a touch decimal keypad cannot type.
+          inputMode="text"
+          autoComplete="off"
+          autoFocus={autoFocus}
+          aria-required={needed || undefined}
+          required={needed || undefined}
+          aria-valuenow={Number.isFinite(value) ? value : undefined}
+          aria-valuetext={shown?.spoken}
+          aria-valuemin={minValue}
+          aria-valuemax={maxValue}
+          placeholder={mixed ? MIXED_HINT : placeholder}
+          {...held} readOnly={disabled}
+          value={typing.draft ?? shown?.text ?? ''}
+          onChange={(e) => typing.type(e.target.value)}
+          onFocus={(e) => {
+            typing.focus();
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            typing.blur();
+            onBlur?.(e);
+          }}
+          onKeyDown={typing.key}
+          {...typing.composition}
         />
-      )}
-    </div>
+        {steppers && (
+          <Steppers
+            spin={latestSpin}
+            spent={latestSpent}
+            disabled={disabled}
+            atMax={typing.atMax}
+            atMin={typing.atMin}
+            naming={{ locale: locale.locale, ...steppedField(labelledBy, ariaLabel, nativeLabel) }}
+          />
+        )}
+      </div>
+      {name !== undefined && <input type="hidden" name={name} value={Number.isNaN(typing.pending) ? '' : String(typing.pending)} disabled={access.state === 'disabled'} />}
+    </>
   );
 }
 

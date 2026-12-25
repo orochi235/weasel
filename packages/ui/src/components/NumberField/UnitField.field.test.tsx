@@ -169,8 +169,11 @@ describe('UnitField, as NumberField', () => {
     expect(form.checkValidity()).toBe(true);
   });
 
-  // A shortcut's `requestSubmit` leaves the text uncommitted, and the form would submit an empty value under it.
-  it.each(['12', 'x'])('keeps a form from submitting while required with nothing committed but text typed (%o)', (text) => {
+  // A form reads typed text as blur would settle it: a number it reads submits, text it cannot read is missing.
+  it.each([
+    ['12', true, '12'],
+    ['x', false, ''],
+  ])('reads typed text %o, uncommitted, as the value a required field submits', (text, valid, sent) => {
     function Form() {
       const [value, setValue] = useState(Number.NaN);
       return <form><UnitField label="Width" required name="w" settleWhenIdle={false} value={value} onChange={setValue} /></form>;
@@ -179,7 +182,10 @@ describe('UnitField, as NumberField', () => {
     const form = container.querySelector('form')!;
     const input = screen.getByRole('spinbutton');
     fireEvent.change(input, { target: { value: text } });
-    expect(form.checkValidity()).toBe(false);
+    expect(form.checkValidity()).toBe(valid);
+    expect(new FormData(form).get('w')).toBe(sent);
+    // Reading the form ends no typing.
+    expect(input).toHaveValue(text);
     fireEvent.change(input, { target: { value: '12' } });
     fireEvent.blur(input);
     expect(form.checkValidity()).toBe(true);

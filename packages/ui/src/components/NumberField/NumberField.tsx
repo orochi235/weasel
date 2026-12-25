@@ -1,4 +1,4 @@
-import { forwardRef, useContext, useId, useMemo, useState, type Ref } from 'react';
+import { forwardRef, useContext, useId, useMemo, useState, type Ref, type RefObject } from 'react';
 import { useObjectRef } from 'react-aria';
 import {
   NumberField as RACNumberField,
@@ -23,6 +23,7 @@ import { useRacField } from '../Field/racField';
 import { shows } from '../Field/fieldSemantics';
 import { stepperLabelsFor, stepperName, type StepperLabel } from './stepperLabels';
 import { useNativeLabel } from './useNativeLabel';
+import { useSettleOnSubmit } from './useSettleOnSubmit';
 import f from '../Field/Field.module.css';
 import s from './NumberField.module.css';
 
@@ -131,6 +132,7 @@ export const NumberField = forwardRef(function NumberField(
         )}
       </Group>
       <FieldFoot description={description} errorMessage={errorMessage} />
+      <CommitOnSubmit input={input} />
       {/* From the kit's access, not React Aria's: a reason turns disabled into React Aria's read-only, which submits. */}
       {name && <FormValue name={name} form={rest.form} disabled={hold.access.state === 'disabled'} />}
     </RACNumberField>,
@@ -161,4 +163,12 @@ function Stepper({ slot, label, own, labelledBy, fieldLabel, glyph }: {
 function FormValue({ name, form, disabled }: { name: string; form: string | undefined; disabled: boolean }) {
   const value = useContext(NumberFieldStateContext)?.numberValue ?? Number.NaN;
   return <input type="hidden" name={name} form={form} value={Number.isNaN(value) ? '' : value} disabled={disabled} />;
+}
+
+/** Commits the text being typed when the field's form submits, so the form and its handlers see the value blur would
+ *  commit. */
+function CommitOnSubmit({ input }: { input: RefObject<HTMLInputElement | null> }) {
+  const state = useContext(NumberFieldStateContext);
+  useSettleOnSubmit(input, () => state?.commit());
+  return null;
 }

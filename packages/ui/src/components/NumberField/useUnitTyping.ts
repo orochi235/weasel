@@ -117,8 +117,17 @@ export function useUnitTyping({ value, read, readOffset, bounds, disabled, mixed
   useLayoutEffect(() => {
     settleNow.current = settle;
   });
+  /** The number the text drawn would settle to as blur settles it, NaN for text that reads as none; `value` with no
+   *  text, or for an offset, which a caller taking offsets applies to values of its own. */
+  const pending = (): number => {
+    if (draft === null || disabled) return value;
+    const by = offsetIn(draft, readOffset);
+    if (by !== null) return onOffset ? value : settled(value + by, bounds);
+    return draft.trim() === '' ? Number.NaN : settled(read(draft), bounds);
+  };
   return {
     draft, spin, settle,
+    pending: pending(),
     /** Whether `key` has nowhere left to step to, as it has nowhere while the field refuses input: that ends a hold. */
     spent: (key: string, carry = false): boolean => next(key, carry) === null,
     atMax: step('ArrowUp', draft, value) === null,
