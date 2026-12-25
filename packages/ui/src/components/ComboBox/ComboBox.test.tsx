@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ComboBox, ComboBoxItem } from './ComboBox';
+import listbox from '../Select/listbox.module.css';
 
 const OPTIONS = [
   { value: 'r' as const, label: 'Red' },
@@ -366,5 +367,18 @@ describe('ComboBox async surface', () => {
     await screen.findByRole('listbox');
     expect(screen.getAllByRole('option')).toHaveLength(3);
     expect(screen.getByRole('alert').textContent).toBe("Couldn't load parts");
+  });
+
+  it('draws the error row on the same surface as the list, not on the page behind the popover', async () => {
+    const user = userEvent.setup();
+    render(<ComboBox label="Part" options={OPTIONS} filter="none" loadError={new Error('offline')} />);
+
+    await user.tab();
+    await user.keyboard('{ArrowDown}');
+    const list = await screen.findByRole('listbox');
+    const panel = screen.getByRole('alert').parentElement!;
+    expect(panel).toHaveClass(listbox.panel);
+    expect(panel).toContainElement(list);
+    expect(list).not.toHaveClass(listbox.panel);
   });
 });

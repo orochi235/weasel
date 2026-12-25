@@ -199,16 +199,18 @@ export function ComboBox<T extends OptionKey = string>(props: ComboBoxProps<T>) 
       <FieldFoot description={description} errorMessage={errorMessage} />
       {ready && provide(
         <Popover className={s.popover} {...overlayMark}>
-          {loadError !== null && <div className={s.error} role="alert">{errorLabel}</div>}
-          <RACListBox
-            className={listbox.list}
-            onPointerUpCapture={pressing}
-            onMouseUpCapture={pressing}
-            onClickCapture={pressing}
-            renderEmptyState={() => (loadError !== null || loading ? null : <div className={s.empty}>{emptyLabel}</div>)}
-          >
-            {rows ?? children}
-          </RACListBox>
+          <div className={`${listbox.panel} ${s.panel}`}>
+            {loadError !== null && <div className={s.error} role="alert">{errorLabel}</div>}
+            <RACListBox
+              className={`${listbox.list} ${s.list}`}
+              onPointerUpCapture={pressing}
+              onMouseUpCapture={pressing}
+              onClickCapture={pressing}
+              renderEmptyState={() => (loadError !== null || loading ? null : <div className={s.empty}>{emptyLabel}</div>)}
+            >
+              {rows ?? children}
+            </RACListBox>
+          </div>
         </Popover>
       )}
     </RACComboBox>,

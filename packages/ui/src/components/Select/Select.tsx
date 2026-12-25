@@ -312,7 +312,7 @@ function selectClass({ orientation, width, variant, indicator, className }: Pick
 function SelectList<T extends OptionKey>({ options, children }: Pick<SelectProps<T>, 'options' | 'children'>) {
   if (options !== undefined) assertDistinctValues('Select', options.flatMap((e) => (isGroup(e) ? e.options : [e])).map((o) => o.value));
   return (
-    <RACListBox className={listbox.list}>
+    <RACListBox className={`${listbox.panel} ${listbox.list}`}>
       {options !== undefined
         ? options.map((entry, i) =>
             isGroup(entry) ? (
