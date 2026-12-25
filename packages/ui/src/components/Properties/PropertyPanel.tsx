@@ -82,12 +82,11 @@ export function PropertyPanel(props: PropertyPanelProps) {
       emphasis={emphasis}
       tint={tint}
     >
-      {/* Folded contents stay mounted, so a control's local state survives. */}
-      {fold.folds ? (
-        <div className={s.panelBody} {...fold.body}>
-          {body}
-        </div>
-      ) : body}
+      {/* Folded contents stay mounted, so a control's local state survives. The body is always wrapped, so turning
+          disclosure on or off keeps its children's identity too. */}
+      <div className={s.panelBody} {...fold.body}>
+        {body}
+      </div>
     </MotifFrame>
   );
 }
