@@ -215,7 +215,7 @@ async function atHome() {
   const selected = (name: string) => rows(name).map((row) => row.getAttribute('aria-selected') === 'true');
   const status = view.getByRole('status', { name: 'File status' });
   return {
-    canvas, button, refused, client, drag, click, takeKeys, drop, stencil, carry, letGo, ghost, entries, rows, selected,
+    view, canvas, button, refused, client, drag, click, takeKeys, drop, stencil, carry, letGo, ghost, entries, rows, selected,
     status,
   };
 }
@@ -401,4 +401,17 @@ it('adds nothing when a carry that came over the canvas is let go outside it', a
   expect(ghost()).toBeNull();
   expect(entries()).toEqual(before);
   expect(rows('Risk')).toHaveLength(0);
+});
+
+it.each([
+  ['the page', 'Show page-1 (page)', ['Page 2']],
+  ['the page run', /^Show .* \(page run\)$/, []],
+])("hides Page 1's caption with %s, and brings it back on undo", async (_name, row, left) => {
+  const { view, button } = await atHome();
+  const captions = () => [...view.container.querySelectorAll<HTMLElement>('.stoat-page-caption')].map((c) => c.textContent);
+  expect(captions()).toEqual(['Page 1', 'Page 2']);
+  fireEvent.click(view.getByRole('checkbox', { name: row }));
+  await expect.poll(captions).toEqual(left);
+  fireEvent.click(button('Undo'));
+  await expect.poll(captions).toEqual(['Page 1', 'Page 2']);
 });
