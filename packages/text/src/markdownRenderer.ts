@@ -10,7 +10,8 @@ import { fontString } from './textStyle';
 import { graphemeEnds, trackedEnd } from './measure/graphemes';
 import { glyphWidth } from './measure/measureText';
 import { glyphTurn } from './glyphTurn';
-import { joiningRuns } from './joiningRuns';
+import { joinsNext } from './joiningRuns';
+import { readsRtlWithoutEngine } from './layout/bidiRegistry';
 import { DECORATION_KINDS, decorationRule, type DecorationKind } from './layout/decorationMetrics';
 import {
   layoutCanvasRuns, type FaceMetricsFn, type MarkdownFont, type MarkdownFontOptions, type CanvasMeasureFn, type CanvasPositionedRun,
@@ -44,73 +45,109 @@ function canvasMeasure(ctx: CanvasRenderingContext2D): CanvasMeasureFn {
   };
 }
 
-/** Paint `run` at `x` with its tracking after each grapheme cluster but a soft hyphen: through
- *  the context's own `letterSpacing` where it has one, else a stretch of letters that join at a time.
- *  A `rotate` turns each cluster that many degrees clockwise about its pen on the baseline. */
+/** Paint `run` at `x` with its tracking after each grapheme cluster the layout tracked: through the
+ *  context's own `letterSpacing` where it has one and the run's text segments as the layout's did, else a
+ *  cluster at a time. A `rotate` turns each cluster that many degrees clockwise about its pen on the baseline. */
 function paintTracked(
   c: CanvasRenderingContext2D, run: CanvasPositionedRun, x: number, y: number,
   draw: (text: string, x: number, y: number) => void,
 ): void {
   const { text, tracking, rotate } = run;
-  const rtl = run.direction === 'rtl';
-  if (rotate) {
-    if (tracksItself(c)) c.letterSpacing = '0px';
-    const below = alphabeticBaselineBelow(c);
-    const [cos, sin] = glyphTurn(rotate);
-    for (const [cluster, pen] of clusterPens(c, text, x, tracking, rtl)) {
-      c.save();
-      c.transform(cos, sin, -sin, cos, pen, y + below);
-      draw(cluster, 0, -below);
-      c.restore();
-    }
-    return;
-  }
-  if (tracksItself(c)) {
-    c.letterSpacing = `${tracking}px`;
+  if (!rotate && (tracking === 0 || (tracksItself(c) && segmentsAsLaidOut(run)))) {
+    if (tracksItself(c)) c.letterSpacing = `${tracking}px`;
     draw(text, x, y);
     return;
   }
-  if (tracking === 0) { draw(text, x, y); return; }
-  for (const [stretch, pen] of clusterPens(c, text, x, tracking, rtl, true)) draw(stretch, pen, y);
+  if (tracksItself(c)) c.letterSpacing = '0px';
+  // With no engine to order the line, a run of right-to-left letters alone still reads right to left.
+  const rtl = run.direction ? run.direction === 'rtl' : readsRtlWithoutEngine(text);
+  const pens = clusterPens(c, run, x, rtl);
+  if (!rotate) {
+    for (const [cluster, pen] of pens) draw(cluster, pen, y);
+    return;
+  }
+  const below = alphabeticBaselineBelow(c);
+  const [cos, sin] = glyphTurn(rotate);
+  for (const [cluster, pen] of pens) {
+    c.save();
+    c.transform(cos, sin, -sin, cos, pen, y + below);
+    draw(cluster, 0, -below);
+    c.restore();
+  }
 }
 
-/** `text`'s grapheme clusters left to right, each with the pen it starts at: in
- *  reverse when `rtl`, as a run at one right-to-left level shows them. With `joined`,
- *  each stretch of clusters that join one another (`joiningRuns`) is one, so Arabic keeps its
- *  joined forms. A cluster advances as far as it does beside the one to its right, kerning
- *  included, plus `tracking` for each tracked cluster in it, so the pens land where measuring
- *  the whole run put its glyphs. */
-function clusterPens(
-  c: CanvasRenderingContext2D, text: string, x: number, tracking: number, rtl: boolean, joined = false,
-): [string, number][] {
-  const graphemes: string[] = [];
-  let from = 0;
-  for (const end of graphemeEnds(text)) {
-    graphemes.push(text.slice(from, end));
-    from = end;
+/** Whether `run.text` alone segments into the clusters the layout found and tracked, as the canvas's own
+ *  `letterSpacing` would track it. */
+function segmentsAsLaidOut({ text, clusters }: CanvasPositionedRun): boolean {
+  const own = graphemeEnds(text);
+  if (own.length !== clusters.length) return false;
+  let start = 0;
+  return own.every((end, i) => {
+    const alike = end === clusters[i].end && trackedEnd(text, start, end) === clusters[i].tracked;
+    start = end;
+    return alike;
+  });
+}
+
+const ZWJ = '\u200d';
+const LAM = 0x644;
+/** The alefs a lam before them forms a mandatory ligature with. */
+const LIGATING_ALEFS = new Set([0x622, 0x623, 0x625, 0x627]);
+
+/** A stretch of a run's text drawn on its own: `[start, end)`, how many tracked clusters it holds,
+ *  and whether its letters join the ones before and after it. */
+interface DrawUnit { start: number; end: number; tracks: number; joinsBefore: boolean; joinsAfter: boolean }
+
+/** The run's clusters as the layout found them, each drawn on its own, but a lam with the alef after it,
+ *  which draw one ligature glyph. A cluster whose letter joins a neighbor's keeps that join (`joinsNext`). */
+function drawUnits({ text, clusters }: CanvasPositionedRun): DrawUnit[] {
+  const units: DrawUnit[] = [];
+  let start = 0;
+  for (const { end, tracked } of clusters) {
+    units.push({ start, end, tracks: tracked ? 1 : 0, joinsBefore: false, joinsAfter: false });
+    start = end;
   }
-  const clusters = joined ? joiningRuns(graphemes) : graphemes;
-  let g = 0;
-  const tracks = clusters.map((cluster) => {
-    let n = 0;
-    for (let length = 0; length < cluster.length; g++) {
-      const grapheme = graphemes[g]!;
-      length += grapheme.length;
-      if (trackedEnd(grapheme, grapheme.length)) n++;
+  const joins = joinsNext(units.map((u) => text.slice(u.start, u.end)));
+  const out: DrawUnit[] = [];
+  units.forEach((u, i) => {
+    const last = out[out.length - 1];
+    const ligates = last !== undefined && last.start === units[i - 1].start && joins[i - 1]
+      && text.codePointAt(last.start) === LAM && LIGATING_ALEFS.has(text.codePointAt(u.start)!);
+    if (ligates) {
+      last.end = u.end;
+      last.tracks += u.tracks;
+      last.joinsAfter = joins[i];
+      return;
     }
-    return n;
+    out.push({ ...u, joinsBefore: i > 0 && joins[i - 1], joinsAfter: joins[i] });
   });
-  if (rtl) { clusters.reverse(); tracks.reverse(); }
+  return out;
+}
+
+/** The units of `run` that draw something, left to right, each with its text and the pen it starts at, in
+ *  reverse when `rtl`. A unit keeps a joined form with a zero-width joiner on each side it joins, and its
+ *  pen comes from measured prefixes of the whole run, so kerning and ligatures the layout measured hold:
+ *  left to right, the prefix through it less its own width; right to left, the whole less the prefix
+ *  through it. Each adds the tracking of the units before it on its left. */
+function clusterPens(c: CanvasRenderingContext2D, run: CanvasPositionedRun, x: number, rtl: boolean): [string, number][] {
+  const { text, tracking } = run;
+  const width = (s: string): number => c.measureText(s).width;
+  const units = drawUnits(run);
+  const whole = width(text);
+  const allTracks = units.reduce((n, u) => n + u.tracks, 0);
   const out: [string, number][] = [];
-  let pen = x;
-  clusters.forEach((cluster, i) => {
-    out.push([cluster, pen]);
-    const next = clusters[i + 1];
-    const advance = next === undefined
-      ? c.measureText(cluster).width
-      : c.measureText(rtl ? next + cluster : cluster + next).width - c.measureText(next).width;
-    pen += advance + tracking * tracks[i]!;
-  });
+  let tracksBefore = 0;
+  for (const u of units) {
+    const after = u.joinsAfter ? ZWJ : '';
+    const prefix = width(text.slice(0, u.end) + after);
+    const drawn = (u.joinsBefore ? ZWJ : '') + text.slice(u.start, u.end) + after;
+    const pen = rtl
+      ? x + whole - prefix + tracking * (allTracks - tracksBefore - u.tracks)
+      : x + prefix - width(drawn) + tracking * tracksBefore;
+    tracksBefore += u.tracks;
+    if (trackedEnd(text, u.start, u.end)) out.push([drawn, pen]);
+  }
+  if (rtl) out.reverse();
   return out;
 }
 

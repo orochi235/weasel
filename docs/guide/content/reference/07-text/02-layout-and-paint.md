@@ -313,7 +313,8 @@ painter. `measure` is a `CanvasMeasureFn`, `(text, font) => number`, glyphs only
 default) to the font options less `color`. It returns `CanvasRunsLayout`, `{ lines, width, height }`, each
 `CanvasRunsLine` being `{ runs, width, height }` and each `CanvasPositionedRun` a `StyledRun` with `x` along its
 line, `width`, `y` off the baseline (negative for a superscript), the `font` (`MarkdownFont`) it is set in,
-`lineSize`, `tracking`, `face`, and `direction`. Sizes resolve as `resolveRuns` resolves them, in pixels.
+`lineSize`, `tracking`, `clusters` (each `RunCluster`, `{ end, tracked }`, a grapheme cluster as the layout found it
+across the runs' texts joined), `face`, and `direction`. Sizes resolve as `resolveRuns` resolves them, in pixels.
 
 `renderLabel(ctx, text, x, y, options?)` draws a label on a 75%-opaque black pill, in white by
 `defaultLabelTextRenderer` unless `renderText` replaces it. It saves and restores the context.
@@ -322,10 +323,10 @@ line, `width`, `y` off the baseline (negative for a superscript), the `font` (`M
 |---|---|
 | `align` | `'center'` (about `x`), or `'left'` |
 | `fontSize` | 13, in `sans-serif`, top baseline |
-| `width`, `height` | The text's measured width, and `fontSize` |
+| `width`, `height` | A sized `renderText`'s, else the text's measured width and `fontSize` |
 | `padX`, `padY` | 4 and 1 |
 | `cornerRadius` | 3 |
-| `renderText` | `defaultLabelTextRenderer` |
+| `renderText` | `defaultLabelTextRenderer`; a `TextRenderer`, or a `SizedTextRenderer` (`{ renderer, width, height }`, as `createMarkdownRenderer` returns) that sizes the pill. A bare function drawing anything but the text at `fontSize` needs `width` and `height` |
 
 ## Text as paths
 

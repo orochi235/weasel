@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { joiningContext, joiningRuns } from './joiningRuns';
+import { joiningContext, joiningRuns, joinsNext } from './joiningRuns';
 
 test('an Arabic word breaks after each letter that joins only the one before it', () => {
   // seen, lam, alef, meem: alef does not join the letter after it.
@@ -72,4 +72,10 @@ test('a zero-width non-joiner at the boundary keeps the letters apart, and a joi
 test('a letter outside the BMP is read whole from either side', () => {
   // Adlam alif, dual-joining.
   expect(contexts('\u{1E900}', '\u{1E900}')).toEqual([{ before: '', after: '\u{1E900}' }, { before: '\u{1E900}', after: '' }]);
+});
+
+test('joinsNext says which letters join the next, across the marks between', () => {
+  expect(joinsNext([...'سلام'])).toEqual([true, true, false, false]);
+  expect(joinsNext(['ب', '\u064e', 'ت', ' '])).toEqual([true, true, false, false]);
+  expect(joinsNext(['م', 'ی\u200c', 'خ'])).toEqual([true, false, false]);
 });

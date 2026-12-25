@@ -108,6 +108,24 @@ describe('renderLabel', () => {
     expect(renderText).toHaveBeenCalledWith(ctx, 'hi', 10, 20);
   });
 
+  it('sizes the pill from a sized renderer, and draws with it', () => {
+    const { ctx, calls } = makeCtx();
+    const renderer = vi.fn();
+    renderLabel(ctx, 'Name\nValue', 0, 0, { align: 'left', renderText: { renderer, width: 40, height: 30 } });
+    const round = calls.find((c) => c.fn === 'roundRect')!;
+    expect(round.args[2]).toBe(48);
+    expect(round.args[3]).toBe(32);
+    expect(renderer).toHaveBeenCalledWith(ctx, 'Name\nValue', 0, 0);
+  });
+
+  it('lets width and height win over a sized renderer\'s', () => {
+    const { ctx, calls } = makeCtx();
+    renderLabel(ctx, 'x', 0, 0, { align: 'left', width: 10, height: 5, renderText: { renderer: vi.fn(), width: 40, height: 30 } });
+    const round = calls.find((c) => c.fn === 'roundRect')!;
+    expect(round.args[2]).toBe(18);
+    expect(round.args[3]).toBe(7);
+  });
+
   it('default text renderer fills white text', () => {
     const calls: { fillStyle: string; args: unknown[] }[] = [];
     const state = { fillStyle: '' };

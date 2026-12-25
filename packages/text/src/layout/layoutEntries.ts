@@ -12,8 +12,8 @@
  * the pair table applies only at a run's edges and beside what shaping left out.
  */
 import {
-  glyphIn, glyphMetricsOf, resolveColorCluster, cachedFontVariant, resolveGlyph, warnNoMetrics,
-  type BmFont, type BmFontChar, type GlyphMetrics, type ResolvedGlyph, type ResolveResult,
+  glyphIn, glyphMetricsOf, resolveColorCluster, cachedFontVariant, resolveGlyph, warnNoMetrics, isDefaultIgnorable,
+  type BmFont, type BmFontChar, type FontStyle, type GlyphMetrics, type ResolvedGlyph, type ResolveResult,
 } from '@weasel-js/font';
 import { graphemeEnds } from '../measure/graphemes';
 import type { ResolvedRun } from '../runs/resolveRuns';
@@ -135,6 +135,10 @@ function measureInto(
    *  offsets there close a cluster: a run boundary can fall inside one. */
   let drawnBase = 0;
   const joinedEnds = clusterEndsAcross(runs, scratch);
+  /** Whether the cluster being walked has held only default-ignorable code
+   *  points so far: one made only of those draws nothing and is not tracked
+   *  (`trackedEnd`), whichever tier serves it. */
+  let drawsNothing = true;
 
   for (let runIndex = 0; runIndex < runs.length; runIndex++) {
     const run = runs[runIndex];
@@ -176,9 +180,13 @@ function measureInto(
       const runClusterEnd = at + len === clusterEnds[cluster];
       if (runClusterEnd) clusterStart = clusterEnds[cluster++];
       const clusterEnd = joinedEnds === null ? runClusterEnd : joinedEnds[drawnBase + at + len] === 1;
+      drawsNothing &&= cp >= SOFT_HYPHEN && isDefaultIgnorable(cp);
       // World units, deliberately not scaled by fontSize: the same tracking
-      // opens the same gap whatever size the run is set at.
-      const tracking = clusterEnd ? run.letterSpacing : 0;
+      // opens the same gap whatever size the run is set at. A soft hyphen's
+      // is the hyphen's it may draw, so it is kept for that.
+      const hyphenTracking = clusterEnd ? run.letterSpacing : 0;
+      const tracking = drawsNothing ? 0 : hyphenTracking;
+      if (clusterEnd) drawsNothing = true;
       // A transformed run draws characters its source does not have; each
       // takes the source span of the character it was mapped from.
       const srcStart = map ? runBase + map.starts[at] : runBase + at;
@@ -210,7 +218,7 @@ function measureInto(
       } else if (cp === SOFT_HYPHEN) {
         // Invisible and untracked on every tier, whatever glyph a face maps
         // it to, until its line is known; kerning reads through it.
-        blank.hyphen = hyphenFor(run, resolved, fontSize, prev, tracking);
+        blank.hyphen = hyphenFor(run, resolved, fontSize, prev, hyphenTracking);
         entries[n++] = blank;
       } else if (cp === 9 || cp === 32) {
         if (cp === 32) { blank.tracking = tracking; blank.kerningBefore = kerningBefore; }
@@ -360,18 +368,27 @@ function whiteSpace(e: Entry, run: ResolvedRun, resolved: ResolveResult, metrics
   return e;
 }
 
-/** The hyphen a soft hyphen in `run` draws when a line wraps at it, kerned
- *  against `prev`: in the run's own tier first, then the dynamic tier. */
-function hyphenFor(
-  run: ResolvedRun, resolved: ResolveResult, fontSize: number, prev: Entry | undefined, tracking: number,
-): Hyphen | null {
-  const { fontFamily: family, fontWeight: weight, fontStyle: style } = run;
+/** The hyphen a soft hyphen draws when a line wraps at it, in a run that asked for
+ *  `(family, weight, style)` and resolved to `resolved`: U+2010, then U+002D, in the
+ *  run's own tier, then the same in the dynamic tier; null where none serves. */
+export function softHyphenGlyph(
+  resolved: ResolveResult, family: string, weight: number, style: FontStyle,
+): { cp: number; hit: ResolvedGlyph } | null {
   let cp = HYPHEN;
   let hit = glyphIn(resolved, cp);
   if (!hit) hit = glyphIn(resolved, cp = HYPHEN_MINUS);
   if (!hit) hit = resolveGlyph(resolved, family, weight, style, cp = HYPHEN, false);
   if (!hit) hit = resolveGlyph(resolved, family, weight, style, cp = HYPHEN_MINUS, false);
-  if (!hit) return null;
+  return hit ? { cp, hit } : null;
+}
+
+/** The hyphen a soft hyphen in `run` draws when a line wraps at it, kerned against `prev`. */
+function hyphenFor(
+  run: ResolvedRun, resolved: ResolveResult, fontSize: number, prev: Entry | undefined, tracking: number,
+): Hyphen | null {
+  const glyph = softHyphenGlyph(resolved, run.fontFamily, run.fontWeight, run.fontStyle);
+  if (!glyph) return null;
+  const { cp, hit } = glyph;
   return {
     cp, resolved: hit.resolved, metrics: hit.metrics, font: hit.font, glyph: hit.glyph,
     advance: hit.advance * (fontSize / hit.metrics.size),

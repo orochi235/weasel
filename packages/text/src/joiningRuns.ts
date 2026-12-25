@@ -39,11 +39,11 @@ const joinsBack = (t: JoiningType | undefined) => t === 'D' || t === 'R' || t ==
 const joinsAhead = (t: JoiningType | undefined) => t === 'D' || t === 'L' || t === 'C';
 
 /**
- * `graphemes`, in logical order, with each stretch whose letters join one another merged into one string: the runs
- * of Arabic, Syriac, N'Ko, Mongolian and the other joining scripts that have to be shaped together to take their
- * joined forms. A grapheme holding a zero-width non-joiner ends its run, and a lone mark stays with what precedes it.
+ * Per grapheme of `graphemes`, in logical order, whether its letter joins the next letter's: across any marks
+ * between, so a mark carries the join of the letters around it. A grapheme ending in a zero-width joiner joins
+ * ahead, and one holding a non-joiner does not.
  */
-export function joiningRuns(graphemes: readonly string[]): string[] {
+export function joinsNext(graphemes: readonly string[]): boolean[] {
   const types = graphemes.map(backTypeOf);
   const ahead = graphemes.map(aheadTypeOf);
   const solid = (i: number, step: 1 | -1): number => {
@@ -51,17 +51,21 @@ export function joiningRuns(graphemes: readonly string[]): string[] {
     while (types[j] === 'T') j += step;
     return j;
   };
-  const joined = (i: number): boolean => {
-    if (types[i + 1] === 'T') return true;
-    const a = solid(i, -1);
-    const b = solid(i + 1, 1);
-    return joinsAhead(ahead[a]) && joinsBack(types[b]);
-  };
+  return graphemes.map((_, i) => joinsAhead(ahead[solid(i, -1)]) && joinsBack(types[solid(i + 1, 1)]));
+}
+
+/**
+ * `graphemes`, in logical order, with each stretch whose letters join one another merged into one string: the runs
+ * of Arabic, Syriac, N'Ko, Mongolian and the other joining scripts that have to be shaped together to take their
+ * joined forms. A grapheme holding a zero-width non-joiner ends its run, and a lone mark stays with what precedes it.
+ */
+export function joiningRuns(graphemes: readonly string[]): string[] {
+  const joins = joinsNext(graphemes);
   const runs: string[] = [];
   let run = '';
   graphemes.forEach((g, i) => {
     run += g;
-    if (i === graphemes.length - 1 || !joined(i)) {
+    if (i === graphemes.length - 1 || !(backTypeOf(graphemes[i + 1]!) === 'T' || joins[i])) {
       runs.push(run);
       run = '';
     }

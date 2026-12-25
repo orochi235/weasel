@@ -6491,8 +6491,8 @@ Calls the lanes made without a ruling:
 - 2026-12-16 (the builder's call): a marquee or lasso over a text node's overflowing glyphs takes it, as a click there does, and the
   `centers` lasso still reads the pose box's center. A text node with a background counts the lines past it as its
   silhouette too, so `clip: 'outline'` on one no longer cuts them.
-- 2026-12-16 (the builder's call): `textLineBounds` allows a line a tenth more than its characters' advances and half an em
-  for what a shaper adds. Text it will not bound (a joined or reordered script with a shaper registered, small capitals, a
+- 2026-12-16 (the builder's call): `textLineBounds` allows a line a tenth more than its characters' advances and their
+  positive kerning (added pair by pair since scour fix 1709), and half an em for what a shaper adds. Text it will not bound (a joined or reordered script with a shaper registered, small capitals, a
   script run, a case change past ASCII, an emoji made by a variation selector) is laid out by the first pick that misses it.
 - 2026-12-16 (the builder's call): a node whose pose box stands wholly in a region or a culled view is painted without asking its
   `paintBounds`, so a command such a node draws far outside its box is kept where it used to be dropped.
@@ -8003,3 +8003,32 @@ Calls the lanes made without a ruling:
 - 2026-12-24 (the ruling's direction): a redraw of a chart gives each new mark the `hidden`, `locked`, and `pickable`
   flags of the mark with its key, and a mark whose key is new starts with none. A locked mark is still redrawn, since
   its chart owns what it draws; refusing the edit was the alternative (apps.guide-stoat.src.steps.46-chart_1 D12).
+## Audit scour fix 1709 (2026-12-24): text measure and glyphs
+
+- 2026-12-24 (the ruling's direction, scour fix 1709): a grapheme cluster made only of default-ignorable code points
+  (a zero-width space, a word joiner, a BOM, a soft hyphen that has not drawn its hyphen) takes no letter spacing in the
+  2D, Markdown, and GL layouts, whichever tier serves it, as CSS letter-spacing skips zero-width formatting characters;
+  a visible cluster ending in one, `A` and a ZWJ, is still tracked. Tracking every cluster but a soft hyphen was the
+  alternative (text.measure D29).
+- 2026-12-24 (the ruling's direction, scour fix 1709): a tab on a canvas Markdown line takes its advance from the width
+  before it in logical order, the measure the wrap used, and only then is placed in visual order, as `breakLines` and
+  `placeLine` do on the GL tier: a tab is a segment separator at the paragraph's level, so its stops count from the
+  edge the paragraph starts at. Taking it from the visual pen was the alternative, and let a line overflow the width it
+  was wrapped to (text.glyphs D14, text.measure D26).
+- 2026-12-24 (the ruling's direction, scour fix 1709): `textLineBounds` cuts a shrink-to-fit text's bound to its box, grown
+  by what tracking tighter than a glyph may pull a line; a box with no width or height keeps the whole bound
+  (text.measure D32).
+- 2026-12-24 (the ruling's direction, scour fix 1709): a rotated or letter-spaced Markdown run on a context without
+  native letter spacing draws one letter at a time, at pens measured on prefixes of the whole run, and keeps a joined
+  letter's form with a U+200D on each side where it joins a neighbor (the join `joiningRuns` decides); a lam and the
+  alef after it stay one draw, since they form one mandatory ligature. Rotating a joined stretch rigidly was the
+  alternative, and breaks `rotate`'s promise to turn each glyph about its own pen. Letter-spaced Arabic so shows the
+  tracking the layout counted between its letters (text.glyphs D15).
+- 2026-12-24 (the ruling's direction, scour fix 1709): with no bidi engine, a tracked or rotated Markdown run steps
+  right to left when its strong characters are all right-to-left letters and it holds no digit, by the RTL block
+  tables in `bidiRegistry.ts`; the context's direction is not read, since a Latin run on a right-to-left context
+  still reads left to right. Text mixing directions stays in logical order, with the warning (text.glyphs D23).
+- 2026-12-24 (the ruling's direction, scour fix 1709): `renderLabel`'s `renderText` also takes a `SizedTextRenderer`,
+  `{ renderer, width, height }` as `createMarkdownRenderer` returns, which sizes the pill; explicit `width` and `height`
+  still win, and a bare function keeps the measured one-line default, documented as needing both where it draws
+  anything else (text.measure D27).
