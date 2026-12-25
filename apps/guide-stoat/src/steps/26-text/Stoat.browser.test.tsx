@@ -202,3 +202,18 @@ it("hides a page's paper and caption with the page, leaves the view where it was
   await expect.poll(captions).toEqual(['Page 1', 'Page 2']);
   await expect.poll(() => colorAt(canvas, paper)).toBe(sheet);
 });
+
+it("keeps a box's page in its row of the list beside a long label", async () => {
+  const { doubleClick, editor, named } = await atHome();
+  const long = 'Start is where every box in this sentence begins its long journey';
+  doubleClick(belowLabel(START_POSE));
+  await expect.poll(() => editor()?.textContent).toBe('Start');
+  await userEvent.keyboard(`${long.slice('Start'.length)}{Enter}`);
+  await expect.poll(() => named(long)).toBe(true);
+  const name = [...document.querySelectorAll<HTMLElement>('.stoat-list-name')].find((el) => el.textContent === long)!;
+  const page = name.parentElement!.querySelector<HTMLElement>('.stoat-list-page')!;
+  // The option clips what overflows it, so the page is seen only while it lies inside.
+  const option = name.closest<HTMLElement>('[role="option"]')!;
+  expect(page.textContent).toBe('Page 1');
+  expect(page.getBoundingClientRect().right).toBeLessThanOrEqual(option.getBoundingClientRect().right);
+});
