@@ -50,6 +50,14 @@ function rootOf(deps: InvocationCtx['deps']): ViewApi | undefined {
   return deps.rootView;
 }
 
+/** The main camera, caught for a minimap input: a coast left by the last fling stops, as a viewport action's press
+ *  stops it, so it does not write over what this input sets. */
+function takeRoot(deps: InvocationCtx['deps']): ViewApi | undefined {
+  const root = rootOf(deps);
+  root?.stopDecay?.();
+  return root;
+}
+
 /** Recenter the main camera on the pressed world point. */
 export function createMinimapCenterAction(): Action {
   return defineAction({
@@ -60,8 +68,9 @@ export function createMinimapCenterAction(): Action {
       timing: 'immediate',
       run: (deps, params) => {
         const world = params?.world;
-        const root = rootOf(deps);
-        if (!root || !world) return;
+        if (!world) return;
+        const root = takeRoot(deps);
+        if (!root) return;
         centerRootOn(root, world.x, world.y);
       },
     },
@@ -80,7 +89,7 @@ export function createMinimapPanAction(): Action {
     invoker: {
       timing: 'ongoing',
       start(ctx: InvocationCtx): OngoingHandle {
-        const root = rootOf(ctx.deps);
+        const root = takeRoot(ctx.deps);
         if (!root) return {};
         // Where the main camera's center sits from the pointer. Zero from the press, which centered
         // (`minimap.center`); a pinch the pan sat out moves the center, so the pan resumes from where it left it.
@@ -134,12 +143,13 @@ export function createMinimapZoomAction(clamp?: MinimapZoomClamp): Action {
     invoker: {
       timing: 'immediate',
       run: (deps, params) => {
-        const root = rootOf(deps);
-        if (!root || !params?.world) return;
+        if (!params?.world) return;
         // An extreme wheel delta still zooms, to the clamp; a pinch scale that is not a positive step does nothing.
         const pinch = params.scale !== undefined;
         if (pinch ? !(params.scale! > 0 && Number.isFinite(params.scale) && params.scale !== 1) : !params.deltaY) return;
         const factor = pinch ? params.scale! : wheelZoomFactor(params.deltaY!);
+        const root = takeRoot(deps);
+        if (!root) return;
         root.set(zoomedAbout(root.get(), params.world, factor, clamp));
       },
     },
@@ -157,10 +167,11 @@ export function createMinimapTouchZoomAction(clamp?: MinimapZoomClamp): Action {
     invoker: {
       timing: 'ongoing',
       start(ctx: InvocationCtx): OngoingHandle {
-        const root = rootOf(ctx.deps);
         const camera = ctx.deps.view;
         const mt = ctx.multiTouch;
-        if (!root || !camera || !mt) return {};
+        if (!camera || !mt) return {};
+        const root = takeRoot(ctx.deps);
+        if (!root) return {};
         let spread = mt.spread;
         let at = viewScreenToWorld(camera.get(), mt.centroid);
         pinching.add(root);

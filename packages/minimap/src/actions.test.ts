@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { View, ViewApi } from '@weasel-js/core';
 import type { ActionDeps, InvocationCtx } from '@weasel-js/routing';
-import { createMinimapPanAction } from './actions';
+import { createMinimapCenterAction, createMinimapPanAction, createMinimapTouchZoomAction, createMinimapZoomAction } from './actions';
 
 const MODS = { alt: false, ctrl: false, meta: false, shift: false };
 
@@ -20,5 +20,52 @@ describe('minimap pan', () => {
     handle.onEnd?.(at(300, 200), 'commit');
     expect(main.x + 50).toBeCloseTo(300);
     expect(main.y + 50).toBeCloseTo(200);
+  });
+});
+
+describe('a minimap input catches the main camera', () => {
+  /** A main camera coasting from a fling, as `<SceneCanvas>` wires one. */
+  function coasting() {
+    let main: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+    const stopDecay = vi.fn();
+    const root = {
+      get: () => main, set: (v: View) => { main = v; }, hostSize: () => ({ width: 100, height: 100 }), stopDecay,
+    } as unknown as ViewApi;
+    const view = { get: () => ({ x: 0, y: 0, scale: { x: 1, y: 1 } }), set: () => {} } as unknown as ViewApi;
+    return { stopDecay, deps: { rootView: root, view } as unknown as ActionDeps };
+  }
+  const ctx = (deps: ActionDeps, extra: Partial<InvocationCtx> = {}): InvocationCtx => ({
+    world: { x: 5, y: 5 }, screen: { x: 5, y: 5 }, modifiers: MODS, deps, ...extra,
+  });
+
+  it('stops its coast on a press, a drag, a wheel and a touch pinch', () => {
+    const immediate = (a: ReturnType<typeof createMinimapZoomAction>, deps: ActionDeps, params: object) => {
+      if (a.invoker?.timing !== 'immediate') throw new Error('not immediate');
+      a.invoker.run(deps as never, params as never);
+    };
+    const ongoing = (a: ReturnType<typeof createMinimapZoomAction>, c: InvocationCtx) => {
+      if (a.invoker?.timing !== 'ongoing') throw new Error('not ongoing');
+      a.invoker.start(c, undefined);
+    };
+    const press = coasting();
+    immediate(createMinimapCenterAction(), press.deps, { world: { x: 5, y: 5 } });
+    expect(press.stopDecay).toHaveBeenCalled();
+    const pan = coasting();
+    ongoing(createMinimapPanAction(), ctx(pan.deps));
+    expect(pan.stopDecay).toHaveBeenCalled();
+    const wheel = coasting();
+    immediate(createMinimapZoomAction(), wheel.deps, { world: { x: 5, y: 5 }, deltaY: -100 });
+    expect(wheel.stopDecay).toHaveBeenCalled();
+    const pinch = coasting();
+    ongoing(createMinimapTouchZoomAction(), ctx(pinch.deps, { multiTouch: { spread: 10, centroid: { x: 5, y: 5 } } as never }));
+    expect(pinch.stopDecay).toHaveBeenCalled();
+  });
+
+  it('leaves the coast alone on a wheel that zooms nothing', () => {
+    const { stopDecay, deps } = coasting();
+    const a = createMinimapZoomAction();
+    if (a.invoker?.timing !== 'immediate') throw new Error('not immediate');
+    a.invoker.run(deps as never, { world: { x: 5, y: 5 }, deltaY: 0 } as never);
+    expect(stopDecay).not.toHaveBeenCalled();
   });
 });
