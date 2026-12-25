@@ -41,7 +41,8 @@ export interface Scheduler {
    *  pass whose lookahead window reaches it — or, when the window already
    *  covers it and the scheduler is running, at the end of the current task,
    *  in time order with everything else then due; booked by a callback that
-   *  end-of-task firing runs, it waits for a pass in a new task. `reportLate: false` keeps
+   *  end-of-task firing runs, it fires in one more such round, and one booked
+   *  from that round waits for a pass in a new task. `reportLate: false` keeps
    *  it from `onLate`, for a callback whose work no longer depends on when it
    *  runs. Returns a cancel that drops this event alone while it is queued. */
   schedule(when: number, fire: (when: number) => void, key?: string, opts?: { reportLate?: boolean }): () => void;
@@ -99,8 +100,10 @@ export function createScheduler(opts: SchedulerOptions): Scheduler {
   let armedMs = 0;
 
   let flushQueued = false;
-  /** A flush is firing: a booking made now waits for a new task, not another microtask. */
-  let flushing = false;
+  /** How deep the queued flush is: 1 when ordinary code or a pass queued it, 2 when a flush's callback did. */
+  let queuedDepth = 1;
+  /** The depth of the flush firing now, 0 when none is. A booking from a nested flush's callback waits for a new task. */
+  let flushing = 0;
   /** The unfired rest of the batch being fired, where `stop` and `clear` can reach it. */
   let batch: Entry[] = [];
 
@@ -160,11 +163,11 @@ export function createScheduler(opts: SchedulerOptions): Scheduler {
   const flush = (): void => {
     flushQueued = false;
     if (!running) return;
-    flushing = true;
+    flushing = queuedDepth;
     try {
       fireDue();
     } finally {
-      flushing = false;
+      flushing = 0;
     }
   };
 
@@ -187,12 +190,14 @@ export function createScheduler(opts: SchedulerOptions): Scheduler {
       const entry: Entry = { when, fire, key, waited: waited && entryOpts?.reportLate !== false };
       queue.push(entry);
       if (running && !waited) {
-        // Booked by a callback a flush is firing: a pass in a new task picks it up, so callbacks that keep booking
-        // inside the lookahead cannot hold the thread in an endless run of microtasks.
-        if (flushing) {
+        // A callback a flush fires may book once more at the end of the task, so a pattern step started now sounds
+        // its events on time. Booked from that nested flush, a pass in a new task picks it up: callbacks that keep
+        // booking inside the lookahead cannot hold the thread in an endless run of microtasks.
+        if (flushing >= 2) {
           if (!(armed && armedMs === 0)) arm(0);
         } else if (!flushQueued) {
           flushQueued = true;
+          queuedDepth = flushing + 1;
           queueMicrotask(flush);
         }
       }

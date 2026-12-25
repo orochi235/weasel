@@ -433,7 +433,7 @@ describe('createScheduler on a timer whose handle is null', () => {
 });
 
 describe('createScheduler yielding from a flush', () => {
-  it('picks up a booking made by a flushed callback in a new task, so a timer runs between them', async () => {
+  it('picks up a booking made from a nested flush in a new task, so a timer runs between them', async () => {
     const h = harness();
     const fired: number[] = [];
     h.scheduler.start();
@@ -446,21 +446,23 @@ describe('createScheduler yielding from a flush', () => {
     };
     book(10);
     for (let i = 0; i < 10; i++) await Promise.resolve();
-    // One microtask flush fired the first; its booking waits for a zero-delay pass rather than another microtask.
-    expect(fired).toEqual([10]);
+    // A flush fired the first and a nested one the second; its booking waits for a zero-delay pass.
+    expect(fired).toEqual([10, 20]);
     expect(h.armIntervals().at(-1)).toBe(0);
     h.tick();
-    expect(fired).toEqual([10, 20]);
+    expect(fired).toEqual([10, 20, 30]);
   });
 
-  it('arms the zero-delay pass once for several bookings from one flush, replacing the interval timer', async () => {
+  it('arms the zero-delay pass once for several bookings from a nested flush, replacing the interval timer', async () => {
     const h = harness();
     h.scheduler.start();
     h.scheduler.schedule(10, () => {
-      h.scheduler.schedule(20, vi.fn());
-      h.scheduler.schedule(30, vi.fn());
+      h.scheduler.schedule(15, () => {
+        h.scheduler.schedule(20, vi.fn());
+        h.scheduler.schedule(30, vi.fn());
+      });
     });
-    await Promise.resolve();
+    for (let i = 0; i < 5; i++) await Promise.resolve();
     expect(h.armIntervals()).toEqual([25, 0]);
     expect(h.isStopped()).toBe(false);
   });
