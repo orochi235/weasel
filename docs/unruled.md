@@ -7990,3 +7990,9 @@ Calls the lanes made without a ruling:
 - 2026-12-24 (the ruling's direction): a redraw of a chart gives each new mark the `hidden`, `locked`, and `pickable`
   flags of the mark with its key, and a mark whose key is new starts with none. A locked mark is still redrawn, since
   its chart owns what it draws; refusing the edit was the alternative (apps.guide-stoat.src.steps.46-chart_1 D12).
+
+## Audit scour fix 1718 (2026-12-24): labkit controls
+
+- 2026-12-24 (the ruling's direction): a resettable group a bar draws as a run, at any depth, puts its reset at the end
+  of the bar's line, after the bar's own, rather than at the end of its own run. A group the bar opens from a button
+  keeps its reset in what opens (labkit.controls.controlBar D14).

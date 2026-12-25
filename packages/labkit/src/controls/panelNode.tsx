@@ -1,5 +1,6 @@
 import { isPrefLeaf, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs';
 import { getOwn } from '@weasel-js/registry';
+import { opensFromBar } from '@weasel-js/ui/components/PrefsBar';
 import {
   PropertyGroup,
   PropertyNote,
@@ -8,7 +9,7 @@ import {
 } from '@weasel-js/ui/components/Properties';
 import { Fragment, type ReactNode } from 'react';
 import { boundAction } from '../config/boundAction';
-import { configValueAt, schemaNodeAt } from '../config/path';
+import { configPathJoin, configValueAt, schemaNodeAt } from '../config/path';
 import { bareStateAt } from './bareState';
 import { ControlBar } from './ControlBar';
 import { ControlRow } from './ControlRow';
@@ -104,7 +105,7 @@ function barRow<TC extends Record<string, unknown>>(
       keepsRow={(p, leaf) => keepsOwnRow(s.resolved, s.renderers, p, leaf)}
       row={(p) => draw.list(rows, draw.node(p, rows))}
       open={(inner, at) => openGroup(s, draw, drawsAny, inner, at, rows)}
-      reset={groupReset(s, group, path)}
+      reset={barResets(s, drawsAny, group, path)}
     />
   );
 }
@@ -135,6 +136,36 @@ function groupReset<TC extends Record<string, unknown>>(
       closes={resetCloses(s, [path])}
     />
   ) : undefined;
+}
+
+/** What a bar's line ends with: the bar's own reset, then each of the resettable groups it draws as runs, at any
+ *  depth. A run has no heading of its own to carry one; a group the bar opens from a button carries its own. */
+function barResets<TC extends Record<string, unknown>>(
+  s: PanelScope<TC>,
+  drawsAny: (path: string) => boolean,
+  group: PrefGroup,
+  path: string,
+): ReactNode[] | undefined {
+  const own = groupReset(s, group, path);
+  const all = [...(own ? [own] : []), ...runResets(s, drawsAny, group, path)];
+  return all.length > 0 ? all : undefined;
+}
+
+/** The resets of the resettable groups under `group` that a bar draws as runs: every group a bar does not open from
+ *  a button (`opensFromBar`, the test `groupBarNodes` makes), while it draws anything. */
+function runResets<TC extends Record<string, unknown>>(
+  s: PanelScope<TC>,
+  drawsAny: (path: string) => boolean,
+  group: PrefGroup,
+  path: string,
+): ReactNode[] {
+  return Object.entries(group.children).flatMap(([key, child]) => {
+    const at = configPathJoin(path, key);
+    if (isPrefLeaf(child) || opensFromBar(child.as) || !drawsAny(at)) return [];
+    const own = groupReset(s, child, at);
+    const inner = runResets(s, drawsAny, child, at);
+    return own ? [own, ...inner] : inner;
+  });
 }
 
 /** The resets of the resettable groups among `paths` that merge into the rows around them, and so draw no heading
