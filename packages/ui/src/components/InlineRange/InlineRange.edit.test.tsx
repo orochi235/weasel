@@ -423,6 +423,64 @@ describe('InlineRange edit protocol', () => {
       expect(onChange.mock.calls).toEqual([[12]]);
     });
 
+    it('marks the range pressed again when a hold lifts before its release', () => {
+      const { rerender } = render(<Holdable held={false} onChange={() => {}} />);
+      press();
+      expect(pressedRangeIn(document.body)).toBe(range());
+      rerender(<Holdable held onChange={() => {}} />);
+      expect(pressedRangeIn(document.body)).toBeNull();
+      rerender(<Holdable held={false} onChange={() => {}} />);
+      expect(pressedRangeIn(document.body)).toBe(range());
+      expect(fireEvent.keyDown(range(), { key: 'ArrowRight' })).toBe(false);
+      release();
+      expect(pressedRangeIn(document.body)).toBeNull();
+    });
+
+    it('that began held is marked once the hold lifts, until its release', () => {
+      const { rerender } = render(<Holdable held onChange={() => {}} />);
+      press();
+      expect(pressedRangeIn(document.body)).toBeNull();
+      rerender(<Holdable held={false} onChange={() => {}} />);
+      expect(pressedRangeIn(document.body)).toBe(range());
+      release();
+      expect(pressedRangeIn(document.body)).toBeNull();
+    });
+
+    it('with no edit callbacks that the range is held under reaches no native handler until its release', () => {
+      const native = { onInput: vi.fn(), onChange: vi.fn() };
+      const { rerender } = render(<InlineRange aria-label="Width" min={0} max={20} value={5} {...native} />);
+      press();
+      slide(7);
+      expect(native.onInput).toHaveBeenCalledTimes(1);
+      rerender(<InlineRange aria-label="Width" min={0} max={20} value={5} readOnly {...native} />);
+      rerender(<InlineRange aria-label="Width" min={0} max={20} value={5} {...native} />);
+      slide(9);
+      release();
+      fireEvent.change(range(), { target: { value: '9' } });
+      expect(native.onInput).toHaveBeenCalledTimes(1);
+      expect(native.onChange).toHaveBeenCalledTimes(1);
+      press();
+      slide(12);
+      release();
+      expect(native.onInput).toHaveBeenCalledTimes(2);
+    });
+
+    it('with no edit callbacks opens no edit from callbacks that arrive mid-press, and its native handlers hear it all', () => {
+      const native = { onInput: vi.fn(), onChange: vi.fn() };
+      const cb = { onValueInput: vi.fn(), onValueChange: vi.fn(), onValueCancel: vi.fn() };
+      const { rerender } = render(<InlineRange aria-label="Width" min={0} max={20} value={5} {...native} />);
+      press();
+      rerender(<InlineRange aria-label="Width" min={0} max={20} value={5} {...native} {...cb} />);
+      slide(9);
+      release();
+      fireEvent.change(range(), { target: { value: '9' } });
+      expect(cb.onValueInput).not.toHaveBeenCalled();
+      expect(cb.onValueChange).not.toHaveBeenCalled();
+      expect(cb.onValueCancel).not.toHaveBeenCalled();
+      expect(native.onInput).toHaveBeenCalledTimes(1);
+      expect(native.onChange).toHaveBeenCalledTimes(2);
+    });
+
     it('lost to a window blur lets the next value key step, and drops the pressed mark', () => {
       const onChange = vi.fn();
       const onCancel = vi.fn();

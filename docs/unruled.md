@@ -8330,3 +8330,13 @@ Calls the lanes made without a ruling:
   the pointer has not traveled from the press keeps the key's starting time or value, with no snap and no clamp, so a
   purely vertical drag never retimes a key and a drop at the press leaves it untouched. Skipping snap and clamp only
   when both axes are back at the press was the alternative; it lets a vertical drag snap a key's time.
+
+## Audit scour fix 1751 (2026-12-25): InlineRange
+
+- 2026-12-25 (the ruling's direction, scour fix 1751): an `InlineRange` press is decided at pointerdown and keeps
+  that answer to its release. A hold makes any press dead to its release, one with no edit callbacks included, so the
+  caller's native `onInput` and `onChange` stay muted after the hold lifts (commit 391e1eee93, 2026-12-23, said such a
+  press is never made dead; that stays true of Escape and blur, which have nothing to cancel). Edit callbacks that
+  arrive mid-press open no edit for a press that began without them. The pressed mark is a press whose button is known
+  to be down on a range not held now, so it comes back when a hold lifts mid-press. Letting a press pick up the range's
+  current props was the alternative (ui.components.InlineRange D29, D31, D35).

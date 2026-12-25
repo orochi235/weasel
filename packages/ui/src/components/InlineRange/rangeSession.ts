@@ -21,17 +21,20 @@ export interface RangeSession {
   listen: () => () => void;
   /** Cancels an open edit and lets go of the press. */
   end: () => void;
-  /** The range became held: a press that could edit is dead from now to its release. */
-  hold: () => void;
+  /** The range became held, or stopped being held. Held, a press is dead from now to its release; either way the
+   *  pressed mark follows. */
+  hold: (held: boolean) => void;
   /** Whether `ev`, an `input` or a `change` of the input, belongs to a canceled press, so the caller hears none of it. */
   mutes: (ev: Event) => boolean;
 }
 
 /**
- * A press, decided once when it lands. `live` can edit, and claims Escape. `plain` is a range with no edit callbacks,
- * which has nothing to cancel. `dead` edits nothing until its release: one on a held range, one the range became held
- * under, or one canceled while the browser drags on. `known` is whether its button is known to be down, which a
- * window blur ends.
+ * A press, decided once when it lands and the one answer for its whole life, whatever props arrive meanwhile. `live`
+ * can edit, and claims Escape. `plain` is a range with no edit callbacks, which has nothing to cancel and reports
+ * through the native events alone, so callbacks that arrive mid-press open no edit. `dead` edits nothing, and reaches
+ * none of the caller's input handlers, until its release: one on a held range, one the range became held under,
+ * `plain` included, or one canceled while the browser drags on. `known` is whether its button is known to be down,
+ * which a window blur ends.
  */
 interface Press {
   kind: 'live' | 'plain' | 'dead';
@@ -45,8 +48,9 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
   let edit: Edit<number> | null = null;
   let press: Press | null = null;
   // How the last press ended, while the `change` a browser fires after a release, with no input between, may follow:
-  // that drag's echo and not an edit of its own, whatever value the input holds by then.
-  let echo: 'kept' | 'canceled' | null = null;
+  // that drag's echo and not an edit of its own, whatever value the input holds by then. `plain`'s reaches the
+  // caller's native handlers and opens no edit.
+  let echo: 'kept' | 'canceled' | 'plain' | null = null;
   const inPlace = createInPlace(el, edits, now, () => edit === null);
   const swallowed = new WeakSet<Event>();
   const swallows = (type: string) => press?.kind === 'dead' || (type === 'change' && echo === 'canceled');
@@ -63,6 +67,7 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
     echo = null;
     inPlace.disarm();
     if (swallows(ev.type)) { swallowed.add(ev); return; }
+    if (press?.kind === 'plain') return;
     if (edit?.open === false && press === null) edit = null;
     edit ??= edits.begin(undefined, start());
     edit?.input(Number(el.value));
@@ -86,7 +91,8 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
     markPressed(el, false);
     if (was === null) return;
     const live = was.kind === 'live';
-    echo = edit !== null || was.kind === 'dead' ? (kept && live ? 'kept' : 'canceled') : null;
+    if (was.kind === 'plain') echo = 'plain';
+    else echo = edit !== null || was.kind === 'dead' ? (kept && live ? 'kept' : 'canceled') : null;
     if (kept && live && edit === null) inPlace.armClick();
     if (kept) commit();
     else edit?.cancel();
@@ -106,7 +112,11 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
       })(),
     }, { capture: false, escape: kind === 'live', blur: known });
     press = self;
-    markPressed(el, kind !== 'dead' || (known && !now().held));
+    mark();
+  };
+  /** The pressed mark: a press whose button is known to be down, on a range not held now. */
+  const mark = (held = now().held): void => {
+    markPressed(el, press !== null && press.known && !held);
   };
 
   const onPress = (ev: PointerEvent): void => {
@@ -148,11 +158,13 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
     edit = null;
     inPlace.disarm();
   };
-  const hold = (): void => {
-    if (press?.kind !== 'live') return;
-    const { down } = press;
-    letGo(false);
-    track(down, 'dead', true);
+  const hold = (held: boolean): void => {
+    if (held && press !== null && press.kind !== 'dead') {
+      const { down, known } = press;
+      letGo(false);
+      track(down, 'dead', known);
+    }
+    mark(held);
   };
   const mutes = (ev: Event) => swallowed.has(ev) || swallows(ev.type);
   return { el, listen, end, hold, mutes };
