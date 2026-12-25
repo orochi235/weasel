@@ -1,5 +1,8 @@
 /** A plot page holding a gantt as Mermaid `gantt` text. */
-import { formatGanttEnd, formatGanttStart, setGanttTaskId, type GanttData, type GanttTask } from '@weasel-js/plot';
+import {
+  GANTT_DATE_FORMAT, formatGanttEnd, formatGanttStart, parseGanttDate, parseGanttEnd, setGanttDateFormat, setGanttTaskId,
+  type GanttData, type GanttTask,
+} from '@weasel-js/plot';
 import type { ExportResult, PlotPage } from '../../document';
 import { freshId, type Warnings } from '@weasel-js/registry';
 import { trimmedLine } from '../../graphRead';
@@ -11,6 +14,51 @@ import { plotToWrite } from '../plotCoverage';
 const STATEMENTS = ['title', 'dateFormat', 'axisFormat', 'excludes', 'todayMarker', 'section', 'click', 'call'];
 
 const DROPPED_ID = 'Mermaid gives no id to a first task, or one after a task with none, unless it has a start of its own; those ids were dropped.';
+
+/** What ends a task item, or its line, in Mermaid's task grammar, which has no escape for any of them. */
+const ITEM_BREAK = /[,#;\r\n]/;
+
+/**
+ * `data` in a date format Mermaid can write it in. The task grammar divides items at commas and ends a line at `#`, `;`
+ * and a line break, and reads an end as a date in the format before a duration, so a format whose dates hold one of
+ * those, or that reads a written duration as a date, cannot be written as is. Such a chart is written in `YYYY-MM-DD`
+ * where every date is a whole day, else to the millisecond, or in `x` where a year falls outside 0 to 9999: every
+ * instant and duration is kept, not the format's spelling. A date that does not read stays as written, those
+ * characters made spaces. `warnings` hears of each; a format Mermaid can write is left alone.
+ */
+function writableFormat(data: GanttData, warnings: Warnings): GanttData {
+  const format = data.dateFormat?.trim() || GANTT_DATE_FORMAT;
+  const tasks = data.sections.flatMap((s) => s.tasks);
+  const dates = [
+    ...tasks.flatMap((t) => [...(t.start.kind === 'date' ? [t.start.date] : []), ...(t.end.kind === 'date' ? [t.end.date] : [])]),
+    ...(data.excludes ?? []),
+  ];
+  const read = dates.flatMap((date) => {
+    const t = parseGanttDate(date, format);
+    return t === null ? [] : [{ date, t }];
+  });
+  const lossy = read.some(({ date }) => ITEM_BREAK.test(date))
+    || tasks.some((t) => t.end.kind === 'duration' && parseGanttEnd(formatGanttEnd(t.end), format).kind !== 'duration');
+  if (!lossy) return data;
+  const years = read.map(({ t }) => new Date(t).getUTCFullYear());
+  const to = years.some((y) => y < 0 || y > 9999) ? 'x'
+    : read.every(({ t }) => t % 86_400_000 === 0) ? 'YYYY-MM-DD' : 'YYYY-MM-DD[T]HH:mm:ss.SSS';
+  warnings.add(`Mermaid's task lines cannot hold this chart's dates or durations in its date format; they were written in ${to}.`);
+  const next = setGanttDateFormat(data, to);
+  let spaced = false;
+  const plain = (date: string) => {
+    if (parseGanttDate(date, to) !== null || !ITEM_BREAK.test(date)) return date;
+    spaced = true;
+    return date.replace(/[,#;\r\n]/g, ' ');
+  };
+  const sections = next.sections.map((sec) => ({ ...sec, tasks: sec.tasks.map((t) => ({
+    ...t,
+    start: t.start.kind === 'date' ? { kind: 'date' as const, date: plain(t.start.date) } : t.start,
+    end: t.end.kind === 'date' ? { kind: 'date' as const, date: plain(t.end.date) } : t.end,
+  })) }));
+  if (spaced) warnings.add('Dates that do not read in the date format had commas, `#`, `;`, and line breaks written as spaces.');
+  return { ...next, sections };
+}
 
 /** Whether `next` leaves one of a task's `after` and `until` lists shorter yet naming a task, and whether it empties one. */
 function refChanges(prev: GanttTask, next: GanttTask): { shrunk: boolean; emptied: boolean } {
@@ -130,7 +178,7 @@ function settingLines(data: GanttData, text: (s: string) => string, warnings: Wa
 /** Writes `page`'s gantt as Mermaid. Throws on a page holding another kind of chart. */
 export function writeMermaidGantt(page: PlotPage): ExportResult {
   const { data: given, warnings } = plotToWrite(page, 'gantt', 'a gantt');
-  const data = writableIds(settledIds(given, warnings), warnings);
+  const data = writableIds(settledIds(writableFormat(given, warnings), warnings), warnings);
   const text = (s: string) => spelledLine(s, 'gantt', (m) => warnings.add(m));
   const lines = ['gantt', ...settingLines(data, text, warnings)];
   let before: GanttTask | undefined;

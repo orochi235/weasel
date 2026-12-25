@@ -245,6 +245,35 @@ describe('writing a Mermaid gantt', () => {
     });
   });
 
+  it('writes a chart in a date format Mermaid can write where its own format would split a task or read a duration as a date', () => {
+    const d3 = { kind: 'duration', amount: 3, unit: 'd' } as const;
+    const charts: GanttData[] = [
+      { kind: 'gantt', dateFormat: 'MMM D, YYYY', excludes: ['Jan 7, 2026', 'weekends'], sections: [{ tasks: [
+        { name: 'A', id: 'a', start: { kind: 'date', date: 'Jan 5, 2026' }, end: d3 },
+        { name: 'B', start: { kind: 'previous' }, end: { kind: 'date', date: 'Jan 20, 2026' } },
+      ] }] },
+      { kind: 'gantt', dateFormat: 'D[d]', sections: [{ tasks: [{ name: 'A', start: { kind: 'date', date: '2d' }, end: d3 }] }] },
+      { kind: 'gantt', dateFormat: 'X[d]', sections: [{ tasks: [{ name: 'A', start: { kind: 'date', date: '1767272400d' }, end: d3 }] }] },
+    ];
+    for (const data of charts) {
+      const { text, warnings } = writeMermaidGantt(pageOf(data));
+      const back = ganttOf(text);
+      expect(scheduleGantt(back, 0).spans).toEqual(scheduleGantt(data, 0).spans);
+      expect(back.sections[0]!.tasks[0]!.end).toEqual(d3);
+      if (data.dateFormat === 'MMM D, YYYY') expect(warnings).toContain('Mermaid\'s task lines cannot hold this chart\'s dates or durations in its date format; they were written in YYYY-MM-DD.');
+    }
+    expect(ganttOf(writeMermaidGantt(pageOf(charts[0]!)).text)).toMatchObject({ dateFormat: 'YYYY-MM-DD', excludes: ['2026-01-07', 'weekends'] });
+    const timed: GanttData = { kind: 'gantt', dateFormat: 'D MMM, YYYY HH:mm', sections: [{ tasks: [
+      { name: 'A', start: { kind: 'date', date: '5 Jan, 2026 13:30' }, end: d3 },
+      { name: 'B', start: { kind: 'date', date: 'not a date, really' }, end: d3 },
+    ] }] };
+    const { text, warnings } = writeMermaidGantt(pageOf(timed));
+    expect(text).toContain('dateFormat YYYY-MM-DD[T]HH:mm:ss.SSS\n  A :2026-01-05T13:30:00.000, 3d\n  B :not a date  really, 3d\n');
+    expect(warnings).toContain('Dates that do not read in the date format had commas, `#`, `;`, and line breaks written as spaces.');
+    const plain: GanttData = { kind: 'gantt', dateFormat: 'DD/MM/YYYY', sections: [{ tasks: [{ name: 'A', start: { kind: 'date', date: '05/01/2026' }, end: d3 }] }] };
+    expect(writeMermaidGantt(pageOf(plain))).toEqual({ text: 'gantt\n  dateFormat DD/MM/YYYY\n  A :05/01/2026, 3d\n', warnings: [] });
+  });
+
   it('writes no title or section line for an empty one, joining that section\'s tasks to the one before', () => {
     const task = (name: string) => ({ name, start: { kind: 'date' as const, date: '2024-01-01' }, end: { kind: 'duration' as const, amount: 1, unit: 'd' as const } });
     const data: GanttData = { kind: 'gantt', title: ' ', sections: [{ name: 'A', tasks: [task('One')] }, { name: '', tasks: [task('Two')] }] };
