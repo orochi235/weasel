@@ -48,4 +48,25 @@ describe('useCameraContributions', () => {
       }),
     ).toThrow(/duplicate contribution id "rulers"/);
   });
+
+  it('mounts contributions whose views and markers, which a camera ignores, share ids', () => {
+    const registered: string[] = [];
+    const registry = {
+      register: (action: { id: string }) => {
+        registered.push(action.id);
+        return () => {};
+      },
+    } as unknown as ActionsRegistry;
+    const withMarker = (id: string, action: string) =>
+      ({
+        id,
+        actions: [{ id: action }],
+        markers: [{ id: 'pin' }],
+        views: [{ id: 'side' }],
+      }) as unknown as SurfaceContribution;
+    renderHook(() =>
+      useCameraContributions([withMarker('a', 'one'), withMarker('b', 'two')], registry, camera, host),
+    );
+    expect(registered).toEqual(['one', 'two']);
+  });
 });
