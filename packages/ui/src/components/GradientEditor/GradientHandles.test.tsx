@@ -135,6 +135,23 @@ describe('GradientHandles', () => {
     expect(onChange.mock.calls[1][0]).toMatchObject({ from: { x: 0, y: 5 } });
   });
 
+  it('leaves arrow chords with Alt, Control or Meta to the page', () => {
+    const onChange = vi.fn();
+    render(<GradientHandles value={linear} toScreen={toScreen} toLocal={toLocal} onChange={onChange} width={400} height={300} />);
+    const handle = screen.getByLabelText('Gradient start');
+    for (const mod of ['altKey', 'ctrlKey', 'metaKey']) {
+      expect(fireEvent.keyDown(handle, { key: 'ArrowLeft', [mod]: true })).toBe(true);
+    }
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it.each([{ readOnly: true }, { disabled: true, disabledReason: 'Locked' }])('leaves the arrow keys to the page when held (%o)', (held) => {
+    const onChange = vi.fn();
+    render(<GradientHandles value={linear} toScreen={toScreen} toLocal={toLocal} onChange={onChange} width={400} height={300} {...held} />);
+    expect(fireEvent.keyDown(screen.getByLabelText('Gradient start'), { key: 'ArrowRight' })).toBe(true);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   const radial: GradientPaint = {
     kind: 'radial-gradient', center: { x: 50, y: 50 }, radius: 25, stops: STOPS,
   };

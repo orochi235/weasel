@@ -182,15 +182,24 @@ export function DragPoint<V, P>({
     return () => { overlay.offered.delete(element); };
   });
   const onKeyDown = (e: ReactKeyboardEvent<SVGCircleElement>): void => {
+    // A chord with Alt, Control or Meta is the page's shortcut, as it is to a slider's thumb.
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
     const move = arrowMove(e.key, e.shiftKey);
     if (move === null) return;
+    // Mid-drag the key steps nothing, and must not scroll the page under the pointer either.
+    if (edits.active) {
+      e.preventDefault();
+      return;
+    }
+    // A held point refuses the step and leaves the key to the page.
+    const edit = edits.begin(part);
+    if (!edit) return;
     e.preventDefault();
     const along = (move.dx - move.dy) * KEY_STEP;
     const next = axis
       ? { x: at.x + axis.x * along, y: at.y + axis.y * along }
       : { x: at.x + move.dx * KEY_STEP, y: at.y + move.dy * KEY_STEP };
-    const edit = edits.begin(part);
-    edit?.commit(place(next, edit.from));
+    edit.commit(place(next, edit.from));
   };
   return (
     <circle
