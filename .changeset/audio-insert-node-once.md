@@ -11,7 +11,8 @@ One node can no longer sit in two slots under two wrappers. The node is free aga
 chain.add({ input: shaper, output: shaper });
 chain.add({ input: shaper, output: shaper }); // now throws
 // After
-chain.add({ input: makeShaper(ctx), output: … });
+const second = makeShaper(ctx);
+chain.add({ input: second, output: second });
 ```
 
 <!-- entry: breaking fix -->
