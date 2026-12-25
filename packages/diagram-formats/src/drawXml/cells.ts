@@ -91,10 +91,15 @@ function rawCell(outer: Element, cell: Element, id: string, styleOf: (text: stri
   };
 }
 
-/** Each found cell's id: its own, else `cell-<n>`, numbered on past any id the model holds; a repeat of an earlier
- *  cell's id is given the next free `<id>-<n>`, so no two cells share one. */
+/** The cell attributes that name another cell. */
+const REFERENCES = ['parent', 'source', 'target'] as const;
+
+/** Each found cell's id: its own, else `cell-<n>`, numbered on past any id the model holds or names, so a reference
+ *  to no cell still reaches none; a repeat of an earlier cell's id is given the next free `<id>-<n>`, so no two cells
+ *  share one. */
 function uniqueIds(found: readonly [Element, Element][]): string[] {
-  const taken = new Set(found.map(([outer, cell]) => idAttr(outer, cell)).filter((id): id is string => id !== null));
+  const taken = new Set(found.flatMap(([outer, cell]) => [idAttr(outer, cell), ...REFERENCES.map((name) => cell.getAttribute(name))])
+    .filter((id): id is string => id !== null));
   const used = new Set<string>();
   return found.map(([outer, cell], i) => {
     const own = idAttr(outer, cell);

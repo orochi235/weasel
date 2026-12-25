@@ -108,6 +108,16 @@ describe('reading cells with no id', () => {
     expect(byText.get('anon')!.id).not.toBe('cell-3');
   });
 
+  it('gives a cell with no id none that a reference to no cell names', async () => {
+    // The vertex is fourth under root, where it would be cell-4; the edge's source names a cell that is not there.
+    const { data, warnings } = await page(box('a', 0, 0)
+      + `<mxCell value="anon" vertex="1" parent="1"><mxGeometry x="100" y="0" width="40" height="20" as="geometry"/></mxCell>`
+      + `<mxCell id="e" edge="1" parent="1" source="cell-4" target="a"><mxGeometry relative="1" as="geometry"/></mxCell>`);
+    expect(data.nodes.find((n) => n.lines?.[0] === 'anon')!.id).not.toBe('cell-4');
+    expect(data.edges).toEqual([]);
+    expect(warnings).toContain('Connectors with a loose end, or with an end on another connector, were left out.');
+  });
+
   it('keeps each of two cells sharing an id at its own place, a connector after both ending on the later', async () => {
     const { data } = await page(`${box('a', 0, 0).replace('value="a"', 'value="first"')}${box('a', 200, 100)}${box('b', 400, 0)}${edge('e', '')}`);
     const byText = new Map(data.nodes.map((n) => [n.lines![0], n]));
