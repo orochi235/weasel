@@ -74,7 +74,8 @@ export function closestIkAngle(
     const distance = error(candidate);
     free = Math.min(free, distance);
     const within = !limit || (candidate >= limit.min && candidate <= limit.max);
-    if (within && distance < best) {
+    // Nearer by rounding alone is no nearer: where every angle is as near, the joint keeps its rotation.
+    if (within && distance < best - 1e-12) {
       angle = candidate;
       best = distance;
     }
