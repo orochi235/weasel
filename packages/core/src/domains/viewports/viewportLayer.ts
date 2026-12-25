@@ -1,5 +1,5 @@
 import type { DrawCommand, GroupDrawCommand } from '@weasel-js/renderer';
-import { subscribeToSources, type Dims, type RenderLayer } from 'core/layers/render';
+import { liveSources, type Dims, type RenderLayer } from 'core/layers/render';
 import { layerStackCommands, type LayerStack } from 'core/layers/layerStack';
 import { normalizeView, type View } from 'core/viewport/view';
 import { mat3, type GlMat3 } from '@weasel-js/geom';
@@ -25,19 +25,25 @@ import { viewContains, type ResolvableView, type ViewRect } from './viewResolver
  * **Screen-space source layers** (e.g., debug overlays, selection chrome)
  * draw in the viewport's own CSS-pixel space: their coords are relative to
  * the rect's top-left, and they clip to it, rather than to the outer canvas.
+ *
+ * **`data` is required unless the outer data is already the source layers'.**
+ * When `TData` is not assignable to `TSource`, there is no `data` to fall back
+ * on, so the options name the mapper.
  */
-export interface CreateViewportLayerOptions<TData, TSource = TData> {
+export type CreateViewportLayerOptions<TData, TSource = TData> = {
   id: string;
   label: string;
   /** Layers re-rendered through `view`. Each receives `(data, view, dims)`
    *  exactly as the outer Canvas would call it.
    *
    *  Pass a thunk for a stack that is assembled elsewhere — it is read fresh
-   *  on every `draw`, the same way a thunked `view` is. */
+   *  on every `draw`, the same way a thunked `view` is, and the layer's
+   *  subscription moves onto the layers each draw finds. */
   source: readonly RenderLayer<TSource>[] | (() => readonly RenderLayer<TSource>[]);
   /**
    * The `data` the source layers receive, derived from what the outer canvas
-   * passed down. Omit and they get the outer canvas's own. A viewport showing
+   * passed down. Omit and they get the outer canvas's own, which the types
+   * allow only where that is a `TSource` already. A viewport showing
    * the same scene through a second camera wants its own per-view helpers
    * here — selection, chrome state and gesture previews.
    */
@@ -64,7 +70,7 @@ export interface CreateViewportLayerOptions<TData, TSource = TData> {
   layerOrder?: readonly string[];
   /** Optional opaque background painted before the source layers. */
   background?: string;
-}
+} & ([TData] extends [TSource] ? unknown : { data: (outer: TData) => TSource });
 
 /**
  * A {@link RenderLayer} that can also describe itself as a routing target.
@@ -105,12 +111,12 @@ export function createViewportLayer<TData, TSource = TData>(
     return clipAt ? { rect, clip: clipAt(outer, dims) } : { rect };
   };
   const sourceAt = typeof source === 'function' ? source : () => source;
+  const sources = liveSources(sourceAt);
   const contentAt = (data: TData, outer: View, dims: Dims, b: ViewRect): LayerStack<TSource> => ({
     layers: sourceAt(),
     layerVisibility: typeof layerVisibility === 'function' ? layerVisibility() : layerVisibility,
     layerOrder,
-    // The cast holds up because `TSource` defaults to `TData`: without a
-    // thunk the two are the same type by construction.
+    // Sound because the options require `data` unless `TData` is assignable to `TSource`.
     data: sourceData ? sourceData(data) : (data as unknown as TSource),
     view: viewAt(outer, dims),
     size: { width: b.width, height: b.height },
@@ -120,7 +126,7 @@ export function createViewportLayer<TData, TSource = TData>(
     id,
     label,
     space: 'screen',
-    subscribe: subscribeToSources(sourceAt),
+    subscribe: sources.subscribe,
     resolvable(outer, dims) {
       return { id, ...frame(outer, dims), view: viewAt(outer, dims) };
     },
@@ -134,7 +140,9 @@ export function createViewportLayer<TData, TSource = TData>(
       const b = bounds(outerView, dims);
       // Inner content drawn through `view`, then translated so the inner
       // view's screen origin lines up with the viewport top-left.
-      const children = layerStackCommands(contentAt(data, outerView, dims, b), dims.dpr);
+      const content = contentAt(data, outerView, dims, b);
+      sources.reconcile(content.layers);
+      const children = layerStackCommands(content, dims.dpr);
       const transform: GlMat3 = mat3.translated(mat3.identity(), b.x, b.y);
       const group: GroupDrawCommand = {
         kind: 'group',

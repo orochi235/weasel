@@ -28,7 +28,8 @@ export interface LabBaseProps {
    *  `useTrialHistory` gets the lab's Undo and Redo and their keys. */
   instruments?: InstrumentList;
   /** The instruments a lab with no trials opens, a trial of each, in order. Default: the first of
-   *  `instruments`. A presented lab whose `seed` names no instrument opens the first of these. */
+   *  `instruments`. A presented lab whose `seed` names no instrument opens the first of these, and
+   *  given an empty list, presents no trial. */
   opening?: readonly string[];
   /** The lab's own clock: one time that every trial whose instrument declares
    *  `clock: 'lab'` plays on, and that `useTrialClock` falls back to outside
@@ -150,7 +151,8 @@ export interface LabBaseProps {
   present?: boolean;
   /** The trial a lab that starts presenting opens on. A store that already
    *  holds a trial opened on this same seed keeps it; a changed seed replaces
-   *  it. Ignored unless the lab starts presenting. */
+   *  it. Naming no instrument where `opening` is empty, it opens no trial. Ignored unless the lab
+   *  starts presenting. */
   seed?: PresentationSeed;
   /** Gestures every trial's camera takes, over its instrument's own one by
    *  one — `{ wheel: false, drag: false }` lets the page scroll past an embed. */
@@ -163,7 +165,9 @@ export interface LabBaseProps {
   /** Start presenting as a still, for a poster to be taken of it: every clock
    *  paused — at this many ms, or where it opens for `true` — with no play
    *  controls, nothing read from or written to storage, and `lk-lab--still-ready`
-   *  on the lab's root once it has painted. `?still` and `?still=<ms>` in the
+   *  on the lab's root once it has painted: its fonts loaded, the presented trial's body committed and its clock,
+   *  if it declares one, registered and held. An instrument showing a fallback inside a Suspense boundary of its
+   *  own has painted as far as the lab can tell. `?still` and `?still=<ms>` in the
    *  page's URL do the same. Read once, at mount. */
   still?: boolean | number;
   /** Whether a presented lab answers its host page's `labkit:play`,

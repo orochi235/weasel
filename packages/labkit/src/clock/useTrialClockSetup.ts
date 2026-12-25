@@ -28,6 +28,8 @@ import {
   restorePosition,
   type TrialClockHandle,
 } from './trialClock';
+import { trialClockDeclarations } from './trialDeclarations';
+import { trialLoadCount } from './trialLoads';
 
 interface Held {
   handle: TrialClockHandle;
@@ -99,28 +101,42 @@ function createSlot() {
  * The clock `make` opens while `opening` is not null, made in a layout effect so a render
  * makes none and StrictMode's second effect pass reuses the first one's. It
  * opens at `seed` when it is the first of the mount, or when `seed` changed
- * while there was none (a snapshot load turning it back on); else fresh. A new
- * `opening` while there is one has `remake` open it again. `current` reads the clock as it stands, which a layout
- * effect after this one's sees before React renders again.
+ * while there was none; else fresh. A new
+ * `opening` while there is one has `remake` open it again. A new `restart`, a snapshot loaded over the trial, opens
+ * it again at `seed` whatever stood before, with `carry` handed the clock it replaces. `current` reads the clock as
+ * it stands, which a layout effect after this one's sees before React renders again.
  */
 function useSeededClock(
   opening: string | null,
   seed: ClockPosition | undefined,
+  restart: number,
   make: (at: ClockPosition | undefined) => Held | null,
   remake: (held: Held) => Held | null,
+  carry: (from: Held, to: Held) => void,
 ): { held: Held | null; current: () => Held | null } {
   const [slot] = useState(createSlot);
   const held = useSyncExternalStore(slot.subscribe, slot.get, slot.get);
   /** The seed as the last clock was dropped; null before the mount's first. */
   const dropped = useRef<{ seed: ClockPosition | undefined } | null>(null);
   const openedFor = useRef<string | null>(null);
-  const latest = useLatest({ make, remake, seed });
+  const restarted = useRef(restart);
+  const latest = useLatest({ make, remake, carry, seed });
   useLayoutEffect(() => {
-    const { make, remake, seed } = latest.current;
+    const { make, remake, carry, seed } = latest.current;
     const now = slot.get();
+    const reload = restarted.current !== restart;
+    restarted.current = restart;
     if (opening === null) {
       if (now) dropped.current = { seed };
       slot.set(null);
+      return;
+    }
+    if (reload) {
+      // The loaded record says where the clock stands, or that it opens fresh, whatever this one did.
+      openedFor.current = opening;
+      const next = make(seed);
+      if (now && next) carry(now, next);
+      slot.set(next);
       return;
     }
     if (now && openedFor.current === opening) return;
@@ -128,7 +144,7 @@ function useSeededClock(
     if (now) slot.set(remake(now));
     else
       slot.set(make(dropped.current === null || dropped.current.seed !== seed ? seed : undefined));
-  }, [opening, latest, slot]);
+  }, [opening, restart, latest, slot]);
   return { held: opening === null ? null : held, current: slot.get };
 }
 
@@ -176,6 +192,7 @@ export function useTrialClockSetup({ instrument, config, record, store, target }
   const { held, current } = useSeededClock(
     spec ? openingShape(spec) : null,
     record.clock,
+    trialLoadCount(store, record.id),
     (at) => {
       const declared = declaredSpec.current;
       return declared ? open(declared, at, storedClock.current !== undefined) : null;
@@ -189,8 +206,25 @@ export function useTrialClockSetup({ instrument, config, record, store, target }
       carryTransportHold(was.handle.clock, next.handle.clock);
       return next;
     },
+    (was, next) => carryTransportHold(was.handle.clock, next.handle.clock),
   );
   const handle = onLab ? (clocks?.shared ?? null) : (held?.handle ?? null);
+
+  // What the lab reads for this trial's clock: the declaration taken up here, under the resolved config, rather than
+  // one the lab would work out from the stored config. Every commit, so a save reads a function's latest spec.
+  const declarations = trialClockDeclarations(store);
+  const [owner] = useState(() => ({}));
+  useLayoutEffect(() => {
+    declarations.set(
+      record.id,
+      owner,
+      onLab ? { kind: 'lab' } : spec ? { kind: 'own', spec } : { kind: 'none' },
+    );
+  });
+  useLayoutEffect(
+    () => () => declarations.delete(record.id, owner),
+    [declarations, record.id, owner],
+  );
 
   const shape = spec ? declaredShape(spec) : null;
   useLayoutEffect(() => {

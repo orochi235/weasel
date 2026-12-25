@@ -1,4 +1,3 @@
-import { sharedJSON } from '../core/scene/owned';
 import type { TestHookRefs, WeaselTestHook } from './types';
 
 export function createTestHook(refs: TestHookRefs): WeaselTestHook {
@@ -11,7 +10,7 @@ export function createTestHook(refs: TestHookRefs): WeaselTestHook {
     getScene() {
       const s = refs.getScene();
       if (!s) throw new Error('weasel test hook: scene not mounted yet');
-      return sharedJSON(s);
+      return s.toJSON();
     },
     getSelection() {
       return [...refs.getSelectionIds()];
@@ -27,9 +26,11 @@ export function createTestHook(refs: TestHookRefs): WeaselTestHook {
       return fn ? (fn() as T) : undefined;
     },
     registerProbe<T>(name: string, fn: () => T) {
-      probes.set(name, fn as () => unknown);
+      // A wrapper of its own, so disposing an earlier registration of the same getter leaves this one.
+      const own = (): unknown => fn();
+      probes.set(name, own);
       return () => {
-        if (probes.get(name) === fn) probes.delete(name);
+        if (probes.get(name) === own) probes.delete(name);
       };
     },
     _markReady() {

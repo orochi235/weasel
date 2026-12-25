@@ -120,4 +120,17 @@ describe('hiddenSourcesTakenWith', () => {
     expect(hiddenSourcesTakenWith(scene, [FX])).toEqual([T]);
     expect(hiddenSourcesTakenWith(scene, [FX, FX2])).toEqual([T, P]);
   });
+
+  it('leaves a hidden source group that holds a node named in keep, and takes it otherwise', () => {
+    const G = asNodeId('g');
+    const M = asNodeId('m');
+    const scene = sceneWith({ kind: 'textAlong', hideSources: true }, ['t', 'g'], [
+      { id: G, kind: 'group', layer: 'main', pose: BOX, data: {} },
+      { id: M, kind: 'mark', layer: 'main', pose: BOX, data: line, parent: G },
+    ]);
+    scene.setHidden(T, true);
+    scene.setHidden(G, true);
+    expect(hiddenSourcesTakenWith(scene, [FX], new Set([M]))).toEqual([T]);
+    expect(hiddenSourcesTakenWith(scene, [FX])).toEqual([T, G]);
+  });
 });

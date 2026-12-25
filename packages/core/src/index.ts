@@ -13,7 +13,7 @@
  *     `Path`. Pass via `<SceneCanvas poseDescriptor>`.
  *   - `OriginProjection<TPose>` — read snap-origin + translate by delta.
  *     Defaults to `AUTO_ORIGIN_PROJECTION`, which reads rects and `Path`s
- *     alike. Pass via `snapBackOrDelete({ ..., origin })`.
+ *     alike. Pass via `snapBackOrDelete({ ..., origin })` from `@weasel-js/editing`.
  *
  * Placement aids — grids, guides, the snap sources for them, layout
  * strategies — live in `@weasel-js/guides`, built on the `SnapSource`

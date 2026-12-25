@@ -5,7 +5,7 @@
  * does not hide it from here.
  */
 
-import { isApplePlatform } from '@weasel-js/gestures';
+import { composedParentOf, isApplePlatform, isElement, isNode } from '@weasel-js/gestures';
 import { createEmitter } from '@weasel-js/registry';
 import { isEditableTarget, type ModifierState } from '@weasel-js/routing';
 
@@ -14,10 +14,11 @@ export interface KeyStateAttachOptions {
   /** Ignore presses whose target is an input, textarea or contenteditable
    *  element. Their releases are always taken. Default `true`. */
   skipInEditable?: boolean;
-  /** `KeyboardEvent.code`s whose keydown and keyup have their default
-   *  prevented — the keys a game owns, so Space and the arrows stop scrolling
-   *  the page. A press made with Ctrl, Alt or Meta held is left to the browser
-   *  (Ctrl+D still bookmarks), and a keyup is prevented only if its press was. */
+  /** `KeyboardEvent.code`s the poll owns, so Space and the arrows stop
+   *  scrolling the page: a press of one that the poll takes has its keydown's
+   *  default prevented, and so does that press's keyup, wherever it lands. A
+   *  press skipped in an editable element, or made with Ctrl, Alt or Meta held
+   *  (Ctrl+D still bookmarks), is left to the browser, release included. */
   preventDefault?: readonly string[];
 }
 
@@ -44,13 +45,21 @@ export interface KeyState {
   /** Mark everything up and drop untaken presses. */
   release(): void;
   /**
-   * Listen on `target` — `window`, or an element whose subtree has focus.
-   * Everything is released when the keyups can no longer arrive: the window
-   * blurs, the document hides, or focus leaves an element target. On an Apple
+   * Listen on `target` — a window (this one, a popout's, an iframe's), or an element whose subtree has focus.
+   * Keys are tracked in the capture phase, so a handler that stops an event's propagation cannot hide a
+   * release; `preventDefault` acts in the bubble phase, so handlers under the target still see an owned
+   * keydown not yet prevented.
+   * Everything is released when the keyups can no longer arrive: the target's window blurs, its document
+   * hides, focus leaves an element target (counting slotted children as inside), or an element target moves
+   * to another document. On an Apple
    * platform, which delivers no keyup for a key released while Cmd is held,
    * the last Meta key coming up also releases every key but the modifiers.
    * A key that reports no `code` (virtual and IME keyboards) is seen only by
-   * `isKeyDown`. Returns the detach, which also releases.
+   * `isKeyDown`. Its keyup releases the press that produced the same key; when
+   * none did (Shift changed `!` to `1` in between), it releases the code-less
+   * press with the same `keyCode`, or failing that every code-less press: a key
+   * let go early is better than one held down with nothing held. Returns the
+   * detach, which also releases.
    */
   attach(target: Window | HTMLElement, options?: KeyStateAttachOptions): () => void;
 }
@@ -87,12 +96,26 @@ function createClaims(owned: ReadonlySet<string>) {
     lift(e: KeyboardEvent): void {
       if (claimed.delete(e.code)) e.preventDefault();
     },
+    drop(): void {
+      claimed.clear();
+    },
   };
 }
 
 const fold = (key: string): string => (key.length === 1 ? key.toLowerCase() : key);
 /** A key's entry in what is down: its code, or for a key with none, its key, which no code can equal. */
 const idOf = (e: KeyboardEvent): string => e.code || ` ${fold(e.key)}`;
+/** Whether `target` is a window, from this realm or any other. */
+const isWindow = (target: Window | HTMLElement): target is Window => (target as Window).window === target;
+
+/** Whether `node` is `host` or drawn inside it: slotted into it, or in a shadow tree under it. */
+function isWithin(host: HTMLElement, node: EventTarget | null): boolean {
+  if (!isNode(node)) return false;
+  for (let el = isElement(node) ? node : node.parentElement; el; el = composedParentOf(el)) if (el === host) return true;
+  return false;
+}
+
+const meaningful = (keyCode: number): boolean => keyCode !== 0 && keyCode !== 229;
 const list = (v: string | readonly string[]): readonly string[] => (typeof v === 'string' ? [v] : v);
 
 /** A new {@link KeyState} with nothing down. It hears nothing until attached;
@@ -107,15 +130,33 @@ export function createKeyState(): KeyState {
   const listeners = createEmitter();
   const notify = listeners.emit;
 
+  // A code-less entry's `keyCode` at its press, when it said one: 0 and 229 (IME) name no key.
+  const keyCodes = new Map<string, number>();
+
   const remove = (code: string): boolean => {
     codeSet.delete(code);
+    keyCodes.delete(code);
     return down.delete(code);
   };
 
+  /** Release the code-less press a keyup matching no key value belongs to, or all of them if `keyCode` cannot say. */
+  const removeCodeless = (keyCode: number): boolean => {
+    const loose = [...down.keys()].filter((id) => id.startsWith(' '));
+    const same = loose.filter((id) => keyCodes.get(id) === keyCode);
+    let changed = false;
+    for (const id of same.length > 0 ? same : loose) changed = remove(id) || changed;
+    return changed;
+  };
+
+  // Each attachment's claims, dropped with what is down: a keyup after a release has no press of ours to finish.
+  const attached = new Set<ReturnType<typeof createClaims>>();
+
   const release = () => {
+    for (const claims of attached) claims.drop();
     const changed = down.size > 0 || presses.size > 0 || mods.shift || mods.ctrl || mods.alt || mods.meta;
     down.clear();
     codeSet.clear();
+    keyCodes.clear();
     presses.clear();
     mods.shift = mods.ctrl = mods.alt = mods.meta = false;
     if (changed) notify();
@@ -161,18 +202,45 @@ export function createKeyState(): KeyState {
     attach: (target, options = {}) => {
       const skipInEditable = options.skipInEditable ?? true;
       const claims = createClaims(new Set(options.preventDefault ?? []));
+      attached.add(claims);
       const apple = isApplePlatform();
+      const asWindow = isWindow(target);
+
+      const onBlur = () => release();
+      const onVisibility = (event: Event) => {
+        if ((event.currentTarget as Document).hidden) release();
+      };
+      // The document the target lives in now: an element can be adopted into another (a popout's) after attaching.
+      let doc: Document | null = null;
+      const unwatch = () => {
+        doc?.defaultView?.removeEventListener('blur', onBlur);
+        doc?.removeEventListener('visibilitychange', onVisibility);
+      };
+      /** Move the lifecycle listeners to the target's own document, releasing what was held in the one it left. */
+      const follow = (): void => {
+        const now = asWindow ? target.document : target.ownerDocument;
+        if (now === doc) return;
+        const moved = doc !== null;
+        unwatch();
+        doc = now;
+        // A blur listener of its own: `addEventListener` folds one already added, so a shared
+        // `release` would leave with whichever attachment detached first.
+        doc.defaultView?.addEventListener('blur', onBlur);
+        doc.addEventListener('visibilitychange', onVisibility);
+        if (moved) release();
+      };
+      follow();
 
       const onKeyDown = (event: Event) => {
         const e = event as KeyboardEvent;
-        const skipped = skipInEditable && isEditableTarget(e.target);
-        claims.press(e, skipped);
-        if (skipped) return;
+        follow();
+        if (skipInEditable && isEditableTarget(e.target)) return;
         let changed = reconcile(e, apple);
         const id = idOf(e);
         if (!down.has(id)) {
           down.set(id, fold(e.key));
           if (e.code) codeSet.add(e.code);
+          else if (meaningful(e.keyCode)) keyCodes.set(id, e.keyCode);
           changed = true;
         }
         if (e.code && !e.repeat && !presses.has(e.code)) {
@@ -184,33 +252,36 @@ export function createKeyState(): KeyState {
 
       const onKeyUp = (event: Event) => {
         const e = event as KeyboardEvent;
-        claims.lift(e);
+        follow();
         let changed = reconcile(e, apple);
-        changed = remove(idOf(e)) || changed;
+        const id = idOf(e);
+        changed = (e.code || down.has(id) ? remove(id) : removeCodeless(e.keyCode)) || changed;
         if (changed) notify();
       };
 
-      const onVisibility = () => {
-        if (document.hidden) release();
+      // In the bubble phase: the dispatcher's keyboard channel skips a keydown whose default is prevented.
+      const onClaimDown = (event: Event) => {
+        const e = event as KeyboardEvent;
+        claims.press(e, skipInEditable && isEditableTarget(e.target));
       };
+      const onClaimUp = (event: Event) => claims.lift(event as KeyboardEvent);
 
       const onFocusOut = (event: Event) => {
-        const next = (event as FocusEvent).relatedTarget;
-        if (!(next instanceof Node) || !(target as HTMLElement).contains(next)) release();
+        if (!isWithin(target as HTMLElement, (event as FocusEvent).relatedTarget)) release();
       };
 
-      // A blur listener of its own: `addEventListener` folds one already added, so a shared
-      // `release` would leave with whichever attachment detached first.
-      const on: Array<[EventTarget, string, EventListener]> = [
-        [target, 'keydown', onKeyDown],
-        [target, 'keyup', onKeyUp],
-        [window, 'blur', () => release()],
-        [document, 'visibilitychange', onVisibility],
-        ...(target !== window ? [[target, 'focusout', onFocusOut] as [EventTarget, string, EventListener]] : []),
+      const on: Array<[EventTarget, string, EventListener, boolean]> = [
+        [target, 'keydown', onKeyDown, true],
+        [target, 'keyup', onKeyUp, true],
+        [target, 'keydown', onClaimDown, false],
+        [target, 'keyup', onClaimUp, false],
+        ...(asWindow ? [] : [[target, 'focusout', onFocusOut, true] as [EventTarget, string, EventListener, boolean]]),
       ];
-      for (const [t, type, fn] of on) t.addEventListener(type, fn);
+      for (const [t, type, fn, capture] of on) t.addEventListener(type, fn, capture);
       return () => {
-        for (const [t, type, fn] of on) t.removeEventListener(type, fn);
+        for (const [t, type, fn, capture] of on) t.removeEventListener(type, fn, capture);
+        unwatch();
+        attached.delete(claims);
         release();
       };
     },

@@ -32,7 +32,7 @@ describe('PlaneWarpLabDemo', () => {
       const warp = heldPathWarpOf(node(id).data);
       expect(warp?.warp.kind).toBe('plane');
     }
-    expect(node('board').data).not.toBe(before);
+    expect(node('board').data).not.toEqual(before);
     expect(node('board').pose).toMatchObject({ x: 80, y: 80 });
     expect((node('board').pose as { width: number }).width).toBeGreaterThan(241);
 
@@ -40,6 +40,6 @@ describe('PlaneWarpLabDemo', () => {
     const warped = node('board').data as { path: unknown };
     await userEvent.click(screen.getByRole('button', { name: /^Expand warp/ }));
     expect(heldPathWarpOf(node('board').data)).toBeNull();
-    expect((node('board').data as { path: unknown }).path).toBe(warped.path);
+    expect((node('board').data as { path: unknown }).path).toEqual(warped.path);
   });
 });

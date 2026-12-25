@@ -112,7 +112,7 @@ export function createLabStore(options: CreateLabStoreOptions = {}): LabStore {
         });
         if (failed) stale.set(w.id, codec);
         else stale.delete(w.id);
-        return withDeclaredTool(moved, before, instruments);
+        return withoutRetiredTool(moved, before, instruments);
       });
       const savedSnapshots = s.savedSnapshots.map((sn) =>
         changed.has(sn.instrumentName) ? rehydrated('snapshot', sn, next) : sn,
@@ -161,10 +161,11 @@ function loadedState(
   };
 }
 
-/** `trial` without a tool its instrument's definition no longer declares, so its slot falls back to the
- *  definition's `initial`: one the new definition's list leaves out, or, where it has no list, one the old
- *  definition's list declared. An id neither declared stays, as an instrument without `tools` may use its own. */
-function withDeclaredTool(
+/** `trial` without a tool the old definition's list declared, where the new definition declares no list: its slot
+ *  falls back to the definition's `initial`. A tool a new list leaves out was dropped already, by `rehydratedTrial`
+ *  from the hooks' `toolIds`; an id neither definition declared stays, as an instrument without `tools` may use its
+ *  own. */
+function withoutRetiredTool(
   trial: TrialRecord,
   before: InstrumentList | null,
   instruments: InstrumentList,
@@ -173,11 +174,7 @@ function withDeclaredTool(
   if (id == null) return trial;
   const declared = (list: InstrumentList | null) =>
     list?.find((i) => i.name === trial.instrumentName)?.tools?.tools;
-  const tools = declared(instruments);
-  const stale = tools
-    ? !tools.some((t) => t.id === id)
-    : (declared(before)?.some((t) => t.id === id) ?? false);
-  if (!stale) return trial;
+  if (declared(instruments) || !declared(before)?.some((t) => t.id === id)) return trial;
   const { activeToolId: _dropped, ...rest } = trial;
   return rest;
 }

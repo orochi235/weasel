@@ -5,7 +5,7 @@ import type { CanvasViewCamera } from './canvasExtension';
 import type { Dims, RenderLayer } from 'core/layers/render';
 import type { View } from 'core/viewport/view';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
-import type { AimRect } from 'domains/viewports/aim';
+import type { AimRect, AimRectInput } from 'domains/viewports/aim';
 
 import type { ViewRect } from 'domains/viewports/viewResolver';
 export type { ViewRect } from 'domains/viewports/viewResolver';
@@ -111,9 +111,10 @@ export interface CameraHeldViewProps {
 
 /** A view that holds its aim, and derives its camera from it. */
 export interface AimHeldViewProps {
-  /** What the view shows, as a world rect; its camera fits it to the frame, uniformly and centered.
+  /** What the view shows, as a world rect; its camera fits it to the frame, uniformly and centered. A rect
+   *  carrying a `rotation` or `transform` is held as the axis-aligned box it is drawn in.
    *  A thunk is read at each paint and event, measured like a thunked `view`. */
-  aim: AimRect | ((outer: View, dims: Dims) => AimRect);
+  aim: AimRectInput | ((outer: View, dims: Dims) => AimRectInput);
   /** A pan or zoom inside the view, or `setAim` on it, reported as the held rect that camera move carries. */
   onAimChange?: (aim: AimRect) => void;
   view?: never;

@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { subscribeToSources } from './redrawSource';
+import { describe, expect, it, vi } from 'vitest';
+import { liveSources, subscribeToSources } from './redrawSource';
 
 describe('subscribeToSources', () => {
   it('undoes the subscriptions it made when a later source throws on subscribe', () => {
@@ -19,5 +19,77 @@ describe('subscribeToSources', () => {
     const off = subscribeToSources(sources)(() => {});
     expect(off).toThrow('a failed');
     expect(offs).toEqual(['a', 'b']);
+  });
+});
+
+describe('liveSources', () => {
+  function counted() {
+    const listeners = new Set<() => void>();
+    let subscribes = 0;
+    return {
+      listeners,
+      subscribes: () => subscribes,
+      subscribe: (l: () => void) => { subscribes++; listeners.add(l); return () => { listeners.delete(l); }; },
+      notify: () => { for (const l of [...listeners]) l(); },
+    };
+  }
+
+  it('moves every listener onto the list it is handed', () => {
+    const a = counted();
+    const b = counted();
+    let list = [a];
+    const live = liveSources(() => list);
+    const one = vi.fn();
+    const two = vi.fn();
+    const offOne = live.subscribe(one);
+    const offTwo = live.subscribe(two);
+    list = [b];
+    live.reconcile(list);
+    expect(a.listeners.size).toBe(0);
+    b.notify();
+    expect(one).toHaveBeenCalledOnce();
+    expect(two).toHaveBeenCalledOnce();
+    offOne();
+    offTwo();
+    expect(b.listeners.size).toBe(0);
+  });
+
+  it('does nothing for the same sources in a new array, or with nobody subscribed', () => {
+    const a = counted();
+    const live = liveSources(() => [a]);
+    live.reconcile([a]);
+    expect(a.subscribes()).toBe(0);
+    const off = live.subscribe(() => {});
+    live.reconcile([a]);
+    expect(a.subscribes()).toBe(1);
+    off();
+    live.reconcile([]);
+    expect(a.listeners.size).toBe(0);
+  });
+
+  it('undoes a reconcile\'s own subscriptions when one throws, and tries again on the next', () => {
+    const a = counted();
+    const b = counted();
+    let fail = true;
+    const flaky = { subscribe: (l: () => void) => { if (fail) throw new Error('nope'); return b.subscribe(l); } };
+    const live = liveSources(() => []);
+    const off = live.subscribe(() => {});
+    expect(() => live.reconcile([a, flaky])).toThrow('nope');
+    expect(a.listeners.size).toBe(0);
+    fail = false;
+    live.reconcile([a, flaky]);
+    expect(a.listeners.size).toBe(1);
+    expect(b.listeners.size).toBe(1);
+    off();
+    expect(a.listeners.size + b.listeners.size).toBe(0);
+  });
+
+  it('lets the rest unsubscribe when one throws, then rethrows', () => {
+    const b = counted();
+    const broken = { subscribe: () => () => { throw new Error('off failed'); } };
+    const live = liveSources(() => [broken, b]);
+    live.subscribe(() => {});
+    expect(() => live.reconcile([])).toThrow('off failed');
+    expect(b.listeners.size).toBe(0);
   });
 });

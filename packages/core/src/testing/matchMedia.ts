@@ -24,7 +24,10 @@ export function makeMatchMedia(matches: Record<string, boolean>) {
     mm,
     fire(query: string, matches: boolean) {
       state[query] = matches;
-      for (const cb of listeners.get(query) ?? []) cb({ matches });
+      // As DOM dispatch does: the listeners as they were when the event fired, less any removed before its turn,
+      // so a listener that removes and re-adds itself runs once rather than forever.
+      const live = listeners.get(query);
+      for (const cb of [...(live ?? [])]) if (live!.has(cb)) cb({ matches });
     },
     listenerCount: (query: string) => listeners.get(query)?.size ?? 0,
   };

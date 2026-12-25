@@ -2,7 +2,11 @@ import { act, screen } from '@testing-library/react';
 import { actSettled, renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
 import { afterEach, beforeEach, describe, expect, type MockInstance, vi } from 'vitest';
+import { transportHoldOf } from '../clock/transportHold';
 import type { ClockCapability, TrialClock } from '../clock/trialClock';
+import { AUTO } from '../config/auto';
+import { f } from '../config/builder';
+import { defineInstrument } from '../instrument/defineInstrument';
 import type { Instrument } from '../instrument/types';
 import { it as liveTest } from '../testing/liveTest';
 import { Lab } from './Lab';
@@ -131,6 +135,25 @@ describe('a presented lab’s messages', () => {
     expect(c().elapsed).toBe(1500);
   });
 
+  it('reports and seeks a seekable clock with no end', async ({ host }) => {
+    await host.mount({ duration: Number.POSITIVE_INFINITY });
+    expect(lastState()).toMatchObject({ seekable: true, duration: null });
+    await host.send({ type: 'labkit:seek', time: 500 });
+    expect(c().elapsed).toBe(500);
+  });
+
+  it('leaves a clock that cannot seek untouched by a seek, so its replay still runs', async ({
+    host,
+  }) => {
+    await host.mount({ duration: 300, seekable: false, step: 100 });
+    expect(lastState()?.seekable).toBe(false);
+    await host.send({ type: 'labkit:seek', time: 200 });
+    expect(c().elapsed).toBe(0);
+    expect(transportHoldOf(c()).get().touched).toBe(false);
+    await host.send({ type: 'labkit:pause' });
+    expect(transportHoldOf(c()).get().touched).toBe(true);
+  });
+
   it('reports and seeks shown time, origin included', async ({ host }) => {
     await host.mount({ duration: 4000, origin: 10_000 });
     await host.send({ type: 'labkit:seek', time: 11_500 });
@@ -208,6 +231,39 @@ describe('a presented lab’s messages', () => {
     expect(c().rate).toBe(0);
   });
 
+  /** A clock declared by an auto switch whose stored value is `stored` and whose resolved value is `resolved`. */
+  const switched = (stored: boolean, resolved: boolean) =>
+    defineInstrument({
+      name: 'Switched',
+      config: f.schema({
+        on: f
+          .boolean(stored)
+          .auto(() => resolved)
+          .initial(AUTO),
+      }),
+      initialState: () => ({}),
+      clock: (config) => ((config as { on?: boolean }).on ? { duration: SPAN } : null),
+      render: (ctx) => {
+        clock = ctx.trial.clock ?? null;
+        return <div data-testid="content" />;
+      },
+    }) as unknown as Instrument;
+
+  it('reports no clock for a trial whose auto switch resolves its clock off', async ({ host }) => {
+    await host.mount(undefined, { instruments: [switched(true, false)], opening: ['Switched'] });
+    expect(lastState()).toMatchObject({ clock: false });
+    const before = states().length;
+    await host.send({ type: 'labkit:query' });
+    expect(states()).toHaveLength(before + 1);
+  });
+
+  it('waits for the clock of a trial whose auto switch resolves it on', async ({ host }) => {
+    await host.mount(undefined, { instruments: [switched(false, true)], opening: ['Switched'] });
+    expect(states().map((s) => s.clock)).toEqual([true]);
+    await host.send({ type: 'labkit:play' });
+    expect(c().rate).toBe(1);
+  });
+
   it('answers only its host: the window around it, or its own', async ({ host }) => {
     await host.mount({ duration: 4000 });
     await host.send({ type: 'labkit:play' }, { source: null });
@@ -230,6 +286,15 @@ describe('a presented lab’s messages', () => {
       .map(([, target]) => target);
     expect(targets.length).toBeGreaterThan(0);
     expect(new Set(targets)).toEqual(new Set(origins));
+  });
+
+  it("posts each state once when '/' and its own origin spelled out are both given", async ({
+    host,
+  }) => {
+    await host.mount({ duration: SPAN }, { messages: { origins: ['/', location.origin] } });
+    posted.mockClear();
+    await host.send({ type: 'labkit:query' });
+    expect(states()).toHaveLength(1);
   });
 
   it('takes commands from an origin given with a path', async ({ host }) => {

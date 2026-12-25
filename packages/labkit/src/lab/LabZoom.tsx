@@ -23,6 +23,7 @@ import { CameraRegistryContext } from '../canvas/cameraRegistry';
 import { atScale, viewMiddle } from '../canvas/cameraZoom';
 import { icon } from '../icons.gen';
 import { LabStoreContext } from '../state/context';
+import { drawnView } from '../trial/homeView';
 import { LabActions, useInLabActions } from './LabActions';
 import { useLabCommandsOptional } from './LabContext';
 
@@ -99,7 +100,19 @@ function LabZoomControls() {
     () => (cameras && focusedTrialId ? cameras.get(focusedTrialId) : null),
     noCamera,
   );
-  const view = useStore(storeCtx.store, (s) => s.trials.find((t) => t.id === focusedTrialId)?.view);
+  const stored = useStore(
+    storeCtx.store,
+    (s) => s.trials.find((t) => t.id === focusedTrialId)?.view,
+  );
+  const instrument = useStore(storeCtx.store, (s) => {
+    const name = s.trials.find((t) => t.id === focusedTrialId)?.instrumentName;
+    return s.instruments?.find((i) => i.name === name);
+  });
+  // The zoom shown is the zoom drawn: an orbit inside its instrument's limits, as the trial draws it.
+  const view = useMemo(
+    () => (instrument ? drawnView(instrument, stored) : stored),
+    [instrument, stored],
+  );
   const zoom = useSyncExternalStore(
     camera?.subscribe ?? noSubscribe,
     () => camera?.zoomOf(view) ?? null,

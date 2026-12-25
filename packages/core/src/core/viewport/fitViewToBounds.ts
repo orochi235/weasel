@@ -84,8 +84,9 @@ export function fitViewToBounds(
   }
 
   const { width, height } = bounds;
-  const availW = Math.max(1, viewportDims.width - padding * 2);
-  const availH = Math.max(1, viewportDims.height - padding * 2);
+  // Padding cannot shrink the room below 1 px, nor below a frame that is itself smaller.
+  const availW = Math.max(Math.min(1, vw), vw - padding * 2);
+  const availH = Math.max(Math.min(1, vh), vh - padding * 2);
   // An axis with no extent takes the other's scale.
   const sx = width > 0 ? availW / width : availH / height;
   const sy = height > 0 ? availH / height : sx;

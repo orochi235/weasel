@@ -2,7 +2,7 @@ import type { MenuDef } from '@weasel-js/core';
 import { type ReactNode, useMemo, useState } from 'react';
 import { useStore } from 'zustand/react';
 import { createLabMarkStores, LabMarkStoresContext } from '../annotations/labMarkStores';
-import { type LabOver, LabOverContext, useKeptOver } from '../config/over';
+import { type LabOver, LabOverProvider, useKeptOver } from '../config/over';
 import { LabStoreProvider } from '../state/context';
 import type { LabStore } from '../state/store';
 import { LabActions } from './LabActions';
@@ -42,7 +42,7 @@ export function LabProviders({
   const [markStores] = useState(createLabMarkStores);
   return (
     <LabStoreProvider store={store}>
-      <LabOverContext.Provider value={kept}>
+      <LabOverProvider over={kept}>
         <LabContextProvider value={lab} commands={commands}>
           <LabMarkStoresContext.Provider value={markStores}>
             <LabActions contextMenus={contextMenus} menuHost={false} root={root}>
@@ -50,7 +50,7 @@ export function LabProviders({
             </LabActions>
           </LabMarkStoresContext.Provider>
         </LabContextProvider>
-      </LabOverContext.Provider>
+      </LabOverProvider>
     </LabStoreProvider>
   );
 }

@@ -50,8 +50,8 @@ carry one as a group does. `scene.layoutOf(id)` answers it, or `null`.
 | `commitDrop` | Yes | `(container, children, drop, target) => Op[]` | The move action, on release. Pose ops only; `dropOpsFor` builds them from `reflowPoses`. |
 | `arrive` | No | `(container, children, arrivals) => LayoutArrival | null | undefined` | The pass, for children that joined by any edit. `null` refuses the whole edit; `undefined` declines the call. |
 | `depart` | No | `(container, children, departed) => LayoutArrival | undefined` | The pass, for children that left by any edit; the move action too, to preview what a drag out leaves behind. `undefined` declines the call. |
-| `contains` | No | `(containerPose, point) => boolean` | The move action, to test whether a world point is in a container that is not a rectangle. Absent, the pose's box. |
-| `dropRegion` | No | `(container) => DropRegion | null` | The move action, choosing the drop container. A region replaces the body and `contains` as the hit area. |
+| `contains` | No | `(containerPose, point) => boolean` | The move action, to test whether a world point is in a container that is not a rectangle. Handed the world pose and world point, not the upright view. Absent, the container's box in its own upright frame, so a turned container holds what its drawn box covers. |
+| `dropRegion` | No | `(container) => DropRegion | null` | The move action, choosing the drop container. A region replaces the body and `contains` as the hit area. It is authored from the top-left of the container's upright bounds. |
 | `acceptsDrop` | No | `(container, drop) => boolean` | The move action, before any drop-target work. `false` passes the drag to the next container under it. |
 | `contentExtent` | No | `(container, children) => ContainerBounds` | Core's container scroll (`scrollRange`), for the region a scrolled container's content covers. Absent, the bounds. |
 | `releaseDrop` | No | `(container, children, dragged) => Op[] | null` | The move action, when one of this container's own children is released outside every layout container. |

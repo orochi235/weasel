@@ -5,7 +5,7 @@ import type { DropRegion, LayoutContainer, LayoutDropTargetMode, LayoutStrategy 
 import { paintsLayer, planeOf, renderOrderCompare } from '@weasel-js/core';
 import type { MoveSession } from '../session';
 import { dropIn, type DraggedChild } from './dragged';
-import { clipShows, containerView, contentBoxOf, poseHoldsPoint } from './view';
+import { clipShows, containerView, contentBoxOf, poseHoldsPoint, viewContainsPoint } from './view';
 
 type Layout = LayoutStrategy<unknown>;
 export interface Candidate {
@@ -26,8 +26,8 @@ export interface Candidate {
   refused?: string;
 }
 
-/** Whether a world point falls in a drop region, which is authored relative to
- *  the top-left of the container's world bounds. */
+/** Whether a point in the container's upright frame falls in a drop region, which is authored relative to the
+ *  top-left of the container's upright bounds. */
 function regionContains(
   region: DropRegion,
   bounds: { x: number; y: number },
@@ -71,9 +71,13 @@ export function rankedContainers(
   const testInside = (
     id: NodeId, cPose: unknown, g: PoseDescriptor<unknown>, layout: Layout, at: { x: number; y: number },
   ): boolean => {
-    const aabb = g.getBounds(cPose);
-    const region = layout.dropRegion?.({ id: id as string, bounds: aabb, node: scene.get(id), sceneKey: sceneKeyOf(scene) }) ?? null;
-    if (region) return regionContains(region, aabb, at);
+    if (layout.dropRegion) {
+      // Upright, as every other hook sees a turned container: a region cut along its axes stays on them.
+      const view = containerView(pc, g, cPose);
+      if (view === null) return false;
+      const region = layout.dropRegion({ id: id as string, bounds: view.bounds, node: scene.get(id), sceneKey: sceneKeyOf(scene) });
+      if (region) return regionContains(region, view.bounds, viewContainsPoint(view, g, cPose, at));
+    }
     if (mode === 'region') return false;
     if (layout.contains) return layout.contains(cPose, at);
     return poseHoldsPoint(pc, g, cPose, at);

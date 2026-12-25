@@ -1,5 +1,5 @@
 // src/tools/useKeybindings.ts
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { useActionsRegistry } from '@weasel-js/routing/react';
 import { useLatest } from '@weasel-js/react';
 import { eligibleForMode, type ReadonlyModeRegistry } from '@weasel-js/modes';
@@ -18,8 +18,10 @@ export interface UseKeybindingsOptions {
   /** Wire the shortcuts. Default true; false skips all wiring, for touch apps or test isolation. */
   enabled?: boolean;
   /** Tool id Escape switches to. When omitted, defaults to whatever
-   *  `tools.active` was when the hook was first enabled. Pass `null` to
-   *  disable Escape-returns-to-default behavior. */
+   *  `tools.active` was when the hook was first enabled for the `tools` api it
+   *  holds now: a replaced api brings its own default, and returning to an
+   *  earlier one finds that one's again. Pass `null` to disable
+   *  Escape-returns-to-default behavior. */
   defaultTool?: string | null;
   /**
    * The modes that gate keyboard tool activation: a key is refused when the
@@ -42,9 +44,16 @@ export function useKeybindings(
 ): void {
   const toolsRef = useLatest(tools);
   const optionsRef = useLatest(options);
-  // The active tool when the hook is first enabled: the Escape target when the consumer passes no `defaultTool`.
-  // Not the first render's, since a disabled instance (one waiting for a tools takeover) can be handed another api.
-  const initialActiveRef = useRef<{ id: typeof tools.active } | null>(null);
+  // Each api's active tool when the hook is first enabled for it: the Escape target when the consumer passes no
+  // `defaultTool`. Keyed by `activeNow`, the one member `useTools` keeps for an api's life: the api object is rebuilt
+  // whenever the active tool changes, and its registry can change too.
+  const [initialActive] = useState(() => new WeakMap<ToolsApi['activeNow'], { id: string | null }>());
+  const { enabled = true } = options;
+  useEffect(() => {
+    if (enabled && !initialActive.has(tools.activeNow)) initialActive.set(tools.activeNow, { id: tools.active });
+    // `tools.active` is read only at the first enable for this api, which is what makes it the default.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enabled, tools.activeNow, initialActive]);
 
   // Held-key engagement is not here: a tool declares `ToolDef.hotkey` and
   // assembly registers `tool.offhand` from the declaration.
@@ -58,11 +67,8 @@ export function useKeybindings(
   // `registry.trigger('tool.activate', { toolId })`.
   //
   // Every key comes from a `ToolDef.keybinding` in the tools registry.
-  const { enabled = true } = options;
   useEffect(() => {
-    if (!enabled) return;
-    initialActiveRef.current ??= { id: toolsRef.current.active };
-    if (!registry) return;
+    if (!enabled || !registry) return;
     // No tools, no tool keys: nothing to activate and nothing to return to.
     if (Object.keys(toolsRef.current.registry).length === 0) return;
 
@@ -84,17 +90,15 @@ export function useKeybindings(
 
     const unregisters: Array<() => void> = [];
 
-    const bindings = buildToolActivateBindings(specs);
-    if (bindings.length > 0) {
-      unregisters.push(registry.register(createToolActivateAction(
-        bindings,
-        (toolId) => {
-          // `setActive` refuses an id it does not hold; a trigger with one is refused too.
-          if (!Object.hasOwn(toolsRef.current.registry, toolId)) return false;
-          return allowed(toolId);
-        },
-      )));
-    }
+    // Registered with no keys too: a toolbar still activates through `registry.trigger('tool.activate', …)`.
+    unregisters.push(registry.register(createToolActivateAction(
+      buildToolActivateBindings(specs),
+      (toolId) => {
+        // `setActive` refuses an id it does not hold; a trigger with one is refused too.
+        if (!Object.hasOwn(toolsRef.current.registry, toolId)) return false;
+        return allowed(toolId);
+      },
+    )));
 
     // Escape-returns-to-default. Registered here rather than in the deleted
     // document listener so it competes in the dispatcher's Escape ladder
@@ -104,7 +108,7 @@ export function useKeybindings(
     unregisters.push(registry.register(createToolResetToDefaultAction(() => {
       const opt = optionsRef.current.defaultTool;
       if (opt === null) return null;
-      const target = opt ?? initialActiveRef.current?.id;
+      const target = opt ?? initialActive.get(toolsRef.current.activeNow)?.id;
       if (!target) return null;
       const api = toolsRef.current;
       if (!api.has(target) || api.active === target || !allowed(target)) return null;
@@ -113,6 +117,6 @@ export function useKeybindings(
 
     return () => { for (const u of unregisters) u(); };
     // `tools.registry`, not `tools`: the api changes as the keys this registers do, and keying on it re-registers forever.
-  }, [registry, tools.registry, toolsRef, optionsRef, enabled]);
+  }, [registry, tools.registry, toolsRef, optionsRef, enabled, initialActive]);
 }
 
