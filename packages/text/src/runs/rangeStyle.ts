@@ -210,8 +210,8 @@ export function supersededKeys(patch: RunStylePatch): (keyof RunStylePatch)[] {
   const names = (key: keyof RunStylePatch): boolean => (key === 'bold' ? 'bold' in patch : patch[key] !== undefined);
   const out: (keyof RunStylePatch)[] = [];
   for (const [a, b] of EXCLUSIVE) {
-    if (names(a) && !(b in patch)) out.push(b);
-    else if (names(b) && !(a in patch)) out.push(a);
+    if (names(a) && !Object.hasOwn(patch, b)) out.push(b);
+    else if (names(b) && !Object.hasOwn(patch, a)) out.push(a);
   }
   return out;
 }
