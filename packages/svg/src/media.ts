@@ -167,7 +167,9 @@ function rangeValue(toks: readonly Tok[], type: RangeType, env: SvgMediaEnvironm
   return a.unit === '' && Number.isInteger(a.v) ? a.v : null;
 }
 
+/** Equal within a relative tolerance; an infinite value equals only itself. */
 function close(a: number, b: number): boolean {
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return a === b;
   return Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
 }
 

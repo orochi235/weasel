@@ -126,6 +126,13 @@ describe('evaluateMediaQuery: range features', () => {
     expect(q('(aspect-ratio > 1)')).toBe(true);
     expect(q('(1/1 < aspect-ratio < 2/1)')).toBe(true);
   });
+  it('reads a zero-height viewport\'s aspect ratio as above every finite ratio', () => {
+    const flat = { width: 200, height: 0 };
+    expect(q('(aspect-ratio: 1/1)', flat)).toBe(false);
+    expect(q('(max-aspect-ratio: 1/1)', flat)).toBe(false);
+    expect(q('(min-aspect-ratio: 1000000/1)', flat)).toBe(true);
+    expect(q('(aspect-ratio > 1)', flat)).toBe(true);
+  });
   it('reads orientation from the viewport', () => {
     expect(q('(orientation: landscape)')).toBe(true);
     expect(q('(orientation: portrait)')).toBe(false);
