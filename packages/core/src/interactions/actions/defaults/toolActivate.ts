@@ -61,7 +61,8 @@ export function createToolActivateAction(
       run: (deps, params) => {
         const activeTool = deps.activeTool;
         const toolId = params?.toolId;
-        if (!activeTool || !toolId) return;
+        // No tool to switch, or none named: nothing to do, so a trigger reports false.
+        if (!activeTool || !toolId) return 'pass';
         activeTool.setActive(toolId);
       },
     },

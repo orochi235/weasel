@@ -28,7 +28,7 @@ export function createToolResetToDefaultAction(
     run: (deps) => {
       const activeTool = deps.activeTool;
       const target = getTarget();
-      if (!activeTool || !target) return;
+      if (!activeTool || !target) return 'pass';
       activeTool.setActive(target);
     },
   };
