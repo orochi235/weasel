@@ -53,8 +53,8 @@ export interface StackAbove {
 }
 
 /**
- * The full stack the canvas paints: its slot layers, then root view markers, registered views, the debug overlay,
- * externally registered layers, and the cursor. Every layer that can change on its own
+ * The full stack the canvas paints: its slot layers, then root view markers, registered views, externally
+ * registered layers, the debug overlay, and the cursor. Every layer that can change on its own
  * repaints the canvas through `requestRedraw`.
  */
 export function useComposedLayers(
@@ -71,8 +71,8 @@ export function useComposedLayers(
 
   const composed = useMemo(() => {
     // Views paint through the surface's own stack, so they sit above it and
-    // below both the debug overlay and externally-registered layers. Root
-    // markers sit under the views, as a view's own markers sit under its nested ones.
+    // below externally-registered layers. Root markers sit under the views, as
+    // a view's own markers sit under its nested ones.
     const withViews = viewRegistry
       ? [
           ...layers,
@@ -80,10 +80,10 @@ export function useComposedLayers(
           ...viewRegistry.list().filter((r) => r.paint).map((r) => r.layer as RenderLayer<unknown>),
         ]
       : layers;
-    const base = debugOverlay ? [...withViews, debugOverlay] : withViews;
-    // The cursor goes last: it is the one thing that is always in front of
-    // everything, including a consumer's own registered layers.
-    return [...base, ...extrasRef.current, cursorLayer];
+    const base = [...withViews, ...extrasRef.current];
+    // The debug overlay draws over everything it diagnoses, registered layers
+    // included. The cursor goes last: it is the one thing always in front.
+    return debugOverlay ? [...base, debugOverlay, cursorLayer] : [...base, cursorLayer];
     // extrasVersion drives re-reads of extrasRef when layers are registered/detached;
     // viewRegistryVersion does the same for registered views.
     // eslint-disable-next-line react-hooks/exhaustive-deps
