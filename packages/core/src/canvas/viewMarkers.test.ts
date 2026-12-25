@@ -6,7 +6,7 @@ import { createViewMarkerRegistry, type RegisteredMarker } from './viewMarkers';
 function registry() {
   const markers = new Set<RegisteredMarker>();
   const reg = createViewMarkerRegistry(markers, {
-    host: { aimOf: () => null, setAim: () => false },
+    host: { aimOf: () => null, setAim: () => false, canSetAim: () => false },
     surface: () => null,
     resolve: () => undefined,
     changed: () => {},
@@ -85,7 +85,7 @@ describe('a drag on a marker whose source is an aim by value', () => {
   /** A registry on a 400 × 300 surface at identity, with markers open, and one marker outlining (100, 100)–(200, 200). */
   function pressed() {
     const reg = createViewMarkerRegistry(new Set<RegisteredMarker>(), {
-      host: { aimOf: () => null, setAim: () => false },
+      host: { aimOf: () => null, setAim: () => false, canSetAim: () => false },
       surface: () => ({ view: () => ({ x: 0, y: 0, scale: { x: 1, y: 1 } }), dims: () => ({ width: 400, height: 300 }) }),
       resolve: () => undefined,
       changed: () => {},

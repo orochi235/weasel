@@ -64,6 +64,9 @@ export interface SurfaceHandle {
   claimsAbove(x: number, y: number, view?: RenderLayer<unknown>): boolean;
   /** The root camera's input write: clamped, forwarded when controlled, and ending a glide. */
   setView?(next: View): void;
+  /** Whether {@link SurfaceHandle.setView} goes anywhere: `false` while the root camera is controlled with no
+   *  `onViewChange`. Absent with `setView` means it always does. */
+  canSetView?(): boolean;
 }
 
 /**
@@ -130,6 +133,9 @@ export interface ViewRegistration {
   aim(): ViewAim;
   /** `false` for an aim the view cannot read, or one with nowhere to go. */
   setAim(aim: ViewAim): boolean;
+  /** Whether a write to the view's aim goes anywhere: `false` for a controlled or derived camera with no
+   *  `onViewChange`, or a held aim with no `onAimChange`. Read live. */
+  canSetAim(): boolean;
 }
 
 
@@ -149,6 +155,8 @@ export interface ViewRegistry extends ViewMarkerRegistry {
   aimOf(id: string | null): ViewAim | null;
   /** Point view `id` at `aim`; `false` when it cannot. */
   setAim(id: string | null, aim: ViewAim): boolean;
+  /** Whether a write to view `id`'s aim goes anywhere; see {@link ViewMarkerHost.canSetAim}. */
+  canSetAim(id: string | null): boolean;
   /** Bumped whenever the list changes. Pair with {@link ViewRegistry.subscribe}
    *  for `useSyncExternalStore`. */
   getVersion(): number;
@@ -256,12 +264,19 @@ export function ViewRegistryProvider({ children }: { children: ReactNode }) {
       setAim: (id, aim) => {
         if (id !== null) return get(id)?.setAim(aim) ?? false;
         const surface = surfaceRef.current;
-        if (!isRectAim(aim) || !surface?.setView) return false;
+        if (!isRectAim(aim) || !surface?.setView || !registry.canSetAim(null)) return false;
         surface.setView(viewForAim(aim.extent, surface.dims(), 'exact'));
         return true;
       },
+      canSetAim: (id) => {
+        if (id !== null) return get(id)?.canSetAim() ?? false;
+        const surface = surfaceRef.current;
+        return !!surface?.setView && (surface.canSetView?.() ?? true);
+      },
       ...createViewMarkerRegistry(markersRef.current, {
-        host: { aimOf: (id) => registry.aimOf(id), setAim: (id, aim) => registry.setAim(id, aim) },
+        host: {
+          aimOf: (id) => registry.aimOf(id), setAim: (id, aim) => registry.setAim(id, aim), canSetAim: (id) => registry.canSetAim(id),
+        },
         surface: () => surfaceRef.current,
         resolve: (id, outer, dims) => get(id)?.layer.resolvable(outer, dims),
         changed,

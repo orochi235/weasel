@@ -124,7 +124,7 @@ function CanvasInner<TPose>(
   const helpersForLayers: CanvasHelpers<TPose> = { ...viewHelpers, getDebug: () => debugSink, canvasKey, viewId: null };
 
   useViewRegistrySurface(viewRegistry, layers, frame, {
-    requestRedraw, hitTestExtrasIn, painted, paintedExtras, clientToWorld: toWorld, setView: viewState.setViewFromInput,
+    requestRedraw, hitTestExtrasIn, painted, paintedExtras, clientToWorld: toWorld, setView: viewState.setViewFromInput, canSetView: viewState.writable,
   });
   const layersWithDebug = useComposedLayers(layers, {
     viewRegistry, debugOverlay, extrasRef, extrasVersion, cursorLayer: paintedCursorLayer,

@@ -22,6 +22,7 @@ export interface SurfaceServices {
   paintedExtras: (view?: RenderLayer<unknown>) => readonly RenderLayer<unknown>[];
   clientToWorld: SurfaceHandle['clientToWorld'];
   setView: NonNullable<SurfaceHandle['setView']>;
+  canSetView: NonNullable<SurfaceHandle['canSetView']>;
 }
 
 /**
@@ -37,7 +38,7 @@ export function useViewRegistrySurface(
 ): void {
   const surfaceLayersRef = useLatest<readonly RenderLayer<unknown>[]>(layers);
   const { viewRef, dimsRef, helpersRef } = frame;
-  const { requestRedraw, hitTestExtrasIn, painted, paintedExtras, clientToWorld, setView } = services;
+  const { requestRedraw, hitTestExtrasIn, painted, paintedExtras, clientToWorld, setView, canSetView } = services;
   useEffect(() => {
     return viewRegistry?.attachSurface({
       view: () => viewRef.current,
@@ -48,6 +49,7 @@ export function useViewRegistrySurface(
       hitTestExtras: hitTestExtrasIn,
       clientToWorld,
       setView,
+      canSetView,
       painted,
       claimsAbove: (x, y, over) => {
         const view = viewRef.current;
@@ -55,5 +57,5 @@ export function useViewRegistrySurface(
         return hitTestExtrasIn(world.x, world.y, view, dimsRef.current, helpersRef.current, paintedExtras(over)) !== null;
       },
     });
-  }, [viewRegistry, requestRedraw, hitTestExtrasIn, painted, paintedExtras, dimsRef, surfaceLayersRef, viewRef, helpersRef, clientToWorld, setView]);
+  }, [viewRegistry, requestRedraw, hitTestExtrasIn, painted, paintedExtras, dimsRef, surfaceLayersRef, viewRef, helpersRef, clientToWorld, setView, canSetView]);
 }

@@ -8337,3 +8337,10 @@ Calls the lanes made without a ruling:
   too: the clamped view for the current frame goes to `onViewChange` once per change of size or bounds, and with no
   `onViewChange` nothing happens. Excluding derived cameras, as before, was the alternative (core.canvas.part4 D45,
   D35).
+- 2026-12-25 (the ruling's direction, scour fix 1764): `ViewMarkerHost` gains a required `canSetAim(id)`, a
+  breaking change to an exported type, taken under "Correctness comes first" because without it a marker on a
+  read-only view captured drags that could not move it. The registry answers it from each view's registration (a
+  controlled or derived camera with no `onViewChange`, or a held aim with no `onAimChange`, is false) and from the
+  surface handle's `canSetView` for the root, read live; both `setAim` paths and `grabViewMarker` use it. To tell,
+  `useCanvasView` takes the glide's interrupt as a separate `onWrite` tap instead of a wrapped `onViewChange`
+  (core.canvas.part4 D39, D30).

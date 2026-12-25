@@ -46,6 +46,10 @@ export interface CanvasViewOptions {
   view: View | (() => View) | undefined;
   defaultView: View | undefined;
   onViewChange: ((next: View) => void) | undefined;
+  /** Hears every write as it is taken, before `onViewChange`, whether or not anything handles it: the owner's
+   *  own feed (a glide's interrupt), kept apart from the consumer's handler so the camera can tell whether
+   *  a controlled write goes anywhere. */
+  onWrite?: (next: View) => void;
   viewBounds: Bounds | ViewBoundsOf | undefined;
   /** The size the camera looks through, which `viewBounds` clamps against. */
   dims: () => Dims;
@@ -80,6 +84,9 @@ export interface CanvasViewState {
   announceControlled: () => void;
   /** Drop every subscriber, on unmount. */
   clearSubscribers: () => void;
+  /** Whether a write goes anywhere: `false` while the camera is controlled or derived with no `onViewChange`.
+   *  Read live. */
+  writable: () => boolean;
   /** Bring the view back inside `viewBounds` at the size the camera now looks
    *  through, as an input write would, when that size or the bounds' numbers
    *  differ from those it last clamped for: bounds hold the visible rect, which
@@ -100,7 +107,7 @@ export function useCanvasView(opts: CanvasViewOptions): CanvasViewState {
   const viewRef = useRef<View>(controlledView ?? normalizeView(defaultView ?? HOME_VIEW));
   const viewSubsRef = useRef<Emitter<[View]>>(createEmitter());
   const live = useLatest({
-    controlled: viewProp !== undefined, derived, onViewChange, viewBounds, dims, requestRedraw,
+    controlled: viewProp !== undefined, derived, onViewChange, onWrite: opts.onWrite, viewBounds, dims, requestRedraw,
     by: opts.controlledBy ?? 'view',
   });
   const controlledWarnedRef = useRef(false);
@@ -112,7 +119,7 @@ export function useCanvasView(opts: CanvasViewOptions): CanvasViewState {
 
   const write = useCallback((next: View, imperative: boolean): void => {
     const {
-      controlled, derived, onViewChange: forward, viewBounds: bounds, dims: size, requestRedraw: redraw,
+      controlled, derived, onViewChange: forward, onWrite: tap, viewBounds: bounds, dims: size, requestRedraw: redraw,
     } = live.current;
     const valid = normalizeView(next);
     const reach = typeof bounds === 'function' ? bounds(getView(), size()) : bounds;
@@ -127,6 +134,7 @@ export function useCanvasView(opts: CanvasViewOptions): CanvasViewState {
           ? `[weasel] setView not applied locally: this canvas is controlled by its \`${prop}\` prop. The value was forwarded to \`${cb}\` — update the prop from there, or drop it to take the imperative path.`
           : `[weasel] setView ignored: this canvas is controlled by its \`${prop}\` prop and has no \`${cb}\`, so the value has nowhere to go. Update the prop, or drop it to take the imperative path.`);
       }
+      tap?.(clamped);
       forward?.(clamped);
       // A derived camera has no prop to change, so nothing else repaints it.
       if (derived) redraw();
@@ -134,6 +142,7 @@ export function useCanvasView(opts: CanvasViewOptions): CanvasViewState {
     }
     viewRef.current = clamped;
     viewSubsRef.current.emit(clamped);
+    tap?.(clamped);
     forward?.(clamped);
     redraw();
   }, [live, getView]);
@@ -161,11 +170,15 @@ export function useCanvasView(opts: CanvasViewOptions): CanvasViewState {
     viewSubsRef.current.emit(viewRef.current);
   }, []);
   const clearSubscribers = useCallback(() => { viewSubsRef.current = createEmitter(); }, []);
+  const writable = useCallback(
+    (): boolean => !live.current.controlled || live.current.onViewChange !== undefined,
+    [live],
+  );
 
   /** The size and bounds the view was last clamped for; null while there was nothing to clamp for. */
   const clampedForRef = useRef<string | null>(null);
   const reclamp = useCallback(() => {
-    const { viewBounds: bounds, dims: size, controlled, onViewChange: forward } = live.current;
+    const { viewBounds: bounds, dims: size } = live.current;
     const dims = size();
     // An unmeasured canvas shows nothing to hold inside anything.
     if (!bounds || typeof bounds === 'function' || !(dims.width > 0 && dims.height > 0)) {
@@ -177,14 +190,14 @@ export function useCanvasView(opts: CanvasViewOptions): CanvasViewState {
     if (key === clampedForRef.current) return;
     clampedForRef.current = key;
     // A controlled or derived camera is moved only through its handler; with none, nothing can move it.
-    if (controlled && !forward) return;
+    if (!writable()) return;
     const view = getView();
     if (!sameView(clampView(view, bounds, dims), view)) write(view, false);
-  }, [live, getView, write]);
+  }, [live, getView, write, writable]);
 
   return {
     viewRef, controlled: controlledView, setView, setViewFromInput, getView, subscribeView,
-    adoptControlled, announceControlled, clearSubscribers, reclamp,
+    adoptControlled, announceControlled, clearSubscribers, reclamp, writable,
   };
 }
 

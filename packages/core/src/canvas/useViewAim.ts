@@ -42,6 +42,7 @@ export function useViewAim(args: {
   held: 'camera' | 'aim';
   aim(): ViewAim;
   setAim(aim: ViewAim): boolean;
+  canSetAim(): boolean;
   /** The camera for a frame the caller names. A derived camera is asked for that frame; any other is
    *  the same whatever the surface is doing. */
   cameraAt(outer: View, dims: Dims): View;
@@ -100,22 +101,23 @@ export function useViewAim(args: {
     return rectAim(id, rect ?? aimRectOf(getView(), rectNow()));
   }, [id, heldAt, surfaceFrame, getView, rectNow]);
 
-  const setAim = useCallback((next: ViewAim): boolean => {
-    if (!isRectAim(next)) return false;
+  const canSetAim = useCallback((): boolean => {
     const { view: v, onViewChange: onView, aimProp: a, onAimChange: report } = live.current;
-    if (a === undefined) {
-      if (v !== undefined && !onView) return false;
-      setViewFromInput(viewForAim(next.extent, rectNow(), 'exact'));
-      return true;
-    }
-    report?.(next.extent);
-    return report !== undefined;
-  }, [live, setViewFromInput, rectNow]);
+    return a === undefined ? v === undefined || onView !== undefined : report !== undefined;
+  }, [live]);
+
+  const setAim = useCallback((next: ViewAim): boolean => {
+    if (!isRectAim(next) || !canSetAim()) return false;
+    const { aimProp: a, onAimChange: report } = live.current;
+    if (a === undefined) setViewFromInput(viewForAim(next.extent, rectNow(), 'exact'));
+    else report?.(next.extent);
+    return true;
+  }, [live, canSetAim, setViewFromInput, rectNow]);
 
   const cameraAt = useCallback(
     (outer: View, dims: Dims): View => derivedCamera(outer, dims) ?? getView(),
     [derivedCamera, getView],
   );
 
-  return { ...state, held, aim, setAim, cameraAt };
+  return { ...state, held, aim, setAim, canSetAim, cameraAt };
 }

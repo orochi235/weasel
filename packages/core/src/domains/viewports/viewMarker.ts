@@ -43,6 +43,10 @@ export const VIEW_MARKER_DEFAULT_STYLE: Required<Omit<ViewMarkerStyle, 'stroke'>
 export interface ViewMarkerHost {
   aimOf(id: string | null): ViewAim | null;
   setAim(id: string | null, aim: ViewAim): boolean;
+  /** Whether a write to view `id`'s aim would go anywhere, read at each press and move: `false` for no such
+   *  view, or one controlled with no handler to report it to. A marker on a view that answers `false` is not
+   *  interactive, so a press on it falls through. */
+  canSetAim(id: string | null): boolean;
 }
 
 /** The aim `source` names: a view's through `host`, or one handed in by value. */
@@ -140,7 +144,9 @@ const INTERIOR_MAX_COVER = 0.75;
 function markerWriter(props: ViewMarkerProps, host: ViewMarkerHost): ((aim: ViewAim) => void) | null {
   const { source, target, interactive } = props;
   if (interactive === false || source === target) return null;
-  if (source === null || typeof source === 'string') return (aim) => { host.setAim(source, aim); };
+  if (source === null || typeof source === 'string') {
+    return host.canSetAim(source) ? (aim) => { host.setAim(source, aim); } : null;
+  }
   return source.setAim?.bind(source) ?? null;
 }
 
