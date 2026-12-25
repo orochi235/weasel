@@ -8,25 +8,11 @@
  * tables are dropped, since a CID-keyed font is addressed by glyph id alone.
  */
 
+import { type GlyphReader, readGlyphs } from '@weasel-js/font/sfnt';
 import { maxOf } from '@weasel-js/geom';
 
 const KEPT = ['cvt ', 'fpgm', 'glyf', 'head', 'hhea', 'hmtx', 'loca', 'maxp', 'prep'];
 const REQUIRED = ['glyf', 'head', 'hhea', 'hmtx', 'loca', 'maxp'];
-
-// Composite glyph component flags (OpenType `glyf`).
-const ARG_1_AND_2_ARE_WORDS = 0x0001;
-const WE_HAVE_A_SCALE = 0x0008;
-const MORE_COMPONENTS = 0x0020;
-const WE_HAVE_AN_X_AND_Y_SCALE = 0x0040;
-const WE_HAVE_A_TWO_BY_TWO = 0x0080;
-const WE_HAVE_INSTRUCTIONS = 0x0100;
-
-// Simple glyph point flags (OpenType `glyf`).
-const X_SHORT = 0x02;
-const Y_SHORT = 0x04;
-const REPEAT = 0x08;
-const X_SAME = 0x10;
-const Y_SAME = 0x20;
 
 type Tables = Map<string, Uint8Array>;
 
@@ -46,6 +32,8 @@ function readTables(sfnt: ArrayBuffer, whole = false): Tables {
     // A table the subset drops is never read, so it may lie anywhere.
     if ((kept || whole) && offset + length > sfnt.byteLength) throw unread(`"${tag}" table`);
     if (!kept) continue;
+    // The glyph reader takes a tag's first record: two would let it check other bytes than the subset copies.
+    if (out.has(tag)) throw new Error(`pdf: a TrueType face lists its "${tag}" table twice`);
     out.set(tag, new Uint8Array(sfnt, offset, length));
   }
   for (const tag of REQUIRED) if (!out.has(tag)) throw new Error(`pdf: a TrueType face has no "${tag}" table`);
@@ -62,70 +50,24 @@ function glyphRanges(t: Tables, numGlyphs: number): [number, number][] {
   return Array.from({ length: numGlyphs }, (_, i) => [at(i), at(i + 1)]);
 }
 
-const truncated = () => new Error('pdf: a TrueType glyph runs past its end');
-
-/** Throws unless a simple glyph's contours, instructions, flags, and coordinates lie inside it. */
-function checkSimple(v: DataView, contours: number): void {
-  let at = 10 + contours * 2;
-  if (at + 2 > v.byteLength) throw truncated();
-  const points = contours > 0 ? v.getUint16(at - 2) + 1 : 0;
-  at += 2 + v.getUint16(at);
-  let coords = 0;
-  for (let p = 0; p < points;) {
-    if (at >= v.byteLength) throw truncated();
-    const flag = v.getUint8(at++);
-    let n = 1;
-    if (flag & REPEAT) {
-      if (at >= v.byteLength) throw truncated();
-      n += v.getUint8(at++);
-    }
-    n = Math.min(n, points - p);
-    coords += n * ((flag & X_SHORT ? 1 : flag & X_SAME ? 0 : 2) + (flag & Y_SHORT ? 1 : flag & Y_SAME ? 0 : 2));
-    p += n;
-  }
-  if (at + coords > v.byteLength) throw truncated();
-}
-
-/** The glyph ids a composite glyph's components name; empty for a simple or empty glyph. Throws on a
- *  glyph whose header, points, components, or instructions run past its end. */
-function componentsOf(glyph: Uint8Array): number[] {
-  if (glyph.byteLength === 0) return [];
-  if (glyph.byteLength < 10) throw truncated();
-  const v = viewOf(glyph);
-  const contours = v.getInt16(0);
-  if (contours >= 0) {
-    checkSimple(v, contours);
-    return [];
-  }
-  const out: number[] = [];
-  let at = 10;
-  let flags: number;
-  do {
-    if (at + 4 > glyph.byteLength) throw truncated();
-    flags = v.getUint16(at);
-    out.push(v.getUint16(at + 2));
-    at += 4 + (flags & ARG_1_AND_2_ARE_WORDS ? 4 : 2);
-    if (flags & WE_HAVE_A_SCALE) at += 2;
-    else if (flags & WE_HAVE_AN_X_AND_Y_SCALE) at += 4;
-    else if (flags & WE_HAVE_A_TWO_BY_TWO) at += 8;
-    if (at > glyph.byteLength) throw truncated();
-  } while (flags & MORE_COMPONENTS);
-  if (flags & WE_HAVE_INSTRUCTIONS) {
-    if (at + 2 > glyph.byteLength || at + 2 + v.getUint16(at) > glyph.byteLength) throw truncated();
-  }
-  return out;
+/** The glyph ids a glyph's components name; empty for a simple or empty glyph. Throws on a glyph the
+ *  font package's reader cannot read: one whose header, points, flags, components, or instructions run
+ *  past its record, or whose contours are out of order. */
+function componentsOf(reader: GlyphReader, gid: number): number[] {
+  const glyph = reader.read(gid);
+  if (!glyph) throw new Error(`pdf: a TrueType glyph runs past its end or is malformed (glyph ${gid})`);
+  return glyph.kind === 'composite' ? glyph.components.map((c) => c.gid) : [];
 }
 
 /** `used`, `.notdef` and every component they reach, inside the face's glyph count. */
-function closure(used: Iterable<number>, glyf: Uint8Array, ranges: [number, number][]): Set<number> {
+function closure(used: Iterable<number>, reader: GlyphReader, count: number): Set<number> {
   const keep = new Set<number>();
   const queue = [0, ...used];
   while (queue.length > 0) {
     const gid = queue.pop()!;
-    if (keep.has(gid) || gid < 0 || gid >= ranges.length) continue;
+    if (keep.has(gid) || gid < 0 || gid >= count) continue;
     keep.add(gid);
-    const [start, end] = ranges[gid]!;
-    queue.push(...componentsOf(glyf.subarray(start, end)));
+    queue.push(...componentsOf(reader, gid));
   }
   return keep;
 }
@@ -200,12 +142,23 @@ export function checkTrueType(sfnt: ArrayBuffer, whole = false): void {
   if (metrics === 0 || metrics > numGlyphs) throw bad(`metric count ${metrics} is outside 1..${numGlyphs}`);
   if (t.get('hmtx')!.byteLength < metrics * 4 + (numGlyphs - metrics) * 2) throw bad('"hmtx" table is too short');
   const glyf = t.get('glyf')!;
+  // The reader clamps a record's end to its table, so the ranges are checked here first.
   for (const [start, end] of glyphRanges(t, numGlyphs)) {
     if (start > end || end > glyf.byteLength) throw bad('glyph runs outside its "glyf" table');
-    for (const part of componentsOf(glyf.subarray(start, end))) {
+  }
+  const reader = readerOf(sfnt);
+  for (let gid = 0; gid < numGlyphs; gid++) {
+    for (const part of componentsOf(reader, gid)) {
       if (part >= numGlyphs) throw bad(`composite glyph names glyph ${part}, past its last glyph ${numGlyphs - 1}`);
     }
   }
+}
+
+/** The font package's reader of `sfnt`'s glyph records, which every check of a record goes through. */
+function readerOf(sfnt: ArrayBuffer): GlyphReader {
+  const reader = readGlyphs(sfnt);
+  if (!reader) throw new Error('pdf: a TrueType face\'s glyph tables cannot be read');
+  return reader;
 }
 
 /**
@@ -219,7 +172,7 @@ export function subsetTrueType(sfnt: ArrayBuffer, used: Iterable<number>): Uint8
   const numGlyphs = viewOf(t.get('maxp')!).getUint16(4);
   const glyf = t.get('glyf')!;
   const ranges = glyphRanges(t, numGlyphs);
-  const keep = closure(used, glyf, ranges);
+  const keep = closure(used, readerOf(sfnt), numGlyphs);
   const count = maxOf(keep) + 1;
 
   let glyfBytes = 0;

@@ -107,6 +107,7 @@ function parseSimple(v: DataView, contours: number): Glyph {
   for (let i = 0; i < count;) {
     const flag = v.getUint8(at++);
     const run = flag & REPEAT ? v.getUint8(at++) + 1 : 1;
+    if (i + run > count) throw new RangeError('a glyph\'s flags repeat past its last point');
     flags.fill(flag, i, i + run);
     i += run;
   }

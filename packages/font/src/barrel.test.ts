@@ -20,6 +20,6 @@ describe('published surface', () => {
   });
 
   it('serves the container helpers on their own entry', () => {
-    expect(Object.keys(sfnt).sort()).toEqual(['isDataForkFont', 'isFontCollection', 'postScriptNameOf', 'sfntFromCollection']);
+    expect(Object.keys(sfnt).sort()).toEqual(['isDataForkFont', 'isFontCollection', 'postScriptNameOf', 'readGlyphs', 'sfntFromCollection']);
   });
 });
