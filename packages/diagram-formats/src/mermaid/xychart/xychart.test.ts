@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { xyValueDomain, type XyChartData } from '@weasel-js/plot';
 import type { PlotPage } from '../../document';
 import { DIAGRAM_MERMAID } from '../format';
 import { readMermaidXychart } from './read';
@@ -121,11 +122,19 @@ describe('writing a Mermaid xychart', () => {
   it('warns on what Mermaid cannot hold', () => {
     const page: PlotPage = { kind: 'plot', id: 'p', width: 10, height: 10, data: { kind: 'xychart', y: { min: 0 }, series: [{ kind: 'bar', values: [Number.NaN] }] } };
     const { text, warnings } = writeMermaidXychart(page);
-    expect(text).toBe('xychart-beta\n  bar [0]\n');
+    expect(text).toBe('xychart-beta\n  y-axis 0 --> 1\n  bar [0]\n');
     expect(warnings).toEqual([
-      'Mermaid holds both ends of the y axis or neither; its one end was dropped.',
+      'Mermaid holds both ends of the y axis or neither; the automatic end was written as the value it is drawn at.',
       'Mermaid holds no missing values; they were written as 0.',
     ]);
+  });
+
+  it('writes a y axis with one end set as the range it is drawn with, so it reads back drawn the same', () => {
+    for (const y of [{ min: 50 }, { max: 50 }, { min: -20 }]) {
+      const data: XyChartData = { kind: 'xychart', y, series: [{ kind: 'bar', values: [80, 100, 120] }] };
+      const back = plotOf(writeMermaidXychart({ kind: 'plot', id: 'p', width: 10, height: 10, data }).text).data as XyChartData;
+      expect(xyValueDomain(back)).toEqual(xyValueDomain(data));
+    }
   });
 
   it('drops an axis range with an end that is not a number, with a warning, so the chart reads back', () => {

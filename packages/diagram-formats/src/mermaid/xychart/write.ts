@@ -1,5 +1,5 @@
 /** A plot page holding an xychart as Mermaid `xychart-beta` text. */
-import type { XyChartData } from '@weasel-js/plot';
+import { xyValueDomain, type XyChartData } from '@weasel-js/plot';
 import type { ExportResult, PlotPage } from '../../document';
 import { mermaidQuoted } from '../common/text';
 import { plotToWrite } from '../plotCoverage';
@@ -21,12 +21,20 @@ function xAxisLine(x: NonNullable<XyChartData['x']>, warn: (m: string) => void):
   return `x-axis${titled(x.title)} [${x.categories.map(category).join(', ')}]`;
 }
 
-function yAxisLine(y: NonNullable<XyChartData['y']>, warn: (m: string) => void): string | null {
-  const both = y.min !== undefined && y.max !== undefined && Number.isFinite(y.min) && Number.isFinite(y.max);
-  if (y.min !== undefined && y.max !== undefined && !both) warn(RANGE_DROPPED);
-  else if (!both && (y.min !== undefined || y.max !== undefined)) warn('Mermaid holds both ends of the y axis or neither; its one end was dropped.');
-  if (!both && y.title === undefined) return null;
-  return `y-axis${titled(y.title)}${both ? ` ${y.min} --> ${y.max}` : ''}`;
+/** The y axis line. Where one end is set, the other is written as the value the chart is drawn at, so the range drawn
+ *  is the range read back. */
+function yAxisLine(data: XyChartData & { y: NonNullable<XyChartData['y']> }, warn: (m: string) => void): string | null {
+  const { y } = data;
+  const set = [y.min, y.max].filter((v) => v !== undefined);
+  let range: readonly [number, number] | undefined;
+  if (!set.every(Number.isFinite)) warn(RANGE_DROPPED);
+  else if (set.length === 2) range = [y.min!, y.max!];
+  else if (set.length === 1) {
+    range = xyValueDomain(data);
+    warn('Mermaid holds both ends of the y axis or neither; the automatic end was written as the value it is drawn at.');
+  }
+  if (range === undefined && y.title === undefined) return null;
+  return `y-axis${titled(y.title)}${range !== undefined ? ` ${range[0]} --> ${range[1]}` : ''}`;
 }
 
 /** Writes `page`'s xychart as Mermaid. Throws on a page holding another kind of chart. */
@@ -37,7 +45,7 @@ export function writeMermaidXychart(page: PlotPage): ExportResult {
   if (data.title !== undefined) lines.push(`  title ${mermaidQuoted(data.title)}`);
   const x = data.x && xAxisLine(data.x, warn);
   if (x) lines.push(`  ${x}`);
-  const y = data.y && yAxisLine(data.y, warn);
+  const y = data.y && yAxisLine({ ...data, y: data.y }, warn);
   if (y) lines.push(`  ${y}`);
   for (const s of data.series) {
     if (s.values.some((v) => !Number.isFinite(v))) warn('Mermaid holds no missing values; they were written as 0.');
