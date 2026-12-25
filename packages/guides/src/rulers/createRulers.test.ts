@@ -6,6 +6,7 @@ import {
 } from '@weasel-js/core';
 import { METRIC_MM } from '@weasel-js/quantity';
 import type { Guide } from '../guides/types';
+import { createGuidesLayer } from '../guides/layer';
 import { createRulers, type RulersOptions } from './createRulers';
 
 const PT: UnitScope = { system: { base: 'pt', units: { pt: 1, in: 72 } } };
@@ -214,6 +215,23 @@ describe('createRulers', () => {
     expect(guides.list).toEqual([]);
     scene.undo();
     expect(guides.list).toEqual([{ id: 'v', axis: 'x', offset: 150 }]);
+  });
+
+  it('draws a spanned guide being moved over its span, as the settled guides draw it', () => {
+    const { guides, rulers, layers, action } = fixture();
+    guides.addGuide({ id: 'v', axis: 'x', offset: 100, span: { min: 30, max: 60 } });
+    const deps = { view: { get: () => VIEW } } as unknown as ActionDeps;
+    const at = (p: { x: number; y: number }): InvocationCtx => ({
+      world: p, modifiers: MODS, deps,
+      drag: { start: { x: 100, y: 40 }, current: p, delta: { x: 0, y: 0 }, affordance: { payload: { part: 'guide', guide: guides.list[0] } } as never },
+    });
+    const handle = (action('guide').invoker as OngoingInvoker).start(at({ x: 100, y: 40 }));
+    handle.onMove?.(at({ x: 140, y: 40 }));
+    const draft = rulers.get().draft!;
+    expect(draft.span).toEqual({ min: 30, max: 60 });
+    const dims = { width: 400, height: 300, dpr: 1 };
+    const drawn = layers.find((l) => l.id === 'rulers-draft')!.draw(undefined, VIEW, dims);
+    expect(drawn).toEqual(createGuidesLayer({ getGuides: () => [draft] }).draw(undefined, VIEW, dims));
   });
 
   it('lands the guide where the snap dep puts it', () => {

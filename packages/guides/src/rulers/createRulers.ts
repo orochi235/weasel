@@ -115,7 +115,7 @@ export function createRulers(opts: RulersOptions): Rulers {
     { spec: { kind: 'drag', target: { kindOf: onRuler }, mods: ANY_MODS }, actionId: guide.id, opts: { id: `${id}.drag` } },
   ];
   const draftLayer = createGuidesLayer({
-    getGuides: () => (state.draft ? [state.draft] : []), extent: 'full', id: `${id}-draft`, label: 'Guide being placed',
+    getGuides: () => (state.draft ? [state.draft] : []), id: `${id}-draft`, label: 'Guide being placed',
     subscribe: (listener) => draftChanged.subscribe(listener),
     ...(opts.guideColor ? { color: opts.guideColor } : {}),
   });
