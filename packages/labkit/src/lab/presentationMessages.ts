@@ -1,6 +1,6 @@
 import { type ClockRegistry, seekInPass } from '@weasel-js/clock';
 import { isFiniteNumber } from '@weasel-js/registry';
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { transportControl } from '../clock/transportControl';
 import { transportHoldOf } from '../clock/transportHold';
 import type { TrialClockHandle } from '../clock/trialClock';
@@ -23,7 +23,9 @@ export type PresentationCommand =
 
 /** What a presented lab posts to the window around it — its own, when it is
  *  in no frame — as it starts presenting, on every play, pause, seek, speed,
- *  loop and end, and when asked. Never per frame. */
+ *  loop and end, and when asked. Never per frame. A `labkit:query` is answered
+ *  to the window that sent it, and once the lab's own window has sent a command
+ *  it takes, every later state goes to that window too. */
 export interface PresentationState {
   type: 'labkit:state';
   /** The lab's `messages.name`, when it has one. */
@@ -158,6 +160,8 @@ export function usePresentationMessages(
     () => null,
   );
   const allowed = JSON.stringify(presentationOrigins(origins));
+  // The lab's own window, once it has sent a command the lab took: it hears every state from then on.
+  const ownHeard = useRef<Window | null>(null);
   useEffect(() => {
     const given = JSON.parse(allowed) as string[];
     if (!active || !view || (clocked && !handle) || given.length === 0) return;
@@ -167,9 +171,13 @@ export function usePresentationMessages(
       ...new Set(given.map((t) => (t === '/' && view.location.origin !== 'null' ? view.location.origin : t))),
     ];
     const host = view.parent;
-    const post = (): void => {
+    const postTo = (to: Window): void => {
       const state = presentationState(handle, name);
-      for (const target of targets) host.postMessage(state, target);
+      for (const target of targets) to.postMessage(state, target);
+    };
+    const post = (): void => {
+      postTo(host);
+      if (ownHeard.current === view && view !== host) postTo(view);
     };
     const onMessage = (event: MessageEvent): void => {
       if (event.source !== host && event.source !== view) return;
@@ -181,7 +189,9 @@ export function usePresentationMessages(
         return;
       const command = presentationCommand(event.data, name);
       if (!command) return;
-      if (command.type === 'labkit:query') post();
+      const own = event.source === view && view !== host;
+      if (own) ownHeard.current = view;
+      if (command.type === 'labkit:query') postTo(own ? view : host);
       else if (handle) run(command, handle);
     };
     view.addEventListener('message', onMessage);
