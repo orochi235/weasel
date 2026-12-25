@@ -3,6 +3,7 @@ import '../styles.less';
 import { cleanup, render, screen } from '@testing-library/react';
 import { f, resolveConfigSchema } from '@weasel-js/labkit/config';
 import { ControlMatrix, type ControlMatrixColumn } from '@weasel-js/labkit/controls';
+import { KitSettingsProvider } from '@weasel-js/react';
 import { baselineOf } from '@weasel-js/react/testing/baselineOf';
 import {
   DefaultMotif,
@@ -136,6 +137,42 @@ test('a switch turned on moves its thumb to the inline end, right to left too', 
   expect(on).toBeLessThan(0);
 });
 
+test('a switch in a column narrower than it stays inside its own cell', () => {
+  const keys = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
+  const seven = resolveConfigSchema(
+    f.schema({
+      looks: f.group(Object.fromEntries(keys.map((k) => [k, f.group(look())]))),
+    }),
+    [],
+  );
+  render(
+    <div className="lk-root" style={{ width: 200 }}>
+      <ControlMatrix
+        schema={seven}
+        columns={keys.map((k) => ({ key: `looks.${k}`, label: k }))}
+        rows={[{ key: 'background' }]}
+        config={{
+          looks: Object.fromEntries(keys.map((k, i) => [k, { background: i % 2 === 0 }])),
+        }}
+        auto={new Set()}
+        setConfig={() => {}}
+      />
+    </div>,
+  );
+  const switches = [...document.querySelectorAll('.lk-control-matrix__switch')];
+  expect(switches).toHaveLength(keys.length);
+  for (const sw of switches) {
+    const cell = (sw.closest('td') as Element).getBoundingClientRect();
+    for (const part of ['track', 'thumb']) {
+      const r = (
+        sw.querySelector(`.lk-control-matrix__${part}`) as Element
+      ).getBoundingClientRect();
+      expect(r.left).toBeGreaterThanOrEqual(cell.left - 0.5);
+      expect(r.right).toBeLessThanOrEqual(cell.right + 0.5);
+    }
+  }
+});
+
 test('under forced colors a switch draws its thumb apart from its track', async () => {
   await commands.forcedColors('active');
   try {
@@ -157,13 +194,65 @@ test('under forced colors a switch draws its thumb apart from its track', async 
   }
 });
 
-test("under prefers-reduced-motion a switch's thumb jumps to its side", async () => {
+test("under prefers-reduced-motion a switch's thumb jumps to its side, and its track's color with it", async () => {
   await commands.reducedMotion('reduce');
   try {
     matrix();
-    const thumb = document.querySelector('.lk-control-matrix__thumb') as Element;
-    expect(getComputedStyle(thumb).transitionDuration).toBe('0s');
+    for (const part of ['thumb', 'track']) {
+      const el = document.querySelector(`.lk-control-matrix__${part}`) as Element;
+      expect(getComputedStyle(el).transitionDuration).toBe('0s');
+    }
   } finally {
     await commands.reducedMotion('no-preference');
   }
+});
+
+test.each([
+  ['no description', false, false],
+  ['a description, help.icon off', true, false],
+  ['a description, help.icon on', true, true],
+])('a row label with %s takes the width its help glyph leaves', (_, described, icon) => {
+  const long = 'Background brightness of every window';
+  const glowed = resolveConfigSchema(
+    f.schema({
+      looks: f.group({
+        defaults: f.group({
+          glow: described
+            ? f.number(0.25).label(long).describe('How bright.')
+            : f.number(0.25).label(long),
+        }),
+      }),
+    }),
+    [],
+  );
+  render(
+    <KitSettingsProvider value={{ help: { icon } }}>
+      <div className="lk-root" style={{ width: 200 }}>
+        <ControlMatrix
+          schema={glowed}
+          columns={columns.slice(0, 1)}
+          rows={[{ key: 'glow' }]}
+          config={{ looks: { defaults: { glow: 0.25 } } }}
+          auto={new Set()}
+          setConfig={() => {}}
+        />
+      </div>
+    </KitSettingsProvider>,
+  );
+  const th = document.querySelector('.lk-control-matrix__label') as HTMLElement;
+  const text = (
+    th.querySelector('.lk-control-matrix__label-text') as Element
+  ).getBoundingClientRect();
+  const box = th.getBoundingClientRect();
+  const end = box.right - Number.parseFloat(getComputedStyle(th).paddingInlineEnd);
+  const glyph = th.querySelector('[role="img"]');
+  expect(glyph !== null).toBe(icon);
+  if (!glyph) {
+    expect(end - text.right).toBeLessThan(1);
+    return;
+  }
+  const g = glyph.getBoundingClientRect();
+  expect(g.right).toBeLessThanOrEqual(end + 0.5);
+  expect(text.right).toBeLessThanOrEqual(g.left + 0.5);
+  expect(g.left - text.right).toBeLessThan(4);
 });

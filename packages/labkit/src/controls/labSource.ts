@@ -22,7 +22,7 @@ import { configValueAt, isConfigPathUnder, withConfigValueAt } from '../config/p
 import { isEncodedLeaf } from '../config/storedDefault';
 import type { ResolvedConfig } from '../config/types';
 import { isRowActive, isRowEnabled, isRowVisible } from '../config/visible';
-import { leafValueAt, siblingsAt } from './fields';
+import { autoRowValue, leafValueAt, siblingsAt } from './fields';
 
 /** What the row at `path` shows of `config` while pinned: an encoded leaf's stored value read through its encoding. */
 export function shownAt(config: Record<string, unknown>, path: string, leaf: PrefLeaf): unknown {
@@ -54,14 +54,22 @@ export interface LabConfigInput {
   auto?: ReadonlySet<string>;
   /** Unpins a leaf or pins it at `value`. Without it no leaf is auto here. */
   setRowAuto?: (path: string, next: boolean, value: unknown) => void;
-  /** The schema the panel's aliases point into, which its conditions may read. */
+  /** The schema the panel's aliases point into, which its conditions may read: `resolved.over` where absent. */
   over?: PrefGroup | PrefSection;
 }
 
+/** The schema `input`'s aliases point into: the one it names, else its resolved schema's own, as every condition
+ *  helper defaults it. */
+function overOf(input: LabConfigInput): PrefGroup | PrefSection | undefined {
+  return input.over ?? input.resolved.over;
+}
+
 /** A source over a lab's config. A reset of several leaves under one path is one write of that path's value, so
- *  it is one undo step: the whole config's, at `''`, for a reset of the root. */
+ *  it is one undo step: the whole config's, at `''`, for a reset of the root. A target outside the path that one
+ *  of its aliases shows is reset by a write of its own. */
 export function createLabConfigSource(input: LabConfigInput): PrefsSource {
-  const { resolved, config, shown, setConfig, draftConfig, auto, setRowAuto, over } = input;
+  const { resolved, config, shown, setConfig, draftConfig, auto, setRowAuto } = input;
+  const over = overOf(input);
   // An alias's target lives in `over`, found there where the panel's own schema holds nothing or only the alias.
   const rootOf = (path: string): PrefGroup | PrefSection =>
     sourceRootAt(resolved.group, over, path);
@@ -92,8 +100,17 @@ export function createLabConfigSource(input: LabConfigInput): PrefsSource {
     update: (path, fn, options) =>
       write(path, fn(configValueAt(config, path), siblingsAt(config, path)), options),
     autoAt,
+    // What the row's own toggle hands setRowAuto: the value it draws in stored form, which an encoded leaf's
+    // decoded reading is not.
     setAuto: (path, next) => {
-      if (autoAt(path) !== undefined) setRowAuto?.(path, next, valueAt(path).value);
+      const leaf = leafOf(path);
+      const unpinned = autoAt(path);
+      if (!leaf || unpinned === undefined) return;
+      setRowAuto?.(
+        path,
+        next,
+        unpinned ? autoRowValue(leaf, shown, path) : leafValueAt(config, path, leaf),
+      );
     },
     // Conditions read the values in effect, an auto setting's resolved one.
     stateAt: (path): PrefLeafStatus => ({
@@ -102,10 +119,16 @@ export function createLabConfigSource(input: LabConfigInput): PrefsSource {
       active: isRowActive(resolved, path, shown, over),
     }),
     reset: (paths) => {
+      // Targets outside every requested path, each written once however many aliases show it.
+      const outside = new Map<string, unknown>();
       for (const path of paths) {
         const root = rootOf(path);
         const plan = sourceResetPlan({ ...source, schema: root }, [path]);
         const under = plan.filter((w) => isConfigPathUnder(w.path, path));
+        for (const w of plan) {
+          if (!paths.some((p) => isConfigPathUnder(w.path, p)) && !outside.has(w.path))
+            outside.set(w.path, w.value);
+        }
         if (under.length === 0) continue;
         const planned = new Set(under.map((w) => w.path));
         // A group's value, the whole config's at the root, is written whole, and the write pins every leaf in it
@@ -119,6 +142,7 @@ export function createLabConfigSource(input: LabConfigInput): PrefsSource {
         );
         setConfig(path, configValueAt(next, path));
       }
+      for (const [path, value] of outside) setConfig(path, value);
     },
   };
   return source;
@@ -127,7 +151,7 @@ export function createLabConfigSource(input: LabConfigInput): PrefsSource {
 /** Whether resetting `paths` would leave auto leaves whose resolvers read each other in a cycle, so resolving
  *  the config would throw out of the panel's render: the same check that withholds a row's auto toggle. */
 export function resetCloses(input: LabConfigInput, paths: readonly string[]): boolean {
-  const schema = { group: input.resolved.group, over: input.over, asker: input.resolved.asker };
+  const schema = { group: input.resolved.group, over: overOf(input), asker: input.resolved.asker };
   let config = input.config;
   let autoPaths: readonly string[] = [...(input.auto ?? [])];
   const setConfig = (path: string, value: unknown): void => {

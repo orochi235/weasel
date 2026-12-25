@@ -1,13 +1,14 @@
 import type { PrefGroup, PrefSection } from '@weasel-js/prefs';
 import { getOwn } from '@weasel-js/registry';
+import type { PrefFieldChoice } from '@weasel-js/ui/components/Prefs';
 import { PropertyHelp } from '@weasel-js/ui/components/Properties';
 import type { ReactElement } from 'react';
 import { configValueAt } from '../config/path';
 import type { ResolvedConfig } from '../config/types';
 import { isRowEnabled } from '../config/visible';
 import type { ControlMatrixColumn, ControlMatrixRow } from './ControlMatrix';
+import { FieldChoicesContext } from './fieldChoices';
 import { siblingsAt } from './fields';
-import type { OpenCell } from './MatrixEditor';
 import { columnNameOf } from './MatrixHeads';
 import { MatrixSlot } from './MatrixSlot';
 import { drawsOwnCell, type MatrixTarget } from './matrixTarget';
@@ -56,8 +57,16 @@ export interface MatrixRowScope {
   setConfig: (path: string, value: unknown) => void;
   visible: (path: string) => boolean;
   hintFor: (column: ControlMatrixColumn) => string;
+  /** The fields a `field` leaf in `cell` may name: the schema's its leaf lives in. */
+  fieldsOf: (cell: MatrixTarget) => readonly PrefFieldChoice[];
   /** A cell was pressed: open its editor, hung off `el`. */
-  onOpen: (el: HTMLElement, open: OpenCell) => void;
+  onOpen: (el: HTMLElement, at: OpenAt) => void;
+}
+
+/** Which cell is open: its column's key and its row's, the rest read from the props each render. */
+export interface OpenAt {
+  column: string;
+  row: string;
 }
 
 /** One setting across every column: its label, then a slot per column. */
@@ -73,25 +82,26 @@ export function MatrixRow({ spec, scope }: { spec: RowSpec; scope: MatrixRowScop
         const first = inherit && i === 0;
         const inherited = inherit && !first && cell?.own === true && auto.has(path);
         return (
-          <MatrixSlot
-            key={column.key}
-            cell={cell}
-            shown={scope.visible(path)}
-            value={cell && configValueAt(config, cell.at)}
-            name={`${columnNameOf(column)} ${label}`}
-            absent={`${columnNameOf(column)} has no ${label}`}
-            inherited={inherited}
-            hint={inherited ? scope.hintFor(column) : undefined}
-            canUnpin={inherit && !first && !inherited}
-            summary={row.summary ?? (cell && getOwn(schema.dialogs, cell.at)?.summary)}
-            siblings={cell && siblingsAt(config, cell.at)}
-            custom={cell !== undefined && drawsOwnCell(schema, path, cell)}
-            disabled={!isRowEnabled(schema, path, config, over)}
-            setConfig={scope.setConfig}
-            onOpen={(el) => {
-              if (cell) scope.onOpen(el, { path, column, first, label, cell });
-            }}
-          />
+          <FieldChoicesContext.Provider key={column.key} value={cell ? scope.fieldsOf(cell) : []}>
+            <MatrixSlot
+              cell={cell}
+              shown={scope.visible(path)}
+              value={cell && configValueAt(config, cell.at)}
+              name={`${columnNameOf(column)} ${label}`}
+              absent={`${columnNameOf(column)} has no ${label}`}
+              inherited={inherited}
+              hint={inherited ? scope.hintFor(column) : undefined}
+              canUnpin={inherit && !first && !inherited}
+              summary={row.summary ?? (cell && getOwn(schema.dialogs, cell.at)?.summary)}
+              siblings={cell && siblingsAt(config, cell.at)}
+              custom={cell !== undefined && drawsOwnCell(schema, path, cell)}
+              disabled={!isRowEnabled(schema, path, config, over)}
+              setConfig={scope.setConfig}
+              onOpen={(el) => {
+                if (cell) scope.onOpen(el, { column: column.key, row: row.key });
+              }}
+            />
+          </FieldChoicesContext.Provider>
         );
       })}
     </tr>
@@ -103,13 +113,15 @@ function RowLabel({ label, about }: { label: string; about: string | undefined }
   const text = <span className="lk-control-matrix__label-text">{label}</span>;
   return (
     <th scope="row" className="lk-control-matrix__label">
-      {about ? (
-        <PropertyHelp label={label} description={about} within="tr">
-          {text}
-        </PropertyHelp>
-      ) : (
-        text
-      )}
+      <span className="lk-control-matrix__label-line">
+        {about ? (
+          <PropertyHelp label={label} description={about} within="tr">
+            {text}
+          </PropertyHelp>
+        ) : (
+          text
+        )}
+      </span>
     </th>
   );
 }

@@ -8088,3 +8088,9 @@ Calls the lanes made without a ruling:
   the zoomed axis only, keeping the other axis's scale and translation, so both earlier calls hold (an empty fit goes
   to Cmd-0's view; Fit Content holds to `axis`). A `recenter` that sets the view itself leaves no target to hold. Cmd+0
   still resets both axes (core.interactions.actions.defaults.viewport D4).
+
+## Audit scour fix 1718 (2026-12-24): labkit controls
+
+- 2026-12-24 (the ruling's direction): a resettable group a bar draws as a run, at any depth, puts its reset at the end
+  of the bar's line, after the bar's own, rather than at the end of its own run. A group the bar opens from a button
+  keeps its reset in what opens (labkit.controls.controlBar D14).
