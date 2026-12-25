@@ -337,13 +337,13 @@ it does not know answers `undefined`, for a caller to resolve before or after it
 |---|---|
 | `pose:<node id>` | That node's pose target, as `scenePoseTarget` answers it ([§8.5](05-animating-a-scene.md)). |
 | `rig:<name>` | The `target` of the rig given under that name in `rigs` ([§8.7](07-rigs-and-skins.md)). A track over part of a rig names joints as its `axes`. |
-| `data:<node id>.<field>` | The field `lenses` names, through `sceneDataTarget`. The field is after the last dot, so a node id may hold dots. |
+| `data:<node id>.<field>` | The field `lenses` names, through `sceneDataTarget`. Either side may hold dots: the split is the one whose field is a lens and whose id is a node in the scene, and where two splits both are, the shortest field name wins. |
 
 | `SceneClipTargetsOptions` field | Meaning |
 |---|---|
 | `rigs` | Rigs by the name a clip calls them: `{ target: Target<SkeletonPose> }` each. |
 | `descriptor` | The `PoseDescriptor`, as `scenePoseTarget` takes it. |
-| `lenses` | `DataLens`es by field name. Without it, `data:` names answer `undefined`. |
+| `lenses` | `DataLens`es by field name. Without it, `data:` names answer `undefined`. A field that is not plain numbers moves through its lens's own `axes`. |
 
 ## Read from
 
