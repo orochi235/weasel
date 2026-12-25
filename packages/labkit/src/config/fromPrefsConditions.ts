@@ -113,17 +113,20 @@ function seatIn(seat: Seat, own: Owner, members: PrefSection['members'], at: str
   return { showIf, gates: [...seat.gates, gate] };
 }
 
-/** A gate's condition as it lands on the leaf at `path`, from `gates[i]`, as prefs judges it: an inner gate whose
- *  section holds what this one reads is on the way to this one's switch, and where the leaf is that inner gate's own
- *  switch, it stays live while the inner gate fails, whatever this one says, or the two could each lock the other's. */
+/**
+ * A gate's condition as it lands on the leaf at `path`, from `gates[i]`, as prefs judges it. Each inner gate out to
+ * the innermost whose section holds what this one reads is on the way to this one's switch, so while one of them
+ * fails, this one leaves the leaf to it: the leaf then answers to that inner gate's own landing, which spares only the
+ * way to its switch in turn. Otherwise a chain of switches, each sitting in the next one's section, could lock each
+ * other off. Inside a leaf holding this one's switch, the nearest failing gate is the one whose way is spared.
+ */
 function landing(gates: readonly Gate[], i: number, path: string): PrefCondition {
   const gate = gates[i] as Gate;
   for (let j = gates.length - 1; j > i; j -= 1) {
     const inner = gates[j] as Gate;
     if (!inner.holds.some((held) => readOf(gate.reads, held) !== undefined)) continue;
-    return readOf(inner.reads, path) === undefined
-      ? gate.when
-      : { any: [gate.when, { not: inner.when }] };
+    const between = gates.slice(i + 1, j + 1).map((g): PrefCondition => ({ not: g.when }));
+    return { any: [gate.when, ...between] };
   }
   return gate.when;
 }
