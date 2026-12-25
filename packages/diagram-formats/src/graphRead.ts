@@ -7,6 +7,7 @@ import { freshId, type Warnings } from '@weasel-js/registry';
 import type { GraphPage } from './document';
 import { HTML_ENTITIES } from './htmlEntities';
 import { PAGE_MARGIN } from './pageLayout';
+import { itemIdsOf } from './shiftData';
 
 /** Names read in any case (`&AMP;`); every other name matches only in its own case. */
 const CASELESS = new Set(['amp', 'lt', 'gt', 'quot', 'apos', 'nbsp']);
@@ -142,7 +143,7 @@ export interface GraphRead {
 
 /** The page a graph format reads into. */
 export function graphPage(g: GraphRead): GraphPage {
-  const ids = [...g.nodes.map((n) => n.id), ...g.containers.map((c) => c.id)];
+  const ids = itemIdsOf({ nodes: g.nodes, edges: [], containers: g.containers });
   return {
     kind: 'graph',
     id: 'page-1',

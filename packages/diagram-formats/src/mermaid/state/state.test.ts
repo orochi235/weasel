@@ -76,6 +76,15 @@ describe('reading a Mermaid state diagram', () => {
     expect(onlyPage(regions.document).data.containers?.[0]?.lanes?.map((l) => l.id)).toEqual(['X-region-2', 'X-region-3']);
   });
 
+  it('gives a transition an id no concurrent region holds', () => {
+    const read = readStateDiagram('stateDiagram-v2\nstate S {\n a\n --\n b\n}\nS --> region-1');
+    const data = onlyPage(read.document).data;
+    const lanes = data.containers?.flatMap((c) => c.lanes ?? []).map((l) => l.id) ?? [];
+    expect(lanes).toContain('S-region-1');
+    expect(data.edges.find((e) => e.from === 'S' && e.to === 'region-1')!.id).not.toBe('S-region-1');
+    expect(() => documentSpecs(read.document)).not.toThrow();
+  });
+
   it('labels a composite state with a description given before its block', () => {
     expect(page('stateDiagram-v2\nX : Big\nstate X {\n a\n}').data.containers?.[0]).toMatchObject({ id: 'X', label: 'Big' });
   });
