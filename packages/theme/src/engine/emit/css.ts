@@ -7,7 +7,7 @@ import type { RawToken } from '../../model/dtcg/types.ts';
 import type { BakedTheme } from '../bake.ts';
 import { VAR_REF, type AxisDependency } from '../deps.ts';
 import { scrollbarRules, stylesScrollbars } from '../../apply/scrollbars.ts';
-import { chainDecls, toggleDecls, type Context, type Stamp } from './contexts.ts';
+import { chainDecls, gatedDecls, schemeHelper, toggleDecls, type Context, type Stamp } from './contexts.ts';
 
 /** One theme to write as CSS: its baked tokens and the axes each token depends on. */
 export interface EmitInput {
@@ -188,23 +188,62 @@ function contextsOf(plan: Plan, name: string, combo: AxisChoice, themed: boolean
   return out.every((x) => x.value === out[0]?.value) && out.length > 0 ? [{ when: theme, value: out[0].value }] : out;
 }
 
+/** Every plan's axes, the first plan's first and in its order, each axis with every plan's values. */
+function unionAxes(plans: readonly Plan[]): AxisDefs {
+  const out: Record<string, AxisDefs[string]> = {};
+  for (const p of plans) {
+    for (const [name, def] of Object.entries(p.axes)) {
+      const have = getOwn(out, name);
+      if (!have) {
+        setOwn(out, name, def);
+        continue;
+      }
+      const values = { ...have.values };
+      for (const [v, entry] of Object.entries(def.values)) if (!Object.hasOwn(values, v)) setOwn(values, v, entry);
+      setOwn(out, name, { ...have, values });
+    }
+  }
+  return out;
+}
+
+/** Whether `plan` declares every value `combo` stamps. */
+const knows = (plan: Plan, combo: AxisChoice) =>
+  Object.entries(combo).every(([a, v]) => Object.hasOwn(getOwn(plan.axes, a)?.values ?? {}, v));
+
+/**
+ * `color-scheme` at one value of `axis`: each `outer` theme's, gated on its theme, then `plan`'s own, which reads at
+ * its default where it lacks the value. With none of its own, an element outside every outer theme inherits it.
+ */
+function schemeDecls(plan: Plan, outer: readonly Plan[], axis: string, value: string): string[] {
+  const themed = outer.flatMap((p): Context[] => {
+    const scheme = axisScheme(p.schemes, axis, value);
+    return scheme ? [{ when: [['theme', p.theme]], value: scheme }] : [];
+  });
+  return gatedDecls('color-scheme', schemeHelper, themed, axisScheme(plan.schemes, axis, value));
+}
+
 /**
  * `plan`'s axis blocks. `outer` are the themes whose values the blocks also carry, gated on their theme, for an element
  * stamping an axis inside one of them: the default theme's unscoped blocks are the only ones such an element matches.
+ * So the blocks run over every axis and value any of them declares; where `plan` lacks one it reads at its default,
+ * and a combination no theme declares is left out.
  */
 function blocks(lines: string[], plan: Plan, selector: (attrs: string) => string[], outer: readonly Plan[] = []): void {
-  const { axes, names } = plan;
+  const { names } = plan;
+  const axes = unionAxes([plan, ...outer]);
   const covers = (p: Plan, n: string, set: readonly string[]) => p.all(n).length > 0 && set.every((a) => p.all(n).includes(a));
   for (const set of axisSets(axes)) {
-    // A token joins every set inside its own; what it is at the axes left out comes from the element's ancestors.
-    const members = names.filter((n) => covers(plan, n, set) || outer.some((p) => p.names.includes(n) && covers(p, n, set)));
-    const hasOwn = (n: string) => plan.own(n).length > 0;
-    const ownFirst = [...members.filter(hasOwn), ...members.filter((n) => !hasOwn(n))];
     const schemeAxis = set.length === 1 ? set[0] : undefined;
 
     for (const combo of combinations(axes, set)) {
-      const scheme = schemeAxis ? axisScheme(plan.schemes, schemeAxis, getOwn(combo, schemeAxis)!) : undefined;
-      if (ownFirst.length === 0 && !scheme) continue;
+      const varying = knows(plan, combo) ? [plan, ...outer] : outer.filter((p) => knows(p, combo));
+      if (varying.length === 0) continue;
+      // A token joins every set inside its own; what it is at the axes left out comes from the element's ancestors.
+      const members = names.filter((n) => varying.some((p) => p.names.includes(n) && covers(p, n, set)));
+      const hasOwn = (n: string) => plan.own(n).length > 0;
+      const ownFirst = [...members.filter(hasOwn), ...members.filter((n) => !hasOwn(n))];
+      const scheme = schemeAxis ? schemeDecls(plan, outer, schemeAxis, getOwn(combo, schemeAxis)!) : [];
+      if (ownFirst.length === 0 && scheme.length === 0) continue;
       const attrs = set.map((a) => wzlAttr(a, getOwn(combo, a)!)).join('');
       const decls = ownFirst.flatMap((name) => {
         const own = contextsOf(plan, name, combo, false);
@@ -212,7 +251,7 @@ function blocks(lines: string[], plan: Plan, selector: (attrs: string) => string
         const themed = outer.filter((p) => p.names.includes(name)).flatMap((p) => contextsOf(p, name, combo, true));
         return chainDecls(name, [...themed, ...own]);
       });
-      lines.push(...selector(attrs), ...(scheme ? [`  color-scheme: ${scheme};`] : []), ...decls, '}', '');
+      lines.push(...selector(attrs), ...scheme, ...decls, '}', '');
     }
   }
 }
