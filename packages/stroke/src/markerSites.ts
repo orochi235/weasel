@@ -105,9 +105,10 @@ export function markerSites(
         const p = prevDistinct(pl, i);
         let q = nextDistinct(pl, i, n);
         if (q < 0 && pl.closed) q = nextDistinctFromStart(pl, i);
-        if (p < 0 || q < 0) continue;
-        const inDir = dir(pl, p, i)!;
-        const outDir = dir(pl, i, q)!;
+        // A vertex repeating its neighbor on one side points along the other, and one that
+        // never leaves its point along x, as an end does.
+        const inDir = (p >= 0 ? dir(pl, p, i) : null) ?? (q >= 0 ? dir(pl, i, q) : null) ?? X_AXIS;
+        const outDir = (q >= 0 ? dir(pl, i, q) : null) ?? inDir;
         let bx = inDir.x + outDir.x;
         let by = inDir.y + outDir.y;
         // A 180° reversal leaves no bisector; fall back to the arriving direction.

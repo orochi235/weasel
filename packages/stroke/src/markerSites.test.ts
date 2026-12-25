@@ -105,3 +105,36 @@ describe('markerSites', () => {
     expect(markerSites({ points: [5, 5], closed: false }, ALL)).toEqual([]);
   });
 });
+
+describe('markerSites at a mid vertex repeating a neighbor', () => {
+  const run = (points: number[]): Polyline => {
+    const n = points.length / 2;
+    return {
+      points, closed: false,
+      anchorA: Uint32Array.from({ length: n }, (_, i) => i),
+      anchorB: Uint32Array.from({ length: n }, (_, i) => i),
+      anchorT: new Float32Array(n),
+    };
+  };
+  const mids = (points: number[]) => markerSites(run(points), { start: false, mid: true, end: false });
+
+  it('points along the leaving direction when the vertex repeats the start', () => {
+    const [mid, ...rest] = mids([0, 0, 0, 0, 20, 0]);
+    expect(rest).toEqual([]);
+    expect(mid).toMatchObject({ role: 'mid', x: 0, y: 0 });
+    expect(mid.angle).toBeCloseTo(0, 9);
+  });
+
+  it('points along the arriving direction when the vertex repeats the end', () => {
+    const [mid, ...rest] = mids([0, 0, 0, 20, 0, 20]);
+    expect(rest).toEqual([]);
+    expect(mid).toMatchObject({ role: 'mid', x: 0, y: 20 });
+    expect(mid.angle).toBeCloseTo(Math.PI / 2, 9);
+  });
+
+  it('points along x on a path that never leaves its point', () => {
+    const got = mids([5, 5, 5, 5, 5, 5]);
+    expect(got).toHaveLength(1);
+    expect(got[0]).toMatchObject({ x: 5, y: 5, angle: 0 });
+  });
+});
