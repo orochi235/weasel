@@ -117,6 +117,16 @@ describe('fitViewToBounds', () => {
     expect(screenCy).toBe(100);
   });
 
+  it('fits into a frame under 1 px at that frame\'s own size', () => {
+    const v = fitViewToBounds({ x: 0, y: 0, width: 100, height: 100 }, { width: 0.5, height: 200 }, CURRENT, { padding: 0, minScale: 0 });
+    expect(v.scale.x).toBeCloseTo(0.005, 12);
+  });
+
+  it('still leaves 1 px of room when padding would use up a small frame', () => {
+    const v = fitViewToBounds({ x: 0, y: 0, width: 100, height: 100 }, { width: 10, height: 10 }, CURRENT, { padding: 16, minScale: 0 });
+    expect(v.scale.x).toBeCloseTo(0.01, 12);
+  });
+
   it('fits zero-width bounds along the height they have', () => {
     const v = fitViewToBounds({ x: 10, y: 0, width: 0, height: 100 }, { width: 200, height: 200 }, CURRENT, { padding: 0 });
     expect(v.scale.y).toBeCloseTo(2);

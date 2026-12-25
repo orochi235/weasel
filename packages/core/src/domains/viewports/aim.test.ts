@@ -58,6 +58,17 @@ describe('viewForAim', () => {
     expect(viewForAim(rect, size, 'exact')).toEqual(v);
   });
 
+  it('fits an exact and a contain aim into a frame under 1 px wide at that width', () => {
+    const size = { width: 0.5, height: 50 };
+    const rect = { x: 0, y: 0, width: 100, height: 50 };
+    const exact = viewForAim(rect, size, 'exact');
+    expect(exact.scale.x).toBeCloseTo(0.005, 12);
+    const back = aimRectOf(exact, size);
+    expect(back.width).toBeCloseTo(100, 9);
+    expect(back.height).toBeCloseTo(50, 9);
+    expect(viewForAim(rect, size, 'contain').scale.x).toBeCloseTo(0.005, 12);
+  });
+
   it('keeps an unflipped aim a plain rect', () => {
     expect(aimRectOf({ x: 1, y: 2, scale: { x: 1, y: 1 } }, { width: 10, height: 10 })).toStrictEqual({ x: 1, y: 2, width: 10, height: 10 });
   });
