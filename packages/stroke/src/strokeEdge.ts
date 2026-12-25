@@ -7,9 +7,11 @@ import { resolveScreenLength } from '@weasel-js/paint';
 import { anchorSlot, extractPolylines, type Polyline } from '@weasel-js/geom/tessellate';
 import type { Stroke, VertexWidth } from '@weasel-js/paint';
 import { alignedFill, type AlignedFill } from './alignedFill';
+import { dashPolylines } from './tessellate/dash';
 import { strokeFlattening } from './tessellate/flattening';
 import { nibWidthScale } from './tessellate/nib';
 import { cornerResolved, widthHasInk } from './tessellate/stroke';
+import { windowRibbon } from './tessellate/ribbonWindow';
 import { populateWidths, type WidthScale } from './tessellate/vertexWidths';
 import { windowTrim } from './trim/windowPolylines';
 
@@ -74,7 +76,8 @@ export interface StrokeEdgeOptions {
  * is, at twice the distance; a point beside a side it leaves bare is measured
  * to the inked one across the ink. Past an open end the cap decides how far the
  * edge runs: to the end for a butt cap, half the width beyond for a square one,
- * and round the end for a round one. Joins and markers are not considered.
+ * and round the end for a round one, at a dash's ends as at the line's: a gap
+ * between dashes has no edge. Joins and markers are not considered.
  * `null` when the path has no segment of any length, the stroke has no width,
  * which draws nothing whatever its per-vertex widths, or it inks no side of any.
  */
@@ -100,7 +103,7 @@ export function nearestStrokeEdge(
   // Every segment's nearest place first, then the sides measured nearest first, so a segment that cannot beat the
   // best so far is never probed against the fill.
   const places: SegmentPlace[] = [];
-  for (const pl of drawnRuns(path, whole, stroke)) {
+  for (const pl of drawnRuns(path, whole, stroke, true)) {
     const n = pl.points.length / 2;
     const segCount = pl.closed ? n : n - 1;
     // An open run's caps sit on its first and last spans of any length, as the ribbon puts them.
@@ -234,11 +237,18 @@ export function flatOutline(
   return polylines;
 }
 
-/** The runs of `whole`, the flattened outline, that `stroke` draws along `path`: windowed by its trim, so a
- *  trimmed-away stretch has no edge and a cut end takes the cap. */
-export function drawnRuns(path: Path, whole: Polyline[], stroke: Stroke): Polyline[] {
-  if (stroke.trim === undefined) return whole;
-  return windowTrim(whole, path, stroke.trim)?.windowed.map((run) => run.polyline) ?? [];
+/** The runs of `whole`, the flattened outline, that `stroke` draws along `path`: windowed by its trim, and with
+ *  `dashed` cut into its dashes as the ribbon cuts them, so a stretch it leaves bare has no edge and a cut end takes
+ *  the cap. */
+export function drawnRuns(path: Path, whole: Polyline[], stroke: Stroke, dashed = false): Polyline[] {
+  if (!dashed || stroke.dash === undefined) {
+    if (stroke.trim === undefined) return whole;
+    return windowTrim(whole, path, stroke.trim)?.windowed.map((run) => run.polyline) ?? [];
+  }
+  if (stroke.trim === undefined) return dashPolylines(whole, stroke.dash, undefined, undefined, stroke.dashOffset);
+  // The pattern runs from where the untrimmed stroke puts it, over the untrimmed length, as the ribbon's does.
+  const { runs, phases, dashLength } = windowRibbon(whole, windowTrim(whole, path, stroke.trim), null, undefined, undefined, true);
+  return dashPolylines(runs, stroke.dash, phases, dashLength, stroke.dashOffset);
 }
 
 /** The source anchor whose cut corner the flattened segment from point `i` to point `j` of `pl` lies on: the one

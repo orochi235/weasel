@@ -1080,6 +1080,12 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   the first place the normal from the path leaves the stroke's flattened fill (inner) or enters it (outer), and the gap
   is measured to the capped edge. The hit carries no unclipped distances: the Girth tool's `gripAt` starts a drag from
   the stored widths, never from the hit's, so grabbing a clipped edge without moving it stores nothing new.
+- 2026-12-25 (scour fix 1786, stroke.markers D3, cleared): `nearestStrokeEdge` cuts its runs into the dashes the
+  ribbon draws (the same pattern length, `dashOffset` and trim phase), so a gap between dashes has no edge and each
+  dash's ends take the cap; the Girth tool no longer grabs a stroke in a gap. The fill an aligned stroke is cut to is
+  still the whole path's. `strokeEdgesAtAnchors` still ignores dashes, so a width point on an anchor in a gap reads
+  its own widths rather than a neighboring dash's. Keeping gaps grabbable, as picking once counted them (7abd2f96d2,
+  2026-12-10), was what it did; picking has left gaps open since 1db8317134 (2026-12-22).
 - Open (2026-11-10, property tests): an ellipse a few pixels across flattens, at the renderer's half-pixel
   tolerance, to a few facets whose miters stand off its even outset by up to a pixel, and its drawn box follows
   the true curve instead. Whether the drawn box should follow the mesh at that size is unsettled; the property

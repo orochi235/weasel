@@ -32,6 +32,14 @@ describe('strokeEdgesAtAnchors', () => {
     expect(edges[0]).toEqual({ left: 1, right: 1 });
   });
 
+  it('reads an anchor in a gap between dashes at its own widths', () => {
+    const line = new PathBuilder().moveTo(0, 0).lineTo(15, 0).lineTo(100, 0).build();
+    const at: AnchorNormal = { at: { x: 15, y: 0 }, normal: { x: 0, y: 1 } };
+    const edges = strokeEdgesAtAnchors(line, { ...stroke, dash: [10, 10], vertexWidths: [4, 20, 4] }, [null, at, null]);
+    expect(edges[1]!.left).toBeCloseTo(10, 5);
+    expect(edges[1]!.right).toBeCloseTo(10, 5);
+  });
+
   it('answers null for an anchor the trim leaves undrawn', () => {
     const ends: AnchorNormal[] = [0, 100].map((x) => ({ at: { x, y: 0 }, normal: { x: 0, y: 1 } }));
     const line = new PathBuilder().moveTo(0, 0).lineTo(100, 0).build();

@@ -231,6 +231,18 @@ describe('nearestStrokeEdge', () => {
     });
   });
 
+  it('finds no edge in a gap between dashes, and caps each dash\'s ends', () => {
+    const dashed: Stroke = { ...stroke, dash: [10, 10] };
+    // The gap from 10 to 20 is bare: the nearest edges are the corners of the dashes either side.
+    for (const more of [{}, { trim: { start: 0.05 } }] as const) {
+      const hit = nearestStrokeEdge(LINE, { ...dashed, ...more }, 15, 1)!;
+      expect(hit.gap).toBeCloseTo(Math.hypot(5, 1), 6);
+      expect([10, 20]).toContain(Math.round(hit.outline.x));
+    }
+    expect(nearestStrokeEdge(LINE, { ...dashed, cap: 'round' }, 13, 0)!.gap).toBeCloseTo(1, 6);
+    expect(nearestStrokeEdge(LINE, { ...dashed, dashOffset: 10 }, 15, 1)!.gap).toBeCloseTo(-1, 6);
+  });
+
   it('answers null for a stroke of no width, which draws nothing whatever its per-vertex widths', () => {
     expect(nearestStrokeEdge(LINE, { ...stroke, width: 0, vertexWidths: [4, 4] }, 30, 3)).toBeNull();
     expect(nearestStrokeEdge(LINE, { ...stroke, width: { px: 0 }, vertexWidths: [4, 4] }, 30, 3)).toBeNull();
