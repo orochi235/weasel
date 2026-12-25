@@ -1,4 +1,7 @@
-import { asNodeId, createCommitSelectionOps, defaultCommitAdapter, useDepSource, type InsertDep, type PresetComponentProps } from '@weasel-js/core';
+import {
+  asNodeId, createCommitSelectionOps, defaultCommitAdapter, insertSite, useDepRegistry, useDepSource,
+  type InsertDep, type PresetComponentProps, type RectPose,
+} from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
 import type { InsertStyle } from '@weasel-js/editing';
 import type { BoxData, LabelData } from './drawBox';
@@ -6,22 +9,35 @@ import { useStoatPrefs } from './prefs';
 
 /** Stoat's `insert` dep, as a component of Stoat's preset: the canvas renders it with the scene it draws, after the
  *  kit's `insert` preset's component, so it covers that one's dep. An insert of the kind `box` makes a box and its
- *  label on the boxes layer as one undo entry; any other kind goes to the dep it covers. */
+ *  label as one undo entry, in the group the reader has entered or else on the boxes layer; any other kind goes to
+ *  the dep it covers. */
 export function BoxInsert({ scene }: PresetComponentProps) {
   // The same store Stoat opened: the same storage, prefix, and schema.
   const prefs = useStoatPrefs();
+  const registry = useDepRegistry();
+  // Read at each call, so a group left, deleted, or locked mid-drag is not drawn into.
+  const siteFor = (at?: { x: number; y: number }) => {
+    const site = insertSite(scene, {
+      at, into: registry.get('insertInto')?.get(), canDropInto: registry.get('canDropInto'),
+    });
+    return { site, layer: site.parent === null ? 'boxes' : site.layer };
+  };
   useDepSource('insert', (below): InsertDep => ({
-    layer: () => 'boxes',
+    layer: () => siteFor().layer,
     // Another kind's node is the covered dep's answer: the Group action asks it for a group's data.
     peek: (bounds, extras, ends) => (extras.kind === 'box' ? null : below()?.peek?.(bounds, extras, ends) ?? null),
     commit(bounds, extras, ends, select) {
       if (extras.kind !== 'box') return below()?.commit(bounds, extras, ends, select) ?? null;
+      const { x, y, width, height } = bounds;
+      const { site, layer } = siteFor(ends?.site ?? ends?.start ?? { x, y });
+      // A locked layer takes no box: null tells the drag its insert was refused.
+      if (scene.layers.find((l) => l.id === layer)?.locked) return null;
+      const id = scene.mintId();
+      const pose = site.local({ x, y, width, height }) as RectPose;
       // --8<-- [start:insert-params]
       // The box tool's options arrive as params of the insert: a kind of Stoat's own carries every param through, and
       // the kit gathers the style params, the stroke's width among them, under `style`.
       const { label: text, style } = extras as { label?: unknown; style?: InsertStyle };
-      const id = scene.mintId();
-      const { x, y, width, height } = bounds;
       // Painted in the preferences' colors, read as the box is made.
       const box: BoxData = {
         role: 'box',
@@ -31,11 +47,11 @@ export function BoxInsert({ scene }: PresetComponentProps) {
       const label: LabelData = { role: 'label', text: typeof text === 'string' ? text : 'Drawn' };
       // --8<-- [end:insert-params]
       const applied = scene.applyBatch([
-        ops.insert({ node: { id, kind: 'mark', layer: 'boxes', parent: null, pose: { x, y, width, height }, data: box } }),
+        ops.insert({ node: { id, kind: 'mark', layer, parent: site.parent, pose, data: box } }),
         ops.insert({
           node: {
-            id: asNodeId(`${id}-label`), kind: 'mark', layer: 'boxes', parent: id, pickable: false,
-            pose: { x: 0, y: 0, width, height }, data: label,
+            id: asNodeId(`${id}-label`), kind: 'mark', layer, parent: id, pickable: false,
+            pose: { x: 0, y: 0, width: pose.width, height: pose.height }, data: label,
           },
         }),
         // The press cleared the selection; this puts it in the entry, so an undo brings it back.
