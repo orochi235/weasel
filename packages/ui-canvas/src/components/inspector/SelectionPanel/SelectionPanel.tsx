@@ -31,7 +31,7 @@ import { sectionsInScopes } from './scopes';
 import { PanelMarksContext, panelMarkedPaths, panelDraws, type PanelMarks } from '@weasel-js/ui/components/PanelCells';
 import s from './SelectionPanel.module.css';
 import { holdScope, type HoldProps } from '@weasel-js/ui/components/Disabled';
-import { compositeKey, sameList } from '@weasel-js/registry';
+import { compositeKey, identityKeyOf, sameList } from '@weasel-js/registry';
 
 
 
@@ -152,7 +152,8 @@ export function SelectionPanel<TData, TLayer extends string, TPose>(
   const locked = nodes.every((n) => scene.isLocked(n.id));
   const kinds = nodes.map((n) => routeKind(routing, n.data, n));
   const records = nodes.map((n) => nodeRecord(n, (node) => paintAbove(scene, node as never)));
-  const selectionKey = compositeKey(nodes.map((n) => n.id));
+  // The scene is part of it: another scene handed in with nodes of the same ids starts each control's memory over.
+  const selectionKey = compositeKey([identityKeyOf(scene), ...nodes.map((n) => n.id)]);
   const scope = conditionedSections(kinds, properties, records, renderers?.alias !== undefined, props.markHidden === true, props.over);
   const sections = sectionsInScopes(scope.sections, scene, nodes, props.units);
   const panelLeaves = sections.flatMap(panelRowsOf).flatMap((row) => row.leaves);
