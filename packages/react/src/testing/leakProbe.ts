@@ -370,14 +370,20 @@ function watchMedia({ scope, records, replace }: Patch): void {
   });
 }
 
-/** Runs every pending callback in `map` but an interval's, and says how many ran. */
+/**
+ * Runs every pending callback in `map` but an interval's, and says how many ran. One canceled by a callback run
+ * before it in the same pass is no longer in `map`, and does not run.
+ */
 function runAll(map: Map<number, Pending>): number {
-  const due = [...map.values()].filter((p) => p.rec.kind !== 'interval');
-  for (const p of due) {
+  const due = [...map].filter(([, p]) => p.rec.kind !== 'interval');
+  let ran = 0;
+  for (const [id, p] of due) {
+    if (map.get(id) !== p) continue;
     p.clear();
     p.run();
+    ran++;
   }
-  return due.length;
+  return ran;
 }
 
 /** Install the probe. Everything registered from here on is tracked; call `restore` when done. */
