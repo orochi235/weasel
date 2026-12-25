@@ -50,9 +50,6 @@ d286b03835; two `major` changesets; merges clean onto the fourth; its lanes layo
 `docs/PERF.md` entry or a benchmark), and whatever else the guided-drive session ("Weasel skulkr guided fix rounds") sends as green. It commits nothing more to a
 branch once it is in a batch, and it is filing 1705's sibling bugs in the other chapters itself.
 
-1747's fixer reports `check:proto-index` failing on `main` at `createPaintAction.ts:99` and `theme/src/engine/entries.ts:165`. The third batch's gate passed that
-check twice on the same code, and both lines date from November, so suspect the fixer's setup first; not reproduced here.
-
 **Traps met.** `npm run test:batch` stops one half when the other fails, so the halves run apart, each started in a session of its own so `/clear` cannot take it. A
 fleet job other than vitest can resolve `@weasel-js/*` to the node's own `~/src/weasel`, giving hundreds of false type errors or a missing export: count
 `/src/weasel/packages` in `node_modules/@msb235/alpo/dist/tsconfig.json` first; a vitest start under `CI=1` earlier in the same job clears that one. A
