@@ -7,27 +7,19 @@ import { bidiClassOf, canonicalBracket, pairedBracket } from '@weasel-js/bidi';
 
 /**
  * Every value of the Unicode Script property through Unicode 17, but the three
- * that join their neighbors (Common, Inherited, Unknown). The runtime's
- * `\p{Script=…}` answers which one a character is in; a name it does not know
+ * that join their neighbors (Common, Inherited, Unknown), each as its ISO 15924
+ * code: the name HarfBuzz reads, and an alias the runtime's `\p{Script=…}`
+ * takes. That answers which one a character is in; a code it does not know
  * yet is skipped, and its characters join their neighbors too.
  */
-export const SCRIPT_NAMES = `Latin Arabic Cyrillic Han Hiragana Katakana Hangul Devanagari Greek Hebrew Thai Bengali
-Tamil Telugu Gujarati Kannada Malayalam Gurmukhi Oriya Sinhala Myanmar Khmer Lao Georgian Armenian
-Ethiopic Tibetan Syriac Thaana Nko Mongolian Bopomofo Javanese Balinese Adlam Samaritan Mandaic
-Cherokee Canadian_Aboriginal Ogham Runic Yi Old_Italic Gothic Deseret Tagalog Hanunoo Buhid Tagbanwa
-Limbu Tai_Le Linear_B Ugaritic Shavian Osmanya Cypriot Braille Buginese Coptic New_Tai_Lue Glagolitic
-Tifinagh Syloti_Nagri Old_Persian Kharoshthi Cuneiform Phoenician Phags_Pa Sundanese Lepcha Ol_Chiki
-Vai Saurashtra Kayah_Li Rejang Lycian Carian Lydian Cham Tai_Tham Tai_Viet Avestan Egyptian_Hieroglyphs
-Bamum Lisu Meetei_Mayek Imperial_Aramaic Old_South_Arabian Inscriptional_Parthian Inscriptional_Pahlavi
-Old_Turkic Kaithi Batak Brahmi Chakma Meroitic_Cursive Meroitic_Hieroglyphs Miao Sharada Sora_Sompeng
-Takri Caucasian_Albanian Bassa_Vah Duployan Elbasan Grantha Pahawh_Hmong Khojki Linear_A Mahajani
-Manichaean Mende_Kikakui Modi Mro Old_North_Arabian Nabataean Palmyrene Pau_Cin_Hau Old_Permic
-Psalter_Pahlavi Siddham Khudawadi Tirhuta Warang_Citi Ahom Anatolian_Hieroglyphs Hatran Multani
-Old_Hungarian SignWriting Bhaiksuki Marchen Newa Osage Tangut Masaram_Gondi Nushu Soyombo
-Zanabazar_Square Dogra Gunjala_Gondi Makasar Medefaidrin Hanifi_Rohingya Sogdian Old_Sogdian Elymaic
-Nandinagari Nyiakeng_Puachue_Hmong Wancho Chorasmian Dives_Akuru Khitan_Small_Script Yezidi
-Cypro_Minoan Old_Uyghur Tangsa Toto Vithkuqi Kawi Nag_Mundari Garay Gurung_Khema Kirat_Rai Ol_Onal
-Sunuwar Todhri Tulu_Tigalari Sidetic Tai_Yo Beria_Erfe Tolong_Siki`.split(/\s+/);
+export const SCRIPT_NAMES = `Latn Arab Cyrl Hani Hira Kana Hang Deva Grek Hebr Thai Beng Taml Telu Gujr Knda Mlym Guru Orya Sinh Mymr Khmr
+Laoo Geor Armn Ethi Tibt Syrc Thaa Nkoo Mong Bopo Java Bali Adlm Samr Mand Cher Cans Ogam Runr Yiii Ital Goth
+Dsrt Tglg Hano Buhd Tagb Limb Tale Linb Ugar Shaw Osma Cprt Brai Bugi Copt Talu Glag Tfng Sylo Xpeo Khar Xsux
+Phnx Phag Sund Lepc Olck Vaii Saur Kali Rjng Lyci Cari Lydi Cham Lana Tavt Avst Egyp Bamu Lisu Mtei Armi Sarb
+Prti Phli Orkh Kthi Batk Brah Cakm Merc Mero Plrd Shrd Sora Takr Aghb Bass Dupl Elba Gran Hmng Khoj Lina Mahj
+Mani Mend Modi Mroo Narb Nbat Palm Pauc Perm Phlp Sidd Sind Tirh Wara Ahom Hluw Hatr Mult Hung Sgnw Bhks Marc
+Newa Osge Tang Gonm Nshu Soyo Zanb Dogr Gong Maka Medf Rohg Sogd Sogo Elym Nand Hmnp Wcho Chrs Diak Kits Yezi
+Cpmn Ougr Tnsa Toto Vith Kawi Nagm Gara Gukh Krai Onao Sunu Todr Tutg Sidt Tayo Berf Tols`.split(/\s+/);
 
 /** Characters that take the script of the text around them. */
 const SHARED = /^[\p{Script=Common}\p{Script=Inherited}\p{Script=Unknown}]$/u;
@@ -53,7 +45,7 @@ function scriptTests(): Map<string, RegExp> {
 function scriptOf(ch: string, current: string | null): string | null {
   if (SHARED.test(ch)) return null;
   // Most text is Latin, and the letters below U+0250 that are not shared are all Latin.
-  if (ch.codePointAt(0)! < 0x250) return 'Latin';
+  if (ch.codePointAt(0)! < 0x250) return 'Latn';
   const all = scriptTests();
   if (current !== null && all.get(current)?.test(ch)) return current;
   for (const [name, test] of all) if (test.test(ch)) return name;
@@ -66,6 +58,10 @@ export interface ScriptPiece {
   end: number;
   /** Whether the script reads right to left, which HarfBuzz shapes it in. */
   rtl: boolean;
+  /** The piece's script as an ISO 15924 code (`'Latn'`, `'Arab'`), or null when
+   *  the text has no letter of any script. A piece a closing bracket opens may
+   *  hold only shared characters and still has its opener's script. */
+  script: string | null;
 }
 
 /** An open bracket still waiting for its close, and the script it opened in. */
@@ -118,7 +114,7 @@ export function scriptPieces(text: string): ScriptPiece[] {
       if (current === null) {
         for (const o of open) o.script ??= script;
       } else if (script !== current) {
-        pieces.push({ start, end: at, rtl: rtl ?? false });
+        pieces.push({ start, end: at, rtl: rtl ?? false, script: current });
         start = at;
         rtl = null;
       }
@@ -134,6 +130,6 @@ export function scriptPieces(text: string): ScriptPiece[] {
     }
     at += ch.length;
   }
-  if (at > start) pieces.push({ start, end: at, rtl: rtl ?? false });
+  if (at > start) pieces.push({ start, end: at, rtl: rtl ?? false, script: current });
   return pieces;
 }

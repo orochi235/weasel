@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
-import { Feature, Font } from './vendor/harfbuzzjs/index';
+import { Buffer, Feature, Font } from './vendor/harfbuzzjs/index';
 import { loadShaper, type TextShaper } from './index';
 import { ARABIC, DEVANAGARI, LATIN } from './__fixtures__/fonts';
 
@@ -105,6 +105,17 @@ describe('loadShaper — features, outlines and mixed scripts', () => {
     // A language whose forms the face does not distinguish draws the default.
     expect(gids(shaper.shape(ARABIC, 'م', [], 'ar'))).toEqual(gids(plain));
     expect(shaper.shape(ARABIC, 'م', [], '')).toBe(plain);
+  });
+
+  it('shapes a piece a closing bracket opens in its opener\'s script, though it holds no letter of it', () => {
+    const set = vi.spyOn(Buffer.prototype, 'setScript');
+    try {
+      // `) 123` holds no Arabic letter; the face's Urdu or Sindhi digits need HarfBuzz told it is Arabic.
+      shaper.shape(ARABIC, 'متن (ABC) 123', [], 'ur');
+      expect(set.mock.calls.map(([s]) => s)).toEqual(['Arab', 'Latn', 'Arab']);
+    } finally {
+      set.mockRestore();
+    }
   });
 
   it('hands back the same array for the same request', () => {

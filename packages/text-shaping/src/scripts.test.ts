@@ -42,6 +42,12 @@ describe('scriptPieces', () => {
     expect(cut('x\nabc (שלום) def')).toEqual([['x\nabc (', 'ltr'], ['שלום', 'rtl'], [') def', 'ltr']]);
   });
 
+  it('names each piece\'s script, a piece a closing bracket opens included', () => {
+    const scripts = (text: string) => scriptPieces(text).map(({ start, end, script }) => [text.slice(start, end), script]);
+    expect(scripts('متن (ABC) 123')).toEqual([['متن (', 'Arab'], ['ABC', 'Latn'], [') 123', 'Arab']]);
+    expect(scripts('12, 34')).toEqual([['12, 34', null]]);
+  });
+
   it('leaves an unmatched closing bracket with the piece before it', () => {
     expect(cut('שלום) x')).toEqual([['שלום) ', 'rtl'], ['x', 'ltr']]);
   });
@@ -58,9 +64,9 @@ describe('scriptPieces', () => {
     // Adlam is astral and right to left.
     const text = 'a𞤀𞤁b';
     expect(scriptPieces(text)).toEqual([
-      { start: 0, end: 1, rtl: false },
-      { start: 1, end: 5, rtl: true },
-      { start: 5, end: 6, rtl: false },
+      { start: 0, end: 1, rtl: false, script: 'Latn' },
+      { start: 1, end: 5, rtl: true, script: 'Adlm' },
+      { start: 5, end: 6, rtl: false, script: 'Latn' },
     ]);
   });
 

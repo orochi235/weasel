@@ -198,7 +198,7 @@ class HarfBuzzShaper implements TextShaper {
           if (start >= end) continue;
           buffer.reset();
           add(buffer, start, end);
-          this.#piece(buffer, rec, piece.rtl, hbFeatures, lang, from, out);
+          this.#piece(buffer, rec, piece.rtl, piece.script, hbFeatures, lang, from, out);
         }
       }));
     }
@@ -223,13 +223,16 @@ class HarfBuzzShaper implements TextShaper {
 
   /** Shape the buffered run and append its glyphs in logical order, their clusters counted from `from`. */
   #piece(
-    buffer: HbBuffer, rec: FaceRecord, rtl: boolean, features: HbFeature[], lang: string | undefined,
-    from: number, out: ShapedGlyph[],
+    buffer: HbBuffer, rec: FaceRecord, rtl: boolean, script: string | null, features: HbFeature[],
+    lang: string | undefined, from: number, out: ShapedGlyph[],
   ): void {
     const hb = this.#hb;
     buffer.setDirection(rtl ? hb.Direction.RTL : hb.Direction.LTR);
+    // Set rather than guessed: a piece a closing bracket opens may hold only shared characters, which name no script,
+    // and the face's forms for the script and language (Urdu digits) would be lost.
+    if (script !== null) buffer.setScript(script);
     if (lang !== undefined) buffer.setLanguage(lang);
-    // Fills in the script, and the language when none was set; what was set stands.
+    // Fills in the script when the text has none, and the language when none was set; what was set stands.
     buffer.guessSegmentProperties();
     // Marks keep clusters of their own, so each lands in the slot of the
     // character it was written as rather than merging into its base's.
