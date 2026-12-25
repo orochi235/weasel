@@ -61,6 +61,28 @@ describe('<PaletteLab> copy confirmations', () => {
     await settle();
     expect(tokens().textContent).toBe('Copy as tokens');
     expect(preset()).toHaveAccessibleName(`Copy ${name} as source`);
+    expect(screen.getByText('The browser refused to copy the tokens.')).toHaveAttribute('role', 'status');
+    expect(screen.getByText(`The browser refused to copy ${name}.`)).toHaveAttribute('role', 'status');
+  });
+
+  it('replaces a confirmation with the failure when a later copy is refused', async () => {
+    renderWithIcons(<PaletteLab />);
+    fireEvent.click(tokens());
+    fireEvent.click(preset());
+    await settle();
+    expect(tokens().textContent).toBe('Copied');
+    expect(preset()).toHaveAccessibleName(`Copied ${name}`);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: vi.fn(() => Promise.reject(new Error('denied'))) },
+      configurable: true,
+    });
+    fireEvent.click(tokens());
+    fireEvent.click(preset());
+    await settle();
+    expect(tokens().textContent).toBe('Copy as tokens');
+    expect(preset()).toHaveAccessibleName(`Copy ${name} as source`);
+    expect(screen.getByText('The browser refused to copy the tokens.')).toBeInTheDocument();
+    expect(screen.getByText(`The browser refused to copy ${name}.`)).toBeInTheDocument();
   });
 
   it('leaves no confirmation timer behind on unmount', async () => {
