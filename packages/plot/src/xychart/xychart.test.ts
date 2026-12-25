@@ -141,6 +141,15 @@ describe('xychart edits', () => {
     expect(xyValueAt(layout.value, layout.value.position(42.3))).toBe(42);
     expect(xyValueAt(layout.value, layout.value.position(57.8))).toBe(58);
   });
+
+  it('xyValueAt reaches a set end off the rounding grid exactly, on it or past it', () => {
+    const odd: XyChartData = { ...SALES, y: { min: 0.07, max: 9.81 } };
+    const { layout } = byKey(odd);
+    for (const v of [9.81, 12]) expect(xyValueAt(layout.value, layout.value.position(v), odd.y)).toBe(9.81);
+    for (const v of [0.07, -2]) expect(xyValueAt(layout.value, layout.value.position(v), odd.y)).toBe(0.07);
+    // An end not set lets the value run past it.
+    expect(xyValueAt(layout.value, layout.value.position(12), { min: 0.07 })).toBe(12);
+  });
 });
 
 describe('xyScales', () => {

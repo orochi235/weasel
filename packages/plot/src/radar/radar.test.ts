@@ -199,6 +199,27 @@ describe('radar edits', () => {
     expect(radarValueAt(layout, 3, { x: at.x, y: at.y + 30 })).toBe(42);
   });
 
+  it('radarValueAt reaches an end off the rounding grid exactly, either way round', () => {
+    const at = (data: RadarData, value: number, open = false) => {
+      const { layout } = byKey(data);
+      return radarValueAt(layout, 0, layout.scale.point(0, value), open);
+    };
+    const odd: RadarData = { ...GRADES, max: 9.81 };
+    expect(at(odd, 9.81)).toBe(9.81);
+    expect(at(odd, 12)).toBe(9.81);
+    expect(at(odd, 5.04)).toBe(5);
+    const inner: RadarData = { ...GRADES, min: 0.07, max: 10 };
+    expect(at(inner, 0.07)).toBe(0.07);
+    expect(at(inner, -3)).toBe(0.07);
+    // Open, only the center is exact; past the rim reads on.
+    expect(at({ ...inner, max: undefined, curves: [{ id: 'c', values: [9.81] }] }, 0.07, true)).toBe(0.07);
+    // A reversed domain: the center holds the larger value.
+    const reversed: RadarData = { ...GRADES, min: 9.81, max: 0.07 };
+    expect(at(reversed, 9.81)).toBe(9.81);
+    expect(at(reversed, 0.07)).toBe(0.07);
+    expect(at(reversed, -1)).toBe(0.07);
+  });
+
   it('the editor puts a move handle on each point, and a drag proposes the value under the pointer', () => {
     const { layout, get } = byKey(GRADES);
     const point = get('point:1:1')!;
