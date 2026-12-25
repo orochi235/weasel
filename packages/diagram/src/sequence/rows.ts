@@ -303,6 +303,8 @@ export function walkRows(data: SequenceData, m: SeqMeasure, cols: Columns, top: 
     const cross = walk.lifeline.get(id)?.y1 ?? null;
     while (stack.length > 0) walk.close(id, cross ?? bottom + SEQ.footer, undefined, cross !== null);
   }
+  // Bars close inner first; drawn in that order an outer bar would cover the one nested in it. Outer ones go first.
+  walk.out.activations.sort((p, q) => p.depth - q.depth);
   walk.out.bottom = bottom;
   return walk.out;
 }

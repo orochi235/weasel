@@ -274,3 +274,14 @@ it('gives the slots either side of a mark their own drop positions, in order', (
   expect([...ys].sort((p, q) => p - q)).toEqual(ys);
   expect(new Set(ys).size).toBe(ys.length);
 });
+
+it('lists outer activations before the bars nested in them, so a nested bar draws on top', () => {
+  const l = sequenceLayout({
+    participants: [{ id: 'a' }, { id: 'b' }],
+    steps: [
+      { ...msg('m1', 'a', 'b'), activate: 'to' }, { ...msg('m2', 'a', 'b'), activate: 'to' },
+      { ...msg('r2', 'b', 'a'), deactivate: 'from' }, { ...msg('r1', 'b', 'a'), deactivate: 'from' },
+    ],
+  });
+  expect(l.activations.map((a) => a.depth)).toEqual([0, 1]);
+});
