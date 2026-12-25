@@ -27,7 +27,7 @@ import { PowerlineSlotContext } from '../Powerline/slot';
 import { usePowerlineProps } from './powerlineProps';
 
 /** What {@link Badge} takes whatever its shape: every prop of {@link BadgeProps}
- *  but `shape`, `shapeParams`, and the DOM attributes it passes through. */
+ *  but `shape`, `shapeParams`, `base`, `baseParams`, and the DOM attributes it passes through. */
 export interface BadgeOwnProps extends AppearanceProps {
   variant?: BadgeVariant;
   size?: BadgeSize;
@@ -46,9 +46,6 @@ export interface BadgeOwnProps extends AppearanceProps {
   breakStyle?: 'slice' | 'clone';
   /** When set, perimeter-pattern shapes (beavis, cloud, postage, scalloped) continuously shift their pattern. */
   crawl?: boolean | number;
-  /** Compose-mode: base shape underneath the badge content. When set, overrides the `shape` prop. */
-  base?: BadgeBase;
-  baseParams?: BadgeBaseParams[BadgeBase];
   /** Compose-mode: layered effects applied around / over the base. */
   effects?: BadgeEffectSpec[];
   /** Inside a `Powerline`: the cap on this badge's end edge, which the next segment's start edge adopts. */
@@ -86,12 +83,25 @@ export type BadgeDomProps = Omit<
 >;
 
 /**
- * Props for {@link Badge}. Discriminated on `shape` so `shapeParams` is typed
- * to the chosen shape's own parameters.
+ * A badge's `shape` and `shapeParams`, discriminated on `shape` so the params are typed to that shape's own. A shape
+ * with params names itself: with no `shape` the badge is a pill, which takes none. A `shape` held as any
+ * {@link BadgeShape} may go without params.
  */
-export type BadgeProps = {
-  [S in BadgeShape]: BadgeOwnProps & BadgeDomProps & { shape?: S; shapeParams?: BadgeShapeParams[S] };
-}[BadgeShape];
+export type BadgeShapeProps =
+  | { [S in BadgeShape]: S extends 'pill' ? { shape?: S; shapeParams?: BadgeShapeParams[S] } : { shape: S; shapeParams?: BadgeShapeParams[S] } }[BadgeShape]
+  | { shape?: BadgeShape; shapeParams?: undefined };
+
+/**
+ * Compose-mode: `base` is the outline underneath the badge content, and when set it overrides `shape`. `baseParams`
+ * is typed to that base's own params, and goes only with a `base`. A `base` held as any {@link BadgeBase} may go
+ * without params.
+ */
+export type BadgeBaseProps =
+  | { [B in BadgeBase]: { base: B; baseParams?: BadgeBaseParams[B] } }[BadgeBase]
+  | { base?: BadgeBase; baseParams?: undefined };
+
+/** Props for {@link Badge}: its own, the DOM attributes it passes through, its shape and its base. */
+export type BadgeProps = BadgeOwnProps & BadgeDomProps & BadgeShapeProps & BadgeBaseProps;
 
 function badgeStyle(
   appearance: CSSProperties | undefined, insets: { top: number; right: number; bottom: number; left: number },

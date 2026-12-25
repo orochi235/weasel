@@ -8032,3 +8032,10 @@ Calls the lanes made without a ruling:
   `{ renderer, width, height }` as `createMarkdownRenderer` returns, which sizes the pill; explicit `width` and `height`
   still win, and a bare function keeps the measured one-line default, documented as needing both where it draws
   anything else (text.measure D27).
+
+## Audit scour fix 1739 (2026-12-24): Badge
+
+- 2026-12-24 (the ruling's direction, scour fix 1739): `BadgeProps` requires `shape` in every member but pill's, and
+  types `baseParams` by `base` in a union of its own, so params with no key, or another key's params, are compile
+  errors. A params-free member takes the whole `BadgeShape` and `BadgeBase`, so a key held in a variable of the union
+  type still typechecks. Leaving the discriminant optional, and the params silently dropped, was the alternative.
