@@ -1,5 +1,8 @@
 import type { Issue } from '@weasel-js/theme/engine';
 
+/** A contrast ratio to two places, rounded down where it falls short of `min`, so a failure never reads as reaching it. */
+export const ratioText = (ratio: number, min: number): string => (ratio < min ? Math.floor(ratio * 100) / 100 : ratio).toFixed(2);
+
 export function describeIssue(issue: Issue): string {
   switch (issue.kind) {
     case 'missing-axis-value':
@@ -13,9 +16,9 @@ export function describeIssue(issue: Issue): string {
     case 'infeasible-ramp':
       return `no arrangement of ${issue.ramp} meets its gates`;
     case 'contrast-unmet':
-      return `${issue.token}: no step reaches ${issue.min}:1 against ${issue.against.join(', ')}; using ${issue.picked} at ${issue.ratio.toFixed(2)}:1`;
+      return `${issue.token}: no step reaches ${issue.min}:1 against ${issue.against.join(', ')}; using ${issue.picked} at ${ratioText(issue.ratio, issue.min)}:1`;
     case 'check-failed':
-      return `${issue.token} reaches ${issue.ratio.toFixed(2)}:1 against ${issue.against}, under ${issue.min}:1`;
+      return `${issue.token} reaches ${ratioText(issue.ratio, issue.min)}:1 against ${issue.against}, under ${issue.min}:1`;
     case 'invalid':
       return `${issue.path}: ${issue.message}`;
   }

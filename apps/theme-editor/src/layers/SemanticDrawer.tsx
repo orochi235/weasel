@@ -6,6 +6,7 @@ import { PropertyField, PropertyGroup, PropertyPanel, PropertyRow } from '@wease
 import { TokenField } from '@weasel-js/ui/components/TokenField';
 import { useState } from 'react';
 import styles from '../ThemeEditor.module.css';
+import { ratioText } from '../theme/issues';
 import { textTypeOf, tokenValueFromText } from '../theme/model';
 import { defaultRule, ruleKind, ruleKindOptions, type RuleTargets, type SemanticRowView } from '../theme/semantics';
 
@@ -300,7 +301,7 @@ export function SemanticDrawer({ name, rule, row, axes, ramps, semantics, target
                 <td className={styles.num}>
                   {c.checks.length === 0
                     ? '—'
-                    : c.checks.map((k) => `${k.against} ${k.ratio === null ? 'n/a' : k.ratio.toFixed(2)} of ${k.min}`).join('; ')}
+                    : c.checks.map((k) => `${k.against} ${k.ratio === null ? 'n/a' : ratioText(k.ratio, k.min)} of ${k.min}`).join('; ')}
                 </td>
               </tr>
             ))}

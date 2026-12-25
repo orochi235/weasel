@@ -5,7 +5,7 @@ import { Button } from '@weasel-js/ui/components/Button';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import styles from '../ThemeEditor.module.css';
 import { deriveDraft, draftChain, type DerivedDraft, type ModeView } from '../theme/draft';
-import { issuesAt } from '../theme/issues';
+import { issuesAt, ratioText } from '../theme/issues';
 import { removePin, setSemantic } from '../theme/model';
 import { NO_TARGETS, rampStepsWhere, ruleTargets, semanticRows, type RuleTargets, type SemanticRowView } from '../theme/semantics';
 import { SemanticDrawer } from './SemanticDrawer';
@@ -20,7 +20,7 @@ export interface SemanticsLayerProps {
 
 /** The closest check with its own verdict, and how many were not measured: the row's `pass` also counts those. */
 function contrastText({ ratio, min, unmeasured }: NonNullable<SemanticRowView['worst']>): string {
-  const measured = ratio === null || min === null ? [] : [`${ratio.toFixed(2)} of ${min} ${ratio >= min ? 'pass' : 'fail'}`];
+  const measured = ratio === null || min === null ? [] : [`${ratioText(ratio, min)} of ${min} ${ratio >= min ? 'pass' : 'fail'}`];
   return [...measured, ...(unmeasured > 0 ? [`${unmeasured} unmeasured`] : [])].join(', ');
 }
 
