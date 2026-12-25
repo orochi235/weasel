@@ -1,5 +1,6 @@
+import { contrast, deltaE, generate } from '@weasel-js/theme/engine';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { INITIAL, liveHistory, liveOf, loadLive, loadSaved, persist, persistLive, savedOf, storedPresets } from './presets';
+import { BUILTIN_PRESETS, INITIAL, SURFACES, liveHistory, liveOf, loadLive, loadSaved, persist, persistLive, savedOf, storedPresets } from './presets';
 
 /** A stored value as `JSON.parse` reads it back. */
 const stored = (value: unknown): unknown => JSON.parse(JSON.stringify(value));
@@ -50,6 +51,21 @@ describe('restoring the live state', () => {
 
   it('defaults an unknown surface rather than passing it through', () => {
     expect(liveOf({ c: {}, surfaceKey: 'chartreuse', anchors: [] }).surfaceKey).toBe('dark');
+  });
+});
+
+describe('the shipped presets', () => {
+  it('keeps "Readable on both surfaces" true on both surfaces, though only one is gated', () => {
+    const { state } = BUILTIN_PRESETS.find((p) => p.name === 'Readable on both surfaces')!;
+    // As PaletteLab builds them.
+    const palette = generate({ ...state.c, surface: SURFACES[state.surfaceKey], anchors: state.anchors });
+    expect(palette.feasible).toBe(true);
+    for (const surface of Object.values(SURFACES)) {
+      for (const s of palette.swatches) {
+        expect(contrast(s.hex, surface), `${s.name} ${s.hex} on ${surface}`).toBeGreaterThanOrEqual(state.c.minContrast);
+        expect(deltaE(s.hex, surface), `${s.name} ${s.hex} from ${surface}`).toBeGreaterThanOrEqual(state.c.minSurfaceDistance);
+      }
+    }
   });
 });
 
