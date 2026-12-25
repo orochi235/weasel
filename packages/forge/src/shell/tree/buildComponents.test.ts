@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { librariesFrom } from '../../story/library';
 import { buildComponents as build, componentNodes, filterComponents, librariesIn } from './buildComponents';
 import type { TreeNode } from './buildTree';
+import { viewNodesFor } from './sidebarViews';
 import type { IndexEntry } from '../../story/types';
 
 const entry = (title: string, name: string, file: string): IndexEntry => ({
@@ -283,5 +284,106 @@ describe('librariesIn', () => {
     }
     const index = [{ id: 'a--x', title: 'ui/A', name: 'X', exportName: 'X', file: '/a.stories.tsx' }] as IndexEntry[];
     expect(librariesIn(index, new Labels())).toEqual(['lib:ui']);
+  });
+});
+
+describe('sidebar pages come from the whole index', () => {
+  const UI_BAR = '/repo/packages/ui/src/components/Bar/Bar.stories.tsx';
+  const at = (title: string, name: string, file: string, extra: Partial<IndexEntry> = {}): IndexEntry => ({ ...entry(title, name, file), ...extra });
+  const pageOf = (nodes: readonly TreeNode[], label: string): string | undefined => {
+    for (const node of nodes) {
+      if (node.kind !== 'folder') continue;
+      if (node.label === label) return node.index?.id;
+      const inner = pageOf(node.children, label);
+      if (inner) return inner;
+    }
+    return undefined;
+  };
+
+  it('gives a gallery row the page its title has in the whole index, though its primary file is not a gallery', () => {
+    const index = [
+      at('ui/Bar', 'Primary', UI_BAR, { id: 'bar-main--primary', metaId: 'bar-main' }),
+      at('ui/Bar', 'Proof', '/repo/packages/ui/src/components/Bar/BarGallery.stories.tsx', { tags: ['gallery'] }),
+    ];
+    const nodes = viewNodesFor(index, LIBRARIES, {});
+    expect(pageOf(nodes('gallery'), 'Bar')).toBe('bar-main:index');
+  });
+
+  it('keeps the page when the package of the primary file is hidden', () => {
+    const index = [
+      at('ui/Bar', 'Primary', UI_BAR, { id: 'bar-main--primary', metaId: 'bar-main' }),
+      at('ui/Bar', 'Arc', '/repo/packages/labkit/src/lab/BarArc.stories.tsx'),
+    ];
+    const nodes = viewNodesFor(index, LIBRARIES, { ui: true });
+    expect(pageOf(nodes('components'), 'Bar')).toBe('bar-main:index');
+    expect(pageOf(nodes('tree'), 'Bar')).toBe('bar-main:index');
+  });
+
+  it('gives each of two titles sharing a page that page, in both views, each tagged with its own library', () => {
+    const index = [
+      at('labkit/Lab', 'One', '/repo/packages/labkit/src/Lab.stories.tsx'),
+      at('Labkit/Lab', 'Two', '/repo/packages/ui/src/Lab.stories.tsx'),
+    ];
+    const rows = build(index, LIBRARIES);
+    expect(rows.map((row) => [row.path, row.index?.id, row.library])).toEqual([
+      ['labkit/Lab', 'labkit-lab:index', 'labkit'],
+      ['Labkit/Lab', 'labkit-lab:index', 'ui'],
+    ]);
+    const tree = viewNodesFor(index, LIBRARIES, {})('tree');
+    const pages = tree.map((top) => (top.kind === 'folder' ? pageOf(top.children, 'Lab') : undefined));
+    expect(pages).toEqual(['labkit-lab:index', 'labkit-lab:index']);
+  });
+
+  it('keeps a gallery folded when a filter by story name drops its page', () => {
+    const gallery = (title: string, name: string): IndexEntry => ({ ...entry(title, name, UI), tags: ['gallery'] });
+    const rows = buildComponents([gallery('ui/Cursors/Gallery', 'Hotspots'), gallery('ui/Cursors/Gallery', 'Arrows'), gallery('ui/Icons/Gallery', 'Proof')]);
+    const nodes = componentNodes(filterComponents(rows, 'hotspots'));
+    expect(nodes).toHaveLength(1);
+    expect(nodes[0]).toMatchObject({ kind: 'folder', label: 'Cursors', path: 'ui/Cursors/Gallery', folded: 'ui/Cursors' });
+    expect(nodes[0]?.kind === 'folder' && nodes[0].children.map((c) => c.kind === 'story' && c.entry.name)).toEqual(['Hotspots']);
+  });
+});
+
+describe('componentNodes order and folders', () => {
+  const labels = (nodes: readonly TreeNode[]): unknown[] =>
+    nodes.map((n) => (n.kind === 'folder' ? { [n.label]: labels(n.children) } : (n.label ?? n.entry.name)));
+
+  it('sorts a component’s sub-pages by the labels they show', () => {
+    const nodes = componentNodes(
+      buildComponents([entry('Prefs', 'Form', UI), entry('Prefs/Beta', 'One', UI), entry('Prefs/Zed/Alpha', 'Two', UI)]),
+    );
+    expect(labels(nodes)).toEqual([{ Prefs: [{ Beta: ['One'] }, { Zed: [{ Alpha: ['Two'] }] }, 'Form'] }]);
+  });
+
+  it('nests each widened label under its own folders, leaving none empty', () => {
+    const nodes = componentNodes(
+      buildComponents([
+        entry('ui/x/Icons/Gallery', 'A', UI),
+        entry('ui/Cursors/Gallery', 'B', UI),
+        entry('ui/x/Icons/Menu', 'C', UI),
+        entry('ui/y/Icons/Menu', 'D', UI),
+      ]),
+    );
+    const empty = (list: readonly TreeNode[]): boolean => list.some((n) => n.kind === 'folder' && (n.children.length === 0 || empty(n.children)));
+    expect(empty(nodes)).toBe(false);
+    expect(labels(nodes)).toEqual([
+      { Cursors: [{ Gallery: ['B'] }] },
+      { Icons: [{ Gallery: ['A'] }] },
+      { x: [{ Icons: [{ Menu: ['C'] }] }] },
+      { y: [{ Icons: [{ Menu: ['D'] }] }] },
+    ]);
+  });
+});
+
+describe('filterComponents matches as the tree does', () => {
+  const rows = buildComponents([entry('kit/button', 'Ghost', UI), entry('kit/button', 'Primary', UI)]);
+
+  it('finds a story by its title and name together', () => {
+    expect(filterComponents(rows, 'button/gh').flatMap((r) => r.entries.map((e) => e.name))).toEqual(['Ghost']);
+    expect(filterComponents(rows, 'kit/button/ghost').flatMap((r) => r.entries.map((e) => e.name))).toEqual(['Ghost']);
+  });
+
+  it('does not match the title joined to the library', () => {
+    expect(filterComponents(rows, 'button/ui')).toEqual([]);
   });
 });

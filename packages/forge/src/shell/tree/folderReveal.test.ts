@@ -30,6 +30,14 @@ describe('revealedRowIn', () => {
     expect(found?.node).toMatchObject({ kind: 'folder', label: 'Cursors', path: 'ui/Cursors/Gallery' });
   });
 
+  it('reveals a folder a one-story gallery was folded into by the story hoisted in its place', () => {
+    const gallery = (title: string, name: string): IndexEntry => ({ ...entry(title, name), tags: ['gallery'] });
+    const nodes = componentNodes(buildComponents([gallery('ui/Cursors/Gallery', 'Gallery'), gallery('ui/Icons/Gallery', 'Proof')], librariesFrom()));
+    const found = revealedRowIn('ui/Cursors', ['gallery'], () => nodes);
+    expect(found?.node).toMatchObject({ kind: 'story', label: 'Cursors', folded: 'ui/Cursors' });
+    expect(found?.ancestors).toEqual([]);
+  });
+
   it('reveals the folder at a path two packages share that holds the story the crumb was clicked from', () => {
     const at = (title: string, pkg: string): IndexEntry => ({ ...entry(title, 'Default'), file: `/packages/${pkg}/${title}.stories.tsx` });
     const libraries = librariesFrom([

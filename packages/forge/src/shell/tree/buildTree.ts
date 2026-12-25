@@ -1,7 +1,6 @@
 import { foldText } from '@weasel-js/registry';
-import { indexEntries } from '../../story/indexPages';
+import { byComponent, indexEntries, isIndexId, pageIds } from '../../story/indexPages';
 import { restatesTitle } from '../breadcrumb';
-import { isGallery } from '../../story/tags';
 import type { IndexEntry } from '../../story/types';
 
 export type TreeNode =
@@ -16,8 +15,46 @@ export type TreeNode =
       scope?: string;
       /** The path of the folder a gallery was folded into, which this row stands for as well as its own. */
       folded?: string;
+      /** A components-view component whose every listed story is a gallery's, so its lone parent folder folds into it. */
+      gallery?: boolean;
     }
-  | { kind: 'story'; entry: IndexEntry; tag?: string; label?: string };
+  | {
+      kind: 'story';
+      entry: IndexEntry;
+      tag?: string;
+      label?: string;
+      /** The path of the folder this story was hoisted out of, when that folder was itself a folded gallery. */
+      folded?: string;
+    };
+
+/** What the whole index says of a title, however little of it a view lists. */
+export interface TitleFacts {
+  /** The title's index page, the one every title sharing it finds. */
+  readonly page: IndexEntry;
+  /** The first story of the title's primary file, which speaks for the component. */
+  readonly primary: IndexEntry;
+}
+
+/**
+ * Each title's index page and primary story, read from the whole of `index`. A view built from part of it (the
+ * galleries, the packages left on, a filter's hits) asks this rather than working the page out again from its part,
+ * which may lack the primary file and name a page that does not exist.
+ */
+export function titleFacts(index: readonly IndexEntry[]): ReadonlyMap<string, TitleFacts> {
+  const stories = index.filter((entry) => !isIndexId(entry.id));
+  const ids = pageIds(stories);
+  const pages = new Map(indexEntries(stories).map((page) => [page.id, page]));
+  const facts = new Map<string, TitleFacts>();
+  for (const entry of byComponent(stories)) {
+    if (facts.has(entry.title)) continue;
+    const page = pages.get(ids.get(entry.title)!);
+    if (page) facts.set(entry.title, { page, primary: entry });
+  }
+  return facts;
+}
+
+/** Whether `entry` answers the sidebar's filter `needle`, already folded: by its title and name, as one path. */
+export const storyMatches = (entry: IndexEntry, needle: string): boolean => foldText(`${entry.title}/${entry.name}`).includes(needle);
 
 type Folder = Extract<TreeNode, { kind: 'folder' }>;
 
@@ -44,8 +81,7 @@ export function foldGalleries(nodes: TreeNode[]): TreeNode[] {
       && children.length === 1
       && only?.kind === 'folder'
       && only.path === `${node.path}/${only.label}`
-      && only.index
-      && isGallery(only.index)
+      && only.gallery
     ) {
       return { ...only, label: node.label, tag: node.tag ?? only.tag, folded: node.path };
     }
@@ -62,7 +98,13 @@ export function hoistLoneStories(nodes: TreeNode[]): TreeNode[] {
     if (node.kind !== 'folder') return node;
     const [only] = node.children;
     if (node.children.length === 1 && only?.kind === 'story' && restatesTitle(node.path, only.entry.name)) {
-      return { kind: 'story', entry: only.entry, label: node.label, tag: node.tag ?? only.tag };
+      return {
+        kind: 'story',
+        entry: only.entry,
+        label: node.label,
+        tag: node.tag ?? only.tag,
+        ...(node.folded === undefined ? {} : { folded: node.folded }),
+      };
     }
     return { ...node, children: hoistLoneStories(node.children) };
   });
@@ -70,12 +112,12 @@ export function hoistLoneStories(nodes: TreeNode[]): TreeNode[] {
 
 /**
  * Story titles as nested folders, split on `/`; the last segment is the component, which carries its index page and
- * holds its subfolders, then its stories.
+ * holds its subfolders, then its stories. `facts` says each title's page, read from the whole index when `index` is
+ * only part of it.
  */
-export function buildTree(index: readonly IndexEntry[]): TreeNode[] {
+export function buildTree(index: readonly IndexEntry[], facts: ReadonlyMap<string, TitleFacts> = titleFacts(index)): TreeNode[] {
   const root: TreeNode[] = [];
   const folders = new Map<string, Folder>();
-  const pages = new Map(indexEntries(index).map((page) => [page.title, page]));
   for (const entry of index) {
     let siblings = root;
     let path: string | null = null;
@@ -84,7 +126,7 @@ export function buildTree(index: readonly IndexEntry[]): TreeNode[] {
       path = path === null ? label : `${path}/${label}`;
       let folder = folders.get(path);
       if (!folder) {
-        const page = pages.get(path);
+        const page = facts.get(path)?.page;
         folder = { kind: 'folder', label, path, children: [], ...(page ? { index: page } : {}) };
         folders.set(path, folder);
         siblings.push(folder);
@@ -106,7 +148,7 @@ export function filterTree(nodes: TreeNode[], query: string): TreeNode[] {
   const walk = (list: TreeNode[]): TreeNode[] =>
     list.flatMap((node): TreeNode[] => {
       if (node.kind === 'story') {
-        return foldText(`${node.entry.title}/${node.entry.name}`).includes(needle) ? [node] : [];
+        return storyMatches(node.entry, needle) ? [node] : [];
       }
       const children = walk(node.children);
       if (children.length === 0) return [];
