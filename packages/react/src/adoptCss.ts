@@ -1,10 +1,13 @@
 /** Where an element's styles come from. */
 export type StyleRoot = Document | ShadowRoot;
 
-/** The root `el`'s styles come from: its shadow root, else its document. */
+/**
+ * The root `el`'s styles come from: its shadow root, else its document. Read from the node itself rather than
+ * by `instanceof`: a shadow root adopted into another window keeps the prototype of the realm that made it.
+ */
 export function styleRootOf(el: Element): StyleRoot {
   const root = el.getRootNode();
-  return root instanceof (el.ownerDocument.defaultView?.ShadowRoot ?? ShadowRoot) ? (root as ShadowRoot) : el.ownerDocument;
+  return root.nodeType === 11 && 'host' in root ? (root as ShadowRoot) : el.ownerDocument;
 }
 
 /** A sheet {@link adoptCss} put in a root. */
