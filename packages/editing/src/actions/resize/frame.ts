@@ -1,4 +1,4 @@
-import { poseFrameOf, poseLinearOf } from '@weasel-js/geom';
+import { lerp, poseFrameOf, poseLinearOf } from '@weasel-js/geom';
 import { settle } from './held';
 import type { InvocationCtx } from '@weasel-js/routing';
 import { pointerStateOf, localToWorld, worldDeltaToLocal, type TargetTransform, carryPose, planeOf, fixedCornerOf, movedEdges, remapRotatedLeaf, translatePoseViaDescriptor, type PoseDescriptor, outsetBox, quantizedPreview, framedBounds } from '@weasel-js/core';
@@ -222,8 +222,7 @@ function heldForTurned(ink: Bounds, box: ResizeBox, turned: readonly TurnedFloor
   const u = turnedLimit(turned, sx, sy);
   if (u >= 1) return ink;
   const from = box.ink;
-  const lerp = (a: number, b: number) => a + (b - a) * u;
-  return { x: lerp(from.x, ink.x), y: lerp(from.y, ink.y), width: lerp(from.width, ink.width), height: lerp(from.height, ink.height) };
+  return { x: lerp(from.x, ink.x, u), y: lerp(from.y, ink.y, u), width: lerp(from.width, ink.width, u), height: lerp(from.height, ink.height, u) };
 }
 
 /** The pointer put on the box's diagonal, for an aspect-locked corner: the
