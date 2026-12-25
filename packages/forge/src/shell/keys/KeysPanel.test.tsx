@@ -1,5 +1,6 @@
 import { createMemoryAdapter } from '@weasel-js/labkit';
-import { type Action, ActionsProvider, type BindingOverrides, useAction, useActionsRegistry, type ActionsRegistry } from '@weasel-js/core';
+import { type Action, ActionsProvider, type BindingOverrides, resolveBindingOverrides, useAction, useActionsRegistry, type ActionsRegistry } from '@weasel-js/core';
+import { formatShortcut } from '@weasel-js/gestures';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -176,5 +177,36 @@ describe('keyRows', () => {
   it('lists a key an installed entry binds to an action that binds none itself', () => {
     const rows = keyRows([go], [], undefined, [{ id: 'x', bindings: [{ actionId: 'x.go', spec: { kind: 'key', key: 'k' } }] }]);
     expect(rows).toEqual([{ id: 'x.go', label: 'Go', group: 'test', keys: ['K'], others: [] }]);
+  });
+
+  it('gives a keystroke chip for each key one binding names', () => {
+    const del = { ...go, defaultBinding: { kind: 'key', key: ['Delete', 'Backspace'] } } as Action;
+    const chip = (key: string) => formatShortcut({ key, mod: false, alt: false, shift: false });
+    expect(keyRows([del], [])[0]).toMatchObject({ keys: [chip('Delete'), chip('Backspace')], others: [] });
+    const rows = keyRows([go], [], undefined, [{ id: 'x', bindings: [{ actionId: 'x.go', spec: { kind: 'key', key: ['Delete', 'Backspace'] } }] }]);
+    expect(rows[0]).toMatchObject({ keys: [chip('Delete'), chip('Backspace')], others: [] });
+  });
+
+  it('puts a held key among the gestures, an installed entry’s or a keymap’s alike', () => {
+    const held = { kind: 'keyHeld', key: 's', mods: { alt: true } } as const;
+    const ambient = keyRows([go], [], undefined, [{ id: 'x', bindings: [{ actionId: 'x.go', spec: held }] }]);
+    expect(ambient[0]!.keys).toEqual([]);
+    expect(ambient[0]!.others).toEqual([describeBinding(held)]);
+    expect(ambient[0]!.others[0]).toMatch(/^Hold /);
+    const def = { id: 'loupe', label: 'Loupe', leader: [{ kind: 'key', key: 'l' }], bindings: [{ actionId: 'x.go', spec: held }] } as const;
+    expect(keyRows([go], [def])[0]).toMatchObject({ keys: [], others: [`Loupe ▸ ${describeBinding(held)}`] });
+  });
+
+  it('gives a held binding one chip per key it names', () => {
+    const held = { kind: 'keyHeld', key: ['p', 'q'] } as const;
+    const rows = keyRows([go], [], undefined, [{ id: 'x', bindings: [{ actionId: 'x.go', spec: held }] }]);
+    expect(rows[0]!.others).toEqual([describeBinding({ kind: 'keyHeld', key: 'p' }), describeBinding({ kind: 'keyHeld', key: 'q' })]);
+  });
+
+  it('leaves out the plain Escape a keymap binding’s override names, which closes the keymap instead', () => {
+    const def = { id: 'loupe', label: 'Loupe', leader: [{ kind: 'key', key: 'l' }], bindings: [{ actionId: 'x.go', spec: { kind: 'key', key: '2' } }] } as const;
+    expect(keyRows([go], [def], resolveBindingOverrides([{ 'loupe#0': { kind: 'keyHeld', key: 'Escape' } }]))).toEqual([]);
+    const rows = keyRows([go], [def], resolveBindingOverrides([{ 'loupe#0': { kind: 'keyHeld', key: ['Escape', 'p'] } }]));
+    expect(rows[0]).toMatchObject({ keys: [], others: [`Loupe ▸ ${describeBinding({ kind: 'keyHeld', key: 'p' })}`] });
   });
 });
