@@ -1,5 +1,5 @@
 export { ComboBox, ComboBoxItem } from './ComboBox';
-export type { ListOption } from '../listOption';
+export type { ListOption, RowSource } from '../listOption';
 export type {
   ComboBoxProps,
   ComboBoxItemProps,

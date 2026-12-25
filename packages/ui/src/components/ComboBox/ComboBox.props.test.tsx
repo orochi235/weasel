@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ComboBox } from './ComboBox';
+import { ComboBox, ComboBoxItem } from './ComboBox';
+import { Select, SelectItem } from '../Select';
 
 const OPTIONS = [
   { value: 'r' as const, label: 'Red' },
@@ -42,6 +43,21 @@ describe('ComboBox and React Aria\'s own props', () => {
     await user.keyboard('gr');
     await screen.findByRole('listbox');
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Green']);
+  });
+
+  it('takes its rows from options or children, never both, and draws the options if an untyped caller gives both', async () => {
+    const user = userEvent.setup();
+    const other = <ComboBoxItem id="other">Other…</ComboBoxItem>;
+    // @ts-expect-error a ComboBox's rows come from `options` or `children`, not both.
+    const both = <ComboBox label="Color" options={OPTIONS}>{other}</ComboBox>;
+    // @ts-expect-error a Select's rows come from `options` or `children`, not both.
+    const select = <Select label="Color" options={OPTIONS}><SelectItem id="other">Other…</SelectItem></Select>;
+    void both;
+    void select;
+    render(<ComboBox label="Color" {...({ options: OPTIONS, children: other } as object)} />);
+    await user.click(screen.getByRole('button', { name: /Show options/ }));
+    await screen.findByRole('listbox');
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Red', 'Green']);
   });
 
   it('throws on a number value beside the string of its digits, which React Aria keys as one row', () => {

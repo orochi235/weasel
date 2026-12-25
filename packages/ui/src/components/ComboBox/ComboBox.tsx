@@ -20,7 +20,7 @@ import { Caret } from '../Caret';
 import { FitSizer, optionCells, textValueOf } from '../Select/optionLabels';
 import type { HoldProps } from '../Disabled';
 import { useRacHold, type RacHold } from '../Disabled/racHold';
-import type { ListOption } from '../listOption';
+import type { ListOption, RowSource } from '../listOption';
 import { assertDistinctValues, elementKeyFor, type OptionKey } from '../../optionKey';
 import { useRacField } from '../Field/racField';
 import { shows } from '../Field/fieldSemantics';
@@ -64,9 +64,6 @@ type RACComboBoxOwned =
  */
 export type ComboBoxProps<T extends OptionKey = string> = Omit<RACComboBoxProps<object>, RACComboBoxOwned> & FieldSlotProps & FieldStateProps & HoldProps & {
   placeholder?: string;
-  /** The rows. Two whose values read the same as text, as `1` and `'1'` do, throw a `RangeError`. */
-  options?: ReadonlyArray<ListOption<T>>;
-  children?: ReactNode;
   selectedKey?: T | null;
   defaultSelectedKey?: T;
   onSelectionChange?: (key: T | null) => void;
@@ -106,12 +103,15 @@ export type ComboBoxProps<T extends OptionKey = string> = Omit<RACComboBoxProps<
    */
   width?: 'fill' | 'fit';
   className?: string;
-} & OverlayPortalProps;
+} & RowSource<ListOption<T>> & OverlayPortalProps;
 
 /**
  * Filterable single-select wrapping React Aria's ComboBox. The user can
  * type to filter; selection commits to `onSelectionChange`. When no value
  * is in the input, selection clears (key becomes null).
+ *
+ * Its rows come from `options` or from `children` of `<ComboBoxItem>`, never both. Two options whose values read the
+ * same as text, as `1` and `'1'` do, throw a `RangeError`.
  *
  * Inside a `Field`, and with no `label` or `aria-label` of its own, it takes the
  * field's label, description and error. `ref` reaches the text `<input>`.
