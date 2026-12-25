@@ -28,6 +28,16 @@ describe('measureGaps', () => {
     expect(gaps.map((g) => [g.min, g.max])).toEqual([[10, 20], [40, 60]]);
   });
 
+  it('measures a gap that only the box on its far side sees as its nearest, as in the mirror image', () => {
+    // A's nearest to its right is B, in rows 0..20; C's nearest to its left is A, in rows 60..80.
+    const a = bx(0, 10, 0, 100);
+    const b = bx(30, 10, 0, 20);
+    const c = bx(60, 10, 60, 20);
+    expect(measureGaps([a, b, c], 'x').map((g) => [g.min, g.max, g.at])).toEqual([[10, 30, 10], [10, 60, 70]]);
+    const flip = (r: Bounds): Bounds => ({ ...r, x: -(r.x + r.width) });
+    expect(measureGaps([a, b, c].map(flip), 'x').map((g) => [g.min, g.max, g.at])).toEqual([[-60, -10, 70], [-30, -10, 10]]);
+  });
+
   it('measures the y axis on columns', () => {
     const col = [{ x: 0, y: 0, width: 10, height: 10 }, { x: 0, y: 25, width: 10, height: 10 }];
     expect(measureGaps(col, 'y')).toEqual([{ axis: 'y', min: 10, max: 25, at: 5 }]);

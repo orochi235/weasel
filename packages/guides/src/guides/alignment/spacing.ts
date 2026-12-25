@@ -67,13 +67,13 @@ function neighborGaps(b: Bounds, axis: Axis, side: Side, targets: readonly Bound
 }
 
 /**
- * The visible gaps between neighboring boxes along `axis`: for `'x'`, each box
- * and the nearest box to its right that shares some of its vertical range
- * (every one tied for nearest), as long as no third box stands in the strip
- * between them, each gap once. A box that touches its nearest has no gap on
- * that side. These are the gaps an
- * equal-spacing snap can reproduce. A box with a coordinate that is not
- * finite has no gaps.
+ * The visible gaps between neighboring boxes along `axis`: for `'x'`, a gap
+ * between two boxes sharing some of their vertical range counts when either
+ * is the other's nearest on that side (every one tied for nearest), as long
+ * as no third box stands in the strip between them, each gap once. A box
+ * that touches its nearest has no gap on that side. These are the gaps an
+ * equal-spacing snap can reproduce, and a layout seen in a mirror has the
+ * same ones mirrored. A box with a coordinate that is not finite has no gaps.
  */
 export function measureGaps(targets: readonly Bounds[], axis: 'x' | 'y'): SpacingGap[] {
   return measureGapSpans(targets, axis).map((m) => m.gap);
@@ -87,7 +87,9 @@ export interface MeasuredGap { gap: SpacingGap; span: Range }
  *  the result while the targets stand still. */
 export function measureGapSpans(targets: readonly Bounds[], axis: Axis): MeasuredGap[] {
   const finite = targets.filter(isFiniteBox);
-  const out = finite.flatMap((a) => neighborGaps(a, axis, 'after', finite));
+  // Who is nearest is not symmetric: a box's nearest to its right can stand in other rows than the one whose nearest
+  // to the left it is, so both sides are walked.
+  const out = finite.flatMap((a) => [...neighborGaps(a, axis, 'after', finite), ...neighborGaps(a, axis, 'before', finite)]);
   // Gaps with one marker are centered on one line, so the widest span holds the others'.
   const width = ({ span }: MeasuredGap) => span[1] - span[0];
   return distinctGaps(

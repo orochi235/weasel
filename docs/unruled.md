@@ -9115,3 +9115,10 @@ Calls the lanes made without a ruling:
   `buildGraph` already pins a locked box. When a plan moves nothing, it plans again with the locked boxes free, and
   names the locks as the reason only if that would move something (apps.guide-stoat.src.steps.47-diagram_1 D3,
   apps.guide-stoat.src.steps.47-diagram_2 D7, D11).
+
+## Audit scour fix 1824 (2026-12-25): guides
+
+- 2026-12-25 (the ruling's direction, scour fix 1824): `measureGaps` counts a gap between two boxes when either is
+  the other's nearest on that side, so the gaps are the union of both sides' neighbor gaps and a layout's mirror image
+  has the same gaps mirrored. Walking only each box's nearest to the right (or below) was the old rule, which `equalGaps`
+  already disagreed with (guides.guides D40).
