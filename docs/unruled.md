@@ -20,6 +20,11 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   and an edit changed every score. A private second copy for the engine to read was the alternative, and would let
   the published cues and the ones in use disagree.
 
+- 2026-12-25 (the ruling's direction, scour fix 1769): audio's noise loops are periodic at the source rather than
+  detrended: white takes no join correction, and pink and brown filter one period of white input after settling the
+  filter's state on that same period, so the last sample leads into the first as any other does. Subtracting a ramp
+  across the loop was the old way, and added a low-frequency component to every sample.
+
 ## Audit scour fix 1725 (2026-12-24): group entry and the select presets
 
 - 2026-12-24 (the ruling's direction, scour fix 1725): `group.enter` takes the hit the select press at the

@@ -13,45 +13,56 @@ const NOISE_RMS = 0.25;
 
 const noiseIn = createPart((_ctx: BaseAudioContext) => new Map<NoiseColor, AudioBuffer>());
 
-/** Samples of `color` noise, seeded so every context gets the same loop. The
- *  end is pulled onto the start, so the loop point does not click. */
+/** How far a filter's slowest pole has to decay before its state no longer remembers where it began. */
+const SETTLED = 1e-12;
+
+/** One step of a coloring filter over white input `w`, its state in `z`. */
+type Coloring = (w: number, z: Float64Array) => number;
+
+// Paul Kellet's refined filter: within 0.05 dB of -3 dB/octave above 9 Hz.
+const pink: Coloring = (w, z) => {
+  z[0] = 0.99886 * z[0] + w * 0.0555179;
+  z[1] = 0.99332 * z[1] + w * 0.0750759;
+  z[2] = 0.969 * z[2] + w * 0.153852;
+  z[3] = 0.8665 * z[3] + w * 0.3104856;
+  z[4] = 0.55 * z[4] + w * 0.5329522;
+  z[5] = -0.7616 * z[5] - w * 0.016898;
+  const y = z[0] + z[1] + z[2] + z[3] + z[4] + z[5] + z[6] + w * 0.5362;
+  z[6] = w * 0.115926;
+  return y;
+};
+// A leaky integrator: -6 dB/octave down to about 20 Hz, the bottom of hearing, without wandering off.
+const brown: Coloring = (w, z) => {
+  z[0] = 0.997 * z[0] + 0.003 * w;
+  return z[0];
+};
+
+/** Each coloring and its slowest pole. */
+const COLORINGS = { pink: [pink, 0.99886], brown: [brown, 0.997] } as const;
+
+/** Samples of `color` noise, seeded so every context gets the same loop. The loop is periodic at its source, so
+ *  the last sample leads into the first as any sample leads into the next: white needs nothing for that, and pink
+ *  and brown filter one period of white input with their state settled on that same period. */
 export function noiseSamples(color: NoiseColor, length: number): Float32Array {
   const out = new Float32Array(length);
   let s = 0x9e3779b9;
-  const white = (): number => {
-    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
-    return (s / 0x100000000) * 2 - 1;
-  };
-  if (color === 'white') {
-    for (let i = 0; i < length; i += 1) out[i] = white();
-  } else if (color === 'pink') {
-    // Paul Kellet's refined filter: within 0.05 dB of -3 dB/octave above 9 Hz.
-    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
-    for (let i = 0; i < length; i += 1) {
-      const w = white();
-      b0 = 0.99886 * b0 + w * 0.0555179;
-      b1 = 0.99332 * b1 + w * 0.0750759;
-      b2 = 0.969 * b2 + w * 0.153852;
-      b3 = 0.8665 * b3 + w * 0.3104856;
-      b4 = 0.55 * b4 + w * 0.5329522;
-      b5 = -0.7616 * b5 - w * 0.016898;
-      out[i] = b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362;
-      b6 = w * 0.115926;
-    }
-  } else {
-    // A leaky integrator: -6 dB/octave down to about 20 Hz, the bottom of hearing, without wandering off.
-    let y = 0;
-    for (let i = 0; i < length; i += 1) {
-      y = 0.997 * y + 0.003 * white();
-      out[i] = y;
-    }
-  }
-  const step = (out[length - 1] - out[0]) / Math.max(1, length - 1);
-  let mean = 0;
+  const input = new Float64Array(length);
   for (let i = 0; i < length; i += 1) {
-    out[i] -= step * i;
-    mean += out[i];
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    input[i] = (s / 0x100000000) * 2 - 1;
   }
+  if (color === 'white') {
+    out.set(input);
+  } else {
+    const [step, pole] = COLORINGS[color];
+    const z = new Float64Array(7);
+    // Passes over the period until the slowest pole has forgotten the zero state, then the one kept.
+    const settle = Math.ceil(Math.log(SETTLED) / Math.log(pole) / Math.max(1, length));
+    for (let pass = 0; pass < settle; pass += 1) for (let i = 0; i < length; i += 1) step(input[i], z);
+    for (let i = 0; i < length; i += 1) out[i] = step(input[i], z);
+  }
+  let mean = 0;
+  for (let i = 0; i < length; i += 1) mean += out[i];
   mean /= length;
   let sq = 0;
   for (let i = 0; i < length; i += 1) {
