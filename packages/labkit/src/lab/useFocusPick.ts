@@ -24,7 +24,11 @@ export function useFocusPick(
     const win = doc.defaultView;
     const onBlur = (): void => {
       clearTimeout(pending);
-      pending = setTimeout(() => pickFrom(doc.activeElement), 0);
+      // Every lab on the page hears the blur: only the one holding the frame picks from it, as for a press.
+      pending = setTimeout(() => {
+        const active = doc.activeElement;
+        if (active && labBody.contains(active)) pickFrom(active);
+      }, 0);
     };
     labBody.addEventListener('pointerdown', onInput, true);
     labBody.addEventListener('focusin', onInput, true);
