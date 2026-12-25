@@ -1,19 +1,31 @@
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { COPIC_COLORS } from '../src/palette/copicColors';
 import { PALETTE_FILES, copicCodeOrder, decodeEntities, get, parseCopic, parseLego, renderCopic, renderLego, writeTogether } from './brand-colors.mjs';
 
-/** A target whose move into place the next `writeTogether` is refused, as a full disk or a lock would. */
-const refused = vi.hoisted(() => ({ path: null as string | null }));
+/**
+ * Failures the next `writeTogether` meets, as a full disk or a lock would: `path`, a target whose move into
+ * place is refused; `restore`, a target whose backup cannot be moved back; `partial`, a staging write that
+ * creates its file and then fails.
+ */
+const refused = vi.hoisted(() => ({ path: null as string | null, restore: null as string | null, partial: null as string | null }));
 vi.mock('node:fs', async (importOriginal) => {
   const fs = await importOriginal<typeof import('node:fs')>();
   return {
     ...fs,
     renameSync: (from: string, to: string) => {
       if (to === refused.path && from.endsWith('.tmp')) throw new Error(`rename to ${to} refused`);
+      if (to === refused.restore && from.endsWith('.bak')) throw new Error(`restore of ${to} refused`);
       fs.renameSync(from, to);
+    },
+    writeFileSync: (path: string, text: string) => {
+      if (refused.partial && path.startsWith(`${refused.partial}.`)) {
+        fs.writeFileSync(path, text.slice(0, 1));
+        throw new Error(`no space left writing ${path}`);
+      }
+      fs.writeFileSync(path, text);
     },
   };
 });
@@ -248,6 +260,68 @@ describe('writeTogether', () => {
       expect(readdirSync(dir).sort()).toEqual(['copic.ts', 'lego.ts']);
     } finally {
       refused.path = null;
+      rmSync(dir, { recursive: true });
+    }
+  });
+
+  it('removes a staging file whose write created it and then failed', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'brand-colors-'));
+    const lego = join(dir, 'lego.ts');
+    const copic = join(dir, 'copic.ts');
+    try {
+      writeFileSync(lego, 'old');
+      refused.partial = copic;
+      expect(() => writeTogether([[lego, 'new'], [copic, 'new']])).toThrow(/no space left/);
+      expect(readFileSync(lego, 'utf8')).toBe('old');
+      expect(readdirSync(dir).sort()).toEqual(['lego.ts']);
+    } finally {
+      refused.partial = null;
+      rmSync(dir, { recursive: true });
+    }
+  });
+
+  it('refuses a target that is a directory, touching neither path', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'brand-colors-'));
+    const lego = join(dir, 'lego.ts');
+    const copic = join(dir, 'copic.ts');
+    try {
+      writeFileSync(lego, 'old');
+      mkdirSync(copic);
+      expect(() => writeTogether([[lego, 'new'], [copic, 'new']])).toThrow(/copic\.ts exists and is not a regular file/);
+      expect(readFileSync(lego, 'utf8')).toBe('old');
+      expect(statSync(copic).isDirectory()).toBe(true);
+      expect(readdirSync(dir).sort()).toEqual(['copic.ts', 'lego.ts']);
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  });
+
+  it('still restores the first target and cleans up when the second cannot be restored', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'brand-colors-'));
+    const lego = join(dir, 'lego.ts');
+    const copic = join(dir, 'copic.ts');
+    try {
+      writeFileSync(lego, 'old');
+      writeFileSync(copic, 'old');
+      refused.path = copic;
+      refused.restore = copic;
+      let thrown: unknown;
+      try {
+        writeTogether([[lego, 'new'], [copic, 'new']]);
+      } catch (e) {
+        thrown = e;
+      }
+      expect(thrown).toBeInstanceOf(AggregateError);
+      const errors = (thrown as AggregateError).errors as Error[];
+      expect(errors[0].message).toMatch(/rename to .*copic\.ts refused/);
+      expect(errors[1].message).toMatch(/could not put .*copic\.ts back; its old text is still in .*copic\.ts\.\d+\.bak/);
+      expect(readFileSync(lego, 'utf8')).toBe('old');
+      const left = readdirSync(dir).sort();
+      expect(left.filter((f) => f.endsWith('.tmp'))).toEqual([]);
+      expect(left.filter((f) => f.startsWith('copic.ts.') && f.endsWith('.bak'))).toHaveLength(1);
+    } finally {
+      refused.path = null;
+      refused.restore = null;
       rmSync(dir, { recursive: true });
     }
   });

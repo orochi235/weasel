@@ -2,7 +2,7 @@
  * The fetching, parsing, rendering and writing behind `gen-brand-colors.mjs`,
  * kept apart from its run so it can be tested on fixed input.
  */
-import { existsSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
@@ -218,20 +218,52 @@ ${rows.map((r) => `  { name: ${JSON.stringify(r.name)}, code: ${JSON.stringify(r
  * place only once every write has succeeded, so a failed write (a full disk, a
  * missing directory) leaves every target as it was rather than some new and some old.
  * A move that fails puts back the targets already moved, from copies set aside.
+ *
+ * A target that exists and is not a regular file is refused before anything is
+ * staged. Cleanup after a failure tries every step whatever the others do, and
+ * the original failure is what is thrown, with any cleanup failure attached
+ * (an `AggregateError` whose first error is the original); a backup that could
+ * not be put back is left in place and named, being the only copy of the old table.
  */
 export function writeTogether(files) {
+  for (const [path] of files) {
+    const st = statSync(path, { throwIfNoEntry: false });
+    if (st && !st.isFile()) throw new Error(`gen-brand-colors: ${path} exists and is not a regular file; nothing was written`);
+  }
   const staged = [];
   try {
     for (const [path, text] of files) {
       const tmp = `${path}.${process.pid}.tmp`;
-      writeFileSync(tmp, text);
+      // Recorded before the write, so one that fails partway is still removed.
       staged.push([tmp, path]);
+      writeFileSync(tmp, text);
     }
   } catch (e) {
-    for (const [tmp] of staged) rmSync(tmp, { force: true });
-    throw e;
+    throw withCleanupErrors(e, removeAll(staged.map(([tmp]) => tmp)));
   }
   publish(staged);
+}
+
+/** Try `step` on each item, every one whatever the others do; the errors, in order. */
+function attemptEach(items, step) {
+  const errors = [];
+  for (const item of items) {
+    try {
+      step(item);
+    } catch (err) {
+      errors.push(err);
+    }
+  }
+  return errors;
+}
+
+const removeAll = (paths) => attemptEach(paths, (p) => rmSync(p, { force: true }));
+
+/** `original` itself when cleanup went cleanly, else it with the cleanup's failures attached. */
+function withCleanupErrors(original, secondary) {
+  if (secondary.length === 0) return original;
+  const said = secondary.map((err) => err?.message ?? String(err)).join('; ');
+  return new AggregateError([original, ...secondary], `${original?.message ?? original} (cleanup also failed: ${said})`, { cause: original });
 }
 
 /** Move each staged `[tmp, path]` into place, every target as it was if one move fails. */
@@ -245,12 +277,20 @@ function publish(staged) {
       renameSync(tmp, path);
     }
   } catch (e) {
-    for (const [path, kept] of placed.reverse()) {
-      if (kept) renameSync(kept, path);
-      else rmSync(path, { force: true });
-    }
-    for (const [tmp] of staged) rmSync(tmp, { force: true });
-    throw e;
+    const secondary = attemptEach(placed.reverse(), ([path, kept]) => {
+      if (!kept) return rmSync(path, { force: true });
+      try {
+        renameSync(kept, path);
+      } catch (err) {
+        throw new Error(`could not put ${path} back; its old text is still in ${kept}`, { cause: err });
+      }
+    });
+    secondary.push(...removeAll(staged.map(([tmp]) => tmp)));
+    throw withCleanupErrors(e, secondary);
   }
-  for (const [, kept] of placed) if (kept) rmSync(kept, { force: true });
+  const left = attemptEach(
+    placed.filter(([, kept]) => kept),
+    ([, kept]) => rmSync(kept, { force: true }),
+  );
+  if (left.length > 0) throw new AggregateError(left, `gen-brand-colors: the tables were written, but ${left.length} backup(s) could not be removed`);
 }
