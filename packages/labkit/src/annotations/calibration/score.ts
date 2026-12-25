@@ -1,5 +1,5 @@
 import type { Dims } from '@weasel-js/core';
-import { distance, pointSegmentDistance } from '@weasel-js/geom';
+import { distance, lerpPoint, pointSegmentDistance } from '@weasel-js/geom';
 import { tryParseColor } from '@weasel-js/paint';
 import { drawnVertices } from '../frac';
 import { MARK_COLOR, MARK_WIDTH } from '../paint';
@@ -111,9 +111,7 @@ export function drawnMaxError(stroke: readonly Pt[], curve: readonly Pt[]): numb
     const b = stroke[i] as Pt;
     const steps = Math.max(1, Math.ceil(distance(a, b) / DRAWN_STEP));
     for (let k = 1; k <= steps; k++) {
-      const t = k / steps;
-      const p = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
-      max = Math.max(max, distanceToCurve(p, curve));
+      max = Math.max(max, distanceToCurve(lerpPoint(a, b, k / steps), curve));
     }
   }
   return max;
