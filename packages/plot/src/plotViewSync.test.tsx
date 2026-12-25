@@ -1,5 +1,6 @@
 import { createScene, type NodeId, type RectPose } from '@weasel-js/core';
 import { act, renderHook } from '@testing-library/react';
+import { flushSync } from 'react-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { plotRootOf, plotSpecs, replacePlotData, type PlotSceneData, type PlotSpec } from './plotScene';
 import { usePlotPropsSync, type PlotDrawing } from './plotViewSync';
@@ -83,5 +84,37 @@ describe('usePlotPropsSync', () => {
     act(() => { scene.history.undo(); });
     expect(plotRootOf(scene.get('p' as NodeId))!.data).toBe(OTHER);
     expect(onChange).not.toHaveBeenCalledWith(DATA);
+  });
+
+  it('reports an undo only once its marks are drawn for the current theme', () => {
+    let seen: unknown = null;
+    const { scene, hook } = mounted(vi.fn(() => {
+      seen = { theme: plotRootOf(scene.get('p' as NodeId))!.theme, bar: barPose(scene) };
+    }));
+    act(() => replacePlotData(scene, 'p', setXyValue(DATA, 0, 1, 9), { label: 'Edit value', measure }));
+    hook.rerender({ data: DATA, drawing: { width: 400, height: 300, theme: DARK, measure } });
+    act(() => { scene.history.undo(); });
+    const want = plotSpecs(DATA, { id: 'p', box: { x: 0, y: 0, width: 400, height: 300 }, theme: DARK, measure }).find((m) => m.id === 'p/bar:0:1')!;
+    expect(seen).toEqual({ theme: DARK, bar: want.pose });
+  });
+
+  it('lets a chart onChange hands in synchronously during an undo win, and does not report it back', () => {
+    const calls: unknown[] = [];
+    let hook: ReturnType<typeof mounted>['hook'] | null = null;
+    const m = mounted(vi.fn((data: unknown) => {
+      calls.push(data);
+      if (data === DATA) flushSync(() => hook!.rerender({ data: OTHER, drawing: { width: 800, height: 300, measure } }));
+    }));
+    hook = m.hook;
+    const { scene } = m;
+    act(() => replacePlotData(scene, 'p', setXyValue(DATA, 0, 1, 9), { label: 'Edit value', measure }));
+    hook.rerender({ data: DATA, drawing: { width: 800, height: 300, measure } });
+    calls.length = 0;
+    act(() => { scene.history.undo(); });
+    expect(plotRootOf(scene.get('p' as NodeId))!.data).toBe(OTHER);
+    const want = plotSpecs(OTHER, { id: 'p', box: { x: 0, y: 0, width: 800, height: 300 }, measure }).find((k) => k.id === 'p/bar:0:1')!;
+    expect(barPose(scene)).toEqual(want.pose);
+    expect(calls).toEqual([DATA]);
+    expect([scene.history.canUndo(), scene.history.canRedo()]).toEqual([false, false]);
   });
 });

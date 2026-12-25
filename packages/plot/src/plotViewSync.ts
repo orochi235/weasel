@@ -114,25 +114,27 @@ export function usePlotPropsSync(
     if (replaced) scene.history.clear();
   }, [scene, rootId, data, width, height, theme, measure, redraw]);
 
+  // Reporting is the last thing it does: whatever `onChange` does, even drawing a new chart synchronously, finds the
+  // marks already drawn for the current settings and nothing left to run over it.
   useEffect(() => scene.subscribe(() => {
     const state = drawnStateOf(scene);
     const trait = traitOf();
     const now = trait?.data;
     if (redrawing.current) last.current = now;
     if (trait === null || now === undefined || redrawing.current) return;
-    if (now !== last.current) {
-      last.current = now;
-      changed.current?.(now);
-    }
+    const report = now !== last.current;
+    last.current = now;
     const at = current.current;
-    if (at === null || state.fresh.has(trait)) return;
-    if (!state.seen.has(trait)) {
-      state.fresh.add(trait);
-      state.seen.add(trait);
-      return;
+    if (at !== null && !state.fresh.has(trait)) {
+      if (!state.seen.has(trait)) {
+        state.fresh.add(trait);
+        state.seen.add(trait);
+      } else {
+        const pose = scene.get(rootId as NodeId)!.pose;
+        redraw(now, at, pose.width === at.width && pose.height === at.height);
+      }
     }
-    const pose = scene.get(rootId as NodeId)!.pose;
-    redraw(now, at, pose.width === at.width && pose.height === at.height);
+    if (report) changed.current?.(now);
   }), [scene, rootId, changed, current, traitOf, redraw]);
 }
 
