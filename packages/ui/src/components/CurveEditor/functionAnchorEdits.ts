@@ -60,6 +60,14 @@ function xRoom(range: ModelRange, rules: AnchorRules): [number, number] | null {
   return roomLo > roomHi ? null : [roomLo, roomHi];
 }
 
+/**
+ * Whether a new anchor at `x` would crowd one at `anchorX`: closer than `gap`, or at its very x, which a gap of none
+ * still rules out. An anchor exactly a gap away does not crowd it.
+ */
+function crowds(x: number, anchorX: number, gap: number): boolean {
+  return x === anchorX || Math.abs(x - anchorX) < gap;
+}
+
 /** The sliver of x a strict layer keeps between neighboring anchors, a thousandth of its x range; none otherwise. */
 function anchorGap(range: ModelRange, rules: AnchorRules): number {
   if (!rules.strict) return 0;
@@ -145,8 +153,8 @@ function crowdedNeighbor(
   const epsilon = anchorGap(range, rules);
   const left = insertIndex > 0 ? points[insertIndex - 1] : null;
   const right = insertIndex < points.length ? points[insertIndex] : null;
-  if (left && Math.abs(x - left.x) < epsilon) return insertIndex - 1;
-  if (right && Math.abs(x - right.x) < epsilon) return insertIndex;
+  if (left && crowds(x, left.x, epsilon)) return insertIndex - 1;
+  if (right && crowds(x, right.x, epsilon)) return insertIndex;
   return null;
 }
 
@@ -201,12 +209,14 @@ export function withEmptyInsert(
   const at = insertPoint(model, range, room);
   const index = emptyInsertIndex(state.points, at.x, rules);
   if (index === null) return null;
+  if (!rules.strict) return { ...state, points: withPointAt(state.points, index, at), activeIndex: null };
   const gap = anchorGap(range, rules);
   const left = state.points[index - 1];
-  // On a strict layer a click on an anchor's x adds its point just right of it, and none where there is no room.
-  const p = gap > 0 && left && at.x < left.x + gap ? { ...at, x: left.x + gap } : at;
   const right = state.points[index];
-  if (gap > 0 && (p.x > room[1] || (right && p.x > right.x - gap))) return null;
+  // On a strict layer a click on an anchor's x adds its point a gap right of it, and none where there is no room: past
+  // the room, crowding the anchor to its right, or, with a room too narrow for any gap, still on its left one's x.
+  const p = left && crowds(at.x, left.x, gap) ? { ...at, x: left.x + gap } : at;
+  if (p.x > room[1] || (left && p.x <= left.x) || (right && (p.x > right.x || crowds(p.x, right.x, gap)))) return null;
   return { ...state, points: withPointAt(state.points, index, p), activeIndex: null };
 }
 

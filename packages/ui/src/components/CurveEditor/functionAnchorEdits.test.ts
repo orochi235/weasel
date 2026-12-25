@@ -233,3 +233,28 @@ describe('a pinned-x endpoint dragged', () => {
     expect(next.points[2]).toEqual({ x: 1, y: 0.8 });
   });
 });
+
+describe('an anchor added at an existing anchor\'s x with no gap to keep', () => {
+  const range = { xMin: 0, xMax: 1, yMin: 0, yMax: 1 };
+
+  it('is refused on a strict layer whose xClamp has no width', () => {
+    const rules = anchorRulesFor({ constrain: 'function', xClamp: [0.5, 0.5] });
+    const first = withEmptyInsert({ points: [], activeIndex: null }, { x: 0.7, y: 0.2 }, range, rules)!;
+    expect(first.points).toEqual([{ x: 0.5, y: 0.2 }]);
+    expect(withEmptyInsert(first, { x: 0.3, y: 0.8 }, range, rules)).toBeNull();
+  });
+
+  it('grabs the endpoint a 1d curve press clamps onto, rather than adding one on top of it', () => {
+    const rules = anchorRulesFor({ domain: '1d' });
+    const steep: FunctionLayerState = { points: [{ x: 0.5, y: 0.1 }, { x: 0.6, y: 0.9 }], activeIndex: null };
+    const pressed = pressOnCurve(steep, 0, { x: 0.49, y: 0.5 }, range, rules)!;
+    expect(pressed.index).toBe(0);
+    expect(pressed.next.points).toBe(steep.points);
+  });
+
+  it('is refused where that 1d endpoint may not move', () => {
+    const rules = anchorRulesFor({ domain: '1d', endpoints: 'pinned-both' });
+    const steep: FunctionLayerState = { points: [{ x: 0.5, y: 0.1 }, { x: 0.6, y: 0.9 }], activeIndex: null };
+    expect(pressOnCurve(steep, 0, { x: 0.49, y: 0.5 }, range, rules)).toBeNull();
+  });
+});
