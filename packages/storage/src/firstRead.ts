@@ -1,4 +1,5 @@
 import { after } from '@weasel-js/registry';
+import { isStorageAbsent } from './absent';
 import { createBackoff } from './backoff';
 import type { StorageAdapter, StorageChange } from './types';
 
@@ -66,7 +67,8 @@ export function createFirstRead(opts: FirstReadOptions): FirstRead {
         error,
       );
     }
-    if (retryMs === false || !opts.live()) return;
+    // No wait brings storage that does not exist here into being; an explicit `read()` still tries.
+    if (retryMs === false || !opts.live() || isStorageAbsent(error)) return;
     cancelRetry = after(waits.next(), () => {
       cancelRetry = null;
       void read();

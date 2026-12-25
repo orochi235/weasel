@@ -1,4 +1,5 @@
 import { createEmitter } from '@weasel-js/registry';
+import { StorageAbsentError } from './absent';
 import { parse } from './json';
 import type { StorageChange } from './types';
 import { decodeUrlHash, encodeUrlHash } from './urlHash';
@@ -63,7 +64,7 @@ export function createUrlHashRecords(changed: (records: ReadonlyMap<string, stri
     const held = next.has(key);
     if (typeof window === 'undefined') {
       if (raw === undefined && !held) return;
-      throw new Error('URL fragment storage requires a window');
+      throw new StorageAbsentError('URL fragment storage requires a window');
     }
     apply(next, key, raw);
     const seen = window.location.href;

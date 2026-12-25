@@ -1,4 +1,5 @@
 import { after } from '@weasel-js/registry';
+import { isStorageAbsent } from './absent';
 import { createBackoff } from './backoff';
 import type { StorageAdapter } from './types';
 
@@ -106,11 +107,13 @@ export function createWriteQueue(options: WriteQueueOptions): WriteQueue {
 
   function deliver(batch: Batch, attempt: Attempt): Promise<void> {
     return batches.run(async () => {
-      const landed = await Promise.all(batch.map(([name, entry]) => write.send(name, entry)));
-      if (landed.every(Boolean)) {
+      const sent = await Promise.all(batch.map(([name, entry]) => write.send(name, entry)));
+      if (sent.every((outcome) => outcome === 'landed')) {
         write.warnAgain();
         backoff.reset();
-      } else retry();
+      } else if (!sent.includes('absent')) retry();
+      // Storage that does not exist here is not tried again on a timer; the next flush still tries.
+      else stopRetrying();
     }, () => end(attempt));
   }
 
@@ -176,12 +179,15 @@ export function createWriteQueue(options: WriteQueueOptions): WriteQueue {
   };
 }
 
+/** How a write ended: it landed, storage rejected it, or the storage does not exist here. */
+type SendOutcome = 'landed' | 'failed' | 'absent';
+
 /** Sends single writes, warning about the first of a run that storage rejects. */
 function createWriter(
   { storage, prefix, stopped }: WriteQueueOptions,
   { queued, inFlight, release }: WriteState,
   landed: (name: string, revision: number) => void,
-): { send(name: string, entry: PendingWrite): Promise<boolean>; warnAgain(): void } {
+): { send(name: string, entry: PendingWrite): Promise<SendOutcome>; warnAgain(): void } {
   let warned = false;
   return {
     warnAgain: () => {
@@ -195,7 +201,7 @@ function createWriter(
         const flight = inFlight.get(name);
         if (flight?.newest === entry) flight.landed = true;
         landed(name, entry.revision);
-        return true;
+        return 'landed';
       } catch (error) {
         if (!warned) {
           warned = true;
@@ -204,7 +210,7 @@ function createWriter(
         // A write queued or sent since is newer, and stands. One that fails once the cache is closing is never sent
         // again, but stays queued so the cache still says it did not land.
         if (!queued.has(name) && inFlight.get(name)?.newest === entry && !stopped()) queued.set(name, entry);
-        return false;
+        return isStorageAbsent(error) ? 'absent' : 'failed';
       } finally {
         release(name);
       }

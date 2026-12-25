@@ -1,3 +1,5 @@
+import { StorageAbsentError } from './absent';
+
 /** `database` at `version`, or at whatever version it has when omitted, with `store` created by an
  *  upgrade. Answers the version it opened at instead when that has no `store`, since only an upgrade
  *  past it can create one. */
@@ -27,7 +29,7 @@ function request(database: string, store: string, version: number | undefined): 
 
 /** A connection to `database` holding `store`, upgrading the database one version to create it. */
 async function openWithStore(database: string, store: string): Promise<IDBDatabase> {
-  if (typeof indexedDB === 'undefined') throw new Error('[storage] IndexedDB is not available here');
+  if (typeof indexedDB === 'undefined') throw new StorageAbsentError('[storage] IndexedDB is not available here');
   let db = await request(database, store, undefined);
   // Another connection upgrading first makes the version stale, so a few tries.
   for (let tries = 0; typeof db === 'number' && tries < 3; tries++) {
