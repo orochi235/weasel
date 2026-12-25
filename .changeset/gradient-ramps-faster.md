@@ -4,6 +4,8 @@
 "@weasel-js/core": patch
 ---
 
-Drawing many gradients takes less CPU time a frame, and so does one whose stops change every frame.
+Baking a gradient's color ramp, and looking up one already baked, cost less CPU time.
+
+An OKLCH ramp bakes 17 to 30% faster, and a lookup takes 17 to 46% less time. A whole frame of many gradients measures the same as before.
 
 <!-- entry: perf -->
