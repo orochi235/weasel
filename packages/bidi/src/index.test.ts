@@ -6,6 +6,15 @@ const HE = [0x05d0, 0x05d1, 0x05d2];
 const cps = (s: string) => [...s].map((c) => c.codePointAt(0)!);
 
 describe('the public seam', () => {
+  it('pairs brackets across an isolate whose own classes an override rewrote', () => {
+    // LRE א ( ב PDF LRO RLI ג PDI PDF LRE ) ד PDF, LTR: the opener and RLI sit
+    // in one level-2 run, the PDI and closer in the next. They are one
+    // isolating run sequence, so N0 sees the pair and the overridden L inside.
+    const a = analyze(cps('\u202A\u05D0(\u05D1\u202C\u202D\u2067\u05D2\u2069\u202C\u202A)\u05D3\u202C'), 'ltr');
+    expect(a.levels[2]).toBe(2);
+    expect(a.levels[11]).toBe(2);
+  });
+
   it('reports the level a paragraph reads at', () => {
     expect(paragraphLevel(analyze(cps('abc')))).toBe(0);
     expect(paragraphLevel(analyze(HE))).toBe(1);

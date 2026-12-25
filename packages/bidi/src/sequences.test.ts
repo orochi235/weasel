@@ -95,3 +95,24 @@ describe('P1 — a paragraph separator ends its sequences', () => {
     expect(after.sos).toBe('L');
   });
 });
+
+describe('isolate topology under an override', () => {
+  // An override rewrites an isolate initiator's and its PDI's own classes to
+  // L or R; the sequence still joins across the isolate as X5a–X6a paired it.
+  it('joins across a matched isolate under LRO', () => {
+    const r = seqs('LRO L RLI R PDI L PDF');
+    expect(r.map((s) => s.indices)).toEqual([[1, 2, 4, 5], [3]]);
+  });
+
+  it('joins across a matched isolate under RLO', () => {
+    const r = seqs('RLO L RLI R PDI L PDF');
+    expect(r.map((s) => s.indices)).toEqual([[1, 2, 4, 5], [3]]);
+  });
+
+  it('ends an unmatched initiator under an override against the paragraph', () => {
+    const r = seqs('LRO L RLI R R');
+    const outer = r.find((s) => s.level === 2)!;
+    expect(outer.indices).toEqual([1, 2]);
+    expect(outer.eos).toBe('L');
+  });
+});
