@@ -54,8 +54,12 @@ describe('createTickTimer with a Worker', () => {
     env = stubWorkerGlobals();
     vi.useFakeTimers();
     const timer = createTickTimer();
+    const before = performance.timeOrigin + performance.now();
     timer.setTimer(vi.fn(), 25);
     expect(env.workers[0].posted).toHaveLength(1);
+    const { ms, at } = env.workers[0].posted[0] as { ms: number; at: number };
+    expect(ms).toBe(25);
+    expect(at).toBeGreaterThanOrEqual(before);
     expect(vi.getTimerCount()).toBe(0);
   });
 
@@ -198,6 +202,18 @@ describe('the tick worker script', () => {
     vi.advanceTimersByTime(1);
     expect(w.replies).toHaveBeenCalledWith(7);
     expect(w.replies).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits only what is left of a delay its startup and the message already spent', () => {
+    const w = bootScript();
+    w.send({ id: 7, ms: 100, at: performance.timeOrigin + performance.now() - 60 });
+    vi.advanceTimersByTime(25);
+    expect(w.replies).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(20);
+    expect(w.replies).toHaveBeenCalledWith(7);
+    w.send({ id: 8, ms: 10, at: performance.timeOrigin + performance.now() - 500 });
+    vi.advanceTimersByTime(0);
+    expect(w.replies).toHaveBeenCalledWith(8);
   });
 
   it('never posts a cleared timer', () => {
