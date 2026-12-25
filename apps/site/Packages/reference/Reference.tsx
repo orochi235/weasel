@@ -1,5 +1,5 @@
 import type { PackageEntry } from '@shared/packageDocs';
-import type { PackageReference } from '@shared/reference';
+import { type PackageReference, isPackageReference } from '@shared/reference';
 import { Loading } from '../Loading';
 import { useLoaded } from '../useLoaded';
 import { ReferenceView } from './ReferenceView';
@@ -10,18 +10,11 @@ type Unbuilt = 'unbuilt';
 
 const pending = new Map<string, Promise<PackageReference | Unbuilt>>();
 
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
-
-/** `json` as a reference, checked as far as the page reads before it renders; throws for any other shape. */
+/** `json` as `name`'s reference; throws for any other shape, or another package's reference. */
 function requireReference(json: unknown, name: string): PackageReference {
-  const isModule = (m: unknown) =>
-    isObject(m) && typeof m.name === 'string' && typeof m.specifier === 'string'
-    && Array.isArray(m.groups) && Array.isArray(m.symbols);
-  if (
-    isObject(json) && typeof json.package === 'string' && typeof json.specifier === 'string'
-    && Array.isArray(json.modules) && json.modules.every(isModule)
-  ) return json as unknown as PackageReference;
-  throw new Error(`The reference for ${name} is not a package reference`);
+  if (!isPackageReference(json)) throw new Error(`The reference for ${name} is not a package reference`);
+  if (json.package !== name) throw new Error(`The reference for ${name} is ${json.package}'s`);
+  return json;
 }
 
 /**

@@ -8,6 +8,8 @@ import { PACKAGES, PACKAGES_BY_NAME, demosOf } from '../Packages/catalog';
 import '../Packages/Packages';
 import '../Shell';
 import { renderWithIcons } from '../testIcons';
+import { PROJECT } from '../../../scripts/lib/reference/fixture';
+import { readProject } from '../../../scripts/lib/reference/project';
 
 beforeEach(() => {
   vi.stubGlobal(
@@ -113,6 +115,20 @@ describe('the package pages', () => {
       cleanup();
       renderWithIcons(<WeaselDemos />);
       await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2), { timeout: 5000 });
+      cleanup();
+    }
+  });
+
+  it('says a reference could not be loaded when it is another package\'s, or malformed deep inside', async () => {
+    const [geom] = readProject(PROJECT);
+    const noDoc = structuredClone(geom!) as { modules: { doc?: unknown }[] };
+    delete noDoc.modules[0]!.doc;
+    const bodies = { core: geom, geom: noDoc };
+    for (const [pkg, body] of Object.entries(bodies)) {
+      vi.stubGlobal('fetch', vi.fn(async () => Response.json(body)));
+      go(`#pkg/${pkg}/reference`);
+      renderWithIcons(<WeaselDemos />);
+      await waitFor(() => expect(main().getByRole('status').textContent, pkg).toMatch(/could not be loaded/), { timeout: 5000 });
       cleanup();
     }
   });

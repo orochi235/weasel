@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ClassSymbol, FunctionSymbol, ReferenceSymbol, TypeSymbol } from '../../../apps/shared/reference';
+import { type ClassSymbol, type FunctionSymbol, type ReferenceSymbol, type TypeSymbol, isPackageReference } from '../../../apps/shared/reference';
 import { plain } from './code';
 import { PROJECT } from './fixture';
 import { readProject } from './project';
@@ -17,6 +17,10 @@ function symbol<T extends ReferenceSymbol>(name: string, from = root): T {
 const html = (prose: readonly { kind: string; html?: string }[]) => prose.map((block) => block.html ?? '').join('');
 
 describe('readProject', () => {
+  it('writes what the site\'s guard accepts', () => {
+    expect([geom, core].map(isPackageReference)).toEqual([true, true]);
+  });
+
   it('makes one reference per package, its root entry ahead of its subpaths', () => {
     expect([geom.package, core.package]).toEqual(['geom', 'core']);
     expect(geom.specifier).toBe('@weasel-js/geom');
