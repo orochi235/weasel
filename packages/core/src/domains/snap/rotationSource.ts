@@ -14,7 +14,8 @@ export function rotationSnapSource(): SnapSource {
     const { scene, rotationOf } = q;
     if (!scene || !rotationOf) return [];
     const key = [scene, scene.getVersion(), scene.overrides?.getGeneration(), rotationOf, q.exclude, q.drawnGeneration];
-    if (cached && key.every((k, i) => Object.is(k, cached!.key[i]))) return cached.angles;
+    // `===`, not `Object.is`: a `drawnGeneration` of NaN, a record that cannot say, must never match.
+    if (cached && key.every((k, i) => k === cached!.key[i])) return cached.angles;
     const exclude = new Set(q.exclude);
     const angles: number[] = [];
     for (const id of scene.nodes.keys()) {
