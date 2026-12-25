@@ -152,11 +152,25 @@ describe('useSliceTool — click-by-click cut', () => {
     expect(s.fire('slice.dropPoint')).toBe(false);
   });
 
-  it('commits nothing for a single point', () => {
+  it('commits nothing for a single point, and keeps it for the next', () => {
     const s = setup();
     s.click(10, 10);
     s.fire('slice.finish');
     expect(s.commit).not.toHaveBeenCalled();
+    s.click(50, 10);
+    s.fire('slice.finish');
+    expect(s.commit).toHaveBeenCalledWith([{ x: 10, y: 10 }, { x: 50, y: 10 }]);
+  });
+
+  it('keeps the one point left after a double click on the start', () => {
+    const s = setup();
+    s.click(10, 10);
+    s.click(10, 11);
+    s.fire('slice.finish', { viaDoubleClick: true });
+    expect(s.commit).not.toHaveBeenCalled();
+    s.click(50, 10);
+    s.fire('slice.finish');
+    expect(s.commit).toHaveBeenCalledWith([{ x: 10, y: 10 }, { x: 50, y: 10 }]);
   });
 
   it('discards the points when the tool is switched away', () => {
