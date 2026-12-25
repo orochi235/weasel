@@ -187,8 +187,9 @@ fast-forward at 22:10; removed, relaunched.
 State at 2026-12-25 ~08:10 by the clock (`skulkr scour drive ls --tenant weasel` for live state; a drive stays "fixing"
 until the hand merger records its ledger, so "fixing" there is not a live fixer). The driving session is "Weasel skulkr
 guided fix drives" (scratchpad /private/tmp/claude-501/s/721522159294/scratchpad/); its four fixers are its own
-background subagents, so when it closes, their reports land nowhere: check each branch below (`git log` on it, its
-worktree's status) and repair or re-call from what is committed.
+background subagents, so it stays open after the pass and forwards each report to its successor, which fills a slot
+only as one reports. If it has closed with a fixer unreported, check that branch (`git log`, the worktree's status)
+and repair or re-call from what is committed.
 - **Merging is by hand; whoever messaged last owns it.** Now "Weasel eleventh hand batch" (uds:/tmp/cc-socks/76866.sock),
   which says it will pass its own baton after the thirteenth lands and the new merger will message. It wants each
   green call as it is called: branch, full tip sha, what ran, changeset levels, departures, conflicts.
