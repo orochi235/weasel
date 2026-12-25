@@ -191,3 +191,16 @@ it('reopens a saved file with its pages, and with a lane that still lays out', a
   await expect.poll(() => color(inSlot(1, 2))).toBe(BOX_2);
   expect(color(inSlot(0, 2))).toBe(BOX_1);
 });
+
+it("hides a page's name with the page, the run of pages, or the layer, and undo brings it back", async () => {
+  const { view, button, captions } = await atHome();
+  expect(captions()).toEqual(['Page 1', 'Page 2']);
+  for (const [name, left] of [
+    [/^Show .* \(page\)$/, ['Page 2']], [/^Show .* \(page run\)$/, []], ['Show boxes layer', []],
+  ] as const) {
+    fireEvent.click((await view.findAllByRole('checkbox', { name }))[0]);
+    await expect.poll(captions).toEqual(left);
+    fireEvent.click(button('Undo'));
+    await expect.poll(captions).toEqual(['Page 1', 'Page 2']);
+  }
+});

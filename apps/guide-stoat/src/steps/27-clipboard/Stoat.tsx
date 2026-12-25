@@ -266,7 +266,7 @@ function StoatEditor() {
             </SceneCanvas>
             {/* The rulers' chrome, over the canvas's top and left edges; the canvas's entry takes the drags. */}
             {showRulers && <Rulers rulers={rulers} />}
-            {pages.map((page) => <PageCaption key={page.id} canvas={canvas} page={page} />)}
+            {shownPages.map((page) => <PageCaption key={page.id} canvas={canvas} page={page} />)}
             {/* The last command run with params, which a change here reruns in place: over a corner of the canvas. */}
             <LastOperationPanel className="stoat-last-operation" />
           </div>
