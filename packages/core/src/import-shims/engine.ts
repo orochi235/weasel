@@ -226,7 +226,7 @@ export type { TransformFinisher, TransformFollower, TransformPreview, TransformP
 export { useActionSet, useStandardDeps } from '../interactions/actions/useActionSet';
 export type { StandardDeps } from '../interactions/actions/useActionSet';
 export type { GestureFrames } from '../interactions/gestures/frames';
-export { CORNER_ANCHORS, EDGE_HANDLE_MIN_RADII, RESIZE_HANDLE_ANCHORS, cornerResizeHandles, fixedCornerOf, handlePoint, hitCornerHandle, isCornerHandle, edgeAspect, movedEdges, resizeHandlesFor } from '../interactions/gestures/resizeHandles';
+export { CORNER_ANCHORS, EDGE_HANDLE_MIN_RADII, RESIZE_HANDLE_ANCHORS, cornerResizeHandles, edgeAspect, fixedCornerOf, handlePoint, hitCornerHandle, isCornerHandle, movedEdges, resizeHandlesFor } from '../interactions/gestures/resizeHandles';
 export type { CornerAnchor, CornerEdge, CornerHandle, HandleEdge, ResizeHandleAnchor, ResizeHandleLayout } from '../interactions/gestures/resizeHandles';
 export { AUTO_ORIGIN_PROJECTION, RECT_ORIGIN_PROJECTION } from '../interactions/gestures/shared/originProjection';
 export type { OriginProjection } from '../interactions/gestures/shared/originProjection';

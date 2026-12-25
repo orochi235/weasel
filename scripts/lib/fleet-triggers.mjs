@@ -24,7 +24,7 @@ export const LOADED = [
   'scripts/lib/{cssBlocks,markdownBlocks}.ts',
   'scripts/release/{changelogs,entry-marker,summary,vite-plugin}.ts',
   'scripts/release/bumps.mjs',
-  'typedoc/packageOptions.mjs',
+  'typedoc/{packageOptions,sourceLinks}.mjs',
   'apps/draw/vite-plugin-{callback-source,source-index,trait-schemas}.ts',
   'apps/draw/vite-plugin-{source-index,trait-schemas}/*.ts',
   'apps/forge/viteShared.ts',
