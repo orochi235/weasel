@@ -184,6 +184,9 @@ export function composeOutline(
   return { bodyPath, perimeterAt, totalCss, breaks };
 }
 
+/** How many points a focus ring reads the outline it keeps its distance from at, beside the outline's breaks. */
+const BODY_SAMPLES = SAMPLES * 2;
+
 /** The most a focus ring's round join at a corner turns between two of its points, in radians. */
 const JOIN_STEP = Math.PI / 12;
 
@@ -210,7 +213,142 @@ export function offsetOutline(outline: BaseSampler, offsetCss: number, box: Box)
     }
     pushed(pt, pt.nx, pt.ny);
   });
-  return pathThrough(pts);
+  // Read finer than the ring is pushed from: a corner too slight to be a break falls between stations, and the ring
+  // would be measured against the chord cutting it.
+  const body = stationsOf(outline, BODY_SAMPLES).map((s) => {
+    const p = outline.perimeterAt(s);
+    return { x: p.x / sx, y: p.y / sy };
+  });
+  const ring = bridgeFolds(pts.map((p) => ({ x: p.x / sx, y: p.y / sy })), body, offsetCss);
+  return pathThrough(ring.map((p) => ({ x: p.x * sx, y: p.y * sy })));
+}
+
+/** The point of the closed polyline `poly` nearest `p`, its distance, and the outward normal of the side it lies on. */
+function nearestOn(p: Pt, poly: readonly Pt[]): { q: Pt; dist: number; nx: number; ny: number } {
+  let best = { q: poly[0], dist: Infinity, nx: 0, ny: -1 };
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i];
+    const b = poly[(i + 1) % poly.length];
+    if (Math.min(a.x, b.x) - p.x > best.dist || p.x - Math.max(a.x, b.x) > best.dist) continue;
+    if (Math.min(a.y, b.y) - p.y > best.dist || p.y - Math.max(a.y, b.y) > best.dist) continue;
+    const ex = b.x - a.x;
+    const ey = b.y - a.y;
+    const l2 = ex * ex + ey * ey;
+    if (l2 === 0) continue;
+    const t = Math.max(0, Math.min(1, ((p.x - a.x) * ex + (p.y - a.y) * ey) / l2));
+    const q = { x: a.x + t * ex, y: a.y + t * ey };
+    const dist = Math.hypot(p.x - q.x, p.y - q.y);
+    if (dist < best.dist) best = { q, dist, nx: ey / Math.sqrt(l2), ny: -ex / Math.sqrt(l2) };
+  }
+  return best;
+}
+
+/** Whether `p` lies inside the closed polyline `poly`, by the even-odd rule. */
+function insideOf(p: Pt, poly: readonly Pt[]): boolean {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i];
+    const b = poly[j];
+    if ((a.y > p.y) !== (b.y > p.y) && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
+  }
+  return inside;
+}
+
+/** How far `p` is outside the closed polyline `poly`, in CSS px: negative inside it. */
+function signedDistance(p: Pt, poly: readonly Pt[]): number {
+  const { dist } = nearestOn(p, poly);
+  return insideOf(p, poly) ? -dist : dist;
+}
+
+/** The most steps a bridging point takes outward; each closes the gap it measured, so few are ever taken. */
+const PUSH_STEPS = 64;
+/** CSS px between the points that bridge a fold. */
+const BRIDGE_STEP = 0.5;
+
+/** `p` moved along the unit `n` until it is at least `offset` outside `body`, in CSS px. */
+function pushOut(p: Pt, n: Pt, body: readonly Pt[], offset: number): Pt {
+  let q = p;
+  for (let i = 0; i < PUSH_STEPS; i++) {
+    const out = signedDistance(q, body);
+    if (out >= offset - 1e-9) break;
+    // Distance changes no faster than the point moves, so a step of the shortfall never passes the ring's line.
+    const step = offset - out;
+    q = { x: q.x + n.x * step, y: q.y + n.y * step };
+  }
+  return q;
+}
+
+/**
+ * `ring`, each point pushed `offset` out from `body` along its normal, less every point that came
+ * closer to `body` than `offset` or crossed into it: where the outline turns inward, or a notch is
+ * narrower than the ring is wide, the pushes either side cross and fold back toward the body. Each
+ * fold is bridged by points along the chord across it, each pushed out along the chord's own outward
+ * normal until it keeps its distance, so the ring runs round the notch's mouth. All in CSS px; `ring`
+ * runs clockwise, as the body does.
+ */
+function bridgeFolds(ring: readonly Pt[], body: readonly Pt[], offset: number): Pt[] {
+  const n = ring.length;
+  const kept = ring.map((p) => signedDistance(p, body) >= offset - 1e-9);
+  const first = kept.indexOf(true);
+  if (first < 0) return [...ring];
+  if (kept.every(Boolean)) return refined(ring, body, offset);
+  const out: Pt[] = [];
+  for (let k = 0; k < n; k++) {
+    const i = (first + k) % n;
+    if (!kept[i]) continue;
+    out.push(ring[i]);
+    if (kept[(i + 1) % n]) continue;
+    let j = (i + 1) % n;
+    while (!kept[j]) j = (j + 1) % n;
+    const a = ring[i];
+    const b = ring[j];
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    if (len < 1e-9) continue;
+    const normal = { x: (b.y - a.y) / len, y: -(b.x - a.x) / len };
+    const count = Math.min(256, Math.ceil(len / BRIDGE_STEP));
+    for (let m = 1; m < count; m++) {
+      const t = m / count;
+      out.push(pushOut({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) }, normal, body, offset));
+    }
+  }
+  return refined(out, body, offset);
+}
+
+/** How much nearer than the offset a straight piece of the ring may come, in CSS px. */
+const REFINE_SLACK = 0.004;
+/** The most times a piece of the ring is split, the shortest piece split, in CSS px, and where along it a piece is tried. */
+const REFINE_DEPTH = 10;
+const REFINE_SHORTEST = 0.005;
+const REFINE_AT = [0.25, 0.5, 0.75];
+
+/**
+ * `ring` with a point added, pushed out to `offset`, where each straight piece comes nearer `body`
+ * than that, as a piece cutting across a round corner's arc does, and so on in the pieces either
+ * side, so the whole ring keeps its distance and not only its points. All in CSS px.
+ */
+function refined(ring: readonly Pt[], body: readonly Pt[], offset: number): Pt[] {
+  const out: Pt[] = [];
+  const split = (a: Pt, b: Pt, depth: number) => {
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    if (depth >= REFINE_DEPTH || len < REFINE_SHORTEST) return;
+    // Tried at its quarters: past a corner of the body the piece comes nearest wherever the corner sits along it.
+    let worst = { at: a, gap: Infinity };
+    for (const t of REFINE_AT) {
+      const at = { x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) };
+      const gap = signedDistance(at, body);
+      if (gap < worst.gap) worst = { at, gap };
+    }
+    if (worst.gap >= offset - REFINE_SLACK) return;
+    const m = pushOut(worst.at, { x: (b.y - a.y) / len, y: -(b.x - a.x) / len }, body, offset);
+    split(a, m, depth + 1);
+    out.push(m);
+    split(m, b, depth + 1);
+  };
+  ring.forEach((a, i) => {
+    out.push(a);
+    split(a, ring[(i + 1) % ring.length], 0);
+  });
+  return out;
 }
 
 /** A box around `outline`, in its own viewBox units, grown by `margin` on every side and never smaller than the viewBox's. */

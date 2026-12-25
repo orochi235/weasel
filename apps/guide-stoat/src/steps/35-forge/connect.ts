@@ -1,12 +1,12 @@
 import {
-  ActionDisabledReason, SNAP_ROLES, SNAP_ROLE_MODS, defineAction, followerHome, gesturing, not, snapMods, worldPoseOf,
+  ANY_MODS, ActionDisabledReason, SNAP_ROLES, defineAction, followerHome, gesturing, not, snapMods, worldPoseOf,
   type FeaturePreset, type InvocationCtx, type NodeId, type RectPose, type Scene, type SurfaceContribution,
 } from '@weasel-js/core';
 import { BOX_CENTERS } from './centers';
 import { LINK_CURSOR } from './cursors';
 import type { StoatData } from './drawBox';
 import { CONNECT_CURSOR, CONNECT_HANDLE, createConnectLayer, type ConnectScratch } from './handle';
-import { LINK_STROKE, linkPath, linkPose } from './link';
+import { LINK_STROKE, linkDraws, linkPath, linkPose } from './link';
 
 /** The `scene` dep erases the scene's types; Stoat's poses are rects, so the action casts it back. */
 type LinkedScene = Scene<StoatData, string, RectPose>;
@@ -33,6 +33,12 @@ function addLink(scene: LinkedScene, from: NodeId, to: NodeId): void {
   }));
 }
 
+/** Whether a link between two boxes would show. Boxes that touch or overlap leave it no line to draw or pick. */
+function canLink(scene: LinkedScene, from: NodeId, to: NodeId): boolean {
+  const [a, b] = [worldPoseOf(scene, from), worldPoseOf(scene, to)];
+  return a !== undefined && b !== undefined && linkDraws(a, b);
+}
+
 /** Drags a line from a box's handle and, let go over another box, links the two. While the drag runs, the handle
  *  shows the line as an overlay, its end snapped onto a box's center when one is near; nothing is written until the
  *  end. */
@@ -57,12 +63,16 @@ export const connectAction = defineAction({
       const from = (ctx.drag?.affordance?.payload as ConnectScratch | undefined)?.from;
       const start = scene && from ? centerOf(scene, from) : null;
       if (!scene || !nodeAtPoint || !from || !start) return {};
-      // The topmost box under a point, the source left out: a pick, so it lands on what is drawn there. Links paint
-      // over the boxes, so they are left out too, and a line crossing a box does not hide it from the drop.
+      // The topmost box under a point, the source left out: a pick, so it lands on what is drawn there. It passes
+      // through anything else, so a link or a picture over a box does not hide it from the drop.
       const boxAt = (at: At): NodeId | null => {
-        const links = scene.renderOrderNodes().flatMap((n) => (n.data?.role === 'link' ? [n.id] : []));
-        const id = nodeAtPoint(at, [from, ...links]);
-        return id && scene.get(id)?.data?.role === 'box' ? id : null;
+        const passed = [from];
+        let id = nodeAtPoint(at, passed);
+        while (id && scene.get(id)?.data?.role !== 'box') {
+          passed.push(id);
+          id = nodeAtPoint(at, passed);
+        }
+        return id;
       };
       // A point gesture drawn from the source box's center, which offers no target. It asks the canvas's sources
       // and the box centers, but not the grid.
@@ -85,7 +95,7 @@ export const connectAction = defineAction({
             if (reason === 'cancel') return;
             follow(end);
             const to = boxAt(at);
-            if (to) addLink(scene, from, to);
+            if (to && canLink(scene, from, to)) addLink(scene, from, to);
           } finally {
             // Ending the session clears its marks from the readout.
             snap?.end();
@@ -115,9 +125,9 @@ function connectContribution(sceneOf: () => Scene<unknown, string, unknown>): Su
     layers: [createConnectLayer(sceneOf)],
     actions: [connectAction, grabHandleAction],
     bindings: [
-      // The snap modifiers may be held from the press. A spec naming no mods matches only an unmodified press.
-      { spec: { kind: 'drag', target, mods: SNAP_ROLE_MODS }, actionId: 'stoat.connect', opts: { id: 'stoat.connect.drag' } },
-      { spec: { kind: 'click', target }, actionId: 'stoat.connect.grab', opts: { id: 'stoat.connect.click' } },
+      // The handle claims a press whatever is held with it, and a spec naming no mods matches only an unmodified one.
+      { spec: { kind: 'drag', target, mods: ANY_MODS }, actionId: 'stoat.connect', opts: { id: 'stoat.connect.drag' } },
+      { spec: { kind: 'click', target, mods: ANY_MODS }, actionId: 'stoat.connect.grab', opts: { id: 'stoat.connect.click' } },
     ],
   };
 }

@@ -1,4 +1,5 @@
 import { remembered } from '../memo';
+import { nearestCentury, type GregorianDate } from './instantCalendar';
 import { shapeOf, type Captured, type Shape } from './instantShape';
 import { instantsFrom, instantsInZone, utcMs, wallOf, type WallTime } from './instantZone';
 
@@ -21,7 +22,7 @@ interface ShownDate {
 
 type Time = Pick<WallTime, 'hour' | 'minute' | 'second' | 'ms'>;
 
-const shapes = new Map<string, Shape | undefined>();
+const shapes = new Map<string, Shape>();
 
 /**
  * The epoch milliseconds `text` names as the display's locale writes it: an instant the display writes with every
@@ -33,8 +34,12 @@ export function localizedMs(text: string, reading: InstantReading, locale: strin
   const shape = remembered(shapes, JSON.stringify([locale, fields, timeZone]), () => shapeOf(locale, fields, timeZone));
   const shown = shape?.read(text);
   const origin = wallOf(reading.origin, timeZone);
-  if (shape === undefined || shown === undefined || origin === undefined) return Number.NaN;
-  const found = new Set(shownDates(shown, shape, origin).flatMap((date) => instantsOn(date, shown, shape, origin, timeZone)));
+  if (shown === undefined || origin === undefined) return Number.NaN;
+  const allows = monthNamed(shown.words.get('timeZoneName'), shape);
+  const runs = shape.calendar === undefined
+    ? shownDates(shown, shape, origin).map((date) => datesFrom(date, origin, allows))
+    : [allowed(shape.calendar.daysFor(shown, origin, shape.twoDigitYear, yearsTried(origin.year)), allows)];
+  const found = new Set(runs.flatMap((days) => instantsOn(days, shown, shape, timeZone)));
   return found.size === 1 ? [...found][0]! : Number.NaN;
 }
 
@@ -56,19 +61,17 @@ function shownDates(shown: Captured, shape: Shape, origin: WallTime): ShownDate[
 
 function yearOf(shown: number | undefined, era: number | undefined, shape: Shape, origin: WallTime): number | undefined {
   if (shown === undefined) return era === undefined || (era === 0) === (origin.year <= 0) ? undefined : era;
-  const year = shape.twoDigitYear ? nearestCentury(shown) : shown;
+  const year = shape.twoDigitYear ? nearestCentury(shown, new Date().getUTCFullYear()) : shown;
   return era === 0 ? 1 - year : year;
 }
 
-/** A two-digit year as the year ending in it that is nearest this one. */
-function nearestCentury(yy: number): number {
-  const now = new Date().getUTCFullYear();
-  const year = now - (now % 100) + yy;
-  return year > now + 50 ? year - 100 : year <= now - 50 ? year + 100 : year;
+/** The dates of `days` in months `allows` lets through. */
+function* allowed(days: Iterable<GregorianDate>, allows: (at: YearMonth) => boolean): Generator<GregorianDate> {
+  for (const day of days) if (allows(day)) yield day;
 }
 
-/** The instants on the first date fitting `date` that the display writes as `shown`: one for each hour it can mean. */
-function instantsOn(date: ShownDate, shown: Captured, shape: Shape, origin: WallTime, timeZone: string): number[] {
+/** The instants on the first of `days` that the display writes as `shown`: one for each hour it can mean. */
+function instantsOn(days: Iterable<GregorianDate>, shown: Captured, shape: Shape, timeZone: string): number[] {
   const times = shownTimes(shown);
   const hourShown = shown.numbers.has('hour');
   const at = shown.numbers.has('second') ? instantsInZone : instantsFrom;
@@ -76,7 +79,7 @@ function instantsOn(date: ShownDate, shown: Captured, shape: Shape, origin: Wall
   // Another date can only help where a clock change skips the time, or where the zone's name turns within a month.
   let tries = zoneName === undefined ? 8 : 64;
   if (times.length === 0) return [];
-  for (const day of datesFrom(date, origin, monthNamed(zoneName, shape))) {
+  for (const day of days) {
     const hits: number[] = [];
     for (const time of times) {
       const instants = at({ ...day, ...time }, timeZone);
@@ -120,12 +123,15 @@ const YEARS_AHEAD = 40;
 /** How far back a zone's name is looked for. */
 const FIRST_YEAR = 1900;
 
+/** The Gregorian years a date is looked for in when the text shows no year. */
+const yearsTried = (originYear: number): [number, number] =>
+  [Math.min(originYear, FIRST_YEAR), Math.max(originYear, new Date().getUTCFullYear()) + YEARS_AHEAD];
+
 /** Every date fitting `shown` in the months `allows` lets through: from the origin's date, moved to the fields shown,
  *  forward and then back. */
 function* datesFrom(shown: ShownDate, origin: WallTime, allows: (at: YearMonth) => boolean): Generator<YearMonth & { day: number }> {
   const start = { year: shown.year ?? origin.year, month: shown.month ?? origin.month };
-  const first = shown.year ?? Math.min(origin.year, FIRST_YEAR);
-  const last = shown.year ?? Math.max(origin.year, new Date().getUTCFullYear()) + YEARS_AHEAD;
+  const [first, last] = shown.year === undefined ? yearsTried(origin.year) : [shown.year, shown.year];
   for (const step of [1, -1]) {
     let { year, month } = start;
     while (year >= first && year <= last) {

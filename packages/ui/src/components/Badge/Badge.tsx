@@ -10,7 +10,7 @@ import type { BadgeEffectSpec } from './effects';
 import { BadgeDeco } from './BadgeDeco';
 import { useCrawlPhase } from './useCrawlPhase';
 import { insetSource, resolveCompose } from './composeSpec';
-import { liftPadding } from './paddingSides';
+import { axesIn, liftPadding } from './paddingSides';
 import { useInsets } from './useInsets';
 import type { BadgeShape, BadgeVariant, BadgeSize } from './types';
 import { useSvgBox } from './useSvgBox';
@@ -27,7 +27,7 @@ import { PowerlineSlotContext } from '../Powerline/slot';
 import { usePowerlineProps } from './powerlineProps';
 
 /** What {@link Badge} takes whatever its shape: every prop of {@link BadgeProps}
- *  but `shape`, `shapeParams`, and the DOM attributes it passes through. */
+ *  but `shape`, `shapeParams`, `base`, `baseParams`, and the DOM attributes it passes through. */
 export interface BadgeOwnProps extends AppearanceProps {
   variant?: BadgeVariant;
   size?: BadgeSize;
@@ -46,9 +46,6 @@ export interface BadgeOwnProps extends AppearanceProps {
   breakStyle?: 'slice' | 'clone';
   /** When set, perimeter-pattern shapes (beavis, cloud, postage, scalloped) continuously shift their pattern. */
   crawl?: boolean | number;
-  /** Compose-mode: base shape underneath the badge content. When set, overrides the `shape` prop. */
-  base?: BadgeBase;
-  baseParams?: BadgeBaseParams[BadgeBase];
   /** Compose-mode: layered effects applied around / over the base. */
   effects?: BadgeEffectSpec[];
   /** Inside a `Powerline`: the cap on this badge's end edge, which the next segment's start edge adopts. */
@@ -73,7 +70,8 @@ export interface BadgeOwnProps extends AppearanceProps {
    */
   tooltip?: ReactNode;
   /** Attributes for the element that takes the badge's action and focus: the label of a removable badge that has
-   *  an action, or else the root. Handlers that must see a press or a key on that element itself. */
+   *  an action, or else the root. Handlers that must see a press or a key on that element itself. Its `role` wins
+   *  over a tooltip badge's default `img`; the badge's own `aria-label`, `aria-labelledby` and `style` win over its. */
   labelProps?: HTMLAttributes<HTMLElement>;
 }
 
@@ -85,26 +83,61 @@ export type BadgeDomProps = Omit<
 >;
 
 /**
- * Props for {@link Badge}. Discriminated on `shape` so `shapeParams` is typed
- * to the chosen shape's own parameters.
+ * A badge's `shape` and `shapeParams`, discriminated on `shape` so the params are typed to that shape's own. A shape
+ * with params names itself: with no `shape` the badge is a pill, which takes none. A `shape` held as any
+ * {@link BadgeShape} may go without params.
  */
-export type BadgeProps = {
-  [S in BadgeShape]: BadgeOwnProps & BadgeDomProps & { shape?: S; shapeParams?: BadgeShapeParams[S] };
-}[BadgeShape];
+export type BadgeShapeProps =
+  | { [S in BadgeShape]: S extends 'pill' ? { shape?: S; shapeParams?: BadgeShapeParams[S] } : { shape: S; shapeParams?: BadgeShapeParams[S] } }[BadgeShape]
+  | { shape?: BadgeShape; shapeParams?: undefined };
+
+/**
+ * Compose-mode: `base` is the outline underneath the badge content, and when set it overrides `shape`. `baseParams`
+ * is typed to that base's own params, and goes only with a `base`. A `base` held as any {@link BadgeBase} may go
+ * without params.
+ */
+export type BadgeBaseProps =
+  | { [B in BadgeBase]: { base: B; baseParams?: BadgeBaseParams[B] } }[BadgeBase]
+  | { base?: BadgeBase; baseParams?: undefined };
+
+/** Props for {@link Badge}: its own, the DOM attributes it passes through, its shape and its base. */
+export type BadgeProps = BadgeOwnProps & BadgeDomProps & BadgeShapeProps & BadgeBaseProps;
+
+/** The break a badge's `style` sets, else its `breakStyle` prop. */
+const breakOf = (style: CSSProperties | undefined, breakStyle: 'slice' | 'clone' | undefined) =>
+  style?.boxDecorationBreak ?? style?.WebkitBoxDecorationBreak ?? breakStyle;
 
 function badgeStyle(
   appearance: CSSProperties | undefined, insets: { top: number; right: number; bottom: number; left: number },
   padding: number | string | undefined, breakStyle: 'slice' | 'clone' | undefined, override: CSSProperties | undefined,
-  writingMode: string,
+  writingMode: string, direction: string,
 ): CSSProperties {
+  const brk = breakOf(override, breakStyle);
   return {
     ...appearance,
     ['--badge-inset-top' as never]: `${insets.top}px`,
     ['--badge-inset-right' as never]: `${insets.right}px`,
     ['--badge-inset-bottom' as never]: `${insets.bottom}px`,
     ['--badge-inset-left' as never]: `${insets.left}px`,
-    ...(breakStyle !== undefined && { boxDecorationBreak: breakStyle, WebkitBoxDecorationBreak: breakStyle }),
-    ...liftPadding(override, padding, writingMode),
+    ...liftPadding(override, padding, writingMode, direction),
+    // One break on both properties, the style's over the prop's: the two are aliases, and given apart, which one a
+    // browser keeps depends on the order it applies them.
+    ...(brk !== undefined && { boxDecorationBreak: brk, WebkitBoxDecorationBreak: brk }),
+  };
+}
+
+/**
+ * The physical padding each logical side of a split pill or plain badge's label reaches over, in its resolved
+ * writing mode and direction, as references to the stylesheet's per-side properties so a size or inset change
+ * still follows without a render.
+ */
+function hitSides(writingMode: string, direction: string): CSSProperties {
+  const { block, inline } = axesIn(writingMode, direction);
+  return {
+    ['--_side-is' as never]: `var(--_pad-${inline[0]})`,
+    ['--_side-ie' as never]: `var(--_pad-${inline[1]})`,
+    ['--_side-bs' as never]: `var(--_pad-${block[0]})`,
+    ['--_side-be' as never]: `var(--_pad-${block[1]})`,
   };
 }
 
@@ -164,8 +197,9 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
     onBlur,
     ...domProps
   } = usePowerlineProps(props);
-  const { element, tooltipOnPlainBadge, split, ariaLabel } = badgeRoles(props);
-  useUnnamedImageWarning({ tooltipOnPlainBadge, split, ariaLabel }, labelProps, domProps);
+  const roles = badgeRoles(props, labelProps, domProps);
+  const { element, split, focus: focusAttrs } = roles;
+  useUnnamedImageWarning(roles);
   const [focused, setFocusOwner] = useFocusOwner();
   const { shapeModule, resolvedShape, params } = resolveShape(shape, shapeParams);
 
@@ -184,7 +218,8 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
   const compose = resolveCompose(shapeModule, params, { base, baseParams, effects });
   const { base: composeBase, baseParams: composeBaseParams, effects: resolvedEffects } = compose;
   const decoRef = useRef<SVGSVGElement>(null);
-  const box = useSvgBox(decoRef, composeBase);
+  // A shape that builds its own outline is drawn for the box too: its focus ring and its fit are in CSS px.
+  const box = useSvgBox(decoRef, composeBase ?? shapeModule.build);
 
   const contentRef = useRef<HTMLSpanElement>(null);
   const insets = useInsets<unknown>(
@@ -194,25 +229,34 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
     composeBase ? { effects: resolvedEffects, bloat: bloat ?? 0 } : undefined,
   );
   const rootRef = useObjectRef(ref);
-  const resolved = useResolvedPadding(rootRef, padding, styleOverride);
-  const style = badgeStyle(appearance.style, insets, resolved.padding, breakStyle, resolved.style, resolved.writingMode);
+  // Unsplit, the label's style is the root's, under the badge's own, so its padding lifts like any other.
+  const ownStyle = own?.style === undefined ? styleOverride : { ...own.style, ...styleOverride };
+  // A split pill or plain label's hit area maps the root's physical padding onto its logical sides.
+  const hitArea = split && !compose.fromProp && (resolvedShape === 'pill' || resolvedShape === 'plain');
+  const resolved = useResolvedPadding(rootRef, padding, ownStyle, hitArea);
+  const style = {
+    ...badgeStyle(appearance.style, insets, resolved.padding, breakStyle, resolved.style, resolved.writingMode, resolved.direction),
+    ...(hitArea && hitSides(resolved.writingMode, resolved.direction)),
+  };
 
   const commonProps = {
     ...domProps,
     ...own,
     ...appearance,
-    ...(tooltipOnPlainBadge && !split && domProps.role === undefined && { role: 'img' }),
+    role: split ? domProps.role : focusAttrs.role,
     className: cls,
     style,
     'data-shape': compose.fromProp ? 'compose' : resolvedShape,
     'data-variant': variant,
     'data-size': size,
-    // What the style resolves to, so the label's hit area follows a break set through `style` too.
-    'data-break': styleOverride?.boxDecorationBreak ?? styleOverride?.WebkitBoxDecorationBreak ?? breakStyle,
+    // What the break resolves to, so the label's hit area follows one a class or stylesheet sets. Until the root
+    // has laid out, what the props and style say.
+    'data-break': resolved.decorationBreak ?? breakOf(ownStyle, breakStyle),
     'data-focused': focused ? 'true' : undefined,
     onFocus: (e: FocusEvent<HTMLElement>) => { if (!split && e.target === e.currentTarget) setFocusOwner(e.currentTarget); own?.onFocus?.(e); onFocus?.(e); },
     onBlur: (e: FocusEvent<HTMLElement>) => { if (!split && e.target === e.currentTarget) setFocusOwner(null); own?.onBlur?.(e); onBlur?.(e); },
-    'aria-label': split ? undefined : ariaLabel ?? own?.['aria-label'],
+    'aria-label': split ? undefined : focusAttrs['aria-label'],
+    'aria-labelledby': split ? undefined : focusAttrs['aria-labelledby'],
   };
 
   const decoSvg = (
@@ -235,7 +279,7 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
       <PowerlineSlotContext.Provider value={null}>
         <span ref={contentRef} className={s.content}>
           {split ? (
-            <BadgeTarget element={element} href={href} onClick={onClick} aria-label={ariaLabel} tooltip={tooltip} onFocusChange={setFocusOwner} extra={labelProps}>
+            <BadgeTarget element={element} href={href} onClick={onClick} focus={focusAttrs} tooltip={tooltip} onFocusChange={setFocusOwner} extra={labelProps}>
               {children}
             </BadgeTarget>
           ) : <span>{children}</span>}

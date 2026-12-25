@@ -71,22 +71,22 @@ function clientRect(width: number, height: number): void {
 
 /** An observer that reports `entry` once, on `observe`, and keeps the callback for `report`. */
 function stubObserver(entry: Partial<ResizeObserverEntry>) {
-  const callbacks: ResizeObserverCallback[] = [];
+  const watched: { fn: ResizeObserverCallback; target: Element }[] = [];
   vi.stubGlobal(
     'ResizeObserver',
     class {
-      constructor(private readonly fn: ResizeObserverCallback) {
-        callbacks.push(fn);
-      }
-      observe() {
-        this.fn([entry as ResizeObserverEntry], this as unknown as ResizeObserver);
+      constructor(private readonly fn: ResizeObserverCallback) {}
+      observe(target: Element) {
+        watched.push({ fn: this.fn, target });
+        this.fn([{ target, ...entry } as ResizeObserverEntry], this as unknown as ResizeObserver);
       }
       disconnect() {}
     },
   );
   return {
     report: (next: Partial<ResizeObserverEntry>) => {
-      for (const fn of callbacks) fn([next as ResizeObserverEntry], {} as ResizeObserver);
+      for (const { fn, target } of watched)
+        fn([{ target, ...next } as ResizeObserverEntry], {} as ResizeObserver);
     },
   };
 }

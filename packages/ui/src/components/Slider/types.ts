@@ -32,7 +32,8 @@ export const thumbBoxOf = (shape: ThumbShape | undefined): ThumbBox => (typeof s
 /**
  * One handle on a {@link Slider}. `bounds` narrows the range this particular
  * thumb may move within, either fixed or computed from the current thumb
- * list.
+ * list, whether it is dragged, stepped by a key, or moved with others in a
+ * region or shift-all drag.
  *
  * `value` is a bare number, or with `Thumb<Tagged>` a tagged one, which every
  * edit hands back with its unit and display.
@@ -74,8 +75,8 @@ export type BoundsCtx = {
  *
  * `shape` is the value span as a run in the painted layer's px, in reading
  * order: `shape.at(valueToFraction(v))` is where a thumb at `v` sits, on a
- * line or a curve. When `along` is set the slider lies along a `shape`, a
- * line one included: the run's `shape`, `from` and `to` place the span on the
+ * line or a curve. When `along` is set the slider sits inside an `Along` and
+ * lies along its shape, a line one included: the run's `shape`, `from` and `to` place the span on the
  * whole band, which runs past it under `thumbFit: 'inside'`, `trackWidth` is
  * the run's length, and `fractionToPosition` means nothing; a painter there
  * draws through `shape`.
@@ -136,16 +137,19 @@ export type SliderStop = Stop<ReactNode>;
  * `'ordered'`, otherwise appended), and supplying
  * `onRemoveThumb` lets a right-click or a drag off the track remove one —
  * both callbacks can decline by returning `null`/`false`. `allowShiftAll`
- * makes shift-drag translate every thumb together. A drag moving several thumbs
- * keeps each on the `step` grid, and under `snap: 'strict'` moves each the same
- * number of stops.
+ * makes shift-drag translate every thumb together, each rounded onto the `step`
+ * grid by itself, and under `snap: 'strict'` each the same number of stops on;
+ * the first thumb to meet a track end or its own `bounds` stops them all.
  *
  * `renderRegion` draws something across each stretch of track between
  * neighboring thumbs, and before the first and after the last, in the tab
  * order between the thumbs either side of it. It suits thumbs kept in order,
  * by `constraint: 'ordered'` or by their `bounds`, and is drawn only on a
  * straight track. `regionDrag` makes a drag on a region between two thumbs
- * move both of them, keeping the span between them; a press that does not
+ * move both of them: one lands on a stop or the `step` grid and the other is
+ * carried the same track distance, so the region keeps its span, and under
+ * `snap: 'strict'` each moves the same number of stops, so the span may change.
+ * Thumbs moved together land only where every one of them may rest; a press that does not
  * travel past the drag threshold is left as a click on what the region drew,
  * and a press on a region is never a track press. Without `regionDrag`, a
  * press on a control a region drew (a button, a link) is left to it, and a
@@ -215,7 +219,8 @@ export type SliderProps<T extends Thumb<Quantity> = Thumb> = HoldProps & {
   renderReadout?: (thumb: T, index: number) => ReactNode;
   /** How a thumb's value shows in the default readout and is spoken as its
    *  `aria-valuetext` when the thumb gives no `valueText` of its own. Default:
-   *  three decimals shown, nothing spoken beyond `aria-valuenow`. */
+   *  three decimals shown; a thumb resting on a labeled stop speaks the stop's
+   *  label, and one elsewhere nothing beyond `aria-valuenow`. */
   display?: Display;
   /** Where each thumb's value shows. On a curved track `'inline-after'` is drawn as `'below-thumb'`, there being no row beside a curve. */
   readoutPlacement?: 'none' | 'inline-after' | 'below-thumb';

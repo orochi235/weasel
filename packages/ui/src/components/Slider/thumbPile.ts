@@ -14,7 +14,9 @@ function hitWidth(el: HTMLElement): number {
 
 /**
  * The thumb a pointer at `to` picks, having landed on thumb `index`. Thumbs at one place on the track, to the pixel, all
- * lie under the topmost, so its hit area is shared evenly among them, in list order along the track.
+ * lie under the topmost, so its hit area is shared evenly among them, in list order along the track. On a ring, 0 and 1
+ * are one place: a pile there gives the side before the seam to the thumbs at 1 and the side after it to those at 0, the
+ * way each can move.
  */
 export function thumbInPile<T extends Thumb>(
   { props: { thumbs }, geometry, thumbAt, scale: { valueToFraction } }: Pick<SliderPress<T>, 'props' | 'geometry' | 'thumbAt' | 'scale'>,
@@ -25,7 +27,14 @@ export function thumbInPile<T extends Thumb>(
   const place = valueToFraction(thumbs[index]!.value);
   const m = geometry.measure(to.x, to.y, place);
   if (!m || m.length <= 0) return index;
-  const pile = thumbs.flatMap((t, i) => (Math.abs(valueToFraction(t.value) - place) * m.length < 0.5 ? [i] : []));
+  const apart = (f: number) => {
+    const d = Math.abs(f - place);
+    return geometry.closed ? Math.min(d, 1 - d) : d;
+  };
+  const near = thumbs.flatMap((t, i) => (apart(valueToFraction(t.value)) * m.length < 0.5 ? [i] : []));
+  // Across the seam, the thumbs at the 1 end come first along the track; a stable sort keeps list order within each end.
+  const side = (i: number) => (geometry.closed && valueToFraction(thumbs[i]!.value) > 0.5 ? 0 : 1);
+  const pile = near.some(i => side(i) === 0) && near.some(i => side(i) === 1) ? [...near].sort((a, b) => side(a) - side(b)) : near;
   const across = ((m.gRaw - place) * m.length) / hitWidth(el) + 0.5;
   return pile[clamp(Math.floor(across * pile.length), 0, pile.length - 1)] ?? index;
 }

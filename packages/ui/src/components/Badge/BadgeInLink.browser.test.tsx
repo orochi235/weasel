@@ -53,3 +53,32 @@ describe('a badge inside an underlined link', () => {
     });
   }
 });
+
+describe('decoration inside a badge', () => {
+  const line = (el: Element) => getComputedStyle(el).textDecorationLine;
+
+  test('a caller\'s <s> and <u> keep their lines', () => {
+    const { getByTestId } = render(
+      <Badge>
+        <s data-testid="s">old</s> <u data-testid="u">new</u>
+      </Badge>,
+    );
+    expect(line(getByTestId('s'))).toBe('line-through');
+    expect(line(getByTestId('u'))).toBe('underline');
+  });
+
+  test('a link in the label, and a removable badge\'s link label, have none', () => {
+    const { getByTestId, getByRole } = render(
+      <>
+        <Badge>
+          <a href="#in" data-testid="inner">in</a>
+        </Badge>
+        <Badge href="#x" onRemove={() => {}}>
+          link
+        </Badge>
+      </>,
+    );
+    expect(line(getByTestId('inner'))).toBe('none');
+    expect(line(getByRole('link', { name: 'link' }))).toBe('none');
+  });
+});

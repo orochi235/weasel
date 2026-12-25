@@ -726,7 +726,7 @@ export const ICON_GROUPS: readonly { label: string; names: readonly UiIconName[]
   }
 ];
 
-/** The group holding the marks: the glyphs `<Icon mark>` and an icon spec's `mark` take. */
+/** The label of the group holding the glyphs drawn as marks, the ones a mark picker offers. `<Icon mark>` and an icon spec's `mark` take any icon. */
 export const MARK_GROUP = "Marks";
 
 declare module '@weasel-js/icons' {

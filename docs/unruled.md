@@ -5511,7 +5511,13 @@ Calls the lanes made without a ruling:
 - 2026-12-06 (the fixer's call): an `instant` display reading text with no year, month or day (a time-only `14:32`)
   takes the missing fields from its `origin` in its `timeZone`, so its own text reads back; a two-digit year reads as
   the year ending in those digits nearest the current one. A locale whose calendar is not the Gregorian (`th-TH`'s
-  Buddhist) reads only ISO text, and its own form is NaN.
+  Buddhist) reads only ISO text, and its own form is NaN. (Replaced by the 2026-12-25 entry below.)
+- 2026-12-25 (the fixer's call, scour fix 1741): localized `instant` text reads in the calendar its display writes.
+  A field it does not show comes from the origin's date in that calendar, as in the Gregorian: the origin's year, its
+  month's place in the year, its day of the month (clamped to the month). A two-digit year is the year ending in those
+  digits nearest the calendar's current one. A year shown only by its place in a 60-year cycle (Chinese, Korean) is
+  taken from the origin forward, then back, within the years a yearless text is looked for in, and is NaN outside
+  them. Reading every year as far as Intl counts was the alternative, at a cost of one search per cycle.
 - 2026-12-23 (the fixer's call, scour fix 1376): localized `instant` text reads as an instant its display writes with
   every field the text shows, and is NaN where none is: a time the zone skips, a weekday or zone name the date does not
   have, hour 25. A date field the display never shows comes from the origin, a missing day clamped to the shown month
@@ -7325,7 +7331,10 @@ Calls the lanes made without a ruling:
   fields would not have shown it.
 - 2026-12-23 (the fixer's call): `Slider` thumbs at one place on the track, to the pixel, share the topmost one's hit area
   evenly in list order along the track, for a press and a right-click alike; one press used to reach only the last. Partly
-  overlapping thumbs keep the parts they show. The focused thumb now draws over the rest.
+  overlapping thumbs keep the parts they show. The focused thumb now draws over the rest. On a whole ring 0 and 1 are one
+  place (2026-12-25, scour fix 1743): a pile there gives the side before the seam to the thumbs at 1 and the side after it
+  to those at 0, the side each can move toward, list order deciding within each end. The ends of a nearly closed arc are
+  partly overlapping thumbs and keep the parts they show.
 - 2026-12-23 (the fixer's call): a `TokenPanel` scale switched to another rule is fitted in one unit: that of its first
   step standing where the rule puts it, else of its first step with an amount. A step in another unit counts as what the
   rule gives it, and forge counts one as the theme's own value. Converting rem or em would have meant guessing a font size.
@@ -8290,3 +8299,27 @@ Calls the lanes made without a ruling:
   context to be had yet) its handle rather than `null`, so `resolvePaintPattern` keeps the paint and a command built
   meanwhile draws the tile once a retry rasterizes it; it draws nothing until then. `null` stays for a tile that can
   never rasterize. Keeping the documented `null` and asking callers to rebuild was the alternative (`renderer.text` D29).
+## Audit scour fix 1739 (2026-12-24): Badge
+
+- 2026-12-24 (the ruling's direction, scour fix 1739): `BadgeProps` requires `shape` in every member but pill's, and
+  types `baseParams` by `base` in a union of its own, so params with no key, or another key's params, are compile
+  errors. A params-free member takes the whole `BadgeShape` and `BadgeBase`, so a key held in a variable of the union
+  type still typechecks. Leaving the discriminant optional, and the params silently dropped, was the alternative.
+- 2026-12-24 (the ruling's direction, scour fix 1739): a split pill or plain `Badge` reads its root's computed writing
+  mode, direction and `box-decoration-break` after each render, as `InlineRange`'s `rangeDirection` does, to lay out
+  its label's hit area and to set `data-break`. A change made only in CSS (a class toggled, an ancestor's
+  `direction`) shows at the badge's next render, not at once. Watching every ancestor for it was the alternative.
+
+## Audit scour fix 1743 (2026-12-25): `Slider` drags and placement
+
+- 2026-12-25 (the ruling's direction, scour fix 1743): every `Slider` drag follows the pointer from its press, each
+  reading unwrapped about the last, rather than reading it afresh as a place. A thumb dragged past the seam of a whole
+  ring, or into the gap of an open arc, stays at the end it reached instead of jumping to the other; an off-center grab
+  keeps its offset past either end. Correctness picked this over the jump (ui.components.Slider.geometry D36, D41, D29).
+- 2026-12-25 (the ruling's direction, scour fix 1743): thumbs a `Slider` moves together, a region's two or every one under
+  shift-all, are placed by checking the values a landing leaves rather than by a chain of clamps and snaps: the landing
+  nearest the request, no farther back than the start, at which every thumb rests on the track (in the finite range or
+  exactly on an endless stop, never in the gap before one), inside its bounds and off its neighbors, keeps an ordered
+  step apart, and a region keeps its span; the start where none is. No emitted value ever lies in a stretch a bound
+  forbids, and a request beyond such a stretch may land beyond it, as strict drags already do (ui.components.Slider.geometry
+  D25, D42, D35, D39, D40, D37, D28).

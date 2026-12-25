@@ -201,4 +201,93 @@ describe('Slider endless', () => {
     fireEvent.pointerDown(container.querySelector('[data-slider-track]')!, { clientX: 9, clientY: 12, button: 0 });
     expect(onInput).toHaveBeenLastCalledWith([{ value: 1 }]);
   });
+
+  it.each(['min', 'max', 'both'] as const)('renders a log track whose finite range collapsed, endless %s, its infinity stop distinct and reachable', endless => {
+    const onInput = vi.fn();
+    const { getByRole } = render(<Slider min={0.1} max={0.1} endless={endless} scale={logScale} thumbs={[{ value: 0.1 }]} onInput={onInput} />);
+    const thumb = getByRole('slider');
+    const [lo, hi] = ['aria-valuemin', 'aria-valuemax'].map(a => Number(thumb.getAttribute(a)));
+    if (endless !== 'max') {
+      expect(lo).toBeCloseTo(0.095, 9);
+      fireEvent.keyDown(thumb, { key: 'Home' });
+      expect(onInput).toHaveBeenLastCalledWith([{ value: -Infinity }]);
+    } else expect(lo).toBe(0.1);
+    if (endless !== 'min') {
+      expect(hi).toBeCloseTo(0.105, 9);
+      fireEvent.keyDown(thumb, { key: 'End' });
+      expect(onInput).toHaveBeenLastCalledWith([{ value: Infinity }]);
+    } else expect(hi).toBe(0.1);
+  });
+});
+
+describe('an endless slider shows its callbacks the values the consumer gave', () => {
+  const tracks = [
+    ['linear', { min: 0, max: 100, step: 10 }],
+    ['log', { min: 1, max: 1000, scale: logScale }],
+  ] as const;
+
+  it.each(tracks)('hands a %s bounds function the other thumb at Infinity, and its reach and keys follow', (_, track) => {
+    const seen: number[] = [];
+    const bounds = ({ thumbs }: { thumbs: readonly { value: number }[] }): [number, number] => {
+      seen.push(thumbs[1]!.value);
+      return thumbs[1]!.value === Infinity ? [track.min, track.max] : [track.min, 60];
+    };
+    const onInput = vi.fn();
+    const ui = (other: number) => <Slider {...track} endless="max" thumbs={[{ value: 50, bounds }, { value: other }]} onInput={onInput} />;
+    const { getAllByRole, rerender } = render(ui(Infinity));
+    const first = () => getAllByRole('slider')[0]!;
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.every(v => v === Infinity)).toBe(true);
+    expect(Number(first().getAttribute('aria-valuemax'))).toBe(track.max);
+    fireEvent.keyDown(first(), { key: 'End' });
+    expect(onInput.mock.calls.at(-1)![0][0].value).toBe(track.max);
+    rerender(ui(80));
+    expect(Number(first().getAttribute('aria-valuemax'))).toBe(60);
+  });
+
+  it.each([...tracks.map(([name, t]) => [name, t, 'min'] as const), ...tracks.map(([name, t]) => [name, t, 'max'] as const)])(
+    'gives a %s track painter a place for the endless %s end',
+    (_, track, end) => {
+      const places: number[] = [];
+      const value = end === 'min' ? -Infinity : Infinity;
+      render(
+        <Slider {...track} endless={end} thumbs={[{ value }]} onInput={() => {}}
+          renderTrack={(ctx) => { places.push(ctx.valueToFraction(value), ctx.valueToFraction(track.min), ctx.valueToFraction(track.max)); return null; }} />,
+      );
+      const [at, lo, hi] = places.slice(-3);
+      expect(at).toBe(end === 'min' ? 0 : 1);
+      expect(end === 'min' ? lo! : hi!).toBeGreaterThan(0);
+      expect(end === 'min' ? lo! : hi!).toBeLessThan(1);
+    },
+  );
+
+  it.each([
+    ['linear', { min: 0, max: 100, stops: [0, 50, 100] }],
+    ['log', { min: 1, max: 1000, scale: logScale, stops: [1, 10, 100, 1000] }],
+  ] as const)('holds a strict %s key step that asks for -Infinity to the stops in its bounds', (_, track) => {
+    const onInput = vi.fn();
+    const { getByRole } = render(
+      <Slider {...track} snap="strict" endless="min" thumbs={[{ value: track.min, bounds: [track.min, track.max] }]} keyStep={() => -Infinity} onInput={onInput} />,
+    );
+    fireEvent.keyDown(getByRole('slider'), { key: 'ArrowLeft' });
+    expect(onInput).not.toHaveBeenCalled();
+  });
+
+  it.each(tracks)('lets a %s key step jump from one infinity stop to the other', (_, track) => {
+    const onInput = vi.fn();
+    const { getByRole } = render(
+      <Slider {...track} endless="both" thumbs={[{ value: Infinity }]} keyStep={(t, steps) => (steps < 0 ? -Infinity : t.value)} onInput={onInput} />,
+    );
+    fireEvent.keyDown(getByRole('slider'), { key: 'PageDown' });
+    expect(onInput).toHaveBeenLastCalledWith([{ value: -Infinity }]);
+  });
+
+  it('still steps inward off an infinity stop when the key step does arithmetic on it', () => {
+    const onInput = vi.fn();
+    const { getByRole } = render(
+      <Slider min={0} max={100} step={10} endless="both" thumbs={[{ value: Infinity }]} keyStep={(t, steps) => t.value + steps} onInput={onInput} />,
+    );
+    fireEvent.keyDown(getByRole('slider'), { key: 'PageDown' });
+    expect(onInput).toHaveBeenLastCalledWith([{ value: 100 }]);
+  });
 });

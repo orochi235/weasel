@@ -1,5 +1,5 @@
 import { blockFrame, clientToBlock, containingBlock, rectInClientUnits, type BlockFrame } from '../../overlays/blockFrame';
-import { cssPx, watchResize } from '@weasel-js/react';
+import { borderBoxOf, cssPx, watchResize } from '@weasel-js/react';
 import { type RefObject, useCallback, useLayoutEffect, useState } from 'react';
 
 /** A width and a height. */
@@ -66,16 +66,6 @@ const movedTo = (next: { x: number; y: number }) => (was: { x: number; y: number
  * border, which would place a panel that then overflows its corner by exactly
  * that much. The observer reports it in logical sizes, which a vertical writing mode turns sideways.
  */
-function borderBoxOf(entry: ResizeObserverEntry): Size {
-  const box = entry.borderBoxSize?.[0];
-  if (!box) return { w: entry.contentRect.width, h: entry.contentRect.height };
-  return isVertical(entry.target) ? { w: box.blockSize, h: box.inlineSize } : { w: box.inlineSize, h: box.blockSize };
-}
-
-function isVertical(el: Element): boolean {
-  return /^(vertical|sideways)/.test(getComputedStyle(el).writingMode);
-}
-
 /** The container's padding box, which an absolutely positioned child's `left` and `top` are measured in. */
 function paddingBoxOf(el: Element, content: { width: number; height: number }): Size {
   const css = getComputedStyle(el);
@@ -120,7 +110,10 @@ export function useFloatingBoxes(
     const measure = () => syncContainer(containerInBlock(boxes, padding));
     measure();
     const onPanel = (entries: readonly ResizeObserverEntry[]) => {
-      for (const entry of entries) setSize(borderBoxOf(entry));
+      for (const entry of entries) {
+        const { width, height } = borderBoxOf(entry);
+        setSize({ w: width, h: height });
+      }
       measure();
     };
     const onContainer = (entries: readonly ResizeObserverEntry[]) => {

@@ -57,12 +57,12 @@ const Woodgrain: EffectModule<BadgeWoodgrainEffectParams> = {
         </defs>
         <g clipPath={`url(#${clipId})`} opacity={Math.max(0, Math.min(cfg.intensity, 1))} style={{ pointerEvents: 'none' }}>
           {lines.map((d, i) => (
-            <path key={`l${i}`} className="badge-stroke" d={d} fill="none" />
+            <path key={`l${i}`} className="badge-grain" d={d} fill="none" />
           ))}
           {knotPositions.map(([cx, cy], i) => (
             <g key={`k${i}`}>
               {KNOT_RINGS.map((ring, j) => (
-                <ellipse key={j} className="badge-stroke" cx={cx} cy={cy} rx={ring.rx * (100 / boxW)} ry={ring.ry * (100 / boxH)} fill="none" />
+                <ellipse key={j} className="badge-grain" cx={cx} cy={cy} rx={ring.rx * (100 / boxW)} ry={ring.ry * (100 / boxH)} fill="none" />
               ))}
             </g>
           ))}

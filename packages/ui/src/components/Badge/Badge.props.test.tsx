@@ -156,3 +156,58 @@ describe('Badge focus across a change of element', () => {
     expect((container.firstElementChild as HTMLElement).dataset.focused).toBeUndefined();
   });
 });
+
+describe("Badge's focus element: role, name and style from labelProps", () => {
+  // With and without onRemove: unsplit the root takes focus, split the label does.
+  const cases = [
+    ['without onRemove', {}],
+    ['with onRemove', { onRemove: () => {} }],
+  ] as const;
+
+  for (const [when, extra] of cases) {
+    it(`moves aria-labelledby to the element that takes focus, ${when}`, () => {
+      render(
+        <>
+          <span id="names">Approved</span>
+          <Badge tooltip="t" aria-labelledby="names" {...extra}><svg aria-hidden="true" /></Badge>
+        </>,
+      );
+      const img = screen.getByRole('img', { name: 'Approved' });
+      expect(img.getAttribute('aria-labelledby')).toBe('names');
+      expect(document.querySelectorAll('[aria-labelledby]')).toHaveLength(1);
+    });
+
+    it(`keeps a role given through labelProps over the tooltip's img, ${when}`, () => {
+      render(<Badge tooltip="t" labelProps={{ role: 'status' }} {...extra}>A</Badge>);
+      expect(screen.getByRole('status')).toBeDefined();
+      expect(screen.queryByRole('img')).toBeNull();
+    });
+
+    it(`names the trigger by labelProps' aria-label over its text, ${when}`, () => {
+      render(<Badge tooltip="t" labelProps={{ 'aria-label': 'Approved' }} {...extra}>A</Badge>);
+      expect(screen.getByRole('img', { name: 'Approved' })).toBeDefined();
+    });
+
+    it(`keeps a style given through labelProps, ${when}`, () => {
+      render(<Badge tooltip="t" labelProps={{ style: { cursor: 'help' } }} {...extra}>A</Badge>);
+      expect(screen.getByRole('img').style.cursor).toBe('help');
+    });
+  }
+
+  it("lets the badge's own aria-labelledby win over labelProps'", () => {
+    render(<Badge tooltip="t" aria-labelledby="own" labelProps={{ 'aria-labelledby': 'extra' }} onRemove={() => {}}>A</Badge>);
+    expect(screen.getByRole('img').getAttribute('aria-labelledby')).toBe('own');
+  });
+
+  it("lifts the padding of labelProps' style on the root path", () => {
+    const { container } = render(<Badge labelProps={{ style: { paddingLeft: '9px' } }}>A</Badge>);
+    expect((container.firstElementChild as HTMLElement).style.getPropertyValue('--badge-pad-left')).toBe('9px');
+  });
+
+  it('does not warn of a badge named by aria-labelledby when split', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    render(<Badge tooltip="t" aria-labelledby="x" onRemove={() => {}}><svg aria-hidden="true" /></Badge>);
+    expect(warn.mock.calls.some(([message]) => String(message).includes('no name'))).toBe(false);
+    warn.mockRestore();
+  });
+});

@@ -10,7 +10,7 @@ import type { BoxSize } from './useBoxes';
 export interface SliderGeometryArgs {
   shape: TrackShape | undefined;
   thumbFit: 'inside' | 'overhang';
-  /** The first thumb's untransformed width in px. */
+  /** A thumb's untransformed width in px, as `--rp-thumb-size` sets it. */
   thumbLength: number;
   /** The inline direction it reads in: values run from the right end under `'rtl'`. */
   direction: 'ltr' | 'rtl';

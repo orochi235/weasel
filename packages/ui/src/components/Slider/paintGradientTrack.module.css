@@ -12,6 +12,16 @@
   stroke-width: var(--rp-band);
 }
 
+/* The ramps and end colors abut with no overlap; added together, the two antialiased edges at a join come to full
+ * coverage, so no seam shows and a translucent color is not laid twice there. Isolated, so only they add. */
+.pieces {
+  isolation: isolate;
+}
+
+.piece {
+  mix-blend-mode: plus-lighter;
+}
+
 .dim {
   stroke: var(--wzl-surface);
 }

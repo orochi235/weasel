@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { watchResize } from './watchResize';
+import { borderBoxOf, watchResize } from './watchResize';
 
 let observers: Stub[] = [];
 
@@ -59,4 +59,15 @@ test('a null target creates no observer', () => {
   vi.stubGlobal('ResizeObserver', Stub);
   watchResize(null, () => {});
   expect(observers).toHaveLength(0);
+});
+
+test('borderBoxOf turns a vertical target\'s logical border box into its physical width and height', () => {
+  const el = document.createElement('div');
+  el.style.writingMode = 'vertical-rl';
+  document.body.appendChild(el);
+  const entry = { target: el, borderBoxSize: [{ inlineSize: 90, blockSize: 30 }] } as unknown as ResizeObserverEntry;
+  expect(borderBoxOf(entry)).toEqual({ width: 30, height: 90 });
+  el.style.writingMode = 'horizontal-tb';
+  expect(borderBoxOf(entry)).toEqual({ width: 90, height: 30 });
+  el.remove();
 });
