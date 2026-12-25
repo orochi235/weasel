@@ -185,3 +185,34 @@ describe('a vertical arrow on a strict anchor between close neighbors', () => {
     expect(next.points[1].x).toBe(0.5002);
   });
 });
+
+describe('a layer whose xClamp the plot is panned clear of', () => {
+  const ranges = { plain: { xMin: 0, xMax: 1, yMin: 0, yMax: 1 }, inverted };
+  const modes = { unordered: {}, ordered: { constrain: 'function' as const } };
+  for (const [rangeName, range] of Object.entries(ranges)) {
+    for (const [modeName, opts] of Object.entries(modes)) {
+      describe(`${modeName}, on a ${rangeName} x axis`, () => {
+        const rules = anchorRulesFor({ ...opts, xClamp: [2, 3] });
+
+        it('keeps a dragged anchor\'s x and moves its y', () => {
+          const next = withAnchorMoved(state([0.2, 0.5, 0.8]), 1, { x: 0.6, y: 0.7 }, range, rules);
+          expect(next.points[1]).toEqual({ x: 0.5, y: 0.7 });
+        });
+
+        it('takes no sideways arrow, and steps in y', () => {
+          expect(withAnchorNudged(state([0.2, 0.5, 0.8]), 1, { dx: 1, dy: 0 }, range, rules)).toBeNull();
+          expect(withAnchorNudged(state([0.2, 0.5, 0.8]), 1, { dx: 0, dy: -1 }, range, rules)?.points[1].x).toBe(0.5);
+        });
+
+        it('adds no anchor for a click in empty space', () => {
+          expect(withEmptyInsert(state([0.2, 0.8]), { x: 0.5, y: 0.5 }, range, rules)).toBeNull();
+          expect(withEmptyInsert(state([]), { x: 0.5, y: 0.5 }, range, rules)).toBeNull();
+        });
+
+        it('takes no press on the curve', () => {
+          expect(pressOnCurve(state([0.2, 0.8]), 0, { x: 0.5, y: 0.5 }, range, rules)).toBeNull();
+        });
+      });
+    }
+  }
+});
