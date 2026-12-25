@@ -130,6 +130,10 @@ describe('shrunk counterexamples', () => {
     expect(rangeSweep({ from: 9.565119516300001e-301, to: 9.565119516300001e-301, count: 1 }).at(5e-324)).toBe(9.565119516300001e-301);
   });
 
+  it('frames start at 0 for a run too short beside the frame to divide', () => {
+    expect([...framesSweep({ duration: 5e-324, loop: false }, { every: 1000 / 60 }).walk()]).toEqual([0, 5e-324]);
+  });
+
   it('frames show the end of a run whose last frame time rounds past it', () => {
     expect([...framesSweep({ duration: 1999.9999999999998, loop: false }, { every: 499.99999999999994 }).walk()].at(-1)).toBe(1999.9999999999998);
   });

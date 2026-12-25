@@ -89,12 +89,15 @@ describe('tileKey and rovingGridTarget', () => {
         const rowOf = (i: number): number => rows.findIndex((row) => row.includes(i));
         if (got !== null) expect(enabled[got]).toBe(true);
         const on = enabled.flatMap((e, i) => (e ? [i] : []));
-        if (key === 'Home') expect(got).toBe(on[0] ?? null);
-        else if (key === 'End') expect(got).toBe(on.at(-1) ?? null);
+        // A key that would leave focus where it is answers null.
+        const moved = (to: number | undefined): number | null => (to === undefined || to === current ? null : to);
+        if (got !== null) expect(got).not.toBe(current);
+        if (key === 'Home') expect(got).toBe(moved(on[0]));
+        else if (key === 'End') expect(got).toBe(moved(on.at(-1)));
         else if (key === 'ArrowLeft' || key === 'ArrowRight') {
           const forward = (key === 'ArrowRight') !== (dir === 'rtl');
           const ahead = forward ? on.filter((i) => i > current) : on.filter((i) => i < current).reverse();
-          expect(got).toBe(ahead[0] ?? (forward ? on[0] : on.at(-1)) ?? null);
+          expect(got).toBe(moved(ahead[0] ?? (forward ? on[0] : on.at(-1))));
           t.count('across');
         } else if (key === 'PageDown') expect(got).toBeNull();
         else {

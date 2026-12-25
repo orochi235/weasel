@@ -88,9 +88,11 @@ describe('stepStop and rovingKey', () => {
         }
         const step = rovingKey(list, from, key, shape);
         if (step.handled) { expect(got).toEqual({ kind: 'move', at: step.at, extend: mods.shiftKey }); t.count('move'); return; }
-        if (key === ' ' && flags.typeahead && searching) { expect(got).toEqual({ kind: 'type', held: true }); return; }
+        // No modifier state is passed, so Ctrl or Alt held is always a chord, a space mid-search's too.
+        const plain = !mods.ctrlKey && !mods.metaKey && !mods.altKey;
+        if (key === ' ' && flags.typeahead && searching && plain) { expect(got).toEqual({ kind: 'type', held: true }); return; }
         if (key === 'Enter' || key === ' ') { expect(got).toEqual(flags.activate ? { kind: 'activate' } : null); t.count('enter'); return; }
-        const typed = flags.typeahead && isOneChar(key) && !mods.ctrlKey && !mods.metaKey && !mods.altKey;
+        const typed = flags.typeahead && isOneChar(key) && plain;
         expect(got).toEqual(typed ? { kind: 'type', held: false } : null);
         t.count(typed ? 'type' : 'null');
       },

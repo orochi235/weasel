@@ -106,17 +106,25 @@ export function tileRows(count: number, across: number): number[][] {
 }
 
 /** Where `key` takes focus from `current` among `count` items tiled by `spec`, by {@link rovingGridTarget}: null
- *  if it does not move it. Every item is enabled unless `enabled` says otherwise. */
+ *  if it does not move it. Every item is enabled unless `enabled` says otherwise. `column` is the span a run of Up
+ *  and Down presses started from ({@link tileColumn}), as {@link rovingGridTarget} reads it. */
 export function tileKey(
   current: number,
   key: string,
   count: number,
   spec: Tiling,
-  opts: { dir?: 'ltr' | 'rtl'; enabled?: readonly boolean[] } = {},
+  opts: { dir?: 'ltr' | 'rtl'; enabled?: readonly boolean[]; column?: ColumnSpan } = {},
 ): number | null {
   const rows = tileRows(count, spec.columns);
   const enabled = opts.enabled ?? Array<boolean>(count).fill(true);
-  return rovingGridTarget(current, key, enabled, rows, { dir: opts.dir, ...gridLayout(rows, spec.columns, spec.lastRow) });
+  return rovingGridTarget(current, key, enabled, rows, { dir: opts.dir, ...gridLayout(rows, spec.columns, spec.lastRow) }, opts.column);
+}
+
+/** The columns item `current` of `count` tiled by `spec` covers, for {@link tileKey}'s `column`; null for an index
+ *  no row holds. */
+export function tileColumn(current: number, count: number, spec: Tiling): ColumnSpan | null {
+  const rows = tileRows(count, spec.columns);
+  return gridColumn(current, rows, gridLayout(rows, spec.columns, spec.lastRow));
 }
 
 /** The layout of `rows` in a grid `columns` across whose short rows sit as `lastRow` says. */
@@ -132,9 +140,28 @@ export function gridLayout(rows: readonly (readonly number[])[], across: number,
 /** Where one row sits: how far in its first item starts and how wide each item is, in columns. */
 interface RowSpan { offset: number; width: number }
 
+/** A stretch across a grid, in columns from its start: where an item sits in its row. */
+export interface ColumnSpan {
+  lo: number;
+  hi: number;
+}
+
+const rowSpan = (layout: GridLayout, row: number): RowSpan => ({ offset: layout.offsets?.[row] ?? 0, width: layout.widths?.[row] ?? 1 });
+
+/** The columns item `current` covers in a grid whose `rows` sit as `layout` says, or null when no row holds it: the
+ *  span to remember across a run of Up and Down presses and hand back to {@link rovingGridTarget} as its `column`. */
+export function gridColumn(current: number, rows: readonly (readonly number[])[], layout: GridLayout = {}): ColumnSpan | null {
+  const r = rows.findIndex((row) => row.includes(current));
+  if (r < 0) return null;
+  const here = rowSpan(layout, r);
+  const lo = here.offset + rows[r]!.indexOf(current) * here.width;
+  return { lo, hi: lo + here.width };
+}
+
 /** Which item of `row`, laid out as `at`, sits under the column span `lo`–`hi`: the one covering most of it,
- *  and of two covering it equally the later going down and the earlier going up, so Down then Up comes back.
- *  Under none, the nearest end. */
+ *  and of two covering it equally the later going down and the earlier going up. Under none, the nearest end. A
+ *  stretched row's item can sit under two items above it equally, so only the remembered span
+ *  ({@link rovingGridTarget}'s `column`) brings Down then Up back to the item it left. */
 function itemUnder(row: readonly number[], at: RowSpan, lo: number, hi: number, down: boolean): number | undefined {
   let best = -1;
   let most = 0;
@@ -168,13 +195,21 @@ const isStop = (enabled: boolean): boolean => enabled;
  *  wrapping, and Home and End go to the first and last. Up and Down move to the item under this one in the next
  *  row, by where each row sits, or to that row's nearest end when none is under it; they pass over rows where that
  *  item is disabled, and stop at the first and last rows. A `-1` in a row is a cell holding no item, such as a
- *  slot drawn among the items: Up and Down pass over a row where one sits under this item, as over a disabled one. */
+ *  slot drawn among the items: Up and Down pass over a row where one sits under this item, as over a disabled one.
+ *
+ *  `column`, given, is the span Up and Down measure "under" by in place of this item's own: the span of the item a
+ *  run of Up and Down presses started from ({@link gridColumn}). A caller keeps it across consecutive Up and Down
+ *  presses and drops it on Left, Right, Home or End, when focus arrives any other way, and when the items or the
+ *  columns change. Kept, Down then Up comes back to the item it left even across a stretched or offset row, where
+ *  one item below sits under two above; without it the item's own span decides, and that round trip can land
+ *  beside where it began. A key that leaves focus where it is answers null, as one the grid does not move on. */
 export function rovingGridTarget(
   current: number,
   key: string,
   enabled: readonly boolean[],
   rows: readonly (readonly number[])[],
   layout: GridLayout = {},
+  column?: ColumnSpan,
 ): number | null {
   const step = key === 'ArrowDown' ? 1 : key === 'ArrowUp' ? -1 : 0;
   if (step === 0) {
@@ -182,15 +217,13 @@ export function rovingGridTarget(
     const stops = order.map((i) => enabled[i] === true);
     const from = order.indexOf(current);
     const moved = rovingKey(stops, from < 0 ? null : from, key, { canStop: isStop, orientation: 'horizontal', dir: layout.dir });
-    return moved.handled && moved.at !== null ? order[moved.at]! : null;
+    return moved.handled && moved.at !== null && moved.at !== from ? order[moved.at]! : null;
   }
   const r = rows.findIndex((row) => row.includes(current));
   if (r < 0) return null;
-  const at = (row: number): RowSpan => ({ offset: layout.offsets?.[row] ?? 0, width: layout.widths?.[row] ?? 1 });
-  const here = at(r);
-  const lo = here.offset + rows[r]!.indexOf(current) * here.width;
+  const { lo, hi } = column ?? gridColumn(current, rows, layout)!;
   for (let rr = r + step; rr >= 0 && rr < rows.length; rr += step) {
-    const i = itemUnder(rows[rr]!, at(rr), lo, lo + here.width, step > 0);
+    const i = itemUnder(rows[rr]!, rowSpan(layout, rr), lo, hi, step > 0);
     if (i !== undefined && i >= 0 && enabled[i]) return i;
   }
   return null;

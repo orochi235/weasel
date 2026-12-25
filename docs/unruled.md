@@ -50,6 +50,21 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   `strong` (`bolder`), `i` and `em` (italic), and inline `fontWeight` and `fontStyle`, only when the label is read by
   its text content; `measureButton` sums the runs, whitespace collapsed across the joined text. `DomButtonState`
   takes `labelWidth(label)` for a font a class sets. `HudButtonState` omits both, since the HUD draws one font.
+## Audit scour fix 1783 (2026-12-25): react testing helpers and settings
+
+- 2026-12-25 (the ruling's direction, scour fix 1783): the leak probe watches more windows than the ambient one only
+  when the test names them: `installLeakProbe({ windows })` at install, or `probe.watch(win)` for one opened later,
+  both undone by `restore`. It does not patch `window.open` or search for frames. Timers and frames are kept per
+  window, and a target is told by shape rather than `instanceof`, so a frame's window, document and nodes count.
+
+- 2026-12-25 (the ruling's direction, scour fix 1783): `KitSettingPath` gives no path for a settings key holding a dot,
+  at any depth, rather than making dotted keys readable: `{ 'a.b': 1, a: { b: 2 } }` gives two leaves one path, so no
+  lookup could answer both. The same call forge made for its URL params on 2026-11-10.
+
+- 2026-12-25 (the ruling's direction, scour fix 1783): an update-phase `useVisibleRaf` loop asked for after a frame on
+  its clock has begun runs in the next frame, not early from a paint later in this one. Only the first paint on a clock
+  at a frame's time runs the updates due, and an update asked for from inside any frame callback on its clock is left
+  out of that frame's drains, whether a paint follows or not.
 
 ## Audit scour fix 1774 (2026-12-25): labkit lens routing
 

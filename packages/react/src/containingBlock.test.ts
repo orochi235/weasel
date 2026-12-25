@@ -36,6 +36,12 @@ describe('isContainingBlock', () => {
     expect(isContainingBlock(styled('position: relative; display: contents'), 'absolute')).toBe(false);
   });
 
+  it('holds no absolute box in an unstyled element, whose computed position may be empty', () => {
+    expect(isContainingBlock(styled(''), 'absolute')).toBe(false);
+    const empty = { position: '', display: 'block', getPropertyValue: () => '' } as unknown as CSSStyleDeclaration;
+    expect(isContainingBlock(styled(''), 'absolute', empty)).toBe(false);
+  });
+
   it('holds a box in flow wherever it draws one of its own', () => {
     expect(isContainingBlock(styled(''), 'static')).toBe(true);
     expect(isContainingBlock(styled('display: contents'), 'relative')).toBe(false);

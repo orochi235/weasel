@@ -87,7 +87,10 @@ export function createListNav(
       if (evt.type !== 'keydown' || !live || all.length === 0) return { handled: false, changed: false };
       const at = active ?? home() ?? 0;
       const searching = typeaheadSearching(typed, Date.now());
-      const action = rowKey(all, at, evt, { activate: true, typeahead: true }, searching);
+      // The native event's modifier state tells AltGr typing a character from a Ctrl+Alt chord.
+      const native = evt.native;
+      const press = native ? { ...evt, getModifierState: (m: string) => native.getModifierState(m) } : evt;
+      const action = rowKey(all, at, press, { activate: true, typeahead: true }, searching);
       if (!action) return { handled: false, changed: false };
       keyed = true;
       if (action.kind === 'move') active = action.at ?? active;

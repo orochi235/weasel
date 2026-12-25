@@ -114,6 +114,7 @@ export type { KeyRequirement, KeyRequirements } from './ui/match';
 export { matchSpec, matchModifiers, modRequirements, matchKey, matchKeyEvent, matchTarget, matchPhase, parseTargetSpec, chordCodesFor } from './ui/match';
 export { CHORD_MODIFIERS, chordKey, codeLetter } from './ui/keyLetter';
 export { fieldChord, typedWithAltGraph } from './ui/fieldChord';
+export type { AltGraphPress } from './ui/fieldChord';
 export type { ChordSource } from './ui/keyLetter';
 export { ingestTypesMeet, mimeEssence, mimeMatchesGlob, matchIngestTypes, UNKNOWN_MIME } from './ui/ingestTypes';
 export type { PhaseContext, TargetSpecForm } from './ui/match';

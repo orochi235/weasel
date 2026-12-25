@@ -66,6 +66,19 @@ describe('sliderKey', () => {
     expect(sliderKey('ArrowLeft', false, shape({ thumbs: [{ value: 10 }, { value: 20 }], index: 1, stops, ordered: true }))).toBe(20);
   });
 
+  it('counts only the stops inside the bounds, and stays put with none ahead', () => {
+    const stops = [0, 4, 8];
+    expect(sliderKey('ArrowRight', false, shape({ thumbs: [{ value: 4 }], stops, bounds: () => [0, 6] }))).toBe(4);
+    expect(sliderKey('ArrowLeft', false, shape({ thumbs: [{ value: 4 }], stops, bounds: () => [0, 6] }))).toBe(0);
+    expect(sliderKey('ArrowRight', false, shape({ thumbs: [{ value: 4 }], stops, bounds: () => [5, 6] }))).toBe(5);
+  });
+
+  it('never moves an ordered thumb backward on a forward key', () => {
+    const thumbs = [{ value: 45 }, { value: 60 }];
+    expect(sliderKey('ArrowRight', false, shape({ thumbs, stops: [40, 70], ordered: true }))).toBe(45);
+    expect(sliderKey('ArrowLeft', false, shape({ thumbs, index: 1, stops: [40, 70], ordered: true }))).toBe(60);
+  });
+
   it('steps by one, ten with Shift or a Page key, and goes to the ends with Home and End', () => {
     expect(sliderKey('ArrowRight', false, shape())).toBe(51);
     expect(sliderKey('ArrowDown', true, shape())).toBe(40);
@@ -159,6 +172,13 @@ describe('sliderAt', () => {
 
   it('picks only a stop under strict, however far, free or not', () => {
     expect(sliderAt(0.1, { ...track, stops: [40, 80], strict: true, free: true })).toBe(40);
+  });
+
+  it('picks no stop outside min to max, strict or magnetic', () => {
+    const narrow = { ...track, min: 2, max: 10 };
+    expect(sliderAt(0.02, { ...narrow, stops: [0, 10], strict: true })).toBe(10);
+    expect(sliderAt(0.02, { ...narrow, step: 1, stops: [-5, 50], strict: true })).toBe(2);
+    expect(sliderAt(0.025, { ...narrow, stops: [0], pull: 0.03 })).toBe(2.5);
   });
 
   it('keeps a strict pick with no stops on the step grid and inside the range', () => {

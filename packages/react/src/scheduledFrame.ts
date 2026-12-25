@@ -31,7 +31,16 @@ export function clockFor(opts: VisibleRafOptions, doc: Document | null): { reque
 interface DueFrame {
   clock: FrameClock;
   run(time: number): void;
+  /** For an update, the time of the frame on its clock that was running when it was asked for: that frame's paints
+   *  must not run it, since its own callback waits for the next frame. */
+  since?: number;
 }
+
+/** What one clock's frames keep between loops: when a paint last ran the updates due, and which frame is running. */
+const clockFrameOf = createPart((_clock: FrameClock): { drainedAt: number | null; runningAt: number | null } => ({
+  drainedAt: null,
+  runningAt: null,
+}));
 /** Update loops with a frame scheduled: a paint loop runs them before its own frame. */
 const dueUpdates = new Set<DueFrame>();
 /** Paint loops an update loop's frame asked for: run after it, not an animation frame later. */
@@ -44,7 +53,7 @@ let updating: FrameClock | null = null;
 function runDue(due: Set<DueFrame>, clock: FrameClock, time: number): void {
   if (due.size === 0) return;
   for (const d of [...due]) {
-    if (d.clock !== clock) continue;
+    if (d.clock !== clock || d.since === time) continue;
     try {
       d.run(time);
     } catch (err) {
@@ -53,7 +62,8 @@ function runDue(due: Set<DueFrame>, clock: FrameClock, time: number): void {
   }
 }
 
-/** Run an update loop's frame, then the paint loops it asked for. */
+/** Run an update loop's frame, then the paint loops it asked for: still this frame when the update throws after
+ *  asking, since what it wrote before the throw is written. */
 function runUpdate(clock: FrameClock, time: number, frame: () => void): void {
   const outer = updating;
   updating = clock;
@@ -61,8 +71,9 @@ function runUpdate(clock: FrameClock, time: number, frame: () => void): void {
     frame();
   } finally {
     updating = outer;
+    // `runDue` reports its own loops' throws, so this one stands.
+    if (outer === null) runDue(duePaints, clock, time);
   }
-  if (outer === null) runDue(duePaints, clock, time);
 }
 
 /** What a scheduled frame reads of its loop. */
@@ -149,9 +160,15 @@ export function useScheduledFrame(args: ScheduledFrameArgs): ScheduledFrame {
       if (early && rafRef.current !== null) cancel?.(rafRef.current);
       if (!ready()) return;
       if (!update) {
-        // Still held while updates run, so one asking this loop for a frame joins this one. One may also suspend it.
-        runDue(dueUpdates, clock, time);
-        if (!owned() || !ready()) return;
+        // Only the first paint on this clock in this frame runs the updates due: one asked for after it belongs to the
+        // next frame, or two paints of one frame would paint different states.
+        const frame = clockFrameOf(clock);
+        if (frame.drainedAt !== time) {
+          frame.drainedAt = time;
+          // Still held while updates run, so one asking this loop for a frame joins this one. One may also suspend it.
+          runDue(dueUpdates, clock, time);
+          if (!owned() || !ready()) return;
+        }
       }
       // Released before the frame runs, so a `request()` issued from inside it
       // schedules the next one instead of being swallowed.
@@ -162,14 +179,26 @@ export function useScheduledFrame(args: ScheduledFrameArgs): ScheduledFrame {
       if (update) runUpdate(clock, time, run);
       else run();
     };
-    handle = clock((time) => fire(time, false));
+    /** `fire`, marking its clock's frame as running, so an update asked for meanwhile waits for the next one. */
+    const fireMarked = (time: number, early: boolean): void => {
+      const frame = clockFrameOf(clock);
+      const outer = frame.runningAt;
+      frame.runningAt = time;
+      try {
+        fire(time, early);
+      } finally {
+        frame.runningAt = outer;
+      }
+    };
+    handle = clock((time) => fireMarked(time, false));
     if (fired) return;
     rafRef.current = handle;
     scheduleRef.current = scheduled;
     cancelRef.current = cancel;
     const set = update ? dueUpdates : updating === clock ? duePaints : null;
     if (set) {
-      const entry = { clock, run: (time: number) => fire(time, true) };
+      const since = update ? clockFrameOf(clock).runningAt ?? undefined : undefined;
+      const entry: DueFrame = { clock, run: (time: number) => fireMarked(time, true), since };
       set.add(entry);
       dueRef.current = { set, entry };
     }

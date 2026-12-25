@@ -85,6 +85,24 @@ describe('SwatchGrid', () => {
     expect(stops()).toEqual(['Cyan', 'after']);
   });
 
+  it('brings Down then Up back to the swatch it left over a centered last row', () => {
+    // 0 1 2 3
+    //  4 5 6    <- centered: 6 sits under 2 and 3 equally
+    const seven = Array.from({ length: 7 }, (_, i): SwatchGridOption => ({ value: `#00000${i}ff`, label: `s${i}` }));
+    render(<SwatchGrid options={seven} onSelect={() => {}} columns={4} align="center" aria-label="Seven" />);
+    const named = (n: number) => screen.getByRole('button', { name: `s${n}` });
+    act(() => named(3).focus());
+    fireEvent.keyDown(named(3), { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(named(6));
+    fireEvent.keyDown(named(6), { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(named(3));
+    // Focus arriving another way starts afresh, from the swatch's own column.
+    act(() => named(5).focus());
+    act(() => named(6).focus());
+    fireEvent.keyDown(named(6), { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(named(2));
+  });
+
   it('moves focus by one across and by a row up and down', () => {
     mount();
     const red = screen.getByRole('button', { name: 'Red' });

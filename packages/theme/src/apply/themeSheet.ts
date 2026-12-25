@@ -96,9 +96,11 @@ function write(root: StyleRoot, held: RootSheet): void {
   }
   if (!held.styleEl || held.styleEl.getRootNode() !== root) {
     held.styleEl?.remove();
-    held.styleEl = documentOf(root).createElement('style');
-    held.styleEl.id = STYLE_ID;
-    ('host' in root ? root : root.head).appendChild(held.styleEl);
+    // As `adoptCss` does: an HTML `<style>` in any document, under the root element where there is no `<head>`.
+    const styleEl = documentOf(root).createElementNS('http://www.w3.org/1999/xhtml', 'style') as HTMLStyleElement;
+    styleEl.id = STYLE_ID;
+    ('host' in root ? root : (root.head ?? root.documentElement)).appendChild(styleEl);
+    held.styleEl = styleEl;
   }
   held.styleEl.textContent = css;
 }

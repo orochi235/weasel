@@ -40,7 +40,10 @@ export function editRun<P>(
     end(how, release) {
       opts.over?.();
       if (how === 'cancel' || !release) {
-        edit.cancel(edit.open ? opts.restore?.() ?? undefined : undefined);
+        // Nothing to put back is no argument: a whole-value edit reads an explicit undefined as a value.
+        const back = edit.open && opts.restore ? opts.restore() : null;
+        if (back === null) edit.cancel();
+        else edit.cancel(back);
         return;
       }
       if (!edit.open) return;

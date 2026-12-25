@@ -55,4 +55,11 @@ describe('typeaheadMatch folds text as matchQuery does', () => {
     expect(typeaheadMatch(['x', 'ΑΣ'], null, 'ας', shape)).toBe(1);
     expect(typeaheadMatch(['x', 'ΑΣ'], null, 'ασ', shape)).toBe(1);
   });
+
+  it('cycles on a sigma repeated in another of its forms', () => {
+    const greek = ['Σίγμα', 'σελήνη', 'Τ'];
+    const a = typeaheadStep(greek, null, EMPTY_TYPEAHEAD, 'σ', 0, shape);
+    const b = typeaheadStep(greek, a.hit, a.buffer, 'ς', 10, shape);
+    expect([a.hit, b.hit, b.buffer.text]).toEqual([0, 1, 'ς']);
+  });
 });

@@ -12,6 +12,15 @@ interface ClaimedAttribute {
 
 const claimedOn = createPart((_el: Element) => new Map<string, ClaimedAttribute>());
 
+const XHTML = 'http://www.w3.org/1999/xhtml';
+
+/** The attribute `name` addresses on `el`: an HTML element in an HTML document folds ASCII case, as `getAttribute` and
+ *  `setAttribute` do there, so `INERT` and `inert` are one attribute and share one claim stack. */
+function attributeName(el: Element, name: string): string {
+  const html = el.namespaceURI === XHTML && el.ownerDocument.contentType === 'text/html';
+  return html ? name.replace(/[A-Z]+/g, (c) => c.toLowerCase()) : name;
+}
+
 function write(el: Element, name: string, value: string | null): void {
   if (value === null) el.removeAttribute(name);
   else if (el.getAttribute(name) !== value) el.setAttribute(name, value);
@@ -26,7 +35,8 @@ function write(el: Element, name: string, value: string | null): void {
  * to the newest. A release leaves it alone, and a claim written over it gives it back in the end. One equal to the claim's own
  * cannot be told from it.
  */
-export function claimAttribute(el: Element, name: string, value: string): Claim<string> {
+export function claimAttribute(el: Element, spelled: string, value: string): Claim<string> {
+  const name = attributeName(el, spelled);
   const byName = claimedOn(el);
   let attribute = byName.get(name);
   if (!attribute) {

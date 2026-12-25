@@ -17,7 +17,7 @@ export type PressInput =
 
 /** What a pointer event does to a press: the new state, and whether it completed one (released over the control
  *  it went down on). A drag off the control lets go of the hold and a drag back on takes it again, as a native
- *  button's `:active` does. */
+ *  button's `:active` does. A release is read by where it is, not by the last move, which may not have come. */
 export function pressStep(s: PressState, input: PressInput): { state: PressState; pressed: boolean } {
   switch (input.type) {
     case 'down': return { state: { ...s, held: true, down: true }, pressed: false };
@@ -25,7 +25,7 @@ export function pressStep(s: PressState, input: PressInput): { state: PressState
       const held = s.down && input.inside;
       return { state: s.held === held ? s : { ...s, held }, pressed: false };
     }
-    case 'up': return { state: { ...s, held: false, down: false }, pressed: s.held && input.inside };
+    case 'up': return { state: { ...s, held: false, down: false }, pressed: s.down && input.inside };
     case 'cancel': return { state: { ...s, held: false, down: false }, pressed: false };
     case 'enter': return { state: { ...s, hovered: true }, pressed: false };
     case 'leave': return { state: { ...s, hovered: false }, pressed: false };

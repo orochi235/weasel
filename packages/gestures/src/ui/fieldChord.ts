@@ -1,6 +1,17 @@
 import { getOwn, isOneChar } from '@weasel-js/registry';
 import { codeLetter } from './keyLetter';
 
+/** What {@link typedWithAltGraph} reads of a keystroke. A DOM or React keyboard event is one; without
+ *  `getModifierState` no keystroke counts as typed through AltGr. */
+export interface AltGraphPress {
+  key: string;
+  /** The physical key. Without it, no key is known to keep its character under AltGr. */
+  code?: string;
+  ctrlKey?: boolean;
+  altKey?: boolean;
+  getModifierState?(key: string): boolean;
+}
+
 /**
  * True when AltGr typed the character `e` reports. A layout that types `[` with
  * AltGr reports Ctrl and Alt held with it, which are part of the keystroke
@@ -13,10 +24,11 @@ import { codeLetter } from './keyLetter';
  * whose character no layout moves (Space, the number pad) when it reports that
  * character.
  */
-export function typedWithAltGraph(e: KeyboardEvent): boolean {
+export function typedWithAltGraph(e: AltGraphPress): boolean {
   if (!e.ctrlKey || !e.altKey || !isOneChar(e.key) || /^[a-z]$/i.test(e.key) || !e.getModifierState?.('AltGraph')) return false;
-  if (/^Digit\d$/.test(e.code) && /^\p{L}$/u.test(e.key)) return false;
-  const base = codeLetter(e.code) ?? fixedKeyChar(e.code);
+  const code = e.code ?? '';
+  if (/^Digit\d$/.test(code) && /^\p{L}$/u.test(e.key)) return false;
+  const base = codeLetter(code) ?? fixedKeyChar(code);
   return base === undefined || base.toLowerCase() !== e.key.toLowerCase();
 }
 

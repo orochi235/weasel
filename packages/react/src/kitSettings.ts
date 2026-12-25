@@ -1,4 +1,4 @@
-import { createEmitter, getOwn } from '@weasel-js/registry';
+import { createEmitter } from '@weasel-js/registry';
 import type { KitSettings } from './index';
 
 /** A value a settings leaf can hold. */
@@ -9,9 +9,14 @@ export type KitSettingsOverrides<T = KitSettings> = {
   [K in keyof T]?: T[K] extends KitSettingLeaf ? T[K] : KitSettingsOverrides<T[K]>;
 };
 
-/** The dotted path of every leaf in `T`: `'tree.typeaheadMs'`. */
+/**
+ * The dotted path of every leaf in `T`: `'tree.typeaheadMs'`. A key holding a dot, at any depth, has no path: its
+ * path would read as another leaf's (`{ 'a.b': 1, a: { b: 2 } }` gives two leaves one path), so none is advertised.
+ */
 export type KitSettingPath<T = KitSettings> = {
-  [K in keyof T & string]: T[K] extends KitSettingLeaf ? K : `${K}.${KitSettingPath<T[K]>}`;
+  [K in keyof T & string]: K extends `${string}.${string}`
+    ? never
+    : T[K] extends KitSettingLeaf ? K : `${K}.${KitSettingPath<T[K]>}`;
 }[keyof T & string];
 
 /** The type of the leaf at `P` in `T`. */
@@ -30,15 +35,6 @@ export interface KitSettingsStore<T = KitSettings> {
 export interface WritableKitSettingsStore<T = KitSettings> extends KitSettingsStore<T> {
   /** Replace this store's own overrides, notifying only when some leaf's value changed. */
   set(overrides: KitSettingsOverrides<T>): void;
-}
-
-function leafAt(tree: unknown, path: string): unknown {
-  let at = tree;
-  for (const key of path.split('.')) {
-    if (at === null || typeof at !== 'object') return undefined;
-    at = getOwn(at as Record<string, unknown>, key);
-  }
-  return at;
 }
 
 function flatten(tree: unknown, prefix: string, out: Map<string, unknown>): Map<string, unknown> {
@@ -81,7 +77,7 @@ export function createKitSettingsStore<T = KitSettings>(
 export interface StagedKitSettingsStore<T = KitSettings> extends WritableKitSettingsStore<T> {
   /** Replace this store's own overrides without notifying; the next `flush` does. */
   stage(overrides: KitSettingsOverrides<T>): void;
-  /** Notify listeners if a staged write changed some leaf's value since the last notice. */
+  /** Notify listeners if some leaf's value differs from the last notice's, however many writes were staged between. */
   flush(): void;
 }
 
@@ -90,8 +86,11 @@ export function createStagedKitSettingsStore<T = KitSettings>(
   overrides: KitSettingsOverrides<T> = {},
   parent: KitSettingsStore<T> | null = null,
 ): StagedKitSettingsStore<T> {
-  let own: unknown = overrides;
-  let leaves = flatten(own, '', new Map());
+  // The overrides as they were installed, flattened: the only reading, so `get` and every notice agree, and a caller
+  // mutating the object it passed changes nothing until it passes it again.
+  let leaves = flatten(overrides, '', new Map());
+  // The leaves listeners last heard of: a staged write that comes back to them before the flush tells no one.
+  let published = leaves;
   let pending = false;
   const listeners = createEmitter();
   const notify = (): void => listeners.emit();
@@ -99,7 +98,6 @@ export function createStagedKitSettingsStore<T = KitSettings>(
 
   const stage = (next: KitSettingsOverrides<T>): void => {
     const nextLeaves = flatten(next, '', new Map());
-    own = next;
     if (sameLeaves(leaves, nextLeaves)) return;
     leaves = nextLeaves;
     pending = true;
@@ -107,12 +105,14 @@ export function createStagedKitSettingsStore<T = KitSettings>(
   const flush = (): void => {
     if (!pending) return;
     pending = false;
+    if (sameLeaves(published, leaves)) return;
+    published = leaves;
     notify();
   };
 
   return {
     get(path) {
-      const value = leafAt(own, path);
+      const value = leaves.get(path);
       return (value !== undefined ? value : parent?.get(path)) as never;
     },
     subscribe(listener) {
