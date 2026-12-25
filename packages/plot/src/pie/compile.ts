@@ -57,6 +57,34 @@ function anglesOf(shares: readonly number[]): { start: number; end: number }[] {
   });
 }
 
+/** The room kept between a slice's share and its edges. */
+const LABEL_MARGIN = 2;
+
+/** Whether segment `a`–`b` shares a point with the box from `lo` to `hi`. */
+function segmentMeetsBox(a: PlotPoint, b: PlotPoint, lo: PlotPoint, hi: PlotPoint): boolean {
+  let t0 = 0, t1 = 1;
+  const d = { x: b.x - a.x, y: b.y - a.y };
+  for (const [p, q] of [[-d.x, a.x - lo.x], [d.x, hi.x - a.x], [-d.y, a.y - lo.y], [d.y, hi.y - a.y]] as const) {
+    if (p === 0) { if (q < 0) return false; continue; }
+    const t = q / p;
+    if (p < 0) t0 = Math.max(t0, t); else t1 = Math.min(t1, t);
+    if (t0 > t1) return false;
+  }
+  return true;
+}
+
+/** Whether `box`, with {@link LABEL_MARGIN} around it, lies in the slice of a circle at `center` of `radius` from
+ *  angle `start` to `end`: every corner within the radius and, short of a full turn, neither bounding radius crossing
+ *  it. A slice past a half turn is not convex, so the corners alone do not decide it. */
+function boxInSlice(box: { x: number; y: number; width: number; height: number }, center: PlotPoint, radius: number, start: number, end: number): boolean {
+  const lo = { x: box.x - LABEL_MARGIN, y: box.y - LABEL_MARGIN };
+  const hi = { x: box.x + box.width + LABEL_MARGIN, y: box.y + box.height + LABEL_MARGIN };
+  for (const x of [lo.x, hi.x]) for (const y of [lo.y, hi.y]) if (Math.hypot(x - center.x, y - center.y) > radius) return false;
+  if (end - start >= 2 * Math.PI) return true;
+  const rim = (angle: number) => ({ x: center.x + radius * Math.sin(angle), y: center.y - radius * Math.cos(angle) });
+  return !segmentMeetsBox(center, rim(start), lo, hi) && !segmentMeetsBox(center, rim(end), lo, hi);
+}
+
 /** The legend: a swatch and a label per slice, and with `showData` its value, which a text edit sets. */
 function legendMarks(data: PieData, grid: LegendGrid, x: number, midY: number, theme: PlotTheme, measure: PlotMeasure): PlotMark[] {
   if (grid.columns === 0) return [];
@@ -115,14 +143,13 @@ export function compilePie(
     if (end <= start || radius < 1) return;
     marks.push(arcMark({ key: `slice:${i}`, center, innerRadius: 0, outerRadius: radius, startAngle: start, endAngle: end, color: seriesColor(theme, i), datum: { slice: i } }));
     const text = piePercent(shares[i]!, 1);
-    const room = measure(text, theme.font);
     const mid = (start + end) / 2;
     const r = radius * LABEL_RADIUS;
-    if ((end - start) * r < room.width + 4 || radius * (1 - LABEL_RADIUS) * 2 < room.height) return;
-    marks.push(textMark({
+    const label = textMark({
       key: `percent:${i}`, text, x: center.x + r * Math.sin(mid), y: center.y - r * Math.cos(mid), font: theme.font, color: theme.text, measure,
       datum: { slice: i },
-    }));
+    });
+    if (boxInSlice(label.pose, center, radius, start, end)) marks.push(label);
   });
   appendMarks(marks, legendMarks(data, grid, right + (legend > 0 ? LEGEND_GAP : 0), center.y, theme, measure));
   return { marks, layout: { center, radius, angles } };
