@@ -49,7 +49,12 @@ export interface TargetTable<S extends ShownArray = Float64Array> {
    *  Throws, taking no row, for a value that is not `axes` numbers. */
   add(value: ArrayLike<number>): number;
   /** Stops whatever is moving `row` and frees it. Its target is dead from here: a row added
-   *  later may take the index, and gets a target of its own. Throws for a row not in use. */
+   *  later may take the index, and gets a target of its own. Throws for a row not in use.
+   *
+   *  The row closes before it stops: while what the stop runs (`set`, an `end` or `cancel`
+   *  listener) is running, an animation started on its target throws, as do `target(row)` and
+   *  `set(row)`, and a nested `remove(row)` does nothing, its removal being under way. The index
+   *  is freed once, after the stop, even where the stop throws, and no `add` made during it takes it. */
   remove(row: number): void;
   /** Commits `value` to `row`. A row that is moving keeps what its animations have left on top.
    *  Throws for a row not in use. */
@@ -224,6 +229,13 @@ export function createTargetTable<S extends ShownArray>(
   const states: (TargetState<number[]> | undefined)[] = [];
   /** How many times each row has been removed: what tells a row's target from its last one's. */
   const removals: number[] = [];
+  /** Rows being removed: closed to new animations, `target` and `set`, and not yet free. */
+  const closing = new Set<number>();
+  /** Throws for a row not in use, or one being removed; `what` names the call. */
+  const open = (row: number, what: string): void => {
+    index.check(row, what);
+    if (closing.has(row)) throw new Error(`target table: ${what} row ${row}, which is being removed`);
+  };
   /** Rows whose value on screen the pass over the table's columns does not give: read apart. */
   const marks = new Set<number>();
   /** The holds on its rows, once any has been held. */
@@ -272,7 +284,7 @@ export function createTargetTable<S extends ShownArray>(
     refill() {
       fillRows(last);
     },
-    rows: index.rows,
+    rows: () => (closing.size > 0 ? index.rows().filter((row) => !closing.has(row)) : index.rows()),
     holds: () => (holds ??= createHoldStore(n, committed.length / n, (row, out, at) => {
       for (let k = 0; k < n; k++) out[at + k] = committed[row * n + k]!;
     })),
@@ -301,20 +313,28 @@ export function createTargetTable<S extends ShownArray>(
       return row;
     },
     remove(row) {
+      if (closing.has(row)) return;
       index.check(row, 'remove of');
-      targets[row]?.stop();
-      targets[row] = undefined;
-      removals[row] = (removals[row] ?? 0) + 1;
-      states[row] = undefined;
-      marks.delete(row);
-      index.give(row);
+      closing.add(row);
+      const s = states[row];
+      if (s) s.closed = true;
+      try {
+        targets[row]?.stop();
+      } finally {
+        targets[row] = undefined;
+        removals[row] = (removals[row] ?? 0) + 1;
+        states[row] = undefined;
+        marks.delete(row);
+        closing.delete(row);
+        index.give(row);
+      }
     },
     set(row, value) {
-      index.check(row, 'set of');
+      open(row, 'set of');
       commit(row, value);
     },
     target(row) {
-      index.check(row, 'target for');
+      open(row, 'target for');
       const held = targets[row];
       if (held) return held;
       const made = removals[row] ?? 0;

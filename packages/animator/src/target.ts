@@ -219,6 +219,8 @@ export interface TargetState<T = unknown> {
   handoff: Handoff | null;
   /** Whether its owner has been told `adjust` holds something. */
   stale: boolean;
+  /** Whether it is a table row being removed, or removed: no animation starts on it from then. */
+  closed: boolean;
 }
 
 const states = new WeakMap<object, TargetState>();
@@ -263,6 +265,7 @@ export function createTarget<T>(opts: TargetOptions<T>): Target<T> {
     adjust: zeroOffset(axes as TargetAxes<unknown>),
     stale: false,
     handoff: null,
+    closed: false,
   };
   const target: Target<T> = {
     read: () => readTarget(s),

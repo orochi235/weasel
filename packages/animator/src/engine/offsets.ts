@@ -173,7 +173,7 @@ export interface TargetBook {
   readonly token: TargetOwner;
   /** Whether another animator is moving `s`, on the main thread or the compositor. */
   elsewhere(s: TargetState): boolean;
-  /** Throws where another animator is moving `s`. */
+  /** Throws where another animator is moving `s`, or where it is a removed table row. */
   check(s: TargetState): void;
   /** Counts one more animation on `s`. Throws where another animator is moving it. */
   attach(s: TargetState): void;
@@ -247,6 +247,7 @@ export function createTargetBook(owner: Omit<TargetOwner, 'adjusted'>): TargetBo
     return by != null && by !== token;
   };
   const check = (s: TargetState): void => {
+    if (s.closed) throw new Error('animator: this target is a table row that has been removed');
     if (elsewhere(s)) throw new Error('animator: this target is being moved by another animator');
   };
   return {
