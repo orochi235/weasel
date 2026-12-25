@@ -7,12 +7,6 @@ import s from './Sequence.module.css';
 export type SequenceProps<A, B = undefined> = {
   /** The parameter stepped through: one cell per step, or one row per step with `across`. */
   sweep: Sweep<A>;
-  /** Captions under each cell. Default: the sweep's label for its step; `false`
-   *  for none. A grid labels its rows and columns instead. */
-  caption?: false | ((value: A) => ReactNode);
-  /** `'wrap'`, the default, wraps cells onto rows; `'strip'` keeps them on one
-   *  line that scrolls. Ignored by a grid. */
-  layout?: 'wrap' | 'strip';
   /** Steps taken from a sweep that has not ended by then, or a grid's cells: it keeps as many rows and columns as
    *  make no more than `cap` cells between them. Default `SWEEP_CAP`. */
   cap?: number;
@@ -20,17 +14,32 @@ export type SequenceProps<A, B = undefined> = {
   'aria-label': string;
   className?: string;
 } & (
-  | { across?: undefined; children: (value: A) => ReactNode }
-  | { across: Sweep<B>; children: (value: A, column: B) => ReactNode }
+  | {
+      across?: undefined;
+      children: (value: A) => ReactNode;
+      /** Captions under each cell. Default: the sweep's label for its step; `false` for none. */
+      caption?: false | ((value: A) => ReactNode);
+      /** `'wrap'`, the default, wraps cells onto rows; `'strip'` keeps them on one line that scrolls. */
+      layout?: 'wrap' | 'strip';
+    }
+  | {
+      across: Sweep<B>;
+      children: (value: A, column: B) => ReactNode;
+      /** A grid labels its rows and columns, and has no caption or layout. */
+      caption?: undefined;
+      layout?: undefined;
+    }
 );
 
 function Capped({ shown }: { shown: string | number }): ReactElement {
   return <p className={s.capped}>Showing the first {shown} steps.</p>;
 }
 
-/** A React key per step: its value where that is a primitive, so a caption or formatter that changes leaves its cell
- *  mounted, else its label. */
+/** A React key per step: the sweep's `key` for it where the sweep names one, else its value where that is a
+ *  primitive, so a caption or formatter that changes leaves its cell mounted, else its label. */
 function stepKeysFor<V>(steps: readonly V[], sweep: Sweep<V>): string[] {
+  const { key } = sweep;
+  if (key) return repeatKeys(steps, (value) => `key:${key.call(sweep, value)}`);
   return repeatKeys(steps, (value) => (typeof value === 'object' && value !== null) || typeof value === 'function'
     ? `label:${sweep.label(value)}`
     : `${typeof value}:${String(value)}`);
@@ -62,7 +71,7 @@ function gridSteps<A, B>(sweep: Sweep<A>, across: Sweep<B>, cap: number): {
  * Each cell is live, keeping its own state and taking input.
  */
 export function Sequence<A, B = undefined>(props: SequenceProps<A, B>): ReactElement {
-  const { sweep, across, children, layout = 'wrap', cap = SWEEP_CAP, 'aria-label': label, className } = props;
+  const { sweep, across, children, cap = SWEEP_CAP, 'aria-label': label, className } = props;
   if (across) {
     const { rows, cols } = gridSteps(sweep, across, cap);
     const rowKeys = stepKeysFor(rows.steps, sweep);
@@ -97,6 +106,7 @@ export function Sequence<A, B = undefined>(props: SequenceProps<A, B>): ReactEle
     );
   }
   const rows = stepsOf(sweep, cap);
+  const layout = props.layout ?? 'wrap';
   const caption = props.caption ?? ((value: A) => sweep.label(value));
   const keys = stepKeysFor(rows.steps, sweep);
   return (

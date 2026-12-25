@@ -51,3 +51,33 @@ test('hangs a start mark’s label inward in the line look', () => {
   const label = ruler.querySelector<HTMLElement>('[data-ruler-label]')!;
   expect(label.getBoundingClientRect().left).toBeGreaterThanOrEqual(ruler.getBoundingClientRect().left);
 });
+
+test('keeps each of two nested rulers in its own look, wrapped marks included', () => {
+  for (const [outer, inner] of [['notch', 'line'], ['line', 'notch']] as const) {
+    const ruler = strip(
+      <Ruler look={outer} scale={UNIT} ticks={[{ at: 0.5, label: 'o' }]}>
+        <Ruler look={inner} scale={UNIT} ticks={[{ at: 0.25, label: 'i' }]}>
+          <span><RulerMark at={0.75} label="m" /></span>
+        </Ruler>
+      </Ruler>,
+    );
+    const nested = ruler.querySelector<HTMLElement>(':scope [data-ruler]')!;
+    const tick = nested.querySelector<HTMLElement>(':scope > [data-tick-at]')!;
+    const mark = nested.querySelector<HTMLElement>('[data-ruler-mark]')!;
+    for (const el of [tick, mark]) {
+      const style = getComputedStyle(el);
+      const label = getComputedStyle(el.querySelector('[data-ruler-label], span')!);
+      if (inner === 'line') {
+        expect(style.borderLeftWidth).toBe('1px');
+        expect(style.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+        expect(style.top).toBe('0px');
+        expect(label.position).toBe('static');
+      } else {
+        expect(style.borderLeftWidth).toBe('0px');
+        expect(style.width).toBe('1px');
+        expect(label.position).toBe('absolute');
+      }
+    }
+    cleanup();
+  }
+});

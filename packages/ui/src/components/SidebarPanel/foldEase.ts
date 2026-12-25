@@ -71,7 +71,16 @@ export function useFoldEase(folded: boolean, ease: EaseFold | undefined, root: R
       write(el, 0);
       el.style.setProperty(SHUT, `${el.offsetHeight - (clip.current?.offsetHeight ?? 0)}px`);
       write(el, from);
-      latestEase.current?.({ target, to: folded ? 0 : 1 });
+      const to = folded ? 0 : 1;
+      latestEase.current?.({ target, to });
+      // An animation commits its destination as it starts, so a committed value short of the new end means `ease`
+      // started none, though the one it reverses may still be running: that fold is over at once.
+      if (open.current !== to) {
+        open.current = to;
+        target.stop({ commit: false });
+        settle();
+        return;
+      }
     }
     if (!target.active) settle();
   }, [folded, easing, target, root, clip, latestEase, settle]);

@@ -179,7 +179,7 @@ describe('Callout', () => {
     expect(popover?.dataset.grade).toBe('danger');
   });
 
-  it('closes via the close button in programmatic triggerRef mode (close() no-op fallback)', () => {
+  it('closes via the close button in programmatic triggerRef mode', () => {
     renderWithIcons(<ProgrammaticSubject />);
     expect(screen.getByRole('dialog')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Close callout' }));

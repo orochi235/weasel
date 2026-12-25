@@ -63,4 +63,30 @@ describe('rowMatches', () => {
     expect(rowMatches(SHEET, '⇧/', 'macos')).toBe(true);
     expect(rowMatches(SHEET, '!', 'linux')).toBe(false);
   });
+
+  it('reads a chord within one spelling of a key, never across two', () => {
+    expect(rowMatches(SHEET, '/+?', 'linux')).toBe(false);
+    expect(rowMatches(SHEET, 'Shift+/', 'linux')).toBe(true);
+  });
+
+  it('finds a row by a multiword keymap label followed by its own keys spelled out', () => {
+    const row: ShortcutRow = { id: 'zv2', label: 'Fit', shortcuts: [{ key: '2', mod: true, leader: [{ label: 'Zoom View', shortcut: { key: 'v', alt: true } }] }] };
+    expect(rowMatches(row, 'Zoom View ▸ Cmd+2', 'macos')).toBe(true);
+    expect(rowMatches(row, 'Zoom View ▸ ⌘2', 'macos')).toBe(true);
+    expect(rowMatches(row, 'Zoom View ▸ Cmd+3', 'macos')).toBe(false);
+  });
+
+  it('reads a `+` before the path separator as the plus key of its own segment', () => {
+    const row: ShortcutRow = { id: 'z2', label: 'Fit', shortcuts: [{ key: '2', leader: [{ label: 'Zoom', shortcut: { key: '+', mod: true } }] }] };
+    expect(rowMatches(row, 'Ctrl++ ▸ 2', 'windows')).toBe(true);
+    expect(rowMatches(row, 'Ctrl++ ▸ 3', 'windows')).toBe(false);
+  });
+
+  it('takes chords in the order their strokes are pressed', () => {
+    const row: ShortcutRow = { id: 'gr', label: 'Rename', shortcuts: [{ key: 'r', leader: [{ label: 'Go', shortcut: { key: 'g' } }] }] };
+    expect(rowMatches(row, 'G R', 'linux')).toBe(true);
+    expect(rowMatches(row, 'G ▸ R', 'linux')).toBe(true);
+    expect(rowMatches(row, 'R G', 'linux')).toBe(false);
+    expect(rowMatches(row, 'R ▸ G', 'linux')).toBe(false);
+  });
 });

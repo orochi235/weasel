@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { useNativeLabel } from '../../useNativeLabel';
 import { hexAlpha, withAlpha01 } from '@weasel-js/paint';
 import { OpacityRange } from '../OpacityRange/OpacityRange';
 import { ColorChip, useRecordApplied, type AppliedColor } from './ColorChip';
@@ -46,6 +47,8 @@ export interface ColorFieldProps extends HoldProps {
   onCancel?: () => void;
   /** Id for the color input, for a `<label htmlFor>` outside it. */
   id?: string;
+  /** Names the field, over any `<label>` of its input. With neither, it is "Color". The clear button and the opacity
+   *  slider are named after whichever names it. */
   'aria-label'?: string;
   className?: string;
 }
@@ -76,9 +79,17 @@ export function ColorField(props: ColorFieldProps) {
   const alpha01 = hexAlpha(hex8);
 
   // The chip holds the color through a pick; this is the pick it last reported, until it commits, so the
-  // opacity slider composes against it and an indeterminate chip stops looking indeterminate once edited.
-  const [picked, setPicked] = useState<string | null>(null);
-  const [alphaDraft, setAlphaDraft] = useState<number | null>(null);
+  // opacity slider composes against it and an indeterminate chip stops looking indeterminate once edited. Each draft
+  // keeps the part of the value it was made over: once the owner writes another, the owner's wins, and a value that
+  // later returns does not revive the draft.
+  const [pickDraft, setPickDraft] = useState<{ rgb: string; over: string } | null>(null);
+  const [alphaHeld, setAlphaHeld] = useState<{ a01: number; over: number } | null>(null);
+  if (pickDraft !== null && pickDraft.over !== rgb6) setPickDraft(null);
+  if (alphaHeld !== null && alphaHeld.over !== alpha01) setAlphaHeld(null);
+  const picked = pickDraft !== null && pickDraft.over === rgb6 ? pickDraft.rgb : null;
+  const alphaDraft = alphaHeld !== null && alphaHeld.over === alpha01 ? alphaHeld.a01 : null;
+  const setPicked = (rgb: string | null): void => setPickDraft(rgb === null ? null : { rgb, over: rgb6 });
+  const setAlphaDraft = (a01: number | null): void => setAlphaHeld(a01 === null ? null : { a01, over: alpha01 });
   const visibleRgb = picked ?? rgb6;
   // The slider moves in whole percents; an alpha it has not moved keeps its exact byte.
   const visibleAlpha = alphaDraft ?? alpha01;
@@ -104,6 +115,12 @@ export function ColorField(props: ColorFieldProps) {
   };
   const settle = (): void => { start.current = null; };
 
+  // A `<label>` of the input names it, and the clear button and the slider after it; `aria-label` overrides it.
+  const root = useRef<HTMLSpanElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const native = useNativeLabel(input, props['aria-label'] === undefined, { asText: true, frame: root });
+  const labelled = props['aria-label'] ?? (native?.text || undefined);
+
   const recordApplied = useRecordApplied();
   const apply = (next: string) => onChange(next) ?? next;
 
@@ -111,12 +128,13 @@ export function ColorField(props: ColorFieldProps) {
     <span className={s.chip}>
       <ColorChip
         id={id}
+        inputRef={input}
         className={s.color}
         value={visibleRgb}
         placeholder={mixed || unset}
         refuses={hold.refuses}
         {...hold.attrs}
-        aria-label={props['aria-label'] ?? 'Color'}
+        aria-label={labelled === undefined ? 'Color' : props['aria-label']}
         onInput={(rgb, began) => {
           setPicked(rgb);
           preview(pickRgb(rgb, began));
@@ -138,21 +156,21 @@ export function ColorField(props: ColorFieldProps) {
 
   return (
     <span
+      ref={root}
       className={[s.root, className].filter(Boolean).join(' ')}
       {...(mixed && picked === null ? { 'data-mixed': '' } : {})}
       {...(unset && !mixed && picked === null ? { 'data-unset': '' } : {})}
     >
-      {onClear === undefined ? swatch : (
-        <span className={s.swatch}>
-          {swatch}
-          <ClearColor name={props['aria-label'] ?? 'Color'} onClear={onClear} disabled={(unset && !mixed) || hold.refuses} />
-        </span>
-      )}
+      {/* One parent whether or not the field clears, so giving or taking `onClear` does not remount the input. */}
+      <span className={s.swatch}>
+        {swatch}
+        {onClear && <ClearColor name={labelled ?? 'Color'} onClear={onClear} disabled={(unset && !mixed) || hold.refuses} />}
+      </span>
       {alpha && holdScope(props, (
         <OpacityRange
           value={visibleAlpha}
           disabled={alphaLocked || alphaDisabled}
-          aria-label={props['aria-label']}
+          aria-label={labelled}
           onInput={(a01) => {
             setAlphaDraft(a01);
             preview(compose(visibleRgb, a01));

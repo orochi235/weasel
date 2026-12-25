@@ -24,8 +24,10 @@ export const RightSidebar: Story = {
     return (
       <div className={s.row}>
         <div className={s.content}>
-          Content area. Drag the divider, or focus it and use the arrow keys
-          (Shift for a coarse step, Home/End for the bounds). Width: {width}px
+          <div className={s.contentText}>
+            Content area. Drag the divider, or focus it and use the arrow keys
+            (Shift for a coarse step, Home/End for the bounds). Width: {width}px
+          </div>
         </div>
         <ResizeHandle {...args} value={width} onInput={setWidth} />
         <Sidebar side="right" aria-label="Demo sidebar" style={{ width }}>
@@ -49,7 +51,7 @@ export const BottomDrawer: Story = {
     return (
       <div className={s.column}>
         <div className={s.content}>
-          Content area. Height below: {height}px
+          <div className={s.contentText}>Content area. Height below: {height}px</div>
         </div>
         <ResizeHandle {...args} value={height} onInput={setHeight} />
         <div className={s.drawer} style={{ height }}>
