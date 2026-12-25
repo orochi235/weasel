@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { createHistory } from '@weasel-js/history';
 import { createSetCurveOp, type SetCurveAdapter } from './setCurveOp';
 import type { ControlPoint } from './CurveEditor';
 
@@ -30,9 +31,33 @@ describe('createSetCurveOp', () => {
   });
 
   it('coalesceKey round-trips through invert', () => {
-    const op = createSetCurveOp({ id: 'c1', from: FROM, to: TO, coalesceKey: 'curve:c1' });
-    expect(op.coalesceKey).toBe('curve:c1');
-    expect(op.invert().coalesceKey).toBe('curve:c1');
+    const op = createSetCurveOp({ id: 'c1', from: FROM, to: TO, coalesceKey: 'drag' });
+    expect(op.invert().coalesceKey).toBe(op.coalesceKey);
+    expect(op.invert().invert().coalesceKey).toBe(op.coalesceKey);
+    expect(op.args).toMatchObject({ coalesceKey: 'drag' });
+  });
+
+  it('never coalesces edits of two curves sharing a key', () => {
+    const a = createSetCurveOp({ id: 'a', from: FROM, to: TO, coalesceKey: 'drag' });
+    const b = createSetCurveOp({ id: 'b', from: FROM, to: TO, coalesceKey: 'drag' });
+    expect(a.coalesceKey).not.toBe(b.coalesceKey);
+    expect(createSetCurveOp({ id: 'a', from: TO, to: FROM, coalesceKey: 'drag' }).coalesceKey).toBe(a.coalesceKey);
+  });
+
+  it('has no coalesceKey without one', () => {
+    expect(createSetCurveOp({ id: 'a', from: FROM, to: TO }).coalesceKey).toBeUndefined();
+  });
+
+  it('keeps edits of two curves apart in a coalescing history', () => {
+    const values = new Map<string, readonly ControlPoint[]>([['a', FROM], ['b', FROM]]);
+    const adapter: SetCurveAdapter = { setValue: (id, next) => values.set(id, next) };
+    const h = createHistory(adapter, { coalesceWindowMs: 10_000, now: () => 0 });
+    h.applyOps([createSetCurveOp({ id: 'a', from: FROM, to: TO, coalesceKey: 'drag' })], 'a');
+    h.applyOps([createSetCurveOp({ id: 'b', from: FROM, to: TO, coalesceKey: 'drag' })], 'b');
+    h.undo();
+    expect(values.get('b')).toBe(FROM);
+    h.undo();
+    expect(values.get('a')).toBe(FROM);
   });
 
   it('applies an edit that only locks a point', () => {
