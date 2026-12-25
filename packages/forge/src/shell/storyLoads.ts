@@ -9,7 +9,8 @@ import type { Libraries } from '../story/library';
 import type { StoryLoader } from '../story/load';
 import type { IndexEntry } from '../story/types';
 import type { Loaded } from './documentInstrument';
-import { type FileLoad, type ImportOf, type Imports, prepareFile, publishEach, sourceKeys, storySourceKey, trackedImports } from './storyFileLoads';
+import { type FileLoad, type Imports, prepareFile, publishEach, sourceKeys, storySourceKey, trackedImports } from './storyFileLoads';
+import { useRetriedImports } from './storyImports';
 import { type LoadStates, useLoadStates } from './storyLoadStates';
 
 export { pruned } from './storyLoadStates';
@@ -124,19 +125,13 @@ export function useStoryLoads(source: StoryLoadSource): StoryLoads {
   const [pruning, setPruning] = useState(() => ({ index: source.index, sources: sourceKeys(source.index), changed: new Set<string>() }));
   const sourcesRef = useRef<ReadonlyMap<string, string>>(pruning.sources);
 
-  // Imports that rejected: the next request imports the file again rather than answer the same failure.
-  const rejected = useRef(new WeakSet<Promise<Record<string, unknown>>>());
-  // Each retry, to the rejected import it replaced; and the imports that fulfilled.
-  const retries = useRef(new WeakMap<Promise<Record<string, unknown>>, Promise<Record<string, unknown>>>());
-  const fulfilled = useRef(new WeakSet<Promise<Record<string, unknown>>>());
-
   const { settle, fail, drop, keepOnly, regenerate } = states;
   const faultsRef = useLatest(states.faults);
 
   // A retry that fulfils sends back to load what the failure it retried touched: the file's faulted stories and the
   // index pages reading it, less the entry that made it. A story's own load settles its siblings, so a story making it
   // sends back only the pages. Only on success: an import that always rejects would otherwise send them round for ever.
-  const retried = useLatest((file: string, by: string | undefined) => {
+  const retried = useCallback((file: string, by: string | undefined) => {
     const { index } = liveRef.current;
     const stories = index.filter((e) => e.file === file && !isIndexId(e.id));
     const pages = pageIds(index);
@@ -151,40 +146,8 @@ export function useStoryLoads(source: StoryLoadSource): StoryLoads {
     for (const id of ids) indexLoads.current.delete(id);
     drop(ids);
     regenerate(null, ids);
-  });
-
-  const importOf = useCallback<ImportOf>((file, by) => {
-    let loading = imports.current.get(file);
-    if (!loading || rejected.current.has(loading)) {
-      const replaced = loading;
-      const importer = getOwn(liveRef.current.importers ?? {}, file);
-      if (!importer) missing.current.add(file);
-      // An importer that throws before returning its promise rejects it, as one whose promise rejects does.
-      const next = importer
-        ? new Promise<Record<string, unknown>>((resolve) => resolve(importer()))
-        : Promise.reject(new Error(`No importer for ${file}`));
-      next.then(
-        () => {
-          fulfilled.current.add(next);
-          if (replaced && imports.current.get(file) === next) retried.current(file, by);
-        },
-        () => rejected.current.add(next),
-      );
-      if (replaced) retries.current.set(next, replaced);
-      imports.current.set(file, next);
-      loading = next;
-    }
-    return loading;
-  }, [liveRef, retried]);
-
-  // A rejected import still answers a request that read it while its retry is pending or has rejected too, so the
-  // request settles with the failure; a retry that fulfils sends that request's entry back to load instead.
-  const stands = useCallback((read: Promise<Record<string, unknown>>, now: Promise<Record<string, unknown>> | undefined): boolean => {
-    if (read === now) return true;
-    if (!now || !rejected.current.has(read) || fulfilled.current.has(now)) return false;
-    for (let was = retries.current.get(now); was; was = retries.current.get(was)) if (was === read) return true;
-    return false;
-  }, []);
+  }, [liveRef, faultsRef, drop, regenerate]);
+  const { importOf, stands } = useRetriedImports(imports.current, (file) => getOwn(liveRef.current.importers ?? {}, file), missing.current, retried);
 
   // What was loaded holds only for what prepared it: a new `prepare`, `parameters`, loader or libraries sends every entry
   // asked for back to load afresh, and a load begun before no longer lands. The rest of the setup applies as it renders.

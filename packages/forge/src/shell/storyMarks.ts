@@ -89,7 +89,7 @@ function ancestorStandIns(host: HTMLElement): { outer: Element; inner: HTMLEleme
     return stand;
   });
   if (stands.length === 0) stands.push(inert.createElement('div'));
-  stands.reduce((outer, inner) => (outer.append(inner), inner));
+  for (let i = 1; i < stands.length; i++) stands[i - 1]!.append(stands[i]!);
   const inner = stands.at(-1) as HTMLElement;
   const parent = host.parentElement;
   if (parent) {
