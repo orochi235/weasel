@@ -1,4 +1,4 @@
-import { createHolds, createKeyedEmitter, getOwn } from '@weasel-js/registry';
+import { createHolds, createKeyedEmitter, getOwn, type Holds } from '@weasel-js/registry';
 import { type ConfigAnswers, configKey } from '../protocol/messages';
 import type { SchemaAnswers } from '../protocol/schema';
 import { storyConfig } from './globals';
@@ -13,7 +13,10 @@ export interface AnswerBook extends SchemaAnswers {
   hold(config: unknown, trialId?: string): () => void;
   /** Hears `trialId`'s answer for a config it holds change. */
   subscribe(trialId: string | undefined, fn: () => void): () => void;
-  /** Differs after every changed answer, whichever trial's. */
+  /**
+   * Differs after every change to what the book answers, whichever trial's: a changed answer, or an answer dropped to
+   * make room that differed from no answer at all.
+   */
   version(): number;
 }
 
@@ -29,14 +32,33 @@ interface Answer {
   key: string;
 }
 
-/** Keeps the last 50 answers, and the answer for every config a trial holds. A config the trial has no answer for
+/** Keeps the last 50 answers, and the answer for every config a trial holds; a config's last hold ending counts as its
+ *  newest use. The limit is kept whenever an answer is recorded or a hold ends. A config the trial has no answer for
  *  shows every node and reports no errors.
  *  Subscribers hear of an answer only when it differs from the one kept for its config, and its trial holds that config. */
 export function createAnswerBook(): AnswerBook {
   const kept = new Map<string, Answer>();
   const answered = createKeyedEmitter<string | undefined>();
-  const held = createHolds<string>();
   let version = 0;
+  /** Drops the oldest unheld answers past the limit; reads of a config whose answer was not the unanswered one change. */
+  const prune = () => {
+    for (const [oldest, answer] of kept) {
+      if (kept.size <= KEPT_ANSWERS) break;
+      if (held.has(oldest)) continue;
+      kept.delete(oldest);
+      if (answer.key !== UNANSWERED) version += 1;
+    }
+  };
+  // A config's last hold ending makes it the newest answer before pruning: a trial releasing its old hold and taking
+  // a new one on the same config (its config's identity changed, not its content) keeps the answer it is showing.
+  const held: Holds<string> = createHolds<string>((at) => () => {
+    const answer = kept.get(at);
+    if (answer) {
+      kept.delete(at);
+      kept.set(at, answer);
+    }
+    prune();
+  });
   const entryKey = (trialId: string | undefined, key: string) => `${JSON.stringify(trialId ?? null)} ${key}`;
   const keyOf = (config: unknown, trialId: string | undefined) => entryKey(trialId, configKey(storyConfig(config)));
   const answerFor = (config: unknown, trialId: string | undefined) => kept.get(keyOf(config, trialId));
@@ -50,10 +72,7 @@ export function createAnswerBook(): AnswerBook {
       const changed = key !== (kept.get(at)?.key ?? UNANSWERED);
       kept.delete(at);
       kept.set(at, { hidden: answers.hidden, errors: answers.errors, disabled, resolved, key });
-      for (const oldest of kept.keys()) {
-        if (kept.size <= KEPT_ANSWERS) break;
-        if (!held.has(oldest)) kept.delete(oldest);
-      }
+      prune();
       if (!changed) return;
       version += 1;
       if (held.has(at)) answered.emit(trialId);
