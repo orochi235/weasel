@@ -78,7 +78,8 @@ function suppliedAt(parent: ThemeDefinition, read: Reading, sel: AxisChoice): (l
   return (layer, name) => {
     const pin = getOwn(parent.pins ?? {}, name);
     if (pin !== undefined && pick(pin, sel).ok) return true;
-    const rule = getOwn(parent[layer] ?? {}, name);
+    const rules: Readonly<Record<string, unknown>> = parent[layer] ?? {};
+    const rule = getOwn(rules, name);
     return (rule !== undefined && pick(rule, sel).ok) || steps.has(name);
   };
 }
