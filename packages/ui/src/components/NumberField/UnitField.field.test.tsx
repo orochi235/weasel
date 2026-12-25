@@ -57,6 +57,13 @@ describe('UnitField, as NumberField', () => {
     expect(input).toHaveAccessibleDescription('Page size. Too big.');
   });
 
+  it('keeps an aria-label as its name beside a visible label, for the input and its steppers', () => {
+    render(<UnitField label="Width" aria-label="Page width in centimeters" steppers value={20} onChange={none} />);
+    const input = screen.getByRole('spinbutton', { name: 'Page width in centimeters' });
+    expect(screen.getByRole('button', { name: 'Increase Page width in centimeters' })).toBeTruthy();
+    expect(screen.getByLabelText('Width')).toBe(input);
+  });
+
   it('shows no error while valid', () => {
     render(<UnitField label="Width" errorMessage="Too wide." value={2} onChange={none} />);
     expect(screen.queryByText('Too wide.')).toBeNull();

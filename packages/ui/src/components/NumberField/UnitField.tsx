@@ -149,7 +149,8 @@ export const UnitField = forwardRef(function UnitField(props: UnitFieldProps, re
   const field = useFieldControl({
     id: own.labelId === undefined ? props.id : own.id,
     'aria-label': props['aria-label'],
-    'aria-labelledby': props['aria-labelledby'] ?? own.labelId,
+    // A caller's aria-label names the field over its visible label; only an aria-labelledby outranks it.
+    'aria-labelledby': props['aria-labelledby'] ?? (props['aria-label'] ? undefined : own.labelId),
     'aria-describedby': describedBy(own.describedBy, props['aria-describedby']),
     labeled: shows(label),
   });

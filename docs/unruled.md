@@ -8706,3 +8706,9 @@ Calls the lanes made without a ruling:
   point's reach nearer its `at`. So a gantt bar however narrow on screen moves from its left side and resizes from its
   right, where the end's reach used to cover the whole bar; a point handle of another mark still wins over a box
   (plot.gantt D40).
+
+## Audit scour fix 1779 (2026-12-25): NumberField and UnitField
+
+- 2026-12-25 (the ruling's direction, scour fix 1779): a `UnitField` given both `label` and `aria-label` is named by
+  the `aria-label`, input and steppers alike; its visible label keeps `htmlFor`, so a click on it still focuses the
+  input, and an `aria-labelledby` still outranks both (NumberField_1 D38).
