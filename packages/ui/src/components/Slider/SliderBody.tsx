@@ -24,7 +24,7 @@ import { useSliderInput } from './useSliderInput';
 
 const length = (v: number | string) => (typeof v === 'number' ? `${v}px` : v);
 
-/** The custom properties the track and thumb metrics, and the tallest stop label's measured height, set on the root. */
+/** The custom properties the track and thumb metrics, and the tallest shown stop label's measured height, set on the root. */
 function rootVarsOf({ trackHeight, thumbSize }: Pick<SliderProps, 'trackHeight' | 'thumbSize'>, stopLabelsH: number | null): CSSProperties | undefined {
   const vars: Record<string, string> = {};
   if (trackHeight !== undefined) vars['--rp-track-height'] = length(trackHeight);
@@ -85,7 +85,7 @@ export function SliderBody<T extends Thumb = Thumb>(
   const rootClass = [s.root, props.thumbFit === 'overhang' && s.overhang, labeled.length > 0 && s.withStopLabels, dots && s.dotThumbs, strict && s.strict, curved && s.curved, className].filter(Boolean).join(' ');
   const painted = props.renderTrack?.(trackCtxOf(run, boxes[0], boxes[2], boxes[1], valueToFraction, direction));
 
-  // The tallest stop label's height, for the space below the track and the curved readouts to clear. Held as state, so
+  // The tallest shown stop label's height, for the space below the track and the curved readouts to clear. Held as state, so
   // a label resizing on its own renders the readouts again and they restack where it moved them.
   const [stopLabelsH, reserveStopLabels] = useState<number | null>(null);
   const stopLabelsRef = useRef<HTMLDivElement | null>(null);

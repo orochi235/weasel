@@ -49,8 +49,8 @@ function edgeOf(f: number, direction: 'ltr' | 'rtl'): 'left' | 'right' | undefin
 /** The labels under their stops. Inside the track so it shares the track's width, not the row's: an inline
  *  readout beside the track would otherwise shift every label off its stop. On a curve an end label is not
  *  held to the track's edge, which a curve does not have. A label that would print over one before it is hidden, as
- *  the last is at the seam of a ring. `reserve` is told the tallest label's height after layout, or null with no layout to
- *  measure, so what follows can clear a label of several lines. */
+ *  the last is at the seam of a ring. `reserve` is told the tallest shown label's height after layout, or null with no
+ *  layout to measure, so what follows can clear a label of several lines; a hidden label reserves nothing. */
 export function SliderStopLabels({ labeled, selected, valueToFraction, geometry, reserve, layer }: {
   labeled: readonly LabeledStop[];
   selected: readonly number[];
@@ -63,10 +63,11 @@ export function SliderStopLabels({ labeled, selected, valueToFraction, geometry,
   const latestReserve = useLatest(reserve);
   const measure = () => {
     const labels = [...(layer.current?.querySelectorAll<HTMLElement>(':scope > [data-slider-stop-label]') ?? [])];
-    const tallest = maxOf(labels, (el) => el.offsetHeight);
-    latestReserve.current(tallest > 0 ? tallest : null);
     const crowded = crowdedBoxes(labels.map(alongBoxOf), GAP);
     labels.forEach((el, i) => el.toggleAttribute('data-crowded', crowded[i]));
+    // A crowded label is only hidden, so it still measures and can return when the track widens; it reserves nothing.
+    const tallest = maxOf(labels.filter((_, i) => !crowded[i]), (el) => el.offsetHeight);
+    latestReserve.current(tallest > 0 ? tallest : null);
   };
   useLayoutEffect(measure);
   // The track's width moves every label without resizing one, and on a curve so do its metrics, which the probe resizes with.
