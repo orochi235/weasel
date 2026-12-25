@@ -9,6 +9,7 @@ import type { Coast, CoastArgs } from './coast';
 import { coastByWrite } from './coastByWrite';
 import { coastOnTargets } from './coastOnTargets';
 import type { Rect } from '@weasel-js/geom';
+import { createVelocityTracker, type VelocityTracker } from 'core/viewport/createVelocityTracker';
 
 /** Options for the `momentum` move behavior. */
 export interface MomentumOptions {
@@ -20,7 +21,8 @@ export interface MomentumOptions {
    */
   friction?: number;
   threshold?: number;    // default 200 world units/sec; the slowest release that coasts
-  /** Sample window in ms for velocity computation. Default 80ms. */
+  /** How far back, in ms, the release velocity is averaged. Default 80ms; anything not a positive
+   *  finite number is refused. A pointer at rest for longer than this before the release throws nothing. */
   velocitySampleMs?: number;
   /** Optional clock override for tests. Defaults to `Date.now`. */
   now?: () => number;
@@ -41,13 +43,14 @@ export interface MomentumOptions {
   poseDescriptor?: PoseDescriptor<unknown>;
 }
 
-interface PointerSample {
-  t: number;       // ms timestamp
+/** The drag's velocity so far, and where the pointer last was, to turn its next position into a delta. */
+interface Throw {
+  tracker: VelocityTracker;
   x: number;
   y: number;
 }
 
-const SAMPLES = scratchKey<PointerSample[]>('momentum.samples');
+const THROW = scratchKey<Throw>('momentum.throw');
 
 /**
  * Move behavior that keeps a dragged node coasting after the pointer is
@@ -72,23 +75,29 @@ export function momentum<TPose>(opts: MomentumOptions): MoveBehavior<TPose> {
   }
   const threshold = opts.threshold ?? 200;
   const sampleMs = opts.velocitySampleMs ?? 80;
+  if (!(sampleMs > 0 && Number.isFinite(sampleMs))) {
+    throw new RangeError(`momentum: velocitySampleMs is a positive number of ms, not ${sampleMs}`);
+  }
   const now = opts.now ?? (() => Date.now());
   const d = (opts.poseDescriptor ?? AUTO_POSE_DESCRIPTOR) as PoseDescriptor<TPose>;
 
+  /** Starts measuring the drag's velocity from where the pointer is now. */
+  const startThrow = (ctx: GestureContext<TPose>): void => {
+    const tracker = createVelocityTracker({ windowMs: sampleMs });
+    const { worldX: x, worldY: y } = ctx.pointer;
+    tracker.record(0, 0, now());
+    setScratch(ctx.scratch, THROW, { tracker, x, y });
+  };
   const recordSample = (ctx: GestureContext<TPose>): void => {
-    let samples = getScratch(ctx.scratch, SAMPLES);
-    if (!samples) {
-      samples = [];
-      setScratch(ctx.scratch, SAMPLES, samples);
+    const thrown = getScratch(ctx.scratch, THROW);
+    if (!thrown) {
+      startThrow(ctx);
+      return;
     }
-    samples.push({
-      t: now(),
-      x: ctx.pointer.worldX,
-      y: ctx.pointer.worldY,
-    });
-    // Trim anything older than 4× the sample window — bounded memory.
-    const cutoff = now() - sampleMs * 4;
-    while (samples.length > 1 && samples[0].t < cutoff) samples.shift();
+    const { worldX: x, worldY: y } = ctx.pointer;
+    thrown.tracker.record(x - thrown.x, y - thrown.y, now());
+    thrown.x = x;
+    thrown.y = y;
   };
 
   const coasts = new Set<Coast>();
@@ -112,30 +121,21 @@ export function momentum<TPose>(opts: MomentumOptions): MoveBehavior<TPose> {
       for (const coast of [...coasts]) {
         if (ctx.draggedIds.some((id) => coast.carries(id))) coast.stop();
       }
-      setScratch(ctx.scratch, SAMPLES, []);
-      recordSample(ctx);
+      startThrow(ctx);
     },
     onMove(ctx) {
       recordSample(ctx);
     },
     onEnd(ctx, end): Op[] | null | void {
       if (end.answered) return undefined;
-      const samples = getScratch(ctx.scratch, SAMPLES) ?? [];
-      if (samples.length < 2) return undefined;
-      const last = samples[samples.length - 1];
-      // A pointer that came to rest before the release throws nothing.
-      if (now() - last.t > sampleMs) return undefined;
-      // Find the oldest sample within `sampleMs` of `last`.
-      const cutoff = last.t - sampleMs;
-      let first = samples[0];
-      for (const s of samples) {
-        if (s.t >= cutoff) { first = s; break; }
-      }
-      const dt = (last.t - first.t) / 1000;
-      if (dt <= 0) return undefined;
-      const vx = (last.x - first.x) / dt;
-      const vy = (last.y - first.y) / dt;
-      if (Math.hypot(vx, vy) < threshold) return undefined;
+      const thrown = getScratch(ctx.scratch, THROW);
+      if (!thrown) return undefined;
+      // Measured up to the release, so a pointer that came to rest before it throws nothing.
+      const perMs = thrown.tracker.getVelocity(now());
+      const vx = perMs.vx * 1000;
+      const vy = perMs.vy * 1000;
+      const speed = Math.hypot(vx, vy);
+      if (!(speed > 0 && speed >= threshold)) return undefined;
 
       if (!ctx.draggedIds.some((id) => ctx.current.has(id))) return undefined;
       const args: CoastArgs<TPose> = {
