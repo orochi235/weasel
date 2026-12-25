@@ -29,11 +29,11 @@ type Path = 'targets' | 'preview' | 'write';
 const PATHS: readonly Path[] = ['targets', 'preview', 'write'];
 
 /** A real scene holding `count` nodes 100 apart, and a momentum behavior over the `path` adapter. */
-function setup(path: Path, count = 1, opts: Partial<MomentumOptions> = {}) {
+function setup(path: Path, count = 1, opts: Partial<MomentumOptions> = {}, starts?: readonly RectPose[]) {
   const clock = makeClock();
   const { result } = renderHook(() => useAnimator(clock));
   const scene = createScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
-  const ids = Array.from({ length: count }, (_, i) => scene.add({ kind: 'mark', layer: 'main', pose: at(i * 100), data: {} }) as string);
+  const ids = Array.from({ length: count }, (_, i) => scene.add({ kind: 'mark', layer: 'main', pose: starts?.[i] ?? at(i * 100), data: {} }) as string);
   const full = moveGestureAdapter(scene, (ops, label, self) => scene.applyBatch(ops, label, self));
   const adapter: MoveAdapter<{ id: string }, RectPose> = path === 'targets'
     ? full
@@ -66,9 +66,9 @@ function setup(path: Path, count = 1, opts: Partial<MomentumOptions> = {}) {
     beh.onMove?.(ctx, { kind: 'translate', dx: 0, dy: 0 });
     return { ctx, answer: beh.onEnd?.(ctx, moveEnd()) };
   };
-  const settle = (): void => {
-    for (let i = 0; i < 4000 && result.current.isActive(); i++) clock.advance(16);
-    clock.advance(16);
+  const settle = (dt = 16): void => {
+    for (let i = 0; i < 4000 && result.current.isActive(); i++) clock.advance(dt);
+    clock.advance(dt);
   };
   const stored = (id: string) => scene.get(id as never)!.pose;
   const shown = (id: string) => effectivePose(scene, scene.get(id as never)!);
@@ -187,5 +187,53 @@ describe('momentum: a tween of a coasting node back to where the drag began', ()
         expect(recorded()).not.toContain('flick');
       });
     }
+  }
+});
+
+describe('momentum: where a coast meets its bounds', () => {
+  const rest = (path: Path, dt: number, opts: Partial<MomentumOptions>, start: RectPose, vx: number, vy: number) => {
+    const s = setup(path, 1, opts, [start]);
+    s.flick(vx, vy);
+    s.settle(dt);
+    return s.stored(s.ids[0]!);
+  };
+
+  it('stops a diagonal flick at its first contact with the edge, on either path and at any frame rate', () => {
+    const opts = { bounds: { x: 0, y: 0, width: 100, height: 1000 } };
+    // Released at (80, 20) heading down and right at 45°: the path meets x = 100 at y = 40.
+    for (const path of ['targets', 'preview', 'write'] as const) {
+      for (const dt of [16, 33]) {
+        const p = rest(path, dt, opts, at(60, 0), 1250, 1250);
+        expect(p.x).toBeCloseTo(100, 6);
+        expect(p.y).toBeCloseTo(40, 6);
+      }
+    }
+  });
+
+  it('under continue, stops the axis that met the edge and lets the other run on alike on both paths', () => {
+    const opts = { bounds: { x: 0, y: 0, width: 100, height: 100000 }, boundary: 'continue' as const };
+    const rests = (['targets', 'preview'] as const).flatMap((path) => [16, 33].map((dt) => rest(path, dt, opts, at(60, 0), 1250, 1250)));
+    for (const p of rests) {
+      expect(p.x).toBeCloseTo(100, 6);
+      expect(p.y).toBeCloseTo(rests[0]!.y, 6);
+    }
+    expect(rests[0]!.y).toBeGreaterThan(40);
+  });
+
+  for (const boundary of ['stop', 'continue'] as const) {
+    it(`coasts in a flick released outside heading in, alike on both paths, under ${boundary}`, () => {
+      const opts = { bounds: { x: 0, y: 0, width: 1000, height: 1000 }, boundary };
+      // Released at (-10, 0): outside, moving right.
+      const rests = (['targets', 'preview'] as const).map((path) => rest(path, 16, opts, at(-30, 0), 1250, 0));
+      expect(rests[0]!.x).toBeGreaterThan(100);
+      expect(rests[1]!.x).toBeCloseTo(rests[0]!.x, 6);
+    });
+
+    it(`rests on the edge a flick released outside heading out, under ${boundary}`, () => {
+      const opts = { bounds: { x: 0, y: 0, width: 1000, height: 1000 }, boundary };
+      for (const path of ['targets', 'preview'] as const) {
+        expect(rest(path, 16, opts, at(-10, 0), -1250, 0).x).toBe(0);
+      }
+    });
   }
 });

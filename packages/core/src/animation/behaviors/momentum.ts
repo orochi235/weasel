@@ -27,16 +27,20 @@ export interface MomentumOptions {
   /** Optional clock override for tests. Defaults to `Date.now`. */
   now?: () => number;
   /**
-   * Optional bounds for the object's top-left corner (in world units): each
-   * tick's new position is clamped so the object's `(x, y)` stays inside the
-   * rect. Object size is ignored, so to keep an object fully inside, shrink
-   * the rect by the object's width and height.
+   * Optional bounds for the object's top-left corner (in world units): the
+   * coast keeps the object's `(x, y)` inside the rect. Object size is ignored,
+   * so to keep an object fully inside, shrink the rect by the object's width
+   * and height. A release with the corner outside puts it on the nearest edge
+   * first: a velocity component heading back in coasts in from there, and one
+   * heading out has met that edge.
    */
   bounds?: Rect;
   /**
-   * Boundary policy when the clamped position hits an edge. 'stop' settles at
-   * the edge at once. 'continue' keeps decaying, so the object drifts along
-   * the edge. Default 'stop'.
+   * What happens where the corner's path first crosses an edge going out, a
+   * point that does not depend on the frame rate. 'stop' settles there, on both
+   * axes, at once. 'continue' stops only the axis that met the edge, and the
+   * other keeps its position and speed, so the object drifts along the edge.
+   * Default 'stop'.
    */
   boundary?: 'stop' | 'continue';
   /** How to translate poses. Default `AUTO_POSE_DESCRIPTOR`. */

@@ -6,7 +6,7 @@ import type { AnimationHandle, Animator } from '@weasel-js/animator';
 import { poseKey } from '../poseHelpers';
 import { samePoseValue } from 'core/scene/poseSnapshot';
 import { startWatched, type WatchedEnd } from '../watchedStart';
-import { clampCorner, type Coast, type CoastArgs } from './coast';
+import { enterBounds, stepCorner, type Coast, type CoastArgs } from './coast';
 
 interface Rider<TPose> {
   id: string;
@@ -24,6 +24,9 @@ interface Rider<TPose> {
   /** The corner and velocity its running decay started with. */
   startX: number;
   startY: number;
+  /** Its corner as the last frame left it, where this frame's travel starts. */
+  cornerX: number;
+  cornerY: number;
   vx: number;
   vy: number;
 }
@@ -135,8 +138,8 @@ export function coastOnTargets<TPose>(a: CoastArgs<TPose>, targets: ReadonlyMap<
     const at = from ?? r.target.committed();
     const velocity = poseVelocity(r.target.axes, d, at, vx, vy);
     const corner = d.getBounds(at);
-    r.startX = corner.x;
-    r.startY = corner.y;
+    r.startX = r.cornerX = corner.x;
+    r.startY = r.cornerY = corner.y;
     r.vx = vx;
     r.vy = vy;
     r.last = at;
@@ -215,15 +218,19 @@ export function coastOnTargets<TPose>(a: CoastArgs<TPose>, targets: ReadonlyMap<
     if (!ours(r)) { drop(r, own); return; }
     r.last = own;
     const corner = d.getBounds(own);
-    const { nx, ny, hitX, hitY } = clampCorner(bounds, corner.x, corner.y);
-    if (!hitX && !hitY) return;
-    const vx = hitX ? 0 : r.vx - drag * (corner.x - r.startX);
-    const vy = hitY ? 0 : r.vy - drag * (corner.y - r.startY);
-    // Canceled, it commits the pose it reached; the edge is where it belongs.
+    const step = stepCorner(bounds, a.boundary, r.cornerX, r.cornerY, corner.x, corner.y);
+    r.cornerX = corner.x;
+    r.cornerY = corner.y;
+    if (!step.hitX && !step.hitY) return;
+    // Under 'continue' an axis that met no edge keeps where the frame took it, at the speed it has there.
+    const goes = a.boundary === 'continue';
+    const vx = goes && !step.hitX ? r.vx - drag * (corner.x - r.startX) : 0;
+    const vy = goes && !step.hitY ? r.vy - drag * (corner.y - r.startY) : 0;
+    // Canceled, it commits the pose it reached; the first contact is where it belongs.
     endOwn(r);
-    r.target.commit(translatePoseViaDescriptor(r.target.committed(), nx - corner.x, ny - corner.y, d));
+    r.target.commit(translatePoseViaDescriptor(r.target.committed(), step.x - corner.x, step.y - corner.y, d));
     r.seen = r.target.committed();
-    if (a.boundary === 'continue' && Math.hypot(vx, vy) > 0) launch(r, undefined, vx, vy);
+    if (Math.hypot(vx, vy) > 0) launch(r, undefined, vx, vy);
     else halted(r);
   }
 
@@ -263,12 +270,30 @@ export function coastOnTargets<TPose>(a: CoastArgs<TPose>, targets: ReadonlyMap<
 
   for (const [id, target] of targets) {
     const seen = target.committed();
-    riders.set(id, { id, target, seen, last: seen, taken: false, handle: null, run: 0, startX: 0, startY: 0, vx: 0, vy: 0 });
+    riders.set(id, {
+      id, target, seen, last: seen, taken: false, handle: null, run: 0, startX: 0, startY: 0, cornerX: 0, cornerY: 0, vx: 0, vy: 0,
+    });
   }
   // Each starts from its release pose, which the document does not hold: the drag was a preview. A decay
   // canceled as it started (a canvas unloading on its start) halts its node; a cancel from outside
   // (cancelAll, an unmount, its `pose:<id>` key) commits the pose it reached, and the node halts there.
-  for (const r of [...riders.values()]) launch(r, ctx.current.get(r.id), a.vx, a.vy);
+  for (const r of [...riders.values()]) {
+    const release = ctx.current.get(r.id)!;
+    // Released outside the bounds, it starts on the nearest edge, and coasts in along an axis heading in.
+    const o = d.getBounds(release);
+    const e = enterBounds(bounds, o.x, o.y, a.vx, a.vy);
+    const from = e.x === o.x && e.y === o.y ? release : translatePoseViaDescriptor(release, e.x - o.x, e.y - o.y, d);
+    const goes = a.boundary === 'continue' || (!e.hitX && !e.hitY);
+    const vx = goes && !e.hitX ? a.vx : 0;
+    const vy = goes && !e.hitY ? a.vy : 0;
+    if (Math.hypot(vx, vy) > 0) {
+      launch(r, from, vx, vy);
+      continue;
+    }
+    // Heading out where it met an edge, it rests there at once.
+    r.target.commit(from);
+    r.seen = r.last = r.target.committed();
+  }
   launched = true;
   settleIfStill();
 }
