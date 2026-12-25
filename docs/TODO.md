@@ -1340,3 +1340,51 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   through the bidi seam, and flip the glyph about its advance where neither a substitute nor the face's `rtlm` supplies
   one. Closes when U+221A in a Hebrew run draws flipped on the atlas and outline tiers, shaped and unshaped, and in
   `textToPath`, and text with a substitute code point is unchanged.
+
+- **(P2) [agent] The theme editor's Inspect loses the tokens of a var() shorthand that a longhand in the same rule partly
+  overrides (scour apps.theme-editor.src.theme_1 D8).** `blocksOf` (apps/theme-editor/src/theme/cssBlocks.ts) keeps
+  only `style.cssText`, and once a longhand overrides part of a `var()` shorthand in the same rule the CSSOM no longer
+  gives back the shorthand's text. Read the sheet's source beside the CSSOM, or ask the browser which tokens move a
+  longhand whose text is empty; pick one with a browser test in hand. Closes when a browser test of
+  `.btn { padding: var(--wzl-space-3); padding-left: 0; }` lists `space-3`.
+
+- **(P2) [agent] A mix clock whose run grows keeps only its opening length of history (scour clock D42).** `keepFor`
+  (packages/clock/src/clock.ts) is read only when the transport is made. Ruled 2026-12-25: fix it at the source. blits
+  transports get a history length that can be raised while running, and `@weasel-js/clock` raises it whenever the span
+  grows and `keep` was not given (duration, loop, declare, override). The `grew` cases in clockMix.test.ts then need an
+  explicit `keep`. Closes when a mix clock opened at 3 s, grown to 10 s and played to its end seeks back to 0 with its
+  cues intact.
+
+- **(P2) [agent] Hit a container by what it paints over its children, tested by its commands and boxed in the pick index
+  (scour core.canvas.viewHooks D61, D62).** Ruled 2026-12-25 (what is drawn is what is hit): `pickWalk` asks about
+  over-children paint only for a container already hit (D61), and `overPathOf` tests it as one union box (D62). Test
+  each over-children command by its own geometry, let that paint make the container a hit by itself, and bound it in the
+  pick index so the broad phase keeps the container. Closes when a press on a label outside its group's box picks the
+  group and a press between two corner badges ranks the child on top.
+
+- **(P2) [agent] Undo skips a node or layer an untracked edit replaced under the same id (scour
+  core.core.scene.serialization D29, D33, D34).** Ruled 2026-12-25: skip, reversing docs/unruled.md 2026-12-16 (commit
+  007036cf92); since 69d717dea7 `reconcileSpecs` reshapes nodes in place, so the kit no longer needs replay onto a
+  rebuilt id. Every op naming a node notes it through `NodeLineage` (`kit:move` and `kit:setLayer` included); layers get
+  the same lineage for rename, visibility, lock, parallax, move, add and remove; the notes survive save, restore and
+  coalescing; `stale` (staleReplay.ts) skips on a lineage mismatch for field edits, moves and layer ops. Benchmark the edit
+  and undo paths before and after. Correct the unruled.md note. Closes when the three scenarios pass live and after a
+  reload.
+
+- **(P2) [agent] A diagram outline knows whether its node is labeled (scour diagram.body D24).** Ruled 2026-12-25: a tall
+  labeled bar gets a strip for its label and an unlabeled one keeps its full length, which needs `labeled` passed in the
+  outline's context (not a `~labeled:` variant name) to every place that draws, measures or picks an outline in
+  packages/diagram (painting, body layout, `growToFit`, connector picking; about 12 sites). Its own arc. Closes when a
+  tall labeled bar fits with nonzero content space and an unlabeled one keeps its length.
+
+- **(P2) [agent] Rasterize mesh paints on the GPU at device resolution (scour renderer.paints D67, D68, D70).** Ruled
+  2026-12-25: stop baking a mesh into a bitmap of at most `MESH_BAKE_MAX` texels with one color per texel; rasterize the
+  subdivided patches on the GPU at the device resolution of the visible region, composited in patch order, on both
+  backends. An architectural change: before/after numbers on one fleet node. Closes when a patch narrower than a texel
+  but several output pixels wide draws, and a translucent shared edge keeps both colors without bleed, at any zoom.
+
+- **(P3) [agent] Hold to pick up a row by touch (scour ui.components.Tree D33).** Ruled 2026-12-25: a swipe scrolls a
+  draggable list, and a press held past a hold time starts the drag. Routing needs a way to open a control drag on a
+  held touch, since `touch-action` cannot change once the touch has begun; Tree rows and `useReorderDragList`'s rows
+  (ItemList and others) both use it. Closes when a touch swipe scrolls a full Tree and a held press reorders a row, in a
+  browser test.
