@@ -16,11 +16,18 @@ function quoted(text: string, warn: Warn): string {
   return `"${s.replace(/"/g, "'")}"`;
 }
 
-/** Each of `names` as Mermaid strings hold it: its double quotes made single, and where that makes it another of
- *  `names`, numbered so that it stays apart. */
+/** `name` as a Mermaid string holds it: on one line, its double quotes made single. `warn` hears of each change. */
+function spelled(name: string, warn: Warn): string {
+  const s = oneLine(name, 'gitGraph', warn);
+  if (s.includes('"')) warn('Mermaid strings hold no double quotes; they were written as single quotes.');
+  return s.replace(/"/g, "'");
+}
+
+/** Each of `names` as `spelled` writes it, and where that makes it another of `names`, numbered so that it stays
+ *  apart. Every use writes the map's spelling unchanged. */
 const spellings = (names: Iterable<string>, warn: Warn): Map<string, string> => distinctSpellings(
-  names, (name) => name.replace(/"/g, "'"),
-  () => warn('Mermaid strings hold no double quotes; names that would then be another\'s were numbered.'),
+  names, (name) => spelled(name, warn),
+  () => warn('Mermaid strings hold one line and no double quotes; names that would then be another\'s were numbered.'),
 );
 
 /** The names of `commands`' branches, `main` among them, and of their commits, each as `spellings` writes it. */
@@ -33,10 +40,9 @@ function namesIn(commands: readonly GitCommand[], main: string, warn: Warn): Nam
 interface Names { branch: ReadonlyMap<string, string>; commit: ReadonlyMap<string, string> }
 
 /** A name as `names` spells it, bare where Mermaid reads it back the same, else quoted. */
-function nameText(s: string, names: ReadonlyMap<string, string>, warn: Warn): string {
-  if (s.includes('"')) warn('Mermaid strings hold no double quotes; they were written as single quotes.');
-  const name = names.get(s) ?? s;
-  return /^[^\s"]+$/.test(name) ? name : `"${oneLine(name, 'gitGraph', warn)}"`;
+function nameText(s: string, names: ReadonlyMap<string, string>): string {
+  const name = names.get(s)!;
+  return /^[^\s"]+$/.test(name) ? name : `"${name}"`;
 }
 
 /** ` key: value` for each of `pairs` that has a value, strings quoted. */
@@ -57,11 +63,8 @@ function branchOrder(order: number | undefined, warn: Warn): number | undefined 
 }
 
 function commandLine(cmd: GitCommand, names: Names, warn: Warn): string {
-  const branch = (name: string) => nameText(name, names.branch, warn);
-  const id = (value: string | undefined) => {
-    if (value?.includes('"')) warn('Mermaid strings hold no double quotes; they were written as single quotes.');
-    return value === undefined ? undefined : names.commit.get(value) ?? value;
-  };
+  const branch = (name: string) => nameText(name, names.branch);
+  const id = (value: string | undefined) => (value === undefined ? undefined : names.commit.get(value)!);
   switch (cmd.kind) {
     case 'commit':
       return `commit${attrs([['id', id(cmd.id), true], ['type', cmd.type, false], ['tag', cmd.tag, true], ['msg', cmd.message, true]], warn)}`;

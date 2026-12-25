@@ -189,3 +189,24 @@ describe('a directive setting only a main branch name holding an apostrophe', ()
     expect(read.warnings).toEqual([]);
   });
 });
+
+describe('writing names holding a line break', () => {
+  it('spells each one way throughout, in front matter too, kept apart from the others', () => {
+    const data: GitGraphData = { kind: 'gitgraph', mainBranch: 'release\nmain', commands: [
+      { kind: 'commit' },
+      { kind: 'branch', name: 'Release Candidate' }, { kind: 'commit', id: 'Fix\nbug' }, { kind: 'checkout', name: 'release\nmain' },
+      { kind: 'branch', name: 'Release\nCandidate' }, { kind: 'commit', id: 'Fix bug' }, { kind: 'checkout', name: 'release\nmain' },
+      { kind: 'cherry-pick', id: 'Fix\nbug' }, { kind: 'merge', branch: 'Release\nCandidate' },
+    ] };
+    const { text, warnings } = writeMermaidGitGraph(pageOf(data));
+    const back = plotOf(text).data as GitGraphData;
+    expect(back.mainBranch).toBe('release main');
+    expect(back.commands.filter((c) => c.kind === 'branch').map((c) => c.name)).toEqual(['Release Candidate', 'Release Candidate-2']);
+    expect(back.commands.filter((c) => c.kind === 'checkout').map((c) => c.name)).toEqual(['release main', 'release main']);
+    expect(back.commands.filter((c) => c.kind === 'commit').map((c) => c.id)).toEqual([undefined, 'Fix bug-2', 'Fix bug']);
+    expect(back.commands.find((c) => c.kind === 'cherry-pick')).toMatchObject({ id: 'Fix bug-2' });
+    expect(back.commands.find((c) => c.kind === 'merge')).toMatchObject({ branch: 'Release Candidate-2' });
+    expect(warnings).toContain('Mermaid gitGraph text holds one line; line breaks were written as spaces.');
+    expect(warnings).toContain('Mermaid strings hold one line and no double quotes; names that would then be another\'s were numbered.');
+  });
+});
