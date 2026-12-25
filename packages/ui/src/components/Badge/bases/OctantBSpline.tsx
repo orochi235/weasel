@@ -27,7 +27,8 @@ export interface BadgeOctantBSplineBaseParams {
   w0?: number; w1?: number; w2?: number; w3?: number; w4?: number; w5?: number;
   w6?: number; w7?: number; w8?: number; w9?: number; w10?: number; w11?: number;
   rotation?: number;
-  /** Polygon sample count, 48 to 1024. */
+  /** Polygon sample count, 48 to 1024, rounded up to a multiple of 8 (of 4 in `quadrant` mode) so every symmetry
+   *  sector is sampled alike. */
   samples?: number;
 }
 

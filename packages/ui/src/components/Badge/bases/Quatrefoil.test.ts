@@ -49,6 +49,22 @@ describe('quatrefoilVertices', () => {
     expect(verts[12][1]).toBeCloseTo(100, 10);
   });
 
+  it('samples every octant alike, so opposite tips match whatever the sample count', () => {
+    const verts = quatrefoilVertices({ samples: 25 });
+    expect(verts).toHaveLength(32);
+    const r = quatrefoilRadius();
+    expect(verts[0][0]).toBeCloseTo(50 + r(0), 10);
+    expect(verts[16][0]).toBeCloseTo(50 - r(0), 10);
+    expect(verts[16][1]).toBeCloseTo(50, 10);
+  });
+
+  it('starts its sweep on the rotated axis', () => {
+    const verts = quatrefoilVertices({ samples: 48, rotation: 10 });
+    const θ = 10 * Math.PI / 180;
+    expect(verts[0][0]).toBeCloseTo(50 + 50 * Math.cos(θ), 10);
+    expect(verts[0][1]).toBeCloseTo(50 + 50 * Math.sin(θ), 10);
+  });
+
   it('caps a huge sample count', () => {
     expect(quatrefoilVertices({ samples: 1e8 })).toHaveLength(MAX_SAMPLES);
   });

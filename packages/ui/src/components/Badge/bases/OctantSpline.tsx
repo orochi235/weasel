@@ -1,8 +1,9 @@
 import type { BaseModule } from './types';
 import { finiteOr } from '@weasel-js/registry';
 import { clampParam, repeatCount, withDefaults } from '../shapes/params';
-import { MAX_SAMPLES, polygonSampler } from './polygonSampler';
-import { DEG_TO_RAD, wrapPositive } from '@weasel-js/geom';
+import { polygonSampler } from './polygonSampler';
+import { polarSweep } from './polarSweep';
+import { wrapPositive } from '@weasel-js/geom';
 
 /**
  * Symmetric polar-spline base. The silhouette comes from a single curve r(s) over
@@ -33,7 +34,8 @@ export interface BadgeOctantSplineBaseParams {
   w0?: number; w1?: number; w2?: number; w3?: number; w4?: number; w5?: number;
   w6?: number; w7?: number; w8?: number; w9?: number; w10?: number; w11?: number;
   rotation?: number;
-  /** Polygon sample count, 48 to 1024. */
+  /** Polygon sample count, 48 to 1024, rounded up to a multiple of 8 (of 4 in `quadrant` mode) so every symmetry
+   *  sector is sampled alike. */
   samples?: number;
 }
 
@@ -190,25 +192,10 @@ export function splineVertices(
   cfg: Pick<Required<BadgeOctantSplineBaseParams>, 'mode' | 'rotation' | 'samples'>,
   radiusAt: (s: number) => number,
 ): [number, number][] {
-  const rot = finiteOr(cfg.rotation, DEFAULTS.rotation) * DEG_TO_RAD;
-  const N = repeatCount(cfg.samples, 48, MAX_SAMPLES);
-  const cx = 50, cy = 50;
-  const verts: [number, number][] = [];
   const HALF_PI = Math.PI / 2;
-  for (let i = 0; i < N; i++) {
-    const θ = (i / N) * 2 * Math.PI;
-    const θRel = θ - rot;
-    let s: number;
-    if (cfg.mode === 'quadrant') {
-      const θQ = wrapPositive(θRel, HALF_PI);
-      s = θQ / HALF_PI;
-    } else {
-      s = Math.abs(Math.sin(2 * θRel));
-    }
-    const r = radiusAt(s);
-    verts.push([cx + r * Math.cos(θ), cy + r * Math.sin(θ)]);
-  }
-  return verts;
+  const rotation = finiteOr(cfg.rotation, DEFAULTS.rotation);
+  if (cfg.mode === 'quadrant') return polarSweep(cfg.samples, 48, 4, rotation, (a) => radiusAt(wrapPositive(a, HALF_PI) / HALF_PI));
+  return polarSweep(cfg.samples, 48, 8, rotation, (a) => radiusAt(Math.abs(Math.sin(2 * a))));
 }
 
 const OctantSpline: BaseModule<BadgeOctantSplineBaseParams> = {

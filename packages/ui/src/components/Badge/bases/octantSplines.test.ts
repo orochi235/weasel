@@ -51,13 +51,13 @@ describe('the spline radius profiles', () => {
 
 describe('the spline outlines', () => {
   const cfgOf = (mode: 'octant' | 'quadrant') => ({ ...OCTANT_SPLINE_DEFAULTS, ...PARAMS, mode });
-  /** Where vertex `i` of `n` sits: `radius` read at its share of the sector. */
+  /** Where vertex `i` of `n` sits: `radius` read at its share of the sector, swept from the rotated axis. */
   const expected = (mode: 'octant' | 'quadrant', radius: (s: number) => number, i: number, n: number) => {
     const rot = PARAMS.rotation * Math.PI / 180;
-    const θ = (i / n) * 2 * Math.PI;
-    const rel = θ - rot;
+    const rel = (i / n) * 2 * Math.PI;
+    const θ = rot + rel;
     const quarter = Math.PI / 2;
-    const s = mode === 'quadrant' ? ((((rel % quarter) + quarter) % quarter) / quarter) : Math.abs(Math.sin(2 * rel));
+    const s = mode === 'quadrant' ? (rel % quarter) / quarter : Math.abs(Math.sin(2 * rel));
     const r = radius(s);
     return [50 + r * Math.cos(θ), 50 + r * Math.sin(θ)];
   };
@@ -158,6 +158,27 @@ describe('octant-spline anchors that share an s', () => {
     const radius = octantSplineRadius([{ s: 0, r: 40, w: 1 }, { s: 0, r: 20, w: 1 }, { s: 0.5, r: 30, w: 1 }, { s: 1, r: 35, w: 1 }]);
     expect(radius(0)).toBe(40);
     expect(radius(1e-9)).toBeCloseTo(40, 3);
+  });
+});
+
+describe('a spline outline swept with any sample count', () => {
+  it('samples every symmetry sector alike, so each axis of the rotated outline is a vertex', () => {
+    for (const [mode, sectors] of [['octant', 8], ['quadrant', 4]] as const) {
+      for (const samples of [49, 50, 61]) {
+        const cfg = { ...OCTANT_SPLINE_DEFAULTS, mode, rotation: 10, samples };
+        const radius = octantSplineRadius(extractAnchorPairs(cfg));
+        const verts = splineVertices(cfg, radius);
+        expect(verts.length % sectors).toBe(0);
+        expect(verts.length).toBeGreaterThanOrEqual(samples);
+        const rot = 10 * Math.PI / 180;
+        for (let k = 0; k < sectors; k++) {
+          const v = verts[(k * verts.length) / sectors]!;
+          const θ = rot + (k / sectors) * 2 * Math.PI;
+          expect(v[0]).toBeCloseTo(50 + radius(0) * Math.cos(θ), 9);
+          expect(v[1]).toBeCloseTo(50 + radius(0) * Math.sin(θ), 9);
+        }
+      }
+    }
   });
 });
 

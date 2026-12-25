@@ -1,8 +1,9 @@
 import type { BaseModule } from './types';
-import { MAX_SAMPLES, polygonSampler } from './polygonSampler';
-import { DEG_TO_RAD, lerp } from '@weasel-js/geom';
+import { polygonSampler } from './polygonSampler';
+import { polarSweep } from './polarSweep';
+import { lerp } from '@weasel-js/geom';
 import { finiteOr } from '@weasel-js/registry';
-import { clampParam, repeatCount, withDefaults } from '../shapes/params';
+import { clampParam, withDefaults } from '../shapes/params';
 
 /**
  * 8-fold-symmetric polar shape. The whole silhouette is defined by a single curve r(s)
@@ -43,7 +44,7 @@ export interface BadgeQuatrefoilBaseParams {
   valleySmooth?: number;
   /** Rotate the pattern in degrees. */
   rotation?: number;
-  /** Polygon sample count, 24 to 1024. */
+  /** Polygon sample count, 24 to 1024, rounded up to a multiple of 8 so every octant is sampled alike. */
   samples?: number;
 }
 
@@ -113,16 +114,8 @@ export function quatrefoilRadius(params: BadgeQuatrefoilBaseParams = {}): (s: nu
 export function quatrefoilVertices(params: BadgeQuatrefoilBaseParams = {}): [number, number][] {
   const cfg = withDefaults(DEFAULTS, params);
   const radiusAt = quatrefoilRadius(cfg);
-  const rot = finiteOr(cfg.rotation, DEFAULTS.rotation) * DEG_TO_RAD;
-  const N = repeatCount(cfg.samples, 24, MAX_SAMPLES);
-  const cx = 50, cy = 50;
-  const verts: [number, number][] = [];
-  for (let i = 0; i < N; i++) {
-    const θ = (i / N) * 2 * Math.PI;
-    const r = radiusAt(Math.abs(Math.sin(2 * (θ - rot)))); // s runs 0..1 across each octant
-    verts.push([cx + r * Math.cos(θ), cy + r * Math.sin(θ)]);
-  }
-  return verts;
+  // s runs 0..1 across each octant.
+  return polarSweep(cfg.samples, 24, 8, finiteOr(cfg.rotation, DEFAULTS.rotation), (a) => radiusAt(Math.abs(Math.sin(2 * a))));
 }
 
 const Quatrefoil: BaseModule<BadgeQuatrefoilBaseParams> = {
