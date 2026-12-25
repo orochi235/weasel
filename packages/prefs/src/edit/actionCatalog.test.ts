@@ -37,6 +37,14 @@ describe('actionCatalog', () => {
     expect(keyTails(catalog).get('snapGrid2')).toBe('snapGrid');
   });
 
+  it('files namespaces that share a title but not a separator under a group each', () => {
+    const catalog = actionCatalog([UNDO, { key: 'edit:compact', label: 'Compact' }]);
+    expect(Object.keys(catalog.children)).toEqual(['edit', 'edit2']);
+    expect(keyTails(catalog).get('edit')).toBe('edit');
+    expect(keyTails(catalog).get('edit2')).toBe('edit');
+    expect(Object.keys((catalog.children.edit2 as PrefGroup).children)).toEqual(['editCompact']);
+  });
+
   it('lists an action given twice once', () => {
     expect(Object.keys(actionCatalog([SAVE, SAVE]).children)).toEqual(['save']);
   });

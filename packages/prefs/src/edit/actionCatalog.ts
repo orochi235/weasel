@@ -36,8 +36,8 @@ function fileUnder(group: PrefGroup, parts: readonly string[], action: SchemaAct
     const keys = keysUnder(group);
     return keys.length === 0 || keys.some((held) => held.slice(0, depth + 1).join('') === prefix);
   };
-  // By name too: a group made beside a pref that had its key took another.
-  const at = [key, ...Object.keys(kids)].find((k) => Object.hasOwn(kids, k) && !isPrefLeaf(kids[k]!) && ((k === key && ours(kids[k]!)) || kids[k]!.name === title(head)))
+  // By name too: a group made beside a pref that had its key took another. Either way only a group of this namespace.
+  const at = [key, ...Object.keys(kids)].find((k) => Object.hasOwn(kids, k) && !isPrefLeaf(kids[k]!) && ours(kids[k]!) && (k === key || kids[k]!.name === title(head)))
     ?? uniqueKey(kids, key);
   const under = (getOwn(kids, at) as PrefGroup | undefined) ?? { name: title(head), description: '', children: {} };
   return { ...group, children: { ...group.children, [at]: fileUnder(under, rest, action, depth + 1) } };
