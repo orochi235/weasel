@@ -143,9 +143,9 @@ class RowWalk {
     this.touch(this.headRect(s.to));
     if (self) this.touch({ x: x1, y: lineY, width: SEQ.loopWidth, height: 0 });
     if (s.deactivate !== undefined) this.close(s[s.deactivate], self ? place.loopY! : lineY, { message: s.id, flag: 'deactivate' });
-    for (const id of new Set([s.from, s.to])) {
-      if (!this.destroying.delete(id)) continue;
-      const line = this.lifeline.get(id);
+    // A destruction ends its lifeline at the next message to it; one the participant sends leaves it alive.
+    if (this.destroying.delete(s.to)) {
+      const line = this.lifeline.get(s.to);
       if (line !== undefined) line.y1 = self ? place.loopY! : lineY;
     }
     const endY = place.loopY ?? lineY;

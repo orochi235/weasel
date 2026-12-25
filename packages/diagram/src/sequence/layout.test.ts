@@ -202,3 +202,11 @@ it('starts a fragment\'s first activation inside its border, not at the message 
   expect(bar.box.y).toBeGreaterThan(l.fragments[0]!.box.y);
   expect(bar.box.y).toBeGreaterThan(l.messages.find((q) => q.id === 'm0')!.y);
 });
+
+it('ends a destroyed lifeline at the next message to it, not one it sends', () => {
+  const l = sequenceLayout({
+    participants: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
+    steps: [{ kind: 'destroy', participant: 'b' }, msg('m1', 'b', 'c', 'last word'), msg('m2', 'a', 'b', 'stop')],
+  });
+  expect(l.lifelines.find((x) => x.id === 'b')!.y1).toBeCloseTo(l.messages.find((q) => q.id === 'm2')!.y);
+});
