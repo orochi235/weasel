@@ -26,6 +26,8 @@ export interface SliderMeasure {
 /** What a slider's pointers and parts ask of the shape it lies along. */
 export interface SliderGeometry {
   readonly curved: boolean;
+  /** The value span's end meets its start, fractions 0 and 1 one point: a whole ring. False for a line or a stretch. */
+  readonly closed: boolean;
   /** The inline direction values run in: from the right end under `'rtl'`. */
   readonly direction: 'ltr' | 'rtl';
   /** The style that puts a part at `g` along the span. */
@@ -45,6 +47,7 @@ export const DROP_OFF = 1.5;
 export function lineGeometry(rail: () => HTMLElement | null, frame: () => SVGGraphicsElement | null, direction: 'ltr' | 'rtl' = 'ltr'): SliderGeometry {
   return {
     curved: false,
+    closed: false,
     direction,
     place: (g) => ({ left: `${(direction === 'rtl' ? 1 - g : g) * 100}%` }),
     measure: (clientX, clientY) => {
@@ -103,6 +106,7 @@ function reachOf(band: SVGElement | null, thickness: number): number {
 export function curvedGeometry(run: TrackRun, band: () => SVGGraphicsElement | null, ticked = true): SliderGeometry {
   return {
     curved: true,
+    closed: run.closed,
     direction: run.direction,
     place: (g) => placeOnRun(run, g),
     measure: (clientX, clientY, about) => {

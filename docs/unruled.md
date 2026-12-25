@@ -7291,7 +7291,10 @@ Calls the lanes made without a ruling:
   fields would not have shown it.
 - 2026-12-23 (the fixer's call): `Slider` thumbs at one place on the track, to the pixel, share the topmost one's hit area
   evenly in list order along the track, for a press and a right-click alike; one press used to reach only the last. Partly
-  overlapping thumbs keep the parts they show. The focused thumb now draws over the rest.
+  overlapping thumbs keep the parts they show. The focused thumb now draws over the rest. On a whole ring 0 and 1 are one
+  place (2026-12-25, scour fix 1743): a pile there gives the side before the seam to the thumbs at 1 and the side after it
+  to those at 0, the side each can move toward, list order deciding within each end. The ends of a nearly closed arc are
+  partly overlapping thumbs and keep the parts they show.
 - 2026-12-23 (the fixer's call): a `TokenPanel` scale switched to another rule is fitted in one unit: that of its first
   step standing where the rule puts it, else of its first step with an amount. A step in another unit counts as what the
   rule gives it, and forge counts one as the theme's own value. Converting rem or em would have meant guessing a font size.
