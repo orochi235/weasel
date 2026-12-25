@@ -70,10 +70,11 @@ export function scaleBar(opts: ScaleBarOptions): ScaleBar {
     .map(([unit, entry]) => plain(unit, entryScale(entry)))
     .filter((u) => u.offset === 0 && u.factor > 0)
     .sort((a, b) => a.factor - b.factor);
-  const fit = maxPx / pxPerBase;
+  // Measured on screen, as the bar is drawn: 2000mm at 0.07px is 140px, where 140 / 0.07 rounds below 2000.
+  const fits = (length: number): boolean => length * pxPerBase <= maxPx;
   const length = opts.lengths
-    ? longestFitting(opts.lengths.map((v) => spanOf(v, system)), fit)
-    : longestNice(units.map((u) => u.factor), fit);
+    ? longestFitting(opts.lengths.map((v) => spanOf(v, system)), fits)
+    : longestNice(units.map((u) => u.factor), maxPx / pxPerBase, fits);
   const fills = [...units].reverse().filter((u) => length / u.factor >= 1 - 1e-9);
   // Relative, as the length was written to twelve significant digits: 500cm of 72/25.4 pt misses by 1.5e-9.
   const whole = fills.find((u) => Math.abs(length / u.factor - Math.round(length / u.factor)) < 1e-9 * Math.max(1, length / u.factor));
@@ -95,18 +96,19 @@ function spanOf(v: UnitValue, system: UnitSystem): number {
   }
 }
 
-/** The longest of `lengths` no longer than `fit`, or the shortest when none is. */
-function longestFitting(lengths: readonly number[], fit: number): number {
+/** The longest of `lengths` that `fits`, or the shortest when none does. */
+function longestFitting(lengths: readonly number[], fits: (length: number) => boolean): number {
   if (lengths.length === 0) throw new RangeError('a scale bar chooses among at least one length; leave `lengths` out for the default');
   const sorted = [...lengths].sort((a, b) => a - b);
   let length = sorted[0]!;
-  for (const l of sorted) if (l <= fit) length = l;
+  for (const l of sorted) if (fits(l)) length = l;
   return length;
 }
 
-/** The longest 1-2-5 length of any unit no longer than `fit`, or a thousandth of the smallest unit when none is.
- *  Below one of a unit only the smallest unit counts: a tenth of a foot is 1.2″. */
-function longestNice(factors: readonly number[], fit: number): number {
+/** The longest 1-2-5 length of any unit that `fits`, or a thousandth of the smallest unit when none does. `fit` is
+ *  roughly the longest that does, to search from. Below one of a unit only the smallest unit counts: a tenth of a
+ *  foot is 1.2″. */
+function longestNice(factors: readonly number[], fit: number, fits: (length: number) => boolean): number {
   let length = SHORTEST * (factors[0] ?? 1);
   factors.forEach((factor, i) => {
     const rough = fit / factor;
@@ -115,8 +117,8 @@ function longestNice(factors: readonly number[], fit: number): number {
       if (n < (i === 0 ? SHORTEST : 1)) continue;
       const exact = n * factor;
       const rounded = Number(exact.toPrecision(12));
-      const candidate = rounded <= fit ? rounded : exact;
-      if (candidate <= fit && candidate > length) length = candidate;
+      const candidate = fits(rounded) ? rounded : exact;
+      if (fits(candidate) && candidate > length) length = candidate;
     }
   });
   return length;

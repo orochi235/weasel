@@ -99,3 +99,11 @@ describe('scaleBar in a mirrored frame', () => {
     expect(mirrored).toMatchObject({ label: '1ft', px: 120 });
   });
 });
+
+describe('scaleBar on a round length that fills the limit exactly', () => {
+  it('draws it, though the limit over the scale rounds just below it', () => {
+    const MILLIMETERS: UnitScope = { system: METRIC_MM };
+    expect(scaleBar({ pxPerUnit: 0.07, scopes: [MILLIMETERS] })).toMatchObject({ label: '2m', px: 140 });
+    expect(scaleBar({ pxPerUnit: 0.07, scopes: [MILLIMETERS], lengths: [1000, 2000] })).toMatchObject({ length: 2000, px: 140 });
+  });
+});
