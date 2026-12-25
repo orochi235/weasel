@@ -1,5 +1,5 @@
 import { useLatest, watchDevicePixelRatio } from '@weasel-js/core';
-import { watchResize } from '@weasel-js/react';
+import { borderBoxOf, watchResize } from '@weasel-js/react';
 import { type RefObject, useContext, useEffect, useRef, useState } from 'react';
 import { bordersOf, embedScale } from './hostBox';
 import { TransformChangesContext } from './transformChanges';
@@ -49,9 +49,7 @@ export function useMeasuredBox(ref: RefObject<HTMLElement | null>): {
     let layout: { width: number; height: number } | null = null;
     const update = (entries?: readonly ResizeObserverEntry[]) => {
       const entry = entries?.at(-1);
-      const observed = entry?.borderBoxSize?.[0];
-      if (observed) layout = { width: observed.inlineSize, height: observed.blockSize };
-      else if (entry) layout = { width: entry.contentRect.width, height: entry.contentRect.height };
+      if (entry) layout = borderBoxOf(entry);
       const rect = el.getBoundingClientRect();
       // Before the observer first reports, the offset size, rounded to whole px, stands in for it.
       const known = layout ?? { width: el.offsetWidth, height: el.offsetHeight };

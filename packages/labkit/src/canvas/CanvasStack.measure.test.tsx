@@ -38,8 +38,8 @@ function stubObserver(entry: Partial<ResizeObserverEntry>) {
       constructor(private readonly fn: ResizeObserverCallback) {
         callbacks.push(fn);
       }
-      observe() {
-        this.fn([entry as ResizeObserverEntry], this as unknown as ResizeObserver);
+      observe(target: Element) {
+        this.fn([{ target, ...entry } as ResizeObserverEntry], this as unknown as ResizeObserver);
       }
       disconnect() {}
     },
