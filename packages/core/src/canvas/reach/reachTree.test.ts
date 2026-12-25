@@ -155,3 +155,72 @@ describe('a record moved up while its children change', () => {
     expect(tree.reachOf('x')).toEqual(Float64Array.of(0, 0, 60, 10));
   });
 });
+
+describe('a reach tree\'s token', () => {
+  /** `movableSource`, its child's box read throwing while `fail.c` is set, and its feed answering `'unknown'` while `fail.feed` is. */
+  function failing() {
+    const setup = movableSource(1000);
+    const fail = { c: false, feed: false };
+    const source: ReachSource = {
+      ...setup.source,
+      changesSince: (token) => {
+        const changed = setup.source.changesSince(token);
+        return fail.feed ? { ...changed, ids: 'unknown' } : changed;
+      },
+      ownBox: (id, out, at) => {
+        if (id === 'c' && fail.c) {
+          fail.c = false;
+          throw new Error('pose');
+        }
+        return setup.source.ownBox(id, out, at);
+      },
+    };
+    return { setup, fail, source };
+  }
+
+  it('is not held after a first build that throws, so the next ensure builds again', () => {
+    const { fail, source } = failing();
+    const tree = createReachTree(source);
+    fail.c = true;
+    expect(() => tree.ensure()).toThrow('pose');
+    expect(tree.ensure()).toBe(true);
+    expect(tree.reachOf('c')).toEqual(Float64Array.of(0, 0, 10, 10));
+  });
+
+  it('is not held after a refresh that throws, so the next ensure repairs the tree and reports everything', () => {
+    const { setup, fail, source } = failing();
+    const seen: (number[] | 'all')[] = [];
+    const tree = createReachTree(source, undefined, (b) => seen.push(b === 'all' ? 'all' : Array.from(b)));
+    tree.ensure();
+    setup.moveChild(50);
+    fail.c = true;
+    expect(() => tree.ensure()).toThrow('pose');
+    seen.length = 0;
+    expect(tree.ensure()).toBe(true);
+    expect(tree.reachOf('c')).toEqual(Float64Array.of(50, 0, 60, 10));
+    expect(seen).toContain('all');
+  });
+
+  it('forgets every box when it declines a rebuild', () => {
+    const { fail, source } = failing();
+    const tree = createReachTree(source);
+    tree.ensure();
+    expect(tree.stats().records).toBe(2);
+    fail.feed = true;
+    expect(tree.ensure(false)).toBe(false);
+    expect(tree.reachOf('c')).toBeNull();
+    expect(tree.stats().records).toBe(0);
+    fail.feed = false;
+    expect(tree.ensure()).toBe(true);
+    expect(tree.reachOf('c')).toEqual(Float64Array.of(0, 0, 10, 10));
+  });
+
+  it('forgets every box on invalidate', () => {
+    const { source } = failing();
+    const tree = createReachTree(source);
+    tree.ensure();
+    tree.invalidate();
+    expect(tree.reachOf('c')).toBeNull();
+    expect(tree.stats().records).toBe(0);
+  });
+});

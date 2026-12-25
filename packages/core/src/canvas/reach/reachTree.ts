@@ -59,25 +59,38 @@ class Tree implements ReachTree {
     this.boxes = new ReachBoxes(source, wideAt);
   }
 
+  /** The token is held only while the records match it: it is cleared before any work and set as the last step, so
+   *  a callback that throws leaves none, and the next ensure builds from the whole scene. */
   ensure(rebuild = true): boolean {
     const changed = this.source.changesSince(this.token ?? undefined);
     if (this.token === null || changed.ids === 'unknown') {
+      this.token = null;
       if (!rebuild) {
-        this.token = null;
+        this.forget();
         return false;
       }
-      this.token = changed.token;
       if (this.builds > 0) this.damage?.('all');
       this.buildAll();
+      this.token = changed.token;
       return true;
     }
-    this.token = changed.token;
-    if (changed.ids.size === 0 && changed.parents.size === 0) return true;
+    if (changed.ids.size === 0 && changed.parents.size === 0) {
+      this.token = changed.token;
+      return true;
+    }
+    this.token = null;
     if (this.damage) this.report(changed.ids);
     this.apply(changed.ids, changed.parents);
     this.boxes.drain();
     if (this.damage) this.report(changed.ids);
+    this.token = changed.token;
     return true;
+  }
+
+  /** Drop every record, so nothing answers from boxes no longer kept up to date. */
+  private forget(): void {
+    this.token = null;
+    this.boxes = new ReachBoxes(this.source, this.wideAt);
   }
 
   /** Report where the nodes a change names paint, run before it applies and after: a kit op names every node it
@@ -120,7 +133,7 @@ class Tree implements ReachTree {
   }
 
   invalidate(): void {
-    this.token = null;
+    this.forget();
   }
 
   private buildAll(): void {
