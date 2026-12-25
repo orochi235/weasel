@@ -297,12 +297,12 @@ describe('button label', () => {
 });
 
 describe('hudButton parts', () => {
-  const icons = { get: (n: string) => (n === 'star' ? { body: '<path d="M0 0 L10 10"/>', group: 'test', tags: [] } : undefined) };
+  const icons = { get: (n: string) => (n === 'test:star' ? { body: '<path d="M0 0 L10 10"/>', group: 'test', tags: [] } : undefined) };
   const bounds = { x: 10, y: 20, width: 120, height: 28 };
   const paths = (cmds: DrawCommand[]) => cmds.filter((c) => c.kind === 'path').length;
 
   it('draws an icon-only button\'s glyph from its icons, in its part', () => {
-    const cmds = hudButton.draw({ iconOnly: true, icon: 'star', press: IDLE_PRESS }, { bounds: { ...bounds, width: 28 }, ctx, icons });
+    const cmds = hudButton.draw({ iconOnly: true, icon: 'test:star', press: IDLE_PRESS }, { bounds: { ...bounds, width: 28 }, ctx, icons });
     // The body, then the glyph.
     expect(paths(cmds)).toBeGreaterThan(1);
   });
@@ -315,9 +315,9 @@ describe('hudButton parts', () => {
   });
 
   it('draws leading and trailing icons, and nothing for a name with no source or no glyph', () => {
-    const both = hudButton.draw({ label: 'Go', leadingIcon: 'star', trailingIcon: 'star', press: IDLE_PRESS }, { bounds, ctx, icons });
-    const one = hudButton.draw({ label: 'Go', leadingIcon: 'star', trailingIcon: 'missing', press: IDLE_PRESS }, { bounds, ctx, icons });
-    const none = hudButton.draw({ label: 'Go', leadingIcon: 'star', press: IDLE_PRESS }, { bounds, ctx });
+    const both = hudButton.draw({ label: 'Go', leadingIcon: 'test:star', trailingIcon: 'test:star', press: IDLE_PRESS }, { bounds, ctx, icons });
+    const one = hudButton.draw({ label: 'Go', leadingIcon: 'test:star', trailingIcon: 'test:missing', press: IDLE_PRESS }, { bounds, ctx, icons });
+    const none = hudButton.draw({ label: 'Go', leadingIcon: 'test:star', press: IDLE_PRESS }, { bounds, ctx });
     expect(paths(both)).toBeGreaterThan(paths(one));
     expect(paths(one)).toBeGreaterThan(paths(none));
     expect(paths(none)).toBe(1);

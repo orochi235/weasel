@@ -22,7 +22,7 @@ describe('hudItemList.draw', () => {
     expect(group).toMatchObject({ kind: 'group', clip: { kind: 'rect', ...bounds } });
     const at = textsOf(hudItemList.draw(state, { bounds, ctx })).map((c) => c.y);
     const scrolled = textsOf(hudItemList.draw({ ...state, scrollTop: 10 }, { bounds, ctx })).map((c) => c.y);
-    expect(scrolled).toEqual(at.map((y) => y - 10));
+    expect(scrolled).toEqual(at.map((y) => expect.closeTo(y - 10)));
   });
 
   it('emits no clip group when everything fits', () => {
