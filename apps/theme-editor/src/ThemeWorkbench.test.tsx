@@ -219,7 +219,7 @@ describe('<ThemeWorkbench>', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save, with unsaved changes' }));
     expect(put).toHaveBeenCalledWith('weasel', edited, 'h1');
     expect(await screen.findByText(/^Saved\./)).toBeInTheDocument();
-    expect(props.onSaved).toHaveBeenCalledWith({ ...stored, hash: 'h2', definition: edited });
+    expect(props.onSaved).toHaveBeenCalledWith({ ...stored, hash: 'h2', definition: edited }, 'h1');
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   });
 

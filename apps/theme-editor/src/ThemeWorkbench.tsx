@@ -34,7 +34,10 @@ export interface WorkbenchProps {
   /** Read once, at mount: a restored draft, or the stored definition. */
   readonly start: StoredDraft;
   readonly onPick: (name: string) => void;
-  readonly onSaved: (stored: StoredTheme) => void;
+  /** A save landed: `stored` is the theme as written, `fromHash` the hash the save began from. */
+  readonly onSaved: (stored: StoredTheme, fromHash: string | null) => void;
+  /** Said in the status area: what the editor around this found, such as a draft it could not remove. */
+  readonly notice?: string | null;
   readonly onReload: () => Promise<void>;
   /** Drops a theme that has no file, draft and all. */
   readonly onDiscard: () => Promise<void>;
@@ -89,11 +92,21 @@ function SaveReport({ report, onReload, onDismiss }: { report: PutResult; onRelo
 /** Header content drawn as it stands each render. */
 const headerPart = (id: string, node: ReactNode): LabContribution => ({ id, region: 'header', render: () => node });
 
-export function ThemeWorkbench({ api, themes, stored, start, onPick, onSaved, onReload, onDiscard, onNew }: WorkbenchProps) {
+export function ThemeWorkbench({ api, themes, stored, start, onPick, onSaved, notice = null, onReload, onDiscard, onNew }: WorkbenchProps) {
   const history = useLabHistory<ThemeDefinition>(start.definition, draftHistory(stored.name));
   const { state: draft } = history;
   const [saved, setSaved] = useState<ThemeDefinition>(() => (sameJson(start.definition, stored.definition) ? start.definition : stored.definition));
   const [baseHash, setBaseHash] = useState(start.baseHash);
+  // A save this editor began, here or in a workbench since unmounted, can land while this one is open: the file it began
+  // from is then the one just written, so the draft takes its hash and what it saved, keeping its edits.
+  const [seenStored, setSeenStored] = useState(stored);
+  if (stored !== seenStored) {
+    setSeenStored(stored);
+    if (stored.hash !== seenStored.hash && baseHash !== null && baseHash === seenStored.hash) {
+      setBaseHash(stored.hash);
+      setSaved(stored.definition);
+    }
+  }
   const [report, setReport] = useState<PutResult | null>(null);
   const [saving, setSaving] = useState(false);
   const [layer, setLayer] = useState<LayerId>('ramps');
@@ -172,12 +185,18 @@ export function ThemeWorkbench({ api, themes, stored, start, onPick, onSaved, on
   // Only a draft that derives is stored: the stored one is what a reload opens, with no last good one to show. A
   // preview in flight (a color pick) is not stored; its commit or cancel runs this again.
   const [unkept, setUnkept] = useState(false);
+  // The browser refused to remove a draft this one no longer needs, so a reload may open it.
+  const [staleKept, setStaleKept] = useState(false);
   const previewing = draft !== history.committed;
   useEffect(() => {
     let live = true;
     if (previewing) return;
-    if (!dirty) void clearDraft(draft.name);
-    else if (error === null) void persistDraft({ definition: draft, baseHash }).then((ok) => live && setUnkept(!ok));
+    if (!dirty) void clearDraft(draft.name).then((ok) => live && setStaleKept(!ok));
+    else if (error === null) void persistDraft({ definition: draft, baseHash }).then((ok) => {
+      if (!live) return;
+      setUnkept(!ok);
+      setStaleKept(false);
+    });
     return () => {
       live = false;
     };
@@ -289,13 +308,14 @@ export function ThemeWorkbench({ api, themes, stored, start, onPick, onSaved, on
 
   const save = async () => {
     setSaving(true);
+    const from = baseHash;
     try {
-      const result = await api.put(draft.name, draft, baseHash);
+      const result = await api.put(draft.name, draft, from);
       setReport(result);
       if (result.status === 'saved') {
         setSaved(draft);
         setBaseHash(result.hash);
-        onSaved({ ...stored, hash: result.hash, definition: draft });
+        onSaved({ ...stored, hash: result.hash, definition: draft }, from);
       }
     } catch (e) {
       setReport({ status: 'invalid', message: (e as Error).message });
@@ -395,6 +415,12 @@ export function ThemeWorkbench({ api, themes, stored, start, onPick, onSaved, on
               {reloadError && <p className={styles.status}>{reloadError}</p>}
               {report && <SaveReport report={report} onReload={reload} onDismiss={() => setReport(null)} />}
             </div>
+          )}
+          {notice && <p role="status" className={styles.status}>{notice}</p>}
+          {staleKept && !dirty && (
+            <p role="status" className={styles.status}>
+              The browser refused to remove the draft this one replaces, so it is still stored and may open again after a reload.
+            </p>
           )}
           {unkept && dirty && (
             <p role="status" className={styles.status}>
