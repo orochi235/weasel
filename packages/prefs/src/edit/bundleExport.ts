@@ -9,6 +9,16 @@ import { pairNodes, type OriginOf } from './schemaExport';
  *  other member. Each `move`, `include`, and `exclude` is of one occurrence of a member, an `include` set at the end,
  *  and an `exclude` taking the last; an `order` lists every member of a bundle, by {@link memberKey}, as edited, where
  *  the changes before it leave them in another order. */
+export type BundleChange =
+  | { op: 'create'; kind: 'bundle'; id: string; package: string; label: string }
+  | { op: 'remove'; kind: 'bundle'; id: string }
+  | { op: 'rename'; kind: 'bundle'; id: string; to?: string; label?: string }
+  | { op: 'repackage'; kind: 'bundle'; id: string; from: string; to: string }
+  | { op: 'move'; kind: BundleMember['kind']; id: string; from: string; to: string }
+  | { op: 'include'; kind: BundleMember['kind']; id: string; bundle: string }
+  | { op: 'exclude'; kind: BundleMember['kind']; id: string; bundle: string }
+  | { op: 'order'; kind: 'bundle'; id: string; members: string[] };
+
 /** What the Bundles asset exports, for an agent to apply to the preset source and check against `describePresets`. */
 export interface BundlesDocument {
   format: 'weasel-bundles/1';
