@@ -38,7 +38,8 @@ describe('cellLines', () => {
 
   it('decodes entities', () => {
     expect(cellLines('a&nbsp;&amp;&nbsp;b &lt;c&gt; &#65;&#x42;', true)).toEqual(['a & b <c> AB']);
-    expect(cellLines('&#99999999;', true)).toEqual(['&#99999999;']);
+    // An HTML parser reads a reference past the last code point as U+FFFD, as a browser shows it.
+    expect(cellLines('&#99999999;', true)).toEqual(['\uFFFD']);
   });
 
   it('keeps an empty line between two, and none at either end', () => {
@@ -51,5 +52,20 @@ describe('cellLines', () => {
     expect(cellLines('one <br>  two', true)).toEqual(['one', 'two']);
     expect(cellLines('a&nbsp;&nbsp;b', true)).toEqual(['a  b']);
     expect(cellLines('a  b\nc', false)).toEqual(['a  b', 'c']);
+  });
+
+  it('leaves no blank line where whitespace stands between two blocks', () => {
+    expect(cellLines('<div>First</div> <div>Second</div>', true)).toEqual(['First', 'Second']);
+    expect(cellLines('<div>a</div>\n  <p>b</p>\n  <div>c</div>', true)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('shows nothing of a comment, a script, or a style', () => {
+    expect(cellLines('Ready<!-- <div>x</div> -->Now', true)).toEqual(['ReadyNow']);
+    expect(cellLines('a<script>b</script><style>p { }</style>c', true)).toEqual(['ac']);
+  });
+
+  it('ends a tag at its close, not at a quoted greater-than sign', () => {
+    expect(cellLines('<span title="1 > 0">Ready</span>', true)).toEqual(['Ready']);
+    expect(cellLines("<div data-x='a>b'>One</div><div>Two</div>", true)).toEqual(['One', 'Two']);
   });
 });
