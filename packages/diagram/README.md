@@ -276,9 +276,11 @@ meets; that is how an edge's `endLabels` sit.
 After any edit, a label that would sit on a shape, on another label, or across
 another connector slides along its own connector, or flips to the other side of
 it, to the nearest clear spot. It tries its preferred station first, then up to
-four stations either way, a label width and 8 apart, each on both sides of the
-line, and keeps the cheapest: area over shapes counts most, then area over
-other labels, then connectors it covers, then how far it moved. Labels move in
+four stations either way, each its own length along the connector and 8 more
+apart, each on both sides of the line, and keeps the best: area over shapes
+counts most, then area over other labels, then connectors it covers, and how
+far it moved only breaks a tie. A label inset from an end flips straight
+across the line from where it stands. Labels move in
 id order, each an obstacle for the next, so the answer is always the same.
 
 The station placement chose is stored on the trait as `placed` (`at`, a
