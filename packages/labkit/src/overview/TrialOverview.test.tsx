@@ -158,6 +158,23 @@ describe('<TrialOverview>', () => {
     expect(heard).not.toHaveBeenCalled();
   });
 
+  it('cancels a pinch over it, so the browser does not zoom the page, and leaves a scroll alone', async () => {
+    const h = await mount();
+    const pinches = [
+      new WheelEvent('wheel', { bubbles: true, cancelable: true, ctrlKey: true, deltaY: 4 }),
+      ...['gesturestart', 'gesturechange', 'gestureend'].map(
+        (kind) => new Event(kind, { bubbles: true, cancelable: true }),
+      ),
+    ];
+    for (const pinch of pinches) {
+      h.box.dispatchEvent(pinch);
+      expect(pinch.defaultPrevented).toBe(true);
+    }
+    const scroll = new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 4 });
+    h.box.dispatchEvent(scroll);
+    expect(scroll.defaultPrevented).toBe(false);
+  });
+
   it("publishes the pointer over it as the overview's, and the stage draws it", async () => {
     const h = await mount();
     await act(async () => pointer(h.box, 'pointermove', 100, 75, 0));

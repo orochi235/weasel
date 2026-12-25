@@ -100,10 +100,16 @@ function OverviewDispatch({ boxRef, fit, camera, viewId }: OverviewInputProps) {
 
   // The box sits inside the stage's element, whose own dispatcher, loupe and
   // pointer publisher would otherwise take every event that bubbles out of it.
+  // A pinch the stage no longer hears is canceled here, or the browser zooms the page with it:
+  // Chrome's comes as a wheel with ctrlKey, Safari's as gesture events.
   useEffect(() => {
     const el = boxRef.current;
     if (!el) return;
-    const stop = (e: Event): void => e.stopPropagation();
+    const stop = (e: Event): void => {
+      e.stopPropagation();
+      if (e.type.startsWith('gesture') || (e.type === 'wheel' && (e as WheelEvent).ctrlKey))
+        e.preventDefault();
+    };
     const kinds = [
       'pointerdown',
       'pointermove',
@@ -117,7 +123,7 @@ function OverviewDispatch({ boxRef, fit, camera, viewId }: OverviewInputProps) {
       'gesturechange',
       'gestureend',
     ];
-    for (const k of kinds) el.addEventListener(k, stop);
+    for (const k of kinds) el.addEventListener(k, stop, { passive: false });
     return () => {
       for (const k of kinds) el.removeEventListener(k, stop);
     };
