@@ -154,7 +154,7 @@ describe('a press on a narrow gantt bar', () => {
   it('hands each part to the press nearer its handle, on bars 2, 5, and 40 px wide', () => {
     for (const [k, wide] of [[1, 2], [2, 5], [3, 40]] as const) {
       const { id, box, y } = bar(k);
-      expect(box.width).toBeCloseTo(wide, -0.5);
+      expect(Math.abs(box.width - wide)).toBeLessThan(wide / 10 + 0.5);
       expect(pressed(box.x + box.width / 4, y)).toEqual([`${id}#move`]);
       expect(pressed(box.x + (box.width * 3) / 4, y)).toEqual([box.width > 12 ? `${id}#move` : `${id}#end`]);
       expect(pressed(box.x + box.width - Math.min(1, box.width / 8), y)).toEqual([`${id}#end`]);

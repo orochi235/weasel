@@ -199,7 +199,7 @@ export function createPlotHandleAffordance(scene: AnyScene, frame: PlotFrame = {
       if (holds(p.region) && inBox(p.plotBox, pressInPlot(p.handle.rootId))) return [p];
       // The part of its own mark's point handle's reach nearer its `at` is the box's too, read there in that reach.
       const reach = pointsHeld.find((q) => markOf(q) === markOf(p) && away(p) < away(q));
-      return reach === undefined ? [] : [{ ...p, region: { ...p.region, shape: reach.region.shape } }];
+      return reach === undefined ? [] : [{ ...p, region: { ...p.region, shape: reach.region.shape } as AffordanceRegion }];
     });
     // A mark whose point and box handles both take the press hands it to the nearer.
     const contested = new Set(under.filter((p) => p.plotBox !== undefined).map(markOf)
