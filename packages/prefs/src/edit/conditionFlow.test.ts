@@ -50,17 +50,25 @@ describe('a condition as a flow', () => {
     ]);
   });
 
-  it('draws a not no comparison says as a group round what it wraps, entered and left as one box', () => {
+  it('draws a not no comparison says as a group round what it wraps, entered at a box inside and left as one box', () => {
     const flow = flowOf({ all: [grid, { not: { any: [mm, range] } }] });
-    expect(flow.clusters).toEqual([{ id: 'not:0.1', members: ['test:0.1.not.0', 'test:0.1.not.1'], label: 'not' }]);
-    expect(flow.edges.map((e) => `${e.from}>${e.to}`)).toEqual(['start>test:0.0', 'test:0.0>not:0.1', 'not:0.1>end']);
+    expect(flow.clusters).toEqual([{ id: 'not:0.1', members: ['open:0.1', 'test:0.1.not.0', 'test:0.1.not.1'], label: 'not' }]);
+    expect(flow.edges.map((e) => `${e.from}>${e.to}`)).toEqual([
+      'start>test:0.0', 'open:0.1>test:0.1.not.0', 'open:0.1>test:0.1.not.1', 'test:0.0>not:0.1', 'not:0.1>end',
+    ]);
+  });
+
+  it('keeps a route inside a not that skips an optional test', () => {
+    const edges = paths({ not: { all: [{ any: [{ all: [] }, grid] }, mm] } });
+    expect(edges).toContain('open:0>test:0.not.1');
+    expect(edges).toContain('test:0.not.0.1>test:0.not.1');
   });
 
   it('holds a not inside a not as a group inside a group', () => {
     const flow = flowOf({ not: { all: [grid, { not: { any: [mm, range] } }] } });
     expect(flow.clusters.map((g) => [g.id, g.members])).toEqual([
-      ['not:0.not.1', ['test:0.not.1.not.0', 'test:0.not.1.not.1']],
-      ['not:0', ['test:0.not.0', 'not:0.not.1']],
+      ['not:0.not.1', ['open:0.not.1', 'test:0.not.1.not.0', 'test:0.not.1.not.1']],
+      ['not:0', ['open:0', 'test:0.not.0', 'not:0.not.1']],
     ]);
   });
 
@@ -70,11 +78,27 @@ describe('a condition as a flow', () => {
     expect(paths({ not: { all: [] } })).toEqual(['start>never:0']);
   });
 
+  it('draws nothing of an all past a part nothing leaves', () => {
+    const flow = flowOf({ all: [{ any: [] }, grid, mm] });
+    expect(flow.edges.map((e) => `${e.from}>${e.to}`)).toEqual(['start>never:0.0']);
+    expect(flow.nodes.map((n) => n.id)).toEqual(['start', 'never:0.0', 'end']);
+  });
+
+  it('draws only the routes into a not that reach a test, past a part nothing leaves', () => {
+    const flow = flowOf({ not: { any: [{ all: [{ any: [] }, grid] }, mm] } });
+    expect(flow.nodes.some((n) => n.id === 'test:0.not.0.1')).toBe(false);
+    expect(flow.edges.map((e) => `${e.from}>${e.to}`)).toEqual(['open:0>never:0.not.0.0', 'open:0>test:0.not.1', 'start>not:0', 'not:0>end']);
+  });
+
+  it('draws one path for routes that are the same', () => {
+    expect(paths({ any: [{ all: [] }, { all: [] }] })).toEqual(['start>end']);
+  });
+
   it('draws a route through a not that meets no test as a box of the not, which then leads nowhere', () => {
     const flow = flowOf({ not: { any: [{ all: [] }, grid] } });
-    expect(flow.clusters).toEqual([{ id: 'not:0', members: ['test:0.not.1', 'always:0'], label: 'not' }]);
+    expect(flow.clusters).toEqual([{ id: 'not:0', members: ['open:0', 'test:0.not.1', 'always:0'], label: 'not' }]);
     expect(lines({ not: { any: [{ all: [] }, grid] } }, 'always:0')).toEqual(['always']);
-    expect(flow.edges.map((e) => `${e.from}>${e.to}`)).toEqual(['start>not:0']);
+    expect(flow.edges.map((e) => `${e.from}>${e.to}`)).toEqual(['open:0>test:0.not.1', 'open:0>always:0', 'start>not:0']);
   });
 
   it('says what the condition decides in its last box', () => {

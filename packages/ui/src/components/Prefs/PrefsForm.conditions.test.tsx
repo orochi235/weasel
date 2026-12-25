@@ -202,6 +202,20 @@ describe('PrefsForm enableIf', () => {
     expect(screen.getByRole('button', { name: 'Go' })).toBeDisabled();
   });
 
+  it("leaves a union's tag live where the union is enabled by it, and its variant's fields disabled", () => {
+    const solid = { kind: 'object', name: 'Solid', description: '', default: {}, children: { width: num('Width') } };
+    const none = { kind: 'object', name: 'None', description: '', default: {}, children: { gap: num('Gap') } };
+    const stroke: PrefGroup = {
+      name: '',
+      children: {
+        stroke: { kind: 'union', name: 'Stroke', description: '', default: { kind: 'none' }, tag: 'kind', variants: { solid, none }, enableIf: { path: 'stroke.kind', is: 'solid' } } as PrefLeaf,
+      },
+    };
+    renderWithIcons(<PrefsForm schema={stroke} values={{ stroke: { kind: 'none' } }} onChange={noop} />);
+    expect(screen.getByRole('button', { name: /Stroke/ })).toBeEnabled();
+    expect(screen.getByRole('spinbutton', { name: 'Gap' })).toBeDisabled();
+  });
+
   it('disables the cells of a bar', () => {
     const bar: PrefGroup = {
       name: '',

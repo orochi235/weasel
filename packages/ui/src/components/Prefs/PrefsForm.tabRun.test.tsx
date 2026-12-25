@@ -64,6 +64,24 @@ describe('the open tab stays, with its drafts, while a condition hides the first
   });
 });
 
+it('keys the strip by the variant a union holds, where another variant has a field of the same key with other tabs', () => {
+  const object = (members: Record<string, PrefSection>): PrefLeaf => ({ kind: 'object', name: 'Box', description: '', default: {}, children: members }) as PrefLeaf;
+  const ay: PrefSection = { name: 'Ay', as: 'tab', showIf: { path: 'on' }, members: { ax: flag('Ay row') } };
+  const bee: PrefSection = { name: 'Bee', as: 'tab', members: { sizes: map } };
+  const sea: PrefSection = { name: 'Sea', as: 'tab', members: { cx: flag('Sea row') } };
+  const shape = {
+    kind: 'union', name: 'Shape', description: '', tag: 'type', default: { type: 'plain' },
+    variants: {
+      plain: { kind: 'object', name: 'Plain', description: '', default: {}, children: { box: object({ b: bee, c: sea }) } },
+      framed: { kind: 'object', name: 'Framed', description: '', default: {}, children: { box: object({ a: ay, b: bee, c: sea }) } },
+    },
+  } as PrefLeaf;
+  const schema: PrefGroup = { name: 'Root', children: { on, shape } };
+  const form = (shown: boolean) => <PrefsForm schema={schema} layout="list" values={{ on: shown, shape: { type: 'framed', box: {} } }} onChange={() => {}} />;
+  const { rerender } = renderWithIcons(form(true));
+  keepsBee(() => rerender(form(false)), () => rerender(form(true)));
+});
+
 it('draws both strips where a drop parts one run of tabs', () => {
   const solo: PrefGroup = { name: 'Solo', as: 'section', children: { z: flag('Zed') } };
   renderWithIcons(

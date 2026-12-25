@@ -29,6 +29,7 @@ export function useEditorActions(given: readonly EditorAction[] | undefined): re
     if (!registry) return null;
     return all.flatMap(actionItems).map((item) => ({
       key: item.key,
+      ...(item.key === item.action.id ? {} : { id: item.action.id }),
       label: item.label,
       ...(item.action.group !== undefined ? { group: item.action.group } : {}),
       ...(item.tags.length > 0 ? { tags: item.tags } : {}),

@@ -92,7 +92,7 @@ function insideLeaf(leaf: PrefLeaf, rest: string, at: string): PrefLeavesFound {
     if (item === undefined) return UNSEEN;
     const out: PrefHeld[] = [];
     for (const [key, inner] of prefEntrySplits(leaf, rest)) {
-      if (leaf.kind === 'list' && !/^\d+$/.test(key)) continue;
+      if (leaf.kind === 'list' && !isPrefListIndex(key)) continue;
       // The key is escaped in the entry's path, so a read of what the field sits in finds this entry and no other.
       const found = inner === undefined ? [{ leaf: item }] : insideLeaf(item, inner, under(at, key.replaceAll('.', '\\.')));
       const held = found === UNSEEN ? [{ leaf: UNSEEN_LEAF }] : (found ?? []);
@@ -113,9 +113,19 @@ export function prefEntrySplits(leaf: PrefLeaf, rest: string): [key: string, inn
   return longest[1] === first[1] ? [longest] : [longest, first];
 }
 
+/** Whether `step` names an entry of a list: an index. */
+export const isPrefListIndex = (step: string): boolean => /^\d+$/.test(step);
+
+/** The steps of `path`, split at every dot not escaped as `\.`, each step as written, escapes kept: `presets.office\.east.on`
+ *  is three steps. */
+export const prefPathSteps = (path: string): string[] => path.match(/(?:\\\.|[^.])+|(?<=^|\.)(?=\.|$)/g) ?? [''];
+
+/** A map's `key` as a path step: its dots escaped. */
+export const prefEntryStep = (key: string): string => key.replaceAll('.', '\\.');
+
 /** Split at the first path separator, allowing escaped dots in map keys. */
 function prefFirstEntrySplit(leaf: PrefLeaf, rest: string): [key: string, inner: string | undefined] {
-  const key = leaf.kind === 'map' ? /^(?:\\\.|[^.])*/.exec(rest)![0] : rest.split('.', 1)[0]!;
+  const key = leaf.kind === 'map' ? prefPathSteps(rest)[0]! : rest.split('.', 1)[0]!;
   const inner = key.length === rest.length ? undefined : rest.slice(key.length + 1);
   return [leaf.kind === 'map' ? key.replaceAll('\\.', '.') : key, inner];
 }

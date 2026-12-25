@@ -11,11 +11,15 @@ import type { ShapeRule } from './treeDropRules';
 
 const group = (name: string, as?: PrefGroup['as']): PrefGroup => ({ name, description: '', ...(as ? { as } : {}), children: {} });
 
-/** What a bundle tree's palette makes: a package's section, and a bundle to put in one, keyed so its id is free in `root`. */
-const bundlePalette = (root: SchemaRoot): readonly PaletteItem[] => [
-  { id: 'package', label: 'Package', icon: GROUP_ICON.section, key: 'package', make: () => group('@weasel-js/package', 'section') },
-  { id: 'bundle', label: 'Bundle', icon: GROUP_ICON.fragment, key: freeBundleKey(root, 'bundle'), make: () => group('New bundle') },
-];
+/** What a bundle tree's palette makes: a package's section, and a bundle to put in one, keyed so its id is free in
+ *  `root` and holding that id. */
+const bundlePalette = (root: SchemaRoot): readonly PaletteItem[] => {
+  const id = freeBundleKey(root, 'bundle');
+  return [
+    { id: 'package', label: 'Package', icon: GROUP_ICON.section, key: 'package', make: () => group('@weasel-js/package', 'section') },
+    { id: 'bundle', label: 'Bundle', icon: GROUP_ICON.fragment, key: id, make: () => ({ ...group('New bundle'), bundle: id }) as PrefGroup },
+  ];
+};
 
 /** What the editor does differently while it shows a Bundles asset. */
 export interface BundleView {

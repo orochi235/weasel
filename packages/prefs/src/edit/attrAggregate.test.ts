@@ -115,4 +115,29 @@ describe('setObjectField', () => {
     const set = setObjectField(root, ['n'], 'stroke.width', 2, aggregateAttributes([node], kinds).schema);
     expect(nodeAt(set, 'n')).toMatchObject({ stroke: { paint: 'red', width: 2 } });
   });
+
+  describe('inside a nested object field', () => {
+    const field = (kind: string, over: Record<string, unknown> = {}) => ({ kind, name: kind, description: '', default: kind === 'number' ? 0 : '', ...over });
+    const nib = { ...field('object'), default: {}, fromScalar: (v: unknown) => ({ angle: v }), children: { angle: field('number'), width: field('number') } };
+    const stroke = { ...field('object'), default: {}, fromScalar: (v: unknown) => ({ paint: v }), children: { paint: field('string'), nib, width: field('number') } } as unknown as PrefLeaf;
+    const kinds = { stroked: { stroke } };
+    const node = (held: unknown) => ({ kind: 'stroked', name: 'S', description: '', default: '', stroke: held }) as unknown as PrefLeaf;
+
+    it('starts from what the field lifts a scalar to, at each level', () => {
+      const [a, b] = [node({ nib: 30 }), node({ nib: 45 })];
+      const root: PrefGroup = { name: 'R', children: { a, b } };
+      const set = setObjectField(root, ['a', 'b'], 'stroke.nib.width', 2, aggregateAttributes([a, b], kinds).schema);
+      expect((nodeAt(set, 'a') as unknown as { stroke: unknown }).stroke).toEqual({ nib: { angle: 30, width: 2 } });
+      expect((nodeAt(set, 'b') as unknown as { stroke: unknown }).stroke).toEqual({ nib: { angle: 45, width: 2 } });
+    });
+
+    it('keeps a scalar parent\'s lifted fields when a field it does not hold is cleared', () => {
+      const scalar = { ...stroke, children: { paint: field('string'), nib: { ...nib, fromScalar: (v: unknown) => ({ paint: v }), children: { paint: field('string'), width: field('number') } } } } as unknown as PrefLeaf;
+      const [a, b] = [node({ nib: 'red' }), node({ nib: { width: 3 } })];
+      const root: PrefGroup = { name: 'R', children: { a, b } };
+      const set = setObjectField(root, ['a', 'b'], 'stroke.nib.width', undefined, aggregateAttributes([a, b], { stroked: { stroke: scalar } }).schema);
+      expect((nodeAt(set, 'a') as unknown as { stroke: unknown }).stroke).toEqual({ nib: { paint: 'red' } });
+      expect(nodeAt(set, 'b')).not.toHaveProperty('stroke');
+    });
+  });
 });

@@ -199,6 +199,16 @@ it('takes a point on a section title stuck over its rows as the section, not the
   expect(h.aim(hidden!.x, hidden!.y)).toEqual({ path: 'canvas.snapping', where: 'into' });
 });
 
+it('gives the row a drag holds one answer before and after it is drawn as a placeholder where it sits', () => {
+  const h = mount(1, 'canvas.b');
+  const b = center(rowAt(h.box, 'canvas.b'));
+  const y = b.r.top + 4;
+  expect(prefDropTargetAt(h.box, b.x, y)).toEqual({ path: 'canvas.b', where: 'before' });
+  h.hold();
+  expect(placeholder(h.box)).not.toBeNull();
+  expect(prefDropTargetAt(h.box, b.x, y)).toEqual({ path: 'canvas.b', where: 'before' });
+});
+
 it('draws a row held with nowhere to land as a placeholder where it sits, and reads the form as it lies', () => {
   const h = mount(1, 'canvas.b');
   const b = center(rowAt(h.box, 'canvas.b'));

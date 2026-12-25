@@ -95,11 +95,34 @@ describe('resolvePrefUnit', () => {
   it('hands back a unit of functions as it was given, with a format where it has none', () => {
     const remaining: PrefNumberUnit = { toDisplay: (v) => 100 - v, fromDisplay: (v) => 100 - v, suffix: '%' };
     const resolved = resolvePrefUnit(remaining);
-    expect(resolved.toDisplay).toBe(remaining.toDisplay);
-    expect(resolved.fromDisplay).toBe(remaining.fromDisplay);
+    expect(resolved.toDisplay(30)).toBe(70);
+    expect(resolved.fromDisplay(70)).toBe(30);
     expect(resolved.format(30)).toBe('70%');
     const own = (stored: number) => `${stored} left`;
-    expect(resolvePrefUnit({ ...remaining, format: own }).format).toBe(own);
+    expect(resolvePrefUnit({ ...remaining, format: own }).format(3)).toBe('3 left');
+  });
+
+  it("calls an object literal's methods on the unit as declared, however they are called", () => {
+    // The catalog shows `deg` as `°`, so only the unit as declared still says `deg`.
+    const doubled: PrefFunctionUnit = {
+      suffix: 'deg',
+      toDisplay(this: PrefFunctionUnit, stored: number) { return this.suffix === 'deg' ? stored * 2 : Number.NaN; },
+      fromDisplay(this: PrefFunctionUnit, shown: number) { return this.suffix === 'deg' ? shown / 2 : Number.NaN; },
+    };
+    const resolved = resolvePrefUnit(doubled);
+    const { toDisplay, fromDisplay, format } = resolved;
+    expect(resolved.suffix).toBe('°');
+    expect(toDisplay(3)).toBe(6);
+    expect(fromDisplay(6)).toBe(3);
+    expect(resolved.toDisplay(3)).toBe(6);
+    expect(format(3)).toBe('6°');
+  });
+
+  it('rounds a value and its text alike at a decimal tie', () => {
+    const unit = resolvePrefUnit({ scale: 1, places: 2 });
+    expect(unit.toDisplay(1.005)).toBe(1.01);
+    expect(unit.format(1.005)).toBe('1.01');
+    for (const stored of [1.005, 2.675, -1.005, 0.125, 1.0049]) expect(unit.toDisplay(stored)).toBe(Number(unit.format(stored)));
   });
 
   it("keeps a unit class's methods, called on the instance", () => {

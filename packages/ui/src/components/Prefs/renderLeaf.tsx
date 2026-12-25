@@ -37,15 +37,16 @@ export interface LeafParts {
 }
 
 /** What a leaf drawn inside this one's value is told: an entry of a list or a map, holding one value of its own,
- *  under the conditions over that entry. */
+ *  under the conditions over that entry. A list's entry drafts the list with it replaced; a map's drafts through
+ *  `draft`, which its editor builds from its rows, and has no drafts without one. */
 export function entryContext(
   ctx: LeafContext, key: string | number, item: PrefLeaf, value: unknown, set: (next: unknown) => void, name?: string,
+  draft: ((next: unknown) => void) | undefined = typeof key === 'number' && ctx.drafts ? entryDraft(ctx.value, key, ctx.drafts.setValue) : undefined,
 ): LeafContext {
   const path = `${ctx.path}.${key}`;
   const { item: conditioned, ...conditions } = entryConditions(ctx, path, item, value);
   // Bounds read from the form's values, as an object's field and a row have them.
   const drawn = ctx.values === undefined ? conditioned : leafAtValues(conditioned, ctx.values);
-  const draft = ctx.drafts && key !== '' ? entryDraft(ctx.value, key, ctx.drafts.setValue) : undefined;
   return {
     ...ctx,
     ...conditions,
@@ -74,16 +75,12 @@ function namesAnEntry(renderers: LeafParts['renderers'], path: string): boolean 
   return renderers !== undefined && Object.keys(renderers).some((key) => key.startsWith(prefix) && /^\d+$/.test(key.slice(prefix.length)));
 }
 
-/** A writer of the entry `key` of the list or map `whole` that drafts the whole collection with that entry replaced. */
-function entryDraft(whole: unknown, key: string | number, setWhole: (next: unknown) => void): (next: unknown) => void {
+/** A writer of the entry `index` of the list `whole` that drafts the whole list with that entry replaced. */
+function entryDraft(whole: unknown, index: number, setWhole: (next: unknown) => void): (next: unknown) => void {
   return (next) => {
-    if (typeof key === 'number') {
-      const entries = Array.isArray(whole) ? [...(whole as unknown[])] : [];
-      entries[key] = next;
-      setWhole(entries);
-    } else {
-      setWhole({ ...(whole !== null && typeof whole === 'object' && !Array.isArray(whole) ? whole : {}), [key]: next });
-    }
+    const entries = Array.isArray(whole) ? [...(whole as unknown[])] : [];
+    entries[index] = next;
+    setWhole(entries);
   };
 }
 
@@ -132,32 +129,37 @@ export function renderLeaf(ctx: LeafContext, parts: LeafParts, name = ctx.pref.n
         pref={map}
         value={value}
         onChange={setValue}
+        onDraft={ctx.drafts?.setValue}
         disabled={entriesDisabled(ctx)}
+        entryDisabled={(key, held) => entryConditions(ctx, `${ctx.path}.${key}`, map.item, held).disabled === true}
         readOnly={isReadout(map)}
-        renderValue={(held, set, entryName, key) => renderNestedLeaf(entryContext(ctx, key, map.item, held, set, entryName), parts)}
+        renderValue={(held, set, entryName, key, draft) => renderNestedLeaf(entryContext(ctx, key, map.item, held, set, entryName, draft), parts)}
       />
     );
   }
   if (pref.kind === 'union') {
     const union = pref as PrefUnion;
-    // Targets of different variants share no fields to draw.
-    const split = mixed && (ctx.each.length < 2 || new Set(ctx.each.map((v) => prefVariantOf(union, v)?.[0])).size > 1);
     // A target holding no object yet is built from the variant's default, which carries no tag.
-    // Fields under a tag that names no variant edit the default it reads as.
-    const read = (held: unknown): unknown => (mixed ? held : unionReads(union, held));
+    // Fields under a tag that names no variant edit the default it reads as, for every target of a selection.
+    const read = (held: unknown): unknown => unionReads(union, held);
+    const each = ctx.each.map(read);
+    // Targets of different variants share no fields to draw.
+    const split = mixed && (each.length < 2 || new Set(each.map((v) => prefVariantOf(union, v)?.[0])).size > 1);
     const tagged = (key: string, parent: LeafContext['update']): LeafContext['update'] => (fn) =>
       parent((prev, siblings) => {
         const next = fn(read(prev), siblings);
         return next !== null && typeof next === 'object' ? prefTaggedAs(union, next as Record<string, unknown>, key) : next;
       });
-    const shown = read(mixed ? ctx.each[0] : value);
+    const shown = mixed ? each[0] : read(value);
+    // The tag is a field of the union's value with a status of its own: a union enabled by its tag leaves it live.
+    const tagOff = ctx.disabledAt ? ctx.disabledAt(`${ctx.path}.${union.tag}`) : ctx.disabled;
     return (
-      <UnionPicker pref={union} value={shown} mixed={split} disabled={ctx.disabled} readOnly={isReadout(union)} onChange={setValue}>
+      <UnionPicker pref={union} value={shown} mixed={split} disabled={tagOff} readOnly={isReadout(union)} onChange={setValue}>
         {(variant, key) => {
           const draft = ctx.drafts && tagged(key, ctx.drafts.update);
           return parts.object({
             ...ctx,
-            ...(mixed || shown === value ? {} : { value: shown, each: [shown] }),
+            ...(mixed ? { each } : { value: shown, each: [shown] }),
             pref: readoutUnder(union, variant),
             update: tagged(key, ctx.update),
             ...(draft ? { drafts: { ...ctx.drafts, update: draft, setValue: (v: unknown) => draft(() => v) } } : {}),

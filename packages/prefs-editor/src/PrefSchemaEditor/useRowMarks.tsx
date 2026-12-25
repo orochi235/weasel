@@ -31,7 +31,7 @@ export function useRowMarks({ schema, over, changes, actions, bundles = false, r
 }): ((path: string) => ReactNode) | undefined {
   // With no list there is no telling a dead key from a live one, so nothing is marked.
   const dead = useMemo(
-    () => (actions && !bundles ? deadActionPaths(schema, new Set(actions.map((a) => a.key)), joinPath) : NO_PATHS),
+    () => (actions && !bundles ? deadActionPaths(schema, actions, joinPath) : NO_PATHS),
     [actions, schema, bundles],
   );
   const bundled = useMemo(() => (bundles ? bundleProblems(schema) : NO_PROBLEMS), [schema, bundles]);

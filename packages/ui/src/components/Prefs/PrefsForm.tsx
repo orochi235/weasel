@@ -226,7 +226,7 @@ function PrefsFormBody(props: PrefsFormProps) {
     () => (visible === null ? null : applyPrefConditions(visible, judge(), { keepEmpty, keepHidden: markHidden, aliasOver: over, aliasHolds: targets.holds })),
     [visible, judge, keepEmpty, markHidden, over, targets],
   );
-  const entryAt = useMemo(() => entryApplier(judge, markHidden), [judge, markHidden]);
+  const entryAt = useMemo(() => entryApplier(judge, markHidden, { aliasOver: over, aliasHolds: targets.holds }), [judge, markHidden, over, targets]);
   const given = props.disabledPaths;
   const disabled = useMemo(() => {
     const own = applied?.disabled;
