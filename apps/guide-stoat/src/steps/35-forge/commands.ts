@@ -2,7 +2,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import { HOME_VIEW, useCommand, zoomAt, type NodeId, type Scene, type View } from '@weasel-js/core';
 import { useNewCommand, useOpenCommand, useSaveCommand, type DocPages } from '@weasel-js/editor';
 import { icon } from '../../icons.gen';
-import { CANVAS, type StoatLayer } from './Stoat';
+import type { StoatLayer } from './Stoat';
 import { loadFirstDocument } from './document';
 import type { StoatData } from './drawBox';
 import { recolor } from './edits';
@@ -17,6 +17,8 @@ interface CommandsOf {
   scene: Scene<StoatData, StoatLayer>;
   /** Sets the main canvas's view, which Stoat holds. */
   onView: Dispatch<SetStateAction<View>>;
+  /** The main canvas's size in CSS pixels. */
+  canvasSize: { width: number; height: number };
   /** The scene's pages, from the frame. Fit page fits the one the view is on. */
   pages: DocPages;
   /** The group "Move group" and "Turn group" write to. */
@@ -30,7 +32,7 @@ interface CommandsOf {
 /** Stoat's own commands, each an action registered at the app's root: the menu bar's rows and the toolbars' buttons
  *  name them by id, and neither holds a click handler. One with a glyph is drawn by it on a toolbar. A command reads
  *  its callback afresh each time it runs, so it acts on the pages as they are then. */
-export function useCommands({ scene, onView, pages, group, report, onDocument }: CommandsOf): void {
+export function useCommands({ scene, onView, canvasSize, pages, group, report, onDocument }: CommandsOf): void {
   // A load keeps the selected ids the new document has too, and every Stoat document starts from the same ones. Each
   // is another node now, so nothing stays selected.
   const replaced = () => {
@@ -55,7 +57,7 @@ export function useCommands({ scene, onView, pages, group, report, onDocument }:
   useSaveCommand('stoat.save', 'Save', () => saveToFile(scene), { icon: icon('ui:save') });
   // The zoom commands zoom about the canvas's center.
   const zoomBy = (factor: number) => onView((view) => (
-    zoomAt(view, { x: CANVAS.width / 2, y: CANVAS.height / 2 }, factor, ZOOM_LIMITS)
+    zoomAt(view, { x: canvasSize.width / 2, y: canvasSize.height / 2 }, factor, ZOOM_LIMITS)
   ));
   useCommand('stoat.zoomIn', 'Zoom in', () => zoomBy(1.25), { icon: icon('ui:zoomIn') });
   useCommand('stoat.zoomOut', 'Zoom out', () => zoomBy(1 / 1.25), { icon: icon('ui:zoomOut') });

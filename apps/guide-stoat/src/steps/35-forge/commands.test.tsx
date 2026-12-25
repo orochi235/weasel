@@ -40,6 +40,7 @@ function commands() {
   const { result } = renderHook(() => {
     useCommands({
       scene, pages: { shown: null } as unknown as DocPages, group: ID.group, report, onDocument, onView: () => {},
+      canvasSize: { width: 560, height: 320 },
     });
     return useActionsRegistry();
   }, { wrapper: WeaselProvider });
