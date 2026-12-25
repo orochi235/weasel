@@ -1,5 +1,5 @@
 ---
-'@weasel-js/svg': patch
+'@weasel-js/svg': minor
 ---
 
 An animated `fill-opacity` or `stroke-opacity` fades only the paints that take it: a tspan stating its own keeps it, one inheriting it is faded once, and a pattern's picture keeps its own opacity.
