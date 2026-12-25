@@ -38,8 +38,8 @@ export interface TokenFieldProps<T = string> extends HoldProps {
   maxItems?: number;
   /** Shown in the empty text field, whether or not there are tokens, to mark where a new one is typed. */
   placeholder?: string;
-  /** The most characters a typed token takes, counted as an `<input>`'s `maxLength` counts them. A longer one in
-   *  pasted text makes no token and stays in the field. */
+  /** The most characters a token takes, counted as an `<input>`'s `maxLength` counts them. Typing stops there; a
+   *  longer one pasted, dropped or composed makes no token and stays in the field. */
   maxLength?: number;
   /** Whether the token at `index` opens no editor. It can still be moved and removed. */
   locked?: (index: number) => boolean;
@@ -96,7 +96,9 @@ export function TokenField<T>({
   // A drag begun before the field was held drops nothing.
   const { drag, ref, idOf } = useTokenDrag(value, (move, at) => { if (!movable) return; write(move(value), move(ids)); focus.request(at); }, edit);
   const append = (made: T[]): void => write([...value, ...made], [...ids, ...made.map(() => null)]);
-  const { draft, full, commit, type, paste, composition } = useTokenDraft({ value, append, create, maxItems, maxLength, focusChip: focus.request, held: disabled });
+  const { draft, full, commit, type, blur, composition } = useTokenDraft({
+    value, append, create, maxItems, maxLength, focusChip: focus.request, held: disabled, input: focus.input,
+  });
 
   const remove = (at: number): void => {
     if (!removable) return;
@@ -164,15 +166,16 @@ export function TokenField<T>({
         aria-label={ariaLabel ? `Add to ${ariaLabel}` : 'Add'}
         value={draft}
         placeholder={placeholder}
-        maxLength={maxLength}
         {...hold.attrs}
         disabled={hold.attrs.disabled === true || full}
         readOnly={disabled}
-        onChange={(e) => type(e.target.value, (e.nativeEvent as Partial<InputEvent>).isComposing === true)}
-        onPaste={paste}
+        onChange={(e) => {
+          const native = e.nativeEvent as Partial<InputEvent>;
+          type(e.target.value, { preedit: native.isComposing === true, typed: native.inputType === 'insertText', caret: e.target.selectionStart });
+        }}
         {...composition}
         onKeyDown={onInputKey}
-        onBlur={() => commit(false)}
+        onBlur={blur}
       />
       {open !== null && openId !== null && (
         <TokenEdit

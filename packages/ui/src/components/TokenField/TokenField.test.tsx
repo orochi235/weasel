@@ -31,14 +31,49 @@ describe('TokenField', () => {
     fireEvent.change(field(), { target: { value: ' red ' } });
     fireEvent.keyDown(field(), { key: 'Enter' });
     fireEvent.change(field(), { target: { value: 'blue' } });
-    fireEvent.keyDown(field(), { key: ',' });
+    fireEvent.change(field(), { target: { value: 'blue,' } });
     expect(onChange).toHaveBeenLastCalledWith(['red', 'blue']);
     expect((field() as HTMLInputElement).value).toBe('');
   });
 
-  it('swallows a comma typed into an empty field, which would otherwise become a token', () => {
-    renderWithIcons(<Controlled initial={[]} />);
-    expect(fireEvent.keyDown(field(), { key: ',' })).toBe(false);
+  it('makes nothing of a comma typed into an empty field', () => {
+    const onChange = vi.fn();
+    renderWithIcons(<Controlled initial={[]} onChange={onChange} />);
+    fireEvent.change(field(), { target: { value: ',' } });
+    expect(onChange).not.toHaveBeenCalled();
+    expect((field() as HTMLInputElement).value).toBe('');
+  });
+
+  it('splits where a comma is typed, and keeps what follows it with the caret at its start', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    renderWithIcons(<Controlled initial={[]} onChange={onChange} />);
+    await user.type(field(), 'redblue');
+    (field() as HTMLInputElement).setSelectionRange(3, 3);
+    await user.keyboard(',');
+    expect(onChange).toHaveBeenLastCalledWith(['red']);
+    expect(field()).toHaveValue('blue');
+    expect((field() as HTMLInputElement).selectionStart).toBe(0);
+  });
+
+  it('replaces a selection with a typed comma', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    renderWithIcons(<Controlled initial={[]} onChange={onChange} />);
+    await user.type(field(), 'red-blue');
+    (field() as HTMLInputElement).setSelectionRange(3, 4);
+    await user.keyboard(',');
+    expect(onChange).toHaveBeenLastCalledWith(['red']);
+    expect(field()).toHaveValue('blue');
+  });
+
+  it('leaves a comma pressed with Meta or Control to the app', () => {
+    const onChange = vi.fn();
+    renderWithIcons(<Controlled initial={[]} onChange={onChange} />);
+    fireEvent.change(field(), { target: { value: 'red' } });
+    for (const mod of [{ metaKey: true }, { ctrlKey: true }]) expect(fireEvent.keyDown(field(), { key: ',', ...mod })).toBe(true);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(field()).toHaveValue('red');
   });
 
   it('leaves an input method\'s Enter to it', () => {
@@ -374,5 +409,31 @@ describe('TokenField', () => {
     await user.paste('blue, green, red,');
     expect(onChange).toHaveBeenLastCalledWith(['blue', 'red']);
     expect(field()).toHaveValue('green, ');
+  });
+
+  it('keeps one pasted token past maxLength whole in the field, and makes no token of it', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    renderWithIcons(<TokenField aria-label="Tag" value={[]} onChange={onChange} maxLength={4} />);
+    await user.click(field());
+    await user.paste('purple');
+    expect(field()).toHaveValue('purple');
+    await user.keyboard('{Enter}');
+    expect(onChange).not.toHaveBeenCalled();
+    expect(field()).toHaveValue('purple');
+  });
+
+  it('holds typing to maxLength in the token being typed, not across the whole field', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    renderWithIcons(<TokenField aria-label="Tag" value={[]} onChange={onChange} maxLength={3} />);
+    await user.click(field());
+    await user.paste('abcd, x');
+    expect(field()).toHaveValue('abcd, x');
+    await user.keyboard('yz');
+    expect(field()).toHaveValue('abcd, xyz');
+    await user.keyboard('w');
+    expect(field()).toHaveValue('abcd, xyz');
+    expect(onChange).not.toHaveBeenCalled();
   });
 });
