@@ -2,8 +2,7 @@
  * Delete-batch undo must restore paint order: open a multi-path SVG, select
  * all, delete, undo, and compare the canvas before and after.
  *
- * Manual-run only; not wired into CI. Invoke via
- *   npm run test:e2e:draw
+ * Part of `npm run test:e2e:draw`, which ci.yml and `test:fleet:postbuild` run after the build.
  */
 import { test, expect } from '@playwright/test';
 import { PNG } from 'pngjs';
