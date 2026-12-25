@@ -151,7 +151,7 @@ describe('a plot in a scene', () => {
     scene.history.redo();
     expect(order(scene)).toEqual(before);
     // A resize redraws through the same ops.
-    scene.update('p' as NodeId, { pose: { ...BOX, width: 600 } });
+    scene.setPose('p' as NodeId, { ...BOX, width: 600 });
     replacePlotData(scene, 'p', edited, { measure });
     expect(order(scene)[order(scene).indexOf(note) - 1]).toBe('bar:0:1');
   });
@@ -206,7 +206,7 @@ describe('a plot in a scene', () => {
     expect(scene.get('p/title' as NodeId)!.pose).not.toEqual(titleWith(measure, edited));
     // A resize, redrawn with no measure named.
     const bigger = { ...BOX, width: 600 };
-    scene.update('p' as NodeId, { pose: bigger });
+    scene.setPose('p' as NodeId, bigger);
     replacePlotData(scene, 'p', edited);
     expect(scene.get('p/title' as NodeId)!.pose).toEqual(titleWith(wide, edited, bigger));
     // Undo brings back the older trait, and its measure with it.
