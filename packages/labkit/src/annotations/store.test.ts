@@ -127,6 +127,16 @@ describe('the annotation store', () => {
     expect(Object.keys(store.toJSON().scenes)).toEqual([]);
   });
 
+  it('resolves a mark on a target whose id is empty from the id add returned', () => {
+    const store = createMarkStore({ targets: () => [{ id: '', content: { width: 100, height: 100 } }] });
+    const id = store.add({ ...RING, target: '' });
+    expect(store.get(id)).toMatchObject({ id, target: '' });
+    store.update(id, { title: 'renamed' });
+    expect(store.get(id)?.title).toBe('renamed');
+    store.remove(id);
+    expect(store.get(id)).toBeUndefined();
+  });
+
   it('removes a mark', () => {
     const store = makeStore();
     const id = store.add(RING);
