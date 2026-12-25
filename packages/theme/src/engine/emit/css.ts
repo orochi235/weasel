@@ -39,15 +39,36 @@ function combinations(axes: AxisDefs, set: readonly string[]): AxisChoice[] {
   return out;
 }
 
-function checkSchemes({ name, axes }: BakedTheme): void {
+/** Why a theme's axis values or schemes cannot be written as CSS. */
+function schemeProblems({ name, axes }: BakedTheme): string[] {
+  const out: string[] = [];
   for (const [axis, def] of Object.entries(axes)) {
     for (const [value, entry] of Object.entries(def.values)) {
       const problem = axisValueProblem(value, entry);
-      if (problem) throw new Error(`Theme "${name}": axis "${axis}": ${problem}`);
+      if (problem) out.push(`Theme "${name}": axis "${axis}": ${problem}`);
     }
   }
   const schemes = schemeAxesProblem(axes);
-  if (schemes) throw new Error(`Theme "${name}": ${schemes}`);
+  if (schemes) out.push(`Theme "${name}": ${schemes}`);
+  return out;
+}
+
+/**
+ * Every reason {@link emitCss} cannot write `themes`, which it throws on: not exactly one default, an axis value or
+ * scheme CSS cannot hold, axis names that collide as attributes across all the themes, or a parent not among them.
+ */
+export function emitProblems(themes: readonly EmitInput[]): string[] {
+  const defaults = themes.filter((t) => t.isDefault).length;
+  const out = defaults === 1 ? [] : [`emitCss needs exactly one default theme, got ${defaults}`];
+  out.push(...themes.flatMap((t) => schemeProblems(t.baked)));
+  // Every theme's axes at once: the default theme's blocks match an element of any of them.
+  const names = axisNamesProblem(Object.assign({}, ...themes.map((t) => t.baked.axes)) as AxisDefs);
+  if (names) out.push(`emitCss: ${names}`);
+  const emitted = new Set(themes.map((t) => t.baked.name));
+  for (const { baked } of themes) {
+    if (baked.extends && !emitted.has(baked.extends)) out.push(`Theme "${baked.name}" extends "${baked.extends}", which is not being emitted`);
+  }
+  return out;
 }
 
 /** The theme's axes followed by any the default has and it lacks; a shared axis gets both themes' values. */
@@ -261,12 +282,9 @@ function blocks(lines: string[], plan: Plan, selector: (attrs: string) => string
  * scoped to `[data-wzl-theme]`. Throws unless exactly one theme is the default.
  */
 export function emitCss(themes: readonly EmitInput[]): string {
+  const problems = emitProblems(themes);
+  if (problems.length > 0) throw new Error(problems.join('\n'));
   const defaults = themes.filter((t) => t.isDefault);
-  if (defaults.length !== 1) throw new Error(`emitCss needs exactly one default theme, got ${defaults.length}`);
-  for (const t of themes) checkSchemes(t.baked);
-  // Every theme's axes at once: the default theme's blocks match an element of any of them.
-  const names = axisNamesProblem(Object.assign({}, ...themes.map((t) => t.baked.axes)) as AxisDefs);
-  if (names) throw new Error(`emitCss: ${names}`);
 
   const byName = new Map(themes.map((t) => [t.baked.name, t.baked]));
   const def = defaults[0];
