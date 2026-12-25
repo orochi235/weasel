@@ -256,3 +256,16 @@ it('lists the keys of the tools and the actions in the shortcut sheet', async ()
   fireEvent.click(sheet.getByRole('button', { name: 'Close dialog' }));
   await expect.poll(() => view.queryByRole('dialog')).toBeNull();
 });
+
+it.each<[string, string | RegExp, string[]]>([
+  ['the page', 'Show page-2 (page)', ['Page 1']],
+  ['the page run', /^Show .* \(page run\)$/, []],
+])("drops a page's caption with %s hidden, and undo brings it back", async (_name, row, left) => {
+  const { view, button } = await atHome();
+  const captions = () => [...view.container.querySelectorAll('.stoat-page-caption')].map((el) => el.textContent);
+  expect(captions()).toEqual(['Page 1', 'Page 2']);
+  fireEvent.click(view.getByRole('checkbox', { name: row }));
+  await expect.poll(captions).toEqual(left);
+  fireEvent.click(button('Undo'));
+  await expect.poll(captions).toEqual(['Page 1', 'Page 2']);
+});
