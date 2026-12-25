@@ -220,3 +220,33 @@ describe('a child entry declared at only some selections', () => {
     expect(axisDependencies(child, (n) => all[n])['r-a'].all).toEqual(['mode']);
   });
 });
+
+describe('a three-theme chain whose grandchild adds an axis value', () => {
+  const root: ThemeDefinition = {
+    name: 'root',
+    axes: { density: { default: 'comfortable', values: { comfortable: {}, compact: {} } } },
+    ramps: { a: { kind: 'lightness', steps: ['b-c'], lightness: { by: 'density', comfortable: [0.9, 0.2], compact: [0.8, 0.3] } } },
+    pins: { edge: '#111111' },
+  };
+  const middle: ThemeDefinition = {
+    name: 'middle',
+    extends: 'root',
+    axes: { mode: { default: 'dark', values: { dark: {}, light: {} } } },
+    ramps: { 'a-b': { kind: 'lightness', steps: { by: 'mode', dark: ['c'], light: ['c'], dim: ['d'] }, lightness: [0.5, 0.5] } },
+    pins: { edge: { by: 'mode', light: '#eeeeee' } },
+  };
+  const leaf: ThemeDefinition = { name: 'leaf', extends: 'middle', axes: { mode: { default: 'dark', values: { dim: {} } } } };
+  const chain: Record<string, ThemeDefinition> = { root, middle };
+  const lookup = (n: string) => chain[n];
+
+  it('keeps an inherited step a middle theme replaces at every value but the added one', () => {
+    expect(derive(leaf, { mode: 'dim' }, lookup).tokens['a-b-c']).toBeDefined();
+    expect(axisDependencies(leaf, lookup)['a-b-c'].all).toContain('density');
+  });
+
+  it('fills a middle theme pin from its parent at the added value', () => {
+    const { tokens, issues } = derive(leaf, { mode: 'dim' }, lookup);
+    expect(issues).toEqual([]);
+    expect(tokens.edge.value).toBe('#111111');
+  });
+});

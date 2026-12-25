@@ -114,7 +114,8 @@ function fold(def: ThemeDefinition, lookup: Lookup | undefined, seen: ReadonlySe
   def = widenLayers(def, axes, all);
   const out: Record<string, unknown> = { ...def };
   for (const layer of LAYERS) out[layer] = { ...(parent[layer] ?? {}), ...(def[layer] ?? {}) };
-  const read = stepReader({ axes, seeds: out.seeds as ThemeDefinition['seeds'] }, sel);
+  // Entries are widened to the whole chain's axes, so they are read at every selection it has, a descendant's added values included.
+  const read = stepReader({ axes: all ?? axes, seeds: out.seeds as ThemeDefinition['seeds'] }, sel);
   const shadowed = ownTokens(def, read.always);
   const partly = new Set([...partlyAbove, ...[...ownTokens(def, read.any)].filter((n) => !shadowed.has(n))]);
   for (const layer of ['semantics', 'components'] as const) {
@@ -131,7 +132,7 @@ function fold(def: ThemeDefinition, lookup: Lookup | undefined, seen: ReadonlySe
   const inherited = Object.entries(parent.pins ?? {}).filter(([name]) => !shadowed.has(name));
   const parentPins: Record<string, unknown> = parent.pins ?? {};
   const parentPin = (name: string) => (shadowed.has(name) ? undefined : getOwn(parentPins, name));
-  const own = Object.entries(def.pins ?? {}).map(([name, v]) => [name, fillFromParent(v, parentPin(name), axes)]);
+  const own = Object.entries(def.pins ?? {}).map(([name, v]) => [name, fillFromParent(v, parentPin(name), all ?? axes)]);
   out.pins = { ...Object.fromEntries(inherited), ...Object.fromEntries(own) };
   out.axes = axes;
   out.tints = def.tints ?? parent.tints;
