@@ -1,7 +1,7 @@
 /**
  * Stateful test of the lookahead scheduler: bookings before, inside, and past the lookahead, cancels by key,
  * clears, starts and stops, and clock advances of any length with the armed pass run late, each command's
- * microtasks flushed after it,
+ * microtasks flushed after it (what a flushed callback books waits for the next pass),
  * with callbacks that cancel a key or book another event. Checked against a model of the queue after every
  * step: each batch fires exactly the events due, in time order, none before its lookahead window opens; `onLate`
  * names exactly the late ones; and once the clock passes everything, each event not canceled has fired once.
@@ -22,6 +22,8 @@ interface Model {
   now: number;
   running: boolean;
   flushQueued: boolean;
+  /** A flush is firing: what its callbacks book within the lookahead waits for a pass, not another flush. */
+  flushing: boolean;
   queue: Entry[];
   booked: Map<number, Entry>;
   dropped: Set<number>;
@@ -51,7 +53,7 @@ function book(m: Model, r: Real, offset: number, key: string | undefined, report
   const entry: Entry = { id, when, ...(key !== undefined ? { key } : {}), waited: waited && reportLate, child };
   m.queue.push(entry);
   m.booked.set(id, entry);
-  if (m.running && !m.flushQueued && !waited) m.flushQueued = true;
+  if (m.running && !m.flushQueued && !m.flushing && !waited) m.flushQueued = true;
   r.scheduler.schedule(when, (w) => {
     r.fired.push({ id, when: w, at: r.clock.now });
     if (child.kind === 'cancel') {
@@ -97,7 +99,12 @@ async function finish(m: Model, r: Real): Promise<void> {
     m.flushQueued = false;
     const verify = expectBatch(m, r, batch);
     // One tick: the queued flush runs, and any flush it queues waits behind this continuation.
-    await Promise.resolve();
+    m.flushing = batch;
+    try {
+      await Promise.resolve();
+    } finally {
+      m.flushing = false;
+    }
     verify();
   }
   expect(r.scheduler.pending()).toBe(m.queue.length);
@@ -194,7 +201,7 @@ const commands = fc.commands([
 describe('createScheduler', () => {
   it('fires each event once, due and in order, none early and none lost, as its model does', async () => {
     await fc.assert(fc.property(commands, async (cmds) => {
-      const model: Model = { now: 0, running: false, flushQueued: false, queue: [], booked: new Map(), dropped: new Set(), nextId: 0 };
+      const model: Model = { now: 0, running: false, flushQueued: false, flushing: false, queue: [], booked: new Map(), dropped: new Set(), nextId: 0 };
       const real: Real = { scheduler: null as never, clock: { now: 0 }, armed: null, fired: [], late: [] };
       real.scheduler = createScheduler({
         now: () => real.clock.now,
