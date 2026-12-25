@@ -25,7 +25,7 @@ describe('useLabClocks', () => {
     rerender({ spec: { duration: 2000 } });
     act(() => result.current.shared?.clock.seek(500));
     const [position] = [...records.values.values()];
-    expect(position).toEqual({ elapsed: 500, rate: 0, measured: 1000 });
+    expect(position).toEqual({ elapsed: 500, rate: 0, measured: 1000, pass: 0, shownOrigin: 0 });
   });
 
   it('comes back where its record stood once a shorter span grows to reach it', () => {
@@ -119,6 +119,8 @@ describe('useLabClocks', () => {
       elapsed: clock.elapsed,
       rate: 1,
       measured: 10_000,
+      pass: 0,
+      shownOrigin: 0,
     });
     expect(clock.elapsed).toBeGreaterThan(0);
   });

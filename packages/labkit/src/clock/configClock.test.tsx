@@ -126,6 +126,8 @@ describe('a clock declared from config', () => {
       elapsed: clock.elapsed,
       rate: 1,
       measured: clock.duration,
+      pass: clock.pass,
+      shownOrigin: clock.origin,
     });
     expect(clock.elapsed).toBeGreaterThan(0);
   });

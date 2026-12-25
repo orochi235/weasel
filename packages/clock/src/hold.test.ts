@@ -312,3 +312,58 @@ describe('a hold and a seek across its pass line', () => {
     expect(hold.pending()).toBeNull();
   });
 });
+
+describe('holdPosition reads where the source stood from the record, not from the clock it holds', () => {
+  it('keeps the pass and shown time of a record naming no duration as the clock resizes', () => {
+    const h = createClock({ duration: 1000, loop: 2 });
+    holdPosition(h, { elapsed: 1500 });
+    expect([h.clock.elapsed, h.clock.pass]).toEqual([1500, 1]);
+    h.clock.duration = 2000;
+    expect([h.clock.elapsed, h.clock.pass]).toEqual([2500, 1]);
+  });
+
+  it('keeps the shown time of a record made at the declared origin on a clock of another origin', () => {
+    const source = createClock({ duration: 1000 });
+    source.clock.seek(300);
+    const at = clockPosition(source.clock, 1000, 0, false);
+    expect(at.origin).toBeUndefined();
+    const h = createClock({ duration: 1000, origin: 100 });
+    holdPosition(h, at);
+    expect(h.clock.elapsed).toBe(200);
+    expect(shownInPass(h.clock)).toBe(300);
+  });
+
+  it('keeps a recorded pass start in its pass on a clock of fewer, longer passes', () => {
+    const source = createClock({ duration: 100, loop: 3 });
+    source.clock.seek(100);
+    const at = clockPosition(source.clock, 100, 0, 3);
+    expect(at.pass).toBe(1);
+    const h = createClock({ duration: 200 });
+    const hold = holdPosition(h, at);
+    expect(h.clock.elapsed).toBe(200);
+    expect(hold.pending()).toBeNull();
+    h.clock.loop = 3;
+    expect([h.clock.elapsed, h.clock.pass, h.clock.phase]).toEqual([200, 1, 0]);
+  });
+
+  it('keeps the end of an ended run in its last pass after the loop count changes', () => {
+    const source = createClock({ duration: 100, loop: 3 });
+    source.clock.loop = 2;
+    source.clock.seek(200);
+    expect(source.clock.ended).toBe(true);
+    const at = clockPosition(source.clock, 100, 0, 3);
+    expect([at.loop, at.passEnd, at.pass]).toEqual([2, undefined, 1]);
+    const h = createClock({ duration: 200, loop: 3 });
+    holdPosition(h, at);
+    expect([h.clock.elapsed, h.clock.pass]).toEqual([300, 1]);
+  });
+
+  it('stands the end of a shorter run at the end of its pass on a clock of the same duration and more passes', () => {
+    const source = createClock({ duration: 100, loop: 2 });
+    source.clock.seek(200);
+    const at = clockPosition(source.clock, 100, 0, 2);
+    const h = createClock({ duration: 100, loop: 3 });
+    holdPosition(h, at);
+    expect([h.clock.elapsed, h.clock.pass, h.clock.phase]).toEqual([200, 1, 1]);
+  });
+});

@@ -26,7 +26,9 @@ import { checkDuration, checkLoop, checkOrigin, checkRampTime, checkKeep, checkK
 export { declaredSpeed } from './run';
 
 /** Where `clock` stands, for a record to reopen it at; `declared` is the
- *  duration its spec gave, `declaredOrigin` the origin, and `declaredLoop` the loop. */
+ *  duration its spec gave, `declaredOrigin` the origin, and `declaredLoop` the loop. `duration`, `origin` and `loop`
+ *  are left out where they equal those, which a reopen reads as "the declaration's"; `measured`, `pass` and
+ *  `shownOrigin` say where it stood in its own run whatever was declared, which a hold reads. */
 export function clockPosition(
   clock: Clock,
   declared: number | undefined,
@@ -39,6 +41,8 @@ export function clockPosition(
     rate: clock.rate,
     ...(clock.duration !== duration ? { duration: clock.duration } : {}),
     measured: Number.isFinite(clock.duration) ? clock.duration : null,
+    pass: clock.pass,
+    shownOrigin: clock.origin,
     ...(clock.origin !== declaredOrigin ? { origin: clock.origin } : {}),
     ...(clock.loop !== declaredLoop ? { loop: clock.loop } : {}),
     ...(clock.phase === 1 && !clock.ended ? { passEnd: true as const } : {}),

@@ -128,6 +128,11 @@ export interface ClockPosition {
   /** The duration `elapsed` was counted in, ms per pass, whether or not it was declared; null for a run that never
    *  ends. Absent from a record made before it was kept. */
   measured?: number | null;
+  /** The pass it stood in, as `Clock.pass` read it, so the end of one pass is not taken for the start of the next.
+   *  Absent from a record made before it was kept. */
+  pass?: number;
+  /** The origin it showed, whether or not it was declared. Absent from a record made before it was kept. */
+  shownOrigin?: number;
   /** Absent when the clock still showed its declared origin. */
   origin?: number;
   /** Absent when the clock still made its declared passes; else the loop set since, which a reopened run keeps. */
