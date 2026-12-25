@@ -159,8 +159,13 @@ export function usePresentationMessages(
   );
   const allowed = JSON.stringify(presentationOrigins(origins));
   useEffect(() => {
-    const targets = JSON.parse(allowed) as string[];
-    if (!active || !view || (clocked && !handle) || targets.length === 0) return;
+    const given = JSON.parse(allowed) as string[];
+    if (!active || !view || (clocked && !handle) || given.length === 0) return;
+    // `'/'` names the lab's own origin, so beside that origin spelled out it would post every state twice. An opaque
+    // origin cannot be spelled out, and stays `'/'`.
+    const targets = [
+      ...new Set(given.map((t) => (t === '/' && view.location.origin !== 'null' ? view.location.origin : t))),
+    ];
     const host = view.parent;
     const post = (): void => {
       const state = presentationState(handle, name);

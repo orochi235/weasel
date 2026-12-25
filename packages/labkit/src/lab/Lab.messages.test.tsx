@@ -252,6 +252,15 @@ describe('a presented lab’s messages', () => {
     expect(new Set(targets)).toEqual(new Set(origins));
   });
 
+  it("posts each state once when '/' and its own origin spelled out are both given", async ({
+    host,
+  }) => {
+    await host.mount({ duration: SPAN }, { messages: { origins: ['/', location.origin] } });
+    posted.mockClear();
+    await host.send({ type: 'labkit:query' });
+    expect(states()).toHaveLength(1);
+  });
+
   it('takes commands from an origin given with a path', async ({ host }) => {
     const origins = ['https://host.example/', 'https://docs.example/embed/'];
     await host.mount({ duration: SPAN }, { messages: { origins } });
