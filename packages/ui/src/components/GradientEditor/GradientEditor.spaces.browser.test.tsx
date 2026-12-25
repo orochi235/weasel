@@ -14,8 +14,7 @@ const PAINT: GradientPaint = {
 };
 
 test('every blend space fits a panel, its name whole', async () => {
-  // Sized by its border, as every app resets it.
-  render(<div data-testid="panel" style={{ width: 260 }}><style>{'* { box-sizing: border-box }'}</style><GradientEditor value={PAINT} onChange={() => {}} /></div>);
+  render(<div data-testid="panel" style={{ width: 260 }}><GradientEditor value={PAINT} onChange={() => {}} /></div>);
   await new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
   const bar = screen.getByRole('radiogroup', { name: 'Blend space' });
   expect(bar.getBoundingClientRect().right).toBeLessThanOrEqual(screen.getByTestId('panel').getBoundingClientRect().right + 0.5);
