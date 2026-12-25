@@ -36,33 +36,74 @@ export function segmentAxis(a: Vec2, b: Vec2): 'x' | 'y' | null {
   return null;
 }
 
-/** Index in `drawn` of each stop, found in order; null when one is not on it. */
-function stopIndices(drawn: readonly Vec2[], stops: readonly Vec2[]): number[] | null {
+/** How far along segment `a`–`b` the point `p` lies, strictly inside it; null when it is off it or at an end. */
+function insideSegment(p: Vec2, a: Vec2, b: Vec2): number | null {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len2 = dx * dx + dy * dy;
+  if (len2 === 0) return null;
+  const t = ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2;
+  if (t <= 0 || t >= 1) return null;
+  return same(p, { x: a.x + dx * t, y: a.y + dy * t }) ? t : null;
+}
+
+/** The first place on `drawn` after `after` where `p` lies: vertex `i` is place `i`, a point `t` of the way along
+ *  segment `i` is `i + t`. Null when `p` is nowhere after it. */
+function placeAfter(drawn: readonly Vec2[], p: Vec2, after: number): number | null {
+  for (let i = Math.max(0, Math.floor(after)); i < drawn.length; i++) {
+    if (i > after && same(drawn[i]!, p)) return i;
+    if (i + 1 === drawn.length) break;
+    const t = insideSegment(p, drawn[i]!, drawn[i + 1]!);
+    if (t !== null && i + t > after) return i + t;
+  }
+  return null;
+}
+
+/**
+ * The place on `drawn` of each stop, in route order: a bend's index, or a
+ * fraction past one for a stop inside a segment (see {@link placeAfter}).
+ * Each stop is found after the one before, so a route that comes back to a
+ * stop places a later visit later; a stop coincident with the one before it
+ * and drawn as one point shares its place. Null when one is not on `drawn`.
+ */
+export function stopPlaces(drawn: readonly Vec2[], stops: readonly Vec2[]): number[] | null {
   const out: number[] = [];
-  let from = 0;
-  for (const stop of stops) {
-    let i = from;
-    while (i < drawn.length && !same(drawn[i]!, stop)) i++;
-    if (i === drawn.length) return null;
-    out.push(i);
-    from = i;
+  let prev = -1;
+  for (const [k, stop] of stops.entries()) {
+    let at = placeAfter(drawn, stop, prev);
+    if (at === null && k > 0 && same(stop, stops[k - 1]!)) at = prev;
+    if (at === null) return null;
+    out.push(at);
+    prev = at;
   }
   return out;
 }
 
-/** The point halfway along `drawn` between indices `a` and `b`, by length. */
+/** The point at place `at` on `drawn`. */
+function pointAt(drawn: readonly Vec2[], at: number): Vec2 {
+  const i = Math.floor(at);
+  const t = at - i;
+  if (t === 0 || i + 1 >= drawn.length) return drawn[Math.min(i, drawn.length - 1)]!;
+  const [p, q] = [drawn[i]!, drawn[i + 1]!];
+  return { x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t };
+}
+
+/** The point halfway along `drawn` between places `a` and `b`, by length. */
 function middleOf(drawn: readonly Vec2[], a: number, b: number): Vec2 {
+  const run = [pointAt(drawn, a)];
+  for (let i = Math.floor(a) + 1; i < b; i++) run.push(drawn[i]!);
+  run.push(pointAt(drawn, b));
   let total = 0;
-  for (let i = a; i < b; i++) total += Math.hypot(drawn[i + 1]!.x - drawn[i]!.x, drawn[i + 1]!.y - drawn[i]!.y);
+  for (let i = 0; i + 1 < run.length; i++) total += Math.hypot(run[i + 1]!.x - run[i]!.x, run[i + 1]!.y - run[i]!.y);
   let left = total / 2;
-  for (let i = a; i < b; i++) {
-    const p = drawn[i]!;
-    const q = drawn[i + 1]!;
+  for (let i = 0; i + 1 < run.length; i++) {
+    const p = run[i]!;
+    const q = run[i + 1]!;
     const len = Math.hypot(q.x - p.x, q.y - p.y);
     if (len >= left && len > 0) return { x: p.x + ((q.x - p.x) * left) / len, y: p.y + ((q.y - p.y) * left) / len };
     left -= len;
   }
-  return drawn[a]!;
+  return run[0]!;
 }
 
 /** The handles an edge shows: a bar per segment under `orthogonal` and
@@ -80,7 +121,7 @@ export function routeHandles(drawn: readonly Vec2[], stops: readonly Vec2[], rou
   }
   const out: RouteHandle[] = [];
   for (let k = 1; k + 1 < stops.length; k++) out.push({ kind: 'vertex', index: k - 1, at: stops[k]! });
-  const at = stopIndices(drawn, stops);
+  const at = stopPlaces(drawn, stops);
   for (let leg = 0; leg + 1 < stops.length; leg++) {
     const a = stops[leg]!;
     const b = stops[leg + 1]!;
@@ -160,9 +201,12 @@ export function dragSegment(drawn: readonly Vec2[], index: number, offset: numbe
 /**
  * The waypoints of an `avoid` route with segment `index` of `drawn` slid
  * `offset` across its axis and pinned there: its two ends join the author's
- * waypoints, in route order, and the router keeps the rest. A waypoint at one
- * of its ends moves with it, and a segment meeting a port jogs off it so the
- * port end stays square.
+ * waypoints, in route order, and the router keeps the rest. A waypoint on the
+ * segment, at one of its ends or along it, moves with it, and a segment
+ * meeting a port jogs off it so the port end stays square. Waypoints are
+ * told apart by where the route passes them, so a route that comes back to a
+ * waypoint keeps its other visit where it is. Where they cannot be placed on
+ * `drawn`, they stay as they are.
  */
 export function pinSegment(drawn: readonly Vec2[], stops: readonly Vec2[], index: number, offset: number): Vec2[] {
   const a = drawn[index]!;
@@ -170,19 +214,25 @@ export function pinSegment(drawn: readonly Vec2[], stops: readonly Vec2[], index
   const axis = segmentAxis(a, b);
   const waypoints = interior(stops);
   if (axis === null) return waypoints;
+  const places = stopPlaces(drawn, stops);
+  if (places === null) return waypoints;
   const { start, end } = stubTips(a, b, index === 0, index === drawn.length - 2);
-  const at = waypoints.map((w) => drawn.findIndex((p) => same(p, w)));
-  const before = waypoints.filter((w, k) => at[k]! >= 0 && at[k]! <= index && !same(w, a));
-  const after = waypoints.filter((w, k) => (at[k]! < 0 || at[k]! > index) && !same(w, b));
+  const at = places.slice(1, -1);
+  const before = waypoints.filter((_, k) => at[k]! < index);
+  const after = waypoints.filter((_, k) => at[k]! > index + 1);
   return [...before, shifted(start, axis, offset), shifted(end, axis, offset), ...after];
 }
 
 /** The waypoints of an `avoid` route without those at either end of segment
- *  `index`, which hands the segment back to the router; null when neither end is one. */
+ *  `index`, which hands the segment back to the router; null when neither end
+ *  is one. A waypoint is told apart by where the route passes it, so another
+ *  visit to the same point stays. */
 export function unpinSegment(drawn: readonly Vec2[], stops: readonly Vec2[], index: number): Vec2[] | null {
-  const ends = [drawn[index]!, drawn[index + 1]!];
   const waypoints = interior(stops);
-  const kept = waypoints.filter((w) => !ends.some((e) => same(e, w)));
+  const places = stopPlaces(drawn, stops);
+  if (places === null) return null;
+  const at = places.slice(1, -1);
+  const kept = waypoints.filter((_, k) => at[k] !== index && at[k] !== index + 1);
   return kept.length === waypoints.length ? null : kept;
 }
 
