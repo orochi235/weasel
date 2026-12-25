@@ -8032,3 +8032,9 @@ Calls the lanes made without a ruling:
   `{ renderer, width, height }` as `createMarkdownRenderer` returns, which sizes the pill; explicit `width` and `height`
   still win, and a bare function keeps the measured one-line default, documented as needing both where it draws
   anything else (text.measure D27).
+## Audit scour fix 1736 (2026-12-24): renderer text and retain
+
+- 2026-12-24 (the ruling's direction, scour fix 1736): `resolvePatternSpec` gives a tile refused for now (no 2D
+  context to be had yet) its handle rather than `null`, so `resolvePaintPattern` keeps the paint and a command built
+  meanwhile draws the tile once a retry rasterizes it; it draws nothing until then. `null` stays for a tile that can
+  never rasterize. Keeping the documented `null` and asking callers to rebuild was the alternative (`renderer.text` D29).

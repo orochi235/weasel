@@ -366,7 +366,7 @@ The `mesh-gradient` kind is curved quadrilateral patches with a color at each co
 | Function | Does |
 |---|---|
 | `createTilePattern({ size, draw })` | Draws one square tile through `draw(ctx2d, size)` on an `OffscreenCanvas`, registers it with `registerTexture`, and returns the handle for a `{ kind: 'texture', texture }` paint. `size` rounds to whole pixels, at most 2048. `null` where no `OffscreenCanvas` 2D context can be had. |
-| `resolvePatternSpec(spec)` | The texture for a `TilePatternSpec`, memoized on the fields that decide how it draws, so equal specs share one texture. The 256 most recently used stay rasterized; an evicted tile's handle still draws, rebuilt from its id. `null` where the tile cannot rasterize. |
+| `resolvePatternSpec(spec)` | The texture for a `TilePatternSpec`, memoized on the fields that decide how it draws, so equal specs share one texture. The 256 most recently used stay rasterized; an evicted tile's handle still draws, rebuilt from its id. `null` where the tile can never rasterize (an unknown kind, no whole pixel, no `OffscreenCanvas`); a tile refused for now, with no 2D context to be had yet, still gives its handle, which draws nothing until a later try rasterizes it. |
 
 A tile is rasterized once and resampled when zoomed; it does not rebuild for another pixel ratio.
 
