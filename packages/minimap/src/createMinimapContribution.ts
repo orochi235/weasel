@@ -13,7 +13,7 @@ import type { CanvasExtensionApi } from '@weasel-js/core';
 import type { ViewRect, ZoomClampOptions } from '@weasel-js/core';
 import type { ContributionDepReader, SurfaceContribution } from '@weasel-js/core';
 import {
-  computeFitView, FALLBACK_FIT_VIEW, type IndicatorStyle, type MinimapFit,
+  computeFitView, FALLBACK_FIT_VIEW, fitReadsShown, type IndicatorStyle, type MinimapFit,
 } from './minimapMath';
 import {
   minimapBindings, createMinimapCenterAction, createMinimapPanAction, createMinimapTouchZoomAction, createMinimapZoomAction,
@@ -139,7 +139,7 @@ export function createMinimapContribution<TData = unknown, TLayer extends string
 
   // The fit follows the scene, so it is recomputed only when what it reads
   // changes — the scene's version, the pose descriptor, the minimap's size, and
-  // under a live fit the overrides and scroll offsets — as it is read on every
+  // under a fit that reads them the overrides and scroll offsets — as it is read on every
   // frame and every event.
   let cached: {
     scene: unknown; descriptor: unknown; version: number; shown: number; scrolled: number; width: number; height: number; view: View;
@@ -149,9 +149,10 @@ export function createMinimapContribution<TData = unknown, TLayer extends string
     if (!scene) return FALLBACK_FIT_VIEW;
     const r = typeof opts.rect === 'function' ? opts.rect(outer, dims) : opts.rect;
     const version = scene.getVersion();
-    // Only a live fit reads overrides and scroll offsets, so only it refits when they change.
-    const shown = fit === 'live' ? scene.overrides.getGeneration() : 0;
-    const scrolled = fit === 'live' ? scene.scroll.getGeneration() : 0;
+    // Only a fit that reads overrides and scroll offsets refits when they change.
+    const live = fitReadsShown(fit);
+    const shown = live ? scene.overrides.getGeneration() : 0;
+    const scrolled = live ? scene.scroll.getGeneration() : 0;
     const descriptor = (deps?.get('poseDescriptor') ?? AUTO_POSE_DESCRIPTOR) as PoseDescriptor<unknown>;
     if (cached && cached.scene === scene && cached.descriptor === descriptor && cached.version === version
         && cached.shown === shown && cached.scrolled === scrolled && cached.width === r.width && cached.height === r.height) {

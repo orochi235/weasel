@@ -30,13 +30,21 @@ const fallbackFitView = (): View => ({ x: 0, y: 0, scale: { x: 1, y: 1 } });
  *   content. Refit on every override publish and scroll, each a sweep of every leaf and
  *   rescales the whole minimap while one moves past the edge.
  * - `{ kind: "world", rect }` — caller-supplied world rect.
- * - `(scene, dims) => View` — caller derives the view directly.
+ * - `(scene, dims) => View` — caller derives the view directly. It is handed
+ *   the scene as shown, so it is taken to read overrides and scroll offsets
+ *   and is called again when either changes, as a `"live"` fit is refit.
  */
 export type MinimapFit<TData, TLayer extends string, TPose> =
   | 'scene'
   | 'live'
   | { kind: 'world'; rect: Bounds }
   | ((scene: Scene<TData, TLayer, TPose>, dims: ViewportDims) => View);
+
+/** Whether `fit` reads the scene as shown, overrides and scroll offsets included, and so must be computed again when
+ *  either changes: a `"live"` fit, and a function, whose reads the kit cannot know. */
+export function fitReadsShown<TData, TLayer extends string, TPose>(fit: MinimapFit<TData, TLayer, TPose>): boolean {
+  return fit === 'live' || typeof fit === 'function';
+}
 
 /** Style for the visible-window indicator rect drawn over the minimap. */
 export interface IndicatorStyle {
