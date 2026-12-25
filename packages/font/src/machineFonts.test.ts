@@ -23,6 +23,8 @@ const {
   enableMachineFontOutlines, disableMachineFontOutlines,
 } = await import('./machineFonts');
 
+const { fontFamilies } = await import('./cssFamily');
+
 const genreOf = (family: string) => MACHINE_FONT_CANDIDATES.find((c) => c.family === family)?.genre;
 
 const GENERIC_WIDTH: Record<string, number> = { monospace: 600, serif: 500, 'sans-serif': 520 };
@@ -107,6 +109,28 @@ describe('registerAvailableFonts', () => {
   it('quotes multi-word family names in the probe', () => {
     withInstalled(['Comic Sans MS', 'Times New Roman']);
     expect(registerAvailableFonts().families).toEqual(['Times New Roman', 'Comic Sans MS']);
+  });
+
+  it('writes a name holding a quote or a backslash as a CSS string the probe reads back', () => {
+    withInstalled([]);
+    const fonts: string[] = [];
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() => {
+      const ctx = {
+        clearRect(): void {}, fillText(): void {},
+        getImageData: () => ({ data: new Uint8ClampedArray(4) }),
+        measureText: () => ({ width: 500 }),
+        set font(f: string) { fonts.push(f); },
+        get font() { return fonts.at(-1) ?? ''; },
+      };
+      return ctx;
+    }) as never);
+    for (const family of ['Studio "Display"', 'Back\\slash']) {
+      fonts.length = 0;
+      installedFamiliesIn([family]);
+      const probes = fonts.filter((f) => !/^\d+px (monospace|serif|sans-serif)$/.test(f));
+      expect(probes.length).toBeGreaterThan(0);
+      for (const font of probes) expect(fontFamilies(font.replace(/^\d+px /, ''))[0]).toBe(family);
+    }
   });
 
   it('enrolls a family that measures like one generic, by its difference from another', () => {

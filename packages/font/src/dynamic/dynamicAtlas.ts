@@ -359,13 +359,12 @@ function measureFace(face: Face): void {
  * never announces, one loaded before it was added, needs it.
  */
 export function refreshCanvasFont(family?: string): void {
-  refreshFamilies(family === undefined ? null : [family]);
-}
-
-function refreshFamilies(families: readonly string[] | null): void {
   // Both sides read by the rule the rasterizer writes a family by, so a face is refreshed by the string it was
   // rasterized from and by each name that string denotes.
-  const keys = families && new Set(families.flatMap(familyKeys));
+  refreshFamilies(family === undefined ? null : new Set(familyKeys(family)));
+}
+
+function refreshFamilies(keys: ReadonlySet<string> | null): void {
   const dropped = new Set<BmFontChar>();
   let measured = 0;
   for (const face of faces.values()) {

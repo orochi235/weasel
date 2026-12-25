@@ -5,6 +5,7 @@
  */
 
 import { listCanvasFonts, registerCanvasFont } from './dynamic/dynamicAtlas';
+import { cssFamilyName } from './cssFamily';
 import { registerLocalFontOutlines, type HeldLocalFontOutlines } from './outline/localFonts';
 
 /** A family worth looking for on a machine, and the kind of face it is, for grouping in a menu. */
@@ -62,12 +63,13 @@ function probeWidth(ctx: CanvasRenderingContext2D, font: string): number {
 /**
  * Whether `family` is installed. Text set in `"family", generic` measures as the generic alone when the family is
  * absent, so it is installed when it differs from any of the generics. Comparing against more than one covers a
- * family that is itself a generic's default (Helvetica as macOS's `sans-serif`). The name is quoted because an
- * unquoted multi-word name is an invalid font, which canvas ignores. Anything unexpected reads as "not installed".
+ * family that is itself a generic's default (Helvetica as macOS's `sans-serif`). The name is written as the canvas
+ * tier writes it ({@link cssFamilyName}), since an invalid font, such as a quote left unescaped, is one canvas
+ * ignores, keeping the last font set. Anything unexpected reads as "not installed".
  */
 function isInstalled(ctx: CanvasRenderingContext2D, baselines: readonly number[], family: string): boolean {
   try {
-    return PROBE_GENERICS.some((generic, i) => probeWidth(ctx, `72px "${family}", ${generic}`) !== baselines[i]);
+    return PROBE_GENERICS.some((generic, i) => probeWidth(ctx, `72px ${cssFamilyName(family)}, ${generic}`) !== baselines[i]);
   } catch {
     return false;
   }
@@ -77,7 +79,7 @@ function isInstalled(ctx: CanvasRenderingContext2D, baselines: readonly number[]
 function shapeOf(ctx: CanvasRenderingContext2D, family: string): number | null {
   try {
     ctx.clearRect(0, 0, SHAPE_WIDTH, SHAPE_HEIGHT);
-    ctx.font = `36px "${family}", serif`;
+    ctx.font = `36px ${cssFamilyName(family)}, serif`;
     ctx.fillText(SHAPE_TEXT, 2, 38);
     const { data } = ctx.getImageData(0, 0, SHAPE_WIDTH, SHAPE_HEIGHT);
     let hash = 0x811c9dc5;

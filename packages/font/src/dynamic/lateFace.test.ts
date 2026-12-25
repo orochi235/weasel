@@ -137,6 +137,24 @@ describe('a font the document finishes loading', () => {
     expect(face.requestGlyph(65).xadvance).toBe(30);
   });
 
+  it('is matched by the name CSS reads from the face\'s descriptor, and by its spelling as written', () => {
+    const state = { advance: 22 };
+    __setGlyphRasterizerForTests({
+      faceMetrics: () => ({ ascent: 40, descent: 8 }),
+      rasterize: () => ({ width: 0, height: 0, alpha: new Uint8ClampedArray(0), left: 0, top: 0, advance: state.advance }),
+    });
+    const escaped = getDynamicFace('A&B', 400, 'normal');
+    const literal = getDynamicFace("Hoefler's Text", 400, 'normal');
+    escaped.requestGlyph(65);
+    literal.requestGlyph(65);
+    state.advance = 30;
+    fonts.dispatchEvent(loaded('A\\26 B'));
+    expect(escaped.requestGlyph(65).xadvance).toBe(30);
+    expect(literal.requestGlyph(65).xadvance).toBe(22);
+    fonts.dispatchEvent(loaded("Hoefler's Text"));
+    expect(literal.requestGlyph(65).xadvance).toBe(30);
+  });
+
   it('is listened for once, and no longer once the tier is reset', () => {
     const add = vi.spyOn(fonts, 'addEventListener');
     const remove = vi.spyOn(fonts, 'removeEventListener');
