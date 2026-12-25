@@ -40,6 +40,34 @@ describe('motionsFromRest', () => {
   });
 });
 
+describe('motionsFromRest with a joint it cannot invert', () => {
+  /** `bud` rests at scale 0, as an attachment that grows in when posed. */
+  const BUDDING: Skeleton = {
+    joints: [...ARM.joints, { name: 'bud', parent: 'elbow', bind: { ...IDENTITY_JOINT, scaleX: 0 } }],
+  };
+  const line = polygonFromPoints([{ x: 50, y: 0 }, { x: 150, y: 0 }]);
+
+  it('leaves the singular joint out, so a skin that does not weigh it still bends', () => {
+    const m = motionsFromRest(BUDDING, resolveSkeleton(BUDDING, QUARTER));
+    expect(m.has('bud')).toBe(false);
+    const out = points(skinPath(line, { shoulder: [1, 0], elbow: [0, 1] }, m));
+    close(out[1], [100, 50]);
+  });
+
+  it('still fails a skin that weighs the singular joint, saying why it may be missing', () => {
+    const m = motionsFromRest(BUDDING, resolveSkeleton(BUDDING, QUARTER));
+    expect(() => skinPath(line, { shoulder: [1, 0], bud: [0, 1] }, m)).toThrow(/"bud".*singular at the bind pose/);
+  });
+
+  it('skips a joint the world leaves out, singular or not', () => {
+    const world = resolveSkeleton(BUDDING, QUARTER);
+    world.delete('bud');
+    world.delete('wrist');
+    const m = motionsFromRest(BUDDING, world);
+    expect([...m.keys()]).toEqual(['shoulder', 'elbow']);
+  });
+});
+
 describe('skinPath', () => {
   const line = polygonFromPoints([{ x: 50, y: 0 }, { x: 100, y: 0 }, { x: 150, y: 0 }]);
 

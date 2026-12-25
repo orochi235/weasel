@@ -198,13 +198,13 @@ A `Skin` is `Readonly<Record<string, readonly number[]>>`: one array per joint, 
 | Function | Answers |
 |---|---|
 | `skinPath(path, skin, motions)` | `PolygonPath`: `path`, the shape at the bind pose in the space `motions` are in, bent by linear blend skinning. Each point goes where its joints' motions carry it, averaged by weight. |
-| `motionsFromRest(skeleton, world)` | `Map<string, GlMat3>`: each joint's `world * inverse(restWorld)`, from what `resolveSkeleton` or `rig.world()` answers. |
+| `motionsFromRest(skeleton, world)` | `Map<string, GlMat3>`: each joint's `world * inverse(restWorld)`, from what `resolveSkeleton` or `rig.world()` answers. A joint `world` leaves out, or one singular at the bind pose, is left out of the map. |
 | `toSkinPolygon(path)` | The polygon whose points a skin indexes; a polygon path as is. |
 | `autoSkin(path, skeleton, options?)` | A `Skin` for `path`, in the skeleton's space, from each point's distance to each bone at the bind pose. |
 
 `skinPath` does not modify `path`. A point no joint weighs stays where it is. It throws an `Error` for a joint that
-weighs some point above 0 and has no motion; a joint that weighs none needs none. `motionsFromRest` throws for a
-joint singular at the bind pose.
+weighs some point above 0 and has no motion, which includes one `motionsFromRest` left out as singular at the bind
+pose; a joint that weighs none needs none, as with `bindRig`, which inverts only the joints its members follow.
 
 | `AutoSkinOptions` field | Default | Meaning |
 |---|---|---|

@@ -16,7 +16,8 @@ export type Skin = Readonly<Record<string, readonly number[]>>;
 
 /**
  * Each joint's motion since the bind pose, in world space: `world * inverse(restWorld)`.
- * `world` is what `resolveSkeleton` or `Rig.world()` answers.
+ * `world` is what `resolveSkeleton` or `Rig.world()` answers. A joint `world` leaves out, or one
+ * singular at the bind pose, has no motion in the map; `skinPath` throws only if the skin weighs it.
  */
 export function motionsFromRest(
   skeleton: Skeleton,
@@ -25,10 +26,10 @@ export function motionsFromRest(
   const rest = resolveSkeleton(skeleton, {});
   const out = new Map<string, GlMat3>();
   for (const [name, r] of rest) {
-    const inverse = mat3.invert(r);
-    if (!inverse) throw new Error(`motionsFromRest: joint "${name}" is singular at the bind pose.`);
     const w = world.get(name);
-    if (w) out.set(name, mat3.multiply(w, inverse));
+    if (!w) continue;
+    const inverse = mat3.invert(r);
+    if (inverse) out.set(name, mat3.multiply(w, inverse));
   }
   return out;
 }
@@ -83,7 +84,7 @@ export function skinPath(path: Path, skin: Skin, motions: ReadonlyMap<string, Gl
     for (let i = 0; i < n && !weighs; i++) weighs = weights[i]! > 0;
     if (!weighs) continue;
     const m = motions.get(joint);
-    if (!m) throw new Error(`skinPath: the skin weighs joint "${joint}", which has no motion.`);
+    if (!m) throw new Error(`skinPath: the skin weighs joint "${joint}", which has no motion (it may be singular at the bind pose).`);
     for (let i = 0; i < n; i++) {
       if (!(weights[i]! > 0)) continue;
       const w = weights[i]! / peak[i]!;

@@ -16,6 +16,10 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   parent rather than staying at rest; descendants removed with it share the one heir. Removing a root leaves such
   points unweighted, as `setJointWeights` does without an heir.
 
+- 2026-12-25 (the ruling's direction, scour fix 1821): animator's `motionsFromRest` leaves out a joint singular at the
+  bind pose, and one `world` lacks, rather than throwing, to agree with `bindRig`, which inverts only the joints its
+  members follow. `skinPath` still throws for a skin that weighs such a joint, its message now naming the bind pose.
+
 ## Audit scour fix 1799 (2026-12-25): p-touch
 
 - 2026-12-25 (the ruling's direction, scour fix 1799): p-touch's `printableBand`, and so `labelRenderPlan`, `labelGrid`
