@@ -175,6 +175,8 @@ export function createRecorder(env: RecorderEnv): Recorder {
   let collecting: Collecting | null = null;
   /** The kit ops applied since the innermost `capturing` opened. */
   let captured: Op[] | null = null;
+  /** What each untracked run inside the open batch settled, reported once the batch lands. */
+  let heldReflows: ArrangedPose[][] = [];
 
   /** `fn`, then the poses its arrivals settle to, kept in `settled`, and its
    *  passes' ops, for whichever this edit owns. */
@@ -198,6 +200,7 @@ export function createRecorder(env: RecorderEnv): Recorder {
     const ownsArrivals = outermost && arrivals.open(true);
     const settled = ownsArrivals ? [] as ArrangedPose[] : null;
     const ownsPasses = outermost && passes.open();
+    let landed = false;
     return env.labeled(label, 'call', () => notifier.deferred(() => mode.during('batch', () => {
       if (!outermost) return fn();
       try {
@@ -205,7 +208,7 @@ export function createRecorder(env: RecorderEnv): Recorder {
           () => withArrivalsSettled(fn, settled, ownsPasses),
           () => (collecting?.ops.length ?? 0) > 0,
         );
-        if (settled !== null) arrivals.emitReflow(settled);
+        landed = true;
         return result;
       } catch (err) {
         // Reverted already, outside writes included, by the savepoint `atomically` took; the half-built entry must
@@ -216,7 +219,10 @@ export function createRecorder(env: RecorderEnv): Recorder {
     }), () => {
       if (ownsArrivals) arrivals.abandon();
       if (ownsPasses) passes.abandon();
-      if (!outermost || !collecting) return;
+      if (!outermost) return;
+      const reports = heldReflows;
+      heldReflows = [];
+      if (!landed || !collecting) return;
       const finished = collecting;
       collecting = null;
       // The ops were applied as they were issued, so the entry is pushed
@@ -224,6 +230,10 @@ export function createRecorder(env: RecorderEnv): Recorder {
       if (finished.ops.length > 0) {
         (env.journal() ?? engine).recordEntry(finished.ops, finished.label, finished.entry);
       }
+      // Once the edit has landed and its mode has closed, and before the scene's subscribers hear of it: a reflow
+      // listener reads the entry, and an edit it makes is one of its own. One report per settle, oldest first.
+      if (settled !== null) reports.push(settled);
+      for (const moves of reports) arrivals.emitReflow(moves);
     }));
   }
 
@@ -257,6 +267,7 @@ export function createRecorder(env: RecorderEnv): Recorder {
       const ownsArrivals = enclosing !== null || arrivals.open(true);
       const settled = ownsArrivals ? [] as ArrangedPose[] : null;
       let carry: ArrivalMark | null = null;
+      let landed = false;
       return notifier.deferred(() => mode.during('untracked', () => {
         const result = log.atomically(() => {
           if (enclosing === null) return withArrivalsSettled(fn, settled);
@@ -269,12 +280,16 @@ export function createRecorder(env: RecorderEnv): Recorder {
           carry = nested.carry;
           return out;
         }, () => false);
-        if (settled !== null) arrivals.emitReflow(settled);
+        landed = true;
         return result;
       }), () => {
         if (enclosing !== null) arrivals.unnest(enclosing, carry ?? undefined);
         else if (ownsArrivals) arrivals.abandon();
         if (notifier.version() !== versionBefore) sealAll(env);
+        // Reported once the outermost edit has landed: a batch holds it until its own entry is recorded.
+        if (!landed || settled === null) return;
+        if (collecting !== null) heldReflows.push(settled);
+        else arrivals.emitReflow(settled);
       });
     },
     joins: () => mode.records() && collecting !== null,

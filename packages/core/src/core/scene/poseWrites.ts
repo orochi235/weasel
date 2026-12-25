@@ -71,8 +71,11 @@ export interface PoseRemoval<TPose, TNode = unknown> extends RemovedNode<TPose, 
 /** What a scene reports about the poses its edits write. */
 export interface ScenePoseReports<TPose, TNode = unknown> {
   /** Called with the poses each live edit's layout pass wrote, after the
-   *  edit lands — never for an undo or redo, which restore poses rather than
-   *  arrange them. What a reflow animation glides from. */
+   *  edit lands — its entry in history and its edit closed, so a write the
+   *  listener makes is an edit of its own — and before the scene's
+   *  subscribers hear of it. Never for an undo or redo, which restore poses
+   *  rather than arrange them. What a reflow animation glides from. An
+   *  `untracked` run inside a `batch` is reported once the batch lands. */
   onReflow(listener: (moves: readonly LayoutMove<TPose>[]) => void): () => void;
   /** Called once per change, before the scene's subscribers hear of it, with
    *  every node whose pose the change wrote or that it added, and every node

@@ -77,14 +77,15 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
 
   /** Run an op-driven edit with its arrivals settled and its passes run at
    *  its end, in the same entry, when this call owns them. */
-  const runEdit = (ops: Op[], run: (ops: Op[]) => void): boolean => arrivals.runEdit(ops, (all) => {
+  // Held, so the reflow its settle reports reaches listeners before the scene's subscribers hear of the edit.
+  const runEdit = (ops: Op[], run: (ops: Op[]) => void): boolean => notifier.deferred(() => arrivals.runEdit(ops, (all) => {
     if (!passes.open()) return run(all);
     try {
       run([...all, passes.op()]);
     } finally {
       passes.abandon();
     }
-  });
+  }));
 
   const ops = createOpTable({
     driven: mode.open,
