@@ -223,6 +223,7 @@
 
 .lk-sidebar-section__head {
   flex: 1;
+  min-width: 0;
   padding: var(--wzl-space-xs) var(--wzl-space-sm);
   color: var(--_s-title-color);
   font-family: var(--_s-title-font);
@@ -231,6 +232,16 @@
   letter-spacing: var(--_s-title-tracking);
   text-align: start;
   text-transform: var(--_s-title-case);
+}
+
+// The bar keeps its one height (a body's sticky header sits right under it, and the panes share one measured bar), so a
+// title too long for it ends in an ellipsis rather than wrapping out of it. The disclosure mark, actions and dock
+// control stay whole.
+.lk-sidebar-section__title {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 button.lk-sidebar-section__head {
