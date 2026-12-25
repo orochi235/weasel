@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { pathToAnchors } from '@weasel-js/geom';
+import { pathFromD, pathToAnchors, type PolygonPath } from '@weasel-js/geom';
 import { ActionDisabledReason } from '@weasel-js/routing';
 import { setup } from './testing/penHarness';
 
@@ -287,6 +287,60 @@ describe('usePenTool', () => {
       expect(action.enabled?.()).toBe(ActionDisabledReason.NotApplicable);
       p.click(0, 0);
       expect(action.enabled?.()).toBe(ActionDisabledReason.NotApplicable);
+    });
+  });
+
+  describe('a refused commit', () => {
+    const refusing = { insert: { commit: vi.fn(() => null) }, operands: { get: () => [], set: () => {} } };
+
+    it('Enter keeps the draft when the insert dep answers null', () => {
+      const p = setup({ deps: refusing });
+      p.click(0, 0); p.click(100, 0); p.click(100, 100);
+      p.enter();
+      expect(refusing.insert.commit).toHaveBeenCalled();
+      expect(p.scratch.current!.anchors.map((a) => [a.x, a.y])).toEqual([[0, 0], [100, 0], [100, 100]]);
+    });
+
+    it('Enter keeps the draft with no insert dep at all', () => {
+      const p = setup({ deps: { insert: undefined } });
+      p.click(0, 0); p.click(100, 0);
+      p.enter();
+      expect(p.scratch.current!.anchors).toHaveLength(2);
+    });
+
+    it('a close refused keeps the closed subpath, which Enter retries and Escape discards', () => {
+      const p = setup({ deps: refusing, closeHitRadius: 8 });
+      p.click(0, 0); p.click(100, 0); p.click(100, 100);
+      p.click(1, 1);
+      expect(p.scratch.current).toBeNull();
+      expect(p.scratch.finishedSubpaths.map((sp) => sp.closed)).toEqual([true]);
+      expect(p.scratch.justClosed).toBeFalsy();
+      const tries = refusing.insert.commit.mock.calls.length;
+      p.enter();
+      expect(refusing.insert.commit.mock.calls.length).toBe(tries + 1);
+      expect(p.scratch.finishedSubpaths).toHaveLength(1);
+      expect(p.escape()).toBe(true);
+      expect(p.scratch.finishedSubpaths).toEqual([]);
+    });
+
+    it('a continuation the node cannot finish keeps the draft and commits nothing', () => {
+      const p = setup({ paths: { n1: pathFromD('M 0 0 L 100 0') as PolygonPath } });
+      p.editOps.mockImplementation(() => []);
+      p.click(100, 0);
+      p.click(200, 0);
+      p.enter();
+      expect(p.applyEdit).not.toHaveBeenCalled();
+      expect(p.scratch.continuing).not.toBeNull();
+      expect(p.scratch.current!.anchors.map((a) => [a.x, a.y])).toEqual([[0, 0], [100, 0], [200, 0]]);
+    });
+
+    it('a continuation that changed nothing still clears, though the node would refuse an edit', () => {
+      const p = setup({ paths: { n1: pathFromD('M 0 0 L 100 0') as PolygonPath } });
+      p.editOps.mockImplementation(() => []);
+      p.click(100, 0);
+      p.enter();
+      expect(p.scratch.current).toBeNull();
+      expect(p.scratch.continuing).toBeNull();
     });
   });
 });

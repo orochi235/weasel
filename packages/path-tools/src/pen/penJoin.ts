@@ -38,7 +38,7 @@ export function commitJoin(
 ): boolean {
   refreshContinuation(s, deps);
   // The node it continued changed past rebuilding on, and nothing can mint the joined path.
-  if (!s.continuing && !deps.insert?.build) { commitPen(s, deps, settings); return true; }
+  if (!s.continuing && !deps.insert?.build) return commitPen(s, deps, settings);
   if (!s.continuing) draftToInsertPlane(s, deps);
   const edit = deps.editAnchors!;
   const scene = deps.scene;

@@ -53,14 +53,15 @@ function placementFor(env: PenActionEnv, deps: ActionDeps, x: number, y: number,
 }
 
 /** Close the current subpath. With `autoCommitOnClose` off it stays in
- *  scratch for compound-path builds. */
+ *  scratch for compound-path builds, as it does when the commit is refused,
+ *  for Enter to retry or Escape to discard. */
 function closeCurrent(env: PenActionEnv, deps: ActionDeps): void {
   const { scratch } = env;
   scratch.current!.closed = true;
   scratch.finishedSubpaths.push(scratch.current!);
   scratch.current = null;
   scratch.closeHintActive = false;
-  if (penOptionValues(env.settings().toolOptions, deps).autoCommitOnClose) { commitPen(scratch, deps, env.settings()); scratch.justClosed = true; }
+  if (penOptionValues(env.settings().toolOptions, deps).autoCommitOnClose && commitPen(scratch, deps, env.settings())) scratch.justClosed = true;
 }
 
 function createPlaceAnchorAction(env: PenActionEnv): Action {
@@ -109,7 +110,7 @@ function createFinishOpenAction(env: PenActionEnv): Action {
     id: 'pen.finishOpen',
     label: 'Pen — finish open path',
     eligible: { capability: 'path.create' },
-    requires: ['view', 'editAnchors', 'insert', 'operands', 'toolOptionValues'],
+    requires: ['view', 'scene', 'editAnchors', 'insert', 'operands', 'toolOptionValues'],
     // Needs a path, or a double click's own lone anchor, to take back. Declining lets a
     // ⌘-click with fewer than two anchors reach the plain-click binding.
     enabled: () => (canFinishByClick(scratch) || scratch.current?.followsClose ? true : ActionDisabledReason.NotApplicable),
@@ -242,7 +243,7 @@ function createFinishAction({ scratch, trail, settings }: PenActionEnv): Action 
     id: 'pen.finish',
     label: 'Pen — finish path',
     eligible: { capability: 'path.create' },
-    requires: ['editAnchors', 'insert', 'operands', 'toolOptionValues'],
+    requires: ['view', 'scene', 'editAnchors', 'insert', 'operands', 'toolOptionValues'],
     enabled: () => (anchorCount(scratch) > 0 ? true : ActionDisabledReason.NotApplicable),
     invoker: {
       timing: 'immediate' as const,

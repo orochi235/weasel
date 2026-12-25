@@ -66,12 +66,14 @@ function orientedSub(path: PolygonPath, cont: PenContinuation): PenDraftAnchor[]
 /** Write the pen's subpaths back into the node it picked up: the first
  *  replaces the subpath it continued, any later ones are appended. Skips
  *  the write when nothing changed, so an empty pick-up leaves no undo
- *  entry. */
-export function commitContinuation(s: PenScratch, trailing: PenSubpath | null, deps: ActionDeps, autoSelect: boolean): void {
+ *  entry. Returns false only when the node refused the edit: an extension
+ *  could not finish it, which `editOps` answering no ops tells. */
+export function commitContinuation(s: PenScratch, trailing: PenSubpath | null, deps: ActionDeps, autoSelect: boolean): boolean {
   const edit = deps.editAnchors;
   const cont = s.continuing!;
   const drawn = [...s.finishedSubpaths, ...(trailing ? [trailing] : [])];
-  if (!edit || drawn.length === 0) return;
+  if (!edit) return false;
+  if (drawn.length === 0) return true;
   const { anchors: added, closed: addedClosed } = pathToAnchors(buildPath(drawn, null));
   if (cont.reversed) added[0] = reverseAnchors(added[0]);
   const next = editAnchorSetTracked(cont.original, (set) => {
@@ -82,8 +84,12 @@ export function commitContinuation(s: PenScratch, trailing: PenSubpath | null, d
   })!;
   // Against the original as the anchor model writes it back, which turns a quadratic into its cubic.
   const was = pathToAnchors(cont.original);
-  if (samePath(next.path, anchorsToPath(was.anchors, was.closed, cont.original))) return;
-  edit.applyEdit(cont.id, next.path, 'Continue path', next.origins, autoSelect ? commitSelectionFrom(deps.operands) : undefined);
+  if (samePath(next.path, anchorsToPath(was.anchors, was.closed, cont.original))) return true;
+  const label = 'Continue path';
+  // `applyEdit` says nothing of an edit it could not finish; the ops it would apply do.
+  if (edit.editOps && edit.editOps(cont.id, next.path, label, next.origins).length === 0) return false;
+  edit.applyEdit(cont.id, next.path, label, next.origins, autoSelect ? commitSelectionFrom(deps.operands) : undefined);
+  return true;
 }
 
 function samePath(a: PolygonPath, b: PolygonPath): boolean {
