@@ -18,7 +18,9 @@ function flipOrShiftBack(at: number, len: number, lo: number, span: number, flip
   const hi = lo + span;
   if (at - len >= lo) return Math.max(lo, Math.min(at - len, hi - len));
   if (flipAt + len <= hi) return Math.max(lo, flipAt);
-  return Math.max(lo, hi - len);
+  // Slid the least distance from where it wanted to end, as the forward one slides it back to `hi - len`; and pinned
+  // to the left edge when it is wider than the span.
+  return lo;
 }
 
 /** `at` held inside `[lo, lo + span]` for something `len` long, at `lo` when it is longer. */

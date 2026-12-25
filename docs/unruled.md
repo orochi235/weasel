@@ -2949,8 +2949,9 @@ Calls the lanes made without a ruling:
 - Open: negative stroke widths pass through the draw.io, DOT, and Mermaid readers unchanged.
 - A `Slider` key that cannot move its thumb sends neither `onInput` nor `onChange`, as `docs/conventions.md` ("Edit
   callbacks") has `onChange` skip an edit that changed nothing; it still keeps the key from the page (2026-11-20).
-- Open: which edge an RTL menu favors when it fits on neither side, or is wider than the viewport. menu's placement
-  property skips both cases (2026-11-10).
+- Open: which edge an RTL menu favors when it is wider than the viewport; it pins to the left edge, as an LTR one
+  does, and menu's placement property skips the case (2026-11-10). One that fits the viewport but neither side of its
+  anchor slides to the left edge, mirroring LTR's slide to the right one (the ruling's direction, scour fix 1794).
 
 ## Audit round sixteen (2026-11-11): contracts
 
