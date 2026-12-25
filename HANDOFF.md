@@ -4,49 +4,56 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## Merging weasel by hand (2026-12-24, msb account): first batch landed, one merge of everything waiting is next, start here
+## Merging weasel by hand (2026-12-25, msb account): second batch in its full run, start here
 
 Mike, word for word:
 
-- ~22:40 "kill the merge drain for weasel and just do the merges manually, starting with the current worktree"
-- ~22:50 "yes to both", to: merge 1715, 1717, and 1726 with their open items left open; and push `main` once these are in.
+- 2026-12-24 ~22:40 "kill the merge drain for weasel and just do the merges manually, starting with the current worktree"
 - ~22:55 "make sure the ledgers get updated too"
-- ~23:36 "just fucking land it and then fix it"
 - ~23:47 "roll the fixes into the same merge as every other waiting fix. hand off"
+- 2026-12-25 ~00:06 "y", to two questions: push `main` once this batch lands, and keep 1738's extra edit (fbb2e7b62e, a child theme's
+  pin takes the type of the parent's pin it replaces).
 
-**The number this moves:** scour branches not on `main`, `git branch --no-merged main | grep -c ' scour17'` (the pattern leaves out
-the stopped landings' own `batch/2026-12-25-scour17…` branches).
+**The number this moves:** scour branches not on `main`, `git branch --no-merged main | grep -c ' scour17'`.
 
-**Done.** `main` holds `worktree-prefs-kernel` and scour 1710, 1713 to 1729, and 1731 to 1733 (061a5f0e0b, 2026-12-24), pushed as far as
-cff2231615 (2026-12-24). Ledgers are written for all 21 runs; 1715's D14 (`text-dom.overlay`) went in as not fixed, since its branch
-reverts the fix. The full suite and post-build steps ran on the batch at d4120b6c4a (2026-12-24): post-build green, browser tests
-green, and five failures in three jsdom files.
+**The batch** is `batch/2026-12-24-hand2b`, worktree `.worktrees/batch-2026-12-24-hand2b`: 1730, 1734, 1735, 1736, 1737, 1738, and
+1740, and closed there. 1739, 1741, and 1742 wait for the next one; the session "Weasel skulkr guided fix rounds" runs those and
+has agreed to commit nothing more to the branches in this one. On top of the branches it holds:
 
-**The fixes for those five** are 020acb4c90 (2026-12-24), on `main` and unpushed: core's `exports.inventory.json`, `prefs-kernel` in
-`releaseIcons.test.ts`'s list awaiting a sketch, and the heading level in `WeaselDemos.routing.test.tsx`. None of the three files has
-been run since its fix. Per Mike's last message they get no run or push of their own: they go out with the next merge.
+- 1730's conflict in `smilFades.ts`, resolved keeping both sides; its changeset raised to `minor`; `runsAnimatedFrom` added to svg's coverage table.
+- 3b4d021d22: a shadow root moved between documents gets its theme sheet back, and `adoptCssOnce` in `@weasel-js/react` likewise.
+  1738's browser tests, never run on its branch, found the first.
 
-**Next, as one merge:**
+Every changed test, the browser files that had never run, lint, and typecheck passed on the batch before the full run went out.
 
-1. A `batch/<date>` branch from `main` in a worktree, taking every waiting branch. Reported green by the session "Weasel skulkr guided
-   fix rounds": 1730, 1734, 1735, 1736, and 1737. 1738, 1739, and 1740 have commits and no report yet; take each one that has gone
-   green by then. Tried against `main` on 2026-12-24: 1730 conflicts in `packages/svg/src/smilFades.ts` and its test, 1739 in
-   `packages/labkit/src/canvas/measuredBox.ts`, and the rest merge clean. The two `scour1705` guide branches conflict and have not been looked at.
-2. Known gaps to run on it: 1730's three svg browser test files have never run; nor has 1736's
-   `packages/renderer/src/imageMinification.browser.test.ts`; nor 1735's `textPaintPastEdge.browser.test.ts`, `check:unnameable`, and `check:size`.
-   1735 has three `major` changesets, adds `@weasel-js/renderer` to `@weasel-js/svg`, and changes `package-lock.json`, so the batch gets a full run.
-3. Ledgers after it lands: `skulkr scour land --hand --dry --tenant weasel`, then without `--dry`. **A guided run that never ran `--land` has
-   empty batches in its record, so `--hand` skips it silently.** Compare the dry list with what was merged. 1731 to 1733 were
-   filled from their commits with skulkr's own `recordGuideBatch`; the script is
-   `/private/tmp/claude-501/s/937514132935/scratchpad/record3.mjs` (run numbers are in its loop, it previews without `--write`, and its first argument is where the
-   backups go). Their fixer cost reads null.
-4. Push. Mike's yes at 22:50 was for the first batch and that push is made; "roll the fixes into the same merge" says what goes out next, not that it may
-   be pushed, so ask if he hasn't said by then.
+**The runs**, all detached, logs and `.exit` files in `/private/tmp/claude-501/s/227351667902/scratchpad/`:
 
-**Traps met.** `npm run test:batch` stops one half when the other fails; `npm run test:fleet` and `npm run test:fleet:postbuild` run
-apart don't. Fleet jobs should check that `node_modules/@weasel-js/core` resolves inside their own tree: one on msb-uai resolved to an older
-checkout and reported hundreds of false type errors. `npm run gen:engine-entry` run in a worktree reads the main checkout's
-packages and writes a wrong file; generate it on the fleet. A git command that fails on `index.lock` here is usually transient; retry it.
+- The full run on c8b9609c20 is finished: post-build passed; browser passed (546 files); 4 failures in 37,877 tests, all fixed in d2a03d2b72 and 9c67773474,
+  three test files in all. Each passes alone, `check:property-awaits` passes, and so do the batch's four property test files, which ordinary runs skip.
+- `confirm3`, launched 2026-12-25 ~00:33, is the only thing outstanding: the batch tip 9c67773474, those three files plus the gate. Ignore `confirm` and `confirm2`.
+  Launch such a run with `HEAD` from the batch worktree, never a sha: given a sha the runner sees no branch and selects every test.
+
+**Next:**
+
+1. `confirm3.exit` is 0 and its log's `fleet-tree:` line matches 9c67773474: land it. If it never finished, relaunch it: `npm run test:fleet -- HEAD --since c8b9609c20`.
+2. Land from the main checkout: `git merge batch/2026-12-24-hand2b`. Handoff and ruling notes `main` gained since need no rerun.
+3. Ledgers, which also clear the seven finished runs off skulkr's dashboard: `node /private/tmp/claude-501/s/227351667902/scratchpad/record4.mjs
+   /private/tmp/claude-501/s/227351667902/scratchpad/ledger-bak --write` (previewed: seven runs, 64 defects, all fixed; nothing saved yet); then
+   `skulkr scour land --hand --dry --tenant weasel`, compare its list with the seven, and run it without `--dry`. `--hand` silently skips a run the script has not recorded.
+4. Push `main`; Mike has said yes. Settle kouhai t-1481. Then remove both `batch-2026-12-24-hand2*` worktrees and branches.
+
+**The next batch**, green and waiting: 1739 (26e296e807; a `major` changeset; conflicts with `main` in `packages/labkit/src/canvas/measuredBox.ts`) and 1741
+(8ae6dc047d; also does quantity.format D33, so close that against it). 1741's first read of a localized date in a language samples its calendar, 1 to 2 s for
+Korean by the fixer's rough local timing. Mike, ~00:35: "defer that shit and keep things flowing", so it lands without a benchmark, and `docs/PERF.md` gets an
+entry for it in the same merge. 1742 onward are still being fixed.
+A repair of 1705 (guide Chapter 35, stopped mid-landing) is being rebuilt on `main` as `scour1705-35-forge-repair`, worktree `.worktrees/repair-1705`; the
+fix-rounds session will send its tip when it is green.
+
+**Traps met.** `npm run test:batch` stops one half when the other fails, so the halves run apart. A fleet job other than vitest can
+resolve `@weasel-js/*` to the node's own `~/src/weasel` (teitou and msb-uai both did), giving hundreds of false type errors or a missing
+module: count `/src/weasel/packages` in `node_modules/@msb235/alpo/dist/tsconfig.json` first; a vitest start under `CI=1` earlier in the same job clears
+it. `npm run gen:engine-entry` run in a worktree reads the main checkout's packages and writes a wrong file; generate it on the
+fleet. A git command that fails on `index.lock` here is usually transient; retry it, and check that it went through.
 
 ## Before the next release: `@weasel-js/prefs-kernel`'s first npm publish (2026-12-24)
 
@@ -196,22 +203,38 @@ scarce while many land at once) just needs `--land` again: `<scratchpad>/retry-t
 per drive, run as a Monitor. A stale `.git/index.lock` (no process in `lsof`, minutes old) failed 1722's final
 fast-forward at 22:10; removed, relaunched.
 
-State at 2026-12-25 ~00:05:
-- The first hand batch (1710, 1713-1729, 1731-1733) is on main at 061a5f0e0b, ledgers written, NOT pushed. The
-  `--land` processes are stopped; launch no `--land` and no `fix drain` (Mike: "kill the merge drain for weasel and just
-  do the merges manually"). Merges happen by hand in batches, from this file's first section, in its own worktree
-  (`.worktrees/batch-2026-12-24-hand2`).
-- Green, waiting for the next hand batch: 1730 svg.smil (conflicts with main in `smilFades.ts` and its test), 1734 history,
-  1735 renderer draw.text/webgpu/paints (3 major changesets; svg now depends on renderer, so a full run), 1736
-  renderer.retain+text, 1737 geom.part2_2, 1738 theme+theme.model (tip 10b192f042; 3 browser tests unrun; its type-only fix
-  in `engine/merge.ts` goes past the ruling and needs Mike's OK).
-- Fixing (subagents of the controlling session): 1739 ui.icons+Badge (conflicts in `measuredBox.ts`), 1740
-  apps.chart pages+theming, 1741 quantity.catalog (1 defect, opened before the pooling rule), 1742 apps.theme-editor
-  palette+paletteLab.
+State at 2026-12-25 ~01:00 (`skulkr scour drive ls` for live state; a drive stays "fixing" until the hand merger
+records its ledger with `skulkr scour land --hand`, so "fixing" there is not a live fixer):
+- Merging is by hand, by the session "Session resume and 1730 status" (same checkout; ask it via SendMessage). Launch no
+  `--land` and no `fix drain` (Mike: "kill the merge drain for weasel and just do the merges manually"). The first hand
+  batch is on main (061a5f0e0b). The second (1730, 1734-1738, 1740; branch `batch/2026-12-24-hand2b`) was in its
+  confirming run at the pass. Nothing is pushed. 1730 reads `orphaned` only because the session that held its drive
+  closed; its ledger is recorded with the second batch.
+- Green, waiting for the third hand batch (already sent to the merger): 1739 ui.icons+Badge (26e296e807; conflict with
+  main in `measuredBox.ts`), 1741 quantity.catalog (8ae6dc047d; Korean first read 1-2 s, measured locally).
+- 1742 apps.theme-editor palette+paletteLab (scour1742-group-b1, c49e169b3b): 23 handled, NOT green. Its new
+  `PaletteLab.narrow.browser.test.tsx` trips a ResizeObserver loop that main has too (labkit split panes and
+  `watchResize` on a Slider track and a SegmentedBar). The repair brief is written,
+  `/private/tmp/claude-501/s/435093688125/scratchpad/repair-1742-roloop.md`; it takes the NEXT free fixing slot.
+- Fixing (subagents of the passing session; it stays open until they report and forwards each): repair of 1705
+  (Mike: "repair 1705 and keep only what main lacks"; branch `scour1705-35-forge-repair`, worktree
+  `.worktrees/repair-1705`, brief `repair-1705.md` in that scratchpad), 1743 ui.components.Slider (geometry+parts),
+  1744 apps.site.demos_18+Packages, and core.domains.paths.anchors+core.domains.snap.
+- Fixer brief: `/private/tmp/claude-501/s/435093688125/scratchpad/fixer-brief.md` (copy it forward). Since the last pass
+  it also requires the root typecheck, the right vitest project (geom/history/text/bidi are `weasel-ui`), plain-git
+  commits with hand-written `Defect:` trailers (`skulkr scour drive commit` prints only usage), and every new or
+  affected `*.browser.test.*` run on a GUI node (`onto do --gui`) before green (the merger asked: 1738's unrun browser
+  tests hid a real bug).
+- Next pools: `node scripts/audit/guided/hybrid.mjs --plan 20 > file` (slow, past 2 min; never pipe through `timeout`).
+  At the pass it listed 14 non-guide pools of 15-20 open defects: core.interactions (actions.deps, actions.part2,
+  gestures.shared), diagram.effect looks+symbols, forge.shell a11y+info, forge.shell issues+story, labkit.config
+  hooks+nodes, CurveEditor.functions+InlineRange, NumberField_2+PanelCells.cells, ui.components part3+part8_1+part9_2,
+  Properties.list+TokenField, ToolbarDock+transport, animator colors+targets, audio graph+inserts, diagram body+
+  layered.placement+stencils. Skip areas whose open defects are all asks (they refuse with `nothing to fix`).
 - Asked of Mike, waiting in `skulkr scour rule`: D59 routing dispatcher (ongoing action started by a one-shot input),
   scene.serialization D29/D33/D34 (replay over an untracked edit under the same id), 1715 D14, 1726 D24, 1717 D4.
-- Also waiting on Mike: push main?; 1709's +13-15% on wrapped non-kerning `textLineBounds`; 1724's 5-9 s custom-snap
-  listing.
+- Also for Mike: push main?; 1709's +13-15% on wrapped non-kerning `textLineBounds`; 1724's 5-9 s custom-snap listing;
+  registry's `deepEqual` treats a typed array as equal only to itself (1740 worked around it in chart).
 **Pool every drive (Mike, 2026-12-24 ~23:50: "we're supposed to be batching by default").** skulkr widens a named area only to small siblings in its own family, so a lone area like `history` or `geom.part2_2` opened as a 1-defect round. Hand each fixer several areas and have it open them as ONE group, `skulkr scour drive <a> <b> <c>… --tenant weasel`, pooled to about 16 open defects (at most 10 areas). Never brief one area per fixer, and **never spawn a group under 12 open defects** (Mike, same evening: "make sure we don't spawn any more small batches"): when the free areas can't reach 12, leave the slot empty until a landing frees more. Before pooling, drop areas whose open defects are all asks already waiting in `skulkr scour rule`: the drive refuses those with `nothing to fix`.
 Next drives: non-guide areas with an empty blocking column in `skulkr scour fix ls --tenant weasel` that no run holds
 (guide chapters stay off until `guide-shared` lands). `node scripts/audit/guided/hybrid.mjs --plan 8` lists pooled groups; take the non-guide ones.
