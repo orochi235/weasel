@@ -285,4 +285,72 @@ describe("the lab header's zoom controls", () => {
     expect(await key('=')).toBe(true);
     expect(stageZoom(container)).toBeGreaterThan(1.5);
   });
+
+  it('offer no reset to actual size on a camera that cannot reach it', async () => {
+    for (const [minZoom, maxZoom] of [
+      [2, 2],
+      [2, 4],
+    ] as const) {
+      const fixed = defineInstrument<Record<string, never>, Record<string, never>>({
+        ...staged,
+        name: `Fixed ${minZoom}-${maxZoom}`,
+        stage: {
+          size: { width: 240, height: 160 },
+          initialView: { zoom: 2, pan: { x: 0, y: 0 } },
+          minZoom,
+          maxZoom,
+        },
+      });
+      const { container, unmount } = await renderSettled(<Lab instruments={[fixed]} />, {
+        wrapper: withIcons,
+      });
+      const shown = zoomBar().getByRole('button', { name: /^Zoom 200%/ });
+      expect(shown).toHaveTextContent('200%');
+      expect(shown).toBeDisabled();
+      expect(shown).toHaveAccessibleName('Zoom 200%');
+      expect(await key('0')).toBe(false);
+      expect(stageZoom(container)).toBe(2);
+      unmount();
+    }
+  });
+
+  it('keep the reset at 100% on an ordinary camera', async () => {
+    await renderSettled(<Lab instruments={[staged]} />, { wrapper: withIcons });
+    expect(readout()).toBeEnabled();
+    expect(readout()).toHaveAccessibleName('Zoom 100% — reset to actual size');
+  });
+
+  it('answer a trigger with no params as the zoom in it runs', async () => {
+    const grabbed: { registry?: ActionsRegistry } = {};
+    function Grab() {
+      grabbed.registry = useActionsRegistry() as ActionsRegistry;
+      return null;
+    }
+    const { container } = await renderSettled(
+      <Lab instruments={[staged]}>
+        <Grab />
+      </Lab>,
+      { wrapper: withIcons },
+    );
+    const registry = grabbed.registry as ActionsRegistry;
+    let ran = false;
+    await act(async () => {
+      ran = registry.trigger('lab.zoom');
+    });
+    expect(ran).toBe(true);
+    expect(stageZoom(container)).toBeCloseTo(1.25);
+    await act(async () => {
+      ran = registry.trigger('lab.zoom');
+    });
+    expect(stageZoom(container)).toBe(1.5);
+    await act(async () => {
+      ran = registry.trigger('lab.zoom');
+    });
+    expect(ran).toBe(false);
+    await act(async () => {
+      ran = registry.trigger('lab.zoom', { kind: 'pinch', scale: 0.5 });
+    });
+    expect(ran).toBe(false);
+    expect(stageZoom(container)).toBe(1.5);
+  });
 });

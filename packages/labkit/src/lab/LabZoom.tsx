@@ -113,8 +113,16 @@ function LabZoomControls() {
   // A step that lands within rounding of a limit has reached it.
   const canIn = zoom !== null && range !== undefined && zoom < range.max * (1 - 1e-9);
   const canOut = zoom !== null && range !== undefined && zoom > range.min * (1 + 1e-9);
+  // Actual size is there to reset to only in a range that admits 1 and is not one fixed zoom: a camera at 100% can
+  // still reset, while one that cannot reach 100%, or cannot zoom at all, would clamp the reset away.
+  const canReset =
+    zoom !== null &&
+    range !== undefined &&
+    range.min <= 1 + 1e-9 &&
+    range.max >= 1 - 1e-9 &&
+    range.max > range.min * (1 + 1e-9);
   // What the buttons and the menu's variants both ask: a step past a limit is one the camera clamps back.
-  const reach = useLatest({ in: canIn, out: canOut, reset: true } satisfies Record<
+  const reach = useLatest({ in: canIn, out: canOut, reset: canReset } satisfies Record<
     ZoomKind,
     boolean
   >);
@@ -127,10 +135,13 @@ function LabZoomControls() {
       defaultBinding: KEY_BINDINGS as Action['defaultBinding'],
       variants: VARIANTS,
       settings: undefined,
+      // The kind a run would take, as core's zoom reads it: a trigger naming no kind zooms in, unless it carries a
+      // wheel or pinch sample. A kind this action does not offer, wheel and pinch among them, runs nothing here.
       enabled: (_deps, _at, _carried, params) => {
-        const kind = params?.kind as ZoomKind | undefined;
-        const steps =
-          viewRef.current !== null && (kind === undefined || reach.current[kind] !== false);
+        const kind =
+          params?.kind ??
+          (params?.deltaY === undefined && params?.scale === undefined ? 'in' : undefined);
+        const steps = viewRef.current !== null && isZoomKind(kind) && reach.current[kind];
         return steps ? true : ActionDisabledReason.NotApplicable;
       },
       invoker: {
@@ -170,9 +181,13 @@ function LabZoomControls() {
           onPress={run('out')}
         />
         <ActionButton
-          label={shown ? `Zoom ${shown} — reset to actual size` : 'Zoom unavailable'}
-          tooltip={live ? hint('Actual size', 'reset') : 'This trial has no camera'}
-          disabled={!live}
+          label={
+            shown ? (canReset ? `Zoom ${shown} — reset to actual size` : `Zoom ${shown}`) : 'Zoom unavailable'
+          }
+          tooltip={
+            !live ? 'This trial has no camera' : canReset ? hint('Actual size', 'reset') : `Zoom ${shown}`
+          }
+          disabled={!canReset}
           onPress={run('reset')}
         >
           <span className="lk-lab-zoom__readout">{shown ?? '–'}</span>
@@ -188,6 +203,8 @@ function LabZoomControls() {
     </Bar>
   );
 }
+
+const isZoomKind = (kind: unknown): kind is ZoomKind => VARIANTS.some((v) => v.key === kind);
 
 const noSubscribe = (): (() => void) => () => {};
 // On a server no camera or action has registered yet: both do so in effects.
