@@ -171,8 +171,8 @@ export function configKey(config: unknown): string {
   return coreStableStringify(taggedClone(config, true));
 }
 
-/** `value` as plain JSON-ready data, with what {@link configKey} writes apart tagged; a reference back into itself is
- *  the same tag object. */
+/** `value` as plain JSON-ready data, with what {@link configKey} writes apart tagged; an object met twice, shared or a
+ *  reference back into itself, is the same tag object each time. */
 export function taggedClone(value: unknown, preserveReferences = false): unknown {
   const references = new Map<object, number>();
   const seen = new Map<object, unknown>();
@@ -200,12 +200,14 @@ export function taggedClone(value: unknown, preserveReferences = false): unknown
         for (const value of v) members.push(member(value));
         return seen.get(v);
       }
-      if (isDate(v)) return tag('date', tagged(v.getTime()));
-      if (isRegExp(v)) return tag('regexp', String(v));
-      if (isBuffer(v)) return tag('ArrayBuffer', [...new Uint8Array(v)]);
+      // Each kept in `seen`, so an object met twice is one tag object twice and its sharing survives the clone.
+      const once = (held: unknown): unknown => (seen.set(v, held), held);
+      if (isDate(v)) return once(tag('date', tagged(v.getTime())));
+      if (isRegExp(v)) return once(tag('regexp', String(v)));
+      if (isBuffer(v)) return once(tag('ArrayBuffer', [...new Uint8Array(v)]));
       if (ArrayBuffer.isView(v)) {
         const members = !('length' in v) ? new Uint8Array(v.buffer, v.byteOffset, v.byteLength) : v;
-        return tag(v.constructor.name, [...(members as unknown as Iterable<unknown>)].map(tagged));
+        return once(tag(v.constructor.name, [...(members as unknown as Iterable<unknown>)].map(tagged)));
       }
       return v;
     }

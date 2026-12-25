@@ -348,8 +348,13 @@ describe('swapTrial', () => {
     await act(async () => labRef?.addTrial('Stub'));
     const second = labRef?.trials[1]?.id;
     await act(async () => labRef?.focusTrial(labRef?.trials[0]?.id ?? ''));
-    await act(async () => labRef?.swapTrial(labRef?.trials[0]?.id ?? '', 'StubB'));
+    let swapped: string | null | undefined;
+    await act(async () => {
+      swapped = labRef?.swapTrial(labRef?.trials[0]?.id ?? '', 'StubB');
+    });
     expect(labRef?.trials.map((t) => t.instrumentName)).toEqual(['StubB', 'Stub']);
+    expect(swapped).toBe(labRef?.trials[0]?.id);
+    expect(labRef?.swapTrial('no such trial', 'StubB')).toBeNull();
     expect(labRef?.trials[1]?.id).toBe(second);
     expect(labRef?.focusedTrialId).toBe(labRef?.trials[0]?.id);
     expect(screen.getByTestId('stub-b-content')).toBeInTheDocument();

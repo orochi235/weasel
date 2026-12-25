@@ -29,20 +29,20 @@ describe('newIssueUrl', () => {
     expect(url.searchParams.get('body')).toBe(reportBody(report, context));
   });
 
-  it('puts the story, the link reopening it, and the branch and commit under what the reporter wrote', () => {
+  it('puts the story, the link reopening it, and the branch and commit above what the reporter wrote', () => {
     const body = reportBody(report, context);
-    expect(body.startsWith('Drag past the end.\n\n---\n\n')).toBe(true);
-    expect(body).toContain('**Story:** `slider--basic`');
+    expect(body.startsWith('**Story:** `slider--basic`\n')).toBe(true);
     expect(body).toContain(`**Reopen:** <${context.link}>`);
     expect(body).toContain('**Branch:** `slider-fix`');
     expect(body).toContain('**Commit:** abc1234def');
+    expect(body.endsWith('<!-- Paste a screenshot here. -->\n\n---\n\nDrag past the end.')).toBe(true);
   });
 
   it('leaves out a branch it does not have, and the reporter’s text when there is none', () => {
     const body = reportBody({ ...report, body: '  ' }, { ...context, branch: null });
-    expect(body.startsWith('---')).toBe(true);
     expect(body).not.toContain('Branch');
     expect(body).toContain('**Commit:** abc1234def');
+    expect(body.endsWith('<!-- Paste a screenshot here. -->')).toBe(true);
   });
 });
 
@@ -52,14 +52,12 @@ describe('reportBody', () => {
     expect(reportBody(report, { ...context, link })).toContain(`**Reopen:** <${link}>`);
   });
 
-  it('closes a code fence or comment the reporter left open, so the story and link below it render', () => {
-    const fenced = reportBody({ ...report, body: '```ts\nconst a = 1;' }, context);
-    expect(fenced.startsWith('```ts\nconst a = 1;\n```\n\n---\n\n')).toBe(true);
-    const tilde = reportBody({ ...report, body: '~~~~\n```\nstill code' }, context);
-    expect(tilde.startsWith('~~~~\n```\nstill code\n~~~~\n\n---')).toBe(true);
-    expect(reportBody({ ...report, body: '<!-- a note' }, context).startsWith('<!-- a note\n-->\n\n---')).toBe(true);
-    const whole = '```\ncode\n```\nafter `inline` and <!-- shut -->';
-    expect(reportBody({ ...report, body: whole }, context).startsWith(`${whole}\n\n---`)).toBe(true);
+  it('keeps the story and link above a fence, comment or HTML block the reporter left open', () => {
+    for (const text of ['```ts\nconst a = 1;', '<!-- a note', 'Steps: <!-- notes', '<pre>\nunclosed', '<details>\nmore']) {
+      const body = reportBody({ ...report, body: text }, context);
+      expect(body.endsWith(`\n\n---\n\n${text}`)).toBe(true);
+      expect(body.indexOf(`**Reopen:** <${context.link}>`)).toBeLessThan(body.indexOf(text));
+    }
   });
 });
 

@@ -101,13 +101,19 @@ export interface DescribeKeymapOptions {
 }
 
 /** `spec` once per keycap it names, so that each gets a row; a spec that is no key as it is. */
-const perKeycap = (spec: GestureSpec): GestureSpec[] =>
+export const perKeycap = (spec: GestureSpec): GestureSpec[] =>
   spec.kind === 'key' || spec.kind === 'keyHeld'
     ? keycapsOf(spec.key, Boolean('mods' in spec && spec.mods?.alt)).map((key) => ({ ...spec, key }))
     : [spec];
 
-/** `keymap`'s bindings under `overrides`, less the plain Escape an override may name, which never runs one. */
-const runnableBindings = (keymap: Pick<KeymapDef, 'id' | 'bindings'>, overrides: ResolvedBindingOverrides): GestureBinding[] =>
+/**
+ * The bindings that can run in `keymap` under `overrides`: its own, overridden, less the plain Escape an override may
+ * name, which closes a keymap and never runs one. Every list of a keymap's keys reads these.
+ */
+export const runnableBindings = (
+  keymap: Pick<KeymapDef, 'id' | 'bindings'>,
+  overrides: ResolvedBindingOverrides = NO_OVERRIDES,
+): GestureBinding[] =>
   overriddenBindings(keymap.bindings, keymap.id, overrides).flatMap((b) => {
     const spec = withoutPlainEscape(b.spec);
     return spec ? [{ ...b, spec }] : [];

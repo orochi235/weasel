@@ -6,12 +6,11 @@ import {
   type GestureSpec,
   keymapLeaderId,
   type KeymapDef,
-  keymapShortcuts,
   keySpecShortcut,
 } from '@weasel-js/core';
 import type { useLabEntries } from '@weasel-js/labkit';
 import { formatShortcut, SHORTCUT_LEADER_SEPARATOR } from '@weasel-js/gestures';
-import { describeGesture, overriddenBindings } from '@weasel-js/routing';
+import { describeGesture, keySpecShortcuts, overriddenBindings, perKeycap, runnableBindings } from '@weasel-js/routing';
 
 /** What a binding's chip says: the keys for a keystroke, words for any other gesture, its modifiers and direction
  *  among them (`Shift-click`, `Scroll up`), and for a key no chip can draw (`Ctrl-1`). */
@@ -57,34 +56,27 @@ export interface AmbientBindings {
 
 type Overrides = ReturnType<ActionsRegistry['bindingOverrides']>;
 
-/** Each action's chips from every keymap, as `keys` and `others` of its row. A keymap's chips carry the path through
- *  it (`Loupe ▸ L`), its leader bound to a key or not, so they never read as the plain key. */
-function keymapChips(defs: readonly KeymapDef[], overrides: Overrides | undefined, chips: RowChips): void {
-  for (const def of defs) {
-    for (const [id, shortcuts] of keymapShortcuts(def, overrides)) {
-      for (const chip of shortcuts) {
-        const text = formatShortcut(chip);
-        if (text) chips.add('keys', id, text);
-      }
-    }
-    const path = `${def.label}${SHORTCUT_LEADER_SEPARATOR}`;
-    // What a chip cannot draw: a pointer gesture, a held key, a key needing Ctrl or Meta.
-    for (const b of overriddenBindings(def.bindings, def.id, overrides)) {
-      if (b.spec.kind !== 'key' || !keySpecShortcut(b.spec)) chips.add('others', b.actionId, `${path}${describeBinding(b.spec)}`);
-    }
-  }
-}
-
-/** Chips gathered per action id, in the order first added. */
+/**
+ * Chips gathered per action id, in the order first added. Every binding becomes chips through {@link addSpec}: a key
+ * press gives one keystroke chip per keycap a chip can draw (Delete and Backspace are two); anything else, a held key
+ * included, gives words, one per keycap for a key.
+ */
 class RowChips {
   readonly keys = new Map<string, Set<string>>();
   readonly others = new Map<string, Set<string>>();
-  add(kind: 'keys' | 'others', id: string, chip: string): void {
+  private add(kind: 'keys' | 'others', id: string, chip: string): void {
     const into = this[kind];
     into.set(id, (into.get(id) ?? new Set()).add(chip));
   }
-  addSpec(id: string, spec: GestureSpec): void {
-    this.add(keySpecShortcut(spec) ? 'keys' : 'others', id, describeBinding(spec));
+  /** `spec`'s chips on action `id`'s row, each after `path`: a keymap's (`Loupe ▸ L`), so it never reads as the plain key. */
+  addSpec(id: string, spec: GestureSpec, path = ''): void {
+    const shortcuts = spec.kind === 'key' ? keySpecShortcuts(spec) : [];
+    for (const chip of shortcuts) {
+      const text = formatShortcut(chip);
+      if (text) this.add('keys', id, `${path}${text}`);
+    }
+    if (shortcuts.length > 0) return;
+    for (const one of perKeycap(spec)) this.add('others', id, `${path}${describeBinding(one)}`);
   }
 }
 
@@ -100,7 +92,11 @@ export function keyRows(
   for (const entry of ambient) {
     for (const b of overriddenBindings(entry.bindings, entry.id, overrides)) chips.addSpec(b.actionId, b.spec);
   }
-  keymapChips(defs, overrides, chips);
+  // Only the bindings that can run inside a keymap: a plain Escape closes it.
+  for (const def of defs) {
+    const path = `${def.label}${SHORTCUT_LEADER_SEPARATOR}`;
+    for (const b of runnableBindings(def, overrides)) chips.addSpec(b.actionId, b.spec, path);
+  }
   const rows: KeyRow[] = [];
   for (const action of actions) {
     const keys = chips.keys.get(action.id) ?? new Set<string>();

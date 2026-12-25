@@ -2,7 +2,7 @@ export { type Bare, bareOf } from './bare';
 export { Lab } from './Lab';
 export { LabBoundary, type LabBoundaryProps } from './LabBoundary';
 export type { LabCommands, LabContextValue } from './LabContext';
-export { useLabCommands, useLabContext } from './LabContext';
+export { useLabCommands, useLabContext, useLabContextOptional } from './LabContext';
 export { LabContextProvider, type LabContextProviderProps } from './LabContextProvider';
 export type { LabPaletteProps } from './LabPalette';
 export { LabPalette } from './LabPalette';

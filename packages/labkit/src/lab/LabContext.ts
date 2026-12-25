@@ -82,9 +82,14 @@ export function useLabCommands(): LabCommands {
   return ctx;
 }
 
+/** The surrounding lab, or null outside one, for a component that also renders on its own. */
+export function useLabContextOptional(): LabContextValue | null {
+  return useContext(LabContext);
+}
+
 /** The surrounding lab. Throws outside a `<Lab>`. */
 export function useLabContext(): LabContextValue {
-  const ctx = useContext(LabContext);
+  const ctx = useLabContextOptional();
   if (ctx === null) {
     throw new Error('useLabContext must be used inside <Lab>');
   }

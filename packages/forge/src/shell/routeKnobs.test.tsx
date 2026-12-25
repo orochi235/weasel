@@ -5,7 +5,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { meta, story } from '../story/define';
 import type { IndexEntry } from '../story/types';
 import type { ShellConfig } from '../config';
-import { installResizeObserver } from './labHarness';
+import { parseRoute } from '../route/url';
+import { describeSchema } from '../protocol/schema';
+import { connectFrame, flush, installResizeObserver } from './labHarness';
 import { Workshop } from './Workshop';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 
@@ -86,6 +88,28 @@ describe('knobs in the URL', () => {
     );
     await shows('size:undefined');
     await waitFor(() => expect(location.hash).toBe('#/x--a?size='));
+  });
+
+  it('opens a JSON knob with the own undefined field its link holds, and keeps it in the URL', async () => {
+    const jsonModule = {
+      default: meta({ title: 'X' }),
+      A: story({
+        config: f.schema({ options: f.custom('json', {} as Record<string, unknown>) }),
+        render: ({ config }) => <output data-testid="story">fields:{Object.keys(config.options).join(',')}</output>,
+      }),
+    };
+    const param = '~{"a":{"$type":"undefined","value":null}}';
+    history.replaceState(null, '', `/#/x--a?options=${encodeURIComponent(param)}`);
+    renderWithIcons(
+      <Workshop
+        index={[a]}
+        frameUrl="/frame.html"
+        importers={{ '/x.stories.tsx': vi.fn(() => Promise.resolve(jsonModule as unknown as Record<string, unknown>)) }}
+        storage={createMemoryAdapter()}
+      />,
+    );
+    await shows('fields:a');
+    await waitFor(() => expect(parseRoute(location.hash).params.options).toBe(param));
   });
 
   it('opens a story at the knob values its URL names, grouped ones by dotted path', async () => {
@@ -258,5 +282,58 @@ describe('knobs in the URL', () => {
     expect(location.hash).toBe('#/x--a?label=Save');
     expect(labelOf(first)).toBe('Save');
     expect(labelOf(second)).toBe('Other');
+  });
+});
+
+describe('a deep link’s knobs reach the story’s initializer', () => {
+  // Seeds its count from the label's length: 6 from the default, 4 from `label=taps`.
+  const counterModule = {
+    default: meta({ title: 'X' }),
+    A: story({
+      config: f.schema({ label: f.string('clicks') }),
+      initialState: (config): { n: number } => ({ n: config.label.length }),
+      render: ({ config, state }) => <output data-testid="story">{`${config.label}:${state?.n ?? 'empty'}`}</output>,
+    }),
+    B: story({ config: f.schema({ count: f.number(1) }), render: () => <output data-testid="story">B</output> }),
+  };
+  const counterImporters = () => ({ '/x.stories.tsx': vi.fn(() => Promise.resolve(counterModule as unknown as Record<string, unknown>)) });
+
+  it('seeds a story still loading from the linked knobs', async () => {
+    history.replaceState(null, '', '/#/x--a?label=taps');
+    renderWithIcons(<Workshop index={[a, b]} frameUrl="/frame.html" importers={counterImporters()} storage={createMemoryAdapter()} />);
+    await shows('taps:4');
+  });
+
+  it('opens an already loaded story at the linked knobs, its initializer reading them', async () => {
+    history.replaceState(null, '', '/#/x--b');
+    renderWithIcons(<Workshop index={[a, b]} frameUrl="/frame.html" importers={counterImporters()} storage={createMemoryAdapter()} />);
+    await shows('B');
+    act(() => {
+      location.hash = '#/x--a?label=taps';
+    });
+    await shows('taps:4');
+  });
+
+  it('holds a framed story’s init until the linked knobs are in its config', async () => {
+    history.replaceState(null, '', '/#/x--a?label=taps');
+    const { container } = renderWithIcons(<Workshop index={[a]} frameUrl="/frame.html" storage={createMemoryAdapter()} />);
+    await waitFor(() => expect(container.querySelector('iframe.fg-frame-view')).not.toBeNull());
+    const { frame, received } = connectFrame(container.querySelector('iframe.fg-frame-view') as HTMLIFrameElement);
+    frame.send({ type: 'ready', schema: describeSchema(f.schema({ label: f.string('clicks') })), layout: 'centered', viewport: null });
+    await waitFor(() => expect(received.some((m) => m.type === 'init')).toBe(true));
+    await flush();
+    const init = received.find((m) => m.type === 'init');
+    expect(init).toEqual(expect.objectContaining({ type: 'init', config: { label: 'taps' }, state: null }));
+    frame.close();
+  });
+
+  it('leaves a knob typed into the URL of an open story an edit, without seeding it again', async () => {
+    history.replaceState(null, '', '/#/x--a');
+    renderWithIcons(<Workshop index={[a, b]} frameUrl="/frame.html" importers={counterImporters()} storage={createMemoryAdapter()} />);
+    await shows('clicks:6');
+    act(() => {
+      location.hash = '#/x--a?label=taps';
+    });
+    await shows('taps:6');
   });
 });

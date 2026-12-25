@@ -295,6 +295,10 @@ export function isClearedKnob(config: unknown, path: string, leaf: KnobLeaf): bo
   return leaf.annotations?.clearable === true && leaf.default !== undefined && hasConfigPath(config, path) && configValueAt(config, path) === undefined;
 }
 
+/** Whether `a` and `b` are the same value of `leaf` as its param carries it: a JSON leaf tells an own `undefined` field
+ *  from an absent one, which its param keeps apart, and every other leaf compares as {@link sameKnob} does. */
+export const sameLeafValue = (leaf: KnobLeaf, a: unknown, b: unknown): boolean => sameKnob(a, b, codecOf(leaf) === 'json');
+
 /**
  * The knob params for `config`: one per leaf whose value differs from its default, keyed by dotted path, in schema
  * order. A leaf absent from `config` is at its default; a cleared one is an empty param.
@@ -308,7 +312,7 @@ export function knobsToParams(schema: Pick<ConfigSchema<unknown>, 'nodes'>, conf
     }
     const value = configValueAt(config, path);
     const json = codecOf(leaf) === 'json';
-    if (value === undefined || sameKnob(value, leaf.default, json)) continue;
+    if (value === undefined || sameLeafValue(leaf, value, leaf.default)) continue;
     const encoded = json ? encodeJson(value) : encodeKnob(value);
     if (encoded !== undefined) setOwn(params, path, encoded);
   }

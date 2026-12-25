@@ -1,6 +1,6 @@
 /**
  * An issue report: the new-issue URL carries the title, the body, and the component's label through to GitHub
- * whatever they hold; the body leads with what the reporter wrote; and the story id and branch it names read back
+ * whatever they hold; the body ends with what the reporter wrote, unchanged and after everything generated; and the story id and branch it names read back
  * from their Markdown code spans as themselves, backticks and edge spaces included.
  */
 import * as fc from 'fast-check';
@@ -34,7 +34,14 @@ const branch = fc
 
 /** Any id: a story's, with spaces at its edges among them. */
 const id = fc.array(fc.constantFrom('a', '`', ' ', '-', 'é'), { minLength: 1, maxLength: 5 }).map((parts) => parts.join('')).filter((s) => s.trim() !== '');
-const report = fc.record({ component: text, storyId: id, title: text, body: text });
+/** Report text, among it blocks left open: a fence, a comment opened inline, raw HTML. */
+const reportText = fc.oneof(
+  text,
+  fc
+    .array(fc.oneof(text, fc.constantFrom('```', '~~~\n', '<!--', 'Steps: <!-- notes', '<pre>', '<pre>\n', '<details>\n', '\n')), { maxLength: 6 })
+    .map((parts) => parts.join('')),
+);
+const report = fc.record({ component: text, storyId: id, title: text, body: reportText });
 const context = fc.record({ link: fc.webUrl(), branch: fc.option(branch, { nil: null }), commit: fc.option(fc.string({ unit: fc.constantFrom(...'0123456789abcdef'), minLength: 7, maxLength: 40 }), { nil: null }) });
 
 describe('reportBody', () => {
@@ -49,14 +56,20 @@ describe('reportBody', () => {
           expect(codeSpan(after('Branch'))).toBe(c.branch);
           if (c.branch.includes('`')) seen.count('backtick');
         } else expect(body).not.toContain('**Branch:**');
-        // A fence or comment the text leaves open is closed after it.
-        if (r.body.trim() !== '') expect(body.startsWith(r.body.trim()) && body.includes('\n\n---\n\n')).toBe(true);
-        else expect(body.startsWith('---\n\n')).toBe(true);
-        expect(body).toContain(`**Reopen:** <${c.link}>`);
+        // Everything generated comes first, so a block the text leaves open has nothing after it to swallow.
+        const generated = body.indexOf('<!-- Paste a screenshot here. -->') + '<!-- Paste a screenshot here. -->'.length;
+        expect(body.startsWith('**Story:** ')).toBe(true);
+        expect(body.indexOf(`**Reopen:** <${c.link}>`)).toBeLessThan(generated);
+        const rest = body.slice(generated);
+        if (r.body.trim() !== '') {
+          expect(rest).toBe(`\n\n---\n\n${r.body.trim()}`);
+          if (/```|<!--|<pre>|<details>/.test(r.body)) seen.count('open block');
+        } else expect(rest).toBe('');
       }),
       runs(RUNS),
     );
     seen.atLeast('backtick', 50);
+    seen.atLeast('open block', 50);
   });
 });
 

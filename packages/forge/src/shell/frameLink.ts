@@ -15,11 +15,11 @@ import type { IndexEntry } from '../story/types';
 import type { AnswerBook } from './answers';
 import { changedOverrides } from './cssVars/changedOverrides';
 import type { CssOverrides } from './cssVars/overrides';
-import { isForgePath, storyConfig } from './globals';
+import { storyConfig, writeStoryConfig } from './globals';
 import { forgetFrameScroll, reportFrameScroll } from './loupe/frameScroll';
 import { type FrameReady, readyKey } from './readyKey';
 import type { A11yOutcome, TrialFrames } from './trialFrames';
-import { setRoute } from './useRoute';
+import { swapInPlace } from './useRoute';
 
 const START_TIMEOUT_MS = 10_000;
 /** Distinguishes one frame request from the next; only ever compared, never read. */
@@ -67,7 +67,7 @@ export interface Link {
 }
 
 function setStatus(
-  { trialId, frames, copy }: Pick<LinkDeps, 'trialId' | 'frames' | 'copy'>,
+  { trialId, frames, copy, presses }: Pick<LinkDeps, 'trialId' | 'frames' | 'copy'> & Partial<Pick<LinkDeps, 'presses'>>,
   current: Link,
   status: LinkStatus,
 ): void {
@@ -78,6 +78,8 @@ function setStatus(
   if (failure) {
     const outcome: A11yOutcome = { ok: false, message: failure.message };
     current.queued.length = 0;
+    // A press held for a story that faulted before rendering has no story to reach.
+    if (status.kind === 'faulted' && !status.rendered) presses?.current.splice(0);
     if (trialId && !copy) frames?.reportA11y(trialId, outcome);
     for (const settle of current.pending.values()) settle(outcome);
     current.pending.clear();
@@ -142,6 +144,8 @@ export interface FrameLinkLatest {
   globals: StoryGlobals;
   overrides: CssOverrides;
   lab: LabContextValue;
+  /** Whether `init` waits for the route's knobs: the frame seeds the story's state from the config `init` carries. */
+  routeHold: boolean;
 }
 
 export interface FrameLinkOptions {
@@ -157,17 +161,22 @@ export interface FrameLinkOptions {
   setPending: (pending: boolean) => void;
   /** A lens's copy of the trial's frame: it sends `init` on the first `ready`, and neither reports it nor records answers. */
   copy: boolean;
+  /** Action presses made while no frame had been sent `init`, in order: sent right after the next `init`, and dropped
+   *  when the story faults before it renders. */
+  presses: { readonly current: string[] };
   /** The inputs sent to the frame whenever one changes. */
   config: unknown;
   state: unknown;
   globals: StoryGlobals;
   overrides: CssOverrides;
   descriptionKey: string | null;
+  /** Whether `init` waits for the route's knobs, as {@link FrameLinkLatest}'s says; its end sends a held `init`. */
+  routeHold: boolean;
 }
 
 /** What `receive` and `openLink` read of the view: the hook's options at its last render, and its `init`. */
 interface LinkDeps
-  extends Pick<FrameLinkOptions, 'latest' | 'src' | 'trialId' | 'frames' | 'host' | 'setFault' | 'setPending' | 'copy'> {
+  extends Pick<FrameLinkOptions, 'latest' | 'src' | 'trialId' | 'frames' | 'host' | 'setFault' | 'setPending' | 'copy' | 'presses'> {
   init: (current: Link) => void;
 }
 
@@ -189,7 +198,7 @@ function receive(deps: LinkDeps, current: Link, msg: FromFrame): void {
       const key = readyKey(msg);
       current.awaiting = key;
       onReady(latestRef.current.entry, msg);
-      if (current.awaiting === key && key === latestRef.current.descriptionKey) init(current);
+      if (current.awaiting === key && key === latestRef.current.descriptionKey && !latestRef.current.routeHold) init(current);
       break;
     }
     case 'rendered':
@@ -204,7 +213,7 @@ function receive(deps: LinkDeps, current: Link, msg: FromFrame): void {
       break;
     case 'setConfig':
       // The pins and forge's other keys belong to the trial; a story cannot see them, so it cannot set them either.
-      if (!isForgePath(msg.path)) live.setConfig(msg.path, msg.value);
+      writeStoryConfig(live.config, live.setConfig, msg.path, msg.value);
       break;
     case 'setState':
       if (current.sent) current.sent.state = msg.state;
@@ -230,8 +239,7 @@ function receive(deps: LinkDeps, current: Link, msg: FromFrame): void {
     case 'open': {
       const { lab: liveLab } = latestRef.current;
       if (!trialId || !liveLab.instruments.some((instrument) => instrument.name === msg.id)) break;
-      const made = liveLab.swapTrial(trialId, msg.id);
-      setRoute(msg.id, { inPlace: true, ...(made === null ? {} : { trial: made }) });
+      swapInPlace(liveLab, trialId, msg.id);
       break;
     }
     case 'fault':
@@ -312,12 +320,17 @@ function openLink(deps: LinkDeps, link: RefObject<Link | null>, frame: HTMLIFram
  * The view's handshake with its frame: `connect` hands a loaded frame a port, `link` holds what came of it, and
  * `adopt` takes over the link of a frame handed on from the view before this one.
  */
+/** Sends the frame the action presses held for its `init`, in order, and forgets them. */
+function sendPresses(current: Link, presses: { readonly current: string[] }): void {
+  for (const path of presses.current.splice(0)) current.channel.send({ type: 'action', path });
+}
+
 export function useFrameLink(opts: FrameLinkOptions): {
   connect(frame: HTMLIFrameElement): void;
   adopt(adopted: Link): void;
   link: RefObject<Link | null>;
 } {
-  const { latest: latestRef, src, trialId, frames, host, setFault, setPending, copy, config, state, globals, overrides, descriptionKey } = opts;
+  const { latest: latestRef, src, trialId, frames, host, setFault, setPending, copy, presses, config, state, globals, overrides, descriptionKey, routeHold } = opts;
   const link = useRef<Link | null>(null);
 
   const init = useCallback((current: Link): void => {
@@ -326,9 +339,10 @@ export function useFrameLink(opts: FrameLinkOptions): {
     current.sent = { config: storyConfig(live.config), state: live.state, globals: liveGlobals };
     current.inputs += 1;
     current.channel.send({ type: 'init', ...current.sent });
-  }, [latestRef]);
+    sendPresses(current, presses);
+  }, [latestRef, presses]);
 
-  const deps: LinkDeps = { latest: latestRef, src, trialId, frames, host, setFault, setPending, copy, init };
+  const deps: LinkDeps = { latest: latestRef, src, trialId, frames, host, setFault, setPending, copy, presses, init };
   const connect = (frame: HTMLIFrameElement): void => openLink(deps, link, frame);
 
   const adopt = (adopted: Link): void => {
@@ -347,7 +361,7 @@ export function useFrameLink(opts: FrameLinkOptions): {
     const current = link.current;
     if (!current) return;
     if (current.awaiting !== null) {
-      if (current.awaiting === descriptionKey) init(current);
+      if (current.awaiting === descriptionKey && !routeHold) init(current);
       return;
     }
     // The frame retries its render on new input and faults again if it still throws.
@@ -358,7 +372,7 @@ export function useFrameLink(opts: FrameLinkOptions): {
         setStatus({ trialId, frames, copy }, current, { kind: painted ? 'rendered' : 'ready' });
       }
     }
-  }, [config, state, globals, descriptionKey, init, trialId, frames, copy]);
+  }, [config, state, globals, descriptionKey, routeHold, init, trialId, frames, copy]);
 
   return { connect, adopt, link };
 }

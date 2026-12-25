@@ -57,6 +57,7 @@ export function storyInstrument(options: StoryInstrumentOptions): Instrument<unk
           actions={frames}
           generation={generation}
           {...(setup ? { setup } : {})}
+          {...(ready?.globals ? { storyGlobals: ready.globals } : {})}
         />
         <CaptureInputs entry={entry} layout={ready?.layout ?? DEFAULT_LAYOUT} config={ctx.config} state={ctx.state} storyGlobals={ready?.globals} />
       </>

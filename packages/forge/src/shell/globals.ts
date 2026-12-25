@@ -4,7 +4,7 @@ import type { LabMode } from '@weasel-js/labkit';
 import { type ConfigSchema, f } from '@weasel-js/labkit/config';
 import { getOwn, setOwn } from '@weasel-js/registry';
 import type { StoryGlobals } from '../protocol/messages';
-import { FORGE_KEYS, GLOBALS_KEY } from '../story/forgeKeys';
+import { FORGE_KEYS, GLOBALS_KEY, isForgePath } from '../story/forgeKeys';
 
 export { GLOBALS_KEY, isForgePath, PLAYHEAD_KEY } from '../story/forgeKeys';
 
@@ -189,6 +189,20 @@ export function storyConfig(config: unknown, previous?: unknown): unknown {
     if (keys.length === Object.keys(previous).length && keys.every(same)) return previous;
   }
   return rest;
+}
+
+/**
+ * Writes a story's `setConfig(path, value)` onto a trial whose config is `config`, through `write`. The keys forge owns
+ * belong to the trial: a write under one is dropped, and a write to the empty path, which replaces the whole config,
+ * keeps the ones the trial holds over whatever the story's object carries, in one write so undo stays one step.
+ */
+export function writeStoryConfig(config: unknown, write: (path: string, value: unknown) => void, path: string, value: unknown): void {
+  if (isForgePath(path)) return;
+  if (path !== '' || !isRecord(config)) return write(path, value);
+  const held = Object.entries(config).filter(([key]) => FORGE_KEYS.has(key));
+  // A config that is no object has nowhere to keep them; the story asked for exactly it.
+  if (held.length === 0 || !isRecord(value)) return write(path, value);
+  write(path, { ...(storyConfig(value) as Record<string, unknown>), ...Object.fromEntries(held) });
 }
 
 const PIN_ROWS = { layout: 'inline', pack: 'pairs' } as const;

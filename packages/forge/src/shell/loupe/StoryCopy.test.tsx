@@ -32,7 +32,6 @@ const bodyOf = (story: LoadedStory) => ({
   state: null,
   setState: () => {},
   decorators: [],
-  onError: () => {},
 });
 const body = bodyOf(fragile!);
 
@@ -49,6 +48,16 @@ it('retries a caught render once its copy is compared against args or globals it
   expect(screen.queryByTestId('drawn')).toBeNull();
   rerender(copy({ size: 2 }, 'ocean'));
   expect(screen.getByTestId('drawn').textContent).toBe('2 ocean');
+  vi.restoreAllMocks();
+});
+
+it('keeps a copy’s render throw in its own boundary, away from an onError meant for the trial', () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const onError = vi.fn();
+  const slipped = { ...body, onError } as typeof body;
+  render(<StoryCopy body={slipped} clock={null} globals={{ theme: 'broken' }} args={{}} />);
+  expect(screen.queryByTestId('drawn')).toBeNull();
+  expect(onError).not.toHaveBeenCalled();
   vi.restoreAllMocks();
 });
 

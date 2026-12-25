@@ -5,6 +5,7 @@ import {
   type StorageAdapter,
   useLabContext,
 } from '@weasel-js/labkit';
+import type { ConfigSchema } from '@weasel-js/labkit/config';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ShellConfig } from '../config';
 import { DEFAULT_TITLE } from '../title';
@@ -35,9 +36,11 @@ import { GlobalsMenus } from './globalsMenu';
 import type { StoryChanges } from './storyChanges';
 import { GlobalDeclarationsContext, StoryGlobalsContext, TrialThemeContext } from './StoryGlobalsContext';
 import { LAB_DENSITY } from './labDensity';
-import { RouteKnobs } from './RouteKnobs';
+import { linkedConfig, RouteKnobs } from './RouteKnobs';
+import { createRouteSync, RouteSyncContext } from './routeSync';
 import { StoryTree } from './tree/StoryTree';
-import { crossesInPlace, readRoute, readRouteEntry, stampRouteTrial, useRoute } from './useRoute';
+import { crossesInPlace, readRoute, readRouteEntry, readRouteParams, type RouteEntry, slotOf, stampRouteTrial, swapFollowing, swapsCrossed, useRoute } from './useRoute';
+import { useWindowEvent } from '@weasel-js/react';
 import { useStoryRegistry } from './useStoryRegistry';
 
 /** Props for `Workshop`. `index`, `importers` and `dependencies` are what the vite plugin's virtual modules supply. */
@@ -71,26 +74,60 @@ const NO_DECLARATIONS: GlobalDeclarations = {};
 const UNOPENED_CHROME: LabChrome = { mode: 'auto' };
 
 /**
- * Shows the story the route names when no trial shows it, once per route, so closing that trial sticks. When a
- * history step crosses an in-place swap it goes into the trial the entry it left names, so Back returns that very
- * trial to its previous story, even while another trial shows the routed story; failing that, into the trial the
- * previous route was in, then the focused trial, as a click in the tree does. Only a lab with no
- * trial at all gets a new one: another trial is what Shift-click is for.
+ * Shows the story the route names when no trial shows it, once per route, so closing that trial sticks. A history step
+ * across in-place swaps this session recorded undoes or redoes each one, in order, in the trial that made it, if that
+ * trial is still open. A step across one with no record, as after a reload, goes into the trial the entry it left
+ * names, even while another trial shows the routed story; failing that, into the trial the previous route was in, so
+ * Back returns that trial to its previous story; otherwise the story goes into the focused trial, as a click in the
+ * tree does. Only a lab with no trial at all gets a new one: another trial is what Shift-click is for.
  */
 function RouteOpener() {
   const lab = useLabContext();
   const [route] = useRoute();
   const handled = useRef<string | null>(null);
   const last = useRef({ route: readRoute(), entry: readRouteEntry() });
+  // The entry a history move left, until the effect replays the swaps it crossed. A move between two entries naming
+  // one story fires no hashchange, so it is heard here.
+  const moved = useRef<RouteEntry | null>(null);
+  const [moves, setMoves] = useState(0);
+  const left = useRef(readRouteEntry());
+  useWindowEvent('popstate', () => {
+    moved.current ??= left.current;
+    setMoves((n) => n + 1);
+  });
   useEffect(() => {
-    // The entry arrived at learns the trial its story is now in, so the next step over it finds that trial.
+    // The entry arrived at learns the trial its story is now in, so a step over it after a reload finds that trial.
     const arrived = (made: string | null) => {
       if (made === null) return;
       stampRouteTrial(made);
-      last.current = { ...last.current, entry: readRouteEntry() };
+      if (last.current.route === readRoute()) last.current = { ...last.current, entry: readRouteEntry() };
     };
+    const entry = readRouteEntry();
+    const leaving = moved.current;
+    moved.current = null;
+    left.current = entry;
+    const replays = leaving && entry ? swapsCrossed(leaving, entry) : null;
     const from = last.current;
-    if (route !== from.route) last.current = { route, entry: readRouteEntry() };
+    if (route !== from.route) last.current = { route, entry };
+    // Each trial as the replays leave it, since `lab.trials` is the commit's.
+    const shown = lab.trials.map((trial) => ({ id: trial.id, story: trial.instrumentName }));
+    const reached = readRoute();
+    let replayed: string | null = null;
+    for (const { swap, undo } of replays ?? []) {
+      const [was, becomes] = undo ? [swap.to, swap.from] : [swap.from, swap.to];
+      const trial = shown.find((t) => slotOf(t.id) === swap.slot);
+      if (!trial || trial.story !== was || !lab.instruments.some((i) => i.name === becomes)) continue;
+      const next = swapFollowing(lab, trial.id, becomes);
+      if (next === null) continue;
+      Object.assign(trial, { id: next, story: becomes });
+      if (becomes === reached) replayed = next;
+    }
+    arrived(replayed);
+    // The URL already names where the move went, though `route` may not until its hashchange: a replay that shows it
+    // there settles that route.
+    if (replays && reached !== null && shown.some((trial) => trial.story === reached)) handled.current = reached;
+    // Until that hashchange `route` is the story just left, which must not be opened again in the focused trial.
+    if (route !== reached) return;
     // Leaving every route ends the one handled, so coming back to it (Forward, or the hash typed again) opens it anew.
     if (route === null) {
       handled.current = null;
@@ -99,21 +136,21 @@ function RouteOpener() {
     if (handled.current === route || !lab.instruments.some((i) => i.name === route)) return;
     handled.current = route;
     const crosses = crossesInPlace(from.entry, last.current.entry);
-    // A step back over a recorded swap replays it on the trial that entry names, while that trial still shows its
-    // story: the step names the trial exactly, so another trial showing the routed story does not stop it.
+    // The entry left names its trial exactly, so another trial showing the routed story does not stop it.
     const named = crosses ? lab.trials.find((trial) => trial.id === from.entry?.trial && trial.instrumentName === from.route) : undefined;
-    if (named) {
-      arrived(lab.swapTrial(named.id, route));
-      return;
-    }
-    if (lab.trials.some((trial) => trial.instrumentName === route)) return;
+    if (!named && shown.some((trial) => trial.story === route)) return;
     const previous = lab.trials.find((trial) => trial.instrumentName === from.route);
     const target =
+      named ??
       (previous && crosses ? previous : undefined) ??
       lab.trials.find((trial) => trial.id === lab.focusedTrialId) ??
       lab.trials[0];
-    arrived(target ? lab.swapTrial(target.id, route) : lab.addTrial(route));
-  }, [route, lab]);
+    // Opened at the link's knobs and pins, so the story's initializer reads them rather than its defaults.
+    const schema = lab.instruments.find((i) => i.name === route)?.config as ConfigSchema<unknown> | undefined;
+    const config = schema ? linkedConfig(schema, readRouteParams()) : {};
+    const options = Object.keys(config).length > 0 ? { config } : undefined;
+    arrived(target ? swapFollowing(lab, target.id, route, options) : lab.addTrial(route, options));
+  }, [route, lab, moves]);
   return null;
 }
 
@@ -172,6 +209,7 @@ export function Workshop(props: WorkshopProps) {
   const title = config?.title ?? DEFAULT_TITLE;
   useDocumentTitle(title);
   const [frames] = useState(createTrialFrames);
+  const [routeSync] = useState(createRouteSync);
   const [hosts] = useState(createStoryHosts);
   // Warm frames are for the stories that render in one: every story when no importers are given, else the isolated.
   const pool = useFramePool(frameUrl, importers === undefined || index.some((entry) => entry.isolate !== undefined), changes);
@@ -239,6 +277,7 @@ export function Workshop(props: WorkshopProps) {
           <TrialFramesContext.Provider value={frames}>
             <StoryHostsContext.Provider value={hosts}>
             <LoupeProvider captureBase={props.captureBase} revision={props.revision}>
+            <RouteSyncContext.Provider value={routeSync}>
               <Lab
                 title={title}
                 density={LAB_DENSITY}
@@ -270,6 +309,7 @@ export function Workshop(props: WorkshopProps) {
                 {showsCssVars ? <CssVarsChrome onChrome={setCssVarsChrome} /> : null}
                 <KeysChrome onChrome={setKeysChrome} />
               </Lab>
+            </RouteSyncContext.Provider>
             </LoupeProvider>
             </StoryHostsContext.Provider>
           </TrialFramesContext.Provider>
