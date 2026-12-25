@@ -385,3 +385,85 @@ describe('useClockLoop and a target replaced while the loop sleeps', () => {
     }
   });
 });
+
+describe('useClockLoop and a target in another window', () => {
+  /** A same-origin popout's window, whose observers are counted as it makes them. */
+  function popout() {
+    const iframe = document.body.appendChild(document.createElement('iframe'));
+    const doc = iframe.contentDocument!;
+    const view = iframe.contentWindow as Window & typeof globalThis;
+    const Base = globalThis.IntersectionObserver;
+    const made = { count: 0 };
+    Object.defineProperty(view, 'IntersectionObserver', {
+      configurable: true,
+      value: class extends Base {
+        constructor(cb: IntersectionObserverCallback) {
+          super(cb);
+          made.count++;
+        }
+      },
+    });
+    return { iframe, doc, made };
+  }
+
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  it("gates it by an observer of the popout's own, in view and out", () => {
+    const { doc, made } = popout();
+    const el = doc.body.appendChild(doc.createElement('div'));
+    expect(el instanceof Element).toBe(false);
+    const frames = makeFrames();
+    const registry = createClockRegistry();
+    const handle = createClock({ rate: 1 });
+    registry.register('t1', handle, () => el);
+    mount(registry, frames);
+    frames.flushAt(0);
+    frames.flushAt(16);
+    expect(handle.clock.elapsed).toBe(16);
+    expect(made.count).toBe(1);
+    expect(observedBy()).toContain(el);
+    setIntersecting(el, false);
+    for (let t = 32; t <= 500; t += 16) frames.flushAt(t);
+    expect(handle.clock.elapsed).toBe(16);
+    setIntersecting(el, true);
+    frames.flushAt(516);
+    frames.flushAt(532);
+    expect(handle.clock.elapsed).toBe(32);
+  });
+
+  it('moves a target adopted into the popout to the popout\'s observer', () => {
+    const { doc, made } = popout();
+    const el = document.body.appendChild(makeEl());
+    const frames = makeFrames();
+    const registry = createClockRegistry();
+    const handle = createClock({ rate: 1 });
+    registry.register('t1', handle, () => el);
+    mount(registry, frames);
+    frames.flushAt(0);
+    expect(made.count).toBe(0);
+    doc.body.appendChild(doc.adoptNode(el));
+    frames.flushAt(16);
+    expect(made.count).toBe(1);
+    expect(observedBy().filter((o) => o === el)).toHaveLength(1);
+    setIntersecting(el, false);
+    for (let t = 32; t <= 500; t += 16) frames.flushAt(t);
+    expect(handle.clock.elapsed).toBe(16);
+  });
+
+  it('lets go of every observer on unmount', () => {
+    const { doc } = popout();
+    const remote = doc.body.appendChild(doc.createElement('div'));
+    const local = document.body.appendChild(makeEl());
+    const frames = makeFrames();
+    const registry = createClockRegistry();
+    registry.register('a', createClock({ rate: 1 }), () => remote);
+    registry.register('b', createClock({ rate: 1 }), () => local);
+    const { unmount } = mount(registry, frames);
+    frames.flushAt(0);
+    expect(observedBy()).toEqual(expect.arrayContaining([remote, local]));
+    unmount();
+    expect(observedBy()).toEqual([]);
+  });
+});
