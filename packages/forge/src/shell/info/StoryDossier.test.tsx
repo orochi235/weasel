@@ -26,4 +26,23 @@ describe('StoryDossier', () => {
     render(<StoryDossier dossier={dossier(looped)} />);
     expect(screen.getAllByText(/"name":"loop"/)).toHaveLength(2);
   });
+
+  it('prints a populated Map and Set by their contents, apart from empty ones', () => {
+    const { unmount } = render(<StoryDossier dossier={dossier(new Map([['a', 1]]))} />);
+    expect(screen.getAllByText('Map(1) {"a" => 1}')).toHaveLength(2);
+    unmount();
+    const empty = render(<StoryDossier dossier={dossier(new Map())} />);
+    expect(screen.getAllByText('Map(0) {}')).toHaveLength(2);
+    empty.unmount();
+    const set = render(<StoryDossier dossier={dossier(new Set([1, 2]))} />);
+    expect(screen.getAllByText('Set(2) {1, 2}')).toHaveLength(2);
+    set.unmount();
+    render(<StoryDossier dossier={dossier(new Set())} />);
+    expect(screen.getAllByText('Set(0) {}')).toHaveLength(2);
+  });
+
+  it('prints a Map nested in an object, a nested NaN, an undefined list member, and a RegExp readably', () => {
+    render(<StoryDossier dossier={dossier({ lookup: new Map([[1, 'one']]), ratio: NaN, list: [1, undefined], re: /a+/g })} />);
+    expect(screen.getAllByText('{"lookup":Map(1) {1 => "one"},"ratio":NaN,"list":[1,undefined],"re":/a+/g}')).toHaveLength(2);
+  });
 });

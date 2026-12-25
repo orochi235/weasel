@@ -11,6 +11,9 @@ export interface RouteEntry {
   swaps?: number;
   /** Set until the knobs first sync: the entry was written for a trial already showing the story, whose config stands. */
   fromTrial?: boolean;
+  /** The trial the entry's story was in when the entry was written or last reached, so a history step that crosses an
+   *  in-place swap swaps that trial back rather than whichever shows the story first. */
+  trial?: string;
 }
 
 /** The story id `#/<id>` names, or null. */
@@ -77,11 +80,17 @@ function stamp(entry: RouteEntry, hash: string): void {
  * keeps the params it has, unless `inPlace`: a trial swapped to it starts afresh, so its own entry does too. Either
  * way no hash changes, so `useRouteRewrite` hears of it instead.
  */
-export function setRoute(id: string, options: { inPlace?: boolean; fromTrial?: boolean } = {}): void {
+export function setRoute(id: string, options: { inPlace?: boolean; fromTrial?: boolean; trial?: string } = {}): void {
   const same = readRoute() === id;
+  const trial = options.trial === undefined ? {} : { trial: options.trial };
   if (same && !options.inPlace) {
     history.replaceState(history.state, '', formatRoute({ story: id, params: readRouteParams() }));
-    if (options.fromTrial) stamp({ ...(readRouteEntry() ?? { step: 0, inPlace: false, swaps: 0 }), fromTrial: true }, location.hash);
+    if (options.fromTrial || options.trial !== undefined) {
+      stamp(
+        { ...(readRouteEntry() ?? { step: 0, inPlace: false, swaps: 0 }), ...(options.fromTrial ? { fromTrial: true } : {}), ...trial },
+        location.hash,
+      );
+    }
     announceRewrite();
     return;
   }
@@ -93,8 +102,14 @@ export function setRoute(id: string, options: { inPlace?: boolean; fromTrial?: b
   else location.hash = hash;
   const inPlace = options.inPlace ?? false;
   const swaps = from.swaps === undefined ? {} : { swaps: from.swaps + (inPlace ? 1 : 0) };
-  stamp({ step: from.step + 1, inPlace, ...swaps, ...(options.fromTrial ? { fromTrial: true } : {}) }, hash);
+  stamp({ step: from.step + 1, inPlace, ...swaps, ...(options.fromTrial ? { fromTrial: true } : {}), ...trial }, hash);
   if (same) announceRewrite();
+}
+
+/** Records on the current entry that its story is in trial `id`, as a history step that swapped a trial learns. */
+export function stampRouteTrial(id: string): void {
+  const entry = readRouteEntry();
+  if (entry) stamp({ ...entry, trial: id }, location.hash);
 }
 
 /** Whether the current entry was written for a trial already showing its story; asking clears it, so it answers yes once. */

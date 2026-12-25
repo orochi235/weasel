@@ -26,8 +26,8 @@ export function IndexTrial({ bundle, setup, config }: IndexTrialProps) {
   const graph = useContext(DependenciesContext);
   const open = (id: string) => {
     if (!trialId || !lab.instruments.some((instrument) => instrument.name === id)) return;
-    lab.swapTrial(trialId, id);
-    setRoute(id, { inPlace: true });
+    const made = lab.swapTrial(trialId, id);
+    setRoute(id, { inPlace: true, ...(made === null ? {} : { trial: made }) });
   };
   const render = (globals: StoryGlobals, openStory: (id: string) => void) => (
     <IndexPage env={indexEnvOf(bundle, { graph, globals, decorators: frameDecorators(setup), open: openStory })} render={bundle.render} />

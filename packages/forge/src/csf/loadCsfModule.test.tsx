@@ -123,6 +123,7 @@ describe('loadCsfModule', () => {
         { value: 'serif', label: 'serif' },
       ],
       description: 'x',
+      meta: { forgeChoice: { labels: ['sans', 'serif'], values: ['sans', 'serif'], escape: '~' } },
     });
   });
 

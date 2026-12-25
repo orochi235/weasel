@@ -63,8 +63,57 @@ describe('createAnswerBook', () => {
     expect(book.hidden('x', { n: 1 })).toBe(false);
     expect(book.hidden('x', { n: 59 })).toBe(true);
     release();
-    book.record({ configKey: stableStringify({ n: 60 }), hidden: ['x'], errors: {} });
+    // Its release counts as its newest use, so it goes after 50 newer answers.
+    for (let n = 60; n < 109; n++) book.record({ configKey: stableStringify({ n }), hidden: ['x'], errors: {} });
+    expect(book.hidden('x', { n: 0 })).toBe(true);
+    book.record({ configKey: stableStringify({ n: 109 }), hidden: ['x'], errors: {} });
     expect(book.hidden('x', { n: 0 })).toBe(false);
+  });
+
+  it('changes its version when making room drops an answer that hid something, though the new answer is empty', () => {
+    const book = createAnswerBook();
+    for (let n = 0; n < 50; n++) book.record({ configKey: stableStringify({ n }), hidden: ['x'], errors: {} });
+    const before = book.version();
+    book.record({ configKey: stableStringify({ n: 50 }), hidden: [], errors: {} });
+    expect(book.hidden('x', { n: 0 })).toBe(false);
+    expect(book.version()).not.toBe(before);
+  });
+
+  it('keeps its version when making room drops only an empty answer', () => {
+    const book = createAnswerBook();
+    for (let n = 0; n < 50; n++) book.record({ configKey: stableStringify({ n }), hidden: [], errors: {} });
+    const before = book.version();
+    book.record({ configKey: stableStringify({ n: 50 }), hidden: [], errors: {} });
+    expect(book.version()).toBe(before);
+  });
+
+  it('comes back to its limit when holds are released, with no answer recorded', () => {
+    const book = createAnswerBook();
+    const releases = Array.from({ length: 60 }, (_, n) => book.hold({ n }));
+    for (let n = 0; n < 60; n++) book.record({ configKey: stableStringify({ n }), hidden: ['x'], errors: {} });
+    expect(Array.from({ length: 60 }, (_, n) => book.hidden('x', { n })).every(Boolean)).toBe(true);
+    const before = book.version();
+    for (const release of releases) release();
+    const kept = Array.from({ length: 60 }, (_, n) => book.hidden('x', { n })).filter(Boolean).length;
+    expect(kept).toBe(50);
+    // Released in order, so the first ten released went first.
+    expect(book.hidden('x', { n: 9 })).toBe(false);
+    expect(book.hidden('x', { n: 10 })).toBe(true);
+    expect(book.version()).not.toBe(before);
+  });
+
+  it('keeps the answer a trial shows when it releases and takes again a hold on the oldest config, over the limit', () => {
+    const book = createAnswerBook();
+    const others = Array.from({ length: 55 }, (_, n) => book.hold({ n: n + 1 }));
+    let release = book.hold({ n: 0 });
+    book.record({ configKey: stableStringify({ n: 0 }), hidden: ['x'], errors: {} });
+    for (let n = 1; n <= 55; n++) book.record({ configKey: stableStringify({ n }), hidden: ['x'], errors: {} });
+    for (const other of others.slice(0, 10)) other();
+    // FrameView releases its old hold and then takes the new one, both on the same key.
+    release();
+    release = book.hold({ n: 0 });
+    expect(book.hidden('x', { n: 0 })).toBe(true);
+    release();
   });
 
   it('notifies subscribers when a config’s answer changes, until they unsubscribe', () => {

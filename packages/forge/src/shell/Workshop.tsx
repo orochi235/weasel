@@ -37,7 +37,7 @@ import { GlobalDeclarationsContext, StoryGlobalsContext, TrialThemeContext } fro
 import { LAB_DENSITY } from './labDensity';
 import { RouteKnobs } from './RouteKnobs';
 import { StoryTree } from './tree/StoryTree';
-import { crossesInPlace, readRoute, readRouteEntry, useRoute } from './useRoute';
+import { crossesInPlace, readRoute, readRouteEntry, stampRouteTrial, useRoute } from './useRoute';
 import { useStoryRegistry } from './useStoryRegistry';
 
 /** Props for `Workshop`. `index`, `importers` and `dependencies` are what the vite plugin's virtual modules supply. */
@@ -71,9 +71,10 @@ const NO_DECLARATIONS: GlobalDeclarations = {};
 const UNOPENED_CHROME: LabChrome = { mode: 'auto' };
 
 /**
- * Shows the story the route names when no trial shows it, once per route, so closing that trial sticks. It goes
- * into the trial the previous route was in when a history step crosses an in-place swap, so Back returns that
- * trial to its previous story; otherwise into the focused trial, as a click in the tree does. Only a lab with no
+ * Shows the story the route names when no trial shows it, once per route, so closing that trial sticks. When a
+ * history step crosses an in-place swap it goes into the trial the entry it left names, so Back returns that very
+ * trial to its previous story, even while another trial shows the routed story; failing that, into the trial the
+ * previous route was in, then the focused trial, as a click in the tree does. Only a lab with no
  * trial at all gets a new one: another trial is what Shift-click is for.
  */
 function RouteOpener() {
@@ -82,18 +83,36 @@ function RouteOpener() {
   const handled = useRef<string | null>(null);
   const last = useRef({ route: readRoute(), entry: readRouteEntry() });
   useEffect(() => {
+    // The entry arrived at learns the trial its story is now in, so the next step over it finds that trial.
+    const arrived = (made: string | null) => {
+      if (made === null) return;
+      stampRouteTrial(made);
+      last.current = { ...last.current, entry: readRouteEntry() };
+    };
     const from = last.current;
     if (route !== from.route) last.current = { route, entry: readRouteEntry() };
-    if (route === null || handled.current === route || !lab.instruments.some((i) => i.name === route)) return;
+    // Leaving every route ends the one handled, so coming back to it (Forward, or the hash typed again) opens it anew.
+    if (route === null) {
+      handled.current = null;
+      return;
+    }
+    if (handled.current === route || !lab.instruments.some((i) => i.name === route)) return;
     handled.current = route;
+    const crosses = crossesInPlace(from.entry, last.current.entry);
+    // A step back over a recorded swap replays it on the trial that entry names, while that trial still shows its
+    // story: the step names the trial exactly, so another trial showing the routed story does not stop it.
+    const named = crosses ? lab.trials.find((trial) => trial.id === from.entry?.trial && trial.instrumentName === from.route) : undefined;
+    if (named) {
+      arrived(lab.swapTrial(named.id, route));
+      return;
+    }
     if (lab.trials.some((trial) => trial.instrumentName === route)) return;
     const previous = lab.trials.find((trial) => trial.instrumentName === from.route);
     const target =
-      (previous && crossesInPlace(from.entry, last.current.entry) ? previous : undefined) ??
+      (previous && crosses ? previous : undefined) ??
       lab.trials.find((trial) => trial.id === lab.focusedTrialId) ??
       lab.trials[0];
-    if (target) lab.swapTrial(target.id, route);
-    else lab.addTrial(route);
+    arrived(target ? lab.swapTrial(target.id, route) : lab.addTrial(route));
   }, [route, lab]);
   return null;
 }

@@ -5439,16 +5439,22 @@ Calls the lanes made without a ruling:
 - 2026-12-05 (the fixer's call): a global that follows the app falls back to App only when no explicit option is
   shown and enabled. While one is, its stored choice falls back to the nearest one, as before; App is never a
   candidate for "nearest".
-- 2026-12-05 (the fixer's call): a resolution of the lab's globals whose `shows` never settles stops after one pass
-  per declaration more than there are declarations, keeping the values that pass left.
+- 2026-12-25 (the ruling's direction, scour fix 1748, replacing this round's call to keep what the last pass left): a
+  resolution of the lab's globals whose `shows` never settles from the offered values goes on from the values held
+  then, moving one only while it is itself hidden or disabled at the rest, under a cap of its own, so an applied value
+  is one the toolbar and menu offer whenever that search finds one (forge.shell.info D28).
 - 2026-12-05 (the fixer's call): moving focus to another trial of the same story resets an open issue draft rather
   than carrying it along; the Issues list is kept. The report form asks for a screenshot alone, "Take a screenshot of
   the trial to paste.", on a trial that takes no marks.
 - 2026-12-05 (the fixer's call): a report opens GitHub without `noopener`, under which `window.open` answers null
   whether or not the tab opened, and sets the new tab's `opener` to null itself, so a blocked tab can be told apart.
 - 2026-12-05 (the fixer's call): Get Info prints a bigint inside an object arg as `"1n"`, and an object JSON cannot
-  write (one that holds itself) as `stableStringify` writes it. It decides which args show by the trial's stored
-  config and prints their values from the config with its unpinned paths resolved; `enableIf` is not consulted.
+  write (one that holds itself) as `stableStringify` writes it. `enableIf` is not consulted.
+- 2026-12-25 (the ruling's direction, scour fix 1748, replacing this round's stored-config call): Get Info walks the
+  resolved schema and asks `isRowVisible` of every group and leaf against the trial's config with its unpinned paths
+  resolved, the values its controls read and its frame's answers are keyed by; it reads each arg's kind from the
+  resolved leaf, and prints an unpinned arg that resolves to nothing as undefined, as the story receives it
+  (forge.shell.info D26, D33, D36, D39).
 ## Audit scour fix 222 (2026-12-05): geom path transforms
 
 - 2026-12-05 (the fixer's call): `spiroToPath` splits a segment into as many cubics as its `tolerance` needs, up to
@@ -8340,3 +8346,18 @@ Calls the lanes made without a ruling:
   step apart, and a region keeps its span; the start where none is. No emitted value ever lies in a stretch a bound
   forbids, and a request beyond such a stretch may land beyond it, as strict drags already do (ui.components.Slider.geometry
   D25, D42, D35, D39, D40, D37, D28).
+## Audit scour fix 1748 (2026-12-25): forge's accessibility panel and Get Info
+
+- 2026-12-25 (the ruling's direction, scour fix 1748): the accessibility panel keeps the pointer and the keyboard focus
+  as two sources, each naming a finding or one of its rows rather than holding nodes. Leaving or blurring clears only
+  its own source; while both stand the one entered last is highlighted, and the other shows again once it clears. An
+  item the current report no longer lists is dropped from its source, and a replaced connection starts with neither.
+  Activating a row's Highlight button focuses the button, so a click that moves no focus still highlights through the
+  focus source and blur ends it (forge.shell.a11y D5, D6, D9, D14).
+- 2026-12-25 (the ruling's direction, scour fix 1748): a forge history entry names the trial its story is in
+  (`RouteEntry.trial`), written by every caller of `setRoute` and stamped on the entry a history step arrives at.
+  A step that crosses an in-place swap swaps back the trial the entry it left names, while that trial still shows
+  that entry's story, even when another trial already shows the routed story: the step names the trial exactly, so
+  the guard against opening a story some trial shows applies only to the fallback, which looks the trial up by story
+  and then takes the focused one (forge.shell.a11y D15). labkit's `addTrial` and `swapTrial` return the id of the
+  trial they made, or null.

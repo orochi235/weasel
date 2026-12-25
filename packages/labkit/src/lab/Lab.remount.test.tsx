@@ -34,7 +34,9 @@ describe('a stored lab remounted in one commit', () => {
     );
     const { rerender } = renderWithIcons(lab('a'));
     await waitFor(() => expect(labRef?.trials).toHaveLength(1));
-    act(() => labRef?.addTrial('Stub'));
+    act(() => {
+      labRef?.addTrial('Stub');
+    });
     expect(labRef?.trials).toHaveLength(2);
     rerender(lab('b'));
     await waitFor(() => expect(labRef?.trials.length).toBeGreaterThan(0));

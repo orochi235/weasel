@@ -12,15 +12,17 @@ export interface LabContextValue {
   trials: TrialRecord[];
   /** Open a trial running `instrumentName`. `options.config` is written over
    *  that instrument's defaults, which is where a trial opened on a subject
-   *  says which subject. */
-  addTrial: (instrumentName: string, options?: AddTrialOptions) => void;
+   *  says which subject. Returns the new trial's id, or null when none was
+   *  opened. */
+  addTrial: (instrumentName: string, options?: AddTrialOptions) => string | null;
   cloneTrial: (id: string) => void;
   closeTrial: (id: string) => void;
   resetTrial: (id: string) => void;
   reorderTrials: (ids: readonly string[]) => void;
   /** Put a fresh trial running `instrumentName` in trial `id`'s place, at its
-   *  size. The replacement has a new id, and takes the focus if `id` had it. */
-  swapTrial: (id: string, instrumentName: string, options?: AddTrialOptions) => void;
+   *  size. The replacement has a new id, and takes the focus if `id` had it.
+   *  Returns the replacement's id, or null when nothing was swapped. */
+  swapTrial: (id: string, instrumentName: string, options?: AddTrialOptions) => string | null;
   /** The trial last pointed at or focused, counting focus that moved into a
    *  frame inside it. A trial `addTrial` or `cloneTrial` opens takes it. Falls
    *  back to the first trial; null only when there are none. */

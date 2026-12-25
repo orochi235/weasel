@@ -1,5 +1,5 @@
 import { renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { FrameSetup } from '../frame/FrameController';
 import { applyGlobalsTo, scopeOf, useHostConditions } from './hostConditions';
 
@@ -26,6 +26,34 @@ describe('useHostConditions', () => {
     const rule = document.head.querySelector('[data-fg-overrides]')?.textContent ?? '';
     expect(rule).toContain('.inner');
     expect(rule).toContain('--accent');
+    host.remove();
+  });
+});
+
+describe('useHostConditions onStyled', () => {
+  it('hears each write of the globals sheet: on a globals change, and on a later style call', () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const kept: { style?: (css: string) => void } = {};
+    const setup: FrameSetup = {
+      applyGlobals: (globals, target) => {
+        target.style(`a { color: ${String(globals.mode)} }`);
+        kept.style = target.style;
+      },
+    };
+    const onStyled = vi.fn();
+    const { rerender, unmount } = renderHook(
+      (globals: Record<string, unknown>) => useHostConditions(host, { hostId: 'h', globals, overrides: {}, setup, onStyled }),
+      { initialProps: { mode: 'light' } },
+    );
+    expect(onStyled).toHaveBeenCalled();
+    onStyled.mockClear();
+    rerender({ mode: 'dark' });
+    expect(onStyled).toHaveBeenCalled();
+    onStyled.mockClear();
+    kept.style!('a { color: blue }');
+    expect(onStyled).toHaveBeenCalledTimes(1);
+    unmount();
     host.remove();
   });
 });
