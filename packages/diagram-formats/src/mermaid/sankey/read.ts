@@ -3,7 +3,7 @@ import type { SankeyData, SankeyLink } from '@weasel-js/plot';
 import type { ImportResult, PlotPage } from '../../document';
 import { Warnings } from '@weasel-js/registry';
 import { lineError } from '../../lineError';
-import { chartTitle, readPageName, statementsOf } from '../common/lines';
+import { chartTitle, readPageName, statementsOf, type LineClaim } from '../common/lines';
 import { mermaidNumber } from '../common/number';
 
 /** The page a sankey is read onto. */
@@ -38,9 +38,52 @@ export function csvFields(row: string, line: number): string[] {
   }
 }
 
+/** Whether `row` ends inside a quoted field, so its CSV record goes on to the next line. */
+function quoteOpen(row: string): boolean {
+  let k = 0;
+  for (;;) {
+    while (row[k] === ' ' || row[k] === '\t') k++;
+    if (row[k] === '"') {
+      for (k++; ; k++) {
+        if (k >= row.length) return true;
+        if (row[k] === '"' && row[k + 1] === '"') k++;
+        else if (row[k] === '"') break;
+      }
+    }
+    const comma = row.indexOf(',', k);
+    if (comma < 0) return false;
+    k = comma + 1;
+  }
+}
+
+/** Whether `row` is a whole link: three fields, a flow the third. */
+function isLink(row: string, line: number): boolean {
+  try {
+    const fields = csvFields(row, line);
+    const flow = fields.length === 3 ? mermaidNumber(fields[2]!) : undefined;
+    return flow !== undefined && flow >= 0;
+  } catch {
+    return false;
+  }
+}
+
+/** A CSV record as one statement: over several lines while a quoted field is open, and a line opening `accTitle` or
+ *  `accDescr` where it is a whole link, which is then no accessibility text. Throws, naming the line the record opened
+ *  on, on a quoted field never closed. */
+const csvRecord: LineClaim = (raw, k, line) => {
+  const first = raw[k]!.trim();
+  if (/^acc(?:Title|Descr)\s*[:{]/.test(first)) return isLink(first, line) ? { text: first, last: k } : undefined;
+  let last = k;
+  while (quoteOpen(raw.slice(k, last + 1).join('\n').trim())) {
+    if (last + 1 >= raw.length) throw lineError('Mermaid', line, 'a quoted field is never closed');
+    last++;
+  }
+  return last > k ? { text: raw.slice(k, last + 1).join('\n').trim(), last } : undefined;
+};
+
 /** Reads a Mermaid `sankey-beta` (or `sankey`) diagram. Throws, naming the line, on text that is not one. */
 export function readMermaidSankey(text: string): ImportResult {
-  const src = statementsOf(text);
+  const src = statementsOf(text, csvRecord);
   if (!/^sankey(?:-beta)?$/.test(src.header.text)) throw lineError('Mermaid', src.header.line, `"${src.header.text}" is not a sankey header`);
   const links: SankeyLink[] = src.body.map(({ text: row, line }) => {
     const fields = csvFields(row, line);

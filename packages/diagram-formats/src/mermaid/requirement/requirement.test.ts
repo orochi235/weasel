@@ -139,6 +139,20 @@ describe('writing a Mermaid requirement diagram', () => {
   });
 });
 
+describe('a requirement field named accTitle or accDescr', () => {
+  it('stays a field of its block, while an accTitle outside every block still names the page', () => {
+    const text = 'requirementDiagram\n  accTitle: Shop\n  requirement r {\n    accTitle: Checkout\n    accDescr: Pay\n  }';
+    const read = page(text);
+    expect(read.name).toBe('Shop');
+    expect(read.data.nodes[0]!.rows).toEqual([
+      { kind: 'label', text: '<<requirement>>' }, { kind: 'label', text: 'r' }, { kind: 'divider' },
+      { kind: 'field', label: 'accTitle', value: 'Checkout' }, { kind: 'field', label: 'accDescr', value: 'Pay' },
+    ]);
+    const written = writeRequirementDiagram(readRequirementDiagram(text).document).text;
+    expect(page(written).data.nodes[0]!.rows).toEqual(read.data.nodes[0]!.rows);
+  });
+});
+
 describe('writing a requirement box with no name row', () => {
   it('names it by its id, never by a row past the divider', () => {
     const text = writeRequirementDiagram({ pages: [{ kind: 'graph', id: 'p', width: 100, height: 100, data: {
