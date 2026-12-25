@@ -36,7 +36,7 @@ function identifier(value: string): string {
   }).toLowerCase();
 }
 
-/** A comment is open when the end of input closes it: `/*/` included, whose star is the opener's. */
+// A comment is open when the end of input closes it, a bare slash, star and slash included: its star is the opener's.
 const openComment = (space: string): boolean => space.startsWith('/*') && (space.length < 4 || !space.endsWith('*/'));
 
 function* scan(css: string, end: { open: boolean } = { open: false }): Generator<CssToken> {
