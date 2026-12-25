@@ -1,5 +1,5 @@
 import { existsSync, globSync, lstatSync, readdirSync, readFileSync, realpathSync, type Dirent } from 'node:fs';
-import { basename, dirname, join, parse, resolve } from 'node:path';
+import { basename, dirname, join, parse, resolve, sep } from 'node:path';
 import type { IconTable } from '@weasel-js/icons';
 import { parse as parseYaml } from 'yaml';
 
@@ -139,9 +139,11 @@ export interface Reach {
  * is not built, the source tables under its `src`.
  */
 function packageTables(pkg: string, unreadable?: Unreadable): Reach {
-  // By its real path, as a bundler and a file watcher name a linked package's files.
-  const linked = lstatSync(pkg).isSymbolicLink();
-  const dir = linked ? realpathSync(pkg) : pkg;
+  // By its real path, as a bundler and a file watcher name a linked package's files. A link into a `node_modules`, as
+  // pnpm makes for every dependency, is an installed package; only one out of every `node_modules` is a workspace's.
+  const symlink = lstatSync(pkg).isSymbolicLink();
+  const dir = symlink ? realpathSync(pkg) : pkg;
+  const linked = symlink && !dir.split(sep).includes('node_modules');
   const { built, files } = declaredTables(dir, unreadable);
   // A linked package's code is served from source, so its built table can lag a glyph just added.
   const own = linked ? packageSourceTableFiles(dir, unreadable) : [];
@@ -196,7 +198,8 @@ export function workspacePackageDirs(rootDir: string, unreadable?: Unreadable): 
 
 /**
  * Every table the app at `root` can reach without a transform: its own source tables, those of
- * each package in a `node_modules` at `root` or above it, and the source tables of the workspace
+ * each package in a `node_modules` at `root` or above it and of every package those depend on, however
+ * deep it is installed (pnpm keeps none of them hoisted), and the source tables of the workspace
  * packages of the nearest workspace root above it. Dev and vitest use this, since vite pre-bundles
  * dependencies with esbuild, skipping the plugin, and a virtual module can load before the modules
  * that would reveal a table are transformed.
@@ -216,6 +219,7 @@ export function reachableTables(root: string, unreadable?: Unreadable): Reach {
     tables.push(...found.tables);
   };
   const takeFiles = (found: readonly string[]) => take({ files: found, tables: readTables(found, unreadable) });
+  const direct: string[] = [];
   takeFiles(sourceTableFilesUnder(root, unreadable));
   for (let dir = root; ; dir = dirname(dir)) {
     const workspace = workspacePackageDirs(dir, unreadable);
@@ -226,13 +230,62 @@ export function reachableTables(root: string, unreadable?: Unreadable): Reach {
       const dirs = names(nm).flatMap((d) =>
         d.startsWith('@') ? names(join(nm, d)).map((s) => join(nm, d, s)) : d.startsWith('.') ? [] : [join(nm, d)],
       );
-      for (const pkg of dirs) if (existsSync(join(pkg, 'package.json'))) take(packageTables(pkg, unreadable));
+      for (const pkg of dirs) {
+        if (!existsSync(join(pkg, 'package.json'))) continue;
+        direct.push(pkg);
+        take(packageTables(pkg, unreadable));
+      }
     }
     // A worktree's `.git` is a file, a main checkout's a directory.
     if (workspace || dir === parse(dir).root || existsSync(join(dir, '.git'))) {
+      // After every direct entry, so the nearest copy of a package still wins.
+      for (const pkg of dependenciesOf(direct, unreadable)) take(packageTables(pkg, unreadable));
       return { files: [...new Set(files)], tables: [...new Map(tables.map((t) => [t.file, t])).values()] };
     }
   }
+}
+
+/** Whether `dir` ends a climb: a workspace root, or a repository's root, past which lies another checkout. */
+const isTop = (dir: string, unreadable?: Unreadable) =>
+  existsSync(join(dir, '.git')) || dir === parse(dir).root || workspacePatterns(dir, unreadable) !== undefined;
+
+/**
+ * Every package the packages in `from` depend on, directly or not, that none of them is: each name in a manifest's
+ * `dependencies`, `optionalDependencies` and `peerDependencies`, resolved as node does, from the package's real path up
+ * through each `node_modules`, no farther than the workspace or repository root above it. That finds a package pnpm
+ * keeps beside its dependent in `.pnpm`, and one npm nests in another's `node_modules`. Each real directory once.
+ */
+function dependenciesOf(from: readonly string[], unreadable?: Unreadable): string[] {
+  const seen = new Set(from.map((p) => realpathSync(p)));
+  const tops = new Map<string, boolean>();
+  const top = (dir: string) => {
+    if (!tops.has(dir)) tops.set(dir, isTop(dir, unreadable));
+    return tops.get(dir)!;
+  };
+  const resolveFrom = (start: string, name: string): string | undefined => {
+    for (let dir = start; ; dir = dirname(dir)) {
+      const hit = join(dir, 'node_modules', name);
+      // As node: a directory that is itself a `node_modules` holds no `node_modules/<name>` to look in.
+      if (basename(dir) !== 'node_modules' && existsSync(join(hit, 'package.json'))) return hit;
+      if (top(dir) || dirname(dir) === dir) return undefined;
+    }
+  };
+  const out: string[] = [];
+  const queue = [...seen];
+  for (let real = queue.shift(); real !== undefined; real = queue.shift()) {
+    type Deps = Record<string, unknown> | undefined;
+    const manifest = readOr<{ dependencies?: Deps; optionalDependencies?: Deps; peerDependencies?: Deps }>(join(real, 'package.json'), unreadable);
+    const names = new Set([manifest?.dependencies, manifest?.optionalDependencies, manifest?.peerDependencies].flatMap((d) => (d ? Object.keys(d) : [])));
+    for (const name of names) {
+      const hit = resolveFrom(real, name);
+      const at = hit && realpathSync(hit);
+      if (!at || seen.has(at)) continue;
+      seen.add(at);
+      queue.push(at);
+      out.push(hit);
+    }
+  }
+  return out;
 }
 
 const EXTENSIONS = ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs'];

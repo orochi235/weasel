@@ -330,11 +330,13 @@ Each field given narrows; an omitted field admits everything. A table left empty
 Under `vite serve`, `virtual:weasel-icons` holds every table the plugin can reach rather than the
 named ones: vite pre-bundles `node_modules` with esbuild, which never runs the plugin, so the kit's
 refs are invisible there. Reachable means the app's own source tables (beside an `icons.gen` outside
-`node_modules` and `dist`), each package in a `node_modules` at the app's root or above it, and the
-source tables of the nearest workspace root's packages (its `workspaces` field, else its
-`pnpm-workspace.yaml`). A linked package is read from source. The walk stops at that workspace root,
-or at a directory holding `.git`, whichever comes first, since a git worktree nests inside its main
-checkout.
+`node_modules` and `dist`), each package in a `node_modules` at the app's root or above it, every
+package those depend on, resolved as node resolves it however deep it is installed (pnpm hoists none),
+and the source tables of the nearest workspace root's packages (its `workspaces` field, else its
+`pnpm-workspace.yaml`). A package linked from outside every `node_modules` is read from source; pnpm's
+links into its store are installed packages. The walk, and each dependency's resolution, stops at
+that workspace root, or at a directory holding `.git`, whichever comes first, since a git worktree
+nests inside its main checkout. A directory that will not list is skipped with a warning.
 
 A table a transform meets later, or one regenerated while the server runs, invalidates every loaded
 variant and reloads the page. That covers the table a package declares in `weaselIcons.table`, built or

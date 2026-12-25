@@ -1,7 +1,7 @@
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import { tablesFrom } from './catalog';
 import { namespaceIn } from './namespace';
 import { declaredTables, genFile, packageDirFinder, reachableTables, readTables, sourceTableFilesUnder, workspacePackageDirs } from './tables';
@@ -68,6 +68,59 @@ it("serves a linked workspace package's source table over a stale built one", ()
   symlinkSync(pkg, join(root, 'app', 'node_modules', 'pkg'));
   const fx = reachableTables(join(root, 'app')).tables.filter(({ table: t }) => t.namespace === 'fx');
   expect(fx.map(({ table: t }) => Object.keys(t.icons))).toEqual([['added']]);
+});
+
+describe('the dependencies of an installed package', () => {
+  const manifest = (dir: string, name: string, extra: object = {}) => {
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'package.json'), JSON.stringify({ name, ...extra }));
+  };
+  /** A package shipping a built table of namespace `ns`. */
+  const withTable = (dir: string, name: string, ns: string, extra: object = {}) => {
+    manifest(dir, name, { weaselIcons: { table: './dist/icons.table.json' }, ...extra });
+    mkdirSync(join(dir, 'dist'));
+    writeFileSync(join(dir, 'dist', 'icons.table.json'), JSON.stringify({ namespace: ns, owner: name, icons: {} }));
+  };
+  const namespaces = (root: string) => reachableTables(root).tables.map(({ table: t }) => t.namespace);
+
+  it('finds a table pnpm keeps beside its dependent in .pnpm, read as installed', () => {
+    const root = temp();
+    mkdirSync(join(root, '.git'));
+    const store = join(root, 'node_modules', '.pnpm');
+    manifest(join(store, 'lib@1', 'node_modules', 'lib'), 'lib', { dependencies: { ui: '1' } });
+    withTable(join(store, 'ui@1', 'node_modules', 'ui'), 'ui', 'ui', { optionalDependencies: { gone: '1' } });
+    // A stale source table an installed package happens to ship stays unread.
+    mkdirSync(join(store, 'ui@1', 'node_modules', 'ui', 'src'));
+    writeFileSync(join(store, 'ui@1', 'node_modules', 'ui', 'src', 'icons.gen.ts'), `export const icon = scopedIcon<never>('ui');\n`);
+    writeFileSync(join(store, 'ui@1', 'node_modules', 'ui', 'src', 'icons.table.json'), JSON.stringify({ namespace: 'ui', owner: 'ui', icons: { stale: { body: '' } } }));
+    symlinkSync(join(store, 'ui@1', 'node_modules', 'ui'), join(store, 'lib@1', 'node_modules', 'ui'));
+    symlinkSync(join(store, 'lib@1', 'node_modules', 'lib'), join(root, 'node_modules', 'lib'));
+    const ui = reachableTables(root).tables.filter(({ table: t }) => t.namespace === 'ui');
+    expect(ui.map(({ table: t }) => Object.keys(t.icons))).toEqual([[]]);
+  });
+
+  it('finds a copy npm nests in its dependent, a peer, and a dependency of a dependency, each once, after the direct entries', () => {
+    const root = temp();
+    mkdirSync(join(root, '.git'));
+    manifest(join(root, 'node_modules', 'lib'), 'lib', { dependencies: { mid: '1' }, peerDependencies: { peer: '1' } });
+    manifest(join(root, 'node_modules', 'lib', 'node_modules', 'mid'), 'mid', { dependencies: { deep: '1', lib: '1' } });
+    withTable(join(root, 'node_modules', 'lib', 'node_modules', 'mid', 'node_modules', 'deep'), 'deep', 'deep');
+    withTable(join(root, 'node_modules', 'peer'), 'peer', 'peer');
+    withTable(join(root, 'node_modules', 'zed'), 'zed', 'zed');
+    const found = namespaces(root);
+    expect(found.at(-1)).toBe('deep');
+    expect([...found].sort()).toEqual(['deep', 'peer', 'zed']);
+  });
+
+  it('does not climb past the repository holding the dependent', () => {
+    const outer = temp();
+    withTable(join(outer, 'node_modules', 'ui'), 'ui', 'ui');
+    const inner = join(outer, 'worktree');
+    mkdirSync(inner);
+    writeFileSync(join(inner, '.git'), 'gitdir: elsewhere\n');
+    manifest(join(inner, 'node_modules', 'lib'), 'lib', { dependencies: { ui: '1' } });
+    expect(namespaces(inner)).not.toContain('ui');
+  });
 });
 
 it("serves a worktree's own workspace tables, not the enclosing checkout's", () => {
