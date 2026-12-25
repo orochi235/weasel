@@ -1,3 +1,4 @@
+import { composedParentOf } from '@weasel-js/gestures';
 import { createEmitter } from '@weasel-js/registry';
 import type { LensSources } from '../sources/lensSource';
 
@@ -11,7 +12,8 @@ export interface LensRegionEntry<C> {
 export interface LensRegions<C> {
   /** Declares what a lens over `element` shows; returns the undeclaring. */
   register(element: HTMLElement, sources: LensSources<C>): () => void;
-  /** The registered element nearest `el`, walking up from `el` itself, and its sources. */
+  /** The registered element nearest `el`, walking up from `el` itself as it is drawn (out of a shadow root to its host),
+   *  and its sources. */
   regionOf(el: Element | null): LensRegionEntry<C> | null;
   /** Every region registered now. */
   all(): readonly LensRegionEntry<C>[];
@@ -38,7 +40,7 @@ export function createLensRegions<C>(): LensRegions<C> {
       };
     },
     regionOf(el) {
-      for (let at: Element | null = el; at; at = at.parentElement) {
+      for (let at: Element | null = el; at; at = composedParentOf(at)) {
         const entry = byElement.get(at as HTMLElement);
         if (entry) return { element: at as HTMLElement, sources: entry.sources };
       }

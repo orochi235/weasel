@@ -1,3 +1,4 @@
+import { composedParentOf } from '@weasel-js/gestures';
 import type { LoupePoint } from '../lens/lensTypes';
 
 /**
@@ -39,11 +40,35 @@ export function probeUnderLens<T>(el: Element, kind: LensProbe, fn: () => T): T 
   }
 }
 
+const LENS_CHROME = `.lk-lens-layer, [${LENS_COPY_ATTR}]`;
+
+/** Whether `el` lies in a lens layer or a lens's copy, looking out through any shadow root it is drawn in. */
+function inLensChrome(el: Element): boolean {
+  for (let at: Element | null = el; at; at = composedParentOf(at)) if (at.matches(LENS_CHROME)) return true;
+  return false;
+}
+
 /**
  * The elements of `doc` under `client`, topmost first, with every lens layer's content and every lens's copy left out:
- * whichever lens or lab they belong to, so another lab's parked lens over a region never stands in for it.
+ * whichever lens or lab they belong to, so another lab's parked lens over a region never stands in for it. A hit with
+ * an open shadow root is preceded by what its root holds there, so a region drawn inside one is found; the host stays
+ * in the list after them, for what looks outward from it.
  */
 export function elementsBeneath(doc: Document, client: LoupePoint): Element[] {
-  const stack = doc.elementsFromPoint?.(client.x, client.y) ?? [];
-  return stack.filter((hit) => !hit.closest(`.lk-lens-layer, [${LENS_COPY_ATTR}]`));
+  const out: Element[] = [];
+  const seen = new Set<Element>();
+  const visit = (hits: readonly Element[]): void => {
+    for (const hit of hits) {
+      if (seen.has(hit)) continue;
+      seen.add(hit);
+      if (inLensChrome(hit)) continue;
+      const root = hit.shadowRoot;
+      // A root's hit test also answers the outer page's elements, and the host itself: keep only what is inside it.
+      if (root)
+        visit((root.elementsFromPoint?.(client.x, client.y) ?? []).filter((h) => h !== hit && root.contains(h)));
+      out.push(hit);
+    }
+  };
+  visit(doc.elementsFromPoint?.(client.x, client.y) ?? []);
+  return out;
 }

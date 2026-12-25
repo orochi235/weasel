@@ -157,6 +157,31 @@ describe('createRoutedSource', () => {
     },
   );
 
+  it('routes to a region inside an open shadow root, and walks out of the root past one without the kind', () => {
+    const { slot } = page();
+    const outer = document.createElement('div');
+    const host = document.createElement('div');
+    outer.append(host);
+    document.body.append(outer);
+    const root = host.attachShadow({ mode: 'open' });
+    const region = document.createElement('div');
+    const leaf = document.createElement('span');
+    region.append(leaf);
+    root.append(region);
+    vi.mocked(document.elementsFromPoint).mockImplementation(() => [host, outer, document.body]);
+    // A root's hit test answers its own host and the page outside it too.
+    root.elementsFromPoint = () => [leaf, region, host, outer, document.body];
+    const regions = createLensRegions<null>();
+    const inner = fakeSource('aaaaaa');
+    const enclosing = fakeSource('bbbbbb', 'pixels');
+    regions.register(outer, { pixels: enclosing });
+    regions.register(region, { live: inner });
+    createRoutedSource(regions, 'live', null).attach(slot, request(10, 10));
+    expect(inner.attached).toEqual([slot]);
+    createRoutedSource(regions, 'pixels', null).attach(slot, request(10, 10));
+    expect(enclosing.attached).toEqual([slot]);
+  });
+
   it('uses the fallback over no region', () => {
     const { slot } = page();
     const regions = createLensRegions<null>();

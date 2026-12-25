@@ -55,4 +55,15 @@ describe('createLensRegions', () => {
     second();
     expect(regions.regionOf(el)).toBeNull();
   });
+
+  it('walks out of a shadow root to the regions around its host', () => {
+    const regions = createLensRegions<null>();
+    const outer = document.createElement('div');
+    const host = document.createElement('div');
+    outer.append(host);
+    const leaf = document.createElement('i');
+    host.attachShadow({ mode: 'open' }).append(leaf);
+    regions.register(outer, { live });
+    expect(regions.regionOf(leaf)?.element).toBe(outer);
+  });
 });

@@ -1,3 +1,4 @@
+import { composedParentOf } from '@weasel-js/gestures';
 import { createEmitter } from '@weasel-js/registry';
 import type { LensSourceKind, LoupePoint } from '../lens/lensTypes';
 import type { Remeasurable } from '../lens/useLensRemeasure';
@@ -29,11 +30,17 @@ function chooseAt<C>(
   client: LoupePoint,
 ): LensSource<C> | null {
   const top = elementsBeneath(doc, client)[0] ?? null;
-  for (let r = regions.regionOf(top); r; r = regions.regionOf(r.element.parentElement)) {
+  for (let r = regions.regionOf(top); r; r = regions.regionOf(composedParentOf(r.element))) {
     const source = r.sources[kind];
-    if (source && !(slot && r.element.contains(slot))) return source;
+    if (source && !(slot && holds(r.element, slot))) return source;
   }
   return null;
+}
+
+/** Whether `outer` holds `el` as the page draws it, through any shadow root between them. */
+function holds(outer: Element, el: Element): boolean {
+  for (let at: Element | null = el; at; at = composedParentOf(at)) if (at === outer) return true;
+  return false;
 }
 
 /** One lens cell: its slot, its latest request, the source it was handed to, and that source's handle. */
