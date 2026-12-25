@@ -24,6 +24,7 @@ export {
   applyPathWarp,
   planeOver,
   clothOver,
+  clothUvMap,
   moveWarpControl,
   pathWarpMap,
   resizeCloth,

@@ -6,9 +6,9 @@
  * the kind, the controls of a fresh one are shown where it would start.
  */
 import {
-  transformPoint, ellipsePath, pathFromD, polylineFromPoints, type Affine, type Point, type PolygonPath,
+  transformPoint, ellipsePath, polylineFromPoints, type Affine, type Point,
 } from '@weasel-js/geom';
-import { pathWarpMap, warpControls, type PathWarp } from '@weasel-js/geom/warp';
+import { clothUvMap, warpControls, type PathWarp } from '@weasel-js/geom/warp';
 import type { DrawCommand } from '@weasel-js/renderer';
 import {
   type Affordance, type AffordanceRegion, type ChromeState, CHROME_COLORS, chromeColorFrom, composeAffordanceLayer, PATH_OVERLAY_SIZES,
@@ -18,7 +18,6 @@ import { type CreateOutlinesAdapter } from '../outlines/createOutlines';
 import { warpLeavesOf } from './warpSelection';
 import type { WarpHandleScratch, WarpLive } from './warpActions';
 import { freshWarp, freshWarpBox, splitByWarp, type WarpKind, type WarpSettings } from './warpTargets';
-import type { WarpRect } from '@weasel-js/geom/warp';
 
 /** The id of the layer showing a `kind` warp's controls. A binding reaches
  *  its controls through `affordance:layer:<id>`. */
@@ -42,8 +41,6 @@ export interface WarpHandleLayerSource {
 interface ControlGroup {
   warpId: string | null;
   warp: PathWarp;
-  /** The path the warp is laid over, in the warp's frame. */
-  source: PolygonPath;
   toWorld: Affine;
 }
 
@@ -53,10 +50,6 @@ const PIN_RADIUS_PX = PATH_OVERLAY_SIZES.handleDotRadiusPx;
 const LINE_SAMPLES = 12;
 const IDENTITY: Affine = [1, 0, 0, 1, 0, 0];
 
-/** A closed polygon around `box`: what a fresh warp over text alone is laid on. */
-const boxPath = (b: WarpRect): PolygonPath =>
-  pathFromD(`M ${b.x} ${b.y} H ${b.x + b.width} V ${b.y + b.height} H ${b.x} Z`) as PolygonPath;
-
 /** One group per warp the operands share, then one for a fresh warp over
  *  whatever of their paths hold none and their text. */
 function groupsOf(src: WarpHandleLayerSource, state: ChromeState): ControlGroup[] {
@@ -64,16 +57,16 @@ function groupsOf(src: WarpHandleLayerSource, state: ChromeState): ControlGroup[
   if (!scene || !src.active()) return [];
   const outlines = src.outlines?.();
   const leaves = warpLeavesOf(scene, src.operands?.() ?? state.selection, outlines, (id) => src.live.get(id));
-  const { held, bare } = splitByWarp(leaves.paths, src.kind);
+  const { held } = splitByWarp(leaves.paths, src.kind);
   const box = freshWarpBox(scene, leaves, src.kind);
   const out: ControlGroup[] = [];
   const seen = new Set<string>();
   for (const t of held) {
     if (seen.has(t.held.id)) continue;
     seen.add(t.held.id);
-    out.push({ warpId: t.held.id, warp: t.held.warp, source: t.held.source, toWorld: t.toWorld });
+    out.push({ warpId: t.held.id, warp: t.held.warp, toWorld: t.toWorld });
   }
-  if (box) out.push({ warpId: null, warp: freshWarp(src.kind, box, src.settings()), source: bare[0]?.path ?? boxPath(box), toWorld: IDENTITY });
+  if (box) out.push({ warpId: null, warp: freshWarp(src.kind, box, src.settings()), toWorld: IDENTITY });
   return out;
 }
 
@@ -107,9 +100,10 @@ function guideLines(group: ControlGroup): Point[][] {
     return [[...c, c[0]]];
   }
   if (warp.kind !== 'cloth') return [];
-  const map = pathWarpMap(warp, group.source);
-  const { box, mesh } = warp;
-  const at = (u: number, v: number) => toWorld(m, map({ x: box.x + u * box.width, y: box.y + v * box.height }));
+  // Sampled in (u, v) itself: a round trip through the box would put every row on the first over a box of no height.
+  const uv = clothUvMap(warp);
+  const { mesh } = warp;
+  const at = (u: number, v: number) => toWorld(m, uv(u, v));
   const lines: Point[][] = [];
   for (let i = 0; i <= mesh.rows; i++) {
     const n = mesh.cols * LINE_SAMPLES;
