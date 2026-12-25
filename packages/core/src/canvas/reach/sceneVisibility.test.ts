@@ -219,6 +219,19 @@ describe('render visibility: a pruned walk paints what the full walk paints', ()
     expect(cull(viewAt(0), ['a'])(null, scene.roots).length).toBeLessThan(10);
   });
 
+  it('paints a copy a container on one plane makes of a child on another, at every camera', () => {
+    const scene = createScene<Data, Layer, Pose>({ systemLayers: [{ id: 'a' }, { id: 'b', parallax: { pan: 1, zoom: 2 } }] });
+    for (let i = 0; i < 600; i++) scene.add({ kind: 'mark', layer: 'a', pose: { x: 9000 + i * 10, y: 9000, width: 5, height: 5 }, data: { shape: 'rect' } });
+    const g = scene.add({ kind: 'group', layer: 'a', pose: { x: 0, y: 0, width: 1, height: 1 }, data: {}, copiesFromPose: () => [translate(600, 0)] });
+    scene.add({ kind: 'mark', layer: 'b', parent: g, pose: { x: 0, y: 0, width: 40, height: 40 }, data: { shape: 'rect' } });
+    for (const x of [-1400, -600, 0, 300, 700, 1000, 1500]) {
+      for (const s of [0.5, 1, 2]) {
+        const view = { x, y: -50, scale: { x: s, y: s } };
+        expect(frame(scene, view).cmds, `${x} @ ${s}`).toBe(__withoutSubtreeCullForTest(() => frame(scene, view)).cmds);
+      }
+    }
+  });
+
   it('keeps a bounded number of indexes when each render brings a new paintBounds', () => {
     const scene = createScene<Data, Layer, Pose>({ systemLayers: [{ id: 'a' }, { id: 'b' }] });
     for (let i = 0; i < 600; i++) scene.add({ kind: 'mark', layer: 'a', pose: { x: i, y: 0, width: 5, height: 5 }, data: { shape: 'rect' } });

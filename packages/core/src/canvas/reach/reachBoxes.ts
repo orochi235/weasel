@@ -158,7 +158,7 @@ export class ReachBoxes {
     let reach = unionInto(slab.data, at, BOX_NONE, slab.data, slab.ownAt(rec), rec.own, dim);
     const { kind, tags, growth } = kids.length === 0 && rec.wide === null ? NO_REACH : this.childrenReach(rec, kids);
     reach = unionInto(slab.data, at, reach, image, 0, kind, dim);
-    const images = rec.id !== null && kind !== BOX_NONE ? this.source.imagesOf?.(rec.id) ?? null : null;
+    const images = rec.id !== null && kind !== BOX_NONE ? this.source.imagesOf?.(rec.id, tags) ?? null : null;
     rec.images = images !== null && images.length > 0 ? images : null;
     const own = rec.images !== null && kind === BOX_SOME ? imageGrowth(rec.images, image.slice(0, 2 * dim), dim) : 1;
     rec.growth = growth * (own === 'all' ? 1 : Math.max(1, own));

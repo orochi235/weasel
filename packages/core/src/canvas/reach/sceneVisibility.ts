@@ -24,7 +24,8 @@ import { sceneCullPaintBounds } from '../sceneSlotWiring';
 import type { SubtreeCullFor } from '../buildSceneTree';
 import { affineImage, writeBounds } from './boxes2d';
 import { createReachTree, type ReachTree } from './reachTree';
-import { BOX_ALL, BOX_NONE, BOX_SOME, type BoxKind, type ReachQuery, type ReachRegion, type ReachSource } from './reachTypes';
+import { layerPlanes } from './planeCrossings';
+import { BOX_ALL, BOX_NONE, BOX_SOME, type BoxImage, type BoxKind, type ReachQuery, type ReachRegion, type ReachSource } from './reachTypes';
 
 type AnyNode = Node<unknown, string, unknown>;
 type AnyScene = Scene<unknown, string, unknown>;
@@ -135,18 +136,22 @@ class SceneVisibility {
   }
 
   private source(octaves: ReadonlyMap<string, View>): ReachSource {
-    return sceneReachSource(this.scene, this.paintBounds, this.toPose, octaves, this.tagOf);
+    return sceneReachSource(this.scene, this.paintBounds, this.toPose, octaves, this.tagOf, { crossPlaneCopies: true });
   }
 
 
 }
 
 /** A reach source over `scene`'s paint boxes, by `paintBounds` at each layer's view in `octaves`, its nodes tagged by
- *  `tagOf` their layer. */
+ *  `tagOf` their layer. With `crossPlaneCopies`, a container that draws copies of a descendant on another parallax
+ *  plane reaches everywhere: the walk conjugates such a copy by the camera's plane map, so its image moves with the
+ *  camera and no box kept across cameras holds it. A tiled layer draws any such node live, so its sources leave it off. */
 export function sceneReachSource(
   scene: AnyScene, paintBounds: PaintBoundsFn<AnyNode, unknown>, toPose: ToPose | undefined,
   octaves: ReadonlyMap<string, View>, tagOf: (layer: string) => number,
+  { crossPlaneCopies = false }: { crossPlaneCopies?: boolean } = {},
 ): ReachSource {
+  const otherPlanes = crossPlaneCopies ? otherPlaneTags(scene, tagOf) : null;
   const reachBounds = paintBounds === defaultPaintBounds ? defaultReachBounds : paintBounds;
   const bounds = sceneCullPaintBounds(scene, reachBounds, shownLookup(scene), toPose);
   const painted = scenePaintedPoseOf(scene, toPose as never) as (node: AnyNode) => unknown;
@@ -178,6 +183,8 @@ export function sceneReachSource(
     dim: 2,
     changesSince: (token) => {
       const changed = scene.changesSince(token);
+      // A layer's parallax changing names no node; every copy is asked again after it.
+      if (changed.ids === 'unknown') otherPlanes?.reset();
       // A marker's shape lands outside the scene, and moves every box that draws one.
       if (markerGeneration() === markers) return changed;
       markers = markerGeneration();
@@ -210,12 +217,43 @@ export function sceneReachSource(
       const node = scene.get(asNodeId(id));
       return node === undefined ? 0 : 1 << tagOf(node.layer);
     },
-    imagesOf: (id) => {
+    imagesOf: (id, childTags = 0) => {
       const node = scene.get(asNodeId(id));
       if (node?.copiesFromPose === undefined) return null;
       const copies = ownCopiesOf(node as CopyBearing<unknown>, drawnAtPose(node));
-      return copies.length > 0 ? copies.map(affineImage) : null;
+      if (copies.length === 0) return null;
+      if (otherPlanes !== null && (childTags & otherPlanes.of(node.layer)) !== 0) return [UNBOUNDED_IMAGE];
+      return copies.map(affineImage);
     },
+  };
+}
+
+/** An image no finite box holds. */
+const UNBOUNDED_IMAGE: BoxImage = () => BOX_ALL;
+
+/** Per layer, the tags of the layers on another parallax plane than it, read again after `reset`: none while no layer
+ *  is a plane, and the shared overflow tag, and any tag no layer now holds, whenever one is. */
+function otherPlaneTags(scene: AnyScene, tagOf: (layer: string) => number): { of(layer: string): number; reset(): void } {
+  let masks: Map<string, number> | null = null;
+  return {
+    of(layer) {
+      if (masks === null) {
+        masks = new Map();
+        const planes = layerPlanes(scene.layers);
+        if (planes !== null) {
+          let held = 0;
+          for (const l of scene.layers) held |= 1 << tagOf(l.id);
+          const stray = ~held | (1 << TAG_BITS);
+          for (const l of scene.layers) {
+            let mask = stray;
+            for (const m of scene.layers) if (planes.get(m.id) !== planes.get(l.id)) mask |= 1 << tagOf(m.id);
+            masks.set(l.id, mask & ~(tagOf(l.id) < TAG_BITS ? 1 << tagOf(l.id) : 0));
+          }
+        }
+      }
+      return masks.get(layer) ?? (masks.size === 0 ? 0 : ~0);
+    },
+    reset() { masks = null; },
   };
 }
 
