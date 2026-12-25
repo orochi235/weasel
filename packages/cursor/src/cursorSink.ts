@@ -106,7 +106,10 @@ function paintedWriter(): (painted: PaintedCursorState | undefined, want: Painte
     if (superseded()) return false;
     if (want.override) writeOverride(painted, at, want.override);
     else clearOverride(painted, at);
-    return !superseded();
+    if (superseded()) return false;
+    // Holding neither slot, the sink has nothing there to give back, and must not keep the state alive.
+    if (!at.base && !at.override && attachments.get(painted) === at) attachments.delete(painted);
+    return true;
   };
 }
 

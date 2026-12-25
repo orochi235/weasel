@@ -1,3 +1,5 @@
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { createCursorSink } from './cursorSink';
 import { brushRing } from './brushRing';
@@ -15,6 +17,27 @@ function harness(initial = '') {
 }
 
 describe('createCursorSink', () => {
+  it('lets go of a painted state once it holds neither slot there, while the sink lives on', async () => {
+    setFlagsFromString('--expose-gc');
+    const gc = runInNewContext('gc') as () => void;
+    const el = { style: { cursor: '' } };
+    let painted: ReturnType<typeof createPaintedCursorState> | undefined = createPaintedCursorState();
+    const sink = createCursorSink({ element: () => el, painted: () => painted });
+    const held = new WeakRef(painted);
+    sink.setBase(ring);
+    sink.setOverride({ kind: 'css', css: 'grab' });
+    sink.setOverride(null);
+    sink.release!();
+    painted = undefined;
+    await new Promise((resolve) => { setTimeout(resolve, 0); });
+    gc();
+    expect(held.deref()).toBeUndefined();
+    // Still a working sink.
+    painted = createPaintedCursorState();
+    sink.setBase(ring);
+    expect(painted.active()).toBe(true);
+  });
+
   it('gives the element and the painted base back on release, after any override clears', () => {
     const { el, painted, sink } = harness('help');
     sink.setBase(ring);
