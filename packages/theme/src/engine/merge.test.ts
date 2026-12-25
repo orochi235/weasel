@@ -228,14 +228,14 @@ describe('a three-theme chain whose grandchild adds an axis value', () => {
     name: 'root',
     axes: { density: { default: 'comfortable', values: { comfortable: {}, compact: {} } } },
     ramps: { a: { kind: 'lightness', steps: ['b-c'], lightness: { by: 'density', comfortable: [0.9, 0.2], compact: [0.8, 0.3] } } },
-    pins: { edge: '#111111' },
+    pins: { edge: { value: '#111111', type: 'color' } },
   };
   const middle: ThemeDefinition = {
     name: 'middle',
     extends: 'root',
     axes: { mode: { default: 'dark', values: { dark: {}, light: {} } } },
     ramps: { 'a-b': { kind: 'lightness', steps: { by: 'mode', dark: ['c'], light: ['c'], dim: ['d'] }, lightness: [0.5, 0.5] } },
-    pins: { edge: { by: 'mode', light: '#eeeeee' } },
+    pins: { edge: { by: 'mode', light: { value: '#eeeeee', type: 'color' } } },
   };
   const leaf: ThemeDefinition = { name: 'leaf', extends: 'middle', axes: { mode: { default: 'dark', values: { dim: {} } } } };
   const chain: Record<string, ThemeDefinition> = { root, middle };
@@ -255,11 +255,11 @@ describe('a three-theme chain whose grandchild adds an axis value', () => {
 
 describe('a child component with a branch at only some selections', () => {
   const axes = { mode: { default: 'dark', values: { dark: {}, light: {} } } };
-  const child: ThemeDefinition = { name: 'child', extends: 'parent', components: { badge: { by: 'mode', dark: '#000000' } } };
+  const child: ThemeDefinition = { name: 'child', extends: 'parent', components: { badge: { by: 'mode', dark: { value: '#000000', type: 'color' } } } };
   const parents: Record<string, object> = {
-    pin: { pins: { badge: '#ffffff' } },
+    pin: { pins: { badge: { value: '#ffffff', type: 'color' } } },
     semantic: { semantics: { badge: { value: '#ffffff', type: 'color' } } },
-    component: { components: { badge: '#ffffff' } },
+    component: { components: { badge: { value: '#ffffff', type: 'color' } } },
   };
 
   for (const [kind, layers] of Object.entries(parents)) {

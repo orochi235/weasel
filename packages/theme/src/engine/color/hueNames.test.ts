@@ -7,6 +7,6 @@ describe('uniqueNames', () => {
   });
 
   it('keeps a hue name off a name an anchor spells out', () => {
-    expect(uniqueNames([275, 275, 0], ['blue', undefined, 'blue-2'])).toEqual(['blue', 'blue-3', 'blue-2']);
+    expect(uniqueNames([260, 260, 0], ['blue', undefined, 'blue-2'])).toEqual(['blue', 'blue-3', 'blue-2']);
   });
 });
