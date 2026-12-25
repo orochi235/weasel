@@ -3,7 +3,7 @@ import { asNodeId, createScene, encodeSceneDocument, type RectPose } from '@weas
 import { STOAT_SCENE } from '../27-clipboard/document';
 import { addBox } from '../27-clipboard/edits';
 import type { StoatData, StoatLayer } from '../27-clipboard/model';
-import { openFromFile } from './file';
+import { openFromFile } from '../27-clipboard/file';
 
 const disk = vi.hoisted(() => ({ picks: [] as unknown[] }));
 vi.mock('@weasel-js/storage', () => ({ pickFile: () => Promise.resolve(disk.picks.shift() ?? null), downloadBlob: () => {} }));

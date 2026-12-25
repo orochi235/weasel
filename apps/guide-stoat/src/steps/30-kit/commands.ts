@@ -8,7 +8,7 @@ import { canAddPage } from '../23-containers/canAddPage';
 import type { StoatLayer, StoatData } from '../27-clipboard/model';
 import { PAGE_SIZE } from '../27-clipboard/document';
 import { canRecolor, recolor } from '../27-clipboard/edits';
-import { openFromFile, saveToFile } from './file';
+import { openFromFile, saveToFile } from '../27-clipboard/file';
 import { shownPage, sizeOf, viewForPage } from './pages';
 
 /** How far the zoom commands may zoom: 25% to 400%. */
