@@ -8,10 +8,13 @@ import { commitOps } from './defaultCommitAdapter';
  *  happen. */
 export type TransformFinisher = (ops: Op[], label: string) => Op[] | null;
 
-/** A node as a transform frame previews it: its stored pose, and its data where that changes. */
+/** A node as a transform frame previews it: its stored pose where the follower puts it somewhere, and its data where
+ *  that changes. A node with no `pose` changes only its data, and stays where the frame or an earlier follower puts it.
+ *  A pose given for a node the frame or an earlier follower poses pins it there, even its stored pose; a stored pose
+ *  for a node nothing else poses pins nothing, so a derived node keeps deriving. */
 export interface TransformPreviewNode {
   id: string;
-  pose: unknown;
+  pose?: unknown;
   data?: unknown;
 }
 
@@ -78,18 +81,25 @@ export function createTransformCommit(deps: ActionDeps): ((ops: Op[], label: str
   return (ops, label) => commitTransformOps(deps, ops, label);
 }
 
-/** What the followers preview of one frame: the scene's nodes it changes, by id, and those it adds. */
+/** What the followers preview of one frame: the scene's nodes it changes, by id, those it adds, and the poses it pins,
+ *  by id: each follower pose that puts a node somewhere, as the commit leaves it. */
 interface FollowersPreview {
   others: ReadonlyMap<string, TransformPreviewNode>;
   adds: readonly ProposedNode[];
+  pins: ReadonlyMap<string, unknown>;
 }
 
-const NOTHING_FOLLOWS: FollowersPreview = { others: new Map(), adds: [] };
+const NOTHING_FOLLOWS: FollowersPreview = { others: new Map(), adds: [], pins: new Map() };
 
 /** Every follower's preview of `frame`, each reading the frame with the poses and data the ones before it previewed. */
-function previewFollowers(followers: readonly TransformFollower[], frame: ReadonlyMap<string, unknown>, inScene: (id: string) => boolean): FollowersPreview {
+function previewFollowers(
+  followers: readonly TransformFollower[],
+  frame: ReadonlyMap<string, unknown>,
+  storedPose: (id: string) => { pose: unknown } | undefined,
+): FollowersPreview {
   const out = new Map<string, TransformPreviewNode>();
   const adds: ProposedNode[] = [];
+  const pins = new Map<string, unknown>();
   let seen = frame;
   const data = new Map<string, unknown>();
   for (const follower of followers) {
@@ -97,28 +107,38 @@ function previewFollowers(followers: readonly TransformFollower[], frame: Readon
     if (more.length === 0) continue;
     const next = new Map(seen);
     for (const node of more) {
-      if ('layer' in node && !inScene(node.id)) {
+      const stored = storedPose(node.id);
+      if ('layer' in node && stored === undefined) {
         adds.push(node);
         continue;
       }
       const had = out.get(node.id);
-      out.set(node.id, node.data === undefined && had?.data !== undefined ? { ...node, data: had.data } : node);
+      const pose = node.pose !== undefined ? node.pose : had?.pose;
+      const nodeData = node.data !== undefined ? node.data : had?.data;
+      out.set(node.id, {
+        ...node,
+        ...(pose !== undefined ? { pose } : {}),
+        ...(nodeData !== undefined ? { data: nodeData } : {}),
+      });
       if (node.data !== undefined) data.set(node.id, node.data);
+      if (node.pose === undefined) continue;
+      // A pose for a node the frame or an earlier follower poses pins it, its stored one included.
+      if (node.pose !== stored?.pose || frame.has(node.id) || pins.has(node.id)) pins.set(node.id, node.pose);
       next.set(node.id, node.pose);
     }
     seen = next;
   }
-  return { others: out, adds };
+  return { others: out, adds, pins };
 }
 
 /** The preview half of a whole-node transform drag: its own previews, and
  *  the other nodes each frame changes with them. */
 export interface TransformPreview {
   /** What the drag publishes to the scene's pose overrides: the frame's own
-   *  poses, and each follower's pose that is not the node's own, over the
-   *  frame's for a node both pose, as the commit leaves it. A follower
-   *  answering a node's own pose pins nothing, so a derived node keeps
-   *  deriving. */
+   *  poses, and each follower's pose over the frame's for a node both pose, as
+   *  the commit leaves it, the node's stored pose included. A follower
+   *  answering the stored pose of a node nothing else poses pins nothing, so a
+   *  derived node keeps deriving. */
   poses(): ReadonlyMap<NodeId, unknown>;
   /** The handle's `previewIds`: the frame's ids, then the followers'. */
   previewIds(): Iterable<string>;
@@ -148,18 +168,25 @@ export function createTransformPreview(
   let posed: ReadonlyMap<NodeId, unknown> = new Map();
   const read = (): FollowersPreview => {
     const now = previews();
+    // The close empties the frame in place, keeping its identity: an empty frame is a closed one, whatever is memoized.
+    if (now.size === 0) {
+      seen = null;
+      following = NOTHING_FOLLOWS;
+      posed = now;
+      return following;
+    }
     if (now !== seen) {
       seen = now;
-      following = followers.length === 0 || now.size === 0
+      following = followers.length === 0
         ? NOTHING_FOLLOWS
-        : previewFollowers(followers, now as ReadonlyMap<string, unknown>, (id) => scene.get(id as NodeId) !== undefined);
+        : previewFollowers(followers, now as ReadonlyMap<string, unknown>, (id) => scene.get(id as NodeId));
       let moved: Map<NodeId, unknown> | null = null;
-      for (const [id, node] of following.others) {
+      for (const [id, pose] of following.pins) {
         const nid = id as NodeId;
         // A follower's pose for a node the frame poses too wins, as its op lands after the frame's in the commit.
-        if (node.pose === now.get(nid) || node.pose === scene.get(nid)?.pose) continue;
+        if (pose === now.get(nid)) continue;
         moved ??= new Map(now);
-        moved.set(nid, node.pose);
+        moved.set(nid, pose);
       }
       posed = moved ?? now;
     }
@@ -173,13 +200,9 @@ export function createTransformPreview(
     previewIds: () => {
       const more = read().others;
       const own = previews();
-      // The close empties the frame in place, so the memo still holds its followers.
-      return more.size === 0 || own.size === 0 ? own.keys() : [...own.keys(), ...[...more.keys()].filter((id) => !own.has(id as NodeId))];
+      return more.size === 0 ? own.keys() : [...own.keys(), ...[...more.keys()].filter((id) => !own.has(id as NodeId))];
     },
     previewData: (id) => read().others.get(id)?.data ?? null,
-    previewAdds: () => {
-      const { adds } = read();
-      return previews().size === 0 ? NOTHING_FOLLOWS.adds : adds;
-    },
+    previewAdds: () => read().adds,
   };
 }

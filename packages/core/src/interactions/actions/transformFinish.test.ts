@@ -16,14 +16,34 @@ describe('createTransformPreview', () => {
     expect(preview.poses().get('a' as NodeId)).toEqual({ x: 9 });
   });
 
-  it('keeps the frame\'s pose where a follower answers the node\'s own', () => {
+  it('keeps the frame\'s pose where a follower changes only the node\'s data', () => {
     const stored = { kid: { x: 1 } };
     const held = { x: 2 };
-    const follower: TransformFollower = { preview: () => [{ id: 'kid', pose: stored.kid, data: { shown: true } }], finish: (ops) => [...ops] };
+    const follower: TransformFollower = { preview: () => [{ id: 'kid', data: { shown: true } }], finish: (ops) => [...ops] };
     const frame = new Map<NodeId, unknown>([['kid' as NodeId, held]]);
     const preview = createTransformPreview({ transformFollowers: [follower] } as never, scene(stored), () => frame);
     expect(preview.poses().get('kid' as NodeId)).toBe(held);
     expect(preview.previewData('kid')).toEqual({ shown: true });
+  });
+
+  it('pins a dragged node a follower restores to its stored pose there, as the commit leaves it', () => {
+    const stored = { a: { x: 0 } };
+    const follower: TransformFollower = { preview: () => [{ id: 'a', pose: stored.a }], finish: (ops) => [...ops] };
+    const frame = new Map<NodeId, unknown>([['a' as NodeId, { x: 9 }]]);
+    const preview = createTransformPreview({ transformFollowers: [follower] } as never, scene(stored), () => frame);
+    expect(preview.poses().get('a' as NodeId)).toBe(stored.a);
+  });
+
+  it('keeps an earlier follower\'s pose where a later one changes only data, and pins nothing for a stored pose nobody else gives', () => {
+    const stored = { a: { x: 0 }, kid: { x: 1 }, free: { x: 5 } };
+    const laidOut = { x: 3 };
+    const first: TransformFollower = { preview: () => [{ id: 'kid', pose: laidOut }, { id: 'free', pose: stored.free }], finish: (ops) => [...ops] };
+    const second: TransformFollower = { preview: () => [{ id: 'kid', data: { later: true } }], finish: (ops) => [...ops] };
+    const frame = new Map<NodeId, unknown>([['a' as NodeId, { x: 9 }]]);
+    const preview = createTransformPreview({ transformFollowers: [first, second] } as never, scene(stored), () => frame);
+    expect(preview.poses().get('kid' as NodeId)).toBe(laidOut);
+    expect(preview.poses().has('free' as NodeId)).toBe(false);
+    expect(preview.previewData('kid')).toEqual({ later: true });
   });
 
   it('hands a node a follower adds to previewAdds alone, until the frame empties', () => {
@@ -40,6 +60,20 @@ describe('createTransformPreview', () => {
     expect([...preview.poses().keys()]).toEqual(['a']);
     expect(seen).toEqual([['a'], ['a']]);
     frame.clear();
+    expect(preview.previewAdds()).toEqual([]);
+  });
+
+  it('answers nothing from any accessor once the frame empties in place', () => {
+    const moved = { x: 5 };
+    const follower: TransformFollower = { preview: () => [{ id: 'kid', pose: moved, data: { shown: true } }], finish: (ops) => [...ops] };
+    const frame = new Map<NodeId, unknown>([['a' as NodeId, { x: 9 }]]);
+    const preview = createTransformPreview({ transformFollowers: [follower] } as never, scene({ a: { x: 0 }, kid: { x: 1 } }), () => frame);
+    expect(preview.poses().get('kid' as NodeId)).toBe(moved);
+    expect(preview.previewData('kid')).toEqual({ shown: true });
+    frame.clear();
+    expect([...preview.poses().keys()]).toEqual([]);
+    expect([...preview.previewIds()]).toEqual([]);
+    expect(preview.previewData('kid')).toBeNull();
     expect(preview.previewAdds()).toEqual([]);
   });
 

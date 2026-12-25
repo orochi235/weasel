@@ -53,7 +53,7 @@ function followers(
     const e = offsetOf(plane, before(ends[1]!), after(ends[1]!));
     if (Math.abs(d.x - e.x) > EPS || Math.abs(d.y - e.y) > EPS || (d.x === 0 && d.y === 0)) continue;
     const data = node.data as Record<string, unknown>;
-    out.push({ id: node.id, pose: node.pose, data: { ...data, diagram: carried(edge, d) } });
+    out.push({ id: node.id, data: { ...data, diagram: carried(edge, d) } });
   }
   return out;
 }
