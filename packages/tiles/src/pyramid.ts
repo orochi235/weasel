@@ -103,7 +103,9 @@ export class TilePyramid<K, V, P> {
   }
 
   /** The bake of `key` out now was thrown away: nothing of it will arrive, and its next bake starts over
-   *  from content after every edit so far, whatever edit met the bake thrown away. */
+   *  from content after every edit so far, whatever edit met the bake thrown away. A baker that cancels a
+   *  bake calls this: the pyramid keeps a record of every bake it stopped polling until that tile is asked
+   *  for again or restarted. */
   restartBake(key: K): void {
     this.bakes.restart(this.opts.scheme.idOf(key));
   }
