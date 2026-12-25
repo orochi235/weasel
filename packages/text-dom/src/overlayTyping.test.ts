@@ -356,6 +356,14 @@ describe('typingHandlers: a paste or a drop whose input carries no data', () => 
     expect(domToRuns(overlay)).toEqual([{ text: 'abZ' }]);
   });
 
+  it('takes a script\'s plain beforeinput, which names no input type, with no paste or drop before it', () => {
+    const { overlay, onBeforeInput } = mount();
+    runsToDom([{ text: 'ab' }], overlay);
+    caretAt(overlay.firstChild!.firstChild!, 2);
+    expect(() => onBeforeInput(new Event('beforeinput') as InputEvent)).not.toThrow();
+    expect(domToRuns(overlay)).toEqual([{ text: 'ab' }]);
+  });
+
   it('spends a paste event\'s transfer on the one paste it made', () => {
     const { overlay, onBeforeInput, onPaste } = mount();
     runsToDom([{ text: 'ab' }], overlay);

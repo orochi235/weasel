@@ -126,9 +126,13 @@ export function typingHandlers(overlay: HTMLElement, host: TypingHost): {
   let onLanded: (() => void) | null = null;
   /** The transfer of the last `paste` or `drop`, for the `beforeinput` of that kind it goes on to make. */
   let transfer: { inputType: string; data: Transfer } | null = null;
+  /** The transfer the `paste` or `drop` before `ie` held, where `ie` is the input it makes. A script's plain
+   *  `beforeinput` names no input type, and so is none. */
+  const heldFor = (ie: InputEvent): Transfer | null =>
+    transfer !== null && transfer.inputType === ie.inputType ? transfer.data : null;
   /** The transfer `ie` carries, or the one its `paste` or `drop` did, spent by reading it. */
   const transferOf = (ie: InputEvent): Transfer | null => {
-    const held = transfer?.inputType === ie.inputType ? transfer.data : null;
+    const held = heldFor(ie);
     if (held) transfer = null;
     return ie.dataTransfer ?? held;
   };
@@ -177,7 +181,7 @@ export function typingHandlers(overlay: HTMLElement, host: TypingHost): {
   const onBeforeInput = (ie: InputEvent): void => {
     onLanded = null;
     // What a paste or a drop the browser goes on to make itself puts in, read before `intercept` spends it.
-    const held = transfer?.inputType === ie.inputType ? transfer.data : null;
+    const held = heldFor(ie);
     intercept(ie);
     if (ie.defaultPrevented) return;
     const at = replacedOffsets(overlay, ie, host);
