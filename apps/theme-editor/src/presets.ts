@@ -44,11 +44,13 @@ const SHIPPED: readonly Pick<Preset, 'name' | 'state'>[] = [
     state: {
       ...INITIAL,
       // Lower lightness and a distance floor against paper is what a set needs
-      // to survive being drawn on white as well as on ink.
+      // to survive being drawn on white as well as on ink. Only the light surface
+      // is gated, so these constants keep the dark one: presets.test.ts checks both.
+      // At 0.62 and 0.85 the greens and teals fell under 3:1 on the light surface.
       c: {
         ...DEFAULT_CONSTRAINTS,
-        lightnessTarget: 0.62,
-        lightnessPull: 0.85,
+        lightnessTarget: 0.58,
+        lightnessPull: 0.9,
         minContrast: 3,
         minSurfaceDistance: 0.3,
       },
