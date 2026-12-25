@@ -193,6 +193,17 @@ describe('GradientEditor stops', () => {
     expect(screen.getByLabelText('Stop 2 position')).toHaveValue('75%');
   });
 
+  it.each(['var(--accent)', 'currentColor', 'lab(50% 40 20)'])('draws and adds to a gradient with a stop of %s, which it cannot blend', (color) => {
+    const commits = vi.fn();
+    const odd: GradientPaint = { ...THREE, stops: [THREE.stops[0], { offset: 0.5, color }, THREE.stops[2]] };
+    renderWithIcons(<Live initial={odd} commits={commits} />);
+    expect(handles()).toHaveLength(3);
+    fireEvent.focus(handle(2));
+    fireEvent.click(screen.getByRole('button', { name: 'Add stop' }));
+    // The stop nearest the new one lends its color as written, so a var() stays one.
+    expect(stopsOf(commits)).toEqual([...odd.stops, { offset: 0.75, color }]);
+  });
+
   describe('removing', () => {
     it('removes the focused stop on Delete and selects its neighbor', () => {
       const commits = vi.fn();

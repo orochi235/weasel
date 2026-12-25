@@ -4,6 +4,7 @@ import { colorSampler, hexBlend, plainSamples, rgbaToHex, type ColorRamp } from 
 import type { TrackCtx } from '../Slider';
 import { paintGradientTrack } from '../Slider/paintGradientTrack';
 import s from './stopTrack.module.css';
+import { readableRamp } from './stopColors';
 
 /** The checker stroked along a curved track's band, so it shows only under the ramp, not across the box around it. */
 function CheckerBand({ d }: { d: string }): ReactElement {
@@ -23,8 +24,9 @@ function CheckerBand({ d }: { d: string }): ReactElement {
 }
 
 /** The track under the handles: the ramp over the checker, sampled wherever the track's own sRGB blend would stray from
- *  it, and from both sides of each place, so a hard edge stays one. */
-export function stopTrack(ramp: ColorRamp): (ctx: TrackCtx) => ReactNode {
+ *  it, and from both sides of each place, so a hard edge stays one. A stop color it cannot read is drawn black. */
+export function stopTrack(drawn: ColorRamp): (ctx: TrackCtx) => ReactNode {
+  const ramp = readableRamp(drawn);
   const at = colorSampler(ramp);
   const paintTrack = paintGradientTrack({
     gradient: (t) => rgbaToHex(at(t)),

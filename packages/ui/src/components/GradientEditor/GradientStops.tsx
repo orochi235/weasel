@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, type CSSProperties, type ReactElement, type ReactNode, type RefObject } from 'react';
-import { colorRampKey, sampleColorRamp, type GradStop, type GradientPaint, type Paint } from '@weasel-js/paint';
+import { colorRampKey, type GradStop, type GradientPaint, type Paint } from '@weasel-js/paint';
 import { useStableByContent } from '@weasel-js/react';
 import { compositeKey, identityKeyOf } from '@weasel-js/registry';
 import { Slider } from '../Slider';
@@ -11,6 +11,7 @@ import { useControlEdits } from '../../useControlEdits';
 import { pressedRangeIn } from '../InlineRange/pressedRanges';
 import { useFocusAfterCommit } from './useFocusAfterCommit';
 import { stopTrack } from './stopTrack';
+import { addedStopColor } from './stopColors';
 import { STOPS, stopPart } from './stopParts';
 import { useTrackEdit, type StopThumb } from './useTrackEdit';
 
@@ -124,7 +125,7 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
     beforeInsert.current = base;
     try { positionInput.current?.blur(); } finally { beforeInsert.current = null; }
     const from = base.value.stops;
-    const next = [...from, { offset: at, color: sampleColorRamp(base.value, at) }];
+    const next = [...from, { offset: at, color: addedStopColor(base.value, at) }];
     focusNext.during({ from: props.value.stops, index: from.length, how: { focus: true, report: false } }, () => edits.step(next, STOPS));
   }
 
@@ -238,7 +239,7 @@ function GradientStopTrack({
         onInput={track.onInput}
         onChange={track.onChange}
         onCancel={track.onCancel}
-        onAddThumb={(at) => canInsert() ? { value: at, stop: -1, color: sampleColorRamp(ramp, at) } : null}
+        onAddThumb={(at) => canInsert() ? { value: at, stop: -1, color: addedStopColor(ramp, at) } : null}
         onRemoveThumb={() => removable}
         renderTrack={renderTrack}
       />
