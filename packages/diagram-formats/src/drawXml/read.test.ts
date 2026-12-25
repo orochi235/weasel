@@ -24,6 +24,14 @@ describe('detecting draw-style XML', () => {
     expect(DIAGRAM_DRAW_XML.detect('<!-- a note -->\n<mxfile><diagram/></mxfile>')).toBe(true);
   });
 
+  it('knows the file past a doctype whose internal subset holds a ">"', async () => {
+    const text = '<!DOCTYPE mxfile [<!ENTITY title "Test">]><mxfile><diagram id="p"><mxGraphModel><root><mxCell id="0"/></root></mxGraphModel></diagram></mxfile>';
+    expect(DIAGRAM_DRAW_XML.detect(text)).toBe(true);
+    expect((await read(text)).document.pages).toHaveLength(1);
+    expect(DIAGRAM_DRAW_XML.detect('<!DOCTYPE x [<!-- a ] and a \' -->]>\n<mxGraphModel/>')).toBe(true);
+    expect(DIAGRAM_DRAW_XML.detect('<!DOCTYPE svg [<!ENTITY a "<mxfile>">]><svg/>')).toBe(false);
+  });
+
   it('turns down other XML and other text', () => {
     expect(DIAGRAM_DRAW_XML.detect('<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg"/>')).toBe(false);
     expect(DIAGRAM_DRAW_XML.detect('{"format":"weasel-diagram"}')).toBe(false);
