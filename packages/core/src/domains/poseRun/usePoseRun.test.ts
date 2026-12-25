@@ -122,6 +122,22 @@ describe('usePoseRun', () => {
     expect(onCommit).toHaveBeenCalledWith(0);
   });
 
+  it('stops showing a node locked mid-run on the next frame, and does not commit it', () => {
+    const pinnedSeen: number[] = [];
+    const s = setup((ctx) => { pinnedSeen.push(ctx.pinned.size); return marching(s.a, 100)(ctx); });
+    act(() => { s.run().start(); });
+    act(() => { s.clock.frames(2); });
+    expect(s.drawnAt(s.a)).toEqual(box(20, 0));
+    act(() => { s.scene.setLayerLocked('main', true); });
+    act(() => { s.clock.frame(); });
+    expect(s.drawnAt(s.a)).toEqual(box(0, 0));
+    // A lock is not a pin: the producer is not told the node is held.
+    expect(pinnedSeen).toEqual([0, 0, 0]);
+    act(() => { s.run().stop(); });
+    expect(s.scene.get(s.a)!.pose).toEqual(box(0, 0));
+    expect(s.onCommit).toHaveBeenCalledWith(0);
+  });
+
   it('writes nothing when it is canceled', () => {
     const { a, clock, run, scene, drawnAt } = setup((ctx) => marching(a, 100)(ctx));
     act(() => { run().start(); });
