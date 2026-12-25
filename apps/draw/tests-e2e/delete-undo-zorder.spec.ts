@@ -127,7 +127,7 @@ test('multi-delete + undo preserves paint order', async ({ page }) => {
 
   // The import is done when every rect's band shows its own color; until then the canvas may hold the
   // previous scene or nothing.
-  let bufBefore = Buffer.alloc(0);
+  let bufBefore: Buffer = Buffer.alloc(0);
   const seen: { at: ((x: number, y: number) => [number, number]) | null } = { at: null };
   await expect
     .poll(async () => {
