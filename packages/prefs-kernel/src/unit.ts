@@ -2,7 +2,7 @@
 // at its edge. A unit is data where the conversion is linear, and a pair of functions where it is not.
 
 import { setOwn } from '@weasel-js/registry';
-import { decimalPlaces, formatLinear, roundLinear } from './numbers';
+import { decimalPlaces, formatLinear, roundLinear, withMinusSign } from './numbers';
 
 /** What one unit is worth in base units: `base = value * factor + offset`. */
 export interface PrefUnitScale {
@@ -157,7 +157,7 @@ export function resolvePrefUnit(unit: PrefNumberUnit, symbolOf?: PrefUnitSymbolO
       toDisplay,
       fromDisplay: methodOf(unit, unit.fromDisplay),
       toDisplayExact: toDisplay,
-      format: format ?? ((stored) => `${toDisplay(stored)}${suffix ?? ''}`),
+      format: format ?? ((stored) => `${withMinusSign(String(toDisplay(stored)))}${suffix ?? ''}`),
     };
   }
   const { scale, offset = 0, accepts } = unit;

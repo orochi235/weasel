@@ -9,6 +9,7 @@ import sceneJson from './data/layout.scene.json';
 import { DemoStage } from './DemoStage';
 import s from './LayoutDemo.module.css';
 import { move, pick } from '@weasel-js/editing/presets';
+import { fixedText } from './fixedText';
 
 type P = { x: number; y: number; width: number; height: number };
 type Data = { fill: Fill; stroke?: Stroke; isContainer: boolean };
@@ -68,7 +69,7 @@ export function LayoutDemo() {
       return {
         id: childId as string,
         parent: child.parent as string | null,
-        text: `${childId}:${Math.round(pose.x)},${Math.round(pose.y)}`,
+        text: `${childId}:${fixedText(pose.x)},${fixedText(pose.y)}`,
       };
     });
 

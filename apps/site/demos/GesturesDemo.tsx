@@ -16,6 +16,7 @@ import num from '@weasel-js/theme/numeric.module.css';
 import { SegmentedBar, type SegmentedBarItem } from '@weasel-js/ui/components/Segmented';
 import { RAD_TO_DEG } from '@weasel-js/geom';
 import { CLICK_TH, drawGestures, H, HANDLE_RECT, NO_OVERLAYS, TH, W, type ModeId, type Overlays } from './GesturesDemo.draw';
+import { fixedText } from './fixedText';
 
 /**
  * The drag primitives under the dispatcher, driven by this demo's own pointer
@@ -48,7 +49,7 @@ const HINTS: Record<ModeId, string> = {
   drop: 'useDragHandle + useDropZone — drag the chip; only the zone whose accepts() matches lights up.',
 };
 
-const fmt = (n: number) => Math.round(n).toString();
+const fmt = (n: number) => fixedText(n);
 
 export function GesturesDemo() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -111,7 +112,7 @@ export function GesturesDemo() {
   const radial = useDragRadial({
     onMove: (c) => {
       ov.current.radial = { cx: c.center.x, cy: c.center.y, radius: c.radius, rotation: c.rotation };
-      const deg = (c.rotation * RAD_TO_DEG).toFixed(0);
+      const deg = fmt(c.rotation * RAD_TO_DEG);
       setReadout(`angle ${deg}° · radius ${fmt(c.radius)}px · center (${fmt(c.center.x)}, ${fmt(c.center.y)})`);
       draw();
     },

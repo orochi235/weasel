@@ -68,7 +68,7 @@ describe('unit conversion, property', () => {
       if (Math.abs(shown) > 1e15) return;
       const text = formatUnit(base, u, s, { places, pad });
       expect(text.endsWith(u)).toBe(true);
-      const n = Number(text.slice(0, -u.length));
+      const n = Number(text.slice(0, -u.length).replaceAll('−', '-'));
       expect(Number.isNaN(n), text).toBe(false);
       expect(Math.abs(n - shown), text).toBeLessThanOrEqual(0.5 * 10 ** -places + Math.abs(shown) * 1e-15);
       expect(Object.is(n, -0), text).toBe(false);
@@ -116,7 +116,7 @@ describe('unit scopes, property', () => {
       const inner = chain[chain.length - 1]!.system;
       const root = resolveScoped({ value, unit: u }, chain);
       const text = formatScoped(root, u, chain, { places: 12 });
-      const n = Number(text.slice(0, -u.length));
+      const n = Number(text.slice(0, -u.length).replaceAll('−', '-'));
       const { factor: f, offset } = unitScale(inner, u);
       let size = Math.abs(value) + Math.abs(offset / f);
       for (const s of chain.slice(1)) {

@@ -1,5 +1,5 @@
 import { resolvePrefUnit } from '@weasel-js/prefs';
-import { endlessAt, present, withUnit } from '@weasel-js/quantity';
+import { endlessAt, MINUS_SIGN, present, withUnit } from '@weasel-js/quantity';
 import { rangeSweep, type Sweep, valuesSweep } from '@weasel-js/ui/components/Sequence';
 import { usableStops } from '@weasel-js/ui-input';
 import type { ConfigNode } from './types';
@@ -45,7 +45,7 @@ export function fieldSweep<T>(node: ConfigNode<T>, options: FieldSweepOptions = 
       ).text;
     }
     const at = unit ? unit.toDisplay(v) : v;
-    const text = shown ? present(at, shown).text : String(at);
+    const text = shown ? present(at, shown).text : String(at).replaceAll('-', MINUS_SIGN);
     return unit ? withUnit(text, unit.suffix, { space: true }) : text;
   };
   const { min, max } = ann;

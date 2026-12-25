@@ -6,6 +6,7 @@ import num from '@weasel-js/theme/numeric.module.css';
 import { fixedCornerWorld, H, HANDLE, INITIAL_GREEN, medianPose, type Rect, W } from './math';
 import { RAD_TO_DEG } from '@weasel-js/geom';
 import type { SVGProps } from 'react';
+import { fixedText } from '../fixedText';
 
 // drawOne returns unrotated geometry; SceneCanvas wraps the output in a
 // rotation transform when `pose.rotation` is set (see
@@ -37,7 +38,7 @@ function LedgerCaption({
   return (
     <div className={`rrmd-caption ${num.numeric}`}>
       <div className="rrmd-caption-title">{title}</div>
-      <div className="rrmd-caption-body">fixed corner: ({w.x.toFixed(1)}, {w.y.toFixed(1)})</div>
+      <div className="rrmd-caption-body">fixed corner: ({fixedText(w.x, 1)}, {fixedText(w.y, 1)})</div>
     </div>
   );
 }

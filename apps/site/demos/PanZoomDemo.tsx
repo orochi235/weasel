@@ -7,6 +7,7 @@ import num from '@weasel-js/theme/numeric.module.css';
 import { Button } from '@weasel-js/ui/components/Button';
 import { DemoStage } from './DemoStage';
 import { useSelection } from '@weasel-js/editing';
+import { fixedText } from './fixedText';
 
 interface NodeData { fill: Fill; stroke?: Stroke }
 type LayerId = 'default';
@@ -41,7 +42,7 @@ export function PanZoomDemo() {
       <div className="ckd-toolbar">
         <Button onClick={() => setView({ x: 0, y: 0, scale: { x: 1, y: 1 } })}>Reset view</Button>
         <span className={`ckd-readout ${num.numeric}`}>
-          view: ({view.x.toFixed(0)}, {view.y.toFixed(0)}) · scale: ({view.scale.x.toFixed(2)}, {view.scale.y.toFixed(2)})
+          view: ({fixedText(view.x)}, {fixedText(view.y)}) · scale: ({view.scale.x.toFixed(2)}, {view.scale.y.toFixed(2)})
         </span>
       </div>
       <DemoStage width={W} height={H}>

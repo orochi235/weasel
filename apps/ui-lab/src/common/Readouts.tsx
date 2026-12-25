@@ -33,6 +33,6 @@ export function Readouts({ title, rows, children }: { title: string; rows: reado
 
 /** `n` with `places` decimals, padded on the left to `width` with figure spaces, so a column lines up. */
 export function num(n: number, width = 7, places = 1): string {
-  const text = Number.isFinite(n) ? (Math.abs(n) < 0.5 * 10 ** -places ? 0 : n).toFixed(places) : n > 0 ? '∞' : n < 0 ? '-∞' : '—';
-  return text.padStart(width, ' ');
+  const text = Number.isFinite(n) ? (Math.abs(n) < 0.5 * 10 ** -places ? 0 : n).toFixed(places) : n > 0 ? '∞' : n < 0 ? '−∞' : '—';
+  return text.replace('-', '−').padStart(width, ' ');
 }

@@ -14,7 +14,7 @@ import {
   prefVariantOf,
   resolvePrefUnit,
 } from '@weasel-js/prefs';
-import { qty, withUnit } from '@weasel-js/quantity';
+import { MINUS_SIGN, qty, withUnit } from '@weasel-js/quantity';
 import { getOwn } from '@weasel-js/registry';
 import { prefFieldProps } from '@weasel-js/ui/components/Prefs';
 import { defaultDisplay, PropertyAutoReadout, RowScope } from '@weasel-js/ui/components/Properties';
@@ -31,14 +31,18 @@ export type { InDialogOptions };
 const jsonText = (value: unknown): string =>
   JSON.stringify(value, (_key, v: unknown) => (typeof v === 'bigint' ? v.toString() : v));
 
-const written = (entry: unknown): unknown =>
-  entry !== null && typeof entry === 'object' ? jsonText(entry) : entry;
+/** `value` as text, a number's minus signs written U+2212. */
+const plainText = (value: unknown): string =>
+  typeof value === 'number' || typeof value === 'bigint' ? String(value).replaceAll('-', MINUS_SIGN) : String(value ?? '');
+
+const written = (entry: unknown): string =>
+  entry !== null && typeof entry === 'object' ? jsonText(entry) : plainText(entry);
 
 /** A value as one line, knowing nothing of the leaf it belongs to. */
 export function summarizeValue(value: unknown): string {
   if (Array.isArray(value)) return value.length === 0 ? 'None' : value.map(written).join(', ');
   if (value === undefined || value === null || value === '') return 'None';
-  return typeof value === 'object' ? jsonText(value) : String(value);
+  return typeof value === 'object' ? jsonText(value) : plainText(value);
 }
 
 /** `value` as `leaf`'s field writes it — through its `display` or its unit, and infinity as the word its

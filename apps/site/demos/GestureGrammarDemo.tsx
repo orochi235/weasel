@@ -23,6 +23,7 @@ import {
 import { Button } from '@weasel-js/ui/components/Button';
 import { Input } from '@weasel-js/ui/components/Input';
 import s from './GestureGrammarDemo.module.css';
+import { fixedText } from './fixedText';
 
 const PRESETS = [
   '[initial] click => empty +shift',
@@ -91,7 +92,7 @@ function summarize(e: InputEvent): string {
   const bits: string[] = [e.kind];
   if (e.kind === 'pointerdown' && e.stage) bits.push(`stage=${e.stage}`);
   if (e.kind === 'key') bits.push(`key=${e.key}`);
-  if (e.kind === 'wheel') bits.push(`deltaY=${e.deltaY.toFixed(0)}`);
+  if (e.kind === 'wheel') bits.push(`deltaY=${fixedText(e.deltaY)}`);
   if ('bodyTarget' in e && e.bodyTarget) bits.push(e.bodyTarget);
   if ('bodyKind' in e && e.bodyKind) bits.push(`kind=${e.bodyKind}`);
   if (held.length) bits.push(`+${held.join('+')}`);

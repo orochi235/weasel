@@ -53,11 +53,17 @@ export function roundLinear(stored: number, scale: number, offset: number, place
   return Number.isFinite(shown) ? Number(decimalText(shown, places, false)) : shown;
 }
 
+/** U+2212, which display text writes for a hyphen. */
+const MINUS_SIGN = '\u2212';
+
+/** A number's text with its minus signs, an exponent's too, written U+2212. */
+export const withMinusSign = (text: string): string => text.replaceAll('-', MINUS_SIGN);
+
 /** `stored`, a value of a linear unit worth `scale` with its zero at `offset`, as display text: to `places` decimals,
- *  padded to them under `pad`. An infinity is its sign and `∞`. */
+ *  padded to them under `pad`, a negative with U+2212. An infinity is its sign and `∞`. */
 export function formatLinear(stored: number, scale: number, offset: number, places: number, pad: boolean): string {
   const shown = shownLinear(stored, scale, offset);
-  if (!Number.isFinite(shown)) return Number.isNaN(shown) ? 'NaN' : shown > 0 ? '∞' : '-∞';
+  if (!Number.isFinite(shown)) return Number.isNaN(shown) ? 'NaN' : shown > 0 ? '∞' : `${MINUS_SIGN}∞`;
   const text = decimalText(shown, places, pad);
-  return text.startsWith('-') && Number(text) === 0 ? text.slice(1) : text;
+  return text.startsWith('-') && Number(text) === 0 ? text.slice(1) : withMinusSign(text);
 }

@@ -85,7 +85,7 @@ const NUMBER_COLUMNS = 1 + 5 + 1 + 7 + 3;
 
 /** Fixed-width number, right-aligned, `decimals` places: `%{width}.{decimals}f`. */
 function fixed(v: number, width: number, decimals: number): string {
-  return v.toFixed(decimals).padStart(width);
+  return v.toFixed(decimals).replace('-', '\u2212').padStart(width);
 }
 
 /** The frame panel's rows: rate, interval, and the last paint's cost, whole and per layer. */
