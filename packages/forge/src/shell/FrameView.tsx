@@ -201,42 +201,8 @@ export function FrameView(props: FrameViewProps) {
     [answers, ctx.config, copy, trialId],
   );
 
-  const actions = props.actions;
-  useEffect(
-    () => {
-      if (copy || !actions) return undefined;
-      return actions.attach(trialCtx.setConfig, (path) => {
-        const current = link.current;
-        if (current?.sent) current.channel.send({ type: 'action', path });
-        else presses.current.push(path);
-      });
-    },
-    [actions, copy, trialCtx.setConfig, link],
-  );
-
-  const setup = props.setup;
-  const copyId = copy?.id;
-  useLayoutEffect(
-    () => (copyId && setup && hostRef.current ? applyGlobalsTo(hostRef.current, copyId, globals, setup) : undefined),
-    [copyId, globals, setup],
-  );
-
-  // No observer in the frame sees the lens's transform, which is outside its document, so a canvas there measures the
-  // scale it is shown at again only on a resize.
-  const factor = copy?.factor;
-  useEffect(() => {
-    if (factor !== undefined) iframeRef.current?.contentWindow?.dispatchEvent(new Event('resize'));
-  }, [factor]);
-
-  // Applied once the copy has rendered, when its document is tall enough to stand where the trial's does.
-  const main = copy?.main;
-  useEffect(() => {
-    if (!main || pending) return undefined;
-    const follow = () => link.current?.channel.send({ type: 'scroll', ...scrollOf(main) });
-    follow();
-    main.addEventListener('scroll', follow, { passive: true });
-    return () => main.removeEventListener('scroll', follow);
-  }, [main, pending, link]);
+  useFrameActions(copy ? undefined : props.actions, trialCtx.setConfig, link, presses);
+  useCopyFrame({ copy, setup: props.setup, globals, host: hostRef, frame: iframeRef, pending, link });
 
   return (
     <div ref={hostRef} className="fg-frame-host" data-fg-host={copy?.id ?? trialId ?? undefined} data-fg-copy={copy ? '' : undefined}>
@@ -255,4 +221,61 @@ export function FrameView(props: FrameViewProps) {
       )}
     </div>
   );
+}
+
+/**
+ * Attaches the story's action buttons to trial `setConfig`: a press goes to the frame once it has its `init`, and is
+ * held in `presses` until then.
+ */
+function useFrameActions(
+  actions: FrameViewProps['actions'],
+  setConfig: FrameViewProps['ctx']['setConfig'],
+  link: { readonly current: Link | null },
+  presses: { readonly current: string[] },
+): void {
+  useEffect(
+    () =>
+      actions?.attach(setConfig, (path) => {
+        const current = link.current;
+        if (current?.sent) current.channel.send({ type: 'action', path });
+        else presses.current.push(path);
+      }),
+    [actions, setConfig, link, presses],
+  );
+}
+
+interface CopyFrameOptions {
+  copy: FrameViewProps['copy'];
+  setup: FrameViewProps['setup'];
+  globals: StoryGlobals;
+  host: { readonly current: HTMLDivElement | null };
+  frame: { readonly current: HTMLIFrameElement | null };
+  pending: boolean;
+  link: { readonly current: Link | null };
+}
+
+/** What a lens copy's frame keeps in step with: its globals on the host, the lens's scale, and the trial's scroll. */
+function useCopyFrame({ copy, setup, globals, host, frame, pending, link }: CopyFrameOptions): void {
+  const copyId = copy?.id;
+  useLayoutEffect(
+    () => (copyId && setup && host.current ? applyGlobalsTo(host.current, copyId, globals, setup) : undefined),
+    [copyId, globals, setup, host],
+  );
+
+  // No observer in the frame sees the lens's transform, which is outside its document, so a canvas there measures the
+  // scale it is shown at again only on a resize.
+  const factor = copy?.factor;
+  useEffect(() => {
+    if (factor !== undefined) frame.current?.contentWindow?.dispatchEvent(new Event('resize'));
+  }, [factor, frame]);
+
+  // Applied once the copy has rendered, when its document is tall enough to stand where the trial's does.
+  const main = copy?.main;
+  useEffect(() => {
+    if (!main || pending) return undefined;
+    const follow = () => link.current?.channel.send({ type: 'scroll', ...scrollOf(main) });
+    follow();
+    main.addEventListener('scroll', follow, { passive: true });
+    return () => main.removeEventListener('scroll', follow);
+  }, [main, pending, link]);
 }

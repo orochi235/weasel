@@ -178,7 +178,7 @@ describe('TrackedIssues', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Report' }));
     const body = new URL(open.mock.calls[0]![0] as string).searchParams.get('body')!;
     expect(body).toContain('**Commit:** def5678');
-    expect(body).toContain('**Branch:** b');
+    expect(body).toContain('**Branch:** `b`');
   });
 
   it('keeps an open draft when the page regains focus, and reports the checkout read then', async () => {
