@@ -10,13 +10,20 @@
   gap: var(--wzl-space-6);
 }
 
+/* Every label shares one grid cell, so the column keeps the widest label's width, and each sits with its
+   bottom on its row's baseline, wherever the stage's height puts the rest of the column. */
 .rows {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-around;
+  display: grid;
   margin: 0;
   font-size: var(--wzl-font-size-sm);
   color: var(--wzl-fg-subtle);
+}
+
+.rows > div {
+  grid-area: 1 / 1;
+  align-self: start;
+  margin-top: var(--row-baseline);
+  transform: translateY(-100%);
 }
 
 .rows dd {

@@ -107,7 +107,7 @@ Passed through to the surface `<Canvas>` (`CanvasProps`).
 | `layerGroups` | `readonly LayerGroup[]` | | Runs of layers composited as one, such as a blurred world under sharp chrome. |
 | `clientToWorld` | `(canvas, cx, cy) => [x, y]` | the element's rect and the view | Pointer-to-world override, for a canvas under a CSS transform. `null` says the point maps nowhere. |
 | `paintInto` | `{ canvas, x, y }` | | Paint at a rect of a caller-owned canvas, so several canvases share one context and buffer. Needs `width`, `height`, and `inputElement`; nothing renders without the latter. |
-| `inputElement` | `HTMLElement | null` | | Where input, focus, and the cursor live under `paintInto`. Read only alongside it. |
+| `inputElement` | `HTMLElement | null` | | Where input, focus, and the cursor live under `paintInto`. Read only alongside it. While the canvas holds it, it carries `data-wzl-input` and so `touch-action: none` at zero specificity, as a rendered canvas does; a touch-action of your own still wins. |
 | `className`, `style`, `tabIndex`, `aria-label` | | `tabIndex` 0 | On the `<canvas>`. Not applied under `paintInto`, where only the tool's cursor is written to the input element. |
 | `onFocus`, `onBlur` | `(event: FocusEvent) => void` | | Focus on the input element. |
 | `autoFocusOnPointerDown` | `boolean` | `true` | Focus the canvas on press, so keys reach it without a click first. |
