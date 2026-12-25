@@ -60,6 +60,24 @@ describe('ComboBox and React Aria\'s own props', () => {
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Red', 'Green']);
   });
 
+  it('asks a rich label for the text its input shows, and filters and fills the input with it', async () => {
+    const user = userEvent.setup();
+    // @ts-expect-error an option whose label is not text needs a `textValue`.
+    const bare = <ComboBox label="Part" options={[{ value: 'a', label: <b>Alpha</b> }]} />;
+    // @ts-expect-error a row whose children are not text needs a `textValue`.
+    const item = <ComboBoxItem id="a"><b>Alpha</b></ComboBoxItem>;
+    void bare;
+    void item;
+    const onSelectionChange = vi.fn();
+    render(<ComboBox label="Part" options={[{ value: 'a', label: <b>Alpha</b>, textValue: 'Alpha' }, { value: 2, label: 2 }]} onSelectionChange={onSelectionChange} />);
+    const input = screen.getByRole('combobox') as HTMLInputElement;
+    await user.click(input);
+    await user.keyboard('Al');
+    await user.click(await screen.findByRole('option', { name: 'Alpha' }));
+    expect(onSelectionChange).toHaveBeenCalledWith('a');
+    expect(input.value).toBe('Alpha');
+  });
+
   it('throws on a number value beside the string of its digits, which React Aria keys as one row', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(() => render(<ComboBox<number | string> label="Part" options={[{ value: 1, label: 'One' }, { value: '1', label: 'One, as text' }]} />))

@@ -20,7 +20,7 @@ import { Caret } from '../Caret';
 import { FitSizer, optionCells, textValueOf } from '../Select/optionLabels';
 import type { HoldProps } from '../Disabled';
 import { useRacHold, type RacHold } from '../Disabled/racHold';
-import type { ListOption, RowSource } from '../listOption';
+import type { ComboBoxOption, RowSource } from '../listOption';
 import { assertDistinctValues, elementKeyFor, type OptionKey } from '../../optionKey';
 import { useRacField } from '../Field/racField';
 import { shows } from '../Field/fieldSemantics';
@@ -103,7 +103,7 @@ export type ComboBoxProps<T extends OptionKey = string> = Omit<RACComboBoxProps<
    */
   width?: 'fill' | 'fit';
   className?: string;
-} & RowSource<ListOption<T>> & OverlayPortalProps;
+} & RowSource<ComboBoxOption<T>> & OverlayPortalProps;
 
 /**
  * Filterable single-select wrapping React Aria's ComboBox. The user can
@@ -155,7 +155,7 @@ export function ComboBox<T extends OptionKey = string>(props: ComboBoxProps<T>) 
     assertDistinctValues('ComboBox', options.map((o) => o.value));
     return options.map((o) => (
       <ComboBoxItem
-        key={elementKeyFor(o.value)} id={o.value} textValue={o.textValue} disabled={o.disabled} icon={o.icon}
+        key={elementKeyFor(o.value)} id={o.value} textValue={textValueOf(o.label, o.textValue) ?? ''} disabled={o.disabled} icon={o.icon}
         description={o.description} disabledReason={o.disabledReason}
       >
         {o.label}
@@ -325,9 +325,12 @@ function ComboBoxFrame({
   );
 }
 
-/** Props for {@link ComboBoxItem}, on top of React Aria's `ListBoxItem` props. */
-export type ComboBoxItemProps = Omit<RACListBoxItemProps, 'className' | 'isDisabled' | 'children'> & {
-  children?: ReactNode;
+/**
+ * Props for {@link ComboBoxItem}, on top of React Aria's `ListBoxItem` props. The row's text is what the input shows
+ * once it is chosen and what typing matches: string or number `children` are that text, and any other children have
+ * to give it as `textValue`.
+ */
+export type ComboBoxItemProps = Omit<RACListBoxItemProps, 'className' | 'isDisabled' | 'children' | 'textValue'> & ComboBoxItemText & {
   className?: string;
   /** The row cannot be chosen. */
   disabled?: boolean;
@@ -338,6 +341,19 @@ export type ComboBoxItemProps = Omit<RACListBoxItemProps, 'className' | 'isDisab
   /** Why the row is disabled, in place of `description` while `disabled`. */
   disabledReason?: string;
 };
+
+/** A {@link ComboBoxItem}'s label and the text it reads as. */
+type ComboBoxItemText =
+  | {
+    children?: string | number;
+    /** What the input shows for the row, and what typing matches, in place of `children`. */
+    textValue?: string;
+  }
+  | {
+    children: ReactNode;
+    /** What the input shows for the row, and what typing matches: children built from elements have no text to read. */
+    textValue: string;
+  };
 
 /** One row in a {@link ComboBox}'s filtered list. */
 export function ComboBoxItem({ className, disabled, icon, description, disabledReason, children, textValue, ...rest }: ComboBoxItemProps) {

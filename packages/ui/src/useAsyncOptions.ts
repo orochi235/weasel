@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLatestOnly, useLatest } from '@weasel-js/react';
 import { after } from '@weasel-js/registry';
-import type { ListOption } from './components/listOption';
+import type { ComboBoxOption } from './components/listOption';
 import type { OptionKey } from './optionKey';
 
-/** An option list keyed to the value type its combo box commits. */
-export type AsyncOption<T extends OptionKey> = ListOption<T>;
+/** An option list keyed to the value type its combo box commits, each option with the text its input shows. */
+export type AsyncOption<T extends OptionKey> = ComboBoxOption<T>;
 
 /** Options for {@link useAsyncOptions}. */
 export type UseAsyncOptionsOptions<T extends OptionKey> = {
