@@ -2,6 +2,6 @@
 '@weasel-js/prefs': patch
 ---
 
-Setting or clearing a field inside a nested object attribute keeps the values a scalar there stood for, lifted by that field's own `fromScalar`
+Setting or clearing a field inside a nested object attribute keeps what a scalar there stood for, by that field's `fromScalar`
 
 <!-- entry: fix -->
