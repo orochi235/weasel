@@ -240,15 +240,79 @@ describe('Scale slider', () => {
   });
 });
 
+/** A host like forge's: its steps stand where `scale` puts them, and every callback, the rule's included, writes overrides
+ *  into one map, a rule's regenerating each of its steps. */
+function forgeHost(scale: TokenScale) {
+  const names = scale.tokens;
+  const group = names[0]!.replace(/^--|-\d+$/g, '');
+  return function Forge() {
+    const [over, setOver] = useState<Record<string, string>>({});
+    const factors = scale.rule.kind === 'factors' ? scale.rule.factors : [];
+    const tokens = names.map((name, i) => ({
+      name, type: 'dimension', group, value: over[name] ?? `${Math.round(scale.base * factors[i]! * 1e4) / 1e4}px`, overridden: name in over,
+    }));
+    const write: OnTokenChange = (changes) =>
+      setOver((was) => {
+        const next = { ...was };
+        for (const { name, value } of changes) {
+          if (value === null) delete next[name];
+          else next[name] = value;
+        }
+        return next;
+      });
+    const regenerate = (_: string, next: TokenScale) => {
+      if (next.rule.kind !== 'factors') return;
+      const { base, rule } = next;
+      setOver((was) => ({ ...was, ...Object.fromEntries(names.map((n, i) => [n, `${base * rule.factors[i]!}px`])) }));
+    };
+    return <TokenPanel tokens={tokens} scales={{ [group]: scale }} onInput={write} onChange={write} onScaleInput={regenerate} onScaleChange={regenerate} />;
+  };
+}
+
 describe('Scale slider on a generated scale', () => {
   const stock: TokenScale = { tokens: ['--f-0', '--f-1', '--f-2'], base: 10, rule: { kind: 'factors', factors: [1, 1.2, 1.8] } };
 
-  it('moves a step by a factor the field can hold, however fine its amounts', () => {
+  it('moves a step by the least amount its grid writes, to a factor that regenerates that amount', () => {
     const onScaleChange = vi.fn();
     const scale: TokenScale = { tokens: ['--f-0', '--f-1', '--f-2'], base: 100, rule: { kind: 'factors', factors: [0.01, 0.02, 0.031234] } };
     renderWithIcons(<TokenPanel tokens={px('f', [1, 2, 3.1234])} onChange={() => {}} scales={{ f: scale }} onScaleChange={onScaleChange} />);
     fireEvent.keyDown(slider('f', '--f-0'), { key: 'ArrowRight' });
-    expect(onScaleChange.mock.calls).toEqual([['f', { ...scale, rule: { kind: 'factors', factors: [0.0101, 0.02, 0.031234] } }]]);
+    expect(onScaleChange.mock.calls).toEqual([['f', { ...scale, rule: { kind: 'factors', factors: [1.0001 / 100, 0.02, 0.031234] } }]]);
+  });
+
+  it('keeps a move to an amount the grid writes, though its factor holds more places than a field shows', () => {
+    const onScaleChange = vi.fn();
+    const scale: TokenScale = { tokens: ['--f-0', '--f-1', '--f-2'], base: 100, rule: { kind: 'factors', factors: [0.005, 0.00725, 0.01] } };
+    renderWithIcons(<TokenPanel tokens={px('f', [0.5, 0.725, 1])} onChange={() => {}} scales={{ f: scale }} onScaleChange={onScaleChange} />);
+    fireEvent.keyDown(slider('f', '--f-0'), { key: 'ArrowRight' });
+    expect(onScaleChange.mock.calls).toEqual([['f', { ...scale, rule: { kind: 'factors', factors: [0.501 / 100, 0.00725, 0.01] } }]]);
+  });
+
+  it('commits the end of its track when a factor drag ends there, not an amount past it', () => {
+    const onScaleChange = vi.fn();
+    const scale: TokenScale = { tokens: ['--x-0', '--x-1', '--x-2'], base: 1000, rule: { kind: 'factors', factors: [0.0001, 0.0001, 0.0001] } };
+    renderWithIcons(<TokenPanel tokens={px('x', [0.1, 0.1, 0.1])} onChange={() => {}} scales={{ x: scale }} onScaleChange={onScaleChange} />);
+    expect(bound(slider('x', '--x-2'), 'max')).toBe(Math.log2(0.15));
+    const at = rail(slider('x', '--x-2'), 0.06, 0.15);
+    fireEvent.pointerDown(slider('x', '--x-2'), { ...at(0.1), button: 0 });
+    fireEvent.pointerMove(document, at(0.15));
+    expect(slider('x', '--x-2')).toHaveAttribute('aria-valuetext', '0.15px');
+    fireEvent.pointerUp(document, at(0.15));
+    expect(onScaleChange.mock.calls).toEqual([['x', { ...scale, rule: { kind: 'factors', factors: [0.0001, 0.0001, 0.15 / 1000] } }]]);
+  });
+
+  it('draws an unpreviewed factor drag as the rule it commits generates it', () => {
+    const onScaleChange = vi.fn();
+    const scale: TokenScale = { tokens: ['--h-0', '--h-1'], base: 14, rule: { kind: 'factors', factors: [0.5, 1] } };
+    renderWithIcons(<TokenPanel tokens={px('h', [7, 14])} onChange={() => {}} scales={{ h: scale }} onScaleChange={onScaleChange} />);
+    const at = rail(slider('h', '--h-0'), 4, 21);
+    fireEvent.pointerDown(slider('h', '--h-0'), { ...at(7), button: 0 });
+    fireEvent.pointerMove(document, at(8));
+    expect(slider('h', '--h-0')).toHaveAttribute('aria-valuetext', '8px');
+    fireEvent.pointerUp(document, at(8));
+    const [[, committed]] = onScaleChange.mock.calls as [[string, TokenScale]];
+    const factor = committed.rule.kind === 'factors' ? committed.rule.factors[0]! : NaN;
+    expect(new Intl.NumberFormat('en-US', { maximumFractionDigits: 4 }).format(14 * factor)).toBe('8');
   });
 
   it('edits a dragged step alone while another holds a value of its own', () => {
@@ -262,38 +326,7 @@ describe('Scale slider on a generated scale', () => {
   });
 
   it('leaves no step overridden when Escape cancels a factor drag of a stock scale', () => {
-    const names = stock.tokens;
-    function Forge() {
-      const [over, setOver] = useState<Record<string, string>>({});
-      const factors = stock.rule.kind === 'factors' ? stock.rule.factors : [];
-      const tokens = names.map((name, i) => ({
-        name,
-        type: 'dimension',
-        group: 'f',
-        value: over[name] ?? `${stock.base * factors[i]!}px`,
-        overridden: name in over,
-      }));
-      const write: OnTokenChange = (changes) =>
-        setOver((was) => {
-          const next = { ...was };
-          for (const { name, value } of changes) {
-            if (value === null) delete next[name];
-            else next[name] = value;
-          }
-          return next;
-        });
-      const regenerate = (_: string, next: TokenScale) => {
-        if (next.rule.kind !== 'factors') return;
-        const { base, rule } = next;
-        setOver((was) => ({ ...was, ...Object.fromEntries(names.map((n, i) => [n, `${base * rule.factors[i]!}px`])) }));
-      };
-      return (
-        <TokenPanel
-          tokens={tokens} scales={{ f: stock }}
-          onInput={write} onChange={write} onScaleInput={regenerate} onScaleChange={regenerate}
-        />
-      );
-    }
+    const Forge = forgeHost(stock);
     renderWithIcons(<Forge />);
     const at = rail(slider('f', '--f-1'), 6, 27);
     fireEvent.pointerDown(slider('f', '--f-1'), { ...at(12), button: 0 });
@@ -303,6 +336,21 @@ describe('Scale slider on a generated scale', () => {
     fireEvent.pointerUp(document, at(14));
     expect(screen.queryAllByRole('button', { name: /^Reset --f-/ })).toHaveLength(0);
     expect(slider('f', '--f-1')).toHaveAttribute('aria-valuetext', '12px');
+  });
+
+  it('keeps a factor drag a factor edit through amounts whose factor a field would round to nothing', () => {
+    const coarse: TokenScale = { tokens: ['--c-0', '--c-1', '--c-2'], base: 100000, rule: { kind: 'factors', factors: [0.00004, 0.0002, 0.0004] } };
+    const Forge = forgeHost(coarse);
+    renderWithIcons(<Forge />);
+    const thumb = () => slider('c', '--c-1');
+    const at = rail(thumb(), 2, 60);
+    fireEvent.pointerDown(thumb(), { ...at(20), button: 0 });
+    fireEvent.pointerMove(document, at(3));
+    expect(thumb()).toHaveAttribute('aria-valuetext', '3px');
+    fireEvent.pointerMove(document, at(11));
+    expect(thumb()).toHaveAttribute('aria-valuetext', '11px');
+    fireEvent.pointerUp(document, at(11));
+    expect(thumb()).toHaveAttribute('aria-valuetext', '11px');
   });
 
   it('refits its rule from what a step left out of the list would be, not the base', () => {
@@ -343,7 +391,7 @@ describe('Scale slider with onInput', () => {
   });
 
   describe.each([['onInput alone', true, false], ['onScaleInput alone', false, true]] as const)('given %s', (_, tokensToo, rulesToo) => {
-    /** A scale whose factors round to nothing below 5px, so a drag there overrides its step instead. */
+    /** A scale whose factors round to nothing, as a field shows them, below 5px. */
     const coarse: TokenScale = { tokens: ['--c-0', '--c-1', '--c-2'], base: 100000, rule: { kind: 'factors', factors: [0.00004, 0.0002, 0.0004] } };
     function mount(scale: TokenScale, prefix: string, overridden = false) {
       const [onInput, onScaleInput, onChange, onScaleChange, onCancel] = [vi.fn(), vi.fn(), vi.fn(), vi.fn(), vi.fn()];
@@ -389,7 +437,7 @@ describe('Scale slider with onInput', () => {
       expect(untold).not.toHaveBeenCalled();
     });
 
-    it('follows a drag that goes from the rule to the step and back', () => {
+    it('follows a drag of a factor through amounts whose factor a field would round to nothing', () => {
       const calls = mount(coarse, 'c');
       const thumb = () => slider('c', '--c-1');
       const at = rail(thumb(), 2, 60);
@@ -398,7 +446,7 @@ describe('Scale slider with onInput', () => {
         fireEvent.pointerMove(document, at(to));
         expect(thumb()).toHaveAttribute('aria-valuetext', `${shown}px`);
       };
-      for (const [to, shown] of [[11, 10], [3, 3], [11, 10], [4, 4]] as const) drag(to, shown);
+      for (const [to, shown] of [[11, 11], [3, 3], [11, 11], [4, 4]] as const) drag(to, shown);
       fireEvent.keyDown(thumb(), { key: 'Escape' });
       expect(thumb()).toHaveAttribute('aria-valuetext', '20px');
       expect(calls.onChange).not.toHaveBeenCalled();

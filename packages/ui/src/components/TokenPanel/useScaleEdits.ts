@@ -6,19 +6,15 @@ import { useControlEdits } from '../../useControlEdits';
 import type { Thumb } from '../Slider';
 import type { AmountGrid } from './amountGrid';
 import {
+  factorFor,
   generatedAmounts,
-  NUMBER_FORMAT,
   type OnTokenChange,
-  roundFit,
   shownAlike,
   splitUnit,
   standsIn,
   type TokenEntry,
   type TokenScale,
 } from './tokenTypes';
-
-/** The least change a refit factor holds. */
-const FACTOR_PLACE = 10 ** -NUMBER_FORMAT.maximumFractionDigits;
 
 /** A scale step's thumb, its `id` the token's name. */
 export type StepThumb = Thumb & { id: string };
@@ -80,9 +76,16 @@ const factorAt = ({ rule }: ScaleState, name: string): number | undefined => fac
 /** Step `name`'s own value, or null where it has none. */
 const overrideOf = ({ overrides }: ScaleState, name: string): string | null => getOwn(overrides, name) ?? null;
 
-function stepPart(name: string): EditPart<ScaleState, StepPart> {
+/** Whether `name`'s factor can be edited: a `factors` rule gives it one, on a positive base. */
+const hasFactor = (scale: ScaleState, name: string): boolean => factorAt(scale, name) !== undefined && scale.rule!.base > 0;
+
+/** Step `name` as one edit moves it. An edit of its factor is over once the host's rule gives it none to edit. */
+function stepPart(name: string, byFactor = false): EditPart<ScaleState, StepPart> {
   return {
-    read: (scale) => (Object.hasOwn(scale.overrides, name) ? { override: scale.overrides[name]!, factor: factorAt(scale, name) } : undefined),
+    read: (scale) =>
+      Object.hasOwn(scale.overrides, name) && (!byFactor || hasFactor(scale, name))
+        ? { override: scale.overrides[name]!, factor: factorAt(scale, name) }
+        : undefined,
     write: ({ overrides, rule }, { override, factor }) => {
       const factors = factorsOf(rule);
       const at = rule?.tokens.indexOf(name) ?? -1;
@@ -107,26 +110,25 @@ function isGenerated(rule: TokenScale, tokens: readonly TokenEntry[], unit: stri
   });
 }
 
-/** The step as a thumb at `at` puts it. */
+/** The step as a thumb at `at` puts it: its factor on `base` where the gesture edits the factor, one that regenerates
+ *  the amount on the grid the pointer chose, else its override. */
 function placed(was: Gesture, at: number, unit: string, base: number): StepPart {
   const start = stepPart(was.name).read(was.start)!;
   const amount = was.grid.round(2 ** at);
   if (at === was.thumb || amount === was.amount) return start;
-  // A factor reaches the dragged amount only from a positive base, and only when it does not round away to nothing.
-  const factor = was.byFactor && base > 0 && start.factor !== undefined ? roundFit(amount / base) : 0;
-  return factor > 0 ? { ...start, factor } : { ...start, override: `${amount}${unit}` };
+  // A rule the host replaced with no positive base ends the edit at the next sync, so nothing changes meanwhile.
+  if (was.byFactor) return base > 0 ? { ...start, factor: factorFor(amount, base) } : start;
+  return { ...start, override: `${amount}${unit}` };
 }
 
-/** Where `steps` arrow keys take a thumb at `at`: by the least amount the step's edit can tell apart, a factor's places
- *  where the edit is of the factor on `base`, and nowhere when that would round the step the wrong way or to nothing. */
-function steppedBy(at: number, steps: number, grid: AmountGrid, base: number | null): number {
+/** Where `steps` arrow keys take a thumb at `at`: by the least amount the grid writes, and nowhere when that would
+ *  round the step the wrong way or leave it where it is. */
+function steppedBy(at: number, steps: number, grid: AmountGrid): number {
   const now = 2 ** at;
-  const written = (n: number) => (base === null ? n : roundFit(n / base));
-  const by = base === null ? grid.finest : Math.max(grid.finest, base * FACTOR_PLACE);
   for (let k = 1; k <= 3; k++) {
-    const amount = grid.round(now + steps * k * by);
+    const amount = grid.round(now + steps * k * grid.finest);
     if (Math.sign(amount - now) !== Math.sign(steps)) break;
-    if (written(amount) !== written(now)) return Math.log2(amount);
+    if (amount !== now) return Math.log2(amount);
   }
   return at;
 }
@@ -197,11 +199,12 @@ export function useScaleEdits(a: ScaleEditArgs) {
 
   // Held through an edit: its previews come back as steps that could be written more coarsely.
   const running = held?.edit?.open ? held.grid : null;
+  // A drafted factor draws as the rule generates it, so the draft and the commit are one computation.
   const drawn = tokens.map((token, i) => {
     const override = overrideOf(shown, token.name);
     if (override && override !== overrideOf(value, token.name)) return splitUnit(override)?.amount ?? amounts[i]!;
     const factor = factorAt(shown, token.name);
-    return factor === undefined || factor === factorAt(value, token.name) ? amounts[i]! : (running ?? grid).round(shown.rule!.base * factor);
+    return factor === undefined || factor === factorAt(value, token.name) ? amounts[i]! : shown.rule!.base * factor;
   });
   // A drag cannot take its thumb off the held range, so it grows only to keep a step the host moved on the track.
   const [least, greatest] = running ? [minOf([running.ends[0], ...amounts]), maxOf([running.ends[1], ...amounts])] : grid.ends;
@@ -212,11 +215,14 @@ export function useScaleEdits(a: ScaleEditArgs) {
     if (gesture.current === null) {
       const i = tokens.findIndex((t, j) => next.some((thumb) => thumb.id === t.name && thumb.value !== Math.log2(drawn[j]!)));
       if (i < 0) return null;
+      const name = tokens[i]!.name;
+      // Settled once, so no amount the drag reaches turns an edit of the factor into an override, or back.
+      const byFactor = byFactors() && hasFactor(value, name);
       gesture.current = {
-        edit: null, name: tokens[i]!.name, amount: amounts[i]!, thumb: Math.log2(amounts[i]!), start: value, told: value,
-        byFactor: byFactors(), grid, echoes: false, draft: null,
+        edit: null, name, amount: amounts[i]!, thumb: Math.log2(amounts[i]!), start: value, told: value,
+        byFactor, grid, echoes: false, draft: null,
       };
-      gesture.current.edit = edits.begin(stepPart(gesture.current.name));
+      gesture.current.edit = edits.begin(stepPart(name, byFactor));
       setHeld(gesture.current);
     }
     const thumb = next.find((t) => t.id === gesture.current!.name);
@@ -226,8 +232,7 @@ export function useScaleEdits(a: ScaleEditArgs) {
   return {
     amounts: drawn,
     range,
-    keyStep: (thumb: StepThumb, steps: number): number =>
-      steppedBy(thumb.value, steps, grid, base > 0 && factorAt(value, thumb.id) !== undefined && byFactors() ? base : null),
+    keyStep: (thumb: StepThumb, steps: number): number => steppedBy(thumb.value, steps, grid),
     onInput: (next: StepThumb[]): void => {
       const step = moved(next);
       const was = gesture.current;

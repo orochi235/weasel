@@ -21,6 +21,13 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   exact one, cleaned to twelve significant digits so a quotient's rounding error is not carried. A ratio or step that
   held four places, as the factors rule's did, was the alternative.
 
+- 2026-12-25 (the ruling's direction, scour fix 1781): a `TokenPanel` slider's factor edit writes the factor that
+  regenerates the grid amount the pointer or key chose, rounded to four places only where that regenerates the same
+  amount, and otherwise exact; arrow keys step by the grid's finest amount alone. Whether a drag edits the factor or
+  overrides the step is settled when it begins, and a host replacing the rule mid-drag so no factor applies ends the
+  edit with `onCancel`. A factor rounded to four places, with a drag falling back to an override where it rounded to
+  nothing, was what it did.
+
 ## Audit scour fix 1774 (2026-12-25): labkit lens routing
 
 - 2026-12-25 (the ruling's direction, scour fix 1774): a routed lens source no longer guesses the document a slotless

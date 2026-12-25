@@ -102,7 +102,7 @@ export const roundFit = decimalRounder(NUMBER_FORMAT.maximumFractionDigits);
 
 /** The factor that makes `amount` of `base`: rounded as a field shows it, unless that would regenerate the step as
  *  another amount than it shows, or a nonzero one as zero, where the exact factor keeps the step. */
-function factorFor(amount: number, base: number): number {
+export function factorFor(amount: number, base: number): number {
   const exact = amount / base;
   const rounded = roundFit(exact);
   return shownAlike(base * rounded, amount) && (rounded !== 0 || amount === 0) ? rounded : exact;

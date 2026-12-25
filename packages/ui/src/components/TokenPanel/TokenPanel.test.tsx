@@ -310,7 +310,7 @@ describe('TokenPanel', () => {
       }
     });
 
-    it('overrides a dragged step whose factor rounds to nothing', () => {
+    it('overrides a dragged step of a scale whose steps do not stand where its rule puts them', () => {
       const tiny: TokenEntry[] = [
         { name: '--t-sm', type: 'dimension', group: 't', value: '0.01px' },
         { name: '--t-md', type: 'dimension', group: 't', value: '0.02px' },
