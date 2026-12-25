@@ -1,4 +1,4 @@
-import { defaultCommitAdapter, isSolidPaint, type NodeId, type Scene } from '@weasel-js/core';
+import { asNodeId, defaultCommitAdapter, isSolidPaint, type NodeId, type Scene } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
 import type { StoatData } from './drawBox';
 import { labelData } from './label';
@@ -15,12 +15,14 @@ const SLOT_PAINT = [
   { fill: '#c6dbef', stroke: '#3182bd' },
 ];
 
-/** The boxes Stoat opens with. */
-const OPENING = new Set(['start', 'work', 'done', 'later']);
+/** The id of the box "Add box" numbers `n`, so a number is taken while that box is in the scene, wherever it is now. */
+const addedId = (n: number): NodeId => asNodeId(`added-${n}`);
 
-/** The boxes "Add box" made, in paint order: every box but the ones Stoat opens with, wherever it is now. */
-export function addedBoxesOf(scene: StoatScene): NodeId[] {
-  return scene.renderOrderNodes().flatMap((n) => (n.data?.role === 'box' && !OPENING.has(n.id) ? [n.id] : []));
+/** The lowest number no box in the scene has, counting from 1. */
+function freeNumber(scene: StoatScene): number {
+  let n = 1;
+  while (scene.get(addedId(n)) !== undefined) n++;
+  return n;
 }
 
 /** The lane "Add box" adds to: the first in paint order. */
@@ -35,16 +37,17 @@ export function canAddBox(scene: StoatScene): true | string {
   return scene.childrenOf(lane.id).length < LANE_SLOTS || LANE_FULL;
 }
 
-/** Adds a box and its label to the lane, as one undo entry. The box is posed past the lane's right edge, in the lane's
- *  frame. Before the entry closes, the lane's layout moves it into the last slot and spaces the others to make room. */
+/** Adds a box and its label to the lane, as one undo entry, named and colored by its number. The box is posed past the
+ *  lane's right edge, in the lane's frame. Before the entry closes, the lane's layout moves it into the last slot and
+ *  spaces the others to make room. */
 export function addBox(scene: StoatScene): void {
   const lane = laneOf(scene);
   if (!lane) return;
-  const made = addedBoxesOf(scene).length;
-  const paint = SLOT_PAINT[made % SLOT_PAINT.length];
+  const number = freeNumber(scene);
+  const paint = SLOT_PAINT[(number - 1) % SLOT_PAINT.length];
   scene.batch('Add box', () => {
     const id = scene.add({
-      parent: lane.id, kind: 'mark', layer: 'boxes',
+      id: addedId(number), parent: lane.id, kind: 'mark', layer: 'boxes',
       pose: { x: lane.pose.width, y: 0, width: 120, height: 80 },
       data: {
         role: 'box', fill: { paint: { color: paint.fill } }, stroke: { paint: { color: paint.stroke }, width: 2 },
@@ -53,7 +56,7 @@ export function addBox(scene: StoatScene): void {
     });
     scene.add({
       parent: id, kind: 'mark', layer: 'boxes', pickable: false,
-      pose: { x: 0, y: 0, width: 120, height: 80 }, data: labelData(`Box ${made + 1}`),
+      pose: { x: 0, y: 0, width: 120, height: 80 }, data: labelData(`Box ${number}`),
     });
   });
 }
