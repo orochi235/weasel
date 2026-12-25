@@ -4,10 +4,10 @@ import {
   type SceneCanvasApi,
 } from '@weasel-js/core';
 import { icon } from '../../icons.gen';
-import { CANVAS, PAGE } from './Stoat';
 import type { StoatLayer, StoatData } from '../18-picking/model';
 import { recolor } from './edits';
 import { openFromFile, saveToFile } from './file';
+import { CANVAS, PAGE } from '../03-view/page';
 
 /** How far the zoom commands may zoom: 25% to 400%. */
 const ZOOM_LIMITS = { min: 0.25, max: 4 };

@@ -2,7 +2,8 @@ import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { HOME_VIEW, fitViewToPage, viewWorldToScreen } from '@weasel-js/core';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
-import { Stoat, CANVAS, PAGE } from './Stoat';
+import { Stoat } from './Stoat';
+import { CANVAS, PAGE } from './page';
 
 afterEach(cleanup);
 

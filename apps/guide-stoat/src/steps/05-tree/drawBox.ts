@@ -1,6 +1,6 @@
 import {
   commandFill, commandStroke, roundRectPath, textCommand,
-  type DrawCommand, type NodeShapeEntry, type RectPose, 
+  type DrawCommand, type NodeShapeEntry, type RectPose,
 } from '@weasel-js/core';
 import type { StoatData } from './model';
 

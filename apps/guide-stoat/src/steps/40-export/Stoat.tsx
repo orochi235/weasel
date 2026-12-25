@@ -35,7 +35,7 @@ import { ICONS } from '../36-large/icons';
 import { MENUS, TITLES } from './menus';
 import { useOverview } from './overview';
 import { paintAction } from '../36-large/paint';
-import { useShownPages } from '../36-large/paper';
+import { useShownPages } from '../23-containers/paper';
 import { Panels } from './Panels';
 import { useStoatPrefs, useShellPrefs } from './prefs';
 import { stoatPreset } from './preset';
@@ -48,10 +48,9 @@ import { StencilPalette } from './StencilPalette';
 import { stoatTheme } from '../31-themes/theme';
 import { EditBar, FileBar, HistoryBar, ViewBar, toolbar } from './toolbars';
 import { STOAT_TOOLS } from '../32-editor/tools';
+import { CANVAS } from '../03-view/page';
 import './Stoat.css';
 
-/** The canvas's size in CSS pixels. */
-export const CANVAS = { width: 560, height: 320 };
 /** How far past the pages the view may pan, in world units. */
 const PAN_MARGIN = 200;
 /** Where the grid is drawn in a document with no pages: one page's rect at the world origin. */

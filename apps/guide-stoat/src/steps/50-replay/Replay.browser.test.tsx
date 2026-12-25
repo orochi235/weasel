@@ -240,11 +240,11 @@ it('holds the history while a recording runs, and lets it go after', async () =>
   const { from, to } = startDrag(app.scene);
   await app.record(() => {
     app.drag(app.client(from), app.client(to));
-    fireEvent.click(app.entry('Start of history'));
-    fireEvent.keyDown(app.entry('Start of history'), { key: 'Enter' });
+    fireEvent.click(app.entry('Earliest retained state'));
+    fireEvent.keyDown(app.entry('Earliest retained state'), { key: 'Enter' });
     expect(app.scene.canUndo()).toBe(true);
   });
-  fireEvent.click(app.entry('Start of history'));
+  fireEvent.click(app.entry('Earliest retained state'));
   await expect.poll(() => app.scene.canUndo()).toBe(false);
 });
 

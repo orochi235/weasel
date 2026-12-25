@@ -4,7 +4,7 @@ import { decodeSceneDocument, encodeSceneDocument, restorePairedHistory, type Re
 import { createFirstScene, loadFirstDocument } from './document';
 import type { StoatData, StoatLayer } from '../36-large/model';
 import { addBox } from './edits';
-import { HistoryPanel } from '../36-large/HistoryPanel';
+import { HistoryPanel } from '../07-history/HistoryPanel';
 
 const lastStep = () => screen.getByLabelText('Last step').textContent;
 

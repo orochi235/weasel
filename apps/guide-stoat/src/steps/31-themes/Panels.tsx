@@ -7,13 +7,13 @@ import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
 import { Tab, TabList, TabPanel, Tabs } from '@weasel-js/ui/components/Tabs';
 import { SelectionPanel } from '@weasel-js/ui-canvas/components/inspector/SelectionPanel';
 import type { StoatData, StoatLayer } from '../27-clipboard/model';
-import { HistoryPanel } from '../30-kit/HistoryPanel';
+import { HistoryPanel } from '../07-history/HistoryPanel';
 import { useSideWidth, type StoatPrefs } from './prefs';
 import { DOCUMENT_UNITS } from '../23-containers/rulers';
 import { SelectionList } from '../27-clipboard/SelectionList';
 import { TABS, type TabId } from './shell';
 import { StylePanel } from '../27-clipboard/StylePanel';
-import { TreePanel } from '../27-clipboard/TreePanel';
+import { TreePanel } from '../23-containers/TreePanel';
 
 interface PanelsProps {
   prefs: StoatPrefs;

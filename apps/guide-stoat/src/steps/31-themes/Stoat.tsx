@@ -23,7 +23,7 @@ import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import { icons as stoatIcons } from '../../icons.table';
 import { ARRANGE } from '../28-menus/arrange';
 import { StoatMenuBar } from './StoatMenuBar';
-import { useShownPages } from '../27-clipboard/paper';
+import { useShownPages } from '../23-containers/paper';
 import { omissionNote, useStoatClipboard } from '../28-menus/clipboard';
 import { CommandDialogs } from './CommandDialogs';
 import { useCommands } from './commands';
@@ -45,10 +45,9 @@ import { StencilPalette } from './StencilPalette';
 import { stoatTheme } from './theme';
 import { EditBar, FileBar, HistoryBar, ViewBar, toolbar } from './toolbars';
 import { STOAT_TOOLS } from './tools';
+import { CANVAS } from '../03-view/page';
 import './Stoat.css';
 
-/** The canvas's size in CSS pixels. */
-export const CANVAS = { width: 560, height: 320 };
 /** How far past the pages the view may pan, in world units. */
 const PAN_MARGIN = 200;
 /** Where the grid is drawn in a document with no pages: one page's rect at the world origin. */

@@ -6,13 +6,13 @@ import { Sidebar } from '@weasel-js/ui/components/Sidebar';
 import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
 import { Tab, TabList, TabPanel, Tabs } from '@weasel-js/ui/components/Tabs';
 import type { StoatData, StoatLayer } from '../27-clipboard/model';
-import { HistoryPanel } from '../30-kit/HistoryPanel';
+import { HistoryPanel } from '../07-history/HistoryPanel';
 import { Inspector } from './Inspector';
 import type { StoatPrefs } from './prefs';
 import { SelectionList } from '../27-clipboard/SelectionList';
 import { TABS, type TabId } from '../31-themes/shell';
 import type { SideFit } from './sideFit';
-import { TreePanel } from '../27-clipboard/TreePanel';
+import { TreePanel } from '../23-containers/TreePanel';
 
 interface PanelsProps {
   prefs: StoatPrefs;

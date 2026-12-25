@@ -8,7 +8,7 @@ import type { PathData } from './document';
 export function HistoryPanel({ scene }: { scene: Scene<PathData, 'default'> }) {
   // The state before the first entry has no entry of its own, so the list gets a row for it.
   const entries = [
-    { id: 'start', label: 'Start of history' },
+    { id: 'start', label: 'Earliest retained state' },
     ...scene.historyEntries().map((entry) => ({ id: String(entry.id), label: entry.label })),
   ];
   return (

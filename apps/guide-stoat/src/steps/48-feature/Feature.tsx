@@ -12,7 +12,7 @@ import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
 import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
 import { useSplit } from '../37-views/split';
-import { HistoryPanel } from '../47-diagram/HistoryPanel';
+import { HistoryPanel } from '../07-history/HistoryPanel';
 import { ICONS } from '../36-large/icons';
 import { stoatTheme } from '../47-diagram/theme';
 import { BOX_TOOLS, stoatFeature } from './authoring';

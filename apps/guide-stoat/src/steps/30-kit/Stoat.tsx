@@ -20,7 +20,7 @@ import { Rulers } from '@weasel-js/ui-canvas/components/Rulers';
 import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import { ARRANGE } from '../28-menus/arrange';
 import { StoatMenuBar } from './StoatMenuBar';
-import { useShownPages } from './paper';
+import { useShownPages } from '../23-containers/paper';
 import { omissionNote, useStoatClipboard } from '../28-menus/clipboard';
 import { CommandDialogs } from './CommandDialogs';
 import { useCommands } from './commands';

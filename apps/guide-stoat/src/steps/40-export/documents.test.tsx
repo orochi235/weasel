@@ -68,7 +68,7 @@ it.each(REPLACED)('keeps the document %s made when a file chosen before it is re
     await new Promise((done) => setTimeout(done, 20));
   });
   expect(status()).toBe(report);
-  expect(entries()).toEqual(['Start of history']);
+  expect(entries()).toEqual(['Earliest retained state']);
 });
 
 const GUIDE = { id: 'g', axis: 'x', offset: 100 } as const;
@@ -82,7 +82,7 @@ it.each([...REPLACED, ['Open', /^Open(?! large)/, 'Opened next.json, history res
     await choose(row);
     await waitFor(() => expect(status()).toBe(report));
     expect(held.guides!.getGuides()).toEqual([]);
-    expect(entries()).toEqual(name === 'Open' ? ['Start of history', 'Add box'] : ['Start of history']);
+    expect(entries()).toEqual(name === 'Open' ? ['Earliest retained state', 'Add box'] : ['Earliest retained state']);
   },
 );
 

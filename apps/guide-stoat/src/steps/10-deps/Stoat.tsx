@@ -2,7 +2,7 @@ import { useElementSize } from '@weasel-js/routing/react';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   SceneCanvas, WeaselProvider, asNodeId, createPagesLayer, defineAction, nodeShapesOf,
-  useAction, useDepSource, useScene, type AddNodeSpec, type NodeId, type Paint, type PlacedPage,
+  useAction, useDepSource, useScene, type AddNodeSpec, type NodeId, type Paint,
   type Scene, type SceneCanvasApi, type SelectionApi,
 } from '@weasel-js/core';
 import { useSelection } from '@weasel-js/editing';
@@ -20,19 +20,18 @@ import { useCommands, useOpeningFit } from './commands';
 import { BOX_PAINTER, GROUP_BORDER, GROUP_FACTORIES, LABEL_PAINTER } from './drawBox';
 import type { StoatData, StoatLayer } from '../09-actions/model';
 import { addBox, canAddBox } from './edits';
-import { HistoryPanel } from './HistoryPanel';
+import { HistoryPanel } from '../07-history/HistoryPanel';
 import { icon } from '../../icons.gen';
 import { MENU_BAR } from './menus';
 import { PageCaption } from '../03-view/PageCaption';
 import { paintAction } from './paint';
 import { SelectionList, listedOf } from './SelectionList';
 import { StartColor } from './StartColor';
-import { TreePanel } from '../09-actions/TreePanel';
+import { TreePanel } from '../07-history/TreePanel';
 import { useRtl } from './useRtl';
+import { PAGE } from '../03-view/page';
 import './Stoat.css';
 
-/** The page: a sheet 600 by 300 world units, its top-left corner at the world origin. */
-export const PAGE: PlacedPage = { id: 'page-1', index: 0, x: 0, y: 0, width: 600, height: 300 };
 /** How far the view may pan: the page with 200 world units around it. */
 const PAN_LIMIT = { x: -200, y: -200, width: 1000, height: 700 };
 /** The last box's fill: a gradient across the box, left to right, in `'bounds'` units so it moves with it. */

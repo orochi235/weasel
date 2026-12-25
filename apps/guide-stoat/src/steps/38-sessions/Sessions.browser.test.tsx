@@ -123,7 +123,7 @@ it('keeps a history for each document, so an undo in one tab leaves the other as
   expect(colorAt(pane('Left').canvas, pastLeft)).not.toBe(WORK);
   dragRight(pane('Left').canvas, viewWorldToScreen(START_VIEWS.left, IN_WORK));
   await expect.poll(() => colorAt(pane('Left').canvas, pastLeft)).toBe(WORK);
-  jumpTo('Start of history');
+  jumpTo('Earliest retained state');
   await expect.poll(() => colorAt(pane('Left').canvas, pastLeft)).not.toBe(WORK);
 
   // The second document still holds its move.

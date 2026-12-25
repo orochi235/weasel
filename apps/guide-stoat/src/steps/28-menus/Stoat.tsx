@@ -27,7 +27,7 @@ import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import { ActionButton } from '../16-tools/ActionButton';
 import { ARRANGE } from './arrange';
 import { StoatMenuBar } from './StoatMenuBar';
-import { useShownPages } from '../27-clipboard/paper';
+import { useShownPages } from '../23-containers/paper';
 import { omissionNote, useStoatClipboard } from './clipboard';
 import { CommandDialogs } from './CommandDialogs';
 import { useCommands } from './commands';
@@ -35,7 +35,7 @@ import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, STOAT_SCENE } from '../27-clipboar
 import { BOX_COLORS, addBox, canAddBox, colorIndexOf, setBoxColor } from '../27-clipboard/edits';
 import { DispatchLog } from '../14-drags/DispatchLog';
 import { GridField } from '../21-surfaces/GridField';
-import { HistoryPanel } from '../27-clipboard/HistoryPanel';
+import { HistoryPanel } from '../07-history/HistoryPanel';
 import { icon } from '../../icons.gen';
 import { PageCaption } from '../23-containers/PageCaption';
 import { viewForPage } from '../25-followers/pages';
@@ -48,11 +48,10 @@ import { SelectionList, listedOf } from '../27-clipboard/SelectionList';
 import { StencilPalette } from './StencilPalette';
 import { StylePanel } from '../27-clipboard/StylePanel';
 import { STOAT_TOOLS } from '../21-surfaces/tools';
-import { TreePanel } from '../27-clipboard/TreePanel';
+import { TreePanel } from '../23-containers/TreePanel';
+import { CANVAS } from '../03-view/page';
 import '../27-clipboard/Stoat.css';
 
-/** The canvas's size in CSS pixels. */
-export const CANVAS = { width: 560, height: 320 };
 /** The overview's size in CSS pixels: a second canvas on the same scene, showing every page. */
 const OVERVIEW = { width: 240, height: 130 };
 /** How far past the pages the view may pan, in world units. */

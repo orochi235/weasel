@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import {
   BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, WeaselProvider, asNodeId, createPagesLayer, defaultCommitAdapter, defineAction,
   fitViewToPage, key, useAction, useDepSource, useScene, useYoke, type AddNodeSpec, type NodeId,
-  type Paint, type PlacedPage, type RectPose, type SceneCanvasApi, type SceneCanvasSelectTool,
+  type Paint, type RectPose, type SceneCanvasApi, type SceneCanvasSelectTool,
 } from '@weasel-js/core';
 import { clampMinSize, useSelection } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
@@ -28,7 +28,7 @@ import type { StoatData, StoatLayer } from '../18-picking/model';
 import { ROW_SLOTS, addBox, addedBoxesOf } from './edits';
 import { DispatchLog, WatchTrace } from './DispatchLog';
 import { GridField } from './GridField';
-import { HistoryPanel } from '../18-picking/HistoryPanel';
+import { HistoryPanel } from '../07-history/HistoryPanel';
 import { icon } from '../../icons.gen';
 import { MENU_BAR } from '../17-presets/menus';
 import { PageCaption } from '../03-view/PageCaption';
@@ -40,13 +40,12 @@ import { useRulers } from '../19-snapping/rulers';
 import { SelectionList, listedOf } from '../18-picking/SelectionList';
 import { useSideFit } from './sideFit';
 import { STOAT_TOOLS } from '../18-picking/tools';
-import { TreePanel } from '../18-picking/TreePanel';
+import { TreePanel } from '../07-history/TreePanel';
+import { PAGE } from '../03-view/page';
 import './Stoat.css';
 
 /** The overview's size in CSS pixels: a second canvas on the same scene, showing the whole page. */
 const OVERVIEW = { width: 240, height: 130 };
-/** The page: a sheet 600 by 300 world units, its top-left corner at the world origin. */
-export const PAGE: PlacedPage = { id: 'page-1', index: 0, x: 0, y: 0, width: 600, height: 300 };
 /** How far the view may pan: the page with 200 world units around it. */
 const PAN_LIMIT = { x: -200, y: -200, width: 1000, height: 700 };
 /** The last box's fill: a gradient across the box, left to right, in `'bounds'` units so it moves with it. */

@@ -17,7 +17,7 @@ import { useSplit } from '../37-views/split';
 import { ActionButton } from '../31-themes/ActionButton';
 import { AvoidRouting } from '../47-diagram/diagram';
 import { createFirstScene } from '../47-diagram/document';
-import { HistoryPanel } from '../47-diagram/HistoryPanel';
+import { HistoryPanel } from '../07-history/HistoryPanel';
 import { ICONS } from '../36-large/icons';
 import { stoatPreset } from '../47-diagram/preset';
 import { stoatTheme } from '../47-diagram/theme';

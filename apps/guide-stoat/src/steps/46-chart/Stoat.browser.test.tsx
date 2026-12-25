@@ -118,7 +118,7 @@ it('adds a chart as a group holding its spec, a mark for each part under it, eac
 it('drags a bar\'s top to the value the scale reads there, as one entry, drawn and kept, and Undo takes it back', async () => {
   const { toolbar, choose, drag, entries, color } = atHome();
   await choose('Edit', /^Add chart/);
-  await expect.poll(entries).toEqual(['Start of history', 'Add chart']);
+  await expect.poll(entries).toEqual(['Earliest retained state', 'Add chart']);
 
   // The chart's root sits in the middle of the first page; its marks are placed in its frame by the value scale.
   const first = placedPagesOf(createFirstScene())[0]!;
@@ -139,7 +139,7 @@ it('drags a bar\'s top to the value the scale reads there, as one entry, drawn a
   const between = barAt((value + target) / 2);
   expect(color(between)).not.toBe(bar);
   drag(barAt(value), barAt(target));
-  await expect.poll(entries).toEqual(['Start of history', 'Add chart', 'Edit value']);
+  await expect.poll(entries).toEqual(['Earliest retained state', 'Add chart', 'Edit value']);
   await expect.poll(() => storedValue(index), SOON).toBe(written);
   // The bar now reaches past the point between its old top and its new one, and stops at the new one.
   await expect.poll(() => color(between)).toBe(bar);

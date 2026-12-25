@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useElementSize } from '@weasel-js/routing/react';
 import {
   HOME_VIEW, SceneCanvas, asNodeId, createPagesLayer, fitViewToPage, nodeShapesOf, useScene, zoomAt,
-  type AddNodeSpec, type NodeId, type Paint, type PlacedPage, type SceneCanvasApi,
+  type AddNodeSpec, type NodeId, type Paint, type SceneCanvasApi,
 } from '@weasel-js/core';
 import { createGridLayer } from '@weasel-js/guides';
 import { IconRegistryProvider } from '@weasel-js/icons/react';
@@ -18,12 +18,9 @@ import type { StoatData, StoatLayer } from '../05-tree/model';
 import { addBox, canAddBox, canDeleteBox, canPose, canRecolor, deleteBox, moveGroup, recolor, turnGroup } from './edits';
 import { PageCaption } from '../03-view/PageCaption';
 import { TreePanel } from '../05-tree/TreePanel';
+import { CANVAS, PAGE } from '../03-view/page';
 import './Stoat.css';
 
-/** The canvas's size in CSS pixels. */
-export const CANVAS = { width: 560, height: 320 };
-/** The page: a sheet 600 by 300 world units, its top-left corner at the world origin. */
-export const PAGE: PlacedPage = { id: 'page-1', index: 0, x: 0, y: 0, width: 600, height: 300 };
 /** How far the view may pan: the page with 200 world units around it. */
 const PAN_LIMIT = { x: -200, y: -200, width: 1000, height: 700 };
 /** How far the buttons may zoom: 25% to 400%. */

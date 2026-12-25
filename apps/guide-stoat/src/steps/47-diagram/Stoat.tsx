@@ -35,7 +35,7 @@ import { registerStoatExports } from './exporting';
 import { ICONS } from '../36-large/icons';
 import { MENUS, TITLES } from './menus';
 import { paintAction } from './paint';
-import { useShownPages } from './paper';
+import { useShownPages } from '../23-containers/paper';
 import { Panels } from './Panels';
 import { useStoatPrefs, useShellPrefs } from '../46-chart/prefs';
 import { stoatPreset } from './preset';
@@ -48,10 +48,9 @@ import { StencilPalette } from './StencilPalette';
 import { stoatTheme } from './theme';
 import { EditBar, FileBar, HistoryBar, ViewBar, toolbar } from './toolbars';
 import { STOAT_TOOLS } from '../32-editor/tools';
+import { CANVAS } from '../03-view/page';
 import './Stoat.css';
 
-/** The canvas's size in CSS pixels. */
-export const CANVAS = { width: 560, height: 320 };
 /** The overview's size in CSS pixels: a second canvas on the same scene, showing every page. */
 const OVERVIEW = { width: 240, height: 130 };
 /** How far past the pages the view may pan, in world units. */

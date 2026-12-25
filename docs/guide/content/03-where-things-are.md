@@ -16,6 +16,12 @@ height: 384
 --8<-- "stoat/src/steps/03-view/Stoat.tsx"
 ```
 
+The page and the canvas's size live in a file of their own, which every later step reads them from:
+
+```ts
+--8<-- "stoat/src/steps/03-view/page.ts"
+```
+
 The scene is unchanged from Chapter 2. Everything new is in how the canvas looks at it.
 
 The buttons come from weasel's UI kit, `@weasel-js/ui`. Each is a `Button`, and the `Bar` around them lays

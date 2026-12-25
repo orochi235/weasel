@@ -6,14 +6,14 @@ import { Sidebar } from '@weasel-js/ui/components/Sidebar';
 import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
 import { Tab, TabList, TabPanel, Tabs } from '@weasel-js/ui/components/Tabs';
 import type { StoatData, StoatLayer } from './model';
-import { HistoryPanel } from './HistoryPanel';
+import { HistoryPanel } from '../07-history/HistoryPanel';
 import { Inspector } from './Inspector';
 import { LIST_NODE_LIMIT } from './large';
 import type { StoatPrefs } from './prefs';
 import { SelectionList } from './SelectionList';
 import { TABS, type TabId } from '../32-editor/shell';
 import type { SideFit } from './sideFit';
-import { TreePanel } from './TreePanel';
+import { TreePanel } from '../23-containers/TreePanel';
 import { useRtl } from '../10-deps/useRtl';
 
 interface PanelsProps {

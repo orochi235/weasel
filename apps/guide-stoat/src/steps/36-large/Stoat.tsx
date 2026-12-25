@@ -34,7 +34,7 @@ import { ICONS } from './icons';
 import { MENUS, TITLES } from './menus';
 import { paintAction } from './paint';
 import { OVERVIEW, useOverviewFit } from './overview';
-import { useShownPages } from './paper';
+import { useShownPages } from '../23-containers/paper';
 import { Panels } from './Panels';
 import { useStoatPrefs, useShellPrefs } from './prefs';
 import { stoatPreset } from './preset';

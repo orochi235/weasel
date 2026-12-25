@@ -18,7 +18,7 @@ Click Start in the right pane: the line under it says "Selected: start", and the
 Drag Work in the left pane: the left pane draws it moving, and the right pane shows it at its new place only once
 you let go. Click Start in the right pane, then in the left, and press Delete: Start leaves the document, and both
 lines go back to nothing. Open the Second tab, move a box, and come back: First's history list has none of it, and
-picking "Start of history" there leaves Second as it was. Reload the page, and each pane opens where it was left,
+picking "Earliest retained state" there leaves Second as it was. Reload the page, and each pane opens where it was left,
 holding what it had selected, on documents that start afresh.
 
 ## Two kinds of state

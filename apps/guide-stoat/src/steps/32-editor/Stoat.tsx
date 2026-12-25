@@ -35,7 +35,7 @@ import { addBox, canAddBox } from '../30-kit/edits';
 import { DispatchLog, WatchTrace } from '../15-keys/DispatchLog';
 import { MENUS, TITLES } from './menus';
 import { paintAction } from '../27-clipboard/paint';
-import { useShownPages } from '../27-clipboard/paper';
+import { useShownPages } from '../23-containers/paper';
 import { Panels } from './Panels';
 import { useStoatPrefs, useShellPrefs } from './prefs';
 import { stoatPreset } from './preset';
@@ -46,10 +46,9 @@ import { StencilPalette } from './StencilPalette';
 import { stoatTheme } from '../31-themes/theme';
 import { EditBar, FileBar, HistoryBar, ViewBar, toolbar } from './toolbars';
 import { STOAT_TOOLS } from './tools';
+import { CANVAS } from '../03-view/page';
 import './Stoat.css';
 
-/** The canvas's size in CSS pixels. */
-export const CANVAS = { width: 560, height: 320 };
 /** The overview's size in CSS pixels: a second canvas on the same scene, showing every page. */
 const OVERVIEW = { width: 240, height: 130 };
 /** How far past the pages the view may pan, in world units. */

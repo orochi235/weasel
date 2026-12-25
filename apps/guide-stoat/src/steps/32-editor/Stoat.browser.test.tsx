@@ -1,10 +1,11 @@
+import { CANVAS } from '../03-view/page';
 import '@weasel-js/theme/tokens.css';
 import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
 import { isApplePlatform } from '@weasel-js/gestures';
-import { Stoat, CANVAS } from './Stoat';
+import { Stoat } from './Stoat';
 import { PAGE_SIZE, SESSION } from './document';
 
 // The browser's own download and file picker can't be driven from a test: Save hands its file here, and Open gets it back.
@@ -216,7 +217,7 @@ it("draws the menu bar in the frame's order, each title with a row that runs", a
   expect(titles()).toEqual(['File', 'Edit', 'View', 'Arrange', 'Page', 'Help']);
 
   fireEvent.click((await pull('Edit')).getByRole('menuitem', { name: /^Add box/ }));
-  await expect.poll(entries).toEqual(['Start of history', 'Add box']);
+  await expect.poll(entries).toEqual(['Earliest retained state', 'Add box']);
   await noMenu();
 
   // Arrange lists the kit's arranging actions, which act on the selection: here Start and the group beside it.
@@ -249,7 +250,7 @@ it("draws the menu bar in the frame's order, each title with a row that runs", a
   expect(file.getByRole('menuitem', { name: /^Preferences/ })).toBeTruthy();
   fireEvent.click(file.getByRole('menuitem', { name: /^New/ }));
   await expect.poll(status).toBe('New document');
-  await expect.poll(entries).toEqual(['Start of history']);
+  await expect.poll(entries).toEqual(['Earliest retained state']);
   expect(pageTabs()).toEqual(['Page 1', 'Page 2']);
   await noMenu();
 });
@@ -280,7 +281,7 @@ it('keeps the session: an edit is stored a moment later, and a second Boxes open
   const opening = storedNodes();
   expect(typeof storedScene()!.savedAt).toBe('number');
   fireEvent.click(first.button('Add box'));
-  await expect.poll(first.entries).toEqual(['Start of history', 'Add box']);
+  await expect.poll(first.entries).toEqual(['Earliest retained state', 'Add box']);
   await expect.poll(storedNodes, SOON).toBeGreaterThan(opening);
   // The undo stack is stored under its own key, after the scene it is paired with.
   await expect.poll(() => localStorage.getItem(SESSION.historyKey) ?? '', SOON).toContain('Add box');
@@ -288,7 +289,7 @@ it('keeps the session: an edit is stored a moment later, and a second Boxes open
   first.view.unmount();
   await pause(50);
   const again = await mounted();
-  await expect.poll(again.entries).toEqual(['Start of history', 'Add box']);
+  await expect.poll(again.entries).toEqual(['Earliest retained state', 'Add box']);
   await again.openList();
   expect(again.rows('Box 1')).toHaveLength(1);
   // The stack was restored onto the scene it was saved beside, so the edit of the last visit is undone in this one.
@@ -306,7 +307,7 @@ it('starts a new document on Alt+N, which the session then holds', async () => {
   tap('n', 'KeyN', { altKey: true });
   await expect.poll(first.status).toBe('New document');
   // New is a load, as Open is: the first document, with no history.
-  await expect.poll(first.entries).toEqual(['Start of history']);
+  await expect.poll(first.entries).toEqual(['Earliest retained state']);
   await first.openList();
   expect(first.rows('Box 1')).toHaveLength(0);
   expect(first.rows('Start')).toHaveLength(1);
@@ -317,13 +318,13 @@ it('starts a new document on Alt+N, which the session then holds', async () => {
   const again = await mounted();
   await again.openList();
   expect(again.rows('Box 1')).toHaveLength(0);
-  expect(again.entries()).toEqual(['Start of history']);
+  expect(again.entries()).toEqual(['Earliest retained state']);
 });
 
 it('writes a file on Mod+S and reads it back on Mod+O, with the history saved in it', async () => {
   const { button, entries, status, openList, rows } = await mounted();
   fireEvent.click(button('Add box'));
-  await expect.poll(entries).toEqual(['Start of history', 'Add box']);
+  await expect.poll(entries).toEqual(['Earliest retained state', 'Add box']);
   tap('s', 'KeyS', MOD);
   await expect.poll(() => disk.file).not.toBeNull();
 
@@ -335,7 +336,7 @@ it('writes a file on Mod+S and reads it back on Mod+O, with the history saved in
   tap('o', 'KeyO', MOD);
   await expect.poll(status).toBe('Opened stoat.json, history restored');
   expect(rows('Box 1')).toHaveLength(1);
-  expect(entries()).toEqual(['Start of history', 'Add box']);
+  expect(entries()).toEqual(['Earliest retained state', 'Add box']);
 });
 
 it("lists the pages in the strip, where a tab goes to its page, + adds one, and a tab's menu deletes one", async () => {
@@ -376,7 +377,7 @@ it("lists the pages in the strip, where a tab goes to its page, + adds one, and 
 it('saves a file that holds nothing of the session or the frame', async () => {
   const { button, save, entries } = await mounted();
   fireEvent.click(button('Add box'));
-  await expect.poll(entries).toEqual(['Start of history', 'Add box']);
+  await expect.poll(entries).toEqual(['Earliest retained state', 'Add box']);
   const text = await save();
   const file = JSON.parse(text) as { scene: Record<string, unknown> } & Record<string, unknown>;
   // The envelope Chapter 11 saved: a format, a version, the scene, and its history. The scene has its four parts.

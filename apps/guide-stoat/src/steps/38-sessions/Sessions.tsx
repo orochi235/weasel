@@ -4,7 +4,7 @@ import { useAutosave } from '@weasel-js/editor';
 import { ThemeProvider } from '@weasel-js/theme/react';
 import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { Tab, TabList, TabPanel, Tabs } from '@weasel-js/ui/components/Tabs';
-import { HistoryPanel } from '../36-large/HistoryPanel';
+import { HistoryPanel } from '../07-history/HistoryPanel';
 import { ICONS } from '../36-large/icons';
 import { stoatTheme } from '../31-themes/theme';
 import { useSplit } from '../37-views/split';

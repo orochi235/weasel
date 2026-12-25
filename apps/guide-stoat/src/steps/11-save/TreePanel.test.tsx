@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { asNodeId, createScene, type RectPose } from '@weasel-js/core';
 import { expect, it } from 'vitest';
 import type { StoatData, StoatLayer } from '../09-actions/model';
-import { TreePanel } from '../09-actions/TreePanel';
+import { TreePanel } from '../07-history/TreePanel';
 
 it("hides a node whose id reads as a layer's row, and leaves the layer alone", () => {
   const scene = createScene<StoatData, StoatLayer, RectPose>({ systemLayers: [{ id: 'boxes' }] });

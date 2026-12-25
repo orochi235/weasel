@@ -133,7 +133,7 @@ it('opens a path into path edit, where the palette bars the select tool and the 
   await expect.poll(() => current('Select')).toBe(true);
   await expect.poll(() => color(IN_BOX)).toBe(BOX);
   await expect.poll(() => color(HANDLE)).toBe(handle);
-  expect(entries()).toEqual(['Start of history']);
+  expect(entries()).toEqual(['Earliest retained state']);
 });
 
 it('dims what has no ports in connect mode, and lands a session of two connectors as one undo entry', async () => {
@@ -160,12 +160,12 @@ it('dims what has no ports in connect mode, and lands a session of two connector
   await expect.poll(() => status('Connectors')).toBe('2');
   drag(BOX_TOP, END_RIGHT);
   await expect.poll(() => status('Connectors')).toBe('3');
-  expect(entries()).toEqual(['Start of history']);
+  expect(entries()).toEqual(['Earliest retained state']);
 
   // Committing lands the session as one entry, named for the mode, and one undo takes both connectors back.
   await press('Commit Connect');
   await expect.poll(() => status('Mode')).toBe('Normal');
-  await expect.poll(entries).toEqual(['Start of history', 'Connect']);
+  await expect.poll(entries).toEqual(['Earliest retained state', 'Connect']);
   expect(status('Connectors')).toBe('3');
   await expect.poll(() => current('Select')).toBe(true);
   await press('Undo');
@@ -184,7 +184,7 @@ it('cancels connect mode, which leaves the document and the history as they were
   await press('Cancel Connect');
   await expect.poll(() => status('Mode')).toBe('Normal');
   await expect.poll(() => status('Connectors')).toBe('1');
-  expect(entries()).toEqual(['Start of history']);
+  expect(entries()).toEqual(['Earliest retained state']);
 });
 
 it('disables the history rows while a mode is open, and enables them after a commit and a cancel', async () => {
@@ -196,16 +196,16 @@ it('disables the history rows while a mode is open, and enables them after a com
   drag(BOX_BOTTOM, END_TOP);
   await expect.poll(() => status('Connectors')).toBe('2');
   await press('Commit Connect');
-  await expect.poll(entries).toEqual(['Start of history', 'Connect']);
+  await expect.poll(entries).toEqual(['Earliest retained state', 'Connect']);
   await expect.poll(historyHeld).toBe(false);
 
   await press('Enter Connect');
   await expect.poll(historyHeld).toBe(true);
-  jump('Start of history');
+  jump('Earliest retained state');
   expect(status('Connectors')).toBe('2');
   await press('Cancel Connect');
   await expect.poll(historyHeld).toBe(false);
-  jump('Start of history');
+  jump('Earliest retained state');
   await expect.poll(() => status('Connectors')).toBe('1');
 });
 

@@ -2,7 +2,6 @@ import type { Dispatch, SetStateAction } from 'react';
 import { HOME_VIEW, useCommand, zoomAt, type NodeId, type PlacedPage, type Scene, type View } from '@weasel-js/core';
 import { downloadExport, useNewCommand, useOpenCommand, useSaveCommand, type DocPages } from '@weasel-js/editor';
 import { icon } from '../../icons.gen';
-import { CANVAS } from './Stoat';
 import type { StoatLayer, StoatData } from './model';
 import { autoLayout } from './autoLayout';
 import { addChart } from './chart';
@@ -11,6 +10,7 @@ import { recolor } from './edits';
 import { exportBoxes, type StoatFormat } from './exporting';
 import { dropOpens, openFromFile, saveToFile } from './file';
 import { loadLargeDocument } from './large';
+import { CANVAS } from '../03-view/page';
 
 /** How far the zoom commands may zoom: 10% to 400%. A page of the large document fits at about 11%. */
 const ZOOM_LIMITS = { min: 0.1, max: 4 };

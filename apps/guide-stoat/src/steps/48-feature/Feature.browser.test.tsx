@@ -100,7 +100,7 @@ it('offers the feature\'s Box tool, whose drag adds one undo entry', async () =>
   const from = { x: work.pose.x + 1.5 * work.pose.width, y: done.pose.y };
   const to = { x: from.x + work.pose.width, y: from.y + work.pose.height };
   app.drag(app.screen(from), app.screen(to));
-  await expect.poll(app.entries).toEqual(['Start of history', 'Draw box']);
+  await expect.poll(app.entries).toEqual(['Earliest retained state', 'Draw box']);
 });
 
 it('snaps a dragged box\'s center onto another box\'s, from within the source\'s reach', async () => {
@@ -133,7 +133,7 @@ it('holds a resized box to the feature\'s smallest size', async () => {
 
   // Unheld, this drag would leave Start a quarter of its size. Held, it is 60 by 40, its top-left corner fixed.
   app.drag(handle, app.screen({ x: pose.x + pose.width / 4, y: pose.y + pose.height / 4 }));
-  await expect.poll(app.entries).toEqual(['Start of history', 'Resize']);
+  await expect.poll(app.entries).toEqual(['Earliest retained state', 'Resize']);
   await expect.poll(() => app.color(center)).not.toBe(fill);
   expect(app.color(app.screen({ x: pose.x + 50, y: pose.y + 30 }))).toBe(fill);
 });
@@ -163,15 +163,15 @@ it('refuses undo, from the history and from the keys, while Editing is off', asy
 
   fireEvent.click(app.editing());
   await expect.poll(() => app.tools('Box')).toHaveLength(0);
-  fireEvent.click(app.entry('Start of history'));
-  fireEvent.keyDown(app.entry('Start of history'), { key: 'Enter' });
+  fireEvent.click(app.entry('Earliest retained state'));
+  fireEvent.keyDown(app.entry('Earliest retained state'), { key: 'Enter' });
   app.undoKey();
   expect(app.standsAt(moved)).toBe(true);
 
   fireEvent.click(app.editing());
   await expect.poll(() => app.tools('Box')).toHaveLength(1);
-  fireEvent.click(app.entry('Start of history'));
-  await expect.poll(() => app.standsAt('Start of history')).toBe(true);
+  fireEvent.click(app.entry('Earliest retained state'));
+  await expect.poll(() => app.standsAt('Earliest retained state')).toBe(true);
 });
 
 it('keeps the canvas and the history inside a narrow frame, wherever the seam goes', async () => {
