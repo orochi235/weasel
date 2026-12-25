@@ -88,6 +88,22 @@ function Routes({ candidate }: { candidate: RecordCandidate }) {
   );
 }
 
+/** The heads of {@link Identity}'s cells. */
+function IdentityHeads() {
+  return <><th>Action</th><th>Owner</th></>;
+}
+
+/** Which binding a row is: its action and the tool or contribution that declared it. Every stage leads with these
+ *  cells, since two contributions binding one action differ only by owner and a later stage can reorder them. */
+function Identity({ candidate }: { candidate: RecordCandidate }) {
+  return (
+    <>
+      <td><Code size="sm">{candidate.actionId}</Code></td>
+      <td className={candidate.ownerId === null ? s.muted : undefined}>{candidate.ownerId ?? 'action'}</td>
+    </>
+  );
+}
+
 function Stage({ title, note, filter, children }: {
   title: string;
   note?: ReactNode;
@@ -111,14 +127,13 @@ function MatchedStage({ matched }: { matched: readonly RecordCandidate[] }) {
     <Stage title="Matched" note="every binding that fits the input">
       <table className={s.table}>
         <thead>
-          <tr><th>Action</th><th>Route</th><th>Owner</th><th>Tier</th></tr>
+          <tr><IdentityHeads /><th>Route</th><th>Tier</th></tr>
         </thead>
         <tbody>
           {matched.map((c, i) => (
             <tr key={i}>
-              <td><Code size="sm">{c.actionId}</Code></td>
+              <Identity candidate={c} />
               <td><Routes candidate={c} /></td>
-              <td className={c.ownerId === null ? s.muted : undefined}>{c.ownerId ?? 'action'}</td>
               <td>{c.scope}</td>
             </tr>
           ))}
@@ -146,12 +161,12 @@ function FilterBand({ title, filter, dropped }: {
     <Stage title={title} filter={filter} note="dropped">
       <table className={s.table}>
         <thead>
-          <tr><th>Action</th><th>Route</th><th>Why</th></tr>
+          <tr><IdentityHeads /><th>Route</th><th>Why</th></tr>
         </thead>
         <tbody>
           {mine.map((d, i) => (
             <tr key={i}>
-              <td><Code size="sm">{d.candidate.actionId}</Code></td>
+              <Identity candidate={d.candidate} />
               <td><Routes candidate={d.candidate} /></td>
               <td>{dropReason(d)}</td>
             </tr>
@@ -169,7 +184,7 @@ function RankedStage({ ranked }: { ranked: readonly RankedCandidate[] }) {
       <table className={s.table}>
         <thead>
           <tr>
-            <th className={s.num}>#</th><th>Action</th><th>Placed by</th><th>Walk</th>
+            <th className={s.num}>#</th><IdentityHeads /><th>Placed by</th><th>Walk</th>
             <th>Tier</th><th>Specificity<span className={s.srOnly}> (target, modifiers, phase, exact)</span></th><th>Rule</th><th>Route</th>
           </tr>
         </thead>
@@ -185,7 +200,7 @@ function RankedStage({ ranked }: { ranked: readonly RankedCandidate[] }) {
                 data-winner={winner || undefined}
               >
                 <td className={s.num}>{i + 1}</td>
-                <td><Code size="sm">{c.actionId}</Code></td>
+                <Identity candidate={c} />
                 <td>
                   <Badge size="xs" variant="outline" emphasis={r.placedBy.step === 'first' ? 'low' : undefined} grade={r.placedBy.step === 'first' ? undefined : 'warn'}>
                     {placedByLabel(r.placedBy)}

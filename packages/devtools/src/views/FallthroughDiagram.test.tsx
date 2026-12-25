@@ -118,8 +118,21 @@ describe('FallthroughDiagram', () => {
   it('shows the owning tool or contribution, or "action" for an action binding', () => {
     renderWithIcons(<FallthroughDiagram record={fixtures.bareDragSelect} />);
     const matched = screen.getByRole('region', { name: 'Matched' });
-    const tools = within(matched).getAllByRole('row').slice(1).map((r) => r.querySelectorAll('td')[2]?.textContent);
+    const tools = within(matched).getAllByRole('row').slice(1).map((r) => r.querySelectorAll('td')[1]?.textContent);
     expect(tools).toEqual(['select', 'selection.areaSelect', 'viewport.dragPanBinding']);
+  });
+
+  it('names the owner of each ranked row, so the winning contribution of a shared action shows', () => {
+    const { container } = renderWithIcons(<FallthroughDiagram record={fixtures.bareDragSelect} />);
+    const owners = rankedRows(container).map((r) => [r.querySelectorAll('td')[1]?.textContent, r.getAttribute('data-walk')]);
+    expect(owners).toEqual([['select', 'fired'], ['selection.areaSelect', 'duplicate'], ['viewport.dragPanBinding', 'not-asked']]);
+  });
+
+  it('names the owner of each dropped row', () => {
+    renderWithIcons(<FallthroughDiagram record={fixtures.claimDropped} />);
+    const owners = within(band('Claim')).getAllByRole('row').slice(1).map((r) => r.querySelectorAll('td')[1]?.textContent);
+    expect(owners).toEqual(['select', 'viewport.dragPanBinding']);
+    expect(within(band('Claim')).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Action', 'Owner', 'Route', 'Why']);
   });
 
   it('draws one line when nothing matched', () => {
