@@ -222,8 +222,10 @@ export interface Widget {
   onKey?(evt: HudKeyEvent): boolean;
   /** Called when the widget gains (`true`) or loses (`false`) focus. `how.step` is the way Tab or Shift+Tab moved
    *  focus onto it (`next` or `prev`), for a widget with stops of its own that enters at its first or its last;
-   *  absent when focus came another way, such as a press or `hud.focus`. */
-  onFocusChange?(focused: boolean, how?: { step?: 'next' | 'prev' }): void;
+   *  absent when focus came another way, such as a press or `hud.focus`. `how.pointer` is true when a pointer press
+   *  focused it, ahead of the press itself: a widget that scrolls to its keyboard target on focus leaves the scroll
+   *  alone then, so the press lands on what is under the pointer. */
+  onFocusChange?(focused: boolean, how?: { step?: 'next' | 'prev'; pointer?: boolean }): void;
   /** Called by Hud.remove or widget.dispose. Detach event listeners, etc. */
   dispose(): void;
   /** True once disposed. A consumer holding a widget after `hud.remove`

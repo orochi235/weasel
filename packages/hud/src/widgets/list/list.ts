@@ -250,7 +250,7 @@ export function createList(opts: ListOptions): ListWidget {
       if (r.changed) changed();
       return r.handled;
     },
-    onFocusChange(f: boolean, how?: { step?: 'next' | 'prev' }) {
+    onFocusChange(f: boolean, how?: { step?: 'next' | 'prev'; pointer?: boolean }) {
       if (!f) {
         // Blur ends a drag and drops its preview: the list refits and holds its scroll.
         relayout(() => { cuts.blur(); nav.focus(false); });
@@ -259,7 +259,8 @@ export function createList(opts: ListOptions): ListWidget {
       }
       nav.focus(true);
       cuts.enter(how?.step, nav.active);
-      reveal();
+      // Tab and `hud.focus` scroll to the keyboard's target, as DOM focus does; a press is left to land where it is.
+      if (how?.pointer !== true) reveal();
       lastSpot = spot();
       changed();
     },

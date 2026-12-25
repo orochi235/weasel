@@ -28,7 +28,7 @@ export function wireFocus(
     // The widget the press goes to: the topmost there that claims `pointer`. Where none does, the press goes to the
     // scene, and takes focus off the HUD.
     const hit = pressedAtClient(e.clientX, e.clientY);
-    hud.focus(hit !== null && isFocusable(hit) ? hit : null, { visible: false });
+    hud.focus(hit !== null && isFocusable(hit) ? hit : null, { visible: false, pointer: true });
   };
 
   const liveFocused = (): Widget | null => {
