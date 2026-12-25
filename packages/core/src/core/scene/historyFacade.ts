@@ -195,6 +195,7 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
     // Stack-only: nothing applies, but what `canUndo()` answers changes.
     clear: stackOnly(clear),
     recordEntry: stackOnly((ops: Op[], label: string, opts?: RecordEntryOptions) => {
+      refuseUntracked('history.recordEntry');
       if (!env.joinApplied(ops)) (journals.target() ?? engine).recordEntry(ops, label, opts);
     }),
     prune: dropping<[number]>((t) => engine.prune(t)),

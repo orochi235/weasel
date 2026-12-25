@@ -328,7 +328,8 @@ export interface Scene<TData, TLayer extends string, TPose = RectPose>
    *  untracked writes left, so undoing it lands there. A `batch` inside
    *  records nothing; inside a `batch`, these writes stay out of its entry.
    *  Notifies once, reverts `fn`'s writes if it throws, and throws on
-   *  `applyBatch` and `history.apply` / `applyOps`, which exist to record. */
+   *  `applyBatch`, `history.apply` / `applyOps` and `recordEntry` (the facade's and a journal's), which exist
+   *  to record. */
   untracked<T>(fn: () => T): T;
   /** Read-only snapshot of every history entry currently reachable from
    *  the present state. Oldest applied first, then redoable entries in

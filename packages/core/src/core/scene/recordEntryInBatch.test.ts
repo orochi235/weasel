@@ -115,3 +115,23 @@ describe.each(['apply', 'applyOps', 'journal'] as const)('scene.history ops appl
     expect(stack.canUndo()).toBe(false);
   });
 });
+
+describe('recordEntry inside scene.untracked', () => {
+  it('is refused on the facade, in a batch or not, recording nothing', () => {
+    const { scene, applied } = setup();
+    expect(() => scene.untracked(() => scene.history.recordEntry([applied(1)], 'Move'))).toThrow(/untracked/);
+    expect(() => scene.batch('Edit', () => scene.untracked(() => scene.history.recordEntry([applied(2)], 'Move'))))
+      .toThrow(/untracked/);
+    expect(scene.history.undoDepth()).toBe(0);
+  });
+
+  it('is refused on a journal, in a batch or not, recording nothing', () => {
+    const { scene, applied } = setup();
+    const journal = scene.history.beginJournal({ label: 'Mode' });
+    expect(() => scene.untracked(() => journal.recordEntry([applied(1)], 'Move'))).toThrow(/untracked/);
+    expect(() => scene.batch('Edit', () => scene.untracked(() => journal.recordEntry([applied(2)], 'Move'))))
+      .toThrow(/untracked/);
+    expect(journal.entries().undo).toHaveLength(0);
+    expect(scene.history.undoDepth()).toBe(0);
+  });
+});

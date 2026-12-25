@@ -48,6 +48,7 @@ function wrapJournal(raw: Journal, env: SceneHistoryEnv, open: OpenJournals): Jo
       }));
     },
     recordEntry(ops, label, options) {
+      env.refuseUntracked('journal.recordEntry');
       if (!isTarget() || !env.joinApplied(ops)) raw.recordEntry(ops, label, options);
       notify();
     },
