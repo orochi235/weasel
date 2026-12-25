@@ -214,6 +214,45 @@ describe('useHashLink', () => {
     expect(container.textContent).toBe('none');
   });
 
+  it('rewrites the hash, a waiting write included, when the spec version changes', () => {
+    const state: Shape = { hue: 3 };
+    function Versioned({ version }: { version: number }) {
+      useHashLink(state, () => {}, { version });
+      return null;
+    }
+    const { rerender } = render(<Versioned version={1} />);
+    act(() => vi.advanceTimersByTime(250));
+    expect(hash()).toBe(packLink(state, { version: 1 }));
+    rerender(<Versioned version={2} />);
+    act(() => vi.advanceTimersByTime(250));
+    expect(hash()).toBe(packLink(state, { version: 2 }));
+  });
+
+  it('applies a link the old version refused once the lab reads its version', () => {
+    const link = packLink({ hue: 50 }, { version: 2 });
+    history.replaceState(null, '', `#${link}`);
+    const seen: Shape[] = [];
+    function Versioned({ version }: { version: number }) {
+      const [state, setState] = useState<Shape>(DEFAULT);
+      useHashLink(
+        state,
+        (next) => {
+          seen.push(next);
+          setState(next);
+        },
+        { version },
+      );
+      return null;
+    }
+    const { rerender } = render(<Versioned version={1} />);
+    act(() => vi.advanceTimersByTime(250));
+    expect(hash()).toBe(link);
+    rerender(<Versioned version={2} />);
+    act(() => vi.advanceTimersByTime(250));
+    expect(seen).toEqual([{ hue: 50 }]);
+    expect(hash()).toBe(link);
+  });
+
   it('hands a stored state the link at mount when they differ', () => {
     history.replaceState(null, '', `#${packLink({ hue: 33 }, spec)}`);
     const state: Shape = { hue: 1 };
