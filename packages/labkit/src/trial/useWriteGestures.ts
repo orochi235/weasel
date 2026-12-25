@@ -52,6 +52,20 @@ export function useWriteGestures({
     [lastWriteRef, version],
   );
 
+  /** How a gesture whose first write found `before` tells it is back there: `back` where the write gave one. */
+  const backOf = useCallback(
+    (before: TrialRecord | undefined, back: (() => boolean) | undefined): (() => boolean) | null => {
+      if (back) return back;
+      if (!before) return null;
+      const start = readTrialEdit(before);
+      return () => {
+        const now = stored();
+        return now !== undefined && deepEqual(readTrialEdit(now), start);
+      };
+    },
+    [stored],
+  );
+
   /** The key a write's step coalesces under: its gesture's, or a new one's. */
   const keyFor = useCallback(
     (same: WriteGesture | null): string =>
@@ -59,33 +73,35 @@ export function useWriteGestures({
     [trialId],
   );
 
-  /** Snapshots for a write to `path`, unless it continues gesture `same`, and makes that gesture the last. */
+  /** Snapshots for a write to `path`, unless it continues gesture `same`, and makes that gesture the last. A write
+   *  recorded as `op` says with `back` how its gesture tells it is back where it started; one recorded as the
+   *  trial's record compares that. */
   const recordWrite = useCallback(
     (
       path: GesturePath,
       draft: boolean,
       same: WriteGesture | null,
       key: string,
-      op?: Parameters<TrialSnapshot>[1],
+      op?: { op: NonNullable<Parameters<TrialSnapshot>[1]>; back: () => boolean },
     ): WriteGesture => {
       // The entry a gesture's first write recorded already holds the state
       // from before it, and reads the state to redo to when it is undone.
-      let start = same ? same.start : null;
+      let back = same ? same.back : null;
       let entry = same ? same.entry : null;
       if (!same) {
         const before = stored();
         const recorded =
           path === STATE_PATH
-            ? snapshot('state.change', op)
-            : snapshot('config.change', op) || snapshot(`config.change:${path}`, op);
-        start = recorded && !op && !ownHistory() && before ? readTrialEdit(before) : null;
-        entry = start ? (stored()?.history?.getVersion() ?? null) : null;
+            ? snapshot('state.change', op?.op)
+            : snapshot('config.change', op?.op) || snapshot(`config.change:${path}`, op?.op);
+        back = recorded && !ownHistory() ? backOf(before, op?.back) : null;
+        entry = back ? (stored()?.history?.getVersion() ?? null) : null;
       }
       const gesture: WriteGesture = {
         path,
         at: Date.now(),
         version: version(),
-        start,
+        back,
         entry,
         open: draft,
         key,
@@ -93,17 +109,16 @@ export function useWriteGestures({
       lastWriteRef.current = gesture;
       return gesture;
     },
-    [lastWriteRef, stored, snapshot, ownHistory, version],
+    [lastWriteRef, stored, snapshot, ownHistory, version, backOf],
   );
 
   /** A gesture back where it started has made no step: take back the one its first write recorded, while
    *  nothing has been recorded over it. */
   const takeBackIfUnchanged = useCallback((): void => {
-    const { start, entry } = lastWriteRef.current ?? {};
-    const now = stored();
-    const history = now?.history;
-    if (!start || !now || !history?.canUndo() || history.getVersion() !== entry) return;
-    if (!deepEqual(readTrialEdit(now), start)) return;
+    const { back, entry } = lastWriteRef.current ?? {};
+    const history = stored()?.history;
+    if (!back || !history?.canUndo() || history.getVersion() !== entry) return;
+    if (!back()) return;
     history.undo();
     history.dropRedo();
     lastWriteRef.current = null;

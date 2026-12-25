@@ -66,17 +66,59 @@ function warnUnknownPath(record: TrialRecord, schema: ResolvedConfig, path: stri
   }
 }
 
+/** How a write's step is recorded: what `recordWrite` takes beside the gesture. */
+type RecordedAs = Parameters<ConfigWritesOptions['gestures']['recordWrite']>[4];
+
+/**
+ * Runs one config write's gesture: continues the last one or begins one, records its step and runs `body` inside
+ * the instrument's batch where it has one, then `afterBatch`. Once the batch has closed it restamps the gesture,
+ * while it is still the one this write made, so the next write to the path continues it; and a write that
+ * continued a gesture takes back its step if it brought it back where it started. Every config write, the trial's
+ * own and the lab's `over`'s, goes through this.
+ */
+function useConfigGesture({
+  ownHistory,
+  lastWriteRef,
+  gestures: { version, continuing, keyFor, recordWrite, takeBackIfUnchanged },
+}: Pick<ConfigWritesOptions, 'ownHistory' | 'lastWriteRef' | 'gestures'>) {
+  return useCallback(
+    (
+      path: string,
+      draft: boolean,
+      body: () => void,
+      { as, afterBatch }: { as?: RecordedAs; afterBatch?: () => void } = {},
+    ): void => {
+      const same = continuing(path);
+      const key = keyFor(same);
+      const made: { gesture?: WriteGesture } = {};
+      const run = (): void => {
+        made.gesture = recordWrite(path, draft, same, key, as);
+        body();
+      };
+      const own = ownHistory();
+      if (own?.batch) own.batch('config.change', run, { coalesceKey: key });
+      else run();
+      afterBatch?.();
+      // A write made inside the batch has replaced the gesture, which then ends here.
+      if (made.gesture && lastWriteRef.current === made.gesture) {
+        lastWriteRef.current = { ...made.gesture, version: version() };
+      }
+      if (same) takeBackIfUnchanged();
+    },
+    [continuing, keyFor, recordWrite, ownHistory, lastWriteRef, version, takeBackIfUnchanged],
+  );
+}
+
 /** A write to a path the config is drawn over: the lab's `over` takes it, and the handlers hear it as the trial's
  *  own writes are heard, with the shared value at its path on both sides. */
 function useOverWrite({
   schema,
   stored,
   changes,
-  ownHistory,
   over,
-  gestures: { continuing, keyFor, recordWrite },
-}: Pick<ConfigWritesOptions, 'schema' | 'stored' | 'changes' | 'ownHistory' | 'over'> & {
-  gestures: Pick<ConfigWritesOptions['gestures'], 'continuing' | 'keyFor' | 'recordWrite'>;
+  gesture,
+}: Pick<ConfigWritesOptions, 'schema' | 'stored' | 'changes' | 'over'> & {
+  gesture: ReturnType<typeof useConfigGesture>;
 }): (path: string, value: unknown, draft: boolean) => void {
   return useCallback(
     (path: string, value: unknown, draft: boolean): void => {
@@ -85,24 +127,24 @@ function useOverWrite({
       const was = read();
       if (!isAuto(value) && deepEqual(was, value)) return;
       const put = (v: unknown) => over.write(path, v);
-      const same = continuing(path);
-      const key = keyFor(same);
-      const run = (): void => {
-        recordWrite(path, draft, same, key, stateOp(was, read, put));
-        over.write(path, value);
-        const record = stored();
-        const handlers = changes();
-        if (!record || handlers.length === 0) return;
-        const config = resolveAutoConfig(schema, record.config, new Set(record.auto ?? []));
-        const now = withConfigValueAt(config, path, read());
-        const prev = withConfigValueAt(config, path, was);
-        for (const handler of handlers) handler(now, prev);
-      };
-      const own = ownHistory();
-      if (own?.batch) own.batch('config.change', run, { coalesceKey: key });
-      else run();
+      const as = { op: stateOp(was, read, put), back: () => deepEqual(read(), was) };
+      gesture(
+        path,
+        draft,
+        () => {
+          over.write(path, value);
+          const record = stored();
+          const handlers = changes();
+          if (!record || handlers.length === 0) return;
+          const config = resolveAutoConfig(schema, record.config, new Set(record.auto ?? []));
+          const now = withConfigValueAt(config, path, read());
+          const prev = withConfigValueAt(config, path, was);
+          for (const handler of handlers) handler(now, prev);
+        },
+        { as },
+      );
     },
-    [over, continuing, keyFor, recordWrite, stored, changes, schema, ownHistory],
+    [over, gesture, stored, changes, schema],
   );
 }
 
@@ -119,18 +161,11 @@ export function useConfigWrites({
   gestures,
   over,
 }: ConfigWritesOptions): { setConfig: ConfigWrite; draftConfig: ConfigWrite } {
-  const { version, continuing, keyFor, recordWrite, takeBackIfUnchanged } = gestures;
   const updateTrialState = useStore(store, (s) => s.updateTrialState);
   const updateTrialConfig = useStore(store, (s) => s.updateTrialConfig);
 
-  const applyOver = useOverWrite({
-    schema,
-    stored,
-    changes,
-    ownHistory,
-    over,
-    gestures: { continuing, keyFor, recordWrite },
-  });
+  const gesture = useConfigGesture({ ownHistory, lastWriteRef, gestures });
+  const applyOver = useOverWrite({ schema, stored, changes, over, gesture });
 
   const apply = useCallback(
     (path: string, value: unknown, draft: boolean): void => {
@@ -142,54 +177,42 @@ export function useConfigWrites({
       if (!before) return;
       warnUnknownPath(before, schema, path);
       if (changesNothing(before, schema, path, value)) return;
-      const same = continuing(path);
-      const key = keyFor(same);
-      const made: { gesture?: WriteGesture } = {};
       const resolved = (r: TrialRecord): unknown =>
         resolveAutoConfig(schema, r.config, new Set(r.auto ?? []));
-      const run = (): void => {
-        made.gesture = recordWrite(path, draft, same, key);
-        updateTrialConfig(trialId, path, value);
-        const after = stored();
-        const handlers = changes();
-        if (!after || handlers.length === 0) return;
-        const config = resolved(after);
-        const prev = resolved(before);
-        for (const handler of handlers) handler(config, prev);
-      };
-      const own = ownHistory();
-      if (own?.batch) own.batch('config.change', run, { coalesceKey: key });
-      else run();
-      // After the batch has closed: a state it returns can replace the scene the batch wrote, which
-      // closing the batch would otherwise store back over it.
-      const after = stored();
-      if (instrument.onConfigChange && after) {
-        const next = instrument.onConfigChange(resolved(after), resolved(before), after.state);
-        updateTrialState(trialId, next as never);
-      }
-      // The step this write made is its gesture's own, which the next write to the path continues. A write made
-      // inside it has replaced the gesture, which then ends here.
-      if (made.gesture && lastWriteRef.current === made.gesture) {
-        lastWriteRef.current = { ...made.gesture, version: version() };
-      }
-      if (same) takeBackIfUnchanged();
+      gesture(
+        path,
+        draft,
+        () => {
+          updateTrialConfig(trialId, path, value);
+          const after = stored();
+          const handlers = changes();
+          if (!after || handlers.length === 0) return;
+          const config = resolved(after);
+          const prev = resolved(before);
+          for (const handler of handlers) handler(config, prev);
+        },
+        {
+          // After the batch has closed: a state it returns can replace the scene the batch wrote, which
+          // closing the batch would otherwise store back over it.
+          afterBatch: () => {
+            const after = stored();
+            if (!instrument.onConfigChange || !after) return;
+            const next = instrument.onConfigChange(resolved(after), resolved(before), after.state);
+            updateTrialState(trialId, next as never);
+          },
+        },
+      );
     },
     [
       stored,
       schema,
       applyOver,
-      recordWrite,
-      takeBackIfUnchanged,
+      gesture,
       updateTrialConfig,
       updateTrialState,
       trialId,
       instrument,
       changes,
-      keyFor,
-      version,
-      continuing,
-      ownHistory,
-      lastWriteRef,
     ],
   );
 
