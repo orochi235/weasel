@@ -9115,3 +9115,24 @@ Calls the lanes made without a ruling:
   `buildGraph` already pins a locked box. When a plan moves nothing, it plans again with the locked boxes free, and
   names the locks as the reason only if that would move something (apps.guide-stoat.src.steps.47-diagram_1 D3,
   apps.guide-stoat.src.steps.47-diagram_2 D7, D11).
+
+## Audit scour fix 1829 (2026-12-25): icons-plugin
+
+- 2026-12-25 (the ruling's direction, major changeset): `WeaselIconsOptions` is a union on `mode`, with `variants`
+  only under `app`, and creating the plugin throws when library mode is given `variants`, since library mode emits no
+  virtual module a variant could fill. Accepting them and documenting that library mode ignores them was the
+  alternative.
+- 2026-12-25 (the ruling's direction): a package's declared table is dropped whole only when one of that package's own
+  source tables of the same namespace is in play (its possibly stale build). Every other declared table, another copy
+  of the same package included, is merged glyph by glyph beneath the source tables, in a build (rank 1 against the
+  source tables' 0) and in dev (taken in as met, no longer discarded because its namespace and owner are held); of two
+  declared copies, the one beside the later module id wins. The reference used to say a declared table gives way to
+  any source table of its namespace and owner. Dropping it by namespace and owner was the alternative.
+- 2026-12-25 (the fixer's call): the shadowing of a declared table is keyed by its package directory and namespace,
+  not the package directory alone as the ruling worded it, so a package with two namespaces whose app imports one
+  icons.gen still has its other namespace's built table read.
+- 2026-12-25 (the fixer's call): a dev server reads a package a transform first meets as the startup scan reads an
+  installed one (source tables only while its declared table is not built), not as a linked workspace package, whose
+  source tables are read even beside a built table.
+- 2026-12-25 (the fixer's call): a `pnpm-workspace.yaml` that will not parse is heard by `unreadable` and lists no
+  packages, but still marks a workspace root, so the upward walk stops there. Walking on past it was the alternative.
