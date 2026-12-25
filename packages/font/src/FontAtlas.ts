@@ -116,8 +116,8 @@ export function parseBmFont(raw: unknown): BmFont {
       throw new Error(`parseBmFont: ${name} must be a positive number`);
     }
   }
-  if (!isFiniteNumber(common.base)) {
-    throw new Error('parseBmFont: common.base must be a number');
+  for (const field of ['lineHeight', 'base'] as const) {
+    if (!isFiniteNumber(common[field])) throw new Error(`parseBmFont: common.${field} must be a number`);
   }
   const chars = r.chars as BmFontChar[];
   const kernings: BmFontKerning[] = Array.isArray(r.kernings)

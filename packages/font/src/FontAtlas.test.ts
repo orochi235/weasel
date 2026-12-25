@@ -35,6 +35,8 @@ describe('parseBmFont', () => {
     expect(() => parseBmFont({ ...FIXTURE_FONT, info: { ...FIXTURE_FONT.info, size: 0 } })).toThrow(/info\.size/);
     expect(() => parseBmFont({ ...FIXTURE_FONT, common: { ...FIXTURE_FONT.common, scaleW: undefined } })).toThrow(/common\.scaleW/);
     expect(() => parseBmFont({ ...FIXTURE_FONT, common: { ...FIXTURE_FONT.common, base: 'x' } })).toThrow(/common\.base/);
+    expect(() => parseBmFont({ ...FIXTURE_FONT, common: { ...FIXTURE_FONT.common, lineHeight: '38' } })).toThrow(/common\.lineHeight/);
+    expect(() => parseBmFont({ ...FIXTURE_FONT, common: { ...FIXTURE_FONT.common, lineHeight: undefined } })).toThrow(/common\.lineHeight/);
   });
 
   it('refuses a glyph on any page but the first, since a face has one atlas image', () => {
