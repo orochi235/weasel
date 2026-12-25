@@ -90,7 +90,10 @@
 }
 
 /* An empty dock a dragged bar may enter: a strip along its edge to drop on, past the docks drawn on that edge
-   (`--dock-empty-from`) and the strips before it there (`--dock-empty-k`), so none covers another or a drawn row. */
+   (`--dock-empty-from`) and the strips before it there (`--dock-empty-k`), and along its edge between
+   `--dock-empty-start` and `--dock-empty-end`, which keep it clear of the perpendicular edges' docks and, for a left
+   or right strip, their strips: top and bottom own the corners, as in the root's grid. So none covers another or a
+   drawn row. */
 .empty {
   --dock-empty-at: calc(var(--dock-empty-from, 0px) + var(--dock-empty-k, 0) * var(--wzl-space-6));
   position: absolute;
@@ -99,27 +102,35 @@
   border-radius: var(--wzl-radius-sm);
 }
 
-.empty[data-dock-edge='top'] {
-  inset: var(--dock-empty-at) 0 auto;
+.empty[data-dock-edge='top'],
+.empty[data-dock-edge='bottom'] {
+  inset-inline-start: var(--dock-empty-start, 0px);
+  inset-inline-end: var(--dock-empty-end, 0px);
   block-size: var(--wzl-space-6);
+}
+
+.empty[data-dock-edge='top'] {
+  inset-block-start: var(--dock-empty-at);
 }
 
 .empty[data-dock-edge='bottom'] {
-  inset: auto 0 var(--dock-empty-at);
-  block-size: var(--wzl-space-6);
+  inset-block-end: var(--dock-empty-at);
 }
 
 /* Logical, as the grid's 'left' and 'right' areas are: right to left, a left dock is drawn on the right. */
-.empty[data-dock-edge='left'] {
-  inset-block: 0;
-  inset-inline-start: var(--dock-empty-at);
+.empty[data-dock-edge='left'],
+.empty[data-dock-edge='right'] {
+  inset-block-start: var(--dock-empty-start, 0px);
+  inset-block-end: var(--dock-empty-end, 0px);
   inline-size: var(--wzl-space-6);
 }
 
+.empty[data-dock-edge='left'] {
+  inset-inline-start: var(--dock-empty-at);
+}
+
 .empty[data-dock-edge='right'] {
-  inset-block: 0;
   inset-inline-end: var(--dock-empty-at);
-  inline-size: var(--wzl-space-6);
 }
 
 .empty[data-dock-drop] {
