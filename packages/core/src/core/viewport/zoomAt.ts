@@ -28,11 +28,20 @@ export type ZoomAxis = 'both' | 'x' | 'y';
 
 /** `factor` held to one axis: the other axis's factor is 1, so `zoomAt` leaves
  *  its scale and its translation where they were, unless that scale is outside
- *  the clamp, which `zoomAt` brings it back inside. */
+ *  the clamp, which `zoomAt` brings it back inside. A zoom that promises to keep
+ *  the other axis holds its result with {@link holdViewToAxis}. */
 export function axisZoomFactor(factor: number, axis: ZoomAxis): ZoomFactor {
   if (axis === 'x') return { x: factor, y: 1 };
   if (axis === 'y') return { x: 1, y: factor };
   return factor;
+}
+
+/** `target` held to `axis`: the other axis keeps the scale and the translation it has in `from`, whatever moved it
+ *  in `target` (a clamp, a reset). `'both'` gives `target` back. */
+export function holdViewToAxis(target: View, from: View, axis: ZoomAxis): View {
+  if (axis === 'x') return { x: target.x, y: from.y, scale: { x: target.scale.x, y: from.scale.y } };
+  if (axis === 'y') return { x: from.x, y: target.y, scale: { x: from.scale.x, y: target.scale.y } };
+  return target;
 }
 
 /**

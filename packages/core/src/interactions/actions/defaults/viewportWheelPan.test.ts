@@ -144,22 +144,33 @@ describe('viewportWheelPanAction axis locking', () => {
 });
 
 describe('createViewportWheelPanAction', () => {
-  it('bakes the axis into both default bindings', () => {
-    const action = createViewportWheelPanAction({ axis: 'x' });
-    expect(action.defaultBinding).toEqual([
-      { spec: { kind: 'wheel' }, opts: { id: 'viewport.wheelPan.wheel', params: { axis: 'x' } } },
-      { spec: { kind: 'wheel', mods: { shift: true } }, opts: { id: 'viewport.wheelPan.swapAxis', params: { swapAxis: true, axis: 'x' } } },
-    ]);
+  const pan = (axis: 'both' | 'x' | 'y', params: Record<string, unknown>) => {
+    const view = makeView({ x: 10, y: 20, scale: { x: 1, y: 1 } });
+    getImmediateInvoker(createViewportWheelPanAction({ axis })).run({ view }, params);
+    return view._value;
+  };
+
+  it('holds every invocation to the configured axis, a trigger with no axis param included', () => {
+    expect(pan('x', { deltaY: 100 })).toMatchObject({ x: 10, y: 20 });
+    expect(pan('x', { deltaX: 5, deltaY: 100 })).toMatchObject({ x: 15, y: 20 });
+    expect(pan('y', { deltaX: 5, deltaY: 7 })).toMatchObject({ x: 10, y: 27 });
+    expect(pan('both', { deltaX: 5, deltaY: 7 })).toMatchObject({ x: 15, y: 27 });
   });
 
-  it("defaults to 'both' and keeps the descriptor's id and invoker", () => {
-    const action = createViewportWheelPanAction();
+  it('holds the shift-swapped delta to the configured axis', () => {
+    expect(pan('x', { deltaY: 9, swapAxis: true })).toMatchObject({ x: 19, y: 20 });
+    expect(pan('y', { deltaY: 9, swapAxis: true })).toMatchObject({ x: 10, y: 20 });
+    expect(pan('both', { deltaY: 9, swapAxis: true })).toMatchObject({ x: 19, y: 20 });
+  });
+
+  it('lets an axis passed in params outrank the configured one', () => {
+    expect(pan('x', { deltaX: 5, deltaY: 7, axis: 'y' })).toMatchObject({ x: 10, y: 27 });
+  });
+
+  it("keeps the descriptor's id and default bindings", () => {
+    const action = createViewportWheelPanAction({ axis: 'x' });
     expect(action.id).toBe('viewport.wheelPan');
-    expect(action.invoker).toBe(viewportWheelPanAction.invoker);
-    expect(action.defaultBinding).toEqual([
-      { spec: { kind: 'wheel' }, opts: { id: 'viewport.wheelPan.wheel', params: { axis: 'both' } } },
-      { spec: { kind: 'wheel', mods: { shift: true } }, opts: { id: 'viewport.wheelPan.swapAxis', params: { swapAxis: true, axis: 'both' } } },
-    ]);
+    expect(action.defaultBinding).toEqual(viewportWheelPanAction.defaultBinding);
   });
 });
 

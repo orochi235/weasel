@@ -105,6 +105,7 @@ export type { DepName, DepRegistry, DepListing, DepSource } from '@weasel-js/rou
 // Exported from its defining module rather than through depRegistry's
 // re-export, so `DepName = keyof DepSchema` resolves to a documented symbol.
 export type { DepSchema } from '../interactions/actions/depSchema';
+export type { InsertExtrasCommon, InsertStyle } from '../interactions/actions/insertDeps';
 export type { RangeBetween, SelectRangeDep } from '../canvas/selectRange';
 export { topmostOf, type TopmostTree } from '../canvas/topmostOf';
 export { pressTarget, type PressTargetTree } from '../canvas/pressTarget';

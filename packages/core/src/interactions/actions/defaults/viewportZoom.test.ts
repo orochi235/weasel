@@ -241,6 +241,15 @@ describe('viewportZoomAction invoker', () => {
     const bare = run(undefined);
     expect(bare.target).toBeDefined();
     expect(bare).toEqual(run({ kind: 'in' }));
+    expect(run({} as never)).toEqual(bare);
+  });
+
+  it('passes on a wheel or pinch sample with no kind, and on an unknown kind, leaving the view', () => {
+    for (const params of [{ deltaY: 100 }, { scale: 2 }, { kind: 'spin' }]) {
+      const view = makeView({ x: 3, y: 4, scale: { x: 1, y: 1 } });
+      expect(getImmediateInvoker(viewportZoomAction).run({ view }, params as never)).toBe('pass');
+      expect(view._value).toEqual({ x: 3, y: 4, scale: { x: 1, y: 1 } });
+    }
   });
 });
 

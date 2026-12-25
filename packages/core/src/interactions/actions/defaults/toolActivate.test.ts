@@ -65,7 +65,7 @@ describe('createToolActivateAction', () => {
     }
     expect(() => {
       if (action.invoker?.timing !== 'immediate') throw new Error('not immediate');
-      action.invoker.run({} as never, { toolId: 'rect' });
+      expect(action.invoker.run({} as never, { toolId: 'rect' })).toBe('pass');
     }).not.toThrow();
   });
 
@@ -82,7 +82,8 @@ describe('createToolActivateAction', () => {
     if (!action.invoker || action.invoker.timing !== 'immediate') {
       throw new Error('Expected immediate invoker');
     }
-    action.invoker.run({ activeTool } as never, undefined);
+    expect(action.invoker.run({ activeTool } as never, undefined)).toBe('pass');
+    expect(action.invoker.run({ activeTool } as never, {})).toBe('pass');
     expect(setActive).not.toHaveBeenCalled();
   });
 });

@@ -192,7 +192,7 @@ export type { ClipboardDep } from '../interactions/actions/editDeps';
 export type { ResizePolicy, ViewApi } from '../interactions/actions/engineDeps';
 export { PATH_GEOMETRY_PROJECTION } from '../interactions/actions/geometryProjection';
 export type { GeometryProjection, PoseChange } from '../interactions/actions/geometryProjection';
-export type { InsertDep, InsertEnds, InsertExtras, InsertIntoDep, InsertLive, PathSymmetryDep } from '../interactions/actions/insertDeps';
+export type { InsertDep, InsertEnds, InsertExtras, InsertExtrasByKind, InsertExtrasCommon, InsertIntoDep, InsertLive, InsertStyle, KitInsertExtrasByKind, PathSymmetryDep } from '../interactions/actions/insertDeps';
 export type { CanDropIntoDep, LayoutDep } from '../interactions/actions/layoutDeps';
 export { createOperandList } from '../interactions/actions/operands';
 export type { OperandsDep } from '../interactions/actions/operands';

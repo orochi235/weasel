@@ -111,3 +111,52 @@ describe('createTouchZoomAction axis', () => {
     expect(pinch('y').scale).toEqual({ x: 1, y: 2 });
   });
 });
+
+describe('a held axis outside the clamp', () => {
+  const opts = { axis: 'x' as const, min: 0.5, max: 1.5 };
+  // Above the clamp, below it, and flipped (a y-up camera) past it.
+  const heldYs = [2, 0.2, -3];
+
+  function zoom(scaleY: number, params: Record<string, unknown>): View {
+    const view = makeView({ x: 10, y: 20, scale: { x: 1, y: scaleY } });
+    const action = createViewportZoomAction(opts);
+    if (action.invoker?.timing !== 'immediate') throw new Error('Expected immediate invoker');
+    action.invoker.run({ view }, params);
+    return view.current;
+  }
+
+  it.each(heldYs)('keeps y scale %s and its translation on a wheel, a pinch sample, and the keys', (sy) => {
+    for (const params of [
+      { kind: 'wheel', deltaY: -100, deltaX: 0, clientX: 50, clientY: 50 },
+      { kind: 'pinch', scale: 1.2, clientX: 50, clientY: 50 },
+      { kind: 'in' },
+      { kind: 'out' },
+    ]) {
+      const next = zoom(sy, params);
+      expect(next.scale.y).toBe(sy);
+      expect(next.y).toBe(20);
+      expect(next.scale.x).not.toBe(1);
+    }
+  });
+
+  it.each(heldYs)('keeps y scale %s on a touch pinch, while the fingers still pan y', (sy) => {
+    const view = makeView({ x: 0, y: 0, scale: { x: 1, y: sy } });
+    const action = createTouchZoomAction(opts);
+    if (action.invoker?.timing !== 'ongoing') throw new Error('Expected ongoing invoker');
+    const base = { world: { x: 0, y: 0 }, screen: { x: 0, y: 0 }, modifiers: { alt: false, ctrl: false, meta: false, shift: false } };
+    const handle = action.invoker.start(
+      { ...base, deps: stubDeps({ view }), multiTouch: { centroid: { x: 100, y: 100 }, spread: 100, rotation: 0 } },
+      undefined,
+    );
+    handle.onMove?.({
+      ...base,
+      deps: {},
+      multiTouch: {
+        centroid: { x: 100, y: 130 }, spread: 120, rotation: 0,
+        pinch: { startSpread: 100, currentSpread: 120, centroid: { x: 100, y: 130 } },
+      },
+    });
+    expect(view.current.scale).toEqual({ x: 1.2, y: sy });
+    expect(view.current.y).toBeCloseTo(-30 / sy, 9);
+  });
+});
