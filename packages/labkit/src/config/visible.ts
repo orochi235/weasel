@@ -11,6 +11,7 @@ import {
   type PrefLeaf,
   type PrefSection,
   type PrefStatus,
+  prefAliasTarget,
   prefConditionInGroup,
   prefJudge,
   prefLeafAt,
@@ -23,22 +24,46 @@ import {
 } from '@weasel-js/prefs';
 import type { ConfigAsker } from './asker';
 import { withEnableFunctions } from './enableFunctions';
+import { schemaLeafAt } from './leaves';
 import { ownAt, schemaNodeAt, setOwn } from './path';
 import type { ConfigEntry, ResolvedConfig } from './types';
 
+/** The schema a panel's aliases point into: `over` where given, else the one the panel's schema is drawn over, else
+ *  the panel's own. */
+const aliasSchemaOf = (
+  resolved: ResolvedConfig,
+  over: PrefGroup | PrefSection | undefined,
+): PrefGroup | PrefSection => over ?? resolved.over ?? resolved.group;
+
 /**
  * The schema a panel's aliases point into, as its conditions leave it:
- * `over`, or the panel's own. Each is read as a form over it reads `config`:
- * a value it does not hold, `over`'s every value included, as its leaf's default.
+ * `over`, else the schema's own `over`, else the panel's own. Each is read as
+ * a form over it reads `config`: a value it does not hold, `over`'s every
+ * value included, as its leaf's default. Every reader of where an alias lands
+ * asks here, the panel's status, its pressed state and the row it draws alike,
+ * so they agree.
  */
 export function aliasTargetsOf(
   resolved: ResolvedConfig,
   config: Record<string, unknown>,
   over?: PrefGroup | PrefSection,
 ): PrefAliasTargets {
-  const of = over ?? resolved.group;
+  const of = aliasSchemaOf(resolved, over);
   const read = prefReader(of, config);
   return createAliasTargets(of, (entry) => prefJudge(of, read, entry), { showHidden: true });
+}
+
+/** Where the alias `alias` lands through `targets`, the conditioned tree its row is drawn from: the final target's
+ *  path and leaf, `'hidden'` where the chain reaches a leaf only through a node a condition hides, so the row
+ *  draws nothing there, or `undefined` for an alias of nothing, a wiring fault. */
+function aliasLanding(
+  alias: PrefAlias,
+  targets: PrefAliasTargets,
+  of: PrefGroup | PrefSection,
+): { path: string; leaf: PrefLeaf } | 'hidden' | undefined {
+  const target = targets.shown(alias);
+  if (target) return target;
+  return prefAliasTarget(alias, (at) => prefLeafAt(of, at)) ? 'hidden' : undefined;
 }
 
 /**
@@ -59,7 +84,10 @@ export function conditionReader(
  * Whether the node at a dotted path is shown and enabled, with every group
  * above it counted. The schema's own conditions and the `enableIf` functions
  * folded into them are `prefStatusAt`'s to answer; the `showIf` functions are
- * asked here, for the node and for each group on the way to it.
+ * asked here, for the node and for each group on the way to it. An alias is
+ * judged where it lands ({@link aliasTargetsOf}): hidden where its chain runs
+ * through a node a condition hides, as its row then draws nothing. A path only
+ * `over` holds, the target an alias expands to, answers as that schema has it.
  */
 function statusAt(
   resolved: ResolvedConfig,
@@ -69,12 +97,16 @@ function statusAt(
 ): PrefStatus {
   const over = overGiven ?? resolved.over;
   const targets = aliasTargetsOf(resolved, config, over);
+  if (over !== undefined && heldOnlyBy(resolved.group, over, path))
+    return prefStatusAt(over, path, targets.holds);
   const leaf = prefLeafAt(resolved.group, path);
-  // An alias answers for the leaf it shows as well. The functions are keyed by the panel's own paths, so they say
-  // nothing of a target in `over`.
-  const target =
-    leaf?.kind === 'alias' && over === undefined ? targets.shown(leaf as PrefAlias) : undefined;
-  const asked = target ? [path, target.path] : [path];
+  const landing =
+    leaf?.kind === 'alias'
+      ? aliasLanding(leaf as PrefAlias, targets, aliasSchemaOf(resolved, over))
+      : undefined;
+  if (landing === 'hidden') return { shown: false, enabled: false };
+  // The functions are keyed by the panel's own paths, so they say nothing of a target in `over`.
+  const asked = landing && over === undefined ? [path, landing.path] : [path];
   const judge = prefJudge(resolved.group, conditionReader(resolved, config, over), undefined, over);
   const group = withEnableFunctions(resolved, config, judge, asked);
   const status = prefStatusAt(group, path, judge, {
@@ -88,6 +120,11 @@ function statusAt(
       shown = resolved.showIf.get(steps.slice(0, i).join('.'))?.(config, resolved.asker) ?? true;
   }
   return { shown, enabled: status.enabled };
+}
+
+/** Whether `path` names a leaf of `over` and no node of `group`, the panel's own schema. */
+function heldOnlyBy(group: PrefGroup, over: PrefGroup | PrefSection, path: string): boolean {
+  return schemaNodeAt(group, path) === undefined && schemaLeafAt(over, path) !== undefined;
 }
 
 /**
@@ -127,7 +164,9 @@ export function isRowEnabled(
 /**
  * Whether the action at a dotted path is drawn pressed: it has an `activeIf`,
  * and that holds. `over` is the schema the panel is drawn over, which the
- * condition may read a setting of, and where an alias's target action sits.
+ * condition may read a setting of. An alias at the path is pressed as the
+ * action it lands on is ({@link aliasTargetsOf}), in the schema that holds it,
+ * and so is a path only `over` holds.
  */
 export function isRowActive(
   resolved: ResolvedConfig,
@@ -136,10 +175,19 @@ export function isRowActive(
   overGiven?: PrefGroup | PrefSection,
 ): boolean {
   const over = overGiven ?? resolved.over;
-  const leaf = prefLeafAt(resolvePrefGroupConditions(resolved.group), path);
-  // A path the panel's own schema holds no leaf at, or only an alias at, is an alias's target in `over`.
-  if ((leaf === undefined || leaf.kind === 'alias') && over !== undefined)
-    return aliasTargetsOf(resolved, config, over).activeAt(path);
+  const group = resolvePrefGroupConditions(resolved.group);
+  const own = prefLeafAt(group, path);
+  let at = path;
+  if (own === undefined || own.kind === 'alias') {
+    const targets = aliasTargetsOf(resolved, config, over);
+    if (own !== undefined) {
+      const landing = aliasLanding(own as PrefAlias, targets, aliasSchemaOf(resolved, over));
+      if (landing === undefined || landing === 'hidden') return false;
+      at = landing.path;
+    }
+    if (over !== undefined) return targets.activeAt(at);
+  }
+  const leaf = prefLeafAt(group, at);
   const { activeIf } = (leaf ?? {}) as Partial<PrefAction>;
   if (leaf?.kind !== 'action' || activeIf === undefined) return false;
   return prefJudge(
