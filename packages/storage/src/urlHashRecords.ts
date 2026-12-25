@@ -11,7 +11,8 @@ type Records = Map<string, string>;
 export interface UrlHashRecords {
   /** The records the fragment holds now, or last held while it holds something else. */
   read(): ReadonlyMap<string, string>;
-  /** Set `key` to `raw`, or delete it, and write the fragment. */
+  /** Set `key` to `raw`, or delete it, and write the fragment. Throws, changing nothing, where the browser does not take
+   *  the write. */
   edit(key: string, raw: string | undefined): void;
   subscribe(prefix: string, on: (changes: StorageChange[]) => void): () => void;
 }
@@ -200,6 +201,8 @@ function writeFragment(records: Records): void {
   const url = new URL(window.location.href);
   url.hash = records.size === 0 ? '' : encodeUrlHash(JSON.stringify(Object.fromEntries(records)));
   window.history.replaceState(window.history.state, '', url.href);
+  // A browser past its rate limit for history changes ignores one without throwing: the write did not land.
+  if (window.location.href !== url.href) throw new Error('[storage] the browser did not take the URL fragment write');
 }
 
 /** The fragment's records; empty with no fragment, and null for one that is not a map whose every value is a string,
