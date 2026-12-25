@@ -12,9 +12,11 @@ export interface ReplaceHooks {
 
 /**
  * Crossfade `w` from its def to `next` over `ms`, keeping its stable `ins`,
- * `out`, edges and taps. The old def keeps its input and output faders, which
- * close; `next` gets fresh ones, which open. A def still fading in from an
- * earlier replace closes from wherever its fade got to. Every new fader is built
+ * `out`, edges and taps. Each def's signal is faded once, at its output: the old
+ * def's output fader closes while its input faders stay open, and `next`'s input
+ * faders open at once behind an output fader that opens over `ms`, so two
+ * unity-gain defs sum to unity throughout. A def still fading in from an earlier
+ * replace closes from wherever its output fade got to. Every new fader is built
  * before `w` changes, so a def that cannot be wired in leaves `w` as it was.
  * A hook of the old def that throws as it leaves does not keep `next` from starting.
  */
@@ -28,7 +30,6 @@ export function replaceDef(
   hooks: ReplaceHooks,
 ): void {
   const { ins, inFaders, outFader } = buildFaders(ctx, timers, next, w.ins, w.out);
-  const made = [...inFaders.values(), outFader];
   claim(next);
 
   const old: Outgoing = {
@@ -47,27 +48,26 @@ export function replaceDef(
     w.ins.set(port, gain);
     w.inFaders.set(port, inFaders.get(port)!);
   }
+  const oldOut = w.outFader;
   w.outFader = outFader;
-  for (const f of made) f.open(ms);
+  for (const f of inFaders.values()) f.open(0);
+  outFader.open(ms);
   w.def = next;
   w.running = false;
   w.failed = false;
 
   // Every close and the start are tried whatever a hook run along the way throws, then the first error is rethrown:
   // at a zero fade a close runs its cleanup at once, and it must not leave `next` silent.
-  let open = old.faders.length;
   runEach([
     () => hooks.closePorts(dropped),
-    () => runEach(old.faders, (f) => {
-      f.close(ms, () => {
-        open -= 1;
-        if (open > 0 || !w.outgoing.has(old)) return;
-        try {
-          releaseOutgoing(w, old, ctx.currentTime);
-        } finally {
-          hooks.onSettle();
-        }
-      });
+    // The old def's input faders are cut with the rest once its output has closed.
+    () => oldOut.close(ms, () => {
+      if (!w.outgoing.has(old)) return;
+      try {
+        releaseOutgoing(w, old, ctx.currentTime);
+      } finally {
+        hooks.onSettle();
+      }
     }),
     () => { if (playing) startWrapper(w, ctx.currentTime); },
   ], (step) => step());

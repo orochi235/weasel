@@ -138,4 +138,24 @@ describe('audio graph in a real engine', () => {
     // Over the 15 ms fade's first third its edges are at most a third their size.
     expect(maxStep(out, ms(199), ms(205))).toBeLessThan(square * 0.5);
   });
+
+  it('replacing a unity-gain node with another holds the level through a long fade', async () => {
+    // 480 ms is 180 blocks of 128 frames, after the 300 ms fade-in of the start has ended.
+    const at = 480;
+    const out = await renderGraph(1, (g, e) => {
+      g.add('osc', createOscillatorNode(e.context, { frequency: 440 }));
+      g.add('amp', createGainNode(e.context, { gain: 1 }));
+      g.connect('osc', { node: 'amp', port: 'in' });
+      g.connect('amp', { output: true });
+      g.start();
+    }, {
+      at: at / 1000,
+      run: (g, e) => g.replace('amp', createGainNode(e.context, { gain: 1 })),
+    }, { insertFadeMs: 300 });
+    const before = rms(out, ms(at - 100), ms(at));
+    // The middle of the fade, where serial input and output ramps would each pass a quarter.
+    const mid = rms(out, ms(at + 130), ms(at + 170));
+    expect(before).toBeGreaterThan(0.1);
+    expect(Math.abs(mid / before - 1)).toBeLessThan(0.05);
+  });
 });

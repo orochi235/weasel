@@ -52,6 +52,20 @@ describe('replace', () => {
     expect(outFaderOf(next, dest).gain.ramps.at(-1)).toEqual({ value: 1, at: now + FADE / 1000 });
   });
 
+  it('fades each def once, at its output: input faders open at once and stay open while the old output closes', () => {
+    const { ctx, graph, dest, a, b } = chain();
+    const oldIn = allPaths(a.output, b.inputs.in)[0].at(-2) as FakeGain;
+    const next = testNode(ctx);
+    graph.replace('b', next.def);
+    const newIn = allPaths(a.output, next.inputs.in)[0].at(-2) as FakeGain;
+    expect(newIn.gain.ramps).toEqual([]);
+    expect(newIn.gain.value).toBe(1);
+    expect(oldIn.gain.value).toBe(1);
+    expect(oldIn.gain.ramps.some((r) => r.value === 0)).toBe(false);
+    expect(outFaderOf(b, dest).gain.ramps.at(-1)?.value).toBe(0);
+    expect(outFaderOf(next, dest).gain.ramps.at(-1)?.value).toBe(1);
+  });
+
   it('disposes the old def once, after the fade', () => {
     const { ctx, graph, settle, b } = chain();
     const next = testNode(ctx);

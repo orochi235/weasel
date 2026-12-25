@@ -27,7 +27,7 @@ export interface NodeWrapper {
   readonly outgoing: Set<Outgoing>;
 }
 
-/** A def on its way out of a wrapper, behind the faders that are closing it. */
+/** A def on its way out of a wrapper: its output fader is closing, and every one of `faders` is cut once it has. */
 export interface Outgoing {
   readonly def: GraphNodeDef;
   readonly faders: readonly Fader[];
