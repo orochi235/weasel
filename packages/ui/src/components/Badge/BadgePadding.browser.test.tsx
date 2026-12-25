@@ -38,6 +38,36 @@ describe('a badge padded by one var()', () => {
   });
 });
 
+describe('a badge padded by one var() that CSS changes with no render', () => {
+  test('follows an ancestor whose inline style changes the variable', async () => {
+    const { getByTestId } = render(
+      <p data-testid="host" style={{ '--chip-padding': '4px 8px' } as React.CSSProperties}>
+        <Badge data-testid="badge" padding="var(--chip-padding)" onClick={() => {}} onRemove={() => {}}>label</Badge>
+      </p>,
+    );
+    const badge = getByTestId('badge');
+    await waitFor(() => expect(badge.style.getPropertyValue('--badge-pad-left')).toBe('8px'));
+    getByTestId('host').style.setProperty('--chip-padding', '4px 20px');
+    await waitFor(() => expect(badge.style.getPropertyValue('--badge-pad-left')).toBe('20px'));
+  });
+
+  test('follows a class that changes the variable, through a nested fallback', async () => {
+    const sheet = document.createElement('style');
+    sheet.textContent = '.roomy { --spacing: 2px 16px; } .tight { --spacing: 2px 5px; }';
+    document.head.append(sheet);
+    const { getByTestId } = render(
+      <p data-testid="host" className="tight">
+        <Badge data-testid="badge" padding="var(--chip-padding, var(--spacing))">label</Badge>
+      </p>,
+    );
+    const badge = getByTestId('badge');
+    await waitFor(() => expect(badge.style.getPropertyValue('--badge-pad-left')).toBe('5px'));
+    getByTestId('host').className = 'roomy';
+    await waitFor(() => expect(badge.style.getPropertyValue('--badge-pad-left')).toBe('16px'));
+    sheet.remove();
+  });
+});
+
 describe('a badge padded by a logical axis', () => {
   test('in vertical-rl, its block padding lands on its right and left', async () => {
     const { getByTestId } = render(
@@ -47,6 +77,19 @@ describe('a badge padded by a logical axis', () => {
     );
     await waitFor(() => expect(getByTestId('badge').style.getPropertyValue('--badge-pad-right')).toBe('3px'));
     expect(getByTestId('badge').style.getPropertyValue('--badge-pad-left')).toBe('17px');
+  });
+
+  test('moves its inline padding when an ancestor turns to rtl with no render', async () => {
+    const { getByTestId } = render(
+      <p data-testid="host">
+        <Badge data-testid="badge" style={{ paddingInline: '3px 17px' }}>label</Badge>
+      </p>,
+    );
+    const badge = getByTestId('badge');
+    await waitFor(() => expect(badge.style.getPropertyValue('--badge-pad-left')).toBe('3px'));
+    getByTestId('host').setAttribute('dir', 'rtl');
+    await waitFor(() => expect(badge.style.getPropertyValue('--badge-pad-right')).toBe('3px'));
+    expect(badge.style.getPropertyValue('--badge-pad-left')).toBe('17px');
   });
 });
 

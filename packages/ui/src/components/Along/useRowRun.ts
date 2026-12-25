@@ -3,7 +3,7 @@ import { createEmitter, createPart } from '@weasel-js/registry';
 import type { TrackRun, TrackShape } from '@weasel-js/geom';
 import { inlineDirection, type RovingDirection } from '../../useRovingTabIndex';
 import { useListenOn } from '@weasel-js/react';
-import { watchStyled } from './watchRunStyle';
+import { watchStyled } from '../../watchStyled';
 import { rowRun } from './rowRun';
 
 /**

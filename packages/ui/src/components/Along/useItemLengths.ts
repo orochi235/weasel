@@ -1,10 +1,8 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import { watchStyled } from './watchRunStyle';
+import { watchStyled } from '../../watchStyled';
 import { gapPx, layoutWidth } from './layoutWidth';
 import { compositeKey } from '@weasel-js/registry';
 import { observeLaidOut, useLatest, useListenOn, watchResize } from '@weasel-js/react';
-
-export { watchStyled } from './watchRunStyle';
 
 const same = (a: ReadonlyMap<string, number>, b: ReadonlyMap<string, number>): boolean =>
   a.size === b.size && [...a].every(([key, length]) => b.get(key) === length);

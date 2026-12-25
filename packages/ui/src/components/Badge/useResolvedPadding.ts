@@ -1,5 +1,7 @@
 import { useLayoutEffect, useState, type CSSProperties, type RefObject } from 'react';
+import { useLatest, useListenOn } from '@weasel-js/react';
 import { varReference } from './paddingSides';
+import { watchStyled } from '../../watchStyled';
 
 type Padding = number | string | undefined;
 const KEYS = ['padding', 'paddingBlock', 'paddingInline'] as const;
@@ -49,7 +51,9 @@ export interface ResolvedPadding {
  * Where `style` pads by a logical axis or a logical longhand, or `layout` asks (a split pill or plain badge, whose label's hit area maps
  * physical padding onto logical sides), also the root's computed writing mode, direction and
  * `box-decoration-break`, which decide the physical sides each axis pads and how the label closes at a break. They
- * are reread after every commit, so a change made only in CSS shows at the next render, not at once.
+ * are reread after every commit, and while there is something to read, also when an attribute of the root or an
+ * ancestor changes (a theme, a class, an inline style, `dir`) and when the window resizes (a media query), so they
+ * follow the live CSS as native padding would. An edit to a stylesheet's own rules shows at the next commit.
  */
 export function useResolvedPadding(
   root: RefObject<HTMLElement | null>, padding: Padding, style: CSSProperties | undefined, layout = false,
@@ -59,8 +63,7 @@ export function useResolvedPadding(
   }));
   const refs = [padding, ...KEYS.map((key) => style?.[key])].filter((v): v is string => varReference(v as Padding) !== null);
   const readMode = layout || LOGICAL.some((key) => style?.[key] !== undefined);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- an ancestor can change the property with no prop here, so every commit rereads it
-  useLayoutEffect(() => {
+  const read = useLatest(() => {
     const el = root.current;
     if (!el) return;
     const vars = new Map<string, string>();
@@ -77,9 +80,22 @@ export function useResolvedPadding(
         && (cs!.getPropertyValue('box-decoration-break') || cs!.getPropertyValue('-webkit-box-decoration-break')).trim())
         || undefined,
     };
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- a property's inherited value is only readable from a committed layout
-    if (!sameRead(resolved, next)) setResolved(next);
+    // The badge's own style write changes no read, so the guard ends the round it starts.
+    setResolved((was) => (sameRead(was, next) ? was : next));
   });
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- an ancestor can change the property with no prop here, so every commit rereads it
+  useLayoutEffect(() => read.current());
+  // Only while there is something to read, on the root as it is now, so a replaced root is followed.
+  useListenOn(root, refs.length > 0 || readMode ? (el) => {
+    const reread = (): void => read.current();
+    const unstyled = watchStyled(el, reread);
+    const win = el.ownerDocument.defaultView;
+    win?.addEventListener('resize', reread);
+    return () => {
+      unstyled();
+      win?.removeEventListener('resize', reread);
+    };
+  } : null);
   const { writingMode, direction, decorationBreak } = resolved;
   if (refs.length === 0) return { padding, style, writingMode, direction, decorationBreak };
   const sub = <T,>(value: T): T => (typeof value === 'string' ? (resolved.vars.get(value) as T | undefined) ?? value : value);
