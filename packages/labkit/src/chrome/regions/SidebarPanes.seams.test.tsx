@@ -201,6 +201,17 @@ describe('a SidebarPanes seam', () => {
     expect(snapshot(container)[0]?.h).toBe(128);
   });
 
+  it('starts an unsized section at its content height, floored, beside a declared filler', async () => {
+    const ctx = { collapsedSections: {}, setSectionCollapsed: () => {} } as unknown as TrialChromeContext;
+    const { container } = await renderSettled(
+      <SidebarPanes contributions={contributionsOf('foo')} ctx={ctx} viewport={VIEWPORT} />,
+    );
+    // jsdom lays nothing out, so every content height reads 0 and floors at 96.
+    const [a, b, c] = snapshot(container).map((p) => p.h);
+    expect([b, c]).toEqual([96, 96]);
+    expect(a).toBeGreaterThan(300);
+  });
+
   it('keeps equal shares with no declared filler', async () => {
     const ctx = { collapsedSections: {}, setSectionCollapsed: () => {} } as unknown as TrialChromeContext;
     const { container } = await renderSettled(

@@ -116,3 +116,23 @@ test('a folded pane under a scaled ancestor is as tall as its bar in layout pixe
   await expect.poll(pane).toBe(bar.offsetHeight);
   expect(bar.getBoundingClientRect().height).toBeCloseTo(bar.offsetHeight / 2, 0);
 });
+
+test('beside a declared filler, a section no seam has sized starts at its content height', async () => {
+  const { container } = stack([
+    { id: 'a', region: 'sidebar', item: { title: 'Fills', fill: true, body: 'fills' } },
+    { id: 'b', region: 'sidebar', item: { title: 'Tall', body: paragraphs.slice(0, 4) } },
+    { id: 'c', region: 'sidebar', item: { title: 'Short', body: 'short' } },
+  ]);
+  const sections = () => [...container.querySelectorAll<HTMLElement>('.lk-sidebar-section')];
+  await expect.poll(() => sections().length).toBe(3);
+  const paneOf = (el: HTMLElement) =>
+    Number.parseFloat((el.closest('.windease-panel')?.parentElement as HTMLElement).style.height);
+  const [, tall, short] = sections() as [HTMLElement, HTMLElement, HTMLElement];
+  const body = tall.querySelector('.lk-sidebar-section__body') as HTMLElement;
+  const bar = tall.querySelector('.lk-sidebar-section__bar') as HTMLElement;
+  // The tall one's whole content shows without scrolling (once windease's settle has eased it there), and the short
+  // one floors at 96.
+  await expect.poll(() => Math.abs(paneOf(tall) - (bar.offsetHeight + body.scrollHeight)) <= 1).toBe(true);
+  await expect.poll(() => body.scrollHeight - body.clientHeight).toBeLessThanOrEqual(1);
+  expect(paneOf(short)).toBe(96);
+});

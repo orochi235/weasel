@@ -24,6 +24,7 @@ import type {
 } from '../types';
 import { isDocked } from './docked';
 import { drawnGroups, groupsOf, inRegion } from './groupsOf';
+import { useContentHeight } from './paneContent';
 import { type StackState, seamOwnerOf, seamWrites } from './paneSeams';
 import { Section, type SidebarRegionProps, sectionProps, undockButton } from './SidebarRegion';
 
@@ -73,6 +74,10 @@ function useBarHeight(): [number, RefCallback<HTMLDivElement>] {
   return [bar, ref];
 }
 
+const sectionScroller = (root: HTMLElement) =>
+  root.querySelector<HTMLElement>(':scope > .lk-sidebar-section__body');
+const freeScroller = (root: HTMLElement) => root;
+
 /** One contribution as a pane of the stack. */
 function Pane<TCtx extends SidebarSlotContext>({
   contribution: c,
@@ -83,6 +88,7 @@ function Pane<TCtx extends SidebarSlotContext>({
   barRef,
   collapsed,
   fills,
+  sizesByContent,
   height,
   rendered,
   onProposal,
@@ -97,6 +103,8 @@ function Pane<TCtx extends SidebarSlotContext>({
   collapsed: boolean;
   /** Takes the height the other panes leave, whatever a seam last gave it. */
   fills: boolean;
+  /** Starts at its content height until a seam sizes it, beside a section that declares fill. */
+  sizesByContent: boolean;
   height: number | undefined;
   /** Where the pane records the height it is laid out at, for the stack's seam handler to read. */
   rendered: Map<string, number>;
@@ -104,8 +112,22 @@ function Pane<TCtx extends SidebarSlotContext>({
   onProposal: (id: string, height: number, affordanceId: string) => void;
 }) {
   const id = asNodeId(`${PANE}${c.id}`);
+  const [root, setRoot] = useState<HTMLElement | null>(null);
   const titled = !c.render && c.item !== undefined;
-  const h = collapsed ? bar : fills || height === undefined ? undefined : Math.max(FLOOR, height);
+  const content = useContentHeight(
+    root,
+    titled ? sectionScroller : freeScroller,
+    sizesByContent && !collapsed && !fills && height === undefined,
+  );
+  const h = collapsed
+    ? bar
+    : fills
+      ? undefined
+      : height !== undefined
+        ? Math.max(FLOOR, height)
+        : content !== undefined
+          ? Math.max(FLOOR, content)
+          : undefined;
   // Held steady between renders: the preset reconciles a new object into the store.
   const placement = useMemo(() => ({ size: h === undefined ? {} : { h } }), [h]);
   // A folded pane may grow, so a seam beside it can drag it open; its placement holds it at its bar until then.
@@ -125,10 +147,18 @@ function Pane<TCtx extends SidebarSlotContext>({
     const proposed = (next.size as { h?: number } | undefined)?.h;
     if (typeof proposed === 'number') onProposal(c.id, proposed, change.affordanceId);
   };
+  // The section's own box, measured for its content height through the bar it holds.
+  const sectionRef = useCallback(
+    (el: HTMLDivElement | null) => {
+      setRoot(el?.parentElement ?? null);
+      return barRef(el);
+    },
+    [barRef],
+  );
   if (!titled || !item) {
     return (
       <Panel id={id} order={order} placement={placement} hints={hints} onPlacementChange={propose}>
-        <div className="lk-sidebar-panes__free">
+        <div ref={setRoot} className="lk-sidebar-panes__free">
           {body}
         </div>
       </Panel>
@@ -144,7 +174,7 @@ function Pane<TCtx extends SidebarSlotContext>({
       onPlacementChange={propose}
     >
       <Section
-        barRef={barRef}
+        barRef={sectionRef}
         {...sectionProps(item)}
         collapsed={collapsed}
         onCollapsedChange={(next) => ctx.setSectionCollapsed(c.id, next)}
@@ -179,7 +209,8 @@ const NO_HEIGHTS: Readonly<Record<string, number>> = {};
  * Lays a region's sections out as a stack of panes that share the height of the
  * pane holding them, with a draggable seam between each two. A section's bar
  * stays put and its body scrolls under it; a folded section is as tall as its
- * bar. The first open section that fills, else the last open one, takes whatever height the others leave.
+ * bar. The first open section that fills, else the last open one, takes whatever height the others leave. Beside a
+ * section that declares fill, a section no seam has sized starts at its content height.
  */
 export function SidebarPanes<TCtx extends SidebarSlotContext = TrialChromeContext>({
   contributions,
@@ -208,7 +239,8 @@ export function SidebarPanes<TCtx extends SidebarSlotContext = TrialChromeContex
     !c.render &&
     (getOwn(ctx.collapsedSections, c.id) ?? (c.item as SidebarSection).defaultCollapsed ?? false);
   const open = shown.filter((c) => !c.render && !folded(c));
-  const filler = (open.find((c) => (c.item as SidebarSection).fill) ?? open.at(-1))?.id;
+  const declared = open.find((c) => (c.item as SidebarSection).fill);
+  const filler = (declared ?? open.at(-1))?.id;
   const stack: StackState = {
     panes: shown.map((c) => ({ id: c.id, folded: folded(c) })),
     filler,
@@ -258,6 +290,7 @@ export function SidebarPanes<TCtx extends SidebarSlotContext = TrialChromeContex
                 barRef={barRef}
                 collapsed={folded(c)}
                 fills={c.id === filler}
+                sizesByContent={declared !== undefined}
                 height={getOwn(heights, c.id)}
                 rendered={rendered}
                 onProposal={onProposal}
