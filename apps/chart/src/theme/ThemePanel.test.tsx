@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createScene, type RectPose } from '@weasel-js/core';
 import {
-  DIAGRAM_THEME_KEY, DIAGRAM_THEMES, applyDiagramTheme, diagramScene, setDiagramFontSize, withDiagramRegistry, type DiagramTheme,
+  DIAGRAM_THEME_KEY, DIAGRAM_THEMES, applyDiagramTheme, diagramScene, forkTheme, setDiagramFontSize, withDiagramRegistry, type DiagramTheme,
 } from '@weasel-js/diagram';
 import { iconsWrapper } from '@weasel-js/ui/testing/withIcons';
 import type { ChartScene } from '../chartDocument';
@@ -17,13 +17,13 @@ const fillOf = (scene: ChartScene, id: string) =>
 
 const textSizeOf = (scene: ChartScene, id: string) => (scene.get(id as never)!.data as { style: { fontSize: number } }).style.fontSize;
 
-function setup() {
+function setup(theme: DiagramTheme = paper) {
   const scene = createScene({
     systemLayers: [{ id: 'main' }],
     initial: diagramScene({ nodes: [{ id: 'a', lines: ['a'], style: 'accent' }, { id: 'b', lines: ['b'] }], edges: [] }, { theme: paper, layout: 'none' }) as never,
     registry: withDiagramRegistry<RectPose>(),
   }) as unknown as ChartScene;
-  applyDiagramTheme(scene, paper);
+  applyDiagramTheme(scene, theme);
   const depth = scene.historyIndex();
   const view = render(<ThemePanel scene={scene} onClose={() => {}} />, { wrapper: iconsWrapper() });
   const rerender = () => view.rerender(<ThemePanel scene={scene} onClose={() => {}} />);
@@ -124,5 +124,28 @@ describe('ThemePanel', () => {
     expect(scene.historyIndex()).toBe(depth + 2);
     scene.undo();
     expect(textSizeOf(scene, 'b/1')).toBe(12);
+  });
+
+  it("edits the header colors and connector label color a theme sets, and offers none it leaves unset", () => {
+    const fork = forkTheme(paper);
+    const imported: DiagramTheme = {
+      ...fork,
+      roles: { ...fork.roles, default: { ...fork.roles.default!, header: '#112233', headerText: '#223344' } },
+      container: { ...fork.container, headerText: '#334455' },
+      edge: { ...fork.edge, label: '#445566' },
+    };
+    const { scene } = setup(imported);
+    expect(screen.queryByLabelText('Accent header')).toBeNull();
+    expect(screen.queryByLabelText('Container header')).toBeNull();
+    pick('Default header', '#ff0000');
+    pick('Default header text', '#00ff00');
+    pick('Container header text', '#0000ff');
+    pick('Label', '#ffff00');
+    const custom = scene.doc.get(DIAGRAM_THEME_KEY) as DiagramTheme;
+    expect(custom.roles.default!.header).toBe('#ff0000');
+    expect(custom.roles.default!.headerText).toBe('#00ff00');
+    expect(custom.container.headerText).toBe('#0000ff');
+    expect(custom.edge.label).toBe('#ffff00');
+    expect(custom.label.fill).toBe(paper.label.fill);
   });
 });

@@ -375,7 +375,7 @@ export {
   addThemeRole, editableTheme, forkTheme, isShippedTheme, removeThemeRole, renameThemeRole, setThemeValue, themeRoles,
   themeValue,
 } from './theme/themeEdit';
-export type { ThemePath } from './theme/themeEdit';
+export type { ThemeBoxField, ThemePath } from './theme/themeEdit';
 export { DIAGRAM_THEME_EXTENSION, diagramThemeErrors, parseDiagramTheme, themeToJson } from './theme/themeFile';
 export * from './diagramTypes';
 export type { FitNode } from './diagramFit';

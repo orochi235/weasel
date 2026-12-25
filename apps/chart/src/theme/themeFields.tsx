@@ -1,4 +1,4 @@
-import { themeValue, type ThemePath } from '@weasel-js/diagram';
+import { themeValue, type ThemeBoxField, type ThemePath } from '@weasel-js/diagram';
 import { PropertyField } from '@weasel-js/ui/components/Properties';
 import type { ReactElement } from 'react';
 import type { ThemeEdit } from './useThemeEdit';
@@ -17,14 +17,19 @@ export function ThemeColor({ edit, path, label }: { edit: ThemeEdit; path: Theme
   );
 }
 
-const BOX_FIELDS = [['fill', 'Fill'], ['stroke', 'Stroke'], ['text', 'Text']] as const;
+const BOX_FIELDS: readonly (readonly [ThemeBoxField, string])[] = [
+  ['fill', 'fill'], ['stroke', 'stroke'], ['text', 'text'], ['header', 'header'], ['headerText', 'header text'],
+];
+/** Fields a box shows only where its style sets them: unset, the header follows the stroke and fill shown. */
+const SET_ONLY = new Set<ThemeBoxField>(['header', 'headerText']);
 
-/** A box's fill, stroke, and text colors, labeled after `name`. */
+/** A box's fill, stroke, and text colors, and its header's where the theme sets them, labeled after `name`. */
 export function ThemeBox({ edit, at, name }: { edit: ThemeEdit; at: readonly (string | number)[]; name: string }): ReactElement {
+  const path = (field: ThemeBoxField) => [...at, field] as unknown as ThemePath;
   return (
     <>
-      {BOX_FIELDS.map(([field, label]) => (
-        <ThemeColor key={field} edit={edit} path={[...at, field] as unknown as ThemePath} label={`${name} ${label.toLowerCase()}`} />
+      {BOX_FIELDS.filter(([field]) => !SET_ONLY.has(field) || themeValue(edit.theme, path(field)) !== undefined).map(([field, label]) => (
+        <ThemeColor key={field} edit={edit} path={path(field)} label={`${name} ${label}`} />
       ))}
     </>
   );

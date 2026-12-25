@@ -51,6 +51,9 @@ describe('setThemeValue', () => {
     [['font', 'family'], 'serif'],
     [['font', 'size'], 16],
     [['series', 2], '#01020b'],
+    [['roles', 'accent', 'header'], '#01020c'],
+    [['container', 'headerText'], '#01020d'],
+    [['edge', 'label'], '#01020e'],
   ];
   it.each(cases)('sets %j', (path, value) => {
     const next = setThemeValue(forkTheme(paper), path, value);
