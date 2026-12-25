@@ -1,7 +1,7 @@
 import type { IconGlyph, IconTable } from '@weasel-js/icons';
 // Relative, and so bundled in: vite and tsup configs load this from source, before any dist exists.
 import { splitIconRef } from '../../icons/src/names.ts';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { declaredTables, packageDirFinder, readTables, tableBeside, tableFileBeside, type TableFile, type Unreadable } from './tables.ts';
 import { USED, admits, subset, type VariantFilter } from './virtual.ts';
 
@@ -119,7 +119,8 @@ export function iconCatalog(variants: Record<string, VariantFilter>) {
     },
     /**
      * Read every table afresh from the recorded uses, and fail on a ref no table holds. `watch` hears first, so that
-     * a failed build is watched too, each file the tables come from or could, with its package for a declared table.
+     * a failed build is watched too, each file the tables come from or could, with the package or directory a missing one
+     * is waited for in.
      */
     settle(ctx: object, watch: (file: string, pkg?: string) => void = () => {}): void {
       layers.clear();
@@ -130,7 +131,8 @@ export function iconCatalog(variants: Record<string, VariantFilter>) {
       const packageDir = packageDirFinder();
       const pkgs = new Set(all.flatMap((u) => packageDir(u.file) ?? []));
       const gens = new Set(all.flatMap((u) => u.gens));
-      for (const g of gens) watch(tableFileBeside(g));
+      // With its package, or its own directory outside one, so a table not generated yet is waited for by a directory.
+      for (const g of gens) watch(tableFileBeside(g), packageDir(g) ?? dirname(g));
       for (const p of pkgs) {
         watch(join(p, 'package.json'));
         const { built, files } = declaredTables(p);

@@ -306,7 +306,8 @@ declared copies, the one beside the later module id wins). At the end of the bui
 
 A watch build watches every table file and `package.json` it read, so a regenerated table reruns it, a build that
 failed on a missing glyph included. It also watches for the table a package declares and has not built yet,
-through the nearest directory there is in that package, so until then any change in that directory reruns it. A build that writes its
+and for the table beside an `icons.gen` module that is not generated yet, through the nearest directory there is in
+that package (or the module's own directory, outside any package), so until then any change in that directory reruns it. A build that writes its
 output into that directory would start itself again, so there the directory is not watched. A module is transformed again when the namespace its `icons.gen` module declares changes.
 
 | Import | Holds |
