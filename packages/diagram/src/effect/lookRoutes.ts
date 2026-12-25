@@ -1,12 +1,13 @@
 /** Routes a person drew under `rack` and `lanes`, which place every stage
  *  themselves: each holds only while its wire's ends are where they were
  *  drawn from. */
-import { RIGID_POSE_COMPOSITION, worldPosesOf } from '@weasel-js/core';
+import { pointAlongPath, RIGID_POSE_COMPOSITION, worldPosesOf } from '@weasel-js/core';
 import type { Vec2 } from '@weasel-js/core/math';
 import { getOwn } from '@weasel-js/registry';
 import { diagramScene, edgeIdOf } from '../fromData';
 import { type DiagramSpec } from '../dataTypes';
-import { portOf } from '../ports';
+import { EDGE_DERIVE_PATH } from '../edge';
+import { diagramEdgeOf } from '../edgeTrait';
 import type { EditorLook, EditorScene } from './editorMapping';
 import type { EffectDoc, LookRoute, LookRoutes } from './types';
 
@@ -46,26 +47,36 @@ export function pruneLookRoutes(doc: EffectDoc, rewired: Iterable<string> = []):
   return withLookRoutes(doc, { rack: keep(doc.lookRoutes.rack), lanes: keep(doc.lookRoutes.lanes) });
 }
 
-type EdgeTrait = { from?: { port?: string }; to?: { port?: string } };
-
-/** The points of the ports edge `edge` joins as `specs` draw it, from end
- *  first, or `undefined` when either end names no port. */
+/** Where edge `edge` starts and ends as `specs` draw it, its from end first:
+ *  the first and last points of the path its own `derivePath` gives it, so
+ *  each end is at whichever of its port's sites the route leaves or arrives
+ *  at, not the port's first. `undefined` when `specs` hold no such edge, or
+ *  either end names no port. Asked of the look's own drawing, before any
+ *  route a person drew, both when a route is drawn and when it is checked. */
 export function wireEnds(specs: readonly DiagramSpec[], edge: string): [Vec2, Vec2] | undefined {
   const spec = specs.find((s) => s.id === edge);
-  const trait = (spec?.data as { diagram?: EdgeTrait } | undefined)?.diagram;
+  const trait = spec === undefined ? null : diagramEdgeOf(spec);
   const [from, to] = (spec?.dependsOn ?? []) as readonly string[];
+  if (spec === undefined || trait === null || trait.from.port === undefined || trait.to.port === undefined) return undefined;
   const world = worldPosesOf(specs, RIGID_POSE_COMPOSITION);
-  const point = (node: string | undefined, port: string | undefined) => {
-    const n = node === undefined || port === undefined ? undefined : specs.find((s) => s.id === node);
-    return n === undefined ? undefined : portOf({ id: node!, kind: n.kind ?? 'mark', data: n.data }, world.get(node!)!, port!)?.point;
+  const dep = (id: string | undefined) => {
+    const n = id === undefined ? undefined : specs.find((s) => s.id === id);
+    const pose = id === undefined ? undefined : world.get(id);
+    return n === undefined || pose === undefined ? undefined : { node: { id: id!, kind: n.kind ?? 'mark', data: n.data }, pose };
   };
-  const a = point(from, trait?.from?.port);
-  const b = point(to, trait?.to?.port);
-  return a === undefined || b === undefined ? undefined : [a, b];
+  const a = dep(from);
+  const b = dep(to);
+  if (a === undefined || b === undefined) return undefined;
+  const derive = (spec.derivePath as typeof EDGE_DERIVE_PATH | undefined) ?? EDGE_DERIVE_PATH;
+  const path = derive(spec as never, [a, b] as never);
+  const start = path === null ? undefined : pointAlongPath(path, 0)?.point;
+  const end = path === null ? undefined : pointAlongPath(path, 1)?.point;
+  return start === undefined || end === undefined ? undefined : [copy(start), copy(end)];
 }
 
 /** `specs`, drawn from `built`, with each wire `doc` routed under `look`
- *  drawn through its waypoints where its ends are still where they were. An
+ *  drawn through its waypoints where its ends (`wireEnds`, read from `specs`)
+ *  are still where they were. An
  *  edge's own waypoints win over the route a look worked out (`routed`), as
  *  for any `DataEdge`. `specs` itself when no route holds. */
 export function applyLookRoutes(

@@ -67,6 +67,8 @@ export interface EditorNow {
   look: EditorLook;
   /** What `DiagramView` was handed. */
   specs: readonly DiagramSpec[];
+  /** The look's own drawing, before any route a person drew under it: what a look route's ends are read from. */
+  drawn: readonly DiagramSpec[];
   onChange: (next: EffectDoc, label: string) => void;
 }
 
@@ -105,7 +107,7 @@ export function editHandlers(now: () => EditorNow, unpick: () => void, rename: (
     }),
     onEditRoute: (c: RouteChange) => commit('Edit route', (d, b) => {
       const id = b.wireOf(c.edge);
-      const { look, specs } = now();
+      const { look, drawn } = now();
       if (id === undefined) return null;
       if (look === 'nodeGraph') {
         const next = setWireRoute(d, id, c.waypoints);
@@ -116,7 +118,7 @@ export function editHandlers(now: () => EditorNow, unpick: () => void, rename: (
         const was = routes && getOwn(routes, id);
         return was === undefined ? null : setLookRoute(d, look, id, [], was.ends);
       }
-      const ends = wireEnds(specs, c.edge);
+      const ends = wireEnds(drawn, c.edge);
       return ends === undefined ? null : setLookRoute(d, look, id, c.waypoints, ends);
     }),
     onMoveLabel: (m: LabelMove) => commit('Move label', (d, b) => {

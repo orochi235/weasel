@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { diagramScene, type DiagramSpec } from '../fromData';
+import { createScene, derivedDepOf, pointAlongPath, type RectPose } from '@weasel-js/core';
+import { withDiagramRegistry } from '../edge';
+import { diagramScene, edgeIdOf, type DiagramSpec } from '../fromData';
+import { P as LANES_P } from './lanesFixture';
 import { moveInChain } from './chainEdit';
 import { removeStages, removeWires, setLaneOrder, setWireRoute } from './edit';
 import { editorScene, type EditorLook } from './editorMapping';
@@ -29,7 +32,8 @@ const BEND = [{ x: -500, y: -500 }];
 
 function drawn(doc: EffectDoc, look: EditorLook) {
   const built = editorScene(doc, look);
-  return { built, specs: applyLookRoutes(diagramScene(built.data, built.scene), doc, look, built) };
+  const own = diagramScene(built.data, built.scene);
+  return { built, own, specs: applyLookRoutes(own, doc, look, built) };
 }
 
 const edgeOf = (doc: EffectDoc, look: EditorLook, wire: string) => {
@@ -40,7 +44,7 @@ const edgeOf = (doc: EffectDoc, look: EditorLook, wire: string) => {
 
 /** `doc` with `wire` routed through `BEND` under `look`, from where its ends are drawn now. */
 function routed(doc: EffectDoc, look: 'rack' | 'lanes', wire: string): EffectDoc {
-  return setLookRoute(doc, look, wire, BEND, wireEnds(drawn(doc, look).specs, wire)!);
+  return setLookRoute(doc, look, wire, BEND, wireEnds(drawn(doc, look).own, wire)!);
 }
 
 describe.each(['rack', 'lanes'] as const)('look routes under %s', (look) => {
@@ -53,7 +57,7 @@ describe.each(['rack', 'lanes'] as const)('look routes under %s', (look) => {
   it('ignores the route once a reorder moves an end of the wire', () => {
     const doc = routed(DOC, look, 'w3');
     const moved = moveInChain(doc, 'c', 1)!;
-    expect(wireEnds(drawn(moved, look).specs, 'w3')).not.toEqual(doc.lookRoutes![look]!.w3!.ends);
+    expect(wireEnds(drawn(moved, look).own, 'w3')).not.toEqual(doc.lookRoutes![look]!.w3!.ends);
     expect(moved.lookRoutes?.[look]?.w3).toBeDefined();
     expect(edgeOf(moved, look, 'w3').data.diagram.waypoints).not.toEqual(BEND);
   });
@@ -61,9 +65,31 @@ describe.each(['rack', 'lanes'] as const)('look routes under %s', (look) => {
   it('ignores the route once a deleted stage moves an end of the wire', () => {
     const doc = routed(DOC, look, 'w2');
     const gone = removeStages(doc, ['a']);
-    expect(wireEnds(drawn(gone, look).specs, 'w2')).not.toEqual(wireEnds(drawn(doc, look).specs, 'w2'));
+    expect(wireEnds(drawn(gone, look).own, 'w2')).not.toEqual(wireEnds(drawn(doc, look).own, 'w2'));
     expect(gone.lookRoutes?.[look]?.w2).toBeDefined();
     expect(edgeOf(gone, look, 'w2').data.diagram.waypoints).not.toEqual(BEND);
+  });
+
+  it('keeps a route drawn again over a route it already has', () => {
+    const doc = routed(routed(DOC, look, 'w3'), look, 'w3');
+    expect(edgeOf(doc, look, 'w3').data.diagram.waypoints).toEqual(BEND);
+  });
+
+  it('reads each end where the drawn path starts and ends, at whichever site of its port it uses', () => {
+    const doc: EffectDoc = { pipeline: LANES_P, places: {} };
+    const { built, own } = drawn(doc, look);
+    const scene = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }], initial: own as never, registry: withDiagramRegistry() });
+    for (const e of built.data.edges) {
+      const id = edgeIdOf(e);
+      const path = derivedDepOf(scene as never, id as never)?.path;
+      if (path === undefined || path === null) continue;
+      const ends = wireEnds(own, id)!;
+      for (const [i, t] of [[0, 0], [1, 1]] as const) {
+        const at = pointAlongPath(path as never, t)!.point;
+        expect(ends[i].x).toBeCloseTo(at.x, 6);
+        expect(ends[i].y).toBeCloseTo(at.y, 6);
+      }
+    }
   });
 
   it('keeps the other look out of it', () => {
