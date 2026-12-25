@@ -74,6 +74,10 @@ function wrapJournal(raw: Journal, env: SceneHistoryEnv, open: OpenJournals): Jo
       notify();
       return begun;
     },
+    resumeJournal(journal) {
+      raw.resumeJournal(engineJournal(journal));
+      notify();
+    },
     getVersion: () => raw.getVersion(),
     subscribe: (listener) => raw.subscribe(listener),
     commit(label) {
@@ -164,7 +168,11 @@ export function createSceneJournals(env: SceneHistoryEnv): SceneJournals {
       return begun;
     },
     resume(journal) {
-      env.engine.resumeJournal(engineJournal(journal));
+      const raw = engineJournal(journal);
+      // Through the journal it was opened inside, which may belong to another history than the engine.
+      const parent = parents.get(opened.find((j) => engineJournal(j) === raw) ?? raw);
+      if (parent) engineJournal(parent).resumeJournal(raw);
+      else env.engine.resumeJournal(raw);
       env.notify();
     },
     innermost() {
