@@ -20,6 +20,14 @@ function setup(dpr = 1) {
   return { recorder, renderer, mipmaps };
 }
 
+/** The minification filters set from call `from` on, less the renderer's own NEAREST textures: a bitmap's are
+ *  LINEAR or LINEAR_MIPMAP_LINEAR. A bitmap of 96 drawn at 64 is minified 1.5x, past one texel a pixel and short of
+ *  where mipmaps help. */
+const minFilters = (recorder: ReturnType<typeof createGLRecorder>, from = 0): number[] => recorder.calls.slice(from)
+  .filter((c) => c.name === 'texParameteri' && c.args[1] === recorder.gl.TEXTURE_MIN_FILTER
+    && c.args[2] !== recorder.gl.NEAREST)
+  .map((c) => c.args[2] as number);
+
 const image = (img: ImageBitmap, side: number): DrawCommand =>
   ({ kind: 'image', image: img, x: 0, y: 0, width: side, height: side });
 
@@ -115,10 +123,6 @@ describe("imageMinification: 'auto'", () => {
     expect(mins).toContain(gl.LINEAR_MIPMAP_LINEAR);
   });
 
-  // A bitmap of 96 drawn at 64 is minified 1.5x: past one texel a pixel, short of where mipmaps help.
-  const minFilters = (recorder: ReturnType<typeof createGLRecorder>, from = 0): number[] => recorder.calls.slice(from)
-    .filter((c) => c.name === 'texParameteri' && c.args[1] === recorder.gl.TEXTURE_MIN_FILTER)
-    .map((c) => c.args[2] as number);
 
   it('samples a whole draw at 1.5x through one tap after another draw has built its mipmaps', () => {
     const { recorder, renderer } = setup();
@@ -168,10 +172,7 @@ describe("imageMinification: 'mipmap'", () => {
     const recorder = createGLRecorder();
     const renderer = new WeaselRenderer({ gl: recorder.gl, width: 200, height: 200, dpr: 1, imageMinification: 'mipmap' });
     renderer.render([image(bitmap(96), 64)]);
-    const mins = recorder.calls
-      .filter((c) => c.name === 'texParameteri' && c.args[1] === recorder.gl.TEXTURE_MIN_FILTER)
-      .map((c) => c.args[2]);
-    expect(mins.at(-1)).toBe(recorder.gl.LINEAR_MIPMAP_LINEAR);
+    expect(minFilters(recorder).at(-1)).toBe(recorder.gl.LINEAR_MIPMAP_LINEAR);
   });
 });
 
