@@ -173,15 +173,14 @@ export function panelRows<TC extends Record<string, unknown>>(source: PanelRowsS
     );
   };
 
-  /** What the panel's own title row carries beside its lifted control: the resets of the groups at the root that
-   *  merge into its rows. */
+  /** The resets of the groups at the root that merge into the panel's rows. */
+  const rootResets = (rows: Rows): ReactNode[] =>
+    mergedResets(scope, draw, drawsAny, draw.loosePaths(resolved.group, ''), rows);
+  /** What the panel's own title row carries beside its lifted control: the root resets. */
   const rootActions = (control: ReactNode, rows: Rows): ReactNode =>
-    headingActions(
-      control,
-      mergedResets(scope, draw, drawsAny, draw.loosePaths(resolved.group, ''), rows),
-    );
+    headingActions(control, rootResets(rows));
 
-  return { body, lift: draw.lift, loosePaths: draw.loosePaths, rootActions };
+  return { body, lift: draw.lift, loosePaths: draw.loosePaths, rootActions, rootResets };
 }
 
 /** A run of groups drawn as tabs: one strip of their names, each dimmed while its group is disabled. */

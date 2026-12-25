@@ -11,6 +11,7 @@ import {
   PropertyList,
   type PropertyListPack,
   PropertyPanel,
+  PropertySpan,
   type PropertyRowLayout,
   type PropertySpacing,
 } from '@weasel-js/ui/components/Properties';
@@ -278,7 +279,7 @@ function PanelBody<TC extends Record<string, unknown>>({
     onCollapse,
     twisty,
   });
-  const { body, lift, loosePaths, rootActions } = panelRows({
+  const { body, lift, loosePaths, rootActions, rootResets } = panelRows({
     resolved,
     config,
     shown,
@@ -303,6 +304,8 @@ function PanelBody<TC extends Record<string, unknown>>({
   const titled = hasTitle
     ? lift(title, loosePaths(resolved.group, ''))
     : { path: undefined, control: undefined };
+  // With no title row to carry them, the root's resets sit above its rows, as a tab's do, and fold with them.
+  const resets = hasTitle ? [] : rootResets(rows);
   const list = (
     <PropertyList
       pack={gridPack}
@@ -310,6 +313,7 @@ function PanelBody<TC extends Record<string, unknown>>({
       align={align}
       className={className ? `lk-control-panel ${className}` : 'lk-control-panel'}
     >
+      {resets.length > 0 && <PropertySpan className="lk-control-resets">{resets}</PropertySpan>}
       {body(resolved.group, '', rows, titled.path)}
     </PropertyList>
   );
