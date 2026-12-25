@@ -205,6 +205,18 @@ describe('soloSweepFrom', () => {
     expect(seen.at(-1)).toEqual(['a', 'b', 'c']);
   });
 
+  it('does not keep an item reached while it was disabled, once it is enabled again', () => {
+    const seen: string[][] = [];
+    let disabled = -1;
+    const run = soloSweepFrom(multiple(['a', 'b'], seen), 0, 5, (i) => i !== disabled);
+    run.reach(0);
+    disabled = 1;
+    run.reach(1);
+    disabled = -1;
+    run.reach(2);
+    expect(seen.at(-1)).toEqual(['a', 'c']);
+  });
+
   it('neither reaches nor changes an item `enabled` refuses in a single selection', () => {
     const seen: (string | null)[] = [];
     const single = () => createSelectionModel<string>({ value: 'a', onChange: (v) => seen.push(v) }, FIVE);
