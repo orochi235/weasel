@@ -236,6 +236,69 @@ describe('TrialHost', () => {
     }
   }, 20_000);
 
+  it('audits a pending host only once it is revealed, and never lifts its inert itself', async () => {
+    let settle!: () => void;
+    const ready = new Promise<void>((resolve) => { settle = resolve; });
+    Object.defineProperty(document, 'fonts', { configurable: true, value: { ready } });
+    const frames = createTrialFrames();
+    try {
+      const { container } = render(
+        <TrialFramesContext.Provider value={frames}>
+          <TrialIdContext.Provider value="t7">
+            <TrialHost layout="padded" setup={{}} config={{}}>
+              {() => <button type="button">Hi</button>}
+            </TrialHost>
+          </TrialIdContext.Provider>
+        </TrialFramesContext.Provider>,
+      );
+      const host = container.querySelector('.fg-story')!;
+      // At the moment axe starts, the host must already be revealed.
+      const seenAtAudit: { pending: boolean; inert: boolean }[] = [];
+      const observer = new MutationObserver(() => {
+        if (host.hasAttribute('inert') === false && host.hasAttribute('data-pending')) seenAtAudit.push({ pending: true, inert: false });
+      });
+      observer.observe(host, { attributes: true });
+      let done = false;
+      const audited = frames.get('t7').audit!().then((outcome) => { done = true; return outcome; });
+      await new Promise((r) => setTimeout(r, 50));
+      expect(done).toBe(false);
+      expect(host.hasAttribute('data-pending')).toBe(true);
+      expect(host.hasAttribute('inert')).toBe(true);
+      settle();
+      const outcome = await audited;
+      observer.disconnect();
+      expect(seenAtAudit).toEqual([]);
+      expect(host.hasAttribute('data-pending')).toBe(false);
+      expect(host.hasAttribute('inert')).toBe(false);
+      expect(outcome.ok && outcome.report.passes).toBeGreaterThan(0);
+    } finally {
+      delete (document as { fonts?: unknown }).fonts;
+    }
+  }, 20_000);
+
+  it('answers that the story went away when the host unmounts while an audit waits for its reveal', async () => {
+    const ready = new Promise<void>(() => {});
+    Object.defineProperty(document, 'fonts', { configurable: true, value: { ready } });
+    const frames = createTrialFrames();
+    try {
+      const { unmount } = render(
+        <TrialFramesContext.Provider value={frames}>
+          <TrialIdContext.Provider value="t8">
+            <TrialHost layout="padded" setup={{}} config={{}}>
+              {() => <span>x</span>}
+            </TrialHost>
+          </TrialIdContext.Provider>
+        </TrialFramesContext.Provider>,
+      );
+      const audited = frames.get('t8').audit!();
+      await new Promise((r) => setTimeout(r, 20));
+      unmount();
+      expect(await audited).toEqual({ ok: false, message: 'The story went away' });
+    } finally {
+      delete (document as { fonts?: unknown }).fonts;
+    }
+  });
+
   it('holds its story shown for an audit asked for while it is out of view, rendered before or not', async () => {
     let report!: (isIntersecting: boolean) => void;
     vi.stubGlobal(

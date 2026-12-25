@@ -66,6 +66,16 @@ function StoryContent({ host, children }: { host: HTMLElement; children: ReactNo
 }
 
 /**
+ * Ends the host's own opacity transition at once, so what runs next (an audit) sees the story at full opacity. Waiting
+ * it out would hang in a hidden document, where no frames run; an environment without `getAnimations` has none.
+ */
+function finishReveal(host: HTMLElement): void {
+  for (const animation of host.getAnimations?.() ?? []) {
+    if ('transitionProperty' in animation && animation.transitionProperty === 'opacity') animation.finish();
+  }
+}
+
+/**
  * One story's box in the workshop document: what a frame document was, as an element. It applies the globals to
  * itself, keeps its CSS variable overrides on itself, contains fixed-position descendants and portals, reports its
  * vars and audits to the trial's frame registry, and unmounts its content while out of view unless something holds it shown.
@@ -87,7 +97,20 @@ export function TrialHost({ layout, setup, config, children, hostRef, onRendered
   const inView = useNearViewport(elementRef, IN_VIEW_MARGIN);
   const { live, show } = useStoryShow(host, inView);
   const [pending, setPending] = useState(true);
-  const latest = useLatest({ onRendered: copy ? undefined : onRendered, pending });
+  const latest = useLatest({ onRendered: copy ? undefined : onRendered });
+
+  // Whether the reveal (`pending` false) has reached the DOM, and who waits for it.
+  const revealed = useRef(false);
+  const revealWaiters = useRef<((revealed: boolean) => void)[]>([]);
+  const unmounted = useRef(false);
+  const whenRevealed = useCallback((): Promise<boolean> => {
+    if (unmounted.current) return Promise.resolve(false);
+    if (revealed.current) {
+      if (elementRef.current) finishReveal(elementRef.current);
+      return Promise.resolve(true);
+    }
+    return new Promise((resolve) => revealWaiters.current.push(resolve));
+  }, []);
 
   const varsRef = useRef<CssVarsWatch | null>(null);
   const onOverridden = useCallback((names: readonly string[]) => varsRef.current?.revise(names), []);
@@ -108,20 +131,20 @@ export function TrialHost({ layout, setup, config, children, hostRef, onRendered
     const send = (msg: ToFrame) => {
       if (msg.type === 'a11y.highlight') highlighter.show(msg.targets);
     };
-    // Held shown for its length, so an audit judges the story whether or not the host is in view.
+    // Held shown for its length, so an audit judges the story whether or not the host is in view. It runs once the
+    // host is revealed, not merely painted: axe must see neither an inert host nor one still faded out.
     const audit = async () => {
       const release = await show();
-      // An audit reads an inert subtree as hidden from assistive technology, so a pending host is audited live.
-      host.removeAttribute('inert');
       try {
-        const outcome: A11yOutcome = host.isConnected
-          ? await auditElement(host, { page: false })
-          : { ok: false, message: 'The story went away' };
+        const stillThere = await whenRevealed();
+        const outcome: A11yOutcome =
+          stillThere && host.isConnected
+            ? await auditElement(host, { page: false })
+            : { ok: false, message: 'The story went away' };
         // Only while this connection is the trial's: an audit outlasting a story swap must not land on the next story.
         if (trialId && connected) frames?.reportA11y(trialId, outcome);
         return outcome;
       } finally {
-        host.toggleAttribute('inert', latest.current.pending);
         release();
       }
     };
@@ -136,12 +159,26 @@ export function TrialHost({ layout, setup, config, children, hostRef, onRendered
       varsRef.current = null;
     };
     // `cssVarsScope` replaces the overrides `useHostConditions` holds, so the connection follows it to the new rule.
-  }, [host, hostId, trialId, frames, copy, overridesRef, show, setup.cssVarsScope, latest]);
+  }, [host, hostId, trialId, frames, copy, overridesRef, show, setup.cssVarsScope, whenRevealed]);
 
-  // Unseen while pending, so out of the tab order too: focus must not land on controls nobody can see.
+  // Unseen while pending, so out of the tab order too: focus must not land on controls nobody can see. This is the
+  // one writer of `inert`; an audit waits for the reveal rather than lifting it.
   useLayoutEffect(() => {
     host?.toggleAttribute('inert', pending);
+    revealed.current = !pending;
+    if (!pending && host && revealWaiters.current.length > 0) {
+      finishReveal(host);
+      for (const resolve of revealWaiters.current.splice(0)) resolve(true);
+    }
   }, [host, pending]);
+  // A caller waiting on the reveal when the host goes finds it gone rather than hanging.
+  useEffect(() => {
+    unmounted.current = false;
+    return () => {
+      unmounted.current = true;
+      for (const resolve of revealWaiters.current.splice(0)) resolve(false);
+    };
+  }, []);
 
   useStoryHost(trialId, copy ? null : host, show);
   // The host is hidden until its first commit has painted with its fonts, so a new trial never shows a jump.
