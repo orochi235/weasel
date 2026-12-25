@@ -13,9 +13,10 @@ import { isGradientPaint } from './gradient';
 import type { GradientPaint, Paint } from './paint';
 import { solidColorOf } from './paintValue';
 import { isTilePaint } from './patternPaint';
-import { sampleColorRamp } from './ramp';
+import { colorRampKey, sampleColorRamp } from './ramp';
 import { hexBlend, hexSamples, plainSamples } from './plainStops';
 import { percent, rampSamples, type RampSample } from './rampSamples';
+import { recentlyRead } from './recent';
 
 const RAD_TO_DEG = 180 / Math.PI;
 const paintAlpha = (paint: Paint): number => paint.opacity ?? 1;
@@ -66,13 +67,22 @@ function cssStops(samples: readonly RampSample[], positionOf: (t: number) => str
   return out.join(', ');
 }
 
+/** The most characters of CSS held for gradients already sampled, each with its key: about 2 MB, or some
+ *  2,000 gradients of a few stops. */
+const MOST_CSS = 2 ** 21;
+
+/** A gradient's stops by all they are made from, its ramp and its opacity, so a panel drawn again samples none. */
+const stopsOf = recentlyRead<string | undefined>(MOST_CSS, (key, stops) => key.length + (stops?.length ?? 0));
+
 /** CSS color stops across the whole ramp, blended as the gradient blends, or `undefined` when a stop's color
  *  is one `parseColor` cannot read and so cannot be blended here. */
 function sampledStops(paint: GradientPaint): string | undefined {
-  if (paint.stops.some((stop) => tryParseColor(stop.color) === null)) return undefined;
   const alpha = paintAlpha(paint);
-  const samples = hexSamples(plainSamples(paint, hexBlend('rgb')));
-  return cssStops(samples.map(({ t, before, after }) => ({ t, before: faded(before, alpha), after: faded(after, alpha) })), percent);
+  return stopsOf(`${alpha} ${colorRampKey(paint)}`, () => {
+    if (paint.stops.some((stop) => tryParseColor(stop.color) === null)) return undefined;
+    const samples = hexSamples(plainSamples(paint, hexBlend('rgb')));
+    return cssStops(samples.map(({ t, before, after }) => ({ t, before: faded(before, alpha), after: faded(after, alpha) })), percent);
+  });
 }
 
 /** Where a radial or conic gradient centers in the chip: a `'bounds'` center is a fraction of the box, and a
