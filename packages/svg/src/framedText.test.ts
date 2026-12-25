@@ -4,7 +4,7 @@ import { solid } from '@weasel-js/paint';
 import { svgLeafFromKit, type SvgKitLeafData } from './fromKit';
 import { parseSvg } from './parse';
 import { serializeSvg } from './serialize';
-import type { SvgPathNode } from './types';
+import type { SvgGroupNode, SvgNode, SvgPathNode } from './types';
 import { svgNodesToKitDrafts } from './unpack';
 
 const BOX = { x: 10, y: 20, width: 160, height: 120 };
@@ -90,5 +90,60 @@ describe('svgLeafFromKit on a text node with a shadow and an edge', () => {
     // The box center is (90, 80); the (4, 6) offset turns to (-6, 4).
     expect(b.x + b.width / 2).toBeCloseTo(84, 4);
     expect(b.y + b.height / 2).toBeCloseTo(84, 4);
+  });
+});
+
+describe('svgNodesToKitDrafts on a framed text group something has edited', () => {
+  const SHADOWED: SvgKitLeafData = { text: 'hello', background: { paint: solid('#fff1a6') }, shadow: { x: 0, y: 2, blur: 0, alpha: 0.5 } };
+  const ICON: SvgNode = { kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 4, height: 4 }, fill: { kind: 'solid', color: '#00ff00' } };
+  /** `data` written as a leaf, changed by `edit`, then through a file and drafted. */
+  const draftsOf = (data: SvgKitLeafData, edit: (g: SvgGroupNode) => void) => {
+    const g = svgLeafFromKit(data, BOX) as SvgGroupNode;
+    edit(g);
+    let id = 0;
+    return svgNodesToKitDrafts(parseSvg(serializeSvg([g])), () => `e${id++}`);
+  };
+  const inner = (g: SvgGroupNode) => g.children[1] as SvgGroupNode;
+  const textOf = (drafts: ReturnType<typeof draftsOf>) => drafts.find((d) => (d.data as SvgKitLeafData).text === 'hello')!;
+  const fillOpacity = (d: { data: unknown }) => ((d.data as SvgKitLeafData).fill as { paint: { opacity?: number } }).paint.opacity;
+
+  it('still reads the unedited group as one text', () => {
+    expect(draftsOf(SHADOWED, () => {})).toHaveLength(1);
+  });
+
+  it('applies an opacity set on the inner group to its box and text', () => {
+    const drafts = draftsOf(SHADOWED, (g) => { inner(g).opacity = 0.5; });
+    expect(drafts.length).toBeGreaterThan(1);
+    expect(fillOpacity(textOf(drafts))).toBeCloseTo(0.5);
+  });
+
+  it('applies an opacity set on the text, or on the box, to that part alone', () => {
+    const text = draftsOf({ text: 'hello', background: { paint: solid('#fff1a6') } }, (g) => { g.children[1]!.opacity = 0.5; });
+    expect(text.length).toBeGreaterThan(1);
+    expect(fillOpacity(textOf(text))).toBeCloseTo(0.5);
+    const box = draftsOf({ text: 'hello', background: { paint: solid('#fff1a6') } }, (g) => { g.children[0]!.opacity = 0.5; });
+    expect(box.length).toBeGreaterThan(1);
+    expect(fillOpacity(textOf(box))).toBeUndefined();
+  });
+
+  it('keeps icons added before the inner group', () => {
+    const drafts = draftsOf({ text: 'hello', background: { paint: solid('#fff1a6') } }, (g) => {
+      const framed: SvgGroupNode = { kind: 'group', children: g.children };
+      g.children = [{ kind: 'group', children: [ICON] }, framed];
+    });
+    expect(drafts.some((d) => (d.data as SvgKitLeafData).fill && JSON.stringify(d.data).includes('#00ff00'))).toBe(true);
+    expect(textOf(drafts)).toBeDefined();
+  });
+
+  it('keeps icons that replace the shadow', () => {
+    const drafts = draftsOf(SHADOWED, (g) => { (g.children[0] as SvgGroupNode).children = [ICON]; });
+    expect(drafts.some((d) => JSON.stringify(d.data).includes('#00ff00'))).toBe(true);
+    expect(textOf(drafts)).toBeDefined();
+  });
+
+  it('still reads an opacity on the marked group itself as the text\'s', () => {
+    const drafts = draftsOf(SHADOWED, (g) => { g.opacity = 0.5; });
+    expect(drafts).toHaveLength(1);
+    expect(fillOpacity(drafts[0]!)).toBeCloseTo(0.5);
   });
 });
