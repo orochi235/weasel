@@ -42,10 +42,13 @@ export function selectedWarpLeaves(deps: ActionDeps | undefined): WarpLeaves {
   return warpLeavesOf(scene, deps?.operands?.get() ?? [], deps?.createOutlinesAdapter);
 }
 
-/** The selection's path leaves alone, for an action that never meets text. */
-export function selectedWarpPaths(deps: ActionDeps | undefined): PathNode[] {
+/** The selection's path leaves alone, for an action that never meets text. `asStored` lists the nodes to read as the
+ *  document holds them: those a drag is previewing, whose shown pose is the drag's own. */
+export function selectedWarpPaths(deps: ActionDeps | undefined, asStored?: ReadonlySet<string>): PathNode[] {
   const scene = deps?.scene as WarpScene | undefined;
-  return scene ? warpLeavesOf(scene, deps?.operands?.get() ?? [], undefined).paths : [];
+  if (!scene) return [];
+  const shapeOf = (id: string) => (asStored?.has(id) ? scene.get(id as NodeId) : undefined);
+  return warpLeavesOf(scene, deps?.operands?.get() ?? [], undefined, shapeOf).paths;
 }
 
 /** The box around `a` and `b`, either of which may be missing. */

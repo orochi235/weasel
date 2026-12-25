@@ -193,11 +193,13 @@ export function freshWarpBox(
  * path holding one that still matches its geometry keeps it; the rest get one
  * fresh warp shared between them, laid over the box around them all — or over
  * `box` when given — so dragging one of its controls warps them together.
+ * `asStored` lists the nodes to read as the document holds them, as
+ * `selectedWarpPaths` takes it.
  */
 export function warpTargets(
-  deps: ActionDeps | undefined, kind: WarpKind, settings: WarpSettings, over?: WarpRect | null,
+  deps: ActionDeps | undefined, kind: WarpKind, settings: WarpSettings, over?: WarpRect | null, asStored?: ReadonlySet<string>,
 ): WarpTarget[] {
-  const { held: out, bare, box: around } = splitByWarp(selectedWarpPaths(deps), kind);
+  const { held: out, bare, box: around } = splitByWarp(selectedWarpPaths(deps, asStored), kind);
   const box = bare.length > 0 ? (over ?? around) : null;
   if (!box) return out;
   const id = freshWarpId();

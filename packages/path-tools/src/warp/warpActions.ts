@@ -99,7 +99,9 @@ function grabControl(deps: ActionDeps, kind: WarpKind, label: string, scratch: W
   const { session, box } = fresh
     ? beginOnText(deps, kind, label)
     : { session: outlineSession(deps, [], label), box: undefined };
-  const targetsNow = () => warpTargets(deps, kind, settings, box)
+  /** The targets as the scene has them now. A drag passes the nodes it is `previewing`: they are shown at its own
+   *  preview pose, which their stored data does not match. */
+  const targetsNow = (previewing?: ReadonlySet<string>) => warpTargets(deps, kind, settings, box, previewing)
     .filter((t) => (fresh ? t.fresh : t.held.id === scratch.warpId));
   const targets = targetsNow();
   const first = targets[0];
@@ -112,7 +114,8 @@ function grabControl(deps: ActionDeps, kind: WarpKind, label: string, scratch: W
   }
   const [x, y] = first ? transformPoint(first.toWorld, control.x, control.y) : [control.x, control.y];
   /** The targets again once text still waiting has converted, or null while none has. */
-  const retarget = (): WarpTarget[] | null => (session.waiting() && session.convert().length > 0 ? targetsNow() : null);
+  const retarget = (previewing: ReadonlySet<string>): WarpTarget[] | null =>
+    (session.waiting() && session.convert().length > 0 ? targetsNow(previewing) : null);
   return { session, targets, control: { x, y }, retarget, targetsNow };
 }
 
@@ -179,17 +182,18 @@ export function createWarpDragAction(kind: WarpKind, live?: WarpLive): Action {
           onMove(m): void {
             const world = placed(m);
             if (last !== null && last.x === world.x && last.y === world.y) {
-              const converted = retarget();
+              const converted = retarget(new Set(current.keys()));
               if (!converted) return;
               targets = converted;
             } else {
               last = world;
-              targets = retarget() ?? targets;
+              targets = retarget(new Set(current.keys())) ?? targets;
             }
             current = shapesWith(deps.scene as QuantizedScene, targets, scratch.index, world);
             publish();
           },
           onEnd(end, reason): void {
+            const previewed = new Set(current.keys());
             current = new Map();
             live?.set(null);
             const world = placed(end);
@@ -203,7 +207,7 @@ export function createWarpDragAction(kind: WarpKind, live?: WarpLive): Action {
             // What the release commits is built from the scene as it is now, with text that was waiting given one
             // more try: a target edited, removed or locked mid-drag answers as it now stands.
             if (session.waiting()) session.convert();
-            targets = targetsNow();
+            targets = targetsNow(previewed);
             const done = shapesWith(deps.scene as QuantizedScene, targets, scratch.index, world);
             if (done.size === 0) session.cancel();
             else session.commit(() => commitTargets(deps, done, label), label);

@@ -97,6 +97,7 @@ describe('plane', () => {
       move: (to: { x: number; y: number }) => handle.onMove?.(ctx(scene, to, drag(to))),
       end: (to: { x: number; y: number }) => handle.onEnd?.({ ...ctx(scene, to, drag(to)), deps: {} as never }, 'commit'),
       replay: (params: Record<string, unknown>) => handle.replay?.(params),
+      previewPose: (id: string) => handle.previewPose?.(id),
     };
   }
 
@@ -111,6 +112,17 @@ describe('plane', () => {
     expect(anchorsOf(scene)[2]).toEqual({ x: 100, y: 100 });
     d.replay({});
     expect(anchorsOf(scene)[2]).toEqual({ x: 130, y: 120 });
+  });
+
+  it('commits from the stored pose while the canvas still shows the drag’s preview', () => {
+    const scene = makeScene();
+    const d = cornerDrag(scene);
+    d.move({ x: 160, y: 140 });
+    const shown = scene.overrides.hold();
+    shown.set(new Map([[asNodeId('a'), { pose: d.previewPose('a') }]]));
+    d.end({ x: 160, y: 140 });
+    shown.drop();
+    expect(anchorsOf(scene)).toEqual([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 160, y: 140 }, { x: 0, y: 100 }]);
   });
 
   it('keeps an edit a host made to the target while the drag was held, and undo goes back to it', () => {
