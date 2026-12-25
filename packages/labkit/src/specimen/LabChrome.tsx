@@ -4,11 +4,12 @@ import { FloatingPanel } from '@weasel-js/ui/components/FloatingPanel';
 import { Legend, type LegendEntry } from '@weasel-js/ui/components/Legend';
 import { ScaleBar } from '@weasel-js/ui/components/ScaleBar';
 import { ZoomControl } from '@weasel-js/ui/components/ZoomControl';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { JobHandle, JobStatus } from '../job/types';
 import { JobProgress } from '../primitives/JobProgress';
 import { Split } from '../primitives/Split';
 import { Cell } from './Cell';
+import { useFocusHandoff } from './focusHandoff';
 import { Section } from './Section';
 
 const LEGEND: LegendEntry[] = [
@@ -18,21 +19,29 @@ const LEGEND: LegendEntry[] = [
   { key: 'replaced', label: 'replaced', color: 'var(--wzl-danger)', mark: 'band' },
 ];
 
-/** A job held partway through: Cancel puts it back to idle, which `JobProgress` hides, and Start runs it again. */
-function useSpecimenJob(): JobHandle {
+/** A job held partway through: Cancel puts it back to idle, which `JobProgress` hides, and Start runs it again. Each
+ *  hands focus to the other's button, the only one in `box` once it has mounted. */
+function useSpecimenJob(box: { readonly current: HTMLElement | null }): JobHandle {
   const [status, setStatus] = useState<JobStatus>('running');
-  return useMemo(
-    () => ({
+  const handOff = useFocusHandoff();
+  return useMemo(() => {
+    const toOther = () => box.current?.querySelector('button');
+    return {
       status,
       done: 34,
       total: 120,
       failures: [],
       error: null,
-      start: () => setStatus('running'),
-      cancel: () => setStatus('idle'),
-    }),
-    [status],
-  );
+      start: () => {
+        handOff(box.current, toOther);
+        setStatus('running');
+      },
+      cancel: () => {
+        handOff(box.current, toOther);
+        setStatus('idle');
+      },
+    };
+  }, [status, handOff, box]);
 }
 
 interface TrialEdits {
@@ -55,7 +64,8 @@ function useTrialEdits() {
 
 export function LabChrome() {
   const [zoom, setZoom] = useState(1);
-  const job = useSpecimenJob();
+  const jobBox = useRef<HTMLDivElement>(null);
+  const job = useSpecimenJob(jobBox);
   const trial = useTrialEdits();
   return (
     <Section title="Lab chrome">
@@ -75,8 +85,10 @@ export function LabChrome() {
       </Cell>
       <Cell label="Legend, JobProgress">
         <Legend entries={LEGEND} />
-        <JobProgress job={job} />
-        {job.status === 'idle' && <ActionButton label="Start job" onPress={job.start} />}
+        <div ref={jobBox}>
+          <JobProgress job={job} />
+          {job.status === 'idle' && <ActionButton label="Start job" onPress={job.start} />}
+        </div>
       </Cell>
       <Cell label="ScaleBar, ZoomControl">
         <ScaleBar zoom={zoom} />

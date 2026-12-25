@@ -158,6 +158,36 @@ describe('each specimen control answers', () => {
   });
 });
 
+describe('focus after a control replaces itself', () => {
+  /** A keyboard press: focus on the control, then Enter's click. */
+  const pressByKey = (el: HTMLElement) => {
+    el.focus();
+    fireEvent.click(el);
+  };
+
+  it("hands focus between the job's Cancel and Start job", () => {
+    renderWithIcons(<LabChrome />);
+    pressByKey(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByRole('button', { name: 'Start job' })).toHaveFocus();
+    pressByKey(screen.getByRole('button', { name: 'Start job' }));
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+  });
+
+  it('hands focus between Hide panel and Show panel', () => {
+    renderWithIcons(<PanelsAndRows />);
+    pressByKey(screen.getByRole('button', { name: 'Hide panel' }));
+    expect(screen.getByRole('button', { name: 'Show panel' })).toHaveFocus();
+    pressByKey(screen.getByRole('button', { name: 'Show panel' }));
+    expect(screen.getByRole('button', { name: 'Hide panel' })).toHaveFocus();
+  });
+
+  it('leaves focus alone when the pressed control did not hold it', () => {
+    renderWithIcons(<LabChrome />);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByRole('button', { name: 'Start job' })).not.toHaveFocus();
+  });
+});
+
 function Refused() {
   const registry = useActionsRegistry() as ActionsRegistry;
   useCommand('edit.duplicate', 'Duplicate', () => {}, {
