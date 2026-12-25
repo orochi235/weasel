@@ -36,6 +36,14 @@ function pushStep(entry: Entry, retired: readonly Entry[]): HistoryStep {
   return retired.length > 0 ? { ...step, retired: stepOf('push', retired).entries } : step;
 }
 
+/** A new entry of `ops` pushed once, its two halves the same. */
+function plainEntry(id: number, ops: Op[], label: string, timestamp: number, selectionBefore: readonly string[] | undefined): Entry {
+  return {
+    id, forwardOps: ops, baseOps: ops, label, timestamp, pushes: 1, touchedIds: touchedIdsOf(ops),
+    ...(selectionBefore ? { selectionBefore } : {}),
+  };
+}
+
 export function createRecorder(env: RecorderEnv) {
   const { undoStack, forks, clock, applyBatch, readSelection, now, coalesceWindowMs, historyLimit, logger, writes } = env;
   let nextEntryId = 1;
@@ -91,10 +99,7 @@ export function createRecorder(env: RecorderEnv) {
       return;
     }
     logger.log(`push '${label}' (${ops.length} ops)`);
-    const entry: Entry = {
-      id: nextEntryId++, forwardOps: ops, baseOps: ops, label, timestamp: now(), pushes: 1, touchedIds: touchedIdsOf(ops),
-      ...(selectionBefore ? { selectionBefore } : {}),
-    };
+    const entry = plainEntry(nextEntryId++, ops, label, now(), selectionBefore);
     if (writes) logBatch(writes, changed, entry);
     push(entry, true);
   }
@@ -119,10 +124,7 @@ export function createRecorder(env: RecorderEnv) {
       clock.bump(clock.observed() ? coalesceStep(top, ops) : undefined, true);
       return;
     }
-    const entry: Entry = {
-      id: nextEntryId++, forwardOps: ops, baseOps: ops, label, timestamp: now(), pushes: 1, touchedIds: touchedIdsOf(ops),
-      ...(options.selectionBefore ? { selectionBefore: [...options.selectionBefore] } : {}),
-    };
+    const entry = plainEntry(nextEntryId++, ops, label, now(), options.selectionBefore && [...options.selectionBefore]);
     if (writes) logBatch(writes, ops, entry);
     push(entry, true);
   }
