@@ -17,6 +17,7 @@ export function dragSpanOf<T extends Thumb>({ props, span, scale }: Pick<SliderP
   return {
     min: span.min, max: span.max, step: props.step, ordered: props.constraint === 'ordered',
     strict: snap.strict ? { stops: snap.stops, toFraction: valueToFraction } : undefined,
+    view: props.boundsView,
   };
 }
 

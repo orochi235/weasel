@@ -11,7 +11,7 @@ import s from './Slider.module.css';
 import { SliderBand } from './SliderBand';
 import { SliderStopLabels, SliderTicks, labeledStopsOf } from './SliderMarks';
 import { SliderThumb } from './SliderThumb';
-import { READOUT } from './stops';
+import { READOUT, type BoundsView } from './stops';
 import { dragSpanOf } from './thumbDrags';
 import { reachOf } from './thumbDragValues';
 import { thumbKey } from './thumbKey';
@@ -40,6 +40,8 @@ export function SliderBody<T extends Thumb = Thumb>(
     spokenAt?: (v: number, thumb: T) => string | undefined;
     /** The finite range, where the track runs past it to an endless end's stop. */
     range?: readonly [number, number];
+    /** How a `bounds` function sees the thumbs: as the consumer gave them, an endless end's at ±Infinity. */
+    boundsView?: BoundsView;
   },
 ): ReactElement {
   const { props, hold, refuses, edits } = useSliderEdits<T, typeof given>(given);

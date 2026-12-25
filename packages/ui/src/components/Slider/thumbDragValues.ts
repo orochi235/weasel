@@ -1,7 +1,7 @@
 import { snapToStep } from '@weasel-js/quantity';
 import { clamp, maxOf, minOf } from '@weasel-js/geom';
 import { attract, clampOrdered, reachableStops } from '@weasel-js/ui-input';
-import { resolveBounds } from './stops';
+import { resolveBounds, type BoundsView } from './stops';
 import type { Thumb } from './types';
 
 /** What steers a dragged thumb: the span, and under `strict` the stops it must rest on. */
@@ -11,10 +11,12 @@ export interface DragSpan {
   step: number | undefined;
   ordered: boolean;
   strict?: { stops: readonly number[]; toFraction: (v: number) => number };
+  /** How a `bounds` function sees the thumbs, where the slider has an endless end. */
+  view?: BoundsView;
 }
 
-const boundsOf = (thumbs: readonly Thumb[], index: number, { min, max }: DragSpan): [number, number] =>
-  resolveBounds(thumbs[index]!, { thumbs, index }, min, max);
+const boundsOf = (thumbs: readonly Thumb[], index: number, { min, max, view }: DragSpan): [number, number] =>
+  resolveBounds(thumbs[index]!, { thumbs, index }, min, max, view);
 
 function stopsInReach(thumbs: readonly Thumb[], index: number, stops: readonly number[], span: DragSpan): number[] {
   const [min, max] = boundsOf(thumbs, index, span);

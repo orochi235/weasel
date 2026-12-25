@@ -9,12 +9,13 @@ import { isThumbEvent } from './thumbEvent';
 import { onThumbKeyDown } from './thumbKeys';
 import { thumbPart } from './thumbParts';
 import { thumbInPile } from './thumbPile';
+import type { BoundsView } from './stops';
 import type { SliderProps, Thumb } from './types';
 
 /** What a slider's input reads: its props, the span and scale, and where its track lies. */
 export interface SliderInputArgs<T extends Thumb> extends Omit<SliderPress<T>, 'props'> {
   /** The slider's props, its thumbs as drawn. */
-  props: SliderProps<T> & { range?: readonly [number, number] };
+  props: SliderProps<T> & { range?: readonly [number, number]; boundsView?: BoundsView };
   /** The direction values run on screen, and the one a region is laid out in. */
   keyDirection: 'ltr' | 'rtl';
   direction: 'ltr' | 'rtl';
@@ -53,7 +54,7 @@ export function useSliderInput<T extends Thumb>({ props, edits, refuses, span, s
     if (!props.onRemoveThumb(index)) return;
     edits.step(null, thumbPart(thumbs, index));
   };
-  const onKey = onThumbKeyDown<T>({ thumbs, stops, strict: scale.snap.strict, valueToFraction: scale.valueToFraction, min, max, step, constraint, keyStep: props.keyStep, range: props.range, edits, direction: keyDirection });
+  const onKey = onThumbKeyDown<T>({ thumbs, stops, strict: scale.snap.strict, valueToFraction: scale.valueToFraction, min, max, step, constraint, keyStep: props.keyStep, range: props.range, boundsView: props.boundsView, edits, direction: keyDirection });
   const keyDown = (index: number) => (refuses ? undefined : onKey(index));
   const dragged = held ? held.locate(thumbs) : -1;
   return { dragged: dragged < 0 ? null : dragged, regions, onThumbPointerDown: keepTaken, onThumbContextMenu, keyDown };

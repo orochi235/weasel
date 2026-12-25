@@ -20,7 +20,7 @@ export function regionRun<T extends Thumb>(press: ControlPress, at: SliderPress<
   const dragSpan = dragSpanOf(at);
   const limits = regionLimits(thumbs, index, f, valueToFraction, dragSpan);
   const pair = [index - 1, index] as const;
-  const span: PairSpan = { min, max, toFraction: valueToFraction, toValue: fractionToValue };
+  const span: PairSpan = { min, max, toFraction: valueToFraction, toValue: fractionToValue, view: dragSpan.view };
   const bounded = thumbs[pair[0]].bounds !== undefined || thumbs[pair[1]].bounds !== undefined;
   const fPair: [number, number] = [f[pair[0]]!, f[pair[1]]!];
   const reach = regionReach(limits, fPair);

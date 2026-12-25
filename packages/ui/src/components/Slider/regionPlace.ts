@@ -1,6 +1,6 @@
 import { clamp } from '@weasel-js/geom';
 import { snapToStep } from '@weasel-js/quantity';
-import { resolveBounds } from './stops';
+import { resolveBounds, type BoundsView } from './stops';
 import { gridValue, reachOf, type DragSpan, type TogetherSnap } from './thumbDragValues';
 import type { Thumb } from './types';
 
@@ -33,7 +33,7 @@ export function pairBounds<T extends Thumb>(thumbs: readonly T[], pair: readonly
   return pair.map((i, j) => {
     const partner = pair[1 - j]!;
     const list = thumbs.map((t, k) => (k === partner ? { ...t, value: vs[1 - j]! } : t));
-    return resolveBounds(list[i]!, { thumbs: list, index: i }, span.min, span.max).map(span.toFraction) as [number, number];
+    return resolveBounds(list[i]!, { thumbs: list, index: i }, span.min, span.max, span.view).map(span.toFraction) as [number, number];
   });
 }
 
@@ -43,6 +43,8 @@ export interface PairSpan {
   max: number;
   toFraction: (v: number) => number;
   toValue: (f: number) => number;
+  /** How a `bounds` function sees the thumbs, where the slider has an endless end. */
+  view?: BoundsView;
 }
 
 /** `reach`, the shifts from `f` the pair's neighbors and the track leave it, cut to those where both thumbs stay inside

@@ -4,6 +4,7 @@ import type { ControlDrag, ControlDragRun, ControlPress } from '@weasel-js/routi
 import type { ControlEdits } from '@weasel-js/ui-input';
 import { regionRun } from './regionDrag';
 import type { SliderGeometry } from './sliderGeometry';
+import type { BoundsView } from './stops';
 import { dragSpanOf, shiftAllRun, thumbRun, type HeldThumb } from './thumbDrags';
 import { draggedValue } from './thumbDragValues';
 import { thumbInPile } from './thumbPile';
@@ -18,7 +19,7 @@ export const BAND_ATTR = 'data-slider-band';
 /** What a press on a slider reads, as of one render: its props with the thumbs as drawn, the edits it opens, and the span,
  *  scale and geometry that turn a pointer into a value. */
 export interface SliderPress<T extends Thumb> {
-  props: SliderProps<T>;
+  props: SliderProps<T> & { boundsView?: BoundsView };
   edits: ControlEdits<readonly T[]>;
   /** Held, or with no edit callbacks: no press is taken. */
   refuses: boolean;
