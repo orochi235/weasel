@@ -67,6 +67,10 @@
 }
 .deco :global(.badge-fill)   { fill: var(--badge-fill); stroke: none; }
 .deco :global(.badge-stroke) { fill: none; stroke: var(--badge-edge); stroke-width: var(--badge-stroke-width, 1px); vector-effect: non-scaling-stroke; }
+/* Detail drawn inside the body (grain, knots): the edge's color, but the label's ink on a solid fill, which is
+   the edge's color and would hide it. */
+.deco :global(.badge-grain)  { fill: none; stroke: var(--badge-edge); stroke-width: var(--badge-stroke-width, 1px); vector-effect: non-scaling-stroke; }
+.badge[data-variant='solid'] > .deco :global(.badge-grain) { stroke: var(--badge-fg); }
 .deco :global(.badge-focus)  { fill: none; stroke: var(--badge-edge); stroke-width: calc(var(--badge-stroke-width, 1px) + 1px); vector-effect: non-scaling-stroke; opacity: 0.6; }
 .deco :global(.badge-bevel-light)        { fill: rgba(255, 255, 255, 0.22); stroke: none; }
 .deco :global(.badge-bevel-medium-light) { fill: rgba(255, 255, 255, 0.10); stroke: none; }

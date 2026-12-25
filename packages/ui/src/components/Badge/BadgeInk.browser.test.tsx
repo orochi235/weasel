@@ -1,6 +1,6 @@
 import '@weasel-js/theme/tokens.css';
 import '@weasel-js/theme/faces.css';
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, render, waitFor } from '@testing-library/react';
 import { cssColorLiteral } from '@weasel-js/paint';
 import { contrastOver, parseComputedColor } from '@weasel-js/theme/testing/computedColor';
 import { afterEach, describe, expect, test } from 'vitest';
@@ -33,4 +33,28 @@ test('a solid badge on a fill just under the old flip takes the ink that reads b
 test('a plaque badge\'s label carries its embossed shadow', () => {
   const { getByTestId } = render(<Badge data-testid="badge" shape="plaque">Title</Badge>);
   expect(getComputedStyle(getByTestId('badge').lastElementChild!).textShadow).not.toBe('none');
+});
+
+describe.each(['shape', 'effect'] as const)('wood grain drawn by a %s', (by) => {
+  const badge = (variant: 'solid' | 'outline') => (by === 'shape'
+    ? <Badge data-testid="badge" shape="wood" variant={variant}>oak</Badge>
+    : <Badge data-testid="badge" base="rounded-rect" effects={[{ type: 'woodgrain' }]} variant={variant}>oak</Badge>);
+
+  test('on a solid fill takes a color apart from the fill', async () => {
+    const { getByTestId } = render(badge('solid'));
+    const root = getByTestId('badge');
+    await waitFor(() => expect(root.querySelector('.badge-grain')).not.toBeNull());
+    const grain = root.querySelector('.badge-grain');
+    const fill = root.querySelector('.badge-fill') ?? root;
+    const fillColor = fill === root ? getComputedStyle(root).backgroundColor : getComputedStyle(fill).fill;
+    expect(getComputedStyle(grain!).stroke).not.toBe(fillColor);
+  });
+
+  test('on an outline badge takes the edge color', async () => {
+    const { getByTestId } = render(badge('outline'));
+    const root = getByTestId('badge');
+    await waitFor(() => expect(root.querySelector('.badge-grain')).not.toBeNull());
+    const edge = root.querySelector('.badge-stroke');
+    expect(getComputedStyle(root.querySelector('.badge-grain')!).stroke).toBe(getComputedStyle(edge!).stroke);
+  });
 });
