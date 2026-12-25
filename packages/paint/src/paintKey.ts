@@ -23,8 +23,10 @@ function canonical(value: unknown): string {
   return `{${fields.join(',')}}`;
 }
 
+/** Whether a gradient holds stops at all, which untyped data can leave out. */
+const holdsStops = ({ stops }: { stops: unknown }): boolean => Array.isArray(stops) && stops.every((stop) => stop != null);
 const structuralKey = createPart((paint: Paint): string =>
-  canonical(isGradientPaint(paint) ? { ...paint, stops: colorRampKey(paint), interpolate: undefined, hue: undefined } : paint));
+  canonical(isGradientPaint(paint) && holdsStops(paint) ? { ...paint, stops: colorRampKey(paint), interpolate: undefined, hue: undefined } : paint));
 const strokeShapeKey = createPart((stroke: Stroke): string => {
   const { paint: _paint, width, join, cap, miterLimit, align, dash, ...rest } = stroke;
   return canonical({

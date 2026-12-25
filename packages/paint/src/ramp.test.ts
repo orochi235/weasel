@@ -4,9 +4,11 @@ import { chromaAt, type ChromaCurve } from './chromaCurve';
 import { hexToOklchDeg, oklchDegToHex } from './colorSpaces';
 import { rgbaToHex } from './color';
 import { FROZEN_RAMPS } from './frozenRamps.fixture';
+import { isPaint } from './isPaint';
 import type { GradientPaint } from './paint';
 import { maxDiff } from './pbt.fixture';
 import { colorRamp, colorRampKey, colorSampler, placedStops, rampColor, sampleColorRamp, type ColorRamp } from './ramp';
+import { colorRampCss } from './rampCss';
 
 describe('colorRamp', () => {
   it('defaults to OKLCH, matching oklchDegToHex at the lerped L/C/H', () => {
@@ -196,6 +198,17 @@ describe('colorRampKey', () => {
     const looped: Record<string, unknown> = {};
     looped.steps = looped;
     for (const ease of [null, 3, 'none such', { steps: 2n }, { bezier: [0n, 0, 1, 1] }, {}, looped, () => 1]) expect(eased(ease)).toBe(eased(undefined));
+  });
+
+  it('keys an easing changed in place by the numbers it was first built from, whichever reader built it', () => {
+    const paint = (ease: Ease): GradientPaint => ({ kind: 'conic-gradient', center: { x: 0, y: 0 }, angle: 0, stops: [{ offset: 0, color: '#f00' }, { offset: 1, color: '#00f', ease }] });
+    for (const build of [isPaint, colorRampCss, colorSampler] as ((p: GradientPaint) => unknown)[]) {
+      const ease = { steps: 2 };
+      build(paint(ease));
+      ease.steps = 5;
+      expect(eased(ease)).toBe(eased({ steps: 2 }));
+      expect(sampleColorRamp(paint(ease), 0.3)).toBe(sampleColorRamp(paint({ steps: 2 }), 0.3));
+    }
   });
 
   it('keys an easing that builds around a value JSON cannot hold', () => {
