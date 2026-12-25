@@ -3,7 +3,7 @@ import type { Instrument } from '../instrument/types';
 import type { TrialHistorySource } from '../trial/trialHistory';
 import { cloneTrial } from '../trial/trialOps';
 import { serializeTrials } from './helpers';
-import { holdOwnUndo, onOwnUndoStep, ownUndoOf } from './ownUndo';
+import { holdOwnUndo, onOwnUndoStep, ownUndoOf, restoringOwnUndo } from './ownUndo';
 import { createLabStore } from './store';
 
 const counter: Instrument = {
@@ -127,6 +127,92 @@ describe("an instrument history's last saved form, kept once it unmounts", () =>
     store.getState().removeTrial('t');
     release();
     expect(ownUndoOf(store, 't')).toBeUndefined();
+  });
+});
+
+describe('a mounted instrument history across a restart', () => {
+  const written = (store: ReturnType<typeof storeWithTrial>) => {
+    const heard: unknown[] = [];
+    store.subscribe((state, prev) => {
+      if (state.trials !== prev.trials) heard.push(ownUndoOf(store, 't'));
+    });
+    return heard;
+  };
+
+  it('saves none of its steps with the reset or loaded state, and saves again once cleared', () => {
+    const store = storeWithTrial();
+    store.getState().saveSnapshot('t', 'first');
+    let steps = 3;
+    const clearing: TrialHistorySource = {
+      ...source,
+      serialize: () => ({ steps }),
+      clear: () => {
+        steps = 0;
+      },
+    };
+    holdOwnUndo(store, 't', clearing);
+    const heard = written(store);
+    store.getState().resetTrial('t', [counter]);
+    store.getState().loadSnapshot(store.getState().savedSnapshots[0]?.id ?? '', 't');
+    expect(heard).toEqual([{ data: undefined }, { data: undefined }]);
+    expect(ownUndoOf(store, 't')).toEqual({ data: { steps: 3 } });
+  });
+
+  it('saves nothing after a restart where it cannot be cleared, until another history is held', () => {
+    const store = storeWithTrial();
+    const release = holdOwnUndo(store, 't', source);
+    const heard = written(store);
+    store.getState().resetTrial('t', [counter]);
+    expect(heard).toEqual([{ data: undefined }]);
+    expect(ownUndoOf(store, 't')).toEqual({ data: undefined });
+    release();
+    expect(ownUndoOf(store, 't')).toEqual({ data: undefined });
+    holdOwnUndo(store, 't', { ...source, serialize: () => ({ steps: 1 }) });
+    expect(ownUndoOf(store, 't')).toEqual({ data: { steps: 1 } });
+  });
+
+  it('saves again once a saved history is restored into it', () => {
+    const store = storeWithTrial();
+    let notify = () => {};
+    holdOwnUndo(store, 't', {
+      ...source,
+      subscribe: (fn) => {
+        notify = fn;
+        return () => {};
+      },
+    });
+    store.getState().resetTrial('t', [counter]);
+    expect(ownUndoOf(store, 't')).toEqual({ data: undefined });
+    restoringOwnUndo(() => notify());
+    expect(ownUndoOf(store, 't')).toEqual({ data: { steps: 3 } });
+  });
+});
+
+describe('a restart whose new state cannot be made', () => {
+  it('keeps the parked history when the snapshot cannot be read or the reset cannot start', () => {
+    const picky: Instrument = {
+      ...counter,
+      deserialize: () => {
+        throw new Error('unsupported');
+      },
+    };
+    const store = createLabStore({ instruments: [picky] });
+    store.getState().addTrial({ id: 't', instrumentName: 'Counter', config: {}, state: {}, view: null });
+    store.getState().saveSnapshot('t', 'first');
+    holdOwnUndo(store, 't', source)();
+    const before = store.getState().trials;
+    expect(() =>
+      store.getState().loadSnapshot(store.getState().savedSnapshots[0]?.id ?? '', 't'),
+    ).toThrow('unsupported');
+    const broken: Instrument = {
+      ...counter,
+      initialState: () => {
+        throw new Error('no start');
+      },
+    };
+    expect(() => store.getState().resetTrial('t', [broken])).toThrow('no start');
+    expect(store.getState().trials).toBe(before);
+    expect(ownUndoOf(store, 't')).toEqual({ data: { steps: 3 } });
   });
 });
 

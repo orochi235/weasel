@@ -43,7 +43,9 @@ export interface TrialHistorySource {
   dropRedo?(): void;
   /** Drop every step, both ways: the trial calls it when it starts its undo
    *  afresh, on Reset or a snapshot loaded over it. Without it, the settings
-   *  entries the trial recorded here stay on the stack and write nothing. */
+   *  entries the trial recorded here stay on the stack and write nothing, and
+   *  the trial saves none of this history until a saved one is restored into
+   *  it, so it starts empty on the next load. */
   clear?(): void;
   /** Called whenever `canUndo` or `canRedo` may have changed. */
   subscribe(listener: () => void): () => void;

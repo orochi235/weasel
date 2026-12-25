@@ -1,6 +1,6 @@
 import type { InstrumentList } from '../instrument/types';
 import { resetTrial as resetTrialOp } from '../trial/trialOps';
-import { dropParkedOwnUndo } from './ownUndo';
+import { restartingOwnUndo } from './ownUndo';
 import { loadedFrom, snapshotOf } from './snapshots';
 import { announceTrialRestart } from './trialRestarts';
 import type { InstrumentHooks, LabStoreState, SavedSnapshot } from './types';
@@ -25,13 +25,13 @@ export function snapshotActions(
   api: object,
   hooks: () => InstrumentHooks,
 ): SnapshotActions {
-  // The parked history goes before the new state is set, which the store's binding writes at once; the
-  // announcement comes after, since its listeners read the new state.
-  const restart = (trialId: string, write: () => void): void => {
-    dropParkedOwnUndo(api, trialId);
-    write();
-    announceTrialRestart(api, trialId);
-  };
+  // `trials`, computed first, is all that can throw: a replacement that fails leaves the trial, its histories and
+  // its listeners as they were. The announcement comes after the write, since its listeners read the new state.
+  const restart = (trialId: string, trials: LabStoreState['trials']): void =>
+    restartingOwnUndo(api, trialId, () => {
+      set(() => ({ trials }));
+      announceTrialRestart(api, trialId);
+    });
   return {
     saveSnapshot: (trialId, name) => {
       const trial = get().trials.find((w) => w.id === trialId);
@@ -51,10 +51,10 @@ export function snapshotActions(
         );
         return;
       }
-      restart(trialId, () =>
-        set((s) => ({
-          trials: s.trials.map((w) => (w.id === trialId ? loadedFrom(w, snapshot, hooks()) : w)),
-        })),
+      const loaded = loadedFrom(trial, snapshot, hooks());
+      restart(
+        trialId,
+        get().trials.map((w) => (w.id === trialId ? loaded : w)),
       );
     },
 
@@ -72,9 +72,7 @@ export function snapshotActions(
 
     resetTrial: (trialId, instruments) => {
       if (!get().trials.some((w) => w.id === trialId)) return;
-      restart(trialId, () =>
-        set((s) => ({ trials: resetTrialOp(s.trials, trialId, instruments) })),
-      );
+      restart(trialId, resetTrialOp(get().trials, trialId, instruments));
     },
   };
 }
