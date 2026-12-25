@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { DataContainer, DataNode } from '@weasel-js/diagram';
 import type { DiagramDocument } from './document';
 import { DOT_COVERAGE } from './dot/coverage';
+import { FLOWCHART_COVERAGE } from './mermaid/flowchart/coverage';
 import { graphOut, type Cluster } from './graphWrite';
 
 const docOf = (nodes: DataNode[], containers: DataContainer[]): DiagramDocument =>
@@ -15,4 +16,16 @@ describe('the cluster tree a graph writer writes', () => {
     expect(tree(out.clusters)).toEqual([['', ['x'], []]]);
     expect(out.nodes.map((n) => n.id)).toEqual(['task']);
   });
+
+  it.each([['DOT', DOT_COVERAGE], ['Mermaid', FLOWCHART_COVERAGE]] as const)(
+    'leaves a pool, and another pool\'s lane, a %s container names where the diagram draws them, with no warning', (format, coverage) => {
+      const containers: DataContainer[] = [
+        { id: 'box', role: 'container', members: ['pool', 'l2', 'n'] },
+        { id: 'pool', role: 'pool', lanes: [{ id: 'l1', members: ['m'] }] },
+        { id: 'other', role: 'pool', lanes: [{ id: 'l2' }] },
+      ];
+      const out = graphOut(docOf([{ id: 'n' }, { id: 'm' }], containers), undefined, format, coverage)!;
+      expect(tree(out.clusters)).toEqual([['box', ['n'], []], ['pool', [], [['l1', ['m'], []]]], ['other', [], [['l2', [], []]]]]);
+      expect(out.warnings.all().filter((w) => w.includes('one box only'))).toEqual([]);
+    });
 });

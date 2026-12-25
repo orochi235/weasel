@@ -4,7 +4,7 @@
  * the warnings for what neither format holds.
  */
 import {
-  dataEdgeStyle, dataNodeStyle, dataRegionStyle, diagramThemeFrom, type ClusterRow, type DataCluster, type DataContainer,
+  containerParents, dataEdgeStyle, dataNodeStyle, dataRegionStyle, diagramThemeFrom, type ClusterRow, type DataCluster, type DataContainer,
   type DataEdge, type DataLane, type DataNode, type DataRegionFields, type DiagramTheme, type EdgeStyle, type NodeStyle, type Row,
 } from '@weasel-js/diagram';
 import { normalizeHex, rgbaToHex, tryNormalizeHex, tryParseColor } from '@weasel-js/paint';
@@ -139,16 +139,22 @@ function laneColors({ colors }: DataLane): Partial<NodeStyle> | undefined {
 const ownOf = (colors: Partial<NodeStyle> | undefined): Pick<Cluster, 'own'> => (colors === undefined ? {} : { own: colors });
 
 function clusterTree(page: GraphPage, theme: DiagramTheme, styles: OwnStyles, warnings: Warnings, format: string, boxes: boolean) {
-  const parent = new Map<string, string>();
+  const twice = `${format} puts a shape or box in one box only; these were left out of the others`;
+  const loop = `${format} nests a box only inside another; boxes that held each other in a loop were written apart.`;
+  // Regions hold what the diagram draws them holding; a pool or lane it leaves at its own place needs no warning.
+  const parent = containerParents(page.data.containers ?? [], new Set(page.data.nodes.map((n) => n.id)), (id, _holder, why) => {
+    if (why === 'taken') warnings.list(twice, id);
+    else warnings.add(loop);
+  });
   const claim = (member: string, owner: string) => {
     if (member === owner) return;
     if (parent.has(member)) {
-      if (parent.get(member) !== owner) warnings.list(`${format} puts a shape or box in one box only; these were left out of the others`, member);
+      if (parent.get(member) !== owner) warnings.list(twice, member);
       return;
     }
     for (let at: string | undefined = owner; at !== undefined; at = parent.get(at)) {
       if (at === member) {
-        warnings.add(`${format} nests a box only inside another; boxes that held each other in a loop were written apart.`);
+        warnings.add(loop);
         return;
       }
     }
@@ -157,13 +163,11 @@ function clusterTree(page: GraphPage, theme: DiagramTheme, styles: OwnStyles, wa
   const all: Cluster[] = [];
   for (const c of page.data.containers ?? []) {
     all.push({ id: c.id, ...(c.label !== undefined ? { label: c.label } : {}), style: dataRegionStyle(c, theme), ...ownOf(styles.region(c)), nodes: [], clusters: [] });
-    for (const m of c.members ?? []) claim(m, c.id);
+    if (c.role !== 'pool') continue;
     (c.lanes ?? []).forEach((lane, i) => {
       const { fill: _fill, ...style } = dataRegionStyle({ role: 'lane', ...(lane.colors ? { colors: lane.colors } : {}) }, theme, i);
       const colors = laneColors(lane);
       all.push({ id: lane.id, ...(lane.label !== undefined ? { label: lane.label } : {}), style, ...ownOf(colors), nodes: [], clusters: [] });
-      claim(lane.id, c.id);
-      for (const m of lane.members ?? []) claim(m, lane.id);
     });
   }
   for (const g of page.data.clusters ?? []) {
