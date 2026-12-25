@@ -184,6 +184,12 @@ describe('a stored expression nested past the parser\'s limit', () => {
   it('resolves one as deep as the parser takes', () => {
     expect(resolveUnitExpr(`${'-('.repeat(500)}1${')'.repeat(500)}`)).toBe(1);
   });
+
+  it('resolves a sum of products nested as deep as the parser takes', () => {
+    const text = `${'1+1*('.repeat(600)}1${')'.repeat(600)}`;
+    expect(() => parseUnitExpr(text)).not.toThrow();
+    expect(resolveUnitExpr(text)).toBe(601);
+  });
 });
 
 describe('a unit name spelled like an exponent', () => {

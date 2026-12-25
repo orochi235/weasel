@@ -240,8 +240,18 @@ function resolveNode(expr: UnitExpr, ctx: UnitExprContext, depth = 0): Resolved 
     at = at.left;
   }
   let l = amountOf(resolveNode(at, ctx, depth + 1));
-  for (let k = spine.length - 1; k >= 0; k--) l = inRange(combine(spine[k]!.op, l, amountOf(resolveNode(spine[k]!.right, ctx, depth + 1))));
+  for (let k = spine.length - 1; k >= 0; k--) {
+    const { op, right } = spine[k]!;
+    l = inRange(combine(op, l, amountOf(resolveNode(right, ctx, depth + levelsTo(op, right)))));
+  }
   return l;
+}
+
+/** The levels the parser counts from a node to its right side: none for a product in a sum, which needs no
+ *  parenthesis, and one for anything else, which a parenthesis or a sign put there. So a parsed expression
+ *  resolves at any depth the parser takes. */
+function levelsTo(op: BinaryExpr['op'], right: UnitExpr): number {
+  return (op === 'add' || op === 'sub') && (right.op === 'mul' || right.op === 'div') ? 0 : 1;
 }
 
 /** `r`, held to the range of a number at every step: a later division would hide an overflow, `1e308 / (1e308 * 10)`. */
