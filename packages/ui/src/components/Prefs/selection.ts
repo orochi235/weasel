@@ -146,6 +146,13 @@ function boxedFirst(el: Element): Element {
   return at;
 }
 
+/** The element `root` draws for `path` that carries its selection mark, as an open tab's panel does and not its tab,
+ *  else the first drawn for it, as for a fragment, whose rows carry the mark. */
+function markedOrFirst(root: Element, path: string): Element | undefined {
+  const drawn = drawnBy(root, `[${PATH_ATTR}]`).filter((x) => x.getAttribute(PATH_ATTR) === path);
+  return drawn.find((x) => x.matches(MARKED)) ?? drawn[0];
+}
+
 /** The ref and handlers `useSelectedRow` gives a form's root element. */
 export interface SelectionRoot {
   ref: RefObject<HTMLDivElement | null>;
@@ -193,9 +200,7 @@ export function useSelectedRow(
   // Every render, because the element may arrive a render late: a rail opens the group that holds it first.
   useEffect(() => {
     if (!pending.current || shown === null || ref.current === null) return;
-    const found = shown === ''
-      ? drawnBy(ref.current, `[${ROOT_ATTR}]`)[0]
-      : drawnBy(ref.current, `[${PATH_ATTR}]`).find((x) => x.getAttribute(PATH_ATTR) === shown);
+    const found = shown === '' ? drawnBy(ref.current, `[${ROOT_ATTR}]`)[0] : markedOrFirst(ref.current, shown);
     if (found === undefined) return;
     const el = boxedFirst(found);
     pending.current = false;
