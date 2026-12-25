@@ -2,7 +2,7 @@ import { codePointFloor } from '@weasel-js/registry';
 import type { MenuColorEntry, MenuTextEntry } from './entries';
 
 /** A row whose value the menu holds while it is open: what it opened with, and what writes it. */
-interface Held<T> { value: T | undefined; disabled?: boolean; set?(value: T): void }
+interface Held<T> { kind: string; value: T | undefined; disabled?: boolean; set?(value: T): void }
 
 /** Rows that remember what was set while the menu is open: what each holds now, and how it is written. */
 export function createHeld<E extends Held<T>, T>(changed: () => void, closed: () => boolean) {
@@ -30,13 +30,13 @@ export function createHeld<E extends Held<T>, T>(changed: () => void, closed: ()
   const write = (e: E, value: T): boolean => put(e, value, e.set && (() => e.set!(value)));
   /** {@link put} of no value. */
   const clear = (e: E, run: (() => void) | undefined): boolean => put(e, undefined, run);
-  /** The entries are redrawn: each held value moves to the row its own is redrawn as, unless that row brings a value
-   *  other than the one its own opened with, which is newer than the one held. */
+  /** The entries are redrawn: each held value moves to the row its own is redrawn as, unless that row is of another
+   *  kind, or brings a value other than the one its own opened with, which is newer than the one held. */
   const carry = (moved: ReadonlyMap<object, object>): void => {
     const next = new Map<E, T | undefined>();
     for (const [e, v] of held) {
       const to = moved.get(e) as E | undefined;
-      if (to && Object.is(to.value, e.value)) next.set(to, v);
+      if (to && to.kind === e.kind && Object.is(to.value, e.value)) next.set(to, v);
     }
     held = next;
   };

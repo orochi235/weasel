@@ -117,6 +117,21 @@ describe('setEntries', () => {
     expect((heard[0] as Map<MenuEntry, MenuEntry>).get(inside(before, 1))).toBe(inside(after, 1));
   });
 
+  it('pairs a row redrawn as another kind by its key, as the highlight follows it, without moving a held value onto it', () => {
+    const before = [item('more'), { kind: 'text', key: 'name', label: 'Name', value: undefined, set: () => {} } as MenuTextEntry];
+    const heard: Map<MenuEntry, MenuEntry>[] = [];
+    const c = createMenuController({ entries: before, onClose: () => {}, onCarry: (carried) => heard.push(new Map(carried)) });
+    c.hover(0, 0);
+    c.setText(before[1] as MenuTextEntry, 'typed');
+    const asNumber: MenuNumberEntry = { kind: 'number', key: 'name', label: 'Name', value: undefined, set: () => {} };
+    const after = [sub('more', [item('x')]), asNumber];
+    c.setEntries(after);
+    expect(c.stack()).toEqual([0]);
+    expect(heard[0]!.get(before[0]!)).toBe(after[0]);
+    expect(heard[0]!.get(before[1]!)).toBe(asNumber);
+    expect(c.numberValue(asNumber)).toBeUndefined();
+  });
+
   it('carries the color held for a row between the row and a picker that edits it', () => {
     const color = (value: string): MenuColorEntry => ({ kind: 'color', key: 'fill', label: 'Fill', value, set: () => {} });
     const picker = (edits: MenuColorEntry): MenuEntry => ({ kind: 'submenu', key: 'fill', label: 'Fill', edits, entries: [item('red')] });
