@@ -56,7 +56,9 @@ export interface TextShaper {
    *
    * `language` is a BCP 47 tag (`'sr'`, `'ur'`) and selects the face's forms
    * for that language: Serbian Cyrillic italics, Urdu digits. Absent, the
-   * face's default forms are drawn. A tag holding NUL or anything outside ASCII is refused.
+   * face's default forms are drawn. A tag is refused unless it is subtags of 1 to 8 ASCII letters or digits joined by
+   * hyphens (`'en_US'`, `'sd,en'`, and `'sr-'` are refused), since HarfBuzz would read only the part before the odd
+   * character; no registry of subtags is consulted, so a private-use tag (`'x-doc'`) is taken.
    *
    * `context` is the text around `text`, for a stretch cut out of a longer one: a letter at either end takes the
    * form that joins it to its neighbor there. It adds no glyph, and `cluster` and a feature's range still count from
@@ -107,6 +109,10 @@ const PRECISION = 1e5;
 
 /** HarfBuzz reads these inputs as NUL-terminated ASCII. */
 const ASCII = /^[\x01-\x7f]*$/;
+
+/** The shape of a BCP 47 tag: hyphen-joined subtags of 1 to 8 ASCII letters or digits. HarfBuzz reads a language
+ *  only up to the first character outside it, so anything else would select a prefix's forms. */
+const LANGUAGE_TAG = /^[A-Za-z0-9]{1,8}(?:-[A-Za-z0-9]{1,8})*$/;
 
 const fmt = (v: number): string => {
   const scaled = v * PRECISION;
@@ -171,7 +177,7 @@ class HarfBuzzShaper implements TextShaper {
   ): readonly ShapedGlyph[] {
     const rec = this.#face(bytes);
     const lang = language || undefined;
-    if (lang !== undefined && !ASCII.test(lang)) {
+    if (lang !== undefined && !LANGUAGE_TAG.test(lang)) {
       throw new Error(`weasel shape: "${lang}" is not a BCP 47 language tag; a tag is ASCII letters, digits, and hyphens, such as "sr-Latn"`);
     }
     // Refused before the cache is read, so a bad setting is refused whatever was shaped before.

@@ -181,6 +181,14 @@ describe('loadShaper — refusals', () => {
     expect(() => shaper.shape(LATIN, 'abc', [], 'sr\u2011Latn')).toThrow(/weasel shape: ".*" is not a BCP 47 language tag/);
   });
 
+  it('refuses a language tag HarfBuzz would read only a prefix of', () => {
+    // `sd,en` would select the Sindhi meem from the prefix `sd`.
+    for (const tag of ['sd,en', 'en_US', 'sr-', '-sr', 'sr--Latn', 'sr Latn', 'toolongtag', 'sr\u0000']) {
+      expect(() => shaper.shape(ARABIC, 'م', [], tag)).toThrow(/weasel shape: ".*" is not a BCP 47 language tag/);
+    }
+    for (const tag of ['sr-Latn', 'x-bogus', 'en-x-doc00001', 'zh-Hant-TW']) expect(() => shaper.shape(LATIN, 'abc', [], tag)).not.toThrow();
+  });
+
   it('keeps a bounded number of parsed feature settings', () => {
     const parse = vi.spyOn(Feature, 'fromString');
     try {
