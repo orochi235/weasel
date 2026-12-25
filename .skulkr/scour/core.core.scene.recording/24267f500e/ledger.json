@@ -2,6 +2,8 @@
  "area": "core.core.scene.recording",
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
+  "packages/core/src/core/scene/recorder.ts",
+  "packages/core/src/core/scene/registeredOp.ts",
   "packages/core/src/core/scene/renderOrder.ts",
   "packages/core/src/core/scene/renderRank.ts",
   "packages/core/src/core/scene/rigidFoldable.ts",
@@ -104,6 +106,62 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
    "findings": 0
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.1770132,
+   "minutes": 0.18586666666666668,
+   "at": "2026-12-24T05:32:19.319Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.5699571000000001,
+   "minutes": 2.761833333333333,
+   "at": "2026-12-24T05:35:08.683Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4528396,
+   "minutes": 1.8608333333333333,
+   "at": "2026-12-24T05:37:03.032Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.4348324,
+   "minutes": 1.8326,
+   "at": "2026-12-24T05:38:54.549Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.44401119999999994,
+   "minutes": 2.0787166666666668,
+   "at": "2026-12-24T05:41:03.493Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -290,6 +348,519 @@
      4
     ]
    }
+  },
+  {
+   "id": "D9",
+   "claim": "A caught failure of scene.untracked inside scene.batch leaves the failed edit's external op applied and recorded in the batch's undo entry",
+   "where": "packages/core/src/core/scene/recorder.ts:209 (untracked)",
+   "severity": "high",
+   "scenario": "Inside scene.batch, an untracked callback applies a joined op that changes only external state, then throws; the caller catches it and the batch completes, so the external change stays applied and undo acts on a stale op.",
+   "cause": "untracked rolls back through the kit-op log, which holds neither external ops nor the batch's collection bookkeeping",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.scene.poses",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D8",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A throwing edit-pass op leaves earlier external effects from the same pass applied",
+   "where": "packages/core/src/core/scene/recorder.ts:160 (applyCapturing)",
+   "severity": "medium",
+   "scenario": "On the scene.applyBatch path, an edit pass returns two ops. The first updates an external model and has an inverse, and the second throws. applyCapturing never returns the first op in outer, so editPass.run cannot unwind it and the atomic kit log cannot restore that external state.",
+   "size": "function",
+   "cause": "rollback list lost on a partial pass failure",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.scene.poses",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D17",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Canceling a journal opened partway through a batch also reverses edits the batch made before the journal opened",
+   "where": "packages/core/src/core/scene/sceneJournals.ts:112 (begin)",
+   "severity": "medium",
+   "scenario": "A batch changes a node, then opens a journal before returning; the batch's whole entry goes to that journal, so canceling it later undoes the earlier node change",
+   "cause": "the batch recorder looks up its target journal only when the batch finishes",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "loadState clears history between reset and construction, so a history listener sees an empty scene and can write into it, making a valid load fail after the old document is gone",
+   "where": "packages/core/src/core/scene/scene.ts:232 (loadState)",
+   "severity": "medium",
+   "scenario": "Loading a snapshot into a scene with undo history while a history subscriber adds a node whose id is in the incoming snapshot; the load throws on the id collision with the old document and history already cleared",
+   "cause": "history clear emits synchronously before the incoming nodes are built",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     12
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/sceneRecording.ts",
+    "packages/core/src/core/scene/historyFacade.ts"
+   ],
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D13",
+   "claim": "A replay that fails partway leaves an earlier external adapter operation applied, so retrying the step can apply it again",
+   "where": "packages/core/src/core/scene/sceneReplay.ts:29 (replayOps)",
+   "severity": "medium",
+   "scenario": "A replay applies a registered adapter op that changes state outside the scene, then a later op fails; replay throws and only the logged scene writes roll back",
+   "cause": "the direct apply loop bypasses the history applier that inverts applied operations on failure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/sceneRecording.ts",
+    "packages/core/src/core/scene/recorder.ts"
+   ],
+   "size": "design",
+   "confidence": "sure"
+  },
+  {
+   "id": "D14",
+   "claim": "sameValue treats a sparse array as equal to a same-length array with values, so the update is silently dropped",
+   "where": "packages/core/src/core/scene/sameValue.ts:7 (sameValue)",
+   "severity": "low",
+   "scenario": "Updating node data from a one-slot sparse array to ['value'] is treated as a no-op and leaves the original array in place",
+   "cause": "Array.prototype.every skips holes",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A bare registered op can create separate undo entries for its own scene writes",
+   "where": "packages/core/src/core/scene/recorder.ts:242 (record)",
+   "severity": "medium",
+   "scenario": "With no edit pass installed, register a custom operation whose apply changes a node through setData and whose revert restores the original data through setData. Calling recordOp on it enters own mode, but records() still returns true and collecting is null. The nested kit write pushes its own history entry, then the custom operation pushes another. One logical edit consumes two undo steps.",
+   "fix": [
+    "packages/core/src/core/scene/editMode.ts"
+   ],
+   "size": "function",
+   "cause": "own mode leaves nested mutations recording",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A caught nested applyBatch failure leaves auxiliary writes outside history",
+   "where": "packages/core/src/core/scene/recorder.ts:147 (joinBatch)",
+   "severity": "medium",
+   "scenario": "Inside scene.batch, apply an op that calls applyBatch to change an auxiliary model, then throws. Catch the error in the batch callback and make a valid scene edit. The inner join already appended its external op to into.outer. The failed enclosing join truncates into.ops and unwinds only its local outer array. The auxiliary change survives and the committed batch has no op to undo it.",
+   "size": "function",
+   "cause": "missing rollback boundary for nested external ops",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Layout caused by untracked writes can enter the enclosing batch's undo entry",
+   "where": "packages/core/src/core/scene/recorder.ts:257 (untracked)",
+   "severity": "medium",
+   "scenario": "In a batch, use untracked to add a child to an auto-layout group. The outer batch already owns the arrival window, so untracked leaves the child's arrival pending. The outer batch settles it after untracked mode has ended and records the arrangement poses. Undo leaves the untracked child in place but reverses its arrangement and any sibling shifts. The documented untracked behavior includes the resulting arrangement.",
+   "fix": [
+    "packages/core/src/core/scene/arrivalWindow.ts"
+   ],
+   "size": "design",
+   "cause": "shared arrival window loses edit tracking mode",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A caught untracked failure can still trigger layout in the outer edit",
+   "where": "packages/core/src/core/scene/recorder.ts:257 (untracked)",
+   "severity": "medium",
+   "scenario": "Inside a batch, start an untracked block that resizes a layout group and then throws. Catch the error and finish the batch. The applied log restores the original size, but the group's pending layout change remains in the enclosing arrival window. An arrival handler can arrange or reject the batch based on that rolled-back resize.",
+   "fix": [
+    "packages/core/src/core/scene/arrivalWindow.ts"
+   ],
+   "size": "function",
+   "cause": "rollback leaves pending arrivals and change notes",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Journal recordEntry can put an untracked write into an enclosing undo step",
+   "where": "packages/core/src/core/scene/sceneJournals.ts:31 (recordEntry)",
+   "severity": "medium",
+   "scenario": "Open a journal and start a scene batch. Inside scene.untracked, apply an auxiliary op and hand it to the active journal's recordEntry. The wrapper joins it to the batch because joinApplied only checks for a collector. Undo then reverses the write made inside untracked. The recording call should be refused consistently with journal.applyOps.",
+   "fix": [
+    "packages/core/src/core/scene/historyFacade.ts",
+    "packages/core/src/core/scene/recorder.ts",
+    "packages/core/src/core/scene/sceneJournals.ts"
+   ],
+   "size": "function",
+   "cause": "already-applied recording bypasses the untracked guard",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Journal applyOps can survive failure of the enclosing scene batch",
+   "where": "packages/core/src/core/scene/sceneJournals.ts:25 (applyOps)",
+   "severity": "medium",
+   "scenario": "Begin a scene journal, then call journal.applyOps with a pose edit inside scene.batch and throw from the batch callback. The journal wrapper runs the raw engine and records the pose separately. Its atomic scope owns the entry, so the outer batch does not receive the pose write in its rollback log. Both the pose and the journal entry survive the failed scene batch.",
+   "fix": [
+    "packages/core/src/core/scene/historyFacade.ts",
+    "packages/core/src/core/scene/sceneRecording.ts",
+    "packages/core/src/core/scene/recorder.ts"
+   ],
+   "size": "design",
+   "cause": "journal apply bypasses the outer batch collector",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The scene cannot resume a journal it opened under an accessor-provided journal",
+   "where": "packages/core/src/core/scene/sceneJournals.ts:151 (resume)",
+   "severity": "medium",
+   "scenario": "Install an active journal from a separate history using setActiveJournalAccessor, open a child with scene.history.beginJournal, and suspend the child. Calling scene.history.resumeJournal(child) sends its raw journal to the scene's engine. The engine rejects it as belonging to another history, although the scene opened and still tracks it.",
+   "fix": [
+    "packages/history/src/journal.ts"
+   ],
+   "size": "design",
+   "cause": "resume always routes through the scene's engine",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Layout writes through an editing session lose their layout origin",
+   "where": "packages/core/src/core/scene/sceneMutators.ts:63 (sceneMutators)",
+   "severity": "medium",
+   "scenario": "Build the normal scene-backed adapter over a createEditingSession result, subscribe to document.onPoseWrite, and invoke setLayoutPose through the adapter. Only the document object is registered in layoutWriters, so the session falls back to ordinary setPose and the listener receives a call or ops origin instead of layout.",
+   "fix": [
+    "packages/core/src/core/scene/layoutWriters.ts",
+    "packages/core/src/core/scene/editingSession.ts"
+   ],
+   "size": "function",
+   "cause": "layout writer lookup keys on the document object only",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Sending an unlocked node backward can throw because its sibling is locked",
+   "where": "packages/core/src/core/scene/sceneMutators.ts:76 (sceneMutators.setChildOrder)",
+   "severity": "medium",
+   "scenario": "With siblings [A, B] and only B locked, send A backward. The reorder op asks for [B, A]. The adapter tries scene.reorder(B, 0) and hits the lock guard, although moving A to index 1 produces the requested order without editing B.",
+   "size": "function",
+   "cause": "prefix-first realization moves untouched locked siblings",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A failed nested applyBatch leaves a stale pre-edit layout pose",
+   "where": "packages/core/src/core/scene/recorder.ts:147 (joinBatch)",
+   "severity": "low",
+   "scenario": "In scene.batch, run an applyBatch that translates a root container without resizing it, moves one of its children, then throws. Catch the error and move the child again. The failed translation rolls back, but its temporary container pose was saved when the first child move marked the parent. The second child move keeps that stale before-pose, so the layout handler sees a translation the batch never made.",
+   "fix": [
+    "packages/core/src/core/scene/arrivalWindow.ts"
+   ],
+   "size": "function",
+   "cause": "arrival rollback snapshot omits the before-pose map",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A failed joined applyBatch can strand external writes from a successful inner applyBatch",
+   "where": "packages/core/src/core/scene/recorder.ts:145 (joinBatch)",
+   "severity": "medium",
+   "scenario": "Inside scene.batch, apply an op that calls scene.applyBatch to update an adapter-owned value, followed by an op that throws. Catch the error in the batch callback so the batch can continue. The innermost applyBatch saved the adapter inverse in collecting.outer. The failing join unwinds only its local outer array and truncates collecting.ops, so the value stays changed with no undo entry for it.",
+   "size": "function",
+   "cause": "joined rollback does not checkpoint the shared external inverse list",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A joined op that writes to both the document and application state loses its external undo",
+   "where": "packages/core/src/core/scene/recorder.ts:138 (joinBatch)",
+   "severity": "medium",
+   "scenario": "Inside scene.batch, call scene.applyBatch with an op that updates a node and updates a consumer-maintained value, with an inverse that restores both. Because the node edit appended a kit op, the join drops the outer op altogether. Undo or a later exception restores the node but leaves the consumer value changed.",
+   "fix": [
+    "packages/core/src/core/scene/outerOps.ts"
+   ],
+   "size": "design",
+   "cause": "the presence of captured kit writes is treated as proof that all effects were captured",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Reflow callbacks run before the batch reaches history and can write without triggering layout",
+   "where": "packages/core/src/core/scene/recorder.ts:215 (batch)",
+   "severity": "medium",
+   "scenario": "An onReflow subscriber reads undo depth and inserts a child into a laid-out container after the batch has settled its arrivals. The current batch is absent from history, and the insert executes while the batch driver is still open but its arrival window is closed. The added child joins the entry without being arranged. The callback should see the completed entry and a subsequent insert should get its own layout settle.",
+   "size": "function",
+   "cause": "reflow is emitted between arrival settlement and batch completion",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Cancelling a journal mid-batch can overwrite a write the batch later records",
+   "where": "packages/core/src/core/scene/sceneJournals.ts:66 (cancel)",
+   "severity": "medium",
+   "scenario": "Change a node from A to B in a journal. In scene.batch, change it from B to C and then cancel the journal. Cancel restores A because the B-to-C edit is still collecting. On exit the batch records B-to-C on the parent stack although the document holds A. Journal cancellation should be refused during the batch or coordinated with its pending writes.",
+   "fix": [
+    "packages/core/src/core/scene/historyFacade.ts",
+    "packages/core/src/core/scene/sceneRecording.ts"
+   ],
+   "size": "function",
+   "cause": "journal replay can run while a batch is collecting changes",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Updating cyclic plain data can overflow the stack in sameValue before the edit runs",
+   "where": "packages/core/src/core/scene/sameValue.ts:11 (sameValue)",
+   "severity": "low",
+   "scenario": "A headless scene stores a consumer model whose plain data object has a parent back-reference, which the scene's ownership helper can freeze safely. Updating it with a newly built equivalent graph descends through the back-reference on both objects repeatedly and throws RangeError. The live edit should finish, either recognizing equality or treating the new reference as changed.",
+   "size": "function",
+   "cause": "recursive structural comparison has no cycle handling",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "An idle edit pass disables coalescing for bare registered ops",
+   "where": "packages/core/src/core/scene/recorder.ts:239 (record)",
+   "severity": "medium",
+   "scenario": "Set coalesceWindowMs and register a color-setting op with an absolute revert and a stable coalesceKey. Install a pass that returns null. Two bare recordOp calls inside the window now run through implicit batches with no entry key, creating two undo steps. Removing the idle pass makes the same calls merge.",
+   "fix": [
+    "packages/core/src/core/scene/registeredOp.ts"
+   ],
+   "size": "function",
+   "cause": "implicit batching drops the registered coalescing key",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Adapter-only applyBatch entries do not notify scene subscribers",
+   "where": "packages/core/src/core/scene/sceneRecording.ts:176 (applyBatch)",
+   "severity": "medium",
+   "scenario": "Subscribe through scene.subscribe in a UI that reads scene.canUndo(), and apply a reversible adapter-only op through scene.applyBatch. The history receives an undo entry, but no scene mutator calls notify, so the UI can keep showing Undo disabled. The same op through scene.history.applyOps explicitly notifies.",
+   "fix": [
+    "packages/core/src/core/scene/outerOps.ts"
+   ],
+   "size": "function",
+   "cause": "the apply path relies on scene writes to publish history changes",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -308,8 +879,26 @@
     "at": "2026-11-25T21:14:39.378Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 3615
  },
  "lines": 1206,
- "firstArea": "core.core.scene.part3_1"
+ "firstArea": "core.core.scene.part3_1",
+ "reviewAt": "01104cc2716f6c2cfc17d6d75c1bf9f9e4176cf8",
+ "fixMoves": [
+  {
+   "run": 444,
+   "after": 8,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "fbaf4611df8da31625f4a8bad52b06ed870c2af1",
+   "changed": true
+  },
+  {
+   "run": 854,
+   "after": 8,
+   "from": "fbaf4611df8da31625f4a8bad52b06ed870c2af1",
+   "to": "01104cc2716f6c2cfc17d6d75c1bf9f9e4176cf8",
+   "changed": true
+  }
+ ]
 }
