@@ -36,6 +36,8 @@ export interface WorkerAnimations {
   advance(): void;
   /** How many runs the page can still steer by id: each one played and not yet ended. */
   live(): number;
+  /** Cancel every run and clear the paint overrides, for a host that stops. */
+  dispose(): void;
 }
 
 export function createWorkerAnimations(
@@ -113,6 +115,14 @@ export function createWorkerAnimations(
       return failed;
     },
     live: () => handles.size,
+    dispose() {
+      try {
+        hosted.dispose();
+      } finally {
+        handles.clear();
+        pageIds.clear();
+      }
+    },
     advance() {
       if (!clock) return hosted.tick(now);
       following = true;

@@ -58,7 +58,11 @@ export interface SceneRenderServeOptions {
 export interface RenderPort {
   postMessage(message: unknown, transfer?: Transferable[]): void;
   addEventListener(type: 'message', listener: (event: MessageEvent) => void): void;
+  /** Without it, a stopped host still hears the port, and ignores what it hears. */
   removeEventListener?(type: 'message', listener: (event: MessageEvent) => void): void;
+  /** Begins delivery: a `MessagePort` listened to with `addEventListener` delivers nothing until it
+   *  is called. The host calls it once its listener is attached. */
+  start?(): void;
 }
 
 interface Painting {
@@ -179,7 +183,10 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
   const drawOne = (options.drawOne ?? defaultDrawOne) as SceneViewDrawOne<unknown, string, unknown>;
   const paintBounds = (options.paintBounds ?? paintBoundsFor(drawOne)) as PaintBoundsFn<AnyNode, unknown> | undefined;
   const mirror = createSceneMirror(options.scene);
+  /** Set by the function returned: a stopped host neither listens nor speaks. */
+  let disposed = false;
   const post = (msg: FromWorker, transfer?: Transferable[]): void => {
+    if (disposed) return;
     if (transfer) port.postMessage(msg, transfer);
     else port.postMessage(msg);
   };
@@ -255,8 +262,11 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
         post({ type: 'pong', id: msg.id });
         return;
       case 'snapshot':
-        void snapshot(painting?.canvas ?? null).then((bitmap) =>
-          post({ type: 'snapshot', id: msg.id, bitmap }, bitmap ? [bitmap] : []));
+        void snapshot(painting?.canvas ?? null).then((bitmap) => {
+          // Nothing answers for a host stopped while the bitmap was made, and nothing else will close it.
+          if (disposed) return bitmap?.close();
+          post({ type: 'snapshot', id: msg.id, bitmap }, bitmap ? [bitmap] : []);
+        });
         return;
       case 'image':
         images.answer(msg);
@@ -272,6 +282,7 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
   };
 
   const listener = (event: MessageEvent): void => {
+    if (disposed) return;
     const msg = event.data as ToWorker;
     try {
       receive(msg);
@@ -282,11 +293,14 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
     }
   };
   port.addEventListener('message', listener);
-  let disposed = false;
+  port.start?.();
   return () => {
     if (disposed) return;
     disposed = true;
     port.removeEventListener?.('message', listener);
+    held.length = 0;
+    // A program's cancel can run consumer code that throws; the rest of the teardown still runs.
+    try { animations.dispose(); } catch (e) { console.error('weasel render worker: stopping its animations threw', e); }
     for (const off of offs) off();
     images.dispose();
     sampler.dispose();

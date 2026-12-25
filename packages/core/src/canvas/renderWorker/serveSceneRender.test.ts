@@ -200,4 +200,47 @@ describe('hostSceneRender', () => {
     off();
     expect(out).toHaveLength(before);
   });
+
+  it('ignores what a port with no removeEventListener delivers after the stop, and says nothing', async () => {
+    const bitmapClosed = vi.fn();
+    vi.stubGlobal('createImageBitmap', () => Promise.resolve({ close: bitmapClosed } as unknown as ImageBitmap));
+    const { send, out, canvas, stop } = host();
+    Object.assign(canvas, { width: 20, height: 20 });
+    send({ type: 'snapshot', id: 5 });
+    stop();
+    const before = out.length;
+    send({ type: 'init', canvas, width: 20, height: 20, dpr: 1 });
+    send({ type: 'ping', id: 1 });
+    await new Promise((r) => setTimeout(r, 0));
+    vi.unstubAllGlobals();
+    expect(out).toHaveLength(before);
+    // The snapshot that landed after the stop answers nobody, and is closed.
+    expect(bitmapClosed).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts a port that needs starting once it listens', async () => {
+    const start = vi.fn();
+    hostSceneRender({ postMessage: () => {}, addEventListener: () => {}, start })();
+    expect(start).toHaveBeenCalledTimes(1);
+    const channel = new MessageChannel();
+    const stop = hostSceneRender(channel.port1 as unknown as RenderPort);
+    const pong = new Promise<unknown>((resolve) => { channel.port2.onmessage = (e) => resolve(e.data); });
+    channel.port2.postMessage({ type: 'ping', id: 9 });
+    expect(await pong).toEqual({ type: 'pong', id: 9 });
+    stop();
+    channel.port1.close();
+    channel.port2.close();
+  });
+
+  it('cancels what its animations run once stopped, and asks for no frame after', () => {
+    const canceled = vi.fn();
+    const { frame, out, stop } = host({
+      spin: ({ animator }) => animator.tween({ from: 0, to: 1, ms: 1000, onTick: () => {}, onCancel: canceled }),
+    });
+    frame({ animations: [{ op: 'play', id: 1, key: 'spin' }] });
+    const before = out.length;
+    stop();
+    expect(canceled).toHaveBeenCalledTimes(1);
+    expect(out).toHaveLength(before);
+  });
 });
