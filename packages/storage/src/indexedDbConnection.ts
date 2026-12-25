@@ -108,6 +108,9 @@ export function createTransactions(database: string, store: string): RunTransact
     }
     return new Promise<T>((resolve, reject) => {
       const result = body(tx.objectStore(store));
+      // Every body issues its requests before it returns, so a write can commit now rather than wait for its requests'
+      // success events, which a page being torn down may never get back to deliver, aborting the write with it.
+      if (mode === 'readwrite') tx.commit?.();
       tx.oncomplete = () => resolve(result());
       // A failed request's error reaches the transaction before `tx.error` is set.
       tx.onerror = (e) => reject((e.target as IDBRequest | null)?.error ?? tx.error);

@@ -70,6 +70,18 @@ describe('createIndexedDbAdapter — stores and versions', () => {
     expect(await records.list('')).toEqual([['a', 1], ['b', 3]]);
   });
 
+  it('commits a write as soon as its requests are made, and leaves a read to finish on its own', async () => {
+    const commit = vi.spyOn(IDBTransaction.prototype, 'commit');
+    const adapter = createIndexedDbAdapter({ database: fresh() });
+    await adapter.set('a', 1);
+    await adapter.delete('b');
+    expect(commit).toHaveBeenCalledTimes(2);
+    expect(await adapter.get('a')).toBe(1);
+    expect(await adapter.list('')).toEqual([['a', 1]]);
+    expect(commit).toHaveBeenCalledTimes(2);
+    commit.mockRestore();
+  });
+
   it('gives each of many stores first used at once in a new database its store', async () => {
     const database = fresh();
     const adapters = Array.from({ length: 8 }, (_, i) => createIndexedDbAdapter({ database, store: `s${i}` }));
