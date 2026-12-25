@@ -1,5 +1,5 @@
 ---
-'@weasel-js/forge': patch
+'@weasel-js/forge': major
 ---
 
 With classic scrollbars, a story's exported picture lays the story out at the width it shows live.

@@ -1,5 +1,5 @@
 ---
-'@weasel-js/animator': patch
+'@weasel-js/animator': major
 ---
 
 `skinPath` scales a path's corner radii with the joints that carry each corner

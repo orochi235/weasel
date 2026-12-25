@@ -1,5 +1,5 @@
 ---
-'@weasel-js/forge': patch
+'@weasel-js/forge': major
 ---
 
 A story's exported picture leaves out stylesheets whose media do not match, such as print or dark-scheme sheets.
