@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
-  WeaselProvider, dynamicActionId, encodeSceneDocument, useActionsRegistry,
+  WeaselProvider, dynamicActionId, encodeSceneDocument, useActionsRegistry, type View,
 } from '@weasel-js/core';
 import type { DocPages } from '@weasel-js/editor';
 import { useCommands } from './commands';
@@ -38,22 +38,31 @@ function queueFile(name: string, boxes: number) {
   return { read, fail };
 }
 
-/** Stoat's commands over a new document. */
-function commands() {
+/** The world box the view is held to, as Stoat's pan limit is. */
+const PAN_LIMIT = { x: -200, y: -200, width: 1600, height: 700 };
+
+/** Stoat's commands over a new document, the main canvas's view starting at `start`. */
+function commands(start: View = { x: 0, y: 0, scale: { x: 1, y: 1 } }) {
   const scene = createFirstScene();
   const report = vi.fn();
   const onDocument = vi.fn();
+  const clearGuides = vi.fn();
+  let view = start;
+  const onView = (next: View | ((last: View) => View)) => { view = typeof next === 'function' ? next(view) : next; };
   const { result } = renderHook(() => {
     useCommands({
-      scene, pages: { shown: null } as unknown as DocPages, group: ID.group, report, onDocument, onView: () => {},
-      canvasSize: { width: 560, height: 320 },
+      scene, pages: { shown: null } as unknown as DocPages, group: ID.group, report, onDocument, clearGuides, onView,
+      canvasSize: { width: 560, height: 320 }, panLimit: PAN_LIMIT,
     });
     return useActionsRegistry();
   }, { wrapper: WeaselProvider });
   const run = (id: string) => act(async () => { result.current!.trigger(dynamicActionId(id)); });
   const settle = (finish: () => void) => act(async () => { finish(); });
   const enabled = (id: string) => result.current!.list().find((action) => action.id === id)?.enabled?.({});
-  return { scene, report, onDocument, run, settle, enabled, boxes: () => scene.childrenOf(ID.lane).length };
+  return {
+    scene, report, onDocument, clearGuides, run, settle, enabled, view: () => view,
+    boxes: () => scene.childrenOf(ID.lane).length,
+  };
 }
 
 it.each(['read', 'fail'] as const)('keeps the file chosen last when an earlier one finishes later, by %s', async (late) => {
@@ -104,4 +113,54 @@ it.each(['stoat.moveGroup', 'stoat.turnGroup'])('%s refuses a mark that holds th
   await run(id);
   expect(scene.get(ID.group)?.pose).toEqual({ x: 0, y: 0, width: 120, height: 80 });
   expect(scene.historyEntries()).toHaveLength(before);
+});
+
+const at = (scale: number, x = 0, y = 0): View => ({ x, y, scale: { x: scale, y: scale } });
+
+it('zooms in and out within the canvas\'s own range, to 800%', async () => {
+  const fromSix = commands(at(6));
+  await fromSix.run('stoat.zoomIn');
+  expect(fromSix.view().scale.x).toBeCloseTo(7.5);
+  const fromEight = commands(at(8));
+  await fromEight.run('stoat.zoomOut');
+  expect(fromEight.view().scale.x).toBeCloseTo(6.4);
+  await fromEight.run('stoat.zoomIn');
+  await fromEight.run('stoat.zoomIn');
+  expect(fromEight.view().scale.x).toBeCloseTo(8);
+});
+
+it('holds a zoom command to the pan limit', async () => {
+  const { run, view } = commands(at(1, PAN_LIMIT.x, 0));
+  await run('stoat.zoomOut');
+  expect(view().scale.x).toBeCloseTo(0.8);
+  expect(view().x).toBe(PAN_LIMIT.x);
+});
+
+it.each([['New', 'stoat.new'], ['Open large document', 'stoat.openLarge']])(
+  '%s leaves nothing selected and drops the guides', async (_, id) => {
+    const { scene, run, clearGuides } = commands();
+    scene.setSelection([ID.work]);
+    await run(id);
+    expect(scene.getSelection()).toEqual([]);
+    expect(clearGuides).toHaveBeenCalledTimes(1);
+  },
+);
+
+it('resets the selection and the guides on an Open only once it loads', async () => {
+  const { scene, run, settle, clearGuides } = commands();
+  scene.setSelection([ID.work]);
+  const failing = queueFile('bad.json', 1);
+  await run('stoat.open');
+  await settle(failing.fail);
+  expect(scene.getSelection()).toEqual([ID.work]);
+  expect(clearGuides).not.toHaveBeenCalled();
+  const good = queueFile('good.json', 1);
+  await run('stoat.open');
+  await settle(good.read);
+  expect(scene.getSelection()).toEqual([]);
+  expect(clearGuides).toHaveBeenCalledTimes(1);
+});
+
+it('refuses Fit page, saying why, in a document with no pages', () => {
+  expect(commands().enabled('stoat.fitPage')).toBe('The document has no pages');
 });

@@ -1024,7 +1024,8 @@ pixels upward. Every node also has three built-in rungs: `full` (the painter's `
 box, filled, in place of its children) and `none` (nothing, children included). A node saves its own
 thresholds in `node.lod` (`[{ as: 'none', fromPx: 0 }, { as: 'full', fromPx: 40 }]`), naming its
 painter's rungs or the built-ins; it cannot add a painter. `<SceneCanvas layers={{ scene: { lod: {
-collapseBelowPx } } }}>` gives every group without a ladder `[none 0, box 2, full N]`. A node with
+collapseBelowPx } } }}>` gives every group without a ladder `[none 0, box 2, full N]`, but for a page
+and the page run, which are structure: what is on a page draws at its own rungs however small the page is. A node with
 none of these has one rung and draws as before.
 
 | Where | What changes on zoom out |

@@ -62,7 +62,8 @@ Stoat builds its slot for both canvases from the preferences:
 The index has to know where each node paints: the slot's `paintBounds`. With the default painter, `<SceneCanvas>`
 supplies `defaultPaintBounds`, which asks each node's painter for its `bounds`. A painter without one answers
 `null`, "cannot be bounded", and such a node is painted at every view. Stoat's box painter had none, so until this
-step culling never skipped a box. Its `bounds` is the pose box grown by the stroke's whole width. A box too small
+step culling never skipped a box. Its `bounds` is the pose box grown by the stroke's whole width, and the lane painter
+takes the same, with room for its title. A box too small
 makes a node vanish before it leaves the screen, so it errs wide; `strokeReach`, above it in the file, converts a
 width in screen pixels to world units at the view's scale.
 
@@ -94,8 +95,10 @@ read it, on every pointer move while hovering.
 **Level of detail** draws a node in a cheaper form when it is small on screen. A painter declares a **ladder** of
 **rungs**, coarse to fine, each shown from a size in device pixels up: the longest side of the pose times the
 view's device pixels per world unit. A rung named `'full'` with no `paint` of its own draws with the painter's
-`paint`. Below 12 device pixels a Stoat box shows little but its outline's color, so it is one plain rect in that
-color, or in its fill's when it draws no outline, with no corners to round and no stroke to build:
+`paint`. Below 12 device pixels a Stoat box is one plain rect with no corners to round, which should look like the
+full drawing made cheap. An outline in world units shrinks with its box, so a box is nearly all fill at any size: the
+block is a rect in the fill, or, for a box whose fill shows nothing, a rect outlined in its stroke. A paint at opacity
+0, a transparent color, or a stroke of width 0 shows nothing:
 
 ```ts
 --8<-- "stoat/src/steps/36-large/drawBox.ts:ladder"
@@ -107,7 +110,7 @@ collapsed group of 100 boxes costs one node. It fills with the group's `backgrou
 and the panel under its boxes and the collapsed group are the same color:
 
 ```ts
---8<-- "stoat/src/steps/36-large/Stoat.tsx:collapse-below-px"
+--8<-- "stoat/src/steps/36-large/prefs.ts:collapse-below-px"
 ```
 
 ```ts

@@ -9159,6 +9159,22 @@ Calls the lanes made without a ruling:
   `buildGraph` already pins a locked box. When a plan moves nothing, it plans again with the locked boxes free, and
   names the locks as the reason only if that would move something (apps.guide-stoat.src.steps.47-diagram_1 D3,
   apps.guide-stoat.src.steps.47-diagram_2 D7, D11).
+
+## Audit scour fix 1831 (2026-12-25): Chapter 36's connect drag, links, box insert, and box painter
+
+- 2026-12-25 (the ruling's direction): Chapter 36's `box` insert keeps a `minSize` its extras carry as the box's
+  `data.minSize`, as the kit's own kinds do, so a resize and the W/H fields hold to it. Narrowing the kind's declared
+  type to drop `minSize` was the alternative (apps.guide-stoat.src.steps.36-large D56).
+- 2026-12-25 (the ruling's direction): a Stoat box drawn as a block below 12 device pixels (Chapters 36, 40, and 47)
+  is a rect in its fill when the fill shows, a rect outlined in its stroke when only the stroke shows, and nothing
+  when neither does; None, a width of 0, opacity 0, and a transparent color all show nothing. Filling the block with
+  the outline's color, on the reading that a small box shows little but its outline, was the alternative, and is false
+  for an outline in world units (apps.guide-stoat.src.steps.36-large D40).
+- 2026-12-25 (the ruling's direction): Chapter 36's color slider and Paint change a box's fill color and keep its
+  opacity, through `paintWithColor`, so a 30% `#9ecae1` sits on the first swatch, choosing that swatch changes
+  nothing, and the slider announces the opacity beside the swatch. Reading a faded fill as outside the palette was the
+  alternative, and would send the thumb to -1 for every swatch chosen on a faded box
+  (apps.guide-stoat.src.steps.36-large D49, D61).
 ## Audit scour fix 1815 (2026-12-25): menus
 
 - 2026-12-25 (the ruling's direction, scour fix 1815): a resize no longer closes an open menu while a field of it is

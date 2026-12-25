@@ -26,19 +26,19 @@ import { icon } from '../../icons.gen';
 import { ARRANGE } from '../32-editor/arrange';
 import { omissionNote, useStoatClipboard } from './clipboard';
 import { CommandDialogs } from '../32-editor/CommandDialogs';
-import { useCommands } from './commands';
+import { ZOOM_LIMITS, useCommands } from './commands';
 import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, SESSION, createStoatScene } from './document';
 import { addBox, canAddBox } from './edits';
-import { DispatchLog } from '../14-drags/DispatchLog';
+import { DispatchLog, WatchTrace } from '../15-keys/DispatchLog';
 import { ICONS } from './icons';
 import { MENUS, TITLES } from './menus';
 import { paintAction } from './paint';
 import { OVERVIEW, useOverviewFit } from './overview';
 import { useShownPages } from '../23-containers/paper';
 import { Panels } from './Panels';
-import { useStoatPrefs, useShellPrefs } from './prefs';
+import { COLLAPSE_BELOW_PX, useStoatPrefs, useShellPrefs } from './prefs';
 import { stoatPreset } from './preset';
-import { useRulers } from '../23-containers/rulers';
+import { useRulers } from '../35-forge/rulers';
 import { listedOf } from './SelectionList';
 import { DOCKS } from '../32-editor/shell';
 import { useSideFit } from './sideFit';
@@ -59,7 +59,7 @@ const PAPER = '#ffffff';
 /** How far out the main canvas's fits, and its wheel, keys, and pinch, may zoom: far enough for a page of the large
  *  document in the narrowest canvas. */
 const FIT = { minScale: LEAST_ZOOM };
-const ZOOM = { zoom: { min: LEAST_ZOOM }, touchZoom: { min: LEAST_ZOOM } };
+const ZOOM = { zoom: ZOOM_LIMITS, touchZoom: ZOOM_LIMITS };
 /** Where the frame keeps the session, and the toast it raises when a save to the browser's storage fails. The toast
  *  stays up until a save lands. */
 const SESSION_OPTIONS = {
@@ -83,10 +83,6 @@ const LARGE_SESSION_OPTIONS = {
   }),
 };
 // --8<-- [end:large-session-options]
-// --8<-- [start:collapse-below-px]
-/** A group narrower than this many device pixels is drawn as its box, with nothing in it. */
-const COLLAPSE_BELOW_PX = 96;
-// --8<-- [end:collapse-below-px]
 /** Snapping to the other boxes, lanes, and groups: lines through their edges and centers, and the gaps already
  *  between them. Holding Alt over one measures its distance from the selection. The backdrop, links, and the pages
  *  offer nothing. */
@@ -211,7 +207,7 @@ function StoatEditor() {
     ],
     [spacing, accentEvery, snap.toBoxes, run],
   );
-  const { rulers, preset: rulersPreset, guides } = useRulers();
+  const { rulers, preset: rulersPreset, guides, clearGuides } = useRulers();
   // The guides stay, drawn and snapped to, while the rulers are hidden.
   const mainFeatures = useMemo(
     () => [...features, guides, ...(showRulers ? [rulersPreset] : [])],
@@ -243,10 +239,10 @@ function StoatEditor() {
   const overviewViewport = useOverviewFit(overview, run);
   // The rest of Stoat's commands: New, Open, and Save, zooming and fitting, recoloring, and moving the group, each an
   // action. New and Open report what they did to the status line, and a document put in the scene's place counts,
-  // so the view goes to its first page.
+  // so the view goes to its first page, nothing stays selected, and the last one's guides go.
   useCommands({
-    scene, onView: setView, canvasSize, pages, group: ID.group, report: setFileStatus,
-    onDocument: () => setDocuments((count) => count + 1),
+    scene, onView: setView, canvasSize, panLimit, pages, group: ID.group, report: setFileStatus,
+    onDocument: () => setDocuments((count) => count + 1), clearGuides,
   });
   // Where each toolbar sits is this person's, so it is a preference: the dock reports a move, and keeps nothing.
   const [layout, setLayout] = usePref(prefs, 'shell.toolbars');
@@ -301,6 +297,8 @@ function StoatEditor() {
               >
                 {/* The kit's list of the open keymap's keys, docked in a corner of this canvas. */}
                 <KeymapHint className="stoat-keymap" />
+                {/* Keeps this canvas's trace recording from mount, so the log holds the press that makes it active. */}
+                <WatchTrace />
               </SceneCanvas>
               {/* The rulers' chrome, over the canvas's top and left edges; the canvas's entry takes the drags. */}
               {showRulers && <Rulers rulers={rulers} />}
@@ -339,7 +337,9 @@ function StoatEditor() {
                   layers={layers}
                   yoke={yoke}
                   toolOptionValues={toolOptions}
-                />
+                >
+                  <WatchTrace />
+                </SceneCanvas>
               </div>
             )}
           />

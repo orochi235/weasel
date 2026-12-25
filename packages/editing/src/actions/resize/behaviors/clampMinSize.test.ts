@@ -98,6 +98,42 @@ describe('clampMinSize', () => {
   });
 });
 
+describe('clampMinSize on a node that starts under the minimum', () => {
+  const sixtyByForty = clampMinSize({ minWidth: 60, minHeight: 40 });
+  const small = () => {
+    const c = ctx();
+    c.startBox = { x: 0, y: 0, width: 36, height: 24 };
+    return c;
+  };
+
+  it.each([
+    ['grown by its edge', { x: 0, y: 0, width: 37, height: 24 }, { x: 'min', y: 'free' }],
+    ['shrunk by its edge to where it started', { x: 0, y: 0, width: 36, height: 24 }, { x: 'min', y: 'free' }],
+    ['grown by its corner', { x: 0, y: 0, width: 37, height: 25 }, { x: 'min', y: 'min' }],
+  ] as const)('is not jumped to the minimum when %s', (_, pose, anchor) => {
+    expect(sixtyByForty.onMove!(small(), proposed(pose, anchor))).toBeUndefined();
+  });
+
+  it('is held to the size it started at, by its edge and by its corner', () => {
+    expect(sixtyByForty.onMove!(small(), proposed({ x: 0, y: 0, width: 35, height: 24 }, { x: 'min', y: 'free' })))
+      .toEqual({ pose: { x: 0, y: 0, width: 36, height: 24 } });
+    expect(sixtyByForty.onMove!(small(), proposed({ x: 0, y: 0, width: 30, height: 20 }, { x: 'min', y: 'min' })))
+      .toEqual({ pose: { x: 0, y: 0, width: 36, height: 24 } });
+  });
+
+  it('is held to the size it started at while the drag holds the aspect', () => {
+    expect(sixtyByForty.onMove!(small(), { pose: { x: 0, y: 0, width: 18, height: 12 }, anchor: { x: 'min', y: 'min' }, aspect: true }))
+      .toEqual({ pose: { x: 0, y: 0, width: 36, height: 24 } });
+  });
+
+  it('opens an axis that starts flat to the minimum', () => {
+    const flat = ctx();
+    flat.startBox = { x: 0, y: 0, width: 0, height: 24 };
+    expect(sixtyByForty.onMove!(flat, proposed({ x: 0, y: 0, width: 5, height: 24 }, { x: 'min', y: 'free' })))
+      .toEqual({ pose: { x: 0, y: 0, width: 60, height: 24 } });
+  });
+});
+
 describe('clampToMinSizeKeepingAspect', () => {
   it('keeps a free axis stored flipped flipped when the drag collapses it to zero', () => {
     const origin = { x: 100, y: 0, width: -100, height: 100 };

@@ -1,6 +1,6 @@
 import {
-  commandFill, commandStroke, roundRectPath, textCommand,
-  type DrawCommand, type InsertNodeFactories, type NodeInkCtx, type NodeShapeEntry,
+  commandFill, commandStroke, roundRectPath, textCommand, tryParseColor,
+  type DrawCommand, type InsertNodeFactories, type NodeInkCtx, type NodeShapeEntry, type Paint,
   type RectPose, type Stroke,
 } from '@weasel-js/core';
 import { STOAT_FONT } from '../26-text/fonts';
@@ -30,9 +30,15 @@ function strokeReach(stroke: Stroke, ctx: NodeInkCtx | undefined): number {
   return scale > 0 ? width.px / scale : Infinity;
 }
 
-/** Whether a stroke puts anything down: it has a paint and a width above zero. */
+/** Whether a paint puts anything down: there is one, its opacity is above zero, and a solid one's color has alpha. */
+function paintShows(paint: Paint | undefined): boolean {
+  if (!paint || (paint.opacity ?? 1) <= 0) return false;
+  return !('color' in paint) || (tryParseColor(paint.color)?.[3] ?? 1) > 0;
+}
+
+/** Whether a stroke puts anything down: a paint that shows, at a width above zero. */
 function drawsStroke({ paint, width = 1 }: Stroke): boolean {
-  return paint !== undefined && (typeof width === 'number' ? width : width.px) > 0;
+  return paintShows(paint) && (typeof width === 'number' ? width : width.px) > 0;
 }
 
 /** The painter for Stoat's boxes: a rounded rect in the box's fill and stroke. */
@@ -59,9 +65,10 @@ export const BOX_PAINTER: NodeShapeEntry<StoatData, RectPose> = {
     if (!Number.isFinite(reach)) return null;
     return { x: pose.x - reach, y: pose.y - reach, width: pose.width + 2 * reach, height: pose.height + 2 * reach };
   },
-  // Two ways to draw a box, by its size on screen. A box a few pixels across shows little but its outline's color, so
-  // below `FULL_FROM_PX` it is one plain rect in that color, or in its fill's when it draws no outline: no corners to
-  // round and no stroke to build.
+  // Two ways to draw a box, by its size on screen. Below `FULL_FROM_PX` it is one plain rect, with no corners to round,
+  // that looks like its full drawing made cheap. A stroke in world units shrinks with the box, so a box is nearly all
+  // fill at any zoom: a box with a fill that shows is a rect in that fill, one with only an outline that shows is a rect
+  // outlined in it, and one with neither draws nothing.
   ladder: {
     rungs: [
       {
@@ -71,8 +78,11 @@ export const BOX_PAINTER: NodeShapeEntry<StoatData, RectPose> = {
           if (node.data?.role !== 'box') return [];
           const { x, y, width, height } = pose;
           const { fill: body, stroke } = node.data;
-          const fill = commandFill(drawsStroke(stroke) ? { paint: stroke.paint } : body, pose);
-          return [{ kind: 'path', path: { kind: 'rect', x, y, width, height }, ...(fill ? { fill } : {}) }];
+          const path = { kind: 'rect', x, y, width, height } as const;
+          const fill = paintShows(body.paint) ? commandFill(body, pose) : null;
+          if (fill) return [{ kind: 'path', path, fill }];
+          const outline = drawsStroke(stroke) ? commandStroke(stroke, pose) : null;
+          return outline ? [{ kind: 'path', path, stroke: outline }] : [];
         },
       },
       { id: 'full', fromPx: FULL_FROM_PX },
@@ -105,6 +115,15 @@ export const LANE_PAINTER: NodeShapeEntry<StoatData, RectPose> = {
       x + TITLE.inset, y, title, TITLE_STYLE, width - 2 * TITLE.inset, TITLE.height, 'center', TITLE_PAINT,
     );
     return [body, text];
+  },
+  // The body and the stroke's reach past it, and the title's row, which runs past the bottom of a lane shorter than it.
+  // A canvas that culls skips a lane whose bounds miss the view.
+  bounds(node, pose, ctx) {
+    if (node.data?.role !== 'lane') return null;
+    const reach = strokeReach(node.data.stroke, ctx);
+    if (!Number.isFinite(reach)) return null;
+    const height = Math.max(pose.height, TITLE.height);
+    return { x: pose.x - reach, y: pose.y - reach, width: pose.width + 2 * reach, height: height + 2 * reach };
   },
 };
 
