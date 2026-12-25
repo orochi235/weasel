@@ -8716,3 +8716,7 @@ Calls the lanes made without a ruling:
   for a controlled field to the caller's value at mount, even when it mounted mixed; it never resets to the NaN mixed
   shows. The wrapper hands that baseline to React Aria as `defaultValue` beside its controlled value, which
   `useNumberFieldState` prefers as its reset value (NumberField_1 D32).
+- 2026-12-25 (the ruling's direction, scour fix 1779): a `UnitField` that turns mixed under typing begun while it was
+  not mixed drops the draft and shows Mixed; the typing's edit ends under a new owner, so it reports to the callbacks
+  it began with, and its pending idle settle stops. Typing begun mixed goes on through any later change to `mixed`,
+  since its own preview can clear mixed and a clamp can set it again (NumberField_1 D37).
