@@ -42,6 +42,8 @@ function segmentAt(text: string, at: number): string {
 export function useTokenDraft<T>({ value, append, create, maxItems, maxLength = Infinity, focusChip, held, input }: TokenDraftArgs<T>) {
   const [draft, setDraft] = useState('');
   const composing = useRef(false);
+  /** Text a blur during a composition left to commit once the composition ends. */
+  const blurred = useRef(false);
   const caret = useRef<number | null>(null);
   const full = value.length >= maxItems;
 
@@ -112,10 +114,21 @@ export function useTokenDraft<T>({ value, append, create, maxItems, maxLength = 
     onCompositionStart: (): void => { composing.current = true; },
     onCompositionEnd: (e: { currentTarget: { value: string } }): void => {
       composing.current = false;
-      type(e.currentTarget.value);
+      const text = e.currentTarget.value;
+      // A blur during the composition commits the text once the input method has settled it, every comma in it
+      // ending a token as `type` would end it.
+      if (blurred.current) {
+        blurred.current = false;
+        show(text, null);
+        commit(text, false);
+      } else type(text);
     },
   };
-  const blur = (): void => commit(draft, false);
+  /** Leaving the field commits its text, or, mid-composition, waits for the composition to end. */
+  const blur = (): void => {
+    if (composing.current) blurred.current = true;
+    else commit(draft, false);
+  };
 
   return { draft, full, commit: (focused: boolean) => commit(draft, focused), type, blur, composition };
 }

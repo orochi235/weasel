@@ -85,6 +85,20 @@ describe('TokenField', () => {
     expect((field() as HTMLInputElement).value).toBe('にほ');
   });
 
+  it('waits for an input method to settle its text before a blur commits it', () => {
+    const onChange = vi.fn();
+    renderWithIcons(<Controlled initial={[]} onChange={onChange} />);
+    act(() => field().focus());
+    fireEvent.compositionStart(field());
+    fireEvent.change(field(), { target: { value: 'にほ,' } });
+    fireEvent.blur(field());
+    expect(onChange).not.toHaveBeenCalled();
+    (field() as HTMLInputElement).value = 'にほん,ご';
+    fireEvent.compositionEnd(field());
+    expect(onChange).toHaveBeenLastCalledWith(['にほん', 'ご']);
+    expect(field()).toHaveValue('');
+  });
+
   it('splits an input method\'s text at its commas only once it is committed', () => {
     const onChange = vi.fn();
     renderWithIcons(<Controlled initial={[]} onChange={onChange} />);
