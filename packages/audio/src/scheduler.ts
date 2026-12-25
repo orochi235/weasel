@@ -73,6 +73,24 @@ export function checkSchedulerTiming(opts: Pick<SchedulerOptions, 'lookahead' | 
 const LOOKAHEAD_MS = 100;
 const INTERVAL_MS = 25;
 
+/** Fire `due` in order, each past a callback that throws, taking each out as it goes: `stop` puts what is left back
+ *  in the queue and `clear` drops it, emptying `due` either way. */
+function fireBatch(due: Entry[], now: number, onLate: SchedulerOptions['onLate']): void {
+  while (due.length > 0) {
+    const entry = due.shift()!;
+    try {
+      if (entry.waited && entry.when < now) onLate?.(now - entry.when, entry.when);
+    } catch (err) {
+      console.error('@weasel-js/audio scheduler: onLate threw', err);
+    }
+    try {
+      entry.fire(entry.when);
+    } catch (err) {
+      console.error('@weasel-js/audio scheduler: callback threw', err);
+    }
+  }
+}
+
 /**
  * Lookahead scheduler. Each pass fires everything due within `lookahead` ms,
  * in time order, handing each callback its own scheduled time. An event
@@ -136,20 +154,7 @@ export function createScheduler(opts: SchedulerOptions): Scheduler {
     queue = rest;
     due.sort((a, b) => a.when - b.when);
     batch = due;
-    // `stop` puts what is left back in the queue and `clear` drops it, emptying `due` either way.
-    while (due.length > 0) {
-      const entry = due.shift()!;
-      try {
-        if (entry.waited && entry.when < now) opts.onLate?.(now - entry.when, entry.when);
-      } catch (err) {
-        console.error('@weasel-js/audio scheduler: onLate threw', err);
-      }
-      try {
-        entry.fire(entry.when);
-      } catch (err) {
-        console.error('@weasel-js/audio scheduler: callback threw', err);
-      }
-    }
+    fireBatch(due, now, opts.onLate);
   };
 
   const pass = (): void => {

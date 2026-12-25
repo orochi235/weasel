@@ -55,20 +55,10 @@ function takeUntouched(leaving: Set<NodeWrapper>, edges: readonly Edge[]): NodeW
   return free;
 }
 
-/** The graph's nodes and edges: every structural edit, and the bookkeeping that
- *  lets a removed node finish fading out after its id is free again. */
-export function createEdits(deps: EditsDeps) {
+/** How an edge opens and closes: through its own fader, a close sweeping once it lands, which wires what is no longer
+ *  blocked and releases the leaving wrappers nothing touches, then wakes `settled`. */
+function edgeLife(deps: EditsDeps, edges: Edge[], leaving: Set<NodeWrapper>) {
   const { ctx, timers, fade, output } = deps;
-  const nodes = new Map<string, NodeWrapper>();
-  /** Out of `nodes` at once, released once no edge touches them. */
-  const leaving = new Set<NodeWrapper>();
-  const edges: Edge[] = [];
-
-  const live = (id: string): NodeWrapper => {
-    const w = nodes.get(id);
-    if (!w) throw noNode(id);
-    return w;
-  };
 
   /** Open `e` through a new fader; an edge whose fader cannot be built leaves the graph. */
   const wire = (e: Edge): void => {
@@ -107,6 +97,26 @@ export function createEdits(deps: EditsDeps) {
       sweep();
     });
   };
+
+  return { wire, close };
+}
+
+/** The graph's nodes and edges: every structural edit, and the bookkeeping that
+ *  lets a removed node finish fading out after its id is free again. */
+export function createEdits(deps: EditsDeps) {
+  const { ctx, timers, fade } = deps;
+  const nodes = new Map<string, NodeWrapper>();
+  /** Out of `nodes` at once, released once no edge touches them. */
+  const leaving = new Set<NodeWrapper>();
+  const edges: Edge[] = [];
+
+  const live = (id: string): NodeWrapper => {
+    const w = nodes.get(id);
+    if (!w) throw noNode(id);
+    return w;
+  };
+
+  const { wire, close } = edgeLife(deps, edges, leaving);
 
   return {
     live,
