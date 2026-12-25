@@ -69,6 +69,12 @@ export interface OpenAt {
   row: string;
 }
 
+/** Whether column `index` is the fallback the others inherit from: the first, while the matrix inherits. The open
+ *  cell's editor reads it from here too, so the two cannot disagree. */
+export function fallbackAt(inherit: boolean, index: number): boolean {
+  return inherit && index === 0;
+}
+
 /** One setting across every column: its label, then a slot per column. */
 export function MatrixRow({ spec, scope }: { spec: RowSpec; scope: MatrixRowScope }) {
   const { row, cells, label, about } = spec;
@@ -79,7 +85,7 @@ export function MatrixRow({ spec, scope }: { spec: RowSpec; scope: MatrixRowScop
       {columns.map((column, i) => {
         const path = `${column.key}.${row.key}`;
         const cell = cells[i];
-        const first = inherit && i === 0;
+        const first = fallbackAt(inherit, i);
         const inherited = inherit && !first && cell?.own === true && auto.has(path);
         return (
           <FieldChoicesContext.Provider key={column.key} value={cell ? scope.fieldsOf(cell) : []}>
