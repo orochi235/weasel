@@ -19,6 +19,10 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   runner's and aborted when the pass is disposed with stages left, so a step dropped by `setPipeline`, `setSources` or
   `setOptions` is abandoned and its `step()` rejects; the runner starts the step over on a new pass. A pass whose last
   stage has been evaluated counts as finished, and disposing it aborts nothing.
+- 2026-12-25 (the fixer's call, scour fix 1747): a decision diamond with control from below centers its signal
+  inlets on the left vertex, `1 / n` of an edge apart, and spreads its controls along the left half between the
+  lowest signal and the bottom vertex. A banded symbol's cut labels are measured by estimate at the 16 px fallback
+  size (20 px line box; text width when turned), and a box with no clear arrangement grows by 1/8 a try.
 
 ## Audit scour fix 1725 (2026-12-24): group entry and the select presets
 
