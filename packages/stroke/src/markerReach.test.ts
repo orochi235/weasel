@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { rectPath } from '@weasel-js/geom';
+import { boundsOfPath, pathFromD, polygonFromPoints, rectPath } from '@weasel-js/geom';
 import type { Stroke } from '@weasel-js/paint';
 import { registerMarker, type MarkerEntry } from './strokeMarkers';
 import { markerReach } from './markerReach';
+import { markerHeads } from './markerHeads';
 
 const INK = { kind: 'solid', color: '#000' } as const;
 
@@ -57,6 +58,44 @@ describe('markerReach measures a head at the size it is drawn', () => {
     withMarker(outlined, () => {
       const stroke: Stroke = { paint: INK, width: 1, markerEnd: { key: outlined.id, size: 3 } };
       expect(markerReach(stroke).world).toBeCloseTo(Math.hypot(10, 10) + 3, 6);
+    });
+  });
+});
+
+describe('markerReach of a seated head', () => {
+  // Its back 3 units behind the anchor and its point 10 ahead, the line stopping 3 short.
+  const LONG: MarkerEntry = {
+    id: 'app-long-seated', reads: [], inset: 3,
+    path: ({ size }) => polygonFromPoints([{ x: 10 * size, y: 0 }, { x: -3 * size, y: size }, { x: -3 * size, y: -size }]),
+  };
+
+  it.each([['auto', undefined], ['a fixed angle', Math.PI / 2]] as const)('covers it at %s when it sits off the path\'s end', (_, orient) => {
+    const entry: MarkerEntry = orient === undefined ? LONG : { ...LONG, id: 'app-long-fixed', orient };
+    withMarker(entry, () => {
+      const path = pathFromD('M0 0 L100 0 L100 29');
+      const stroke: Stroke = { paint: INK, width: 10, markerEnd: entry.id };
+      const reach = markerReach(stroke).world;
+      const b = boundsOfPath(path);
+      for (const head of markerHeads(path, stroke, 10, undefined)) {
+        const c = head.path.coords;
+        for (let i = 0; i < c.length; i += 2) {
+          expect(c[i]).toBeGreaterThanOrEqual(b.x - reach - 1e-6);
+          expect(c[i]).toBeLessThanOrEqual(b.x + b.width + reach + 1e-6);
+          expect(c[i + 1]).toBeGreaterThanOrEqual(b.y - reach - 1e-6);
+          expect(c[i + 1]).toBeLessThanOrEqual(b.y + b.height + reach + 1e-6);
+        }
+      }
+    });
+  });
+
+  it('barely grows a head whose back is at its inset', () => {
+    const arrowLike: MarkerEntry = {
+      id: 'app-arrow-like', reads: [], inset: 4,
+      path: ({ size }) => polygonFromPoints([{ x: 0, y: 0 }, { x: -4 * size, y: size }, { x: -4 * size, y: -size }]),
+    };
+    withMarker(arrowLike, () => {
+      const at = (role: 'markerEnd' | 'markerMid') => markerReach({ paint: INK, width: 1, [role]: arrowLike.id }).world;
+      expect(at('markerEnd')).toBeCloseTo(at('markerMid'), 6);
     });
   });
 });

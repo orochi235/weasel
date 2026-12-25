@@ -38,17 +38,34 @@ function headBox(entry: MarkerEntry, size: number, resolved: Stroke, source: Str
   return remembered(map, `${size}|${resolved.width}`, measure);
 }
 
-/** How far `entry` built at `size` reaches from its anchor, outline included. */
-function headReach(entry: MarkerEntry, size: number, resolved: Stroke, source: Stroke): number {
-  const b = headBox(entry, size, resolved, source);
+/** How far `b`'s farthest corner lies from its anchor once the box is moved `dx` along x. */
+function cornerReach(b: Rect, dx: number): number {
   // A head turns to its segment's direction, so it reaches as far as its box's farthest corner, whichever way.
-  const x = Math.max(Math.abs(b.x), Math.abs(b.x + b.width));
+  const x = Math.max(Math.abs(b.x + dx), Math.abs(b.x + b.width + dx));
   const y = Math.max(Math.abs(b.y), Math.abs(b.y + b.height));
-  return Math.hypot(x, y) + (entry.outline ? (entry.outline.width / 2) * size : 0);
+  return Math.hypot(x, y);
 }
 
 /**
- * How far `stroke`'s markers can paint from the vertex each sits on, split by
+ * How far `entry` built at `size` reaches from the line, outline included. A start or end head with an inset
+ * (`seats`) is seated `inset` past the line's cut, which is on the line, and may lie well off the path's own end
+ * on a bent line, so it is measured from the cut: its box moved along its axis by the inset, or, at a fixed
+ * angle that turns the box off that axis, the inset and the radius together. It may also sit on the line's
+ * end, where its insets eat the line, so it reaches at least as far as from its anchor.
+ */
+function headReach(entry: MarkerEntry, size: number, resolved: Stroke, source: Stroke, seats: boolean): number {
+  const b = headBox(entry, size, resolved, source);
+  const radius = cornerReach(b, 0);
+  const inset = seats ? (entry.inset ?? 0) * size : 0;
+  const seated = !(inset > 0) ? radius
+    : typeof entry.orient === 'number' ? inset + radius
+      : cornerReach(b, inset);
+  return Math.max(radius, seated) + (entry.outline ? (entry.outline.width / 2) * size : 0);
+}
+
+/**
+ * How far `stroke`'s markers can paint from the path: a mid head from the
+ * vertex it sits on, a seated start or end head from the line's cut, split by
  * where each is built: `world` in world units for a head with a world size,
  * `px` in screen pixels for one with a `{ px }` size. A head with no size
  * takes the stroke width, and with it the width's units. Each head is measured
@@ -62,17 +79,17 @@ export function markerReach(stroke: Stroke, scale = 1): { world: number; px: num
   const width = stroke.width ?? 1;
   const resolved = withResolvedWidth(stroke, resolveScreenLength(width, scale));
   const scaled = Number.isFinite(scale) && scale > 0;
-  for (const ref of [stroke.markerStart, stroke.markerMid, stroke.markerEnd]) {
+  for (const [ref, seats] of [[stroke.markerStart, true], [stroke.markerMid, false], [stroke.markerEnd, true]] as const) {
     if (ref === undefined) continue;
     const entry = markerOf(ref);
     if (entry === undefined) continue;
     const size = typeof ref === 'string' || ref.size === undefined ? width : ref.size;
     if (typeof size === 'number') {
-      reach.world = Math.max(reach.world, headReach(entry, size, resolved, stroke));
+      reach.world = Math.max(reach.world, headReach(entry, size, resolved, stroke, seats));
       continue;
     }
-    const onScreen = headReach(entry, size.px, resolved, stroke);
-    const inWorld = scaled ? headReach(entry, size.px / scale, resolved, stroke) * scale : 0;
+    const onScreen = headReach(entry, size.px, resolved, stroke, seats);
+    const inWorld = scaled ? headReach(entry, size.px / scale, resolved, stroke, seats) * scale : 0;
     reach.px = Math.max(reach.px, onScreen, inWorld);
   }
   return reach;
