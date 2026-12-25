@@ -29,6 +29,8 @@ export { IDLE_PRESS, pressStep, isPressKey } from './press';
 export type { PressState, PressInput } from './press';
 export type { NudgeKey } from './reorder';
 export { EDGE_SCROLL_MARGIN, edgePush, edgeScroll } from './edgeScroll';
+export { EDGE_SCROLL_SPEED, createEdgeAutoScroll } from './edgeAutoScroll';
+export type { EdgeAutoScroll, EdgeAutoScrollOptions, EdgeScrollBox } from './edgeAutoScroll';
 export { WHEEL_LINE_PX, wheelPixels } from './wheel';
 export type { WheelDeltas } from './wheel';
 export { HEADING_DRIFT, headingOf, headingCost, nearestToward } from './spatial';

@@ -45,6 +45,26 @@ export function canDragCut(host: CutDragHost, cut: string): boolean {
 }
 
 /**
+ * Where the gaps `cut` may move to lie along the list's axis, in client pixels: from the row before its first gap to
+ * the row after its last, open on a side that is the list's own end. Null when the cut cannot move. A drag's edge
+ * scroll stops there, so it never carries the cut past where it can go.
+ */
+export function cutWall(host: CutDragHost, cut: string): { from: number; to: number } | null {
+  const range = canDragCut(host, cut) ? cutRangeIn(host.ids, host.cuts, cut, host.rules) : null;
+  const spans = host.spans();
+  if (!range || spans.length === 0) return null;
+  const reach = spans.slice(Math.max(0, range.min - 1), Math.min(spans.length, range.max + 1));
+  if (reach.length === 0) return null;
+  // Rows can run either way on screen: right to left across a row under rtl.
+  const forward = spans[0]!.start <= spans[spans.length - 1]!.start;
+  const openHead = range.min === 0;
+  const openTail = range.max >= spans.length;
+  const from = (forward ? openHead : openTail) ? Number.NEGATIVE_INFINITY : Math.min(...reach.map((s) => s.start));
+  const to = (forward ? openTail : openHead) ? Number.POSITIVE_INFINITY : Math.max(...reach.map((s) => s.end));
+  return { from, to };
+}
+
+/**
  * Starts dragging `cut`, one of the host's cuts.
  * Under `rtl` a horizontal list's rows run right to left, so positions along it are read mirrored.
  */

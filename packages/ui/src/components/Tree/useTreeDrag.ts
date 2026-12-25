@@ -15,6 +15,8 @@ import { isContextPress, isInControlWithin, modHeld } from '@weasel-js/gestures'
 import { dropAt, type TreeDragRow } from './treeDropAt';
 import { pressBoundary } from './TreeRowLead';
 import type {} from '../../kitSettings';
+import { edgeScrollBoxes } from '../../edgeScrollBoxes';
+import { useEdgeAutoScroll, type EdgeAutoScrollRun } from '../../useEdgeAutoScroll';
 
 export type { TreeDragRow } from './treeDropAt';
 
@@ -153,6 +155,7 @@ export function useTreeDrag(opts: UseTreeDragOptions) {
   const o = useLatest({ ...opts, hoverExpandMs: useKitSetting('tree.hoverExpandMs') ?? HOVER_EXPAND_MS });
   const pressed = useRef(false);
   const hover = useHoverExpand();
+  const autoScroll = useEdgeAutoScroll(opts.container);
   const [state, setState] = useState<TreeDragState>(IDLE);
   const drawn = useRef(state);
   const draw = (next: TreeDragState) => {
@@ -190,6 +193,8 @@ export function useTreeDrag(opts: UseTreeDragOptions) {
       const pickUp = () => (carried ??= o.current.enabled ? draggedIdsFor(o.current.nodes, o.current.selected, id) : []);
 
       let last: { at: Point; modifiers: ModifierState } | null = null;
+      // Scrolls the tree's boxes while the drag dwells at an edge; started by the first move.
+      let scroll: EdgeAutoScrollRun | null = null;
 
       /** Draws the drag where the pointer last was, and answers the closed row it would open by resting there. */
       const show = (asks: boolean): string | null => {
@@ -220,8 +225,14 @@ export function useTreeDrag(opts: UseTreeDragOptions) {
           last = { at, modifiers };
           refresh.current = () => { show(false); };
           show(true);
+          if (!scroll) {
+            const boxes = edgeScrollBoxes(box, 'y');
+            scroll = autoScroll({ boxes: () => boxes, pointer: () => last?.at.y ?? null, onScroll: () => { show(false); } });
+          }
+          scroll.poke();
         },
         end(_, release, why) {
+          scroll?.stop();
           // Ended before the caller hears of it, since what it does with a drop may throw.
           refresh.current = null;
           pressed.current = false;
