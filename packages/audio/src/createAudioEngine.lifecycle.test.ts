@@ -213,6 +213,31 @@ describe('createAudioEngine re-suspension', () => {
     engine.dispose();
   });
 
+  it('arms no scheduler pass on a context that is already closed', () => {
+    const ctx = createFakeAudioContext();
+    ctx.state = 'closed';
+    const setTimer = vi.fn(() => 1);
+    const engine = createAudioEngine({ context: ctx as never, setTimer, clearTimer: () => {} });
+    expect(setTimer).not.toHaveBeenCalled();
+    engine.dispose();
+  });
+
+  it('stops its scheduler passes once the context closes', () => {
+    const ctx = createFakeAudioContext();
+    ctx.state = 'running';
+    const live = new Set<number>();
+    let next = 0;
+    const engine = createAudioEngine({
+      context: ctx as never,
+      setTimer: () => { next += 1; live.add(next); return next; },
+      clearTimer: (h) => { live.delete(h as number); },
+    });
+    expect(live.size).toBe(1);
+    ctx._setState('closed');
+    expect(live.size).toBe(0);
+    engine.dispose();
+  });
+
   it('re-arms the gesture listener after the context suspends again', async () => {
     const { ctx, engine } = engineHarness();
     window.dispatchEvent(new Event('pointerdown'));

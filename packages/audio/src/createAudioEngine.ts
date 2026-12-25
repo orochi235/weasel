@@ -233,7 +233,8 @@ function engineClock(ctx: BaseAudioContext, opts: AudioEngineOptions) {
     lookahead: opts.lookahead,
     interval: opts.tickInterval, onLate: opts.onLate,
   });
-  scheduler.start();
+  // A closed context's clock never moves again, so passes would re-arm until dispose with nothing to reach.
+  if (ctx.state !== 'closed') scheduler.start();
   return { now, tickTimer, timers, scheduler };
 }
 
@@ -279,6 +280,7 @@ export function createAudioEngine(opts: AudioEngineOptions = {}): AudioEngine {
     now,
     unlock: () => engine.unlock(),
     onSuspend: () => warn.rearmLocked(),
+    onClose: () => scheduler.stop(),
   });
   const voices = createVoices({
     ctx, scheduler, chains, requireSlots, warn,
