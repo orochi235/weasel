@@ -104,7 +104,7 @@ interface FileBarProps {
   /** The grid's spacing, which the document holds. */
   spacing: number;
   onSpacing(next: number): void;
-  /** What the last New, Open, or paste reported. */
+  /** What the last New, Open, Auto layout, or paste reported. */
   status: string;
 }
 
@@ -125,7 +125,7 @@ export function FileBar({ orientation, prefs, spacing, onSpacing, status }: File
       <GridField spacing={spacing} onSpacing={onSpacing} />
       {/* The kit's switch for it: system, light, or dark, each a glyph from the kit's table. */}
       <ColorModeControl value={mode} onChange={setMode} />
-      {/* What the last New or Open did: last in its row, so its changing words move nothing. */}
+      {/* What the last New, Open, Auto layout, or paste did: last in its row, so its changing words move nothing. */}
       <Bar.Readout muted>
         <output aria-label="File status">{status}</output>
       </Bar.Readout>
