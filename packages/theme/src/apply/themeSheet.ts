@@ -8,6 +8,8 @@
  * a page that mints a theme per instance holds only the live ones.
  */
 
+import { wzlAttr, wzlValue } from '../model/axes';
+
 /** Where an element's styles come from. */
 export type StyleRoot = Document | ShadowRoot;
 
@@ -21,9 +23,15 @@ interface Variant {
   holds: number;
 }
 
+/** The definitions held under one selector, and the attribute pairs it matches, each as `attr\0value`. */
+interface Rule {
+  readonly pairs: ReadonlySet<string>;
+  variants: Variant[];
+}
+
 interface RootSheet {
   /** `selector` → the definitions held under it. */
-  rules: Map<string, Variant[]>;
+  rules: Map<string, Rule>;
   sheet: CSSStyleSheet | null;
   styleEl: HTMLStyleElement | null;
 }
@@ -64,7 +72,7 @@ const only = (id: number): string => (id === 0 ? ':where(:not([data-wzl-variant]
 
 function write(root: StyleRoot, held: RootSheet): void {
   const css = [...held.rules]
-    .flatMap(([selector, variants]) =>
+    .flatMap(([selector, { variants }]) =>
       [...variants].sort((a, b) => a.id - b.id).map((v) => `${selector}${only(v.id)} { ${v.body} }`))
     .join('\n');
   // Not `@weasel-js/react`'s `adoptCss`: this entry loads without React.
@@ -89,12 +97,26 @@ function write(root: StyleRoot, held: RootSheet): void {
   held.styleEl.textContent = css;
 }
 
+/** The `data-wzl-<attr>` pairs a theme's rule matches: its name first, then each axis it picks. */
+export type ThemePairs = readonly (readonly [attr: string, value: string])[];
+
+/** Whether every pair of one set is in the other: an element matching the larger then matches both rules. */
+function overlaps(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
+  const [small, large] = a.size <= b.size ? [a, b] : [b, a];
+  for (const p of small) if (!large.has(p)) return false;
+  return true;
+}
+
 /**
- * Hold the rule `selector { body }` in `root`'s sheet. Returns the variant id
- * the holder's element is to carry (0 for none) and the release, which takes
- * the rule out of the sheet once nothing else holds it.
+ * Hold the rule matching `pairs` with `body` in `root`'s sheet. Returns the variant id the holder's element is
+ * to carry (0 for none) and the release, which takes the rule out of the sheet once nothing else holds it.
+ *
+ * A new body takes the lowest id no other body uses under a selector that overlaps its own, one whose pairs
+ * are a subset or a superset of these: an element stamping `[theme][mode][density]` matches a
+ * `[theme][mode]` rule too, so the two must not share an id. An id stays fixed for the life of its rule.
  */
-export function holdRule(root: StyleRoot, selector: string, body: string): { variant: number; release: () => void } {
+export function holdRule(root: StyleRoot, pairs: ThemePairs, body: string): { variant: number; release: () => void } {
+  const selector = pairs.map(([a, v]) => wzlAttr(a, v)).join('');
   let held = sheets.get(root);
   if (!held) {
     sheets.set(root, (held = { rules: new Map(), sheet: null, styleEl: null }));
@@ -105,15 +127,21 @@ export function holdRule(root: StyleRoot, selector: string, body: string): { var
     }
     rootsHeld.add(new WeakRef(root));
   }
-  const variants = held.rules.get(selector) ?? [];
-  let variant = variants.find((v) => v.body === body);
+  const keys = new Set(pairs.map(([a, v]) => `${a}\0${wzlValue(v)}`));
+  const rule = held.rules.get(selector) ?? { pairs: keys, variants: [] };
+  let variant = rule.variants.find((v) => v.body === body);
   if (variant) {
     variant.holds++;
   } else {
+    const taken = new Set<number>();
+    for (const other of held.rules.values()) {
+      if (overlaps(keys, other.pairs)) for (const v of other.variants) if (v.body !== body) taken.add(v.id);
+    }
     let id = 0;
-    while (variants.some((v) => v.id === id)) id++;
+    while (taken.has(id)) id++;
     variant = { id, body, holds: 1 };
-    held.rules.set(selector, [...variants, variant]);
+    rule.variants = [...rule.variants, variant];
+    held.rules.set(selector, rule);
     write(root, held);
   }
   const mine = variant;
@@ -125,9 +153,9 @@ export function holdRule(root: StyleRoot, selector: string, body: string): { var
       if (released) return;
       released = true;
       if (--mine.holds > 0) return;
-      const left = (sheet.rules.get(selector) ?? []).filter((v) => v !== mine);
-      if (left.length > 0) sheet.rules.set(selector, left);
-      else sheet.rules.delete(selector);
+      const rule = sheet.rules.get(selector);
+      if (rule) rule.variants = rule.variants.filter((v) => v !== mine);
+      if (rule && rule.variants.length === 0) sheet.rules.delete(selector);
       write(root, sheet);
     },
   };

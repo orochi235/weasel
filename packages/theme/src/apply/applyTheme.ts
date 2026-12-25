@@ -1,4 +1,4 @@
-import { axisScheme, fullAxisChoice, valuesOf, wzlAttr, wzlValue, type AxisDefs, type AxisChoice } from '../model/axes';
+import { axisScheme, fullAxisChoice, valuesOf, wzlValue, type AxisDefs, type AxisChoice } from '../model/axes';
 import { blendTheme, heaviestAxisChoice, type AxisWeights } from '../values/blendTheme';
 import { resolveTheme, themeAxes } from '../model/resolveTheme';
 import type { Theme } from '../model/theme';
@@ -123,9 +123,8 @@ export function applyTheme(el: HTMLElement, theme: Theme, selection: AxisChoice 
     ...(stylesScrollbars(Object.keys(tokens).map((k) => k.slice('--wzl-'.length))) ? [SCROLLBAR_COLOR_DECL] : []),
     ...declarations(theme, tokens),
   ].join(' ');
-  const selector = `${wzlAttr('theme', theme.name)}${picked.map(([a, v]) => wzlAttr(a, v)).join('')}`;
   // Held before the last one is let go, so re-applying the same rule rewrites nothing.
-  const { variant, release: releaseRule } = holdRule(styleRootOf(el), selector, body);
+  const { variant, release: releaseRule } = holdRule(styleRootOf(el), [['theme', theme.name], ...picked], body);
   const prior = holds.get(el);
   prior?.letGo();
   // An axis the last application stamped and this one has not would still match that theme's rules.
