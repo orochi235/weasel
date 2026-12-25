@@ -63,4 +63,19 @@ describe('collapseShiftPairs', () => {
       '[*:*] keyDown(a) ?alt +shift',
     ])).toEqual(['[*:*] keyDown(a?alt) ?shift']);
   });
+
+  it('folds routes that spell one key differently: an alias, or another letter case', () => {
+    expect(collapseShiftPairs(['[*:*] keyDown(Esc)', '[*:*] keyDown(Escape) +shift'])).toEqual(['[*:*] keyDown(Esc) ?shift']);
+    expect(collapseShiftPairs(['[*:*] keyDown(a)', '[*:*] keyDown(A) +shift'])).toEqual(['[*:*] keyDown(a) ?shift']);
+  });
+
+  it('folds routes that list the same phases in another order', () => {
+    expect(collapseShiftPairs(['[initial,engaged] click', '[engaged,initial] click +shift']))
+      .toEqual(['[initial,engaged] click ?shift']);
+  });
+
+  it('folds MIME lists that hold the same globs in another order or case', () => {
+    expect(collapseShiftPairs(['[*:*] drop(image/*|text/plain)', '[*:*] drop(Text/Plain|image/*) +shift']))
+      .toEqual(['[*:*] drop(image/*|text/plain) ?shift']);
+  });
 });

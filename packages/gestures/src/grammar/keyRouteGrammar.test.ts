@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { parseKeyRoute, formatKeyRoute, keyRouteToSpec } from './keyRouteGrammar';
+import { parseKeyRoute, formatKeyRoute, keyRouteToSpec, foldKeyRoute } from './keyRouteGrammar';
+import { parseRoute } from './routeGrammar';
 
 describe('parseKeyRoute', () => {
   it('parses a bare key', () => {
@@ -69,5 +70,14 @@ describe('keyRouteToSpec', () => {
         key: 'ArrowDown',
         mods: { mod: 'optional', shift: 'optional', alt: 'optional', ctrl: 'optional', meta: 'optional' },
       });
+  });
+});
+
+describe('foldKeyRoute', () => {
+  it('names the key by the one name a route writes for it', () => {
+    expect(foldKeyRoute(parseRoute('[*:*] keyDown(Esc)')).arg).toBe('Escape');
+    expect(foldKeyRoute(parseRoute('[*:*] keyDown(esc?alt)'))).toEqual({ arg: 'Escape', modifiers: { alt: 'optional' } });
+    expect(foldKeyRoute(parseRoute('[*:*] keyDown(space)')).arg).toBe('Space');
+    expect(foldKeyRoute(parseRoute('[*:*] keyDown(a)')).arg).toBe('a');
   });
 });

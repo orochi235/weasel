@@ -10,7 +10,7 @@ import { GESTURE_DESCRIPTORS, getGestureDescriptor, isKeyGesture, isMimeGesture,
 import { decodeMimeList, encodeMimeList, escapeArg, escapeMimeArg, escapeTarget } from './routeEscape';
 import { routeToSpec } from './routeToSpec';
 import { collapseShiftPairs } from './collapseShiftPairs';
-import { formatKeyRoute, parseKeyRoute, type OptionalMod } from './keyRouteGrammar';
+import { foldKeyRoute, formatKeyRoute, parseKeyRoute, type OptionalMod } from './keyRouteGrammar';
 import {
   RESERVED_ID_NAMES, RESERVED_ID_PREFIXES, VALID_MOD_NAMES, formatPhaseAtom, formatRoute,
   parseRoute, type ModRequirement, type ParsedModifiers, type ParsedRoute, type PhaseAtom,
@@ -145,13 +145,20 @@ describe('key routes', () => {
   }, timeoutFor(RUNS, 1));
 });
 
-/** The shift states a route accepts, under a name for everything else about it. */
+/** The shift states a route accepts, under a name for everything else about it as the matcher reads it: a key by its
+ *  event name in any case, the phases as a set, a MIME list as a set of globs in any case. */
 function shiftStates(routes: readonly string[]): Map<string, Set<boolean>> {
   const out = new Map<string, Set<boolean>>();
   for (const raw of routes) {
     const r = parseRoute(raw);
-    const { shift, ...rest } = r.modifiers;
-    const name = formatRoute({ ...r, modifiers: rest });
+    const folded = foldKeyRoute(r);
+    const { shift, ...rest } = folded.modifiers;
+    const arg = folded.arg === undefined ? ''
+      : isKeyGesture(r.gesture) ? folded.arg.toLowerCase()
+        : isMimeGesture(r.gesture) ? [...new Set(decodeMimeList(folded.arg).map((g) => g.toLowerCase()))].sort().join('|')
+          : folded.arg;
+    const phases = [...new Set(r.phases.map(formatPhaseAtom))].sort().join(',');
+    const name = JSON.stringify([r.gesture, arg, r.target ?? '', phases, VALID_MOD_NAMES.map((m) => rest[m] ?? ''), r.held ?? '']);
     const states = out.get(name) ?? new Set<boolean>();
     if (shift !== 'required') states.add(false);
     if (shift !== undefined) states.add(true);
@@ -162,7 +169,13 @@ function shiftStates(routes: readonly string[]): Map<string, Set<boolean>> {
 
 describe('collapseShiftPairs', () => {
   it('accepts exactly the shift states its input did, in no more routes', async () => {
-    const base = fc.constantFrom('[initial] keyDown(a)', '[initial] keyDown(a) +mod', '[*] click => empty', '[engaged] keyDown(b) ?alt');
+    // Spellings of one input: a key alias and letter case, phases in either order, a MIME list reordered.
+    const base = fc.constantFrom(
+      '[initial] keyDown(a)', '[initial] keyDown(A)', '[initial] keyDown(a) +mod', '[*] click => empty',
+      '[engaged] keyDown(b) ?alt', '[engaged] keyDown(b?alt)', '[*:*] keyDown(Esc)', '[*:*] keyDown(escape)',
+      '[initial,engaged] click', '[engaged,initial] click', '[engaged,initial,engaged] click',
+      '[*:*] drop(image/*|text/plain)', '[*:*] drop(Text/Plain|image/*)',
+    );
     const shift = fc.constantFrom('', ' +shift', ' ?shift');
     let folded = 0;
     await fc.assert(fc.property(fc.array(fc.tuple(base, shift), { maxLength: 8 }), (pairs) => {
@@ -174,4 +187,17 @@ describe('collapseShiftPairs', () => {
     }), runs(RUNS));
     expect(folded).toBeGreaterThan(0);
   }, timeoutFor(RUNS, 2));
+
+  it('folds every pair of spellings of one input that differ only in Shift', async () => {
+    const spellings = fc.constantFrom(
+      ['[*:*] keyDown(Esc)', '[*:*] keyDown(escape)'],
+      ['[initial] keyDown(a)', '[initial] keyDown(A)'],
+      ['[initial,engaged] click', '[engaged,initial] click'],
+      ['[*:*] drop(image/*|text/plain)', '[*:*] drop(Text/Plain|image/*)'],
+    );
+    await fc.assert(fc.property(spellings, fc.boolean(), ([a, b], flip) => {
+      const pair = flip ? [`${b} +shift`, a!] : [a!, `${b} +shift`];
+      expect(collapseShiftPairs(pair)).toHaveLength(1);
+    }), runs(50));
+  });
 });
