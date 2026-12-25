@@ -19,3 +19,22 @@ test('a read-only number keeps the glyph its unit attaches inside its readout', 
   const glyph = readout.querySelector('[data-part="unit"]')!;
   expect(glyph.getBoundingClientRect().right).toBeLessThanOrEqual(readout.getBoundingClientRect().right + 0.5);
 });
+
+test.each(['tight', 'normal', 'loose'] as const)('a read-only number keeps the row height of its editable field in a %s list', (spacing) => {
+  const field = (readOnly: boolean) => (
+    <div style={{ width: 260 }} data-testid={readOnly ? 'readonly' : 'editable'}>
+      <PropertyList spacing={spacing}>
+        <PropertyField kind="number" label="Size" value={12} readOnly={readOnly} onChange={() => {}} />
+      </PropertyList>
+    </div>
+  );
+  render(
+    <>
+      {field(false)}
+      {field(true)}
+    </>,
+  );
+  const editable = screen.getByTestId('editable').getBoundingClientRect().height;
+  const readOnly = screen.getByTestId('readonly').getBoundingClientRect().height;
+  expect(readOnly).toBeCloseTo(editable, 0);
+});
