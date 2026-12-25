@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLatest } from '@weasel-js/react';
 import { defineTool } from '@weasel-js/core';
 import type { Scene, Tool } from '@weasel-js/core';
@@ -41,39 +41,59 @@ export interface OpacityScrub {
  * contents included; Shift steps finer. A spring-loaded tool: holding its hotkey engages it, which opens a session
  * over those paints, and every node scales by one ratio, so the brightest lands on the readout and the rest keep their proportions. A run of wheel turns
  * is one undo entry; an edit made in between ends the run, and stays. With nothing paintable selected no session
- * opens and the wheel falls through to the viewport. Locked and hidden nodes are left alone, and a hold whose scene the
- * host replaces ends there.
+ * opens and the wheel falls through to the viewport. Locked and hidden nodes are left alone, one locked or hidden
+ * mid-hold included, and a node added mid-hold is not taken in. A hold ends, its readout cleared, when the host
+ * replaces its scene or nothing it holds paints any more. A node whose fill or stroke is `'inherit'` is scrubbed at
+ * the paint it draws with: the scaled paint is set on it, not on the container it inherits from, which unselected
+ * siblings may share; undo puts the `'inherit'` back.
  */
+
+/** Numbers every hold's coalescing key, across hook instances: a canvas remounted over the same scene and history
+ *  must not reuse a key an earlier mount's hold wrote, or the history would fold two holds into one entry. */
+let holds = 0;
+
 export function useOpacityScrubTool({ scene, selection, hotkey = 'o' }: UseOpacityScrubToolOptions): OpacityScrub {
   const sessionRef = useRef<ScrubSession | null>(null);
-  const sessionCount = useRef(0);
   const [percent, setPercent] = useState<number | null>(null);
 
   const sceneRef = useLatest(scene);
   const selectionRef = useLatest(selection);
 
-  const tool = useMemo(() => {
-    const wheelSteps = createWheelSteps<ScrubSession>();
-    const { snapshotsOf, applyLive, rebaseIfRepainted } = createScrubPaints(() => sceneRef.current, LABEL);
-
-    function startSession() {
-      const { snapshots, base, written } = snapshotsOf(selectionRef.current.current);
-      if (snapshots.size === 0) return;
-      sessionRef.current = {
-        scene: sceneRef.current,
-        coalesceKey: `opacityScrub:${++sessionCount.current}`,
-        snapshots,
-        base,
-        written,
-        targetAlpha: base,
-      };
-      setPercent(Math.round(base * 100));
-    }
-
+  const scrub = useMemo(() => {
+    const paints = createScrubPaints(() => sceneRef.current, LABEL);
     // The entries `applyLive` wrote are already in history.
-    function commitSession() {
+    const end = () => {
       sessionRef.current = null;
       setPercent(null);
+    };
+    /** Brings the open session up to the scene, ending it where it no longer holds; false when it is gone. */
+    const live = (): ScrubSession | null => {
+      const session = sessionRef.current;
+      if (!session) return null;
+      const found = paints.revalidate(session);
+      if (found === 'ended') { end(); return null; }
+      if (found === 'changed') setPercent(Math.round(session.targetAlpha * 100));
+      return session;
+    };
+    return { paints, end, live };
+  }, [sceneRef]);
+
+  // A scene swapped in, or an edit that hides, locks, removes or repaints what the hold holds, is met as it happens,
+  // not at the next wheel turn.
+  useEffect(() => {
+    scrub.live();
+    return scene.subscribe(() => { scrub.live(); });
+  }, [scene, scrub]);
+
+  const tool = useMemo(() => {
+    const wheelSteps = createWheelSteps<ScrubSession>();
+    const { paints, end, live } = scrub;
+
+    function startSession() {
+      const opened = paints.open(selectionRef.current.current);
+      if (!opened) return;
+      sessionRef.current = { ...opened, scene: sceneRef.current, coalesceKey: `opacityScrub:${++holds}` };
+      setPercent(Math.round(opened.base * 100));
     }
 
     const nudge = defineAction({
@@ -83,18 +103,19 @@ export function useOpacityScrubTool({ scene, selection, hotkey = 'o' }: UseOpaci
       invoker: {
         timing: 'immediate',
         run: (_deps, params) => {
-          const session = sessionRef.current;
+          const session = live();
           if (!session) return;
-          if (session.scene !== sceneRef.current) { commitSession(); return; }
-          rebaseIfRepainted(session);
           const step = params?.step ?? OPACITY_SCRUB_STEPS.coarse;
           // Held Shift turns a mouse wheel's scroll horizontal in some browsers, macOS's among them.
           const delta = params?.deltaY || (params?.deltaX ?? 0);
           const steps = wheelSteps(session, delta, undefined, params?.deltaMode);
           if (steps === 0) return;
-          session.targetAlpha = Math.max(0, Math.min(1, session.targetAlpha - steps * step));
-          setPercent(Math.round(session.targetAlpha * 100));
-          applyLive(session);
+          const target = Math.max(0, Math.min(1, session.targetAlpha - steps * step));
+          // A turn past 0 or 1 changes nothing, and records nothing.
+          if (target === session.targetAlpha) return;
+          session.targetAlpha = target;
+          setPercent(Math.round(target * 100));
+          paints.applyLive(session);
         },
       },
     });
@@ -117,9 +138,9 @@ export function useOpacityScrubTool({ scene, selection, hotkey = 'o' }: UseOpaci
         },
       ],
       onActivate: startSession,
-      onDeactivate: commitSession,
+      onDeactivate: end,
     });
-  }, [sceneRef, selectionRef, hotkey]);
+  }, [scrub, sceneRef, selectionRef, hotkey]);
 
   return { tool, percent };
 }
