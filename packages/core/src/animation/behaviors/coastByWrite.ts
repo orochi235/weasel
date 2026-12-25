@@ -2,6 +2,8 @@ import { createSetPoseOp } from 'core/ops/setPose';
 import type { Op } from 'core/ops/types';
 import { translatePoseViaDescriptor } from 'core/geometry/poseDescriptor';
 import { samePoseValue, snapshotPose } from 'core/scene/poseSnapshot';
+import type { AnimationHandle } from '@weasel-js/animator';
+import { startWatched } from '../watchedStart';
 import { clampCorner, coastKey, type Coast, type CoastArgs } from './coast';
 
 interface Delta { x: number; y: number }
@@ -16,9 +18,15 @@ export function coastByWrite<TPose>(a: CoastArgs<TPose>): void {
   const adapter = ctx.adapter;
   const startPoses = new Map<string, TPose>(ctx.current);
   let lastValue: Delta = { x: 0, y: 0 };
+  /** Writes straight to the document, unrecorded where the adapter can: the flick is recorded as one op at the end. */
+  const write = (poses: Iterable<readonly [string, TPose]>): void => {
+    const each = (): void => { for (const [id, pose] of poses) adapter.setPose(id, pose); };
+    if (adapter.untracked) adapter.untracked(each);
+    else each();
+  };
   const show = (poses: Map<string, TPose | null>): void => {
     if (adapter.previewPoses) adapter.previewPoses(poses);
-    else for (const [id, pose] of poses) if (pose !== null) adapter.setPose(id, pose);
+    else write([...poses].filter((e): e is [string, TPose] => e[1] !== null));
   };
   // What the scene held for each node right after the coast last wrote it.
   // A node that is gone, or reads back as anything else, has another
@@ -38,7 +46,8 @@ export function coastByWrite<TPose>(a: CoastArgs<TPose>): void {
   const coast: Coast = {
     carries: (id) => riding.has(id),
     stop: (): void => {
-      decayHandle.cancel();
+      // Before the decay has answered with its handle, a start listener is the one stopping it.
+      decayHandle?.cancel();
       commitFlick();
     },
   };
@@ -52,7 +61,10 @@ export function coastByWrite<TPose>(a: CoastArgs<TPose>): void {
   for (const id of riding) {
     if (adapter.getNode(id)) lastSeen.set(id, snapshotPose(adapter.getPose(id)));
   }
-  const decayHandle = animator.decay<Delta>({
+  let decayHandle: AnimationHandle | undefined;
+  let unwatchDecay = (): void => {};
+  // A decay ended from outside (cancelAll, an unmount, a start listener) halts the nodes where it left them.
+  const watched = startWatched(animator, () => animator.decay<Delta>({
     from: { x: 0, y: 0 },
     velocity: { x: a.vx, y: a.vy },
     friction: a.friction,
@@ -80,26 +92,22 @@ export function coastByWrite<TPose>(a: CoastArgs<TPose>): void {
       for (const id of riding) lastSeen.set(id, snapshotPose(adapter.getPose(id)));
       if (riding.size === 0) {
         coasts.delete(coast);
-        unwatch();
-        decayHandle.cancel();
+        unwatchDecay();
+        decayHandle?.cancel();
         return;
       }
       // Under 'stop', a node stays where it met an edge, and the coast ends once every node has.
       if (a.boundary === 'stop' && [...riding].every((id) => stopped.has(id))) coast.stop();
     },
-    onDone: () => {
-      commitFlick();
-    },
-  });
-  // A decay canceled from outside (cancelAll, an unmount) halts the nodes where it left them.
-  const unwatch = animator.watch((event) => {
-    if ((event.type === 'cancel' || event.type === 'interrupt') && event.animation.id === decayHandle.id) commitFlick();
-  });
+  }), () => commitFlick());
+  decayHandle = watched.handle;
+  unwatchDecay = watched.unwatch;
 
   function commitFlick(): void {
-    unwatch();
+    unwatchDecay();
     if (!coasts.delete(coast)) return;
     const ops: Op[] = [];
+    const press: [string, TPose][] = [];
     const shown = new Map<string, TPose | null>();
     for (const id of riding) {
       shown.set(id, null);
@@ -110,11 +118,16 @@ export function coastByWrite<TPose>(a: CoastArgs<TPose>): void {
       const finalPose = translatePoseViaDescriptor(start, fp.x - o.x, fp.y - o.y, d);
       const from = ctx.origin.get(id) ?? start;
       ops.push(createSetPoseOp<TPose>({ id, from, to: finalPose, label: 'flick' }));
+      press.push([id, from]);
     }
     // The document first, so the preview never gives way to the pre-drag pose.
     if (ops.length > 0) {
-      if (adapter.applyOps) adapter.applyOps(ops, 'flick');
-      else if (adapter.previewPoses) for (const op of ops) op.apply(adapter);
+      if (adapter.applyOps) {
+        // Written frame by frame, the document already holds the rest pose, and a history that records the
+        // change it sees would get nothing leading back to the press: put each node back where the drag began.
+        if (!adapter.previewPoses) write(press);
+        adapter.applyOps(ops, 'flick');
+      } else if (adapter.previewPoses) for (const op of ops) op.apply(adapter);
     }
     adapter.previewPoses?.(shown);
   }
