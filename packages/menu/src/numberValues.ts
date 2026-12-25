@@ -20,10 +20,11 @@ const bounds = (e: MenuNumberEntry): SpinBounds => ({ step: e.step ?? 1, min: e.
 const stepFrom = (e: MenuNumberEntry, value: number | undefined): number =>
   value ?? (e.min === undefined ? 0 : e.min - (e.step ?? 1));
 
-/** Whether a step up (`dir` 1) or down (-1) from `value` moves a number row anywhere. A row with no value lands on
- *  its minimum, or steps from 0 with none, as {@link MenuNumberValues.spin} does. */
+/** Whether a step up (`dir` 1) or down (-1) from `value` moves a number row anywhere: never for a disabled row, which
+ *  {@link MenuNumberValues.spin} refuses. A row with no value lands on its minimum, or steps from 0 with none, as
+ *  spin does. */
 export function menuNumberCanStep(e: MenuNumberEntry, value: number | undefined, dir: 1 | -1): boolean {
-  return canSpin(dir > 0 ? 'ArrowUp' : 'ArrowDown', stepFrom(e, value), bounds(e));
+  return !e.disabled && canSpin(dir > 0 ? 'ArrowUp' : 'ArrowDown', stepFrom(e, value), bounds(e));
 }
 
 /** Number rows that remember what was set while the menu is open; `changed` hears each write, and nothing is
@@ -31,14 +32,27 @@ export function menuNumberCanStep(e: MenuNumberEntry, value: number | undefined,
 export function createNumberValues(
   changed: () => void, closed: () => boolean,
 ): MenuNumberValues & { carry(moved: ReadonlyMap<object, object>): void } {
-  const { heldValue: numberValue, write, clear, carry } = createHeld<MenuNumberEntry, number>(changed, closed);
+  // A held number stays within its row's bounds when a redraw narrows them, without writing it: a redraw is not a
+  // user's write.
+  const fit = (e: MenuNumberEntry, v: number | undefined) => {
+    if (v === undefined) return v;
+    const next = clampToBounds(v, bounds(e));
+    return Number.isNaN(next) ? v : next;
+  };
+  const { heldValue: numberValue, write, clear, carry, live } = createHeld<MenuNumberEntry, number>(changed, closed, fit);
+  /** Written within the bounds of the row `e` is now. */
   const writeNumber = (e: MenuNumberEntry, value: number): boolean => {
-    const next = clampToBounds(value, bounds(e));
-    return !Number.isNaN(next) && write(e, next);
+    const at = live(e);
+    const next = clampToBounds(value, bounds(at));
+    return !Number.isNaN(next) && write(at, next);
   };
   const spin = (e: MenuNumberEntry, key: string): boolean => {
-    const next = spinKey(key, stepFrom(e, numberValue(e)), bounds(e));
-    return next !== null && writeNumber(e, next);
+    const at = live(e);
+    const next = spinKey(key, stepFrom(at, numberValue(at)), bounds(at));
+    return next !== null && writeNumber(at, next);
   };
-  return { numberValue, setNumber: (e, value) => { writeNumber(e, value); }, clearNumber: (e) => clear(e, e.clear && (() => e.clear!())), spin, carry };
+  return {
+    numberValue, setNumber: (e, value) => { writeNumber(e, value); },
+    clearNumber: (e) => clear(e, (at) => at.clear && (() => at.clear!())), spin, carry,
+  };
 }

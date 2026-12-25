@@ -114,7 +114,7 @@ sized so the circle's radius is `radius`. `BrushRingUnit` is `'px' | 'world'`.
 
 | `unit` | Answers | Drawn |
 |---|---|---|
-| `'px'` (default) | `{ glyph: 'brush', size, fallback: 'crosshair' }`, `size` being `radius × 24 / 9.9` rounded and at least 1 (the glyph's box is 24 and its ring's radius 9.9) | Baked into a CSS cursor up to `CURSOR_MAX_CSS_PX` (128) px, which a radius of about 53 px reaches; painted on the canvas past that. |
+| `'px'` (default) | `{ glyph: 'brush', size, fallback: 'crosshair' }`, `size` being `radius × 24 / 9.9`, unrounded and at least 1 (the glyph's box is 24 and its ring's radius 9.9) | Baked into a CSS cursor up to `CURSOR_MAX_CSS_PX` (128) px, which a radius of about 53 px reaches; painted on the canvas past that. |
 | `'world'` | `{ glyph: 'brush', worldRadius: radius, fallback: 'crosshair' }` | Painted, and resized with the zoom. |
 
 - **Zero** is a one-pixel ring in either unit: a `'world'` radius of 0 takes the px path.

@@ -34,4 +34,22 @@ describe('icon registry scope', () => {
     rerender(tree());
     expect(seen.at(-1)).toBe('<path d="p"/>');
   });
+
+  it('switches to its own empty registry when handed an empty table list', () => {
+    const seen: string[] = [];
+    function Probe() {
+      seen.push(useIconGlyph('core:undo')?.body ?? 'none');
+      return null;
+    }
+    const none: readonly IconTable[] = [];
+    const tree = (icons?: readonly IconTable[]) => (
+      <IconRegistryProvider icons={parentTable}>
+        <IconRegistryScope icons={icons}><Probe /></IconRegistryScope>
+      </IconRegistryProvider>
+    );
+    const { rerender } = render(tree());
+    expect(seen.at(-1)).toBe('<path d="p"/>');
+    rerender(tree(none));
+    expect(seen.at(-1)).toBe('none');
+  });
 });

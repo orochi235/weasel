@@ -2485,7 +2485,7 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - Ruled 2026-11-10 (my call, overnight sweep): `bakeCursor` and `cursorFor` bake a size that is not a finite positive
   number at the default 24, as `resolveCursor` already reads a spec's size, one rule for both; a size past the
   cap, `Infinity` included, still throws. `brushRing` gives a radius of 0 or more a size of at least one pixel, so a
-  brush too small to round to one draws a one-pixel ring rather than the default 24; a negative or `NaN` radius still
+  brush smaller than a pixel draws a one-pixel ring rather than the default 24; a negative or `NaN` radius still
   falls to the default. A world radius of 0 gives the same one-pixel ring (2026-11-24).
 - Ruled 2026-11-10 (my call, overnight sweep): `protectMask` reads a rect whose size is `Infinity` as running to
   infinity from wherever it starts, minus infinity included, as an input past the double range is read at its limit.
@@ -2538,8 +2538,11 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   are refused, since a cursor list cannot end in one.
 - 2026-12-23 (the fixer's call, cursor scour fix 1285): that check reads the math in a fallback as CSS types it. A
   hotspot may be any number-valued expression, and an `image-set` resolution any resolution-valued one; a sum of
-  unlike types, or a function given the wrong arguments, refuses the whole fallback. Rejected: literals only. A
-  product of two units is refused even where a later division would cancel one.
+  unlike types, or a function given the wrong arguments, refuses the whole fallback. Rejected: literals only. Since
+  scour fix 1794 (2026-12-25) the types are CSS's typed arithmetic, an exponent per base dimension that `*` adds and `/`
+  subtracts, so an intermediate such as a length squared is taken and only the value's final type is checked:
+  `calc(1px * 2px / 1px / 1px)` is a number hotspot, while `calc(1x * 1x)` is no resolution. Which engines parse
+  such products is unchecked.
 - 2026-11-25 (my call, cursor audit 86): `resolveCursor` throws that `RangeError` on every tier, a painted spec
   included, so whether a spec is valid does not turn on its size. A painted cursor carries its fallback, which a
   cursor sink with no painted layer shows in place of `none` (cursor audit 88).
@@ -2561,17 +2564,31 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   either transfers ownership to the other writer.
 - 2026-12-22 (cursor audit 1018): Cursor overlays are ordered layers. Each layer paints its own halo and ink
   before the next layer, and a composed mark occupies the last layer.
-- 2026-12-22 (cursor audit 1018): Baked glyphs with fixed chrome line weight get whole-pixel padding when
-  their paint extends beyond the box. The image and viewBox grow together to preserve the glyph scale.
+- 2026-12-22 (cursor audit 1018): Baked glyphs get whole-pixel padding when their paint extends beyond the box,
+  at the line weight drawn: chrome weight for a glyph with a radius, and every other glyph's own since scour fix 1794
+  (2026-12-25), where only an upweighted stroke was measured. The image and viewBox grow together to preserve the
+  glyph scale. An overflow inside the fit guards' slack earns none, so a built-in glyph that fits bakes as before.
 - 2026-12-23 (the fixer's call, cursor scour fix 1285): that padding also holds a hotspot outside the box, as a turn can
   carry one, so the baked glyph sits under the pointer where the painted one does. A padded image past the 128 px cap
-  throws in `bakeCursor` and is painted by `resolveCursor`. Rejected: refusing the turn.
+  throws in `bakeCursor` and is painted by `resolveCursor`. Rejected: refusing the turn. Since scour fix 1794
+  (2026-12-25) it holds the hotspot's pixel, numbered 0 to the width less one: a hotspot at h px in a box of s px
+  gets a pad of at least -h and more than h - s, so one on the far edge, such as [24, 24] at 24, adds a pixel rather
+  than being clamped one pixel off its aim. Rejected: clipping or shifting the glyph.
 - 2026-12-23 (the fixer's call, cursor scour fix 1285): a painted cursor shown again under a resting pointer draws at
   once, at the pointer, where it had waited for the next move. While nothing is painted the hover pump leaves the
   store a reader of the last client point (`PaintedCursorState.setPointerFrom`), so it still measures nothing then.
 - 2026-12-22 (cursor audit 1018): Cursor types allow marks only on glyphs with slots and allow either a fixed
   size or a world radius. Runtime resolution still rejects an invalid mark from an untyped caller and gives
   a valid world radius precedence over a fixed size.
+- 2026-12-25 (the fixer's call, cursor scour fix 1794): `brushRing(r, 'px')` gives the glyph size `r × 24 / 9.9`
+  unrounded, at least one pixel, so the painted tier draws the radius asked for; the baked tier takes the fractional
+  size as `bakeCursor` does. Rejected: rounding in `brushRing`, which cannot know the tier `resolveCursor` picks.
+- 2026-12-25 (the fixer's call, cursor scour fix 1794): a cursor sink treats a CSS cursor its element refuses as no
+  cursor, as it treats an empty one, on both tiers: a refused override shows the base, painted or CSS, and a refused
+  base shows `rest`. It asks the element by clearing the inline value, assigning, and reading it back, then puts the
+  value and priority back; it remembers the verdict for the last 64 strings, and takes every value when there is no
+  element. Rejected: comparing the style before and after, which cannot tell a refusal from an unchanged value, and
+  refusing in `resolveCursor`, whose bare strings pass through by type.
 - Open (dither second pass, 2026-11-11): `dither()` takes an output grid whose pitch is 0, `NaN`, or infinite, as
   `deviceGrid` gives for a view scaled to 0, and passes it to the shader, which divides by it. No ruling on whether
   it throws, draws nothing, or falls back to the screen grid.
@@ -3025,8 +3042,9 @@ Calls the lanes made without a ruling:
 - Open: negative stroke widths pass through the draw.io, DOT, and Mermaid readers unchanged.
 - A `Slider` key that cannot move its thumb sends neither `onInput` nor `onChange`, as `docs/conventions.md` ("Edit
   callbacks") has `onChange` skip an edit that changed nothing; it still keeps the key from the page (2026-11-20).
-- Open: which edge an RTL menu favors when it fits on neither side, or is wider than the viewport. menu's placement
-  property skips both cases (2026-11-10).
+- Open: which edge an RTL menu favors when it is wider than the viewport; it pins to the left edge, as an LTR one
+  does, and menu's placement property skips the case (2026-11-10). One that fits the viewport but neither side of its
+  anchor slides to the left edge, mirroring LTR's slide to the right one (the ruling's direction, scour fix 1794).
 
 ## Audit round sixteen (2026-11-11): contracts
 
@@ -6488,6 +6506,9 @@ Calls the lanes made without a ruling:
 - 2026-12-10 (the fixer's call, 5ef9eca124): a value row redrawn through `setEntries` keeps what was set while the
   menu is open, unless the redrawn row brings a value other than the one its predecessor opened with, which wins as
   newer (menu D10).
+- 2026-12-25 (the ruling's direction, scour fix 1794): a held number carried to a redrawn row is clamped to that row's
+  bounds, an endless infinity it still allows kept, without calling the row's `set`, since a redraw is not a user's
+  write; the clamped value is not yet the host's, so a later `setNumber` of it still reaches `set` (menu D14).
 
 ## Audit scour fix 735 (2026-12-10): replay
 
