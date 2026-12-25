@@ -123,6 +123,22 @@ describe('rewriteIconCalls on imports it cannot follow', () => {
     expect(warnings.join('\n')).toMatch(/w\.ts.*@app\/icons\.gen/);
   });
 
+  it('warns on every form that takes icon out of reach, whether or not the namespace was found', () => {
+    const none = () => undefined;
+    const lost = (src: string) => {
+      const warnings: string[] = [];
+      expect(rewriteIconCalls(src, 'w.ts', none, (m) => warnings.push(m))).toBeNull();
+      return warnings.join('\n');
+    };
+    expect(lost(`import * as g from '@pkg/icons.gen';\ng.icon('x');\n`)).toMatch(/w\.ts.*namespace import/);
+    expect(lost(`import g from '@pkg/icons.gen';\ng('x');\n`)).toMatch(/w\.ts.*default import/);
+    expect(lost(`export { icon } from '@pkg/icons.gen';\n`)).toMatch(/w\.ts.*re-export/);
+    expect(lost(`export * from '@pkg/icons.gen';\n`)).toMatch(/w\.ts.*re-export/);
+    expect(lost(`const { icon } = await import('@pkg/icons.gen');\n`)).toMatch(/w\.ts.*dynamic import/);
+    expect(lost(`const { icon } = require('@pkg/icons.gen');\n`)).toMatch(/w\.ts.*require/);
+    expect(lost(`export { ICON_GROUPS } from '@pkg/icons.gen';\n`)).toBe('');
+  });
+
   it('reads only a specifier whose last segment is icons.gen as an icons.gen module', () => {
     const src = (spec: string) => `import { icon } from '${spec}';\nicon('x');\n`;
     for (const spec of ['./menu-icons.gen', './menu-icons.gen.ts', '@app/my-icons.gen', './xicons.gen.js']) {

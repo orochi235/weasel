@@ -47,24 +47,23 @@ export function rewriteIconCalls(
   const locals = new Map<string, string>();
   const unfollowed = (form: string) =>
     warn?.(`${id}: a ${form} of icon from an icons.gen module is not followed, so its calls are not rewritten and their glyphs can miss a trimmed build`);
+  // The form decides whether calls are reached, whatever the namespace: one that takes `icon` out of reach warns either way.
   for (const use of uses) {
-    const namespace = namespaceOf(use.spec);
     if (!use.node) {
-      if (namespace && use.unfollowed) unfollowed(use.unfollowed);
+      if (use.unfollowed) unfollowed(use.unfollowed);
       continue;
     }
-    const { specifiers } = use.node;
-    if (!namespace) {
-      if (specifiers.some((e) => e.type === 'ImportSpecifier' && e.importKind !== 'type' && nameOf(e.imported) === 'icon')) {
-        warn?.(`${id}: icon is imported from '${use.spec}', which names no icons.gen module this build can read a namespace from, so its calls are not rewritten`);
-      }
-      continue;
-    }
-    for (const spec of specifiers) {
+    const namespace = namespaceOf(use.spec);
+    let lost = false;
+    for (const spec of use.node.specifiers) {
       if (spec.type === 'ImportNamespaceSpecifier') unfollowed('namespace import');
       if (spec.type === 'ImportDefaultSpecifier') unfollowed('default import');
-      if (spec.type !== 'ImportSpecifier' || spec.importKind === 'type') continue;
-      if (nameOf(spec.imported) === 'icon') locals.set(spec.local.name, namespace);
+      if (spec.type !== 'ImportSpecifier' || spec.importKind === 'type' || nameOf(spec.imported) !== 'icon') continue;
+      if (namespace) locals.set(spec.local.name, namespace);
+      else lost = true;
+    }
+    if (lost) {
+      warn?.(`${id}: icon is imported from '${use.spec}', which names no icons.gen module this build can read a namespace from, so its calls are not rewritten`);
     }
   }
   for (const node of parsed.program.body) {
