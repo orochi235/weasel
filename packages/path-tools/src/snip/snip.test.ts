@@ -65,6 +65,20 @@ describe('snipPathAction', () => {
     expect((batches[0].ops[1].args as { to: readonly string[] }).to).toEqual([]);
   });
 
+  it('passes over a stroke whose deletion would remove a node depending on it', () => {
+    const dependsOn = { removalClosure: (ids: readonly string[]) => (ids[0] === 'stub' ? ['stub', 'label'] : [...ids]) };
+    const { deps, batches } = setup({ stub: 'M10 0 H20', ...walls }, [], {});
+    Object.assign((deps as { scene: object }).scene, dependsOn);
+    expect(planSnip(deps, { press: { x: 15, y: 0 }, radiusPx: 3 })).toBeNull();
+    run(snipPathAction, deps, { press: { x: 15, y: 0 }, radiusPx: 3 });
+    expect(batches).toHaveLength(0);
+    // A partial snip of a stroke with dependents leaves the node, so it still goes ahead.
+    const partial = setup({ line: 'M0 0 H30', ...walls });
+    Object.assign((partial.deps as { scene: object }).scene, { removalClosure: (ids: readonly string[]) => [...ids, 'label'] });
+    run(snipPathAction, partial.deps, { press: { x: 15, y: 2 }, radiusPx: 3 });
+    expect(partial.batches).toHaveLength(1);
+  });
+
   it("plans from a hover's pointer what the click would cut, and cuts nothing", () => {
     const { deps, batches } = setup({ line: 'M0 0 H30', ...walls });
     const plan = planSnip(deps, { world: { x: 15, y: 2 }, radiusPx: 3 })!;

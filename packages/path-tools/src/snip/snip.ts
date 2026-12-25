@@ -26,10 +26,14 @@ export function planSnip(
   if (!press) return null;
   const all = scenePathNodes(deps);
   const outlines = strokeOutlines(deps);
+  const scene = deps.scene as { removalClosure?(ids: readonly string[]): readonly string[] } | undefined;
   for (let i = all.length - 1; i >= 0; i--) {
     const target = all[i];
     const result = snipPathAt(target.path, outlinesBesides(outlines, target.id), press.at, { radius: press.radiusPx, scale: press.scale });
-    if (result) return { target, result };
+    if (!result) continue;
+    // Snipping a stroke away whole deletes it, and with it every node depending on it: pass over such a stroke.
+    if (result.path.commands.length === 0 && (scene?.removalClosure?.([target.id]).length ?? 1) !== 1) continue;
+    return { target, result };
   }
   return null;
 }
@@ -39,7 +43,9 @@ export function planSnip(
  * between the nearest crossings on either side — with any other node's
  * outline, or with itself — as `snipPathAt` cuts it. The topmost stroke
  * within `radiusPx` of the press (default 6) is the one snipped; a stroke
- * with nothing left is deleted. Params: `press`, a world point,
+ * with nothing left is deleted, unless deleting it would also remove nodes
+ * that depend on it, when it is passed over for the stroke under it (a
+ * partial snip of such a stroke is still made, since the node survives). Params: `press`, a world point,
  * which a click binding supplies, and `radiusPx`, which the last-operation
  * panel changes.
  */
