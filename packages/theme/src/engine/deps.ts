@@ -151,6 +151,19 @@ export function axisDependencies(definition: ThemeDefinition, lookup?: Lookup): 
   const nodes = new Map<string, Node>();
   const scope: StepScope = { axes: def.axes ?? {}, seeds: def.seeds };
   const declaredSteps = (entry: unknown) => stepsOf(entry, scope);
+  /** Each seed a node names, read where it is named: its axes, and the references it holds, which `derive` follows. */
+  const readSeeds = (into: Node): void => {
+    for (const seed of into.seeds) {
+      const s = node();
+      scan(getOwn(def.seeds ?? {}, seed), s);
+      for (const a of s.axes) into.axes.add(a);
+      for (const e of s.edges) into.edges.add(e);
+    }
+  };
+  const scanEntry = (v: unknown, into: Node): void => {
+    scan(v, into);
+    readSeeds(into);
+  };
   const produce = producer(nodes);
   // A descendant's step that replaces an inherited one at only some selections produces it at those, wherever it sits in the order.
   const settles = (token: string, always: boolean) => always && !partly.has(token);
@@ -160,9 +173,10 @@ export function axisDependencies(definition: ThemeDefinition, lookup?: Lookup): 
   for (const [name, ramp] of Object.entries(def.ramps ?? {})) {
     const shape = node();
     scanSteps(ramp, shape);
+    readSeeds(shape);
     nodes.set(stepsKey(name), shape);
     const n = node();
-    scan(ramp, n);
+    scanEntry(ramp, n);
     const always = new Set(alwaysDeclaredSteps(ramp, scope));
     for (const step of declaredSteps(ramp)) {
       if (!replaced.ramps.has(stepKey(name, step))) produce(`${name}-${step}`, n, settles(`${name}-${step}`, always.has(step)));
@@ -171,7 +185,7 @@ export function axisDependencies(definition: ThemeDefinition, lookup?: Lookup): 
   }
   for (const [name, s] of Object.entries(def.scales ?? {})) {
     const n = node();
-    scan(s, n);
+    scanEntry(s, n);
     const always = new Set(alwaysDeclaredSteps(s, scope));
     for (const step of declaredSteps(s)) if (!replaced.scales.has(stepKey(name, step))) produce(`${name}-${step}`, n, settles(`${name}-${step}`, always.has(step)));
   }
@@ -193,7 +207,7 @@ export function axisDependencies(definition: ThemeDefinition, lookup?: Lookup): 
     for (const v of [getOwn(def.pins ?? {}, name), getOwn(def.components ?? {}, name)]) {
       if (v === undefined) continue;
       const n = node();
-      scan(v, n);
+      scanEntry(v, n);
       for (const e of n.edges) add(e);
     }
     return out;
@@ -201,7 +215,7 @@ export function axisDependencies(definition: ThemeDefinition, lookup?: Lookup): 
   const selections = enumerateAxisChoices(def.axes ?? {});
   for (const [name, rule] of Object.entries(def.semantics ?? {})) {
     const n = node();
-    scan(rule, n);
+    scanEntry(rule, n);
     for (const leaf of readableRules(rule)) {
       if ('ref' in leaf) n.edges.add(leaf.ref);
       if ('from' in leaf) {
@@ -226,12 +240,12 @@ export function axisDependencies(definition: ThemeDefinition, lookup?: Lookup): 
   }
   for (const [name, v] of Object.entries(def.components ?? {})) {
     const n = node();
-    scan(v, n);
+    scanEntry(v, n);
     produce(name, n, true);
   }
   for (const [name, v] of Object.entries(def.pins ?? {})) {
     const n = node();
-    scan(v, n);
+    scanEntry(v, n);
     // Where the pin has no value, or a descendant's step replaces an inherited pin, what is under it shows through.
     const under = nodes.get(name);
     if (under && (partly.has(name) || !selections.every((sel) => pinApplies(v, sel, def.seeds ?? {})))) {
@@ -242,18 +256,8 @@ export function axisDependencies(definition: ThemeDefinition, lookup?: Lookup): 
 
   const order = Object.keys(def.axes ?? {});
   const sorted = (s: Set<string>) => order.filter((a) => s.has(a));
-  const ownOf = (n: Node) => {
-    const out = new Set(n.axes);
-    for (const seed of n.seeds) {
-      const s = node();
-      scan(getOwn(def.seeds ?? {}, seed), s);
-      for (const a of s.axes) out.add(a);
-    }
-    return out;
-  };
-
   const ownSets = new Map<string, Set<string>>();
-  for (const [name, n] of nodes) ownSets.set(name, ownOf(n));
+  for (const [name, n] of nodes) ownSets.set(name, new Set(n.axes));
 
   const all = closure(nodes, ownSets);
 
