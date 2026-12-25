@@ -8,13 +8,18 @@ import { join } from 'node:path';
 /**
  * A fetch that fails on a non-2xx answer, so a block page is never parsed as
  * the source, and on no answer within `ms`, so a stalled source cannot hang the run.
+ * A caller's own `init.signal` still cancels it, rejecting with the caller's reason.
  */
 export async function get(url, init = {}, ms = 30_000) {
+  const timeout = AbortSignal.timeout(ms);
+  const signal = init.signal ? AbortSignal.any([init.signal, timeout]) : timeout;
   let r;
   try {
-    r = await fetch(url, { ...init, signal: AbortSignal.timeout(ms) });
+    r = await fetch(url, { ...init, signal });
   } catch (e) {
-    if (e?.name === 'TimeoutError') throw new Error(`gen-brand-colors: ${url} gave no answer in ${ms} ms`);
+    // Only this function's own timeout is "no answer in ms"; a caller's abort,
+    // even a timeout of its own, keeps the caller's reason.
+    if (timeout.aborted && e === timeout.reason) throw new Error(`gen-brand-colors: ${url} gave no answer in ${ms} ms`);
     throw e;
   }
   if (!r.ok) throw new Error(`gen-brand-colors: ${url} answered ${r.status} ${r.statusText}`);

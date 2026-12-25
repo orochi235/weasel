@@ -143,6 +143,33 @@ describe('get', () => {
     vi.stubGlobal('fetch', (_url: string, init: RequestInit) => new Promise((_, reject) => init.signal?.addEventListener('abort', () => reject(init.signal?.reason))));
     await expect(get('https://example.test/', {}, 10)).rejects.toThrow(/gen-brand-colors: https:\/\/example.test\/ gave no answer in 10 ms/);
   });
+
+  const hanging = (_url: string, init: RequestInit) =>
+    new Promise((_, reject) => {
+      if (init.signal?.aborted) reject(init.signal.reason);
+      init.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+    });
+
+  it("rejects with the caller's reason when the caller aborts before the timeout", async () => {
+    vi.stubGlobal('fetch', hanging);
+    const caller = new AbortController();
+    const reason = new Error('caller gave up');
+    const pending = get('https://example.test/', { signal: caller.signal }, 10_000);
+    caller.abort(reason);
+    await expect(pending).rejects.toBe(reason);
+  });
+
+  it('rejects at once on a signal that is already aborted', async () => {
+    const fetch = vi.fn(hanging);
+    vi.stubGlobal('fetch', fetch);
+    const reason = new Error('already cancelled');
+    await expect(get('https://example.test/', { signal: AbortSignal.abort(reason) }, 10_000)).rejects.toBe(reason);
+  });
+
+  it("does not report a caller's own timeout as this function's", async () => {
+    vi.stubGlobal('fetch', hanging);
+    await expect(get('https://example.test/', { signal: AbortSignal.timeout(5) }, 10_000)).rejects.toMatchObject({ name: 'TimeoutError' });
+  });
 });
 
 describe('writeTogether', () => {
