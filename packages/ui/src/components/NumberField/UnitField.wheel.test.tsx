@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { describe, it, expect, vi } from 'vitest';
+import * as fc from 'fast-check';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { UnitField } from './UnitField';
 
@@ -29,6 +30,31 @@ describe('UnitField wheel', () => {
     field.focus();
     for (let i = 0; i < 30; i++) expect(wheel(field, 4)).toBe(true);
     expect(onChange).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([[24, 4], [32, 3]])('steps twice for 96 px however it is sliced (%i px × %i)', (delta, count) => {
+    const onChange = vi.fn();
+    render(<UnitField value={5} onChange={onChange} aria-label="Width" />);
+    const field = screen.getByRole('spinbutton', { name: 'Width' });
+    field.focus();
+    for (let i = 0; i < count; i++) wheel(field, delta);
+    expect(onChange).toHaveBeenCalledTimes(2);
+  });
+
+  it('steps once per 48 px of a distance sliced into events smaller than a step', () => {
+    fc.assert(
+      fc.property(fc.array(fc.integer({ min: 1, max: 47 }), { minLength: 1, maxLength: 40 }), (slices) => {
+        const onChange = vi.fn();
+        const { unmount } = render(<UnitField value={5} onChange={onChange} aria-label="Width" />);
+        const field = screen.getByRole('spinbutton', { name: 'Width' });
+        field.focus();
+        for (const d of slices) wheel(field, d);
+        unmount();
+        const total = slices.reduce((a, b) => a + b, 0);
+        expect(onChange).toHaveBeenCalledTimes(Math.floor(total / 48));
+      }),
+      { numRuns: 40 },
+    );
   });
 
   it('steps once for a notch however far it reaches', () => {

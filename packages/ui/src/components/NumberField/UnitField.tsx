@@ -283,7 +283,7 @@ function UnitFieldBody({
 const WHEEL_STEP_PX = 3 * WHEEL_LINE_PX;
 
 /** The wheel steps only a focused field, so scrolling past one changes nothing. One step per `WHEEL_STEP_PX` of travel,
- *  and at most one per event; a ctrl+wheel, a trackpad pinch, is left to zoom the page. Not passive, so a step can keep the page from scrolling under it; a wheel that cannot
+ *  and at most one per event, whole steps past the first in one event dropped; a ctrl+wheel, a trackpad pinch, is left to zoom the page. Not passive, so a step can keep the page from scrolling under it; a wheel that cannot
  *  step scrolls it. */
 function useWheelSteps(
   input: RefObject<HTMLInputElement | null>,
@@ -306,7 +306,8 @@ function useWheelSteps(
       const dy = wheelPixels(e, { x: window.innerWidth, y: window.innerHeight }).y;
       travel = Math.sign(dy) === Math.sign(travel) ? travel + dy : dy;
       if (Math.abs(travel) < WHEEL_STEP_PX) return;
-      travel = 0;
+      // The distance past the step counts toward the next, so the count follows distance however it is sliced.
+      travel %= WHEEL_STEP_PX;
       spin.current(key, true);
     };
     const onBlur = () => { travel = 0; };
