@@ -152,6 +152,11 @@ export function PropertyRow(props: PropertyRowProps) {
   ) : (
     own
   );
+  // What holds the row's controls: its children, and its readout, which may be a control of its own (a slider's
+  // editable one, or a kit input). Mounted whether or not the row is held, so a toggle does not remount either.
+  const hold = (node: ReactNode) => (
+    <ReasonTold reason={why} by={helpId}>{holdScope(holds ? props : { ...props, disabled: false }, node)}</ReasonTold>
+  );
   const head = (
     <span className={s.rowLabel} ref={labelRef}>
       {description || why || drawn(autoValue) ? (
@@ -162,11 +167,11 @@ export function PropertyRow(props: PropertyRowProps) {
         name
       )}
       {onReset && <ResetControl name={typeof label === 'string' ? label : 'this setting'} onReset={onReset} disabled={disabled} />}
-      {drawn(readout) && !trailing && <em className={s.readout} {...{ [ROW_READOUT_ATTR]: '' }}>{readout}</em>}
+      {drawn(readout) && !trailing && <em className={s.readout} {...{ [ROW_READOUT_ATTR]: '' }}>{hold(readout)}</em>}
     </span>
   );
   const scope = useMemo(() => ({ ...state, label }), [state, label]);
-  const tail = trailing ? <em className={`${s.readout} ${s.readoutAfter}`} {...{ [ROW_READOUT_ATTR]: '' }}>{readout}</em> : null;
+  const tail = trailing ? <em className={`${s.readout} ${s.readoutAfter}`} {...{ [ROW_READOUT_ATTR]: '' }}>{hold(readout)}</em> : null;
   const { invalid, describedBy, message } = useRowError(error);
   const multi = { [ROW_ATTR]: '', ...(multiline ? { 'data-multiline': '' } : {}), ...(changed ? { 'data-changed': '' } : {}), ...(mixed ? { 'data-mixed': '' } : {}), ...(disabled ? { 'data-disabled': '' } : {}), ...(invalid ? { 'data-invalid': '' } : {}) };
   const { target, claim, arrived } = useRowLabelTarget(rowEl, group ? undefined : htmlFor);
@@ -175,7 +180,7 @@ export function PropertyRow(props: PropertyRowProps) {
     [group, htmlFor, labelId, label, describedBy, invalid, claim, arrived],
   );
   // The readout in the head is the row's too: a slider's names itself after the label as its track does.
-  const control = <InsideRow scope={scope}><ReasonTold reason={why} by={helpId}>{holdScope(holds ? props : { ...props, disabled: false }, children)}</ReasonTold></InsideRow>;
+  const control = <InsideRow scope={scope}>{hold(children)}</InsideRow>;
   const body = (
     <FieldScope value={field}>
       {head}
