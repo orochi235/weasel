@@ -155,7 +155,9 @@ describe("useVisibleRaf phase: 'update'", () => {
     expect(seen).toEqual(['update', 'a', 'b']);
   });
 
-  it('runs a paint an update canceled and asked for again from inside the paint\'s own frame next frame, once', () => {
+  // The replacement is a paint asked for from inside an update's frame, so it runs right after that update, in the frame
+  // the update wrote; the paint whose frame ran the update leaves it alone rather than consuming it.
+  it('runs a paint an update canceled and asked for again from inside the paint\'s own frame once, as the replacement', () => {
     const clock = makeClock();
     const paint = { current: null as VisibleRaf | null };
     const update = { current: null as VisibleRaf | null };
@@ -172,11 +174,10 @@ describe("useVisibleRaf phase: 'update'", () => {
     );
     act(() => { paint.current!.request(); update.current!.request(); });
     act(() => { clock.flush(); });
-    expect(painted).toEqual([]);
+    expect(painted).toEqual([16]);
     act(() => { clock.flush(); });
-    expect(painted).toEqual([32]);
     act(() => { clock.flush(); });
-    expect(painted).toEqual([32]);
+    expect(painted).toEqual([16]);
   });
 
   it('leaves loops on another clock alone', () => {
