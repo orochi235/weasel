@@ -31,3 +31,16 @@ describe('ValueAtPath', () => {
     expectTypeOf<ValueAtPath<{ shape: Shape }, 'shape.corner'>>().toEqualTypeOf<unknown>();
   });
 });
+
+describe('ValueAtPath through an index signature', () => {
+  it('reads a numeric index signature at a numeric segment', () => {
+    expectTypeOf<ValueAtPath<{ weights: Record<number, number> }, 'weights.0'>>().toEqualTypeOf<number>();
+  });
+
+  it('reads both literal keys and an index signature of one record', () => {
+    type Config = { slots: { first: string; [k: number]: boolean } };
+    expectTypeOf<ValueAtPath<Config, 'slots.first'>>().toEqualTypeOf<string>();
+    expectTypeOf<ValueAtPath<Config, 'slots.3'>>().toEqualTypeOf<boolean>();
+  });
+});
+

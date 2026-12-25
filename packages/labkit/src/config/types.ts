@@ -352,9 +352,17 @@ export type ConfigPath<T> = unknown extends T
       }[keyof T]
     : never;
 
-/** The key of `T` a dotted path's segment `S` names, a numeric key included. */
+/** The key of `T` a dotted path's segment `S` names, a numeric key and an index signature included:
+ *  a segment names a key when it is one of the strings the key spells (`'0'` is a `${number}`), and
+ *  a segment not yet narrowed to one (`string`) names every key it could be. */
 export type ConfigKeyNamed<T, S extends string> = {
-  [K in keyof T]-?: K extends string | number ? (`${K}` extends S ? K : never) : never;
+  [K in keyof T]-?: K extends string | number
+    ? S extends `${K}`
+      ? K
+      : `${K}` extends S
+        ? K
+        : never
+    : never;
 }[keyof T];
 
 /** {@link ValueAtPath} in each member of the union `T`, `never` where a member has no such path. */
