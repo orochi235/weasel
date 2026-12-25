@@ -7,7 +7,8 @@ import {
   resolvePrefGroupConditions,
 } from '@weasel-js/prefs';
 import { entryAt } from './drawsOwn';
-import { setOwn } from './path';
+import { loosePathsIn } from './loosePaths';
+import { ownAt, setOwn } from './path';
 import { hasStoredDefault } from './storedDefault';
 import type { ResolvedConfig, SectionSpec } from './types';
 
@@ -110,30 +111,33 @@ function groupOf(resolved: ResolvedConfig, group: PrefGroup, path: string): Pref
   return { ...(leaf as PrefObject), group: look } as PrefLeaf;
 }
 
+/** `group`'s children as members, in the order a panel draws them: its loose children first, then each of its
+ *  sections in turn, their members in the section's own order. An object lists integer keys ahead of every
+ *  other, and a loose integer key comes first here anyway. */
 function membersOf(
   resolved: ResolvedConfig,
   group: PrefGroup,
   at: string,
 ): Record<string, PrefLeaf | PrefSection> {
   const out: Record<string, PrefLeaf | PrefSection> = {};
-  const specs = resolved.sections.filter((s) => s.at === at);
   const taken = new Set(Object.keys(group.children));
-  const opened = new Map<SectionSpec, PrefSection>();
-  for (const [key, child] of Object.entries(group.children)) {
-    const path = at === '' ? key : `${at}.${key}`;
-    const node = isPrefLeaf(child) ? leafOf(resolved, child, path) : groupOf(resolved, child, path);
-    const spec = specs.find((s) => s.paths.includes(path));
-    if (spec === undefined) {
-      setOwn(out, key, node);
-      continue;
+  const keyOf = (path: string): string => (at === '' ? path : path.slice(at.length + 1));
+  const nodeAt = (path: string): PrefLeaf | undefined => {
+    const child = ownAt(group.children, keyOf(path)) as PrefGroup['children'][string] | undefined;
+    if (child === undefined) return undefined;
+    return isPrefLeaf(child) ? leafOf(resolved, child, path) : groupOf(resolved, child, path);
+  };
+  for (const path of loosePathsIn(resolved, group, at)) {
+    const node = nodeAt(path);
+    if (node !== undefined) setOwn(out, keyOf(path), node);
+  }
+  for (const spec of resolved.sections.filter((s) => s.at === at)) {
+    const section = sectionOf(spec);
+    for (const path of spec.paths) {
+      const node = nodeAt(path);
+      if (node !== undefined) setOwn(section.members as Record<string, PrefLeaf>, keyOf(path), node);
     }
-    let section = opened.get(spec);
-    if (section === undefined) {
-      section = sectionOf(spec);
-      opened.set(spec, section);
-      setOwn(out, claimSlug(spec.label, taken), section);
-    }
-    setOwn(section.members as Record<string, PrefLeaf | PrefSection>, key, node);
+    if (Object.keys(section.members).length > 0) setOwn(out, claimSlug(spec.label, taken), section);
   }
   return out;
 }

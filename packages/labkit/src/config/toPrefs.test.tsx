@@ -88,6 +88,27 @@ describe('a section titled with digits alone', () => {
   });
 });
 
+describe('the order of an exported schema', () => {
+  it('is the order the panel draws: loose rows first, then each section, a numeric loose key among them', () => {
+    const mixed = resolveConfigSchema(
+      f.schema({
+        0: f.number(0).section('Display'),
+        size: f.number(1).section('Display'),
+        1: f.boolean(true),
+        name: f.string(''),
+        grid: f.boolean(false).section('Grid'),
+        look: f.group({ a: f.number(0).section('Inner'), b: f.number(0) }),
+      }),
+      [],
+    );
+    const out = prefsFromConfig(mixed);
+    expect(Object.keys(out.members)).toEqual(['1', 'name', 'look', 'display', 'grid']);
+    expect(Object.keys((out.members.display as PrefSection).members)).toEqual(['0', 'size']);
+    const look = out.members.look as PrefLeaf & { children: Record<string, unknown> };
+    expect(Object.keys(look.children)).toEqual(['b', 'inner']);
+  });
+});
+
 describe('an exported group holding an encoded leaf', () => {
   it('leaves that leaf out of the default, as holding nothing reads as its default', () => {
     const door = {
