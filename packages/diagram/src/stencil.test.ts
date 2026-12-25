@@ -275,6 +275,24 @@ describe('useStencilInsert', () => {
     }
   });
 
+  it('puts a body drawn into a container on the layer an insert into that container goes on', () => {
+    const scene = createScene<unknown, 'main' | 'over', RectPose>({ systemLayers: [{ id: 'main' }, { id: 'over' }], registry: withDiagramRegistry() });
+    const wrapper = ({ children }: { children: ReactNode }) => createElement(DepRegistryProvider, null, children);
+    const { result } = renderHook(() => {
+      useDepSource('scene', () => scene as never);
+      useStencilInsert(FLOWCHART_STENCILS, { containers: CONTAINER_STENCILS });
+      return useDepRegistry();
+    }, { wrapper });
+    const dep = result.current.get('insert')!;
+    const box = dep.commit({ x: 0, y: 0, width: 400, height: 300 }, { kind: stencilKind('container') } as never)!;
+    const before = scene.get(box)!.layer;
+    const other = before === 'main' ? 'over' : 'main';
+    scene.setLayer(box, other);
+    const id = dep.commit({ x: 200, y: 150, width: 0, height: 0 }, { kind: stencilKind('process') } as never)!;
+    expect(scene.get(id)!.parent).toBe(box);
+    expect(scene.get(id)!.layer).toBe(other);
+  });
+
   it('draws container stencils, and puts a shape drawn in a lane in that lane', () => {
     const { scene, dep } = insertDep({ containers: CONTAINER_STENCILS });
     const pool = dep.commit({ x: 0, y: 0, width: 480, height: 240 }, { kind: stencilKind('pool-rows') } as never)!;
