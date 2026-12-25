@@ -23,13 +23,13 @@ When work merges, retire its entry here in the same change.
 
 ## Geometry
 
-- **(P3) [agent] Outlining a very fine dash takes time that grows with the square of its dashes.** `ringsToPath`
-  (`packages/geom/src/booleans`) tests each edge against every other in its sweep range, and splits edges that run along
-  one another at every corner on them. Measured on the fleet 2026-12-24, a line under a 50-wide stroke, 2,500 dashes:
-  8.8 s with square caps and 15.9 s with round ones on a line 0.001 long, and 0.3 s with butt caps; 40 s for 45,001 butt
-  dashes on a line 100 long. Dashes whose caps fill the gap between them could be one ring before the union: 1917df7704
-  does that in `packages/stroke/src/tessellate`, and took 45,000 square or round ones to under 5 ms. Closes when any dash
-  `dashPattern` lets through (`MAX_DASH_RUNS`) outlines in under 5 s, or that cap is ruled lower.
+- **(P3) [agent] `strokeToPath` of a very fine dash whose dashes stay apart takes time that grows with their count
+  squared.** `crossingsOf` and `windingsAtStart` (`packages/geom/src/booleans`) test each edge against every other in its
+  sweep range. Square and round dashes whose caps meet are one ring since 2026-12-24, which leaves butt caps, tapers, and
+  dashes on a tight curve. Measured on the fleet, a straight line under a 50-wide butt stroke: 0.1 s for 2,501 dashes and
+  21–42 s for 45,001, near `MAX_DASH_RUNS`. A round-capped taper took 0.3 s for 1,001, so by the square about 11 min for
+  45,000 (estimated). A butt dash that crosses itself on a curve also returns every crossing: 16.8 million commands for
+  9,122 dashes. Closes when each of the three finishes in under 5 s at `MAX_DASH_RUNS`, or the cap on runs is ruled lower.
 
 ---
 

@@ -2,11 +2,15 @@ import type { Path } from '@weasel-js/geom';
 import { anchorParamsBetween, extractPolylines, type Polyline, polylineAnchors } from '@weasel-js/geom/tessellate';
 import { dashPattern, dashPhase } from '@weasel-js/paint';
 import { lerp } from '@weasel-js/geom';
-import type { RibbonPolyline } from './expandPolyline';
+import type { RibbonPolyline, RibbonStyle } from './expandPolyline';
+import { capsFill } from './ribbon';
 
 /** A polyline whose points may also carry their arc length along a longer
  *  line it was cut from, which dashing carries to each dash. */
 export type MeasuredPolyline = RibbonPolyline & { lengths?: Float64Array };
+
+/** The caps dashes are drawn with, `width` wide where a polyline carries no widths of its own. */
+type Caps = Pick<RibbonStyle, 'cap' | 'width'>;
 
 /** One "on" run being collected: points with their anchor params and, when
  *  the source carries them, widths, offsets and lengths. */
@@ -75,17 +79,19 @@ function toPolyline(run: Run, closed = false): MeasuredPolyline {
  * `length` is the path length that decision reads, the polylines' own by
  * default; a trimmed stroke passes its untrimmed one. `phases[i]` starts
  * `polylines[i]`'s pattern that far in (see {@link splitForDash}), and
- * `offset`, the stroke's `dashOffset`, moves every one of them further.
+ * `offset`, the stroke's `dashOffset`, moves every one of them further. With
+ * `caps`, a gap along a straight run that they cover (`capsFill`) is drawn as
+ * dash.
  */
 export function dashPolylines(
   polylines: readonly MeasuredPolyline[], pattern: readonly number[] | undefined, phases?: readonly number[],
-  length = polylinesLength(polylines), offset = 0,
+  length = polylinesLength(polylines), offset = 0, caps?: Caps,
 ): MeasuredPolyline[] {
   const dash = dashPattern(pattern, length);
   if (dash === 'solid') return [...polylines];
   if (dash === 'non-finite') return [];
   const at = Number.isFinite(offset) ? offset : 0;
-  return polylines.flatMap((pl, i) => splitForDash(pl, dash, (phases?.[i] ?? 0) + at));
+  return polylines.flatMap((pl, i) => dashRuns(pl, dash, (phases?.[i] ?? 0) + at, caps));
 }
 
 /**
@@ -132,6 +138,11 @@ function noiseFloor(pl: Polyline, length: number, phase: number): number {
  * `pl`'s first point sits, so a run cut from a longer line keeps its pattern.
  */
 export function splitForDash(pl: MeasuredPolyline, pattern: readonly number[], phase = 0): MeasuredPolyline[] {
+  return dashRuns(pl, pattern, phase);
+}
+
+/** {@link splitForDash}, with neighboring dashes on one segment of `pl` as one dash where `caps` fill the gap between them. */
+function dashRuns(pl: MeasuredPolyline, pattern: readonly number[], phase: number, caps?: Caps): MeasuredPolyline[] {
   const length = polylineLength(pl);
   const dash = dashPattern(pattern, length);
   if (dash === 'solid') return [pl];
@@ -148,6 +159,21 @@ export function splitForDash(pl: MeasuredPolyline, pattern: readonly number[], p
     x: pl.points[i * 2], y: pl.points[i * 2 + 1], a: plA[i], b: plB[i], t: plT[i],
     w: W ? W[i] : 0, o: O ? O[i] : 0, l: L ? L[i] : 0, v: V ? V[i] : 0,
   });
+
+  // The segment the dash being collected starts on, and the one the last finished dash lies whole on, or -1.
+  let from = 0, lastOn = -1;
+  const finish = (run: Run, on: number, tangent?: readonly [number, number]): void => {
+    const made: MeasuredPolyline & RibbonPolyline = { ...toPolyline(run), ...(tangent && { tangent }) };
+    const whole = from === on ? on : -1;
+    const last = out[out.length - 1];
+    // A closed line's first dash may yet be joined to its last one, across the seam.
+    if (caps && whole >= 0 && whole === lastOn && !(pl.closed && out.length === 1) && last && fills(last, made, caps)) {
+      extendTo(last, made);
+      return;
+    }
+    out.push(made);
+    lastOn = whole;
+  };
 
   const tol = noiseFloor(pl, length, phase);
   let dashIdx = 0;
@@ -175,12 +201,13 @@ export function splitForDash(pl: MeasuredPolyline, pattern: readonly number[], p
 
   // The direction of the segment being walked: what a zero-length dash's square cap faces.
   let tangent: readonly [number, number] = [1, 0];
-  const flushAndAdvance = (at: At) => {
-    if (cur && cur.pts.length >= 4) out.push({ ...toPolyline(cur), tangent });
+  const flushAndAdvance = (at: At, on: number, next: number) => {
+    if (cur && cur.pts.length >= 4) finish(cur, on, tangent);
     dashIdx = (dashIdx + 1) % dash.length;
     dashRemaining = dash[dashIdx];
     onPhase = !onPhase;
     cur = onPhase ? runFrom(at, has) : null;
+    from = next;
   };
 
   let prevX = pl.points[0], prevY = pl.points[1];
@@ -207,7 +234,7 @@ export function splitForDash(pl: MeasuredPolyline, pattern: readonly number[], p
         dashRemaining -= segLen;
         prevX = end.x; prevY = end.y;
         segLen = 0;
-        if (dashRemaining <= tol && !(onPhase && i === seamSeg)) flushAndAdvance(end);
+        if (dashRemaining <= tol && !(onPhase && i === seamSeg)) flushAndAdvance(end, i, i + 1);
       } else {
         traveled += dashRemaining;
         const frac = traveled / segFullLen;
@@ -220,7 +247,7 @@ export function splitForDash(pl: MeasuredPolyline, pattern: readonly number[], p
         if (onPhase && cur) extend(cur, mid);
         prevX = mid.x; prevY = mid.y;
         segLen = Math.hypot(end.x - prevX, end.y - prevY);
-        flushAndAdvance(mid);
+        flushAndAdvance(mid, i, i);
       }
     }
   }
@@ -234,11 +261,34 @@ export function splitForDash(pl: MeasuredPolyline, pattern: readonly number[], p
       pts: twice(tail.pts)!, a: twice(tail.a)!, b: twice(tail.b)!, t: twice(tail.t)!,
       w: twice(tail.w), o: twice(tail.o), l: twice(tail.l), v: twice(tail.v), origin: tail.origin,
     };
-    out.push({ ...toPolyline(dot), tangent });
+    from = segCount - 1;
+    finish(dot, from, tangent);
     return out;
   }
-  if (tail && tail.pts.length >= 4) closeOut(pl, tail, out, tol);
+  if (tail && tail.pts.length >= 4) {
+    if (pl.closed) closeOut(pl, tail, out, tol);
+    else finish(tail, tail.pts.length === 4 ? segCount - 1 : -1);
+  }
   return out;
+}
+
+/** Whether `a` and `b`, dashes on one segment, are one width throughout, and `caps` that wide fill the gap between them. */
+function fills(a: MeasuredPolyline, b: MeasuredPolyline, caps: Caps): boolean {
+  const even = (x: Float32Array | undefined, y: Float32Array | undefined): boolean =>
+    !x || !y || (x[0] === x[1] && y[0] === x[0] && y[1] === x[0]);
+  return even(a.widths, b.widths) && even(a.offsets, b.offsets)
+    && Math.hypot(b.points[0] - a.points[2], b.points[1] - a.points[3]) <= capsFill(caps.cap, a.widths ? a.widths[0] : caps.width);
+}
+
+/** Moves the end of `a`, a dash on one segment, to that of `b`, a later one on it. */
+function extendTo(a: MeasuredPolyline, b: MeasuredPolyline): void {
+  a.points[2] = b.points[2];
+  a.points[3] = b.points[3];
+  a.anchorA![1] = b.anchorA![1];
+  a.anchorB![1] = b.anchorB![1];
+  a.anchorT![1] = b.anchorT![1];
+  if (a.lengths && b.lengths) a.lengths[1] = b.lengths[1];
+  if (a.bevels && b.bevels) a.bevels[1] = b.bevels[1];
 }
 
 /** The index of `pl`'s last closed-loop segment longer than `tol`. */
