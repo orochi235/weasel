@@ -12,6 +12,12 @@ export interface FramePoint {
   scale: { x: number; y: number };
 }
 
+/** Where a point on a shadow host lands in its open shadow tree, or null with nothing nearer to land on. */
+function intoShadow(host: Element, x: number, y: number): Element | null {
+  const inner = host.shadowRoot?.elementFromPoint?.(x, y) ?? null;
+  return inner === host ? null : inner;
+}
+
 /** Where a client point lands in `frame`'s document's client px, and how much it is scaled on each axis: through the
  *  inverse of {@link elementMapOf}, so a mirrored or turned frame is met where it is drawn. */
 function intoFrameBox(
