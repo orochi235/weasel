@@ -1,7 +1,7 @@
 import { withKitRegistry } from './kitRegistry';
 import { createArrivalWindow } from './arrivalWindow';
 import { documentReads, sceneMutators } from './sceneMutators';
-import { registerLayoutWriter } from './layoutWriters';
+import { registerLayoutBracket } from './layoutWriters';
 import { createNotifier, type Notifier } from './notifier';
 import type { SerializedDoc } from './docValues';
 import { sceneChanges } from './sceneChanges';
@@ -302,7 +302,7 @@ function buildScene<TData, TLayer extends string, TPose>(
     changesSince: touches.changesSince,
   };
   sessions.serve(scene);
-  registerLayoutWriter(scene, writePose);
+  registerLayoutBracket(scene, poseWrites.layout);
 
   const initial = installQuantize(scene, options.quantize, initialNodes(registry, scene), initialDoc);
   if (initial) {

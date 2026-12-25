@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { POSE, makeScene } from './testing/makeScene';
+import { createEditingSession } from './editingSession';
 import { documentReads, sceneMutators } from './sceneMutators';
 import { scenePoseAdapter } from './scenePoseAdapter';
 import { SceneMembershipError } from './staleReplay';
@@ -98,6 +99,23 @@ describe('sceneMutators.setLayoutPose', () => {
     sceneMutators(s).setLayoutPose(id, to);
     expect(s.get(id)?.pose).toEqual(to);
     expect(origins).toEqual(['layout']);
+  });
+});
+
+describe('sceneMutators.setLayoutPose through an editing session', () => {
+  it('reports a layout write, and a read-only session refuses it', () => {
+    const s = makeScene();
+    const id = s.add({ kind: 'mark', layer: 'structures', pose: POSE, data: { label: 'm' } });
+    const origins: string[] = [];
+    s.onPoseWrite((writes) => { for (const w of writes) origins.push(w.origin); });
+    const to = { ...POSE, x: POSE.x + 5 };
+    sceneMutators(createEditingSession(s)).setLayoutPose(id, to);
+    expect(s.get(id)?.pose).toEqual(to);
+    expect(origins).toEqual(['layout']);
+
+    const readOnly = createEditingSession(s, { readOnly: true });
+    expect(() => sceneMutators(readOnly).setLayoutPose(id, POSE)).toThrow();
+    expect(s.get(id)?.pose).toEqual(to);
   });
 });
 

@@ -16,7 +16,7 @@ export const PART_CACHE_ALLOWED = new Map([
   ['packages/core/src/core/scene/childList.ts', 'deleted when the node is handed the list on its first child, and read without being made'],
   ['packages/core/src/core/scene/editingSession.ts', 'set at creation from creation arguments, and read without being made'],
   ['packages/core/src/core/scene/composeFrame.ts', 'counts in-place edits per pose, bumped by markPoseEdited and read without being made'],
-  ['packages/core/src/core/scene/layoutWriters.ts', 'set by each scene to a writer over its own internals, and read with a fallback without being made'],
+  ['packages/core/src/core/scene/layoutWriters.ts', 'set by each scene to the bracket over its own pose-write log, and read with a fallback without being made'],
   ['packages/core/src/core/scene/inheritedPaint.ts', 'replaced each time the resolved fill or stroke changes'],
   ['packages/core/src/core/scene/nodeAsShown.ts', ['replaced when the overrides, the stored data or their generation change', 2]],
   ['packages/core/src/core/scene/nodeMemo.ts', 'entries are replaced on drop and read in several functions'],
