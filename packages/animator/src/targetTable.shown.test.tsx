@@ -109,3 +109,18 @@ describe("a target table's type", () => {
     expect(createTargetTable(kept).shown).toBeInstanceOf(Float32Array);
   });
 });
+
+describe('a Float32 table row read between frames', () => {
+  it('rounds once, as the target reads it, through `shown` and through readInto', () => {
+    const { animator } = setup();
+    const t = createTargetTable({ axes: 1, shown: Float32Array });
+    const row = t.add([1]);
+    const target = t.target(row);
+    act(() => { animator.tween({ target, to: 100000001, ms: 1000, easing: linear }); });
+    expect(target.read()).toEqual([1]);
+    expect(t.shown[row]).toBe(1);
+    const out = new Float32Array(1);
+    target.readInto(out);
+    expect(out[0]).toBe(1);
+  });
+});
