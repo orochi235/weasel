@@ -15,7 +15,7 @@ export interface ErAttribute {
 }
 
 export type ErStmt =
-  | { kind: 'entity'; id: string; label?: string; attributes: ErAttribute[]; cssClass?: string; line: number }
+  | { kind: 'entity'; id: string; label?: string; attributes: ErAttribute[]; classes: string[]; line: number }
   | { kind: 'relation'; from: string; to: string; fromCard: ErCardinality; toCard: ErCardinality; dashed: boolean; label: string; line: number }
   | { kind: 'direction'; value: MermaidDirection; line: number }
   | { kind: 'style'; text: string; line: number };
@@ -31,7 +31,7 @@ type RightEnd = 'o|' | '||' | 'o{' | '|{';
 const LEFT: Readonly<Record<LeftEnd, ErCardinality>> = { '|o': 'zero-one', '||': 'one', '}o': 'zero-many', '}|': 'one-many' };
 const RIGHT: Readonly<Record<RightEnd, ErCardinality>> = { 'o|': 'zero-one', '||': 'one', 'o{': 'zero-many', '|{': 'one-many' };
 const RELATION = /^([\w-]+)\s*(\|o|\|\||\}o|\}\|)(--|\.\.)(o\||\|\||o\{|\|\{)\s*([\w-]+)\s*:\s*(.*)$/s;
-const ENTITY = /^([\w-]+)(?:\s*\[\s*(?:"([^"]*)"|([^\]]*))\s*\])?(?::::([\w-]+))?\s*(\{\s*\}?)?$/;
+const ENTITY = /^([\w-]+)(?:\s*\[\s*(?:"([^"]*)"|([^\]]*))\s*\])?(?::::([\w-]+(?:\s*,\s*[\w-]+)*))?\s*(\{\s*\}?)?$/;
 /** An attribute line: a type, a name, keys, and a quoted comment. */
 export const ATTRIBUTE = /^(\S+)\s+(\S+)(?:\s+((?:PK|FK|UK)(?:\s*,\s*(?:PK|FK|UK))*))?(?:\s+"([^"]*)")?$/;
 
@@ -45,7 +45,7 @@ function attributeOf({ text, line }: Statement): ErAttribute {
 }
 
 function entityOf(m: RegExpExecArray, lines: readonly Statement[], at: { i: number }, line: number): ErStmt {
-  const [, id, quoted, plain, cssClass, open] = m as unknown as (string | undefined)[];
+  const [, id, quoted, plain, classList, open] = m as unknown as (string | undefined)[];
   const attributes: ErAttribute[] = [];
   if (open !== undefined && !open.includes('}')) {
     for (;;) {
@@ -58,9 +58,8 @@ function entityOf(m: RegExpExecArray, lines: readonly Statement[], at: { i: numb
   // A quoted alias names the entity even when empty; a bare one only when it holds text.
   const label = quoted ?? (plain?.trim() || undefined);
   return {
-    kind: 'entity', id: id!, attributes, line,
+    kind: 'entity', id: id!, attributes, line, classes: classList === undefined ? [] : classList.split(/\s*,\s*/),
     ...(label !== undefined ? { label } : {}),
-    ...(cssClass !== undefined ? { cssClass } : {}),
   };
 }
 

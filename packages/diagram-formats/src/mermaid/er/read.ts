@@ -40,7 +40,7 @@ export function readErDiagram(text: string): ImportResult {
       const e = entity(s.id);
       if (s.label !== undefined) e.label = decodeEntities(s.label, true);
       e.attributes.push(...s.attributes);
-      if (s.cssClass !== undefined) styles.assign(s.id, s.cssClass);
+      for (const name of s.classes) styles.assign(s.id, name);
     } else if (s.kind === 'relation') {
       entity(s.from);
       entity(s.to);

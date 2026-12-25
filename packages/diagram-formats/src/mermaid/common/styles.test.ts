@@ -31,3 +31,25 @@ describe('stroke-dasharray:none', () => {
     expect(flow('flowchart TD\nA-.->B\nlinkStyle 0 stroke-dasharray: none').data.edges[0]!.colors).toMatchObject({ dash: [] });
   });
 });
+
+describe('lists in class, classDef, style, and :::', () => {
+  const colors = (text: string, id: string) => nodeOf(er(`erDiagram\nA\nB\n${text}`).data.nodes, id).colors;
+
+  it('gives every id of `class A, B important` the class', () => {
+    const text = 'classDef important fill:#ff0000\nclass A, B important';
+    expect(colors(text, 'A')).toEqual({ fill: '#ff0000' });
+    expect(colors(text, 'B')).toEqual({ fill: '#ff0000' });
+  });
+
+  it('gives an id every class of `class A red,thick`, in order', () => {
+    const text = 'classDef red fill:#ff0000,stroke-width:1\nclassDef thick stroke-width:4\nclass A red, thick';
+    expect(colors(text, 'A')).toEqual({ fill: '#ff0000', strokeWidth: 4 });
+    expect(colors('classDef red fill:#ff0000\nclassDef thick stroke-width:4\nA:::red,thick', 'A')).toEqual({ fill: '#ff0000', strokeWidth: 4 });
+  });
+
+  it('defines every name of `classDef a, b` and styles every id of `style A,B`', () => {
+    expect(colors('classDef a, b fill:#ff0000\nclass B b', 'B')).toEqual({ fill: '#ff0000' });
+    expect(colors('style A,B fill:#ff0000', 'A')).toEqual({ fill: '#ff0000' });
+    expect(colors('style A , B fill:#ff0000', 'B')).toEqual({ fill: '#ff0000' });
+  });
+});
