@@ -1,5 +1,5 @@
 ---
-'@weasel-js/devtools': patch
+'@weasel-js/devtools': minor
 ---
 
 `ResolutionView` picks every gesture a binding can name, so held-key, hover, long-press, pinch, touch, drop, carry and paste bindings can be inspected

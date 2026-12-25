@@ -139,8 +139,9 @@ export function ResolutionView({
     setLiveCandidates((prev) => (candidatesKey(prev) === candidatesKey(next) ? prev : next));
   };
   useLayoutEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- The canvas publishes its context at commit.
     readLive();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- readLive reads these; the canvas publishes its context at commit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- readLive reads these.
   }, [resolve, input, actions, activeToolId, hotkeyStack, tools, bindingOverrides]);
   usePoll(readLive, REREAD_MS, resolve !== undefined);
 

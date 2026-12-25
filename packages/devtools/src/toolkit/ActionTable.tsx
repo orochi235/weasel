@@ -132,7 +132,7 @@ function renderSpec(spec: GestureSpec): ReactNode {
  * (`drag:middle`, `wheel:up`, `hover:leave`, `multiTouch:3`), a target (`(empty)`), and a hover's held button.
  */
 function specLabel(spec: GestureSpec): string {
-  const [row] = buildRouteRegistry([{ id: '', bindings: [{ spec, actionId: '' }] }]);
+  const [row] = buildRouteRegistry([{ id: '', eligibility: { always: true }, bindings: [{ spec, actionId: '' }] }]);
   if (!row) return spec.kind;
   const args = row.argAlternatives ?? (row.arg === undefined ? [] : [row.arg]);
   if (spec.kind === 'key' || spec.kind === 'keyHeld') return `${spec.kind}(${args.map(keyRouteName).join(' | ')})`;
