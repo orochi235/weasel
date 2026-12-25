@@ -19,8 +19,8 @@ export interface ViewEdge {
 
 export interface GraphView {
   readonly nodes: ReadonlyMap<string, ViewNode>;
-  /** Every def a wrapper holds, live, leaving or fading out from a replace. */
-  readonly defs: ReadonlySet<GraphNodeDef>;
+  /** Whether some graph holds `def`: live, leaving or fading out from a replace, in this graph or another. */
+  held(def: GraphNodeDef): boolean;
   readonly edges: readonly ViewEdge[];
 }
 
@@ -39,10 +39,10 @@ const toPort = (to: GraphTarget): string => ('output' in to ? '' : to.port);
 export function validatePatches(view: GraphView, patches: readonly GraphPatch[]): void {
   const nodes = new Map(view.nodes);
   let edges = [...view.edges];
-  const defs = new Set(view.defs);
+  const taken = new Set<GraphNodeDef>();
   const take = (id: string, def: GraphNodeDef): void => {
-    if (defs.has(def)) throw defInUse(id);
-    defs.add(def);
+    if (view.held(def) || taken.has(def)) throw defInUse(id);
+    taken.add(def);
   };
   const live = (id: string): ViewNode => {
     const n = nodes.get(id);

@@ -4,7 +4,8 @@ import { blocked, drop, findLive, logical, reaches, touches, type Edge } from '.
 import { createFader } from './fader';
 import { replaceDef } from './replace';
 import type { GraphNodeDef, GraphTarget } from './types';
-import { closesCycle, defInUse, duplicateNode, noNode, noParam, noPort } from './errors';
+import { checkFree, held } from './claims';
+import { closesCycle, duplicateNode, noNode, noParam, noPort } from './errors';
 import type { GraphView } from './validate';
 import { createWrapper, releaseWrapper, runEach, type NodeWrapper } from './wrapper';
 
@@ -29,23 +30,9 @@ function target(live: (id: string) => NodeWrapper, to: GraphTarget): [NodeWrappe
   return [w, to.port];
 }
 
-/** Every def `ws` hold: each one's live def and those a replace is fading out. */
-function heldDefs(ws: Iterable<NodeWrapper>): Set<GraphNodeDef> {
-  const defs = new Set<GraphNodeDef>();
-  for (const w of ws) {
-    defs.add(w.def);
-    for (const o of w.outgoing) defs.add(o.def);
-  }
-  return defs;
-}
-
-function checkFree(id: string, def: GraphNodeDef, ws: Iterable<NodeWrapper>): void {
-  if (heldDefs(ws).has(def)) throw defInUse(id);
-}
-
-function viewOf(nodes: ReadonlyMap<string, NodeWrapper>, leaving: ReadonlySet<NodeWrapper>, edges: readonly Edge[]): GraphView {
+function viewOf(nodes: ReadonlyMap<string, NodeWrapper>, edges: readonly Edge[]): GraphView {
   return {
-    defs: heldDefs([...nodes.values(), ...leaving]),
+    held,
     nodes: new Map([...nodes].map(([id, w]) => [id, { ports: new Set(w.ins.keys()), params: w.def.params }])),
     edges: edges.filter(logical).map((e) => ({ from: e.from.id, to: e.to?.id ?? null, port: e.port })),
   };
@@ -119,14 +106,14 @@ export function createEdits(deps: EditsDeps) {
     /** Live and leaving: every wrapper whose def has not been released. */
     allNodes: () => [...nodes.values(), ...leaving],
     /** The live nodes and the edges a caller can see, by id, for `validatePatches`. */
-    view: (): GraphView => viewOf(nodes, leaving, edges),
+    view: (): GraphView => viewOf(nodes, edges),
     /** An edge is fading in or out or waiting to be wired, or a replaced def is fading out. */
     busy: () =>
       edges.some((e) => e.state !== 'open' || e.fader!.opening()) ||
       [...nodes.values(), ...leaving].some((w) => w.outgoing.size > 0),
     add(id: string, def: GraphNodeDef): void {
       if (nodes.has(id)) throw duplicateNode(id);
-      checkFree(id, def, [...nodes.values(), ...leaving]);
+      checkFree(id, def);
       const w = createWrapper(ctx, timers, id, def);
       nodes.set(id, w);
       deps.onAdd(w);
@@ -142,7 +129,7 @@ export function createEdits(deps: EditsDeps) {
     /** Crossfade `id` into `def`; edges into a port `def` lacks close with it. */
     replace(id: string, def: GraphNodeDef, playing: boolean): void {
       const w = live(id);
-      checkFree(id, def, [...nodes.values(), ...leaving]);
+      checkFree(id, def);
       try {
         replaceDef(ctx, timers, w, def, fade(), playing, {
           closePort: (port) => {

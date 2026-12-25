@@ -1,5 +1,6 @@
 import { createAnalyserTap, type AnalyserTap, type AnalyserTapOptions } from '../analyser';
 import type { Timers } from '../audioTime';
+import { claim, unclaim } from './claims';
 import { createFader, type Fader } from './fader';
 import type { GraphNodeDef } from './types';
 
@@ -51,6 +52,7 @@ export function createWrapper(
   const out = ctx.createGain();
   const outFader = createFader(ctx, timers, def.output, out);
   outFader.open(0);
+  claim(def);
   return { id, def, ins, inFaders, out, outFader, taps: new Set(), running: false, failed: false, outgoing: new Set() };
 }
 
@@ -117,6 +119,7 @@ export function releaseOutgoing(w: NodeWrapper, o: Outgoing, when: number): void
     () => { if (running) o.def.stop?.(when); },
     () => { for (const f of o.faders) f.cut(); },
     () => o.def.dispose?.(),
+    () => unclaim(o.def),
   ], (step) => step());
 }
 
@@ -133,5 +136,6 @@ export function releaseWrapper(w: NodeWrapper, when: number): void {
       w.taps.clear();
     },
     () => w.def.dispose?.(),
+    () => unclaim(w.def),
   ], (step) => step());
 }

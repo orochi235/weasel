@@ -1,4 +1,5 @@
 import type { Timers } from '../audioTime';
+import { claim } from './claims';
 import { createFader, type Fader } from './fader';
 import type { GraphNodeDef } from './types';
 import { releaseOutgoing, runEach, startWrapper, type NodeWrapper, type Outgoing } from './wrapper';
@@ -45,6 +46,7 @@ export function replaceDef(
     for (const f of made) f.cut();
     throw error;
   }
+  claim(next);
 
   const old: Outgoing = {
     def: w.def,

@@ -118,9 +118,9 @@ describe('createAudioGraph a def held twice', () => {
     const b = testNode(ctx, [], true);
     graph.add('n', a.def);
     graph.start();
-    expect(() => graph.replace('n', a.def)).toThrow(/already in the graph/);
+    expect(() => graph.replace('n', a.def)).toThrow(/already in a graph/);
     graph.replace('n', b.def);
-    expect(() => graph.replace('n', a.def)).toThrow(/already in the graph/);
+    expect(() => graph.replace('n', a.def)).toThrow(/already in a graph/);
     settle();
     expect(a.dispose).toHaveBeenCalledTimes(1);
     expect(b.dispose).not.toHaveBeenCalled();
@@ -131,13 +131,54 @@ describe('createAudioGraph a def held twice', () => {
     const { ctx, graph } = harness();
     const a = testNode(ctx);
     graph.add('a', a.def);
-    expect(() => graph.add('b', a.def)).toThrow(/already in the graph/);
+    expect(() => graph.add('b', a.def)).toThrow(/already in a graph/);
     const c = testNode(ctx).def;
     expect(() => graph.apply([
       { kind: 'add', id: 'c', def: c },
       { kind: 'add', id: 'd', def: c },
-    ])).toThrow(/already in the graph/);
+    ])).toThrow(/already in a graph/);
     expect(graph.ids()).toEqual(['a']);
+  });
+
+  it('a second graph refuses a def the first holds, until the first releases it', () => {
+    const { ctx, graph, settle } = harness();
+    const other = createAudioGraph(ctx as never, ctx.destination as never, { fadeMs: 0 });
+    const a = testNode(ctx, [], true);
+    const b = testNode(ctx, [], true);
+    graph.add('n', a.def);
+    graph.start();
+    expect(() => other.add('m', a.def)).toThrow(/already in a graph/);
+    expect(() => other.check([{ kind: 'add', id: 'm', def: a.def }])).toThrow(/already in a graph/);
+    other.add('m', b.def);
+    expect(() => other.replace('m', a.def)).toThrow(/already in a graph/);
+    graph.replace('n', testNode(ctx, [], true).def);
+    expect(() => other.add('k', a.def)).toThrow(/already in a graph/);
+    settle();
+    expect(a.dispose).toHaveBeenCalledTimes(1);
+    other.add('k', a.def);
+    expect(() => graph.add('x', a.def)).toThrow(/already in a graph/);
+    other.dispose();
+    graph.add('x', a.def);
+    graph.add('y', b.def);
+  });
+
+  it('a def whose dispose throws is still freed once it is released', () => {
+    const { ctx, graph } = harness({ running: false });
+    const a = testNode(ctx);
+    a.dispose.mockImplementation(() => { throw new Error('dispose'); });
+    graph.add('a', a.def);
+    expect(() => graph.remove('a')).toThrow('dispose');
+    expect(() => graph.add('b', a.def)).not.toThrow();
+  });
+
+  it('a def whose add failed to attach is not held', () => {
+    const { ctx, graph } = harness();
+    const a = testNode(ctx);
+    const createGain = ctx.createGain;
+    ctx.createGain = () => { throw new Error('wire'); };
+    expect(() => graph.add('a', a.def)).toThrow('wire');
+    ctx.createGain = createGain;
+    expect(() => graph.add('a', a.def)).not.toThrow();
   });
 });
 
