@@ -74,6 +74,16 @@ function lastDrawn(handle: CanvasViewHandle): DrawCommand | undefined {
   return group?.kind === 'group' ? group.children.at(-1) : undefined;
 }
 
+/** The grab a press at `world` in `target` gets from the markers drawn there, topmost first. */
+function grabAt(registry: ViewRegistry, target: string | null, world: { x: number; y: number }) {
+  const layers = registry.markerLayers(target);
+  for (let i = layers.length - 1; i >= 0; i--) {
+    const hit = registry.markerHit(target, layers[i]!, world);
+    if (hit) return hit;
+  }
+  return null;
+}
+
 function flat(cmds: readonly DrawCommand[]): DrawCommand[] {
   return cmds.flatMap((c) => (c.kind === 'group' ? [c, ...flat(c.children)] : [c]));
 }
@@ -140,8 +150,8 @@ describe('<ViewMarker>', () => {
       const strokes = () => flat(pip.draw({}, ROOT, DIMS))
         .flatMap((c) => (c.kind === 'path' && c.stroke?.dash ? [c.stroke.paint] : []));
       expect(strokes()).toEqual([{ kind: 'solid', color: '#ff0000' }]);
-      expect(registry!.markerAt('pip', { x: 200, y: 150 })).not.toBeNull();
-      expect(registry!.markerAt('pip', { x: 500, y: 370 })).toBeNull();
+      expect(grabAt(registry!, 'pip', { x: 200, y: 150 })).not.toBeNull();
+      expect(grabAt(registry!, 'pip', { x: 500, y: 370 })).toBeNull();
 
       r.rerender(surface(false));
       expect(strokes()).toEqual([{ kind: 'solid', color: '#ff0000' }]);
@@ -166,9 +176,9 @@ describe('<ViewMarker>', () => {
     );
     const r = render(surface(false));
     add(api, PIP);
-    expect(registry!.markerAt('pip', { x: 200, y: 150 })).not.toBeNull();
+    expect(grabAt(registry!, 'pip', { x: 200, y: 150 })).not.toBeNull();
     r.rerender(surface(true));
-    expect(registry!.markerAt('pip', { x: 200, y: 150 })).toBeNull();
+    expect(grabAt(registry!, 'pip', { x: 200, y: 150 })).toBeNull();
   });
 
   it('lets a press fall through a marker whose source is a controlled camera with no handler', () => {
@@ -187,9 +197,9 @@ describe('<ViewMarker>', () => {
     );
     const r = render(surface());
     add(api, PIP);
-    expect(registry!.markerAt('pip', { x: 200, y: 150 })).toBeNull();
+    expect(grabAt(registry!, 'pip', { x: 200, y: 150 })).toBeNull();
     // Read live: a handler arriving after mount makes it draggable.
     r.rerender(surface(() => {}));
-    expect(registry!.markerAt('pip', { x: 200, y: 150 })).not.toBeNull();
+    expect(grabAt(registry!, 'pip', { x: 200, y: 150 })).not.toBeNull();
   });
 });

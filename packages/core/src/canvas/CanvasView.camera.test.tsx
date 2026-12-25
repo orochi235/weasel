@@ -35,7 +35,7 @@ function Surface({ outer, redraw, onReady }: {
       dims: () => ({ width: 300, height: 200 }),
       layers: () => [],
       requestRedraw: redraw,
-      hitTestExtras: () => null,
+      pressIn: () => null, pressAt: () => null,
       claimsAbove: () => false, painted: (layers) => layers,
       clientToWorld: (x, y) => [x, y],
       chromeState: () => ({

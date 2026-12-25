@@ -173,8 +173,9 @@ export function CanvasView(props: CanvasViewProps): null {
 
   const { toWorld: clientToWorldHere, toLocal: clientToLocalHere, toCanvas, toClient } = useViewClientMaps(registry, rectNow, camera, depRegistryRef);
 
+  const layerVisibilityNow = useCallback(() => live.current.layerVisibility, [live]);
   const { affordanceAt, classifyTarget, nodeAtPoint } = useViewPicking({
-    id, registry, inputs, camera, rectNow, drawnLayers, layerGate, selectionNow, helpersRef, depRegistryRef,
+    id, registry, inputs, camera, rectNow, drawnLayers, layerVisibility: layerVisibilityNow, layerGate, selectionNow, helpersRef, depRegistryRef,
   });
 
   const dispatchDeps = useViewDispatchDeps({

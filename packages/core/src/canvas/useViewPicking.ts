@@ -5,7 +5,9 @@ import type { View } from 'core/viewport/view';
 import { useLatest } from '@weasel-js/react';
 import { useDeviceProfile } from 'core/device/useDeviceProfile';
 import type { DepRegistry, SelectionApi } from '@weasel-js/routing';
-import { anchorStateFrom, buildAffordanceAt, buildClassifyTarget, layerAffordance } from './affordanceAt';
+import { anchorStateFrom, buildAffordanceAt, buildClassifyTarget } from './affordanceAt';
+import { paintedLayers } from 'core/layers/render';
+import { NO_LAYER_VISIBILITY } from './useExtraLayers';
 import { useChromeAffordances } from './SceneCanvas/useChromeAffordances';
 import { pathFromPlane } from './planeClips';
 import { nodeAtPointOf } from './deps/nodeAtPoint';
@@ -21,6 +23,8 @@ export interface ViewPickingInputs {
   camera: () => View;
   rectNow: () => ViewRect;
   drawnLayers: () => readonly RenderLayer<unknown>[];
+  /** The visibility the view's viewport layer applies over what it draws, its markers included. */
+  layerVisibility: () => Record<string, boolean> | undefined;
   layerGate: Pick<ViewRegistration, 'layerIsPainted' | 'layerRanks'>;
   selectionNow: () => SelectionApi;
   helpersRef: { readonly current: CanvasViewHelpers<unknown> };
@@ -29,7 +33,7 @@ export interface ViewPickingInputs {
 
 /** This view's hit-testing: the surface's construction, against this view's chrome, camera and layer gate. */
 export function useViewPicking({
-  id, registry, inputs, camera, rectNow, drawnLayers, layerGate, selectionNow, helpersRef, depRegistryRef,
+  id, registry, inputs, camera, rectNow, drawnLayers, layerVisibility, layerGate, selectionNow, helpersRef, depRegistryRef,
 }: ViewPickingInputs) {
   const inputsRef = useLatest(inputs);
   const rotationBadge = inputs?.rotationBadge ?? null;
@@ -56,15 +60,22 @@ export function useViewPicking({
       getIsVisible: () => helpersRef.current.getIsVisible(),
     });
     return (world: { x: number; y: number }) => {
-      // A registered layer this view paints gets first refusal, on this
-      // view's frame and envelope. One painted over the surface already had
-      // its chance: it occludes the view before routing reaches here.
-      const extra = registry?.surface()?.hitTestExtras(
-        world.x, world.y, camera(), rectNow(), helpersRef.current, drawnLayers(),
-      );
-      return extra ? layerAffordance(extra.layerId, extra.hit) : registry?.markerAt(id, world) ?? inner(world);
+      // What this view paints gets first refusal, topmost first, on this
+      // view's frame and envelope: its slot and registered layers, then its
+      // markers over them, under the visibility its viewport layer applies.
+      // One painted over the surface already had its chance: it occludes the
+      // view before routing reaches here.
+      const surface = registry?.surface();
+      if (registry && surface) {
+        const stack = paintedLayers([...drawnLayers(), ...registry.markerLayers(id)], layerVisibility() ?? NO_LAYER_VISIBILITY, undefined);
+        const top = surface.pressIn(
+          world.x, world.y, camera(), rectNow(), helpersRef.current, stack, (layer) => registry.markerHit(id, layer, world),
+        );
+        if (top) return top;
+      }
+      return inner(world);
     };
-  }, [id, affordances, rectNow, registry, camera, drawnLayers, helpersRef]);
+  }, [id, affordances, rectNow, registry, camera, drawnLayers, layerVisibility, helpersRef]);
 
   // What this view picks under a point: the surface's picker, asked with this view's camera and layer gate.
   const pickHere = useMemo(() => (world: { x: number; y: number }): string[] =>

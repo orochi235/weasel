@@ -9,7 +9,7 @@
  */
 import { createContext, useContext, useMemo, useRef, type ReactNode } from 'react';
 import type { Dims, RenderLayer } from 'core/layers/render';
-import type { LayerHit } from 'affordances/types';
+import type { AffordanceHit } from '@weasel-js/routing';
 import type { ChromeState } from 'core/selection/chromeState';
 import { IDENTITY_VIEW, type View } from 'core/viewport/view';
 import type { ViewportLayer } from 'domains/viewports/viewportLayer';
@@ -41,21 +41,27 @@ export interface SurfaceHandle {
   /** The canvas's own view chrome — its selection, its overlay-aware bounds.
    *  What a `<CanvasView>` answers for itself, answered for view zero. */
   chromeState(): ChromeState;
-  /** Hit-test the externally registered layers at a world point, against the
-   *  frame and draw envelope of whichever view is asking. The public
-   *  `hitTestExtras` is this with the canvas's own frame and envelope. */
-  hitTestExtras(
+  /**
+   * What a press at a world point takes in a frame: the topmost entry of `stack` that claims it, walked from the
+   * top. A marker's layer answers through `marker`, which returns its grab, `null` for a miss, or `undefined` for a
+   * layer that is no marker's; any other is asked its `hitTest` if it is one of the surface's slot or registered
+   * layers. `view`, `dims` and `data` are the asking frame's; `data`'s `getIsVisible` is the chrome predicate.
+   */
+  pressIn(
     worldX: number,
     worldY: number,
     view: View,
     dims: Dims,
     data: unknown,
-    /** Consider only these layers — the ones the asking view paints, in the
-     *  order it paints them, already gated by its own `layerVisibility` and
-     *  `layerOrder`. A layer asked on a frame it was not drawn in answers for
-     *  the wrong pixels. `data`'s `getIsVisible` is the chrome predicate. */
-    only?: readonly RenderLayer<unknown>[],
-  ): { layerId: string; hit: LayerHit } | null;
+    /** The layers the asking frame paints, in the order it paints them, after its own layer gate. A layer asked
+     *  on a frame it was not drawn in answers for the wrong pixels. */
+    stack: readonly RenderLayer<unknown>[],
+    marker: (layer: RenderLayer<unknown>) => AffordanceHit | null | undefined,
+  ): AffordanceHit | null;
+  /** {@link SurfaceHandle.pressIn} on the surface's own frame and its whole painted stack — slots, root markers,
+   *  views and registered layers, after its `layerVisibility` and `layerOrder`. With `under`, the layer of a view
+   *  it paints, only the entries painted over it. */
+  pressAt(worldX: number, worldY: number, under?: RenderLayer<unknown>): AffordanceHit | null;
   /** Those of `layers`, on the surface's stack, that it paints, in the order it paints them. */
   painted(layers: readonly RenderLayer<unknown>[]): readonly RenderLayer<unknown>[];
   /** Whether a registered layer claims a canvas-local point on the surface's

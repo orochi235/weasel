@@ -95,7 +95,7 @@ describe('a drag on a marker whose source is an aim by value', () => {
     const source: AimSource = { aim: () => rectAim(null, { x: 100, y: 100, width: 100, height: 100 }), setAim };
     let props: ViewMarkerProps = { id: 'm', source, target: null };
     const off = reg.registerMarker(() => props);
-    const grab = (reg.markerAt(null, { x: 150, y: 150 })!.payload as ViewMarkerGrab);
+    const grab = (reg.markerHit(null, reg.markerLayers(null)[0]!, { x: 150, y: 150 })!.payload as ViewMarkerGrab);
     return { grab, setAim, off, source, set: (next: ViewMarkerProps) => { props = next; } };
   }
 

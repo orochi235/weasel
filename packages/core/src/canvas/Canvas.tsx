@@ -108,7 +108,7 @@ function CanvasInner<TPose>(
   // One view's overlay-aware state. A hook, so N views are N components each
   // calling it once — not a loop in this body.
   const { stack: layers, slots } = useSlotLayers(props.layers, tools, props.backgroundFill, props.decorationLayer);
-  const { extrasRef, extrasVersion, registerLayer, painted, paintedExtras, hitTestExtrasIn } = useExtraLayers(gateRef, useLatest(slots));
+  const { extrasRef, extrasVersion, registerLayer, painted, paintedExtras, hitTestExtrasIn, pressIn } = useExtraLayers(gateRef, useLatest(slots));
   const layerGate = useViewLayerGate(layerVisibility, layerOrder, () => layers);
   const { helpers: viewHelpers } = useViewHelpers<TPose>({
     adapter: props.adapter, geometry, boundsOf: props.boundsOf, boundsOfPose: props.boundsOfPose,
@@ -123,12 +123,16 @@ function CanvasInner<TPose>(
   });
   const helpersForLayers: CanvasHelpers<TPose> = { ...viewHelpers, getDebug: () => debugSink, canvasKey, viewId: null };
 
-  useViewRegistrySurface(viewRegistry, layers, frame, {
-    requestRedraw, hitTestExtrasIn, painted, paintedExtras, clientToWorld: toWorld, setView: viewState.setViewFromInput, canSetView: viewState.writable,
-  });
   const layersWithDebug = useComposedLayers(layers, {
     viewRegistry, debugOverlay, extrasRef, extrasVersion, cursorLayer: paintedCursorLayer,
   }, requestRedraw);
+  // The stack the frame paints, read at press time.
+  const composedRef = useLatest(layersWithDebug);
+  const composedNow = useCallback(() => composedRef.current, [composedRef]);
+  useViewRegistrySurface(viewRegistry, layers, frame, {
+    requestRedraw, hitTestExtrasIn, pressIn, composed: composedNow, painted, paintedExtras,
+    clientToWorld: toWorld, setView: viewState.setViewFromInput, canSetView: viewState.writable,
+  });
 
   const { stack, stackRef, handleWorker } = useCanvasWorker(props.worker, layersWithDebug, layerOrder, {
     top: { canvas: ownCanvasRef, lease }, viewRef, dims: () => dimsRef.current, requestRedraw, subscribeResume,
