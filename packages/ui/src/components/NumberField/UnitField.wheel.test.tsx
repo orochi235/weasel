@@ -94,6 +94,25 @@ describe('UnitField wheel', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it('leaves a swipe more sideways than vertical to the page, and drops the travel before it', () => {
+    const onChange = vi.fn();
+    render(<UnitField value={5} onChange={onChange} aria-label="Width" />);
+    const field = screen.getByRole('spinbutton', { name: 'Width' });
+    field.focus();
+    const sideways = (init: WheelEventInit) => {
+      const e = new WheelEvent('wheel', { ...init, bubbles: true, cancelable: true });
+      act(() => { field.dispatchEvent(e); });
+      return e.defaultPrevented;
+    };
+    wheel(field, 40);
+    for (let i = 0; i < 5; i++) expect(sideways({ deltaX: 100, deltaY: 6 })).toBe(false);
+    expect(sideways({ deltaY: 100, shiftKey: true })).toBe(false);
+    wheel(field, 8);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(sideways({ deltaX: 10, deltaY: 60 })).toBe(true);
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
   // A trackpad pinch arrives as a ctrl+wheel; it zooms the page rather than edit the number.
   it('leaves a ctrl+wheel to the page', () => {
     const onChange = vi.fn();

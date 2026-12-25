@@ -286,7 +286,8 @@ const WHEEL_STEP_PX = 3 * WHEEL_LINE_PX;
 const WHEEL_GESTURE_GAP_MS = 500;
 
 /** The wheel steps only a focused field, so scrolling past one changes nothing. One step per `WHEEL_STEP_PX` of travel,
- *  and at most one per event, whole steps past the first in one event dropped; a ctrl+wheel, a trackpad pinch, is left to zoom the page. Not passive, so a step can keep the page from scrolling under it; a wheel that cannot
+ *  and at most one per event, whole steps past the first in one event dropped; a ctrl+wheel, a trackpad pinch, is left to zoom the page, and a
+ *  wheel more sideways than vertical to scroll it. Not passive, so a step can keep the page from scrolling under it; a wheel that cannot
  *  step scrolls it. */
 function useWheelSteps(
   input: RefObject<HTMLInputElement | null>,
@@ -303,15 +304,18 @@ function useWheelSteps(
       // A pause between events ends the gesture, and what it left short of a step with it.
       if (e.timeStamp - last > WHEEL_GESTURE_GAP_MS) travel = 0;
       last = e.timeStamp;
-      if (e.deltaY === 0) return;
-      const key = e.deltaY < 0 ? 'ArrowUp' : 'ArrowDown';
-      if (e.ctrlKey || spent.current(key, true)) {
+      const px = wheelPixels(e, { x: window.innerWidth, y: window.innerHeight });
+      // A mouse without a horizontal wheel sends shift+wheel as vertical, which the page scrolls sideways.
+      const { x: dx, y: dy } = e.shiftKey && e.deltaX === 0 ? { x: px.y, y: 0 } : px;
+      if (dx === 0 && dy === 0) return;
+      const key = dy < 0 ? 'ArrowUp' : 'ArrowDown';
+      // A swipe more sideways than up or down scrolls whatever is beside the field.
+      if (Math.abs(dx) > Math.abs(dy) || e.ctrlKey || spent.current(key, true)) {
         // Travel the page took does not count toward a step.
         travel = 0;
         return;
       }
       e.preventDefault();
-      const dy = wheelPixels(e, { x: window.innerWidth, y: window.innerHeight }).y;
       travel = Math.sign(dy) === Math.sign(travel) ? travel + dy : dy;
       if (Math.abs(travel) < WHEEL_STEP_PX) return;
       // The distance past the step counts toward the next, so the count follows distance however it is sliced.
