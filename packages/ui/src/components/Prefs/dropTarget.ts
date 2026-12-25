@@ -54,8 +54,9 @@ const frames = new WeakMap<Element, Frame>();
 /** The attributes of a form's root element, which `prefDropTargetAt` finds the form by: `drop` is what it draws, and
  *  `dragging` whether a drag is over it at all. */
 export function formAttrs(drop: PrefDrop | null, dragging: boolean): Record<string, string | undefined> {
-  // A drop with nowhere to land moves nothing, so the form is still read as it lies.
-  return { [FORM_ATTR]: '', [DROPPING_ATTR]: drop && drop.where !== 'home' ? '' : undefined, [DRAG_ATTR]: dragging ? '' : undefined };
+  // A drop with nowhere to land still draws the rows dragged as placeholders, which answer for no path, so the form is
+  // read as it lay before it drew one, as for any other drop.
+  return { [FORM_ATTR]: '', [DROPPING_ATTR]: drop ? '' : undefined, [DRAG_ATTR]: dragging ? '' : undefined };
 }
 
 const GROUP = `[${PATH_ATTR}]:not([data-pref-leaf]), [data-pref-into]`;

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { prefDropTargetAt } from './dropTarget';
+import { formAttrs, prefDropTargetAt } from './dropTarget';
 
 // jsdom lays nothing out, so each element is given its client rect in `data-r` ("left,top,right,bottom").
 let under: Element | null = null;
@@ -124,4 +124,10 @@ describe('prefDropTargetAt', () => {
     </div>`);
     expect(prefDropTargetAt(form, 150, 150)).toBeNull();
   });
+
+  it('reads a form drawing a drop with nowhere to land as it lay before, as for any drop', () => {
+    expect(formAttrs({ path: '', where: 'home', nodes: [], from: ['a'] }, true)).toMatchObject({ 'data-dropping': '' });
+    expect(formAttrs(null, true)['data-dropping']).toBeUndefined();
+  });
 });
+
