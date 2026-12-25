@@ -240,9 +240,10 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 
 - 2026-12-07 (my call, scour fix 371): a threshold drag whose `onStart` throws ends as a cancel, calling `onCancel`
   and never `onMove`, `onEnd` or `onClick` after, and the error is rethrown to the event that crossed the threshold.
-- 2026-12-07 (my call, scour fix 360): a `ToolPalette` tool that `carryTool` gives a payload is carried and never
-  natively draggable, even with `onToolDragStart` set; `onToolDragStart` serves only the tools `carryTool` returns
-  `null` for. A tool's carry canceled by Escape picks nothing on its release, whether or not it had passed its slop.
+- 2026-12-07 (my call, scour fix 360): a `ToolPalette` tool that is a carry source is carried and never
+  natively draggable, even with `onToolDragStart` set; `onToolDragStart` serves only the tools that are not. Which
+  tools are carry sources is `carriesTool`'s (every enabled one by default), asked while rendering; `carryTool` is
+  asked only at the press (2026-12-25, scour fix 1753), so a payload it answers `null` leaves that press a click. A tool's carry canceled by Escape picks nothing on its release, whether or not it had passed its slop.
 - 2026-12-07 (my call, scour fix 350): the dispatcher asks every action's `enabled` gate for a double-click at its
   press point, where the recognizer classified its target, rather than at its release; a click's gate still gets the
   release. Its run's `world` stays the release, with the press in `press`.

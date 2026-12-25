@@ -63,13 +63,18 @@ export interface ToolPaletteProps extends DisableableProps {
   columns?: number;
   /** Makes each tool's button a drag source, so dragging one out can do what clicking it would
    *  then do on the canvas (drop a node, say). Called as a drag starts; set the drag's data here.
-   *  A tool `carryTool` gives a payload is carried instead, and its button is not natively draggable. */
+   *  A tool that is a carry source (`carryTool`, `carriesTool`) is carried instead, and its button is not natively
+   *  draggable. */
   onToolDragStart?: (tool: Tool, e: DragEvent<HTMLButtonElement>) => void;
   /** Makes each tool's button the source of an in-app carry (`startCarry`): a press carries what
    *  this returns for the tool over the page, to a canvas whose bindings take its `type`. A press
    *  that moves less than a click's slop still picks the tool; one that moves further carries and
-   *  picks nothing. Return `null` to leave a tool's button a plain button. */
+   *  picks nothing. Called once per press, never while rendering, so it may mint ids or read live state; `null`
+   *  carries nothing from that press, which stays a click. Which buttons are carry sources is `carriesTool`'s. */
   carryTool?: (tool: Tool) => CarryPayload | null;
+  /** Which enabled tools `carryTool` carries from: a carry source's button takes no native drag and no touch
+   *  scrolling. Asked while rendering, so it must be pure. Default: every enabled tool, when `carryTool` is given. */
+  carriesTool?: (tool: Tool) => boolean;
   /** What follows the pointer, centered on it, while a tool `carryTool` carries is on the move: the
    *  thing it drops, at the size it lands. Unset, nothing follows it. */
   carryGhost?: (tool: Tool) => ReactNode;
@@ -113,7 +118,7 @@ function ToolPaletteRail(props: ToolPaletteProps & { tools: ToolsApi }) {
   const {
     tools, orientation = 'vertical', className, modeRegistry, ineligible = 'dim',
     include, groupOrder = setOrder(include, 'groups'), toolOrder = setOrder(include, 'tools'), 'aria-label': ariaLabel = 'Tools', stacks, stackCycle = 'alt',
-    columns, onToolDragStart, carryTool, carryGhost, disabled, disabledReason: ownReason,
+    columns, onToolDragStart, carryTool, carriesTool, carryGhost, disabled, disabledReason: ownReason,
   } = props;
   const carry = useToolCarry(carryTool, carryGhost);
   useSyncExternalStore(modeRegistry?.subscribe ?? noSubscribe, modeRegistry?.getVersion ?? noVersion, modeRegistry?.getVersion ?? noVersion);
@@ -132,7 +137,7 @@ function ToolPaletteRail(props: ToolPaletteProps & { tools: ToolsApi }) {
 
   const button = (tool: Tool, group: string): ToolRailButton => {
     const enabled = allowed(tool);
-    const carries = enabled && carryTool?.(tool) != null;
+    const carries = enabled && carryTool !== undefined && (carriesTool?.(tool) ?? true);
     return {
       id: tool.id,
       group,

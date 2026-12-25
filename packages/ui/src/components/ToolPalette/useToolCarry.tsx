@@ -14,7 +14,7 @@ const NO_GHOSTS: ReadonlyMap<number, GhostState> = new Map();
 
 /** What a palette needs to make its buttons carry sources. */
 export interface ToolCarry {
-  /** Starts a carry of `tool` from a press on its button, when `carryTool` gives it a payload. */
+  /** Starts a carry of `tool` from a press on its button, when `carryTool`, asked now, gives it a payload. */
   press(tool: Tool, e: PointerEvent<HTMLButtonElement>): void;
   /** The ghosts following their pointers, one for each carry with one past its slop. */
   ghost: ReactNode;

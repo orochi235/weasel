@@ -80,7 +80,31 @@ describe('ToolPalette onToolDragStart', () => {
 });
 
 describe('ToolPalette carryTool', () => {
-  const carryTool = (t: Tool) => (t.id === 'b' ? null : { type: 'test/tool', value: t.id });
+  const carryTool = (t: Tool) => ({ type: 'test/tool', value: t.id });
+
+  it('asks carryTool only at a press, once, never while rendering', () => {
+    const tools = fakeTools([tool('a'), tool('c')]);
+    const asked = vi.fn(carryTool);
+    const { rerender } = renderWithIcons(<ToolPalette tools={tools} carryTool={asked} />);
+    rerender(<ToolPalette tools={tools} carryTool={asked} />);
+    expect(asked).not.toHaveBeenCalled();
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'a' }), { button: 0, buttons: 1, pointerId: 1, clientX: 10, clientY: 10 });
+    expect(asked).toHaveBeenCalledOnce();
+    expect(asked).toHaveBeenCalledWith(expect.objectContaining({ id: 'a' }));
+    fireEvent.pointerUp(document, { button: 0, pointerId: 1, clientX: 10, clientY: 10 });
+  });
+
+  it('leaves a press a click when carryTool answers it null', () => {
+    const tools = fakeTools([tool('a')]);
+    renderWithIcons(<ToolPalette tools={tools} carryTool={() => null} />);
+    const a = screen.getByRole('button', { name: 'a' });
+    const before = carries.length;
+    fireEvent.pointerDown(a, { button: 0, buttons: 1, pointerId: 1, clientX: 10, clientY: 10 });
+    fireEvent.pointerUp(document, { button: 0, pointerId: 1, clientX: 60, clientY: 40 });
+    fireEvent.click(a);
+    expect(carries.length).toBe(before);
+    expect(tools.setActive).toHaveBeenCalledWith('a');
+  });
 
   it('still picks the tool on a press that does not move', () => {
     const tools = fakeTools([tool('a')]);
@@ -174,7 +198,7 @@ describe('ToolPalette carryTool', () => {
 
   it('leaves a tool it carries not natively draggable, given onToolDragStart too', () => {
     const tools = fakeTools([tool('a'), tool('b')]);
-    renderWithIcons(<ToolPalette tools={tools} carryTool={carryTool} onToolDragStart={() => {}} />);
+    renderWithIcons(<ToolPalette tools={tools} carryTool={carryTool} carriesTool={(t) => t.id !== 'b'} onToolDragStart={() => {}} />);
     expect(screen.getByRole('button', { name: 'a' })).not.toHaveAttribute('draggable');
     expect(screen.getByRole('button', { name: 'b' })).toHaveAttribute('draggable', 'true');
   });

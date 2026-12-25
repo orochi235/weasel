@@ -313,7 +313,7 @@ The kit's carry sources:
 
 | Source | Payload `type` | Received by |
 |---|---|---|
-| `ToolPalette`'s `carryTool(tool)` and `carryGhost(tool)` ([§11.1](../11-app-chrome/01-the-ui-kit.md)) | Whatever `carryTool` returns; `null` leaves a button plain. | The app's own `carry` binding. The slop is the `gestures.dragPx` setting: a shorter press picks the tool, a longer one carries and picks nothing. |
+| `ToolPalette`'s `carryTool(tool)`, `carriesTool(tool)` and `carryGhost(tool)` ([§11.1](../11-app-chrome/01-the-ui-kit.md)) | Whatever `carryTool` returns, asked once at the press; `null` leaves that press a click. `carriesTool`, asked while rendering, says which buttons are carry sources; the rest stay plain. | The app's own `carry` binding. The slop is the `gestures.dragPx` setting: a shorter press picks the tool, a longer one carries and picks nothing. |
 | `dragItemProps(item, cb?)` and `startItemDrag(down, item, cb?)` in `@weasel-js/diagram` ([§10.3](../10-other-spaces/03-diagrams.md)) | `DIAGRAM_ITEM_CARRY` | `createItemDropAction`, an ongoing action that outlines the target and reports the drop to the host; nothing is written to the scene. |
 | labkit's palette drag ([§13.2](../13-app-frames/02-labs.md)) | its own palette type | An ongoing action of its own. |
 
