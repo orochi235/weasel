@@ -1,10 +1,15 @@
 import type { PrefCondition } from './condition';
 import type { PrefBase } from './schema';
 
-/** What a {@link PrefAction}'s `run` is told. */
+/** What a {@link PrefAction}'s `run` is told: where it sits, and the surface's values, which every surface drawing
+ *  one holds. */
 export interface PrefActionContext {
   /** The path the action sits at on the surface drawing it. */
   path: string;
+  /** The value at a path of the surface's schema, as the surface shows it: its default where nothing holds one. */
+  read: (path: string) => unknown;
+  /** Write a value at a path of the surface's schema, as one of its controls would. */
+  write: (path: string, value: unknown) => void;
 }
 
 /** How a schema-driven UI should present an action leaf. */

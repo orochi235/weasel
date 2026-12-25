@@ -4,8 +4,10 @@ import {
   type PrefLeaf,
   type PrefObject,
   type PrefSection,
+  prefHoldsValue,
   resolvePrefGroupConditions,
 } from '@weasel-js/prefs';
+import { withBothContexts } from './actionContext';
 import { entryAt } from './drawsOwn';
 import { loosePathsIn } from './loosePaths';
 import { ownAt, setOwn } from './path';
@@ -43,9 +45,20 @@ function withExtras<T extends object>(out: T, extra: Record<string, unknown>): T
   return out;
 }
 
+/** `leaf`, as a prefs surface may call its `run`: told the config and writer the lab's contract names, read and
+ *  written through that surface. */
+function runnable(resolved: ResolvedConfig, leaf: PrefLeaf): PrefLeaf {
+  const { run } = leaf as { run?: unknown };
+  if (leaf.kind !== 'action' || typeof run !== 'function') return leaf;
+  const keys = Object.entries(resolved.group.children)
+    .filter(([, child]) => !isPrefLeaf(child) || prefHoldsValue(child))
+    .map(([key]) => key);
+  return { ...leaf, run: withBothContexts(run as (ctx: never) => void, keys) } as PrefLeaf;
+}
+
 function leafOf(resolved: ResolvedConfig, leaf: PrefLeaf, path: string): PrefLeaf {
   return withExtras(
-    { ...leaf },
+    { ...runnable(resolved, leaf) },
     {
       render: entryAt(resolved.renderers, path),
       dialog: entryAt(resolved.dialogs, path),

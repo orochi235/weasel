@@ -107,8 +107,9 @@ export interface Annotations {
 }
 
 /** What an `f.action`'s run is told where labkit draws it: its path, and the config of the
- *  panel drawing it, with that panel's writer. */
-export interface ConfigActionContext extends PrefActionContext {
+ *  panel drawing it, with that panel's writer. A prefs surface drawing it, once exported by
+ *  `prefsFromConfig`, tells it the same, read and written through that surface. */
+export interface ConfigActionContext extends Pick<PrefActionContext, 'path'> {
   config: Record<string, unknown>;
   setConfig: (path: string, value: unknown) => void;
 }

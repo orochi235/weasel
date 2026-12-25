@@ -5,6 +5,7 @@ import {
   type PrefObject,
   type PrefSection,
 } from '@weasel-js/prefs';
+import { withBothContexts } from './actionContext';
 import {
   type Conditions,
   isGroupLeaf,
@@ -50,6 +51,9 @@ function optionsOn(node: Record<string, unknown>): [Record<string, unknown>, Nod
 function nodeOf(leaf: PrefLeaf, given: NodeOptions): ConfigNode {
   const [fields, own] = optionsOn(leaf as unknown as Record<string, unknown>);
   const { kind, default: def, ...annotations } = fields as PrefLeaf & Record<string, unknown>;
+  // A prefs `run` is told the surface's reader and writer; a lab tells it its config and writer, from which those are made.
+  if (kind === 'action' && typeof annotations.run === 'function')
+    annotations.run = withBothContexts(annotations.run as (ctx: never) => void, []);
   return {
     kind,
     default: def,

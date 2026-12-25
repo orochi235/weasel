@@ -1,15 +1,15 @@
 import { act, screen } from '@testing-library/react';
-import type { PrefLeaf, PrefSection } from '@weasel-js/prefs';
+import type { PrefAction, PrefLeaf, PrefSection } from '@weasel-js/prefs';
 import { PrefSchemaEditor } from '@weasel-js/prefs-editor';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { useState } from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { icon } from '../icons.gen';
 import { f } from './builder';
 import { configFromPrefs } from './fromPrefs';
 import { resolveConfigSchema } from './resolve';
 import { prefsFromConfig } from './toPrefs';
-import type { LeafRenderer } from './types';
+import type { ConfigActionContext, ConfigActionRun, LeafRenderer } from './types';
 import { isRowVisible } from './visible';
 
 const swatch: LeafRenderer = () => null;
@@ -106,6 +106,42 @@ describe('the order of an exported schema', () => {
     expect(Object.keys((out.members.display as PrefSection).members)).toEqual(['0', 'size']);
     const look = out.members.look as PrefLeaf & { children: Record<string, unknown> };
     expect(Object.keys(look.children)).toEqual(['b', 'inner']);
+  });
+});
+
+describe('an exported action', () => {
+  it('runs on a prefs surface, told the config and writer through its reader and writer', () => {
+    const run = vi.fn(({ config, setConfig }: ConfigActionContext) =>
+      setConfig('enabled', !(config.enabled as boolean)),
+    );
+    const out = prefsFromConfig(
+      resolveConfigSchema(f.schema({ enabled: f.boolean(true), go: f.action(run) }), []),
+    );
+    const go = out.members.go as PrefAction;
+    const write = vi.fn();
+    go.run?.({ path: 'go', read: (at) => ({ enabled: true })[at as 'enabled'], write });
+    expect(run).toHaveBeenCalledWith(expect.objectContaining({ path: 'go', config: { enabled: true } }));
+    expect(write).toHaveBeenCalledWith('enabled', false);
+  });
+
+  it('read back through `f.prefs`, still runs where a lab tells it the config', () => {
+    const seen = vi.fn();
+    const leaf = {
+      kind: 'action',
+      name: 'Go',
+      description: '',
+      default: undefined,
+      run: ({ read, write }: { read: (at: string) => unknown; write: (at: string, v: unknown) => void }) => {
+        seen(read('n'));
+        write('n', 2);
+      },
+    } as unknown as PrefLeaf;
+    const schema = configFromPrefs({ name: '', members: { n: { kind: 'number', name: 'N', description: '', default: 1 } as PrefLeaf, go: leaf } });
+    const run = (resolveConfigSchema(schema, []).group.children.go as unknown as { run: ConfigActionRun }).run;
+    const setConfig = vi.fn();
+    run({ path: 'go', config: { n: 5 }, setConfig });
+    expect(seen).toHaveBeenCalledWith(5);
+    expect(setConfig).toHaveBeenCalledWith('n', 2);
   });
 });
 
