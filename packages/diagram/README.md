@@ -947,7 +947,9 @@ shape (`{ moves, routes, containers }`): every node not pinned, every edge whose
 or ports layout wrote, and a `box` edit for every container and pool not pinned
 whose box is its own. Store them the same way and the next `diagramScene`
 leaves those nodes where they stand and lays out only the new ones, which keeps
-a diagram still while its data is edited.
+a diagram still while its data is edited. Specs built with a `composition`
+other than the default are read with the same one:
+`diagramLayoutOf(specs, { composition })`.
 `onResize` gives a selected node resize handles (`diagramResizable`, so none on
 an edge, an edge label, a lane, or a cluster's box). The box resizes live under
 the drag; on release the view reports `{ id, x, y, width, height }` for each

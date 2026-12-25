@@ -5,7 +5,8 @@
  * `diagramLayoutOf` reads the same report off a `diagramScene` build.
  */
 import { isBodyOrRegion, isDiagramBody } from './bodyNode';
-import { RIGID_POSE_COMPOSITION, reconcileSpecs, useLatest, worldPosesOf, type RectPose, type Scene } from '@weasel-js/core';
+import { reconcileSpecs, useLatest, type PoseComposition, type RectPose, type Scene } from '@weasel-js/core';
+import { specWorldPoses } from './specWorld';
 import { worldWith } from './worldWith';
 import type { Vec2 } from '@weasel-js/core/math';
 import { useEffect, useRef } from 'react';
@@ -93,12 +94,18 @@ function readScene(scene: DiagramScene): Standing {
  *  whose box is its own rather than fitted. Store them the way `onMove` and
  *  `onEditContainer` say and the next build leaves them where they are.
  *  An edge whose ports layout named but whose waypoints are the author's is
- *  reported with them, marked `authored`, so storing it keeps them. */
-export function diagramLayoutOf(specs: readonly DiagramSpec[]): { moves: NodeMove[]; routes: EdgeRoute[]; containers: ContainerEdit[] } {
+ *  reported with them, marked `authored`, so storing it keeps them.
+ *
+ *  Places are in world. Specs do not record the composition they were built under, so pass the one
+ *  `diagramScene` was given, as `opts.composition`; the default is its default, `RIGID_POSE_COMPOSITION`. */
+export function diagramLayoutOf(
+  specs: readonly DiagramSpec[],
+  opts: DiagramLayoutOfOptions = {},
+): { moves: NodeMove[]; routes: EdgeRoute[]; containers: ContainerEdit[] } {
   const moves: NodeMove[] = [];
   const routes: EdgeRoute[] = [];
   const containers: ContainerEdit[] = [];
-  const world = worldPosesOf(specs, RIGID_POSE_COMPOSITION);
+  const world = specWorldPoses(specs, opts.composition);
   for (const s of specs) {
     const id = s.id;
     if (id === undefined) continue;
@@ -122,6 +129,13 @@ export function diagramLayoutOf(specs: readonly DiagramSpec[]): { moves: NodeMov
     }
   }
   return { moves, routes, containers };
+}
+
+/** Options for {@link diagramLayoutOf}. */
+export interface DiagramLayoutOfOptions {
+  /** The composition `diagramScene` built the specs under (`DiagramSceneOptions.composition`). Default
+   *  `RIGID_POSE_COMPOSITION`, as there. */
+  composition?: PoseComposition<RectPose>;
 }
 
 interface Changes { moves: NodeMove[]; routes: EdgeRoute[]; containers: ContainerEdit[] }

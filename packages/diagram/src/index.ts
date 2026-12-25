@@ -351,7 +351,7 @@ export type {
   ContainerEdit, DeleteReport, DiagramEdit, DiagramFit, DiagramLayout, DiagramOverlay, DiagramViewApi, DiagramViewProps, EdgeRoute, LabelMove, NodeMove, NodeResize,
   ReconnectChange, ReorderChange, RouteChange,
 } from './DiagramView';
-export { diagramLayoutOf } from './sceneSync';
+export { diagramLayoutOf, type DiagramLayoutOfOptions } from './sceneSync';
 export { applyDiagramEdit, applyNodeResizes, type ApplyEditOptions } from './applyEdit';
 export { useMirroredSelection } from './mirrorSelection';
 export { DIAGRAM_ROLES, DIAGRAM_THEME_KEY } from './theme/types';

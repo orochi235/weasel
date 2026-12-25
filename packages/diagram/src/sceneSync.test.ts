@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import { createScene, type NodeId, type RectPose } from '@weasel-js/core';
+import { IDENTITY_POSE_COMPOSITION, createScene, scenePoseFrame, type NodeId, type RectPose } from '@weasel-js/core';
 import { withDiagramRegistry } from './edge';
 import type { DataPlainContainer } from './dataTypes';
 import { diagramScene, edgeIdOf, type DataNode, type DiagramData, type DiagramSceneData, type DiagramSpec } from './fromData';
@@ -47,6 +47,20 @@ describe('diagramLayoutOf', () => {
     expect(routes.find((r) => r.id === edgeIdOf({ from: 'a', to: 'b' }))).toEqual({
       id: edgeIdOf({ from: 'a', to: 'b' }), waypoints: [], ports: { from: 's', to: 'n' },
     });
+  });
+
+  it('reads specs built under another composition with that composition, reporting world places', () => {
+    const data: DiagramData = {
+      nodes: [{ id: 'a', lines: ['a'] }],
+      edges: [],
+      containers: [{ id: 'k', role: 'container', members: ['a'], box: { x: 100, y: 50, width: 200, height: 120 } }],
+    };
+    const composition = IDENTITY_POSE_COMPOSITION;
+    const specs = diagramScene(data, { composition });
+    const scene = createScene<DiagramSceneData, 'main', RectPose>({ systemLayers: [{ id: 'main' }], initial: specs, registry: withDiagramRegistry(), composition });
+    const world = scenePoseFrame(scene as never).world('a' as never) as RectPose;
+    const a = diagramLayoutOf(specs, { composition }).moves.find((m) => m.id === 'a')!;
+    expect({ x: a.x, y: a.y }).toEqual({ x: world.x, y: world.y });
   });
 
   it('leaves out a pinned node, which stands where the data put it', () => {
