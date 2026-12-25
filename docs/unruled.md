@@ -9115,3 +9115,9 @@ Calls the lanes made without a ruling:
   `buildGraph` already pins a locked box. When a plan moves nothing, it plans again with the locked boxes free, and
   names the locks as the reason only if that would move something (apps.guide-stoat.src.steps.47-diagram_1 D3,
   apps.guide-stoat.src.steps.47-diagram_2 D7, D11).
+
+## Audit scour fix 1831 (2026-12-25): Chapter 36's connect drag, links, box insert, and box painter
+
+- 2026-12-25 (the ruling's direction): Chapter 36's `box` insert keeps a `minSize` its extras carry as the box's
+  `data.minSize`, as the kit's own kinds do, so a resize and the W/H fields hold to it. Narrowing the kind's declared
+  type to drop `minSize` was the alternative (apps.guide-stoat.src.steps.36-large D56).
