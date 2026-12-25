@@ -86,13 +86,17 @@ function innermostCover(sections: ReadonlyArray<{ el: Element }>, el: Element): 
 
 function measure(form: Element): Frame {
   const slide = slidesIn(form);
+  const origin = form.getBoundingClientRect();
+  // A slide is in the form's own CSS pixels, and a rect in client pixels, under any scale an ancestor draws the form at.
+  const { offsetWidth: fw = 0, offsetHeight: fh = 0 } = form as Partial<HTMLElement>;
+  const [fx, fy] = [scaleOf(origin.width, fw), scaleOf(origin.height, fh)];
   /** Where `el` lies, whatever slide it is drawn part-way through. */
   const rectOf = (el: Element): Rect => {
     const r = el.getBoundingClientRect();
     const { x, y } = slide(el);
-    return { left: r.left - x, top: r.top - y, right: r.right - x, bottom: r.bottom - y };
+    const [dx, dy] = [x * fx, y * fy];
+    return { left: r.left - dx, top: r.top - dy, right: r.right - dx, bottom: r.bottom - dy };
   };
-  const origin = form.getBoundingClientRect();
   const scrollers: Scroller[] = [];
   const scrollerOf = (el: Element): number => {
     const s = el.parentElement?.closest(`[${SCROLL_ATTR}]`);

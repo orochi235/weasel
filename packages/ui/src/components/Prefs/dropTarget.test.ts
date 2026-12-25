@@ -82,6 +82,34 @@ describe('prefDropTargetAt', () => {
     expect(prefDropTargetAt(form, 75, 5)).toEqual({ path: 'b', where: 'before' });
   });
 
+  it('takes a slide still running off a row as drawn under a scaled ancestor', () => {
+    const form = draw(`<div id="under" data-pref-form data-dropping data-r="0,0,300,400">
+      <div data-pref-path="a" data-pref-leaf data-r="0,0,300,100"></div>
+      <div data-pref-path="b" data-pref-leaf data-r="0,120,300,220"></div>
+    </div>`);
+    // Drawn at twice its size, so the slide's 10 CSS pixels left in it are 20 client pixels.
+    Object.defineProperty(form, 'offsetWidth', { value: 150 });
+    Object.defineProperty(form, 'offsetHeight', { value: 200 });
+    const b = form.querySelector('[data-pref-path="b"]')!;
+    Object.defineProperty(form, 'getAnimations', { configurable: true, value: () => [{ id: 'pref-drop-reflow', effect: { target: b } }] });
+    // jsdom computes no transform: b is drawn 10 CSS pixels down from where it lies.
+    const computed = window.getComputedStyle;
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
+      const style = computed(el, pseudo);
+      return el === b ? Object.defineProperty(Object.create(style) as CSSStyleDeclaration, 'transform', { value: 'slid' }) : style;
+    });
+    vi.stubGlobal('DOMMatrixReadOnly', class {
+      m41 = 0;
+      m42: number;
+      constructor(transform: string) { this.m42 = transform === 'slid' ? 10 : 0; }
+    });
+    try {
+      expect(prefDropTargetAt(form, 150, 105)).toEqual({ path: 'b', where: 'before' });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('drops before a cell set across from its leading side, which is its right in a right-to-left row', () => {
     // A fragment's rows: `a` is first, so drawn rightmost.
     const form = draw(`<div data-pref-form data-r="0,0,300,30">
