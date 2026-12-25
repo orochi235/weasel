@@ -1,6 +1,6 @@
 import type { ResizeAnchor } from './types';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
-import { pxExtentIn, type TargetTransform } from 'core/geometry/targetFrame';
+import type { TargetTransform } from 'core/geometry/targetFrame';
 
 /** Corner resize-handle: world-space center plus the anchor that pins the opposite corner during resize. */
 export interface CornerHandle {
@@ -83,8 +83,9 @@ export const CORNER_ANCHORS: readonly CornerAnchor[] = RESIZE_HANDLE_ANCHORS.fil
 export const EDGE_HANDLE_MIN_RADII = 6;
 
 /** Whether a body this size, in its own frame `xf`, has room for edge
- *  handles on screen: each side spans {@link EDGE_HANDLE_MIN_RADII} times
- *  `radiusPx`. Both sides, because a short side puts the two handles across
+ *  handles on screen: each side is at least {@link EDGE_HANDLE_MIN_RADII} times
+ *  `radiusPx` long there, measured along the side, so a shear that brings
+ *  opposite sides closer without shortening them hides nothing. Both sides, because a short side puts the two handles across
  *  it over the middle of the body. */
 export function edgeHandlesFit(
   body: { width: number; height: number },
@@ -94,10 +95,13 @@ export function edgeHandlesFit(
 ): boolean {
   const need = EDGE_HANDLE_MIN_RADII * radiusPx;
   if (need <= 0) return true;
-  // A singular frame answers a zero floor: the body spans nothing on screen.
-  const floor = pxExtentIn(need, scale, xf);
-  return floor.x > 0 && floor.y > 0
-    && Math.abs(body.width) >= floor.x && Math.abs(body.height) >= floor.y;
+  // How long each side is on screen: its length along the frame's axis, whose screen length a shear does not shorten.
+  const [a, b, c, d] = xf.toWorld;
+  const ux = a * scale.x, uy = b * scale.y;
+  const vx = c * scale.x, vy = d * scale.y;
+  // A singular frame draws the body as nothing.
+  if (ux * vy - uy * vx === 0) return false;
+  return Math.abs(body.width) * Math.hypot(ux, uy) >= need && Math.abs(body.height) * Math.hypot(vx, vy) >= need;
 }
 
 /** How a canvas lays out its resize handles. `hitRadiusPx` is the one size

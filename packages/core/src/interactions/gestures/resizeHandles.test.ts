@@ -10,6 +10,13 @@ describe('edgeHandlesFit', () => {
     expect(edgeHandlesFit({ width: 47, height: 48 }, IDENTITY_TARGET, ONE, 8)).toBe(false);
   });
 
+  it('measures a sheared body by how long its sides are on screen, not how far apart', () => {
+    // Sides of 60 and about 85 px; opposite sides only about 42 px apart.
+    const sheared: TargetTransform = { identity: false, toWorld: [1, 0, 1, 1, 0, 0], toLocal: [1, 0, -1, 1, 0, 0] };
+    expect(edgeHandlesFit({ width: 60, height: 60 }, sheared, ONE, 8)).toBe(true);
+    expect(edgeHandlesFit({ width: 47, height: 60 }, sheared, ONE, 8)).toBe(false);
+  });
+
   it('does not fit a body its frame collapses', () => {
     const flat: TargetTransform = { identity: false, toWorld: [1, 0, 0, 0, 0, 0], toLocal: null };
     expect(edgeHandlesFit({ width: 100, height: 100 }, flat, ONE, 8)).toBe(false);
