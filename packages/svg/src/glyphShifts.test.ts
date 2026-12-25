@@ -43,7 +43,7 @@ describe('a tspan dx list read as letter spacing', () => {
     const { node, warnings } = text('<text x="10" y="5"><tspan dx="0 20">A</tspan><tspan>B</tspan></text>');
     expect(warnings).toEqual([]);
     expect(node.text).toBe('AB');
-    expect(spacing(node)!.every(([, ls]) => ls === undefined)).toBe(true);
+    expect(node.runs?.some((r) => r.letterSpacing !== undefined) ?? false).toBe(false);
   });
 
   it('lands a leading shift on the glyph before the tspan', () => {
