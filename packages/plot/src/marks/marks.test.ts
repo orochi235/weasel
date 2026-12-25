@@ -1,4 +1,4 @@
-import { boundsOfPath } from '@weasel-js/geom';
+import { boundsOfPath, pathContainsPoint } from '@weasel-js/geom';
 import { describe, expect, it } from 'vitest';
 import { barMark, pointMark, spanMark } from './boxes';
 import { arcMark, areaMark, lineMark, ribbonMark, ruleMark } from './paths';
@@ -72,6 +72,21 @@ describe('path marks', () => {
     expect(a.pose.x).toBeCloseTo(-40);
     expect(a.pose.width).toBeCloseTo(80);
     expect(a.pose.height).toBeCloseTo(80);
+  });
+
+  it('arc: a full pie or donut leaves no wedge or seam at its start, and a donut keeps its hole', () => {
+    // Just short of the start radius, where a sweep cut short of a full turn left a gap.
+    for (const startAngle of [0, 1]) {
+      const at = (r: number) => ({ x: r * Math.sin(startAngle - 5e-7), y: -r * Math.cos(startAngle - 5e-7) });
+      const pie = arcMark({ key: 'p', center: { x: 0, y: 0 }, innerRadius: 0, outerRadius: 40, startAngle, endAngle: startAngle + 2 * Math.PI, color: '#f0f' });
+      const donut = arcMark({ key: 'd', center: { x: 0, y: 0 }, innerRadius: 20, outerRadius: 40, startAngle, endAngle: startAngle + 2 * Math.PI, color: '#f0f' });
+      for (const r of [10, 30, 39]) expect(pathContainsPoint(pie.data.path!, at(r).x, at(r).y)).toBe(true);
+      expect(pathContainsPoint(donut.data.path!, at(30).x, at(30).y)).toBe(true);
+      expect(pathContainsPoint(donut.data.path!, at(10).x, at(10).y)).toBe(false);
+      expect(pathContainsPoint(donut.data.path!, 0, 0)).toBe(false);
+    }
+    const backward = arcMark({ key: 'b', center: { x: 0, y: 0 }, innerRadius: 0, outerRadius: 40, startAngle: 0, endAngle: -2 * Math.PI, color: '#f0f' });
+    expect(pathContainsPoint(backward.data.path!, 30 * Math.sin(5e-7), -30 * Math.cos(5e-7))).toBe(true);
   });
 
   it('ribbon: spans both ends', () => {
