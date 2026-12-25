@@ -28,6 +28,7 @@ import { isStencilTool, StencilPanel } from './StencilPanel';
 import { StylePanel } from './theme/StylePanel';
 import { ChartToolbar } from './toolbar/ChartToolbar';
 import { chartThemeOf, ThemeCommands } from './theme/themeCommands';
+import { useShownChartTheme } from './theme/themePreview';
 import { ThemePanel } from './theme/ThemePanel';
 import {
   AvoidRoutingPublisher, BodyFollowerPublisher, ContainerDropPublisher, HopsPublisher, StencilInsertPublisher, useChartDiagram,
@@ -115,8 +116,10 @@ export function ChartWorkspace({ chart }: { chart: ChartDoc }): ReactElement {
   useExportCommands(scene, pages);
   const shownRef = useLatest(pages.shown);
   const recenter = useCallback(() => fitTo(shownRef.current?.id ?? null), [fitTo, shownRef]);
-  const paperLayer = usePaperLayer(pages.placed, theme.page);
-  const { gridLayer, snap, features } = useChartSnap(pages.shown ?? FALLBACK_PAGE, pages.placed, theme.page);
+  // The page follows a Theme panel gesture's preview, which writes nothing to the document.
+  const page = useShownChartTheme(scene).page;
+  const paperLayer = usePaperLayer(pages.placed, page);
+  const { gridLayer, snap, features } = useChartSnap(pages.shown ?? FALLBACK_PAGE, pages.placed, page);
   const layers = useMemo(() => ({
     paper: { layer: paperLayer, before: 'grid' },
     ...(gridLayer ? { grid: { layer: gridLayer } } : {}),

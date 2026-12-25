@@ -15,6 +15,13 @@ const paper = DIAGRAM_THEMES.paper!;
 const fillOf = (scene: ChartScene, id: string) =>
   (scene.get(id as never)!.data as { fill: { paint: { color: string } } }).fill.paint.color;
 
+/** The fill `id` is drawn with: a preview's shown data over the document's. */
+const shownFillOf = (scene: ChartScene, id: string) => {
+  const stored = scene.get(id as never)!.data;
+  const data = (scene.overrides.read(id as never)?.data?.(stored) ?? stored) as { fill: { paint: { color: string } } };
+  return data.fill.paint.color;
+};
+
 const textSizeOf = (scene: ChartScene, id: string) => (scene.get(id as never)!.data as { style: { fontSize: number } }).style.fontSize;
 
 function setup(theme: DiagramTheme = paper) {
@@ -55,17 +62,19 @@ describe('ThemePanel', () => {
     expect(fillOf(scene, 'b')).toBe(paper.roles.default!.fill);
   });
 
-  it('takes back a canceled color edit, leaving the shipped theme and no undo entry', async () => {
+  it('previews a color edit without writing it, and a cancel leaves the shipped theme and no undo entry', async () => {
     const { scene, depth, rerender } = setup();
     const slider = screen.getByLabelText('Default fill opacity');
     act(() => {
       fireEvent.pointerDown(slider);
       fireEvent.input(slider, { target: { value: '50' } });
     });
-    await waitFor(() => expect(fillOf(scene, 'b')).toBe('#ffffff80'));
+    await waitFor(() => expect(shownFillOf(scene, 'b')).toBe('#ffffff80'));
+    expect(fillOf(scene, 'b')).toBe(paper.roles.default!.fill);
+    expect(scene.historyIndex()).toBe(depth);
     act(() => { fireEvent.keyDown(slider, { key: 'Escape' }); });
     expect(scene.doc.get(DIAGRAM_THEME_KEY)).toBe('paper');
-    expect(fillOf(scene, 'b')).toBe(paper.roles.default!.fill);
+    expect(shownFillOf(scene, 'b')).toBe(paper.roles.default!.fill);
     expect(scene.historyIndex()).toBe(depth);
     expect(scene.canRedo()).toBe(false);
     rerender();

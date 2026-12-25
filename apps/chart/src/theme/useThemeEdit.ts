@@ -1,11 +1,12 @@
-import { useVisibleRaf, type Op } from '@weasel-js/core';
+import { useVisibleRaf } from '@weasel-js/core';
 import {
   editableTheme, rendererMeasure, setThemeValue, themeValue, type DiagramTheme, type ThemePath,
 } from '@weasel-js/diagram';
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import type { ChartScene } from '../chartDocument';
 import { applyChartTheme } from './applyChartTheme';
 import { chartThemeOf } from './themeCommands';
+import { setThemePreview, themePreviewFrame, themePreviewShow, useShownChartTheme, type ThemePreviewShow } from './themePreview';
 
 /** The label every theme value edit is undone under. */
 export const EDIT_THEME_LABEL = 'Edit theme';
@@ -13,99 +14,71 @@ export const EDIT_THEME_LABEL = 'Edit theme';
 /** What the Theme panel edits the chart's theme through. Every edit starts from the chart's own
  *  theme, forked first when that is a shipped one. */
 export interface ThemeEdit {
+  /** The theme the chart is shown in: a running gesture's preview, else the document's own. */
   theme: DiagramTheme;
-  /** A value moving under a gesture: applied at most once a frame, the whole gesture one undo entry. */
+  /** A value moving under a gesture: previewed, at most once a frame, without writing the document or its history. */
   input(path: ThemePath, value: string | number): void;
-  /** The value a gesture settles on, or a single edit: applied now, and ends the gesture's entry. */
+  /** The value a gesture settles on, or a single edit: the gesture's theme with it applied now, as one undo entry. */
   commit(path: ThemePath, value: string | number): void;
-  /** The gesture was abandoned: what it applied is taken back, leaving no undo entry. */
+  /** The gesture was abandoned: its preview goes, and the document was never touched. */
   cancel(): void;
   /** A whole-theme edit, such as a role added, as an undo entry of its own. */
   change(edit: (theme: DiagramTheme) => DiagramTheme, label: string): void;
 }
 
-const keyOf = (path: ThemePath): string => `theme:${path.join('.')}`;
+/** The running gesture's theme, or null when no gesture is previewing one. */
+type Preview = { current: DiagramTheme | null };
 
-type Pending = { current: { path: ThemePath; value: string | number } | null };
+const withValue = (base: DiagramTheme, path: ThemePath, value: string | number): DiagramTheme =>
+  setThemeValue(editableTheme(base), path, value);
 
-/** The running gesture: the id its first history entry got, and the ids of the entries it wrote. */
-type Gesture = { current: { first: number; own: Set<number> } | null };
+/** Shows `preview`'s theme on the chart as the document stands now. */
+function render(scene: ChartScene, preview: Preview, show: ThemePreviewShow): void {
+  if (preview.current !== null) show.show(themePreviewFrame(scene, preview.current, rendererMeasure));
+}
 
-function applyEdit(scene: ChartScene, gesture: Gesture, path: ThemePath, value: string | number): void {
+/** Ends the gesture: its theme applied as one undo entry when `apply` and it changes anything, and its preview gone. */
+function endGesture(scene: ChartScene, preview: Preview, show: ThemePreviewShow, apply: DiagramTheme | null): void {
+  preview.current = null;
   const current = chartThemeOf(scene);
-  if (themeValue(current, path) === value) return;
-  const running = (gesture.current ??= { first: scene.history.nextEntryId(), own: new Set() });
-  applyChartTheme(scene, setThemeValue(editableTheme(current), path, value), EDIT_THEME_LABEL, { coalesceKey: keyOf(path), from: current, measure: rendererMeasure });
-  const top = scene.history.entries().undo.at(-1);
-  if (top !== undefined && top.id >= running.first) running.own.add(top.id);
-}
-
-function flushPending(scene: ChartScene, pending: Pending, gesture: Gesture): void {
-  const next = pending.current;
-  pending.current = null;
-  if (next !== null) applyEdit(scene, gesture, next.path, next.value);
-}
-
-/** Take back the gesture's own entries, leaving none to redo, and apply again any other edit made since
- *  it began, so an edit committed during the preview survives the cancel. */
-function discardGesture(scene: ChartScene, { first, own }: NonNullable<Gesture['current']>): void {
-  const undo = scene.history.entries().undo;
-  let since = 0;
-  while (since < undo.length && undo[undo.length - 1 - since]!.id >= first) since++;
-  if (since === 0) return;
-  const others: { label: string; ops: readonly Op[] }[] = [];
-  const stop = scene.history.observe((step) => {
-    if (step.kind !== 'goto' && step.kind !== 'undo') return;
-    for (const e of step.entries) if (!own.has(e.id)) others.push({ label: e.label, ops: e.ops });
-  });
-  try {
-    scene.jumpToHistoryIndex(scene.historyIndex() - since);
-  } finally {
-    stop();
-  }
-  scene.history.dropRedo();
-  for (const { label, ops } of others.reverse()) {
+  if (apply !== null && apply !== current) {
+    applyChartTheme(scene, apply, EDIT_THEME_LABEL, { from: current, measure: rendererMeasure });
     scene.history.seal();
-    scene.history.applyOps([...ops], label);
   }
+  // After the write lands, so the chart never shows the old document in between.
+  show.drop();
+  setThemePreview(scene, null);
 }
 
-/** The Theme panel's edits to `scene`'s theme. */
+/**
+ * The Theme panel's edits to `scene`'s theme. A gesture's preview writes nothing: its theme is held here and shown
+ * through the scene's overrides, worked out again from the document whenever the document changes under it, so an
+ * edit or an undo made meanwhile acts on the real document. Only its commit writes.
+ */
 export function useThemeEdit(scene: ChartScene): ThemeEdit {
-  const pending: Pending = useRef<Pending['current']>(null);
-  /** The running gesture, or null when none has written. */
-  const gesture: Gesture = useRef<Gesture['current']>(null);
-  const apply = (path: ThemePath, value: string | number) => applyEdit(scene, gesture, path, value);
-  const flush = () => flushPending(scene, pending, gesture);
-  const frame = useVisibleRaf(flush);
-  useEffect(() => () => {
-    flushPending(scene, pending, gesture);
-    if (gesture.current === null) return;
-    gesture.current = null;
-    scene.history.seal();
-  }, [scene]);
+  const preview: Preview = useRef<DiagramTheme | null>(null);
+  const show = useMemo(() => themePreviewShow(scene), [scene]);
+  const frame = useVisibleRaf(() => render(scene, preview, show));
+  useEffect(() => scene.subscribe(() => { if (preview.current !== null) frame.request(); }), [scene, frame]);
+  // Unmounted mid-gesture, the last value it showed is kept.
+  useEffect(() => () => endGesture(scene, preview, show, preview.current), [scene, show]);
   return {
-    theme: chartThemeOf(scene),
+    theme: useShownChartTheme(scene),
     input(path, value) {
-      if (pending.current !== null && keyOf(pending.current.path) !== keyOf(path)) flush();
-      pending.current = { path, value };
+      const base = preview.current ?? chartThemeOf(scene);
+      if (themeValue(base, path) === value) return;
+      preview.current = withValue(base, path, value);
+      setThemePreview(scene, preview.current);
       frame.request();
     },
     commit(path, value) {
       frame.cancel();
-      if (pending.current !== null && keyOf(pending.current.path) !== keyOf(path)) flush();
-      pending.current = null;
-      apply(path, value);
-      gesture.current = null;
-      scene.history.seal();
+      const base = preview.current ?? chartThemeOf(scene);
+      endGesture(scene, preview, show, themeValue(base, path) === value && preview.current === null ? null : withValue(base, path, value));
     },
     cancel() {
       frame.cancel();
-      pending.current = null;
-      const running = gesture.current;
-      gesture.current = null;
-      if (running !== null) discardGesture(scene, running);
-      scene.history.seal();
+      endGesture(scene, preview, show, null);
     },
     change(edit, label) {
       const current = chartThemeOf(scene);
