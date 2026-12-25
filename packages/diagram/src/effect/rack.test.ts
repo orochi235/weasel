@@ -100,6 +100,18 @@ describe('rack', () => {
     expect(rack(SKIP, { chain: ['osc', 'blur'], collapseSkips: false }).scene.layoutOptions?.chain).toEqual(['osc', 'blur']);
   });
 
+  it('stands a stage the chain names twice on the line once, where it is first named', () => {
+    const p: EffectPipeline = {
+      stages: [io('a', { inputs: [] }), io('b'), io('c', { outputs: [] })],
+      wires: [w(['a', 'out'], ['b', 'in']), w(['b', 'out'], ['c', 'in'])],
+    };
+    const drawn = rack(p, { chain: ['a', 'b', 'a', 'c'] });
+    expect(drawn.scene.layoutOptions?.chain).toEqual(['a', 'b', 'c']);
+    expect(drawn.order!.items.map((i) => i.id)).toEqual(['a', 'b', 'c']);
+    const ports = (id: string) => Object.fromEntries(drawn.data.nodes.find((n) => n.id === id)!.ports!.map((q) => [q.id, q.at]));
+    expect(ports('b')).toEqual({ in: { u: 0, v: 0.5 }, out: { u: 1, v: 0.5 } });
+  });
+
   it('drops a collapsed decision from any cluster that named it', () => {
     const clustered = rack({ ...SKIP, clusters: [{ id: 'g', members: ['q', 'blur'] }] });
     expect(clustered.data.clusters).toEqual([{ id: 'g', members: ['blur'] }]);

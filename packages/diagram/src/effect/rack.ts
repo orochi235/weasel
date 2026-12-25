@@ -194,7 +194,8 @@ export const rack: EffectLook<RackOptions> = (pipeline, options = {}) => {
   const near = below ? 1 : 0;
   const far = below ? 0 : 1;
   const stages = uniqueStages(pipeline);
-  const given = options.chain?.filter((id) => stages.some((s) => s.id === id));
+  // A stage stands on the line once, where the chain first names it, as the chain layout places it.
+  const given = options.chain === undefined ? undefined : [...new Set(options.chain)].filter((id) => stages.some((s) => s.id === id));
   const ordered = given !== undefined && given.length > 0 ? given : mainChain(pipeline);
   const skips = options.collapseSkips === false ? [] : skipDecisions(pipeline, ordered);
   const gone = new Set(skips.map((s) => s.decision.id));
