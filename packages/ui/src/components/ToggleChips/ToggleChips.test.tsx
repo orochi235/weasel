@@ -169,7 +169,7 @@ describe('ToggleChips', () => {
       fire('pointerdown', 5);
       fire('pointermove', 15);
       fire('pointerup', 15);
-      fireEvent.click(buttons[1]!);
+      fireEvent.click(buttons[1]!, { detail: 1 });
       expect(seen).toEqual([['a'], ['a', 'b']]);
     });
 

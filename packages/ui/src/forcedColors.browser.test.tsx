@@ -147,6 +147,27 @@ describe('a chosen control still reads as chosen', () => {
   });
 });
 
+describe('a focused mixed segment changes its ring and stays marked mixed', () => {
+  test.each([['straight', false], ['curved', true]] as const)('on a %s bar', async (_, curved) => {
+    const bar = (
+      <SegmentedBar mode="multiple" aria-label="Mixed" items={['a', 'b'].map((v) => ({ value: v, label: v }))}
+        value={[]} mixedValues={['a']} onChange={() => {}} />
+    );
+    render(curved
+      ? <div style={{ position: 'relative', width: 320, height: 320 }}><Along arc={{ at: 0, span: '120deg', inset: 24 }}>{bar}</Along></div>
+      : bar);
+    const mixed = screen.getAllByRole('button')[0]!;
+    const rest = getComputedStyle(mixed);
+    const before = [rest.outlineStyle, rest.outlineWidth, rest.outlineColor].join(' ');
+    expect(rest.outlineStyle).toBe('dashed');
+    await userEvent.keyboard('{Tab}');
+    expect(document.activeElement).toBe(mixed);
+    const now = getComputedStyle(mixed);
+    expect(now.outlineStyle).toBe('dashed');
+    expect([now.outlineStyle, now.outlineWidth, now.outlineColor].join(' ')).not.toBe(before);
+  });
+});
+
 describe('a chosen row still reads as chosen', () => {
   test('the selected row of a tree', () => {
     render(<Tree aria-label="T" selectionMode="single" defaultSelectedIds={['a']} nodes={[{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }]} />);

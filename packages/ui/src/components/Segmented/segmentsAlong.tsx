@@ -1,4 +1,4 @@
-import { Fragment, useId, useLayoutEffect, useState, type CSSProperties, type ReactElement, type RefObject } from 'react';
+import { Fragment, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactElement, type RefObject } from 'react';
 import { clamp, runPlaceAt, trackShapeD, type RunAlign, type TrackRun, type TrackShape } from '@weasel-js/geom';
 import { screenDirection } from '../Along/rowRun';
 import { useRowRun } from '../Along/useRowRun';
@@ -8,7 +8,7 @@ import { RunBand, RunEnds, useRunRow } from '../Along/useRunRow';
 import type { SegmentedRowProps, SegmentPlace, SegmentState } from './segmentedRow';
 import seg from './segmentedControl.module.css';
 import s from './segmentsAlong.module.css';
-import { cssPx, watchResize } from '@weasel-js/react';
+import { cssPx, useListenOn, watchResize } from '@weasel-js/react';
 
 const SEGMENT = 'data-segment';
 const segmentKeyOf = (child: Element): string | null => child.getAttribute(SEGMENT);
@@ -25,10 +25,11 @@ interface Stretch {
   hi: number;
 }
 
-/** The stretch one segment covers, and that segment's key and state. */
+/** The stretch one segment covers, and that segment's key, state, and whether it is disabled. */
 interface SegmentStretch extends Stretch {
   key: string;
   state: SegmentState;
+  disabled?: boolean;
 }
 
 /**
@@ -44,14 +45,14 @@ export function SegmentsAlong(props: SegmentsAlongProps): ReactElement {
   const keys = segments.map((segment) => segment.key);
   const lengths = useItemLengths(root, keys, segmentKeyOf);
   const gap = useRunGap(root);
-  const { pad, cap } = useWellEnds(root, segments[0]?.key);
+  const { pad, cap } = useWellEnds(root);
   const sizes = segments.map((segment) => lengths.get(segment.key) ?? 0);
-  const row = useRunRow({ root, keyOf: segmentKeyOf, keys, run, lengths: sizes, gap, align, ownsPress: props.ownsPress });
+  const row = useRunRow({ root, keyOf: segmentKeyOf, keys, run, lengths: sizes, gap, align, ownsPress: props.ownsPress, drags: props.drags });
   const well = variant === 'default';
 
-  const stretches: SegmentStretch[] = segments.map(({ key, state }, i) => {
+  const stretches: SegmentStretch[] = segments.map(({ key, state, disabled }, i) => {
     const center = row.place(i).at * run.length;
-    return { key, state, lo: center - (sizes[i] ?? 0) / 2, hi: center + (sizes[i] ?? 0) / 2 };
+    return { key, state, disabled, lo: center - (sizes[i] ?? 0) / 2, hi: center + (sizes[i] ?? 0) / 2 };
   });
   const place = (i: number): SegmentPlace => {
     const at = row.place(i);
@@ -110,9 +111,9 @@ function Well({ run, pad, cap, stretches }: { run: TrackRun; pad: number; cap: n
       <path className={s.wellTrack} d={stretchD(run, outer)} />
       <g mask={`url(#${mask})`}>
         {stretches.map((segment) => {
-          const { key, state } = segment;
+          const { key, state, disabled } = segment;
           const stretch = state === 'off' ? null : lit(segment);
-          return stretch && <path key={key} className={state === 'on' ? s.lit : s.mixed} data-lit={state} d={stretchD(run, stretch)} />;
+          return stretch && <path key={key} className={state === 'on' ? s.lit : s.mixed} data-lit={state} data-disabled={disabled ? '' : undefined} d={stretchD(run, stretch)} />;
         })}
       </g>
     </svg>
@@ -120,22 +121,36 @@ function Well({ run, pad, cap, stretches }: { run: TrackRun; pad: number; cap: n
 }
 
 /** The well's ends in px, read once `root` is laid out, again when it or its first segment resizes, and afresh when the
- *  first segment, keyed `first`, changes: `pad`, its inline-start padding, is how far the well runs past its end
- *  segments, and `cap`, a segment's thickness, covers the rim's round cap. */
-function useWellEnds(root: RefObject<HTMLElement | null>, first: string | undefined): { pad: number; cap: number } {
+ *  element drawing the first segment changes, a new segment or the same one redrawn as a cell: `pad`, its inline-start
+ *  padding, is how far the well runs past its end segments, and `cap`, a segment's thickness, covers the rim's round
+ *  cap. */
+function useWellEnds(root: RefObject<HTMLElement | null>): { pad: number; cap: number } {
   const [pad, setPad] = useState(0);
   const [cap, setCap] = useState(0);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `first` is a trigger: a new first segment is measured afresh.
-  useLayoutEffect(() => {
-    const el = root.current;
-    if (el === null) return;
-    const segment = el.querySelector<HTMLElement>(`[${SEGMENT}]`);
+  const follow = useRef<(() => void) | null>(null);
+  useListenOn(root, (el) => {
+    let segment: HTMLElement | null = null;
+    let unwatch: (() => void) | null = null;
     const measure = (): void => {
       setPad(cssPx(getComputedStyle(el).paddingInlineStart));
       setCap(segment?.offsetHeight ?? 0);
     };
-    measure();
-    return watchResize([el, segment], measure);
-  }, [root, first]);
+    const moveTo = (): void => {
+      const first = el.querySelector<HTMLElement>(`[${SEGMENT}]`);
+      if (unwatch !== null && first === segment) return;
+      unwatch?.();
+      segment = first;
+      measure();
+      unwatch = watchResize([el, segment], measure);
+    };
+    follow.current = moveTo;
+    moveTo();
+    return () => {
+      if (follow.current === moveTo) follow.current = null;
+      unwatch?.();
+    };
+  });
+  // A segment can change element under the same key, as when it is redrawn as a cell, so every commit asks.
+  useLayoutEffect(() => { follow.current?.(); });
   return { pad, cap };
 }

@@ -147,6 +147,22 @@ describe('NumberField steppers', () => {
     expect(getByRole('button', { name: 'Breite erhöhen' })).toBeTruthy();
   });
 
+  it('are named after a native label outside the field', () => {
+    const { getByRole } = render(<><label htmlFor="width">Width</label><NumberField id="width" defaultValue={1} /></>);
+    expect(getByRole('button', { name: 'Increase Width' })).toBeTruthy();
+    expect(getByRole('button', { name: 'Decrease Width' })).toBeTruthy();
+  });
+
+  it('are named after a label wrapped around the field, without their own glyphs', () => {
+    const { getByRole } = render(<label>Width <NumberField defaultValue={1} /></label>);
+    expect(getByRole('button', { name: 'Increase Width' })).toBeTruthy();
+  });
+
+  it('keep a name of their own over a native label', () => {
+    const { getByRole } = render(<><label htmlFor="width">Width</label><NumberField id="width" incrementAriaLabel="Wider" defaultValue={1} /></>);
+    expect(getByRole('button', { name: 'Wider' })).toBeTruthy();
+  });
+
   it('take a name of their own where one is given', () => {
     const { getByRole } = render(<NumberField label="Width" decrementAriaLabel="Narrower" defaultValue={1} />);
     expect(getByRole('button', { name: 'Narrower' })).toBeTruthy();

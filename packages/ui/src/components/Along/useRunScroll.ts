@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type FocusEvent as ReactFocusEvent, type RefObject } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type FocusEvent as ReactFocusEvent, type RefObject } from 'react';
 import { swallowNextClick, type ControlDrag } from '@weasel-js/routing';
 import { useControlDrags } from '@weasel-js/routing/react';
 import { modHeld, DRAG_THRESHOLD_PX } from '@weasel-js/gestures';
@@ -45,6 +45,9 @@ export interface RunScrollArgs {
   modReorders?: boolean;
   /** Whether a press on `target` is its own to drag, so the run does not scroll from it. Default: none is. */
   ownsPress?: (target: Element) => boolean;
+  /** Drags on the root offered a press ahead of the scroll, in one list with it, so the scroll has a press only once
+   *  each of them leaves it. Default: none. */
+  drags?: readonly ControlDrag[];
 }
 
 /** A curved run's offset along itself, and the handler its root takes so focus moves it. */
@@ -64,7 +67,7 @@ export interface RunScroll {
  * over about {@link GLIDE_MS} ms, so items slide rather than jump; a drag follows the pointer, and a reader who
  * prefers reduced motion gets every move at once.
  */
-export function useRunScroll({ root, keyOf, itemsOf, frame, run, total, placements, modReorders = false, ownsPress }: RunScrollArgs): RunScroll {
+export function useRunScroll({ root, keyOf, itemsOf, frame, run, total, placements, modReorders = false, ownsPress, drags: lead = NO_DRAGS }: RunScrollArgs): RunScroll {
   const max = run.length > 0 ? Math.max(0, total - run.length) : 0;
   const [shown, setShown] = useState(0);
   const offset = clamp(shown, 0, max);
@@ -134,8 +137,10 @@ export function useRunScroll({ root, keyOf, itemsOf, frame, run, total, placemen
   } : null);
 
   const host = useLatest<ScrollDragHost>({ root, frame, now: () => latest.current, stop: () => { scrollTo(drawn.current, 'jump'); return now(); }, scrollTo: (to) => { scrollTo(to, 'jump'); } });
-  const [drags] = useState((): readonly ControlDrag[] => [scrollDrag(() => host.current)]);
-  useControlDrags(root, max > 0 ? drags : NO_DRAGS);
+  const [scrolls] = useState((): ControlDrag => scrollDrag(() => host.current));
+  const canScroll = max > 0;
+  const drags = useMemo(() => (canScroll ? [...lead, scrolls] : lead), [lead, canScroll, scrolls]);
+  useControlDrags(root, drags);
 
   const pending = useRef<Node | null>(null);
   const reveal = (target: Node): void => {

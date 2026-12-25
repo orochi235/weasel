@@ -8779,3 +8779,30 @@ Calls the lanes made without a ruling:
   by an enclosing `Disabled` or `ReadOnly` scope) drops native `required`, so it never blocks a submit with an error
   the user cannot clear, as a natively disabled box already does not; `aria-required` stays, so it is still announced
   as required. Released, it blocks again (ui.components.part1_2 D28).
+## Audit scour fix 1779 (2026-12-25): NumberField and UnitField
+
+- 2026-12-25 (the ruling's direction, scour fix 1779): a `UnitField` given both `label` and `aria-label` is named by
+  the `aria-label`, input and steppers alike; its visible label keeps `htmlFor`, so a click on it still focuses the
+  input, and an `aria-labelledby` still outranks both (NumberField_1 D38).
+- 2026-12-25 (the ruling's direction, scour fix 1779): a form reset returns a `NumberField` to its `defaultValue`, or
+  for a controlled field to the caller's value at mount, even when it mounted mixed; it never resets to the NaN mixed
+  shows. The wrapper hands that baseline to React Aria as `defaultValue` beside its controlled value, which
+  `useNumberFieldState` prefers as its reset value (NumberField_1 D32).
+- 2026-12-25 (the ruling's direction, scour fix 1779): a `UnitField` that turns mixed under typing begun while it was
+  not mixed drops the draft and shows Mixed; the typing's edit ends under a new owner, so it reports to the callbacks
+  it began with, and its pending idle settle stops. Typing begun mixed goes on through any later change to `mixed`,
+  since its own preview can clear mixed and a clamp can set it again (NumberField_1 D37).
+
+## Audit scour fix 1779 (2026-12-25): SegmentedBar sweeps
+
+- 2026-12-25 (the ruling's direction, scour fix 1779): a curved `SegmentedBar` offers a press to its sweep and then
+  to the row's scroll, in one list on the row's root, so a press the sweep declines (its `sweep` function says no,
+  the segment is disabled, the bar is held) scrolls the row; and a bar marks itself `data-sweeps` (touch-action none)
+  only while some segment can be swept now. `useRunRow` and `useRunScroll` take `drags` for this (Segmented D24, D31).
+- 2026-12-25 (the ruling's direction, scour fix 1779): a form sees what blur would commit. A `UnitField`'s hidden
+  input and its required check read one number, the one its text would settle to (else its value), with text that
+  cannot be read missing; and a submit of the field's form settles the typing inside `flushSync`, from a capture
+  listener on the input's root, before the form's own handlers and before the browser builds what it sends, so a
+  caller's rounding and an update still pending from `onBlur` reach the form. A required field showing `12` it has not
+  committed now submits 12 rather than blocking. `NumberField` commits its text the same way on submit
+  (NumberField_1 D23, D29).

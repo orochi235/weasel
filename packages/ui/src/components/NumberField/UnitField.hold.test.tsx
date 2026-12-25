@@ -56,3 +56,21 @@ describe('UnitField, a held stepper and other pointers', () => {
     expect(onChange.mock.calls).toEqual([[2]]);
   });
 });
+
+describe('UnitField, a stepper held by touch or pen', () => {
+  // A touch or pen press captures its pointer to the button, and a captured pointer sends no leave. jsdom has no
+  // capture, so the button's capture methods stand in for the browser's.
+  it.each(['touch', 'pen'])('lets go of the %s pointer it captured, so leaving the button ends the hold', (pointerType) => {
+    const { onChange } = setup();
+    const button = up() as HTMLButtonElement & { hasPointerCapture: (id: number) => boolean; releasePointerCapture: (id: number) => void };
+    const captured = new Set([7]);
+    button.hasPointerCapture = (id) => captured.has(id);
+    button.releasePointerCapture = vi.fn((id: number) => { captured.delete(id); });
+    fireEvent.pointerDown(button, { pointerId: 7, pointerType });
+    expect(button.releasePointerCapture).toHaveBeenCalledWith(7);
+    fireEvent.pointerLeave(button, { pointerId: 7, pointerType });
+    const steps = onChange.mock.calls.length;
+    wait(1000);
+    expect(onChange.mock.calls.length).toBe(steps);
+  });
+});

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { describe, it, expect, vi } from 'vitest';
+import * as fc from 'fast-check';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { UnitField } from './UnitField';
 
@@ -31,6 +32,31 @@ describe('UnitField wheel', () => {
     expect(onChange).toHaveBeenCalledTimes(2);
   });
 
+  it.each([[24, 4], [32, 3]])('steps twice for 96 px however it is sliced (%i px × %i)', (delta, count) => {
+    const onChange = vi.fn();
+    render(<UnitField value={5} onChange={onChange} aria-label="Width" />);
+    const field = screen.getByRole('spinbutton', { name: 'Width' });
+    field.focus();
+    for (let i = 0; i < count; i++) wheel(field, delta);
+    expect(onChange).toHaveBeenCalledTimes(2);
+  });
+
+  it('steps once per 48 px of a distance sliced into events smaller than a step', async () => {
+    await fc.assert(
+      fc.property(fc.array(fc.integer({ min: 1, max: 47 }), { minLength: 1, maxLength: 40 }), (slices) => {
+        const onChange = vi.fn();
+        const { unmount } = render(<UnitField value={5} onChange={onChange} aria-label="Width" />);
+        const field = screen.getByRole('spinbutton', { name: 'Width' });
+        field.focus();
+        for (const d of slices) wheel(field, d);
+        unmount();
+        const total = slices.reduce((a, b) => a + b, 0);
+        expect(onChange).toHaveBeenCalledTimes(Math.floor(total / 48));
+      }),
+      { numRuns: 40 },
+    );
+  });
+
   it('steps once for a notch however far it reaches', () => {
     const onChange = vi.fn();
     render(<UnitField value={5} onChange={onChange} aria-label="Width" />);
@@ -41,6 +67,23 @@ describe('UnitField wheel', () => {
     expect(onChange.mock.calls).toEqual([[4], [3]]);
   });
 
+  it('drops what a gesture left short of a step once the wheel rests', () => {
+    const onChange = vi.fn();
+    render(<UnitField value={5} onChange={onChange} aria-label="Width" />);
+    const field = screen.getByRole('spinbutton', { name: 'Width' });
+    field.focus();
+    const at = (deltaY: number, timeStamp: number) => {
+      const e = new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true });
+      Object.defineProperty(e, 'timeStamp', { value: timeStamp });
+      act(() => { field.dispatchEvent(e); });
+    };
+    at(40, 1000);
+    at(8, 1600);
+    expect(onChange).not.toHaveBeenCalled();
+    at(40, 1900);
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
   it('drops a partial swipe that turns back', () => {
     const onChange = vi.fn();
     render(<UnitField value={5} onChange={onChange} aria-label="Width" />);
@@ -49,6 +92,25 @@ describe('UnitField wheel', () => {
     wheel(field, 40);
     wheel(field, -40);
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('leaves a swipe more sideways than vertical to the page, and drops the travel before it', () => {
+    const onChange = vi.fn();
+    render(<UnitField value={5} onChange={onChange} aria-label="Width" />);
+    const field = screen.getByRole('spinbutton', { name: 'Width' });
+    field.focus();
+    const sideways = (init: WheelEventInit) => {
+      const e = new WheelEvent('wheel', { ...init, bubbles: true, cancelable: true });
+      act(() => { field.dispatchEvent(e); });
+      return e.defaultPrevented;
+    };
+    wheel(field, 40);
+    for (let i = 0; i < 5; i++) expect(sideways({ deltaX: 100, deltaY: 6 })).toBe(false);
+    expect(sideways({ deltaY: 100, shiftKey: true })).toBe(false);
+    wheel(field, 8);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(sideways({ deltaX: 10, deltaY: 60 })).toBe(true);
+    expect(onChange).toHaveBeenCalledTimes(1);
   });
 
   // A trackpad pinch arrives as a ctrl+wheel; it zooms the page rather than edit the number.

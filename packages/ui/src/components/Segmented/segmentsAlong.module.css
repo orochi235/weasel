@@ -52,6 +52,11 @@
   margin: 0;
 }
 
+/* A minimal segment is as tall as its label, as on a straight bar, unless the bar names a height. */
+.root[data-variant='minimal'] > [data-segment] {
+  block-size: var(--tb-h, auto);
+}
+
 /* The lit stroke is behind the label, so the label takes the colors it would on a lit segment. */
 .root[data-variant='default'] > [data-state='on'] {
   color: var(--wzl-fg-on-accent);
@@ -106,6 +111,13 @@
   stroke: color-mix(in srgb, var(--wzl-accent) 22%, transparent);
 }
 
+/* A disabled segment's stroke dims as its label does, as a straight bar's whole segment does. */
+.lit[data-disabled],
+.mixed[data-disabled] {
+  opacity: 0.5;
+  filter: var(--wzl-disabled-filter);
+}
+
 /* Forced colors would repaint the lit stroke and its label, so an on or mixed segment would read as off. As the straight
    row does, an on segment is Highlight under HighlightText, and a mixed one is outlined. */
 @media (forced-colors: active) {
@@ -133,5 +145,11 @@
   .root[data-variant='default'] > [data-state='mixed'] {
     outline: 1px dashed CanvasText;
     outline-offset: -1px;
+  }
+
+  /* The mixed outline outranks the button's focus ring, so focus thickens it in Highlight, still dashed. */
+  .root[data-variant='default'] > [data-state='mixed']:focus-visible {
+    outline: 2px dashed Highlight;
+    outline-offset: -2px;
   }
 }
