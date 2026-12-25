@@ -107,9 +107,12 @@ export function turnedLimit(turned: readonly TurnedFloor[], sx: number, sy: numb
  *  above it through u = 1 (or starts under it). */
 function firstBreak(p: number, q: number, dx: number, dy: number, least: number): number {
   if (!(least > 0)) return 1;
+  // Held to within a rounding of the floor, so a member starting at it (cos² + sin² is 1 only to an ulp) is not
+  // stopped by a term the turn's rounding left, as a 90° turn's cos² is.
+  const tol = 1e-9 * least * least;
   const a = dx * dx * p + dy * dy * q;
   const b = 2 * (dx * p + dy * q);
-  const c = p + q - least * least;
+  const c = p + q - least * least + tol;
   if (c < 0) return 1;
   if (a < 1e-15) return b < 0 ? Math.min(1, -c / b) : 1;
   const disc = b * b - 4 * a * c;
