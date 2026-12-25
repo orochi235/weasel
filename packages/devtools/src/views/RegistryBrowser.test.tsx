@@ -218,6 +218,28 @@ describe('RegistryBrowser — grouped categories', () => {
     expect(item('rect')).toHaveAttribute('aria-selected', 'true');
   });
 
+  it('opens the new group when a refresh moves the selected category into it', () => {
+    const moved = (group: { id: string; label: string }): RegistryCategory[] => [
+      { id: 'shape', label: 'Shape', group: { id: 'traits', label: 'Traits' }, entries: [{ id: 'rect', label: 'rect' }] },
+      { id: 'style', label: 'Style', group, entries: [{ id: 'fill', label: 'fill' }] },
+    ];
+    const pick = { category: 'style', id: 'fill' };
+    const { rerender } = renderWithIcons(browser({ categories: moved({ id: 'traits', label: 'Traits' }), selected: pick }));
+    expect(item('fill')).toHaveAttribute('aria-selected', 'true');
+    rerender(browser({ categories: moved({ id: 'looks', label: 'Looks' }), selected: pick }));
+    expect(item(/^Looks/)).toHaveAttribute('aria-expanded', 'true');
+    expect(item('fill')).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('leaves a closed group shut when a refresh keeps the selected entry in place', () => {
+    const pick = { category: 'properties', id: 'rect' };
+    const { rerender } = renderWithIcons(browser({ categories: grouped, selected: pick }));
+    fireEvent.click(screen.getByText('Traits'));
+    expect(item(/^Traits/)).toHaveAttribute('aria-expanded', 'false');
+    rerender(browser({ categories: grouped.map((c) => ({ ...c })), selected: { ...pick } }));
+    expect(item(/^Traits/)).toHaveAttribute('aria-expanded', 'false');
+  });
+
   it("picks the entry clicked when one category's id and entry id join to another's", () => {
     const onSelectionChange = vi.fn();
     const categories: RegistryCategory[] = [
