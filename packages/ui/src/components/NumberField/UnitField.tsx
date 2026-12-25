@@ -151,6 +151,7 @@ export const UnitField = forwardRef(function UnitField(props: UnitFieldProps, re
     'aria-label': props['aria-label'],
     'aria-labelledby': props['aria-labelledby'] ?? own.labelId,
     'aria-describedby': describedBy(own.describedBy, props['aria-describedby']),
+    labeled: shows(label),
   });
   const hold = useNativeHold({ disabled, disabledReason, readOnly, readOnlyReason, 'aria-describedby': field['aria-describedby'] });
   const shown = props.mixed ? Number.NaN : props.value;

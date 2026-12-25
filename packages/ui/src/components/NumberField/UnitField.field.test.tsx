@@ -46,6 +46,17 @@ describe('UnitField, as NumberField', () => {
     expect(screen.getByRole(role)).toHaveAccessibleDescription(expect.stringContaining('Too wide.'));
   });
 
+  it('leaves an enclosing Field’s label pointing elsewhere when it draws its own, and still takes the Field’s description and error', () => {
+    render(
+      <Field label="Dimensions" description="Page size." error="Too big.">
+        <UnitField label="Width" value={20} onChange={none} />
+      </Field>,
+    );
+    const input = screen.getByRole('spinbutton', { name: 'Width' });
+    expect((screen.getByText('Dimensions') as HTMLLabelElement).htmlFor).not.toBe(input.id);
+    expect(input).toHaveAccessibleDescription('Page size. Too big.');
+  });
+
   it('shows no error while valid', () => {
     render(<UnitField label="Width" errorMessage="Too wide." value={2} onChange={none} />);
     expect(screen.queryByText('Too wide.')).toBeNull();
