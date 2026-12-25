@@ -40,6 +40,7 @@ import { useOpeningFit } from '../25-followers/pages';
 import { paintAction } from './paint';
 import { useShownPages } from '../23-containers/paper';
 import { useStoatPrefs, useSideWidth } from '../22-editing/prefs';
+import { useSideFit } from '../21-surfaces/sideFit';
 import { PREFS_ID, Preferences } from '../22-editing/Preferences';
 import { stoatPreset } from './preset';
 import { DOCUMENT_UNITS, useRulers } from '../23-containers/rulers';
@@ -48,7 +49,6 @@ import { StencilPalette } from './StencilPalette';
 import { StylePanel } from './StylePanel';
 import { STOAT_TOOLS } from '../21-surfaces/tools';
 import { TreePanel } from '../23-containers/TreePanel';
-import { useSideFit } from '../21-surfaces/sideFit';
 import './Stoat.css';
 
 /** The overview's size in CSS pixels: a second canvas on the same scene, showing every page. */

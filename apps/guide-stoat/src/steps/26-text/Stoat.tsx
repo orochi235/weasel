@@ -45,8 +45,8 @@ import { SelectionList, listedOf } from './SelectionList';
 import { StylePanel } from './StylePanel';
 import { STOAT_TOOLS } from '../21-surfaces/tools';
 import { TreePanel } from '../23-containers/TreePanel';
-import { useSideFit } from './sideFit';
-import { useOpeningFit } from './stage';
+import { useSideFit } from '../21-surfaces/sideFit';
+import { useOpeningFit } from '../25-followers/pages';
 import './Stoat.css';
 
 /** The overview's size in CSS pixels: a second canvas on the same scene, showing every page. */
@@ -162,7 +162,8 @@ function StoatEditor() {
   }, [overview, run]);
   // The sidebar's width, which the seam beside it sets: a preference, so a reload keeps it. The frame may leave it
   // less, or none beside the canvas, which only what is shown follows.
-  const fit = useSideFit(useSideWidth(prefs), OVERVIEW.width);
+  const side = useSideWidth(prefs);
+  const fit = useSideFit(side.value, OVERVIEW.width);
   // The canvas fills its stage, so it opens on the first page, whole, once the panels have been fitted beside it.
   useOpeningFit(canvas, pages, fit.settled);
   return (
@@ -253,8 +254,10 @@ function StoatEditor() {
           <DispatchLog />
         </div>
         {/* The seam between the canvas and the panels: a drag or the arrow keys set the sidebar's width. */}
-        <ResizeHandle className="stoat-seam" invert {...fit.seam} aria-label="Resize panels" />
-        <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${fit.seam.value}px` } as CSSProperties}>
+        <ResizeHandle
+          className="stoat-seam" invert {...side} value={fit.width} min={fit.min} max={fit.max} aria-label="Resize panels"
+        />
+        <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${fit.width}px` } as CSSProperties}>
           <SidebarPanel title="Overview">
             {/* A second canvas: an input scope of its own, with the scene, selection, history, and active tool shared.
                 Its text editor mounts its overlay in the canvas's containing block, so this box is positioned. */}

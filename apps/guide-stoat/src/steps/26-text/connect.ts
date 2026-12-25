@@ -54,7 +54,7 @@ export const connectAction = defineAction({
       const start = scene && from ? centerOf(scene, from) : null;
       if (!scene || !nodeAtPoint || !from || !start) return {};
       // The topmost box under a point, the source left out: a pick, so it lands on what is drawn there. It passes
-      // through anything else, so a link or a lane over a box does not hide it from the drop.
+      // through anything else, so a link, a lane, or a picture over a box does not hide it from the drop.
       const boxAt = (at: At): NodeId | null => {
         const passed = [from];
         let id = nodeAtPoint(at, passed);
