@@ -1,5 +1,4 @@
 import { type CSSProperties, memo, useCallback, useMemo, useState } from 'react';
-import { getOwn } from '@weasel-js/registry';
 import { Focusable } from '../Tooltip/Focusable';
 import { DisclosureRow } from '../Disclosure';
 import { holdScope, useControlAccess, type HoldProps } from '../Disabled';
@@ -242,7 +241,7 @@ function Section({
                 group={item.group}
                 tokens={item.tokens}
                 panelTokens={byGroup.get(item.group) ?? item.tokens}
-                generator={scales && getOwn(scales, item.group)}
+                generator={item.generator}
                 prefix={prefix}
                 onChange={onChange}
                 onScaleChange={onScaleChange}
