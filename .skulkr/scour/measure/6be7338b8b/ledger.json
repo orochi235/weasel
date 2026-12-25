@@ -20,6 +20,7 @@
   "packages/measure/src/measurePainter.ts",
   "packages/measure/src/measurement.ts",
   "packages/measure/src/measurements.ts",
+  "packages/measure/src/testing/rig.ts",
   "packages/measure/src/testing/snapDep.ts",
   "packages/measure/src/toolSets.ts",
   "packages/measure/src/useMeasureTool.ts"
@@ -100,6 +101,62 @@
    "at": "2026-12-03T02:37:28.177Z",
    "matcher": "claude-opus-5-5",
    "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.1466532,
+   "minutes": 0.13693333333333332,
+   "at": "2026-12-24T00:55:36.537Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3072368,
+   "minutes": 1.1768833333333335,
+   "at": "2026-12-24T00:56:51.140Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3035441,
+   "minutes": 1.3482333333333334,
+   "at": "2026-12-24T00:58:14.877Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.2953584,
+   "minutes": 1.1585166666666666,
+   "at": "2026-12-24T00:59:31.517Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3112616,
+   "minutes": 1.3608166666666668,
+   "at": "2026-12-24T01:01:01.303Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -296,6 +353,329 @@
      7
     ]
    }
+  },
+  {
+   "id": "D9",
+   "claim": "Under unequal axis zoom, the handle hit radius uses the larger world-unit reach as a circular world threshold, so handles claim clicks well beyond six screen pixels on the more magnified axis",
+   "where": "packages/measure/src/measureLayer.ts:60",
+   "severity": "medium",
+   "scenario": "With unequal x/y zoom, a click or drag more than six screen pixels from a handle along the more magnified axis is claimed by the measurement layer and taken away from the content tool; the measure tool's direct pick uses the same radius conversion",
+   "cause": "screen hit radius converted to a single world-space radius using the larger axis reach",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "packages/measure/src/measureHit.ts",
+    "packages/measure/src/measureActions.ts"
+   ],
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D10",
+   "claim": "Dragging an endpoint onto the other end previews a collapsed measurement that the release then rejects",
+   "where": "packages/measure/src/measureActions.ts:169 (measureDragAction)",
+   "severity": "low",
+   "scenario": "Drag the picked end exactly onto the opposite end. Preview shows a collapsed measurement with zero distance, but releasing makes no edit and the original line jumps back. The preview should reflect the edit available on release.",
+   "size": "function",
+   "cause": "Preview bypasses the zero-length edit check",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/measure/src/measureEdits.ts"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "The readout can display a draft measurement while its buttons act on an older measurement",
+   "where": "packages/measure/src/MeasureReadout/MeasureReadout.tsx:72 (MeasureReadout)",
+   "severity": "medium",
+   "scenario": "With an existing measurement, begin drawing a visibly different one and activate Move by or Delete from the readout during the gesture, for example using a focused button from the keyboard. The numbers show the draft while the command uses the previous saved measurement. The buttons should only be available when they correspond to the displayed measurement.",
+   "size": "design",
+   "cause": "Display gives draft priority while commands resolve saved nodes",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "packages/measure/src/measureCommands.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "On short measurements the start handle loses presses centered on it",
+   "where": "packages/measure/src/measureHit.ts:35 (measureHitAt)",
+   "severity": "medium",
+   "scenario": "Pick a four-pixel measurement at zoom 1 and press directly on the start handle. Both ends are within six pixels, so the end wins even at the start handle's exact center. The closer handle should win within that measurement.",
+   "size": "function",
+   "cause": "Fixed end-first order within a measurement",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The measure tool's angle setting is ignored when dragging a picked measurement's endpoint",
+   "where": "packages/measure/src/measureActions.ts:163 (measureDragAction)",
+   "severity": "medium",
+   "scenario": "Set Shift angle step to 45° in Measure Lab. A constrained draw uses 45° increments, but Shift-dragging the resulting picked endpoint with the same tool uses 15° increments. The layer claims the edit and its binding supplies no angleStep.",
+   "fix": [
+    "packages/measure/src/useMeasureTool.ts",
+    "packages/measure/src/measureContribution.ts",
+    "packages/measure/src/measureActions.ts"
+   ],
+   "size": "design",
+   "cause": "Angle option is carried only by the creation binding",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The default readout story selects a shape that does not exist",
+   "where": "packages/measure/src/MeasureReadout/MeasureReadout.stories.tsx:58 (Held)",
+   "severity": "low",
+   "scenario": "Open Measuring with its default selected ID \"shape\". The story inserts only the measurement, so the transform commands cannot demonstrate moving or rotating a selection as the fixture intends. The selected ID should resolve to a transformable scene node.",
+   "size": "function",
+   "cause": "Selection fixture has no corresponding scene node",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Clear all leaves hidden measurements in the document",
+   "where": "packages/measure/src/measureCommands.ts:105 (clearAll)",
+   "severity": "medium",
+   "scenario": "Hide one measurement, leave a second visible and press Clear all. Showing the hidden measurement again reveals it survived, even though the command says it clears all measurements.",
+   "size": "line",
+   "cause": "clear-all candidates are filtered by visibility",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Move by uses stored endpoints while the readout shows edited endpoints",
+   "where": "packages/measure/src/measureCommands.ts:17 (current)",
+   "severity": "low",
+   "scenario": "While a picked horizontal measurement is being edited into a diagonal, activate Move by through a second pointer or keyboard. The displayed diagonal has a vertical offset but the command translates horizontally. Rotate by similarly uses the pre-edit angle.",
+   "size": "line",
+   "cause": "raw scene lookup bypasses the displayed override",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Ordinary scene data can be mistaken for measurement geometry",
+   "where": "packages/measure/src/measurement.ts:92 (measureEndsOf)",
+   "severity": "medium",
+   "scenario": "A RectPose content mark uses application data { measure: { start: '09:00', end: '17:00' } } for a time interval. It typechecks as scene data and passes the painter's measurement predicate, which reads undefined x/y coordinates instead of leaving the mark to its content painter. The same payload can offer invalid snap points.",
+   "fix": [
+    "packages/measure/src/measurePainter.ts",
+    "packages/measure/src/measureHit.ts"
+   ],
+   "size": "design",
+   "cause": "generic data field doubles as the node discriminator",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Measurement edits do not recheck locks before committing",
+   "where": "packages/measure/src/measureActions.ts:181 (measureDragAction)",
+   "severity": "medium",
+   "scenario": "Start moving an unlocked measurement and lock its layer from the layers UI before releasing. The end handler still sends pose and data writes to the now-locked target. It should decline that edit on release.",
+   "size": "function",
+   "cause": "editability checked during hit testing only",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The measurement readout clips controls and values on narrow canvases",
+   "where": "packages/measure/src/MeasureReadout/MeasureReadout.module.css:1 (.readout)",
+   "severity": "medium",
+   "scenario": "Install the readout with its registered commands inside a 320px-wide canvas host. Four value cells alone reserve 36ch before labels, gaps and padding, and four labeled buttons share the same unwrapped row. Centering that row places controls and values outside the canvas, where an overflow-hidden host clips them.",
+   "size": "function",
+   "cause": "unwrapped intrinsic width without a canvas-width constraint",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Committing a measurement changes the shape of its ticks under nonuniform zoom",
+   "where": "packages/measure/src/measurePainter.ts:45 (MEASURE_PAINTER.paint)",
+   "severity": "medium",
+   "scenario": "Draw a diagonal measurement with view scale x=4 and y=1. The draft uses a 10 px tick perpendicular to the displayed line. On release the painter constructs the perpendicular in world space and divides by the mean scale, so the displayed tick becomes oblique to the line and its length depends on the line's direction. Commit should preserve the draft's screen geometry.",
+   "fix": [
+    "packages/core/src/canvas/pixelScale.ts",
+    "packages/core/src/canvas/nodeShapeTypes.ts"
+   ],
+   "size": "design",
+   "cause": "scalar zoom and world-space normal used for screen-space ticks",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The endpoint drag's angle step is missing from its typed binding parameters",
+   "where": "packages/measure/src/actionParamSchema.ts:8 (ActionParamSchema)",
+   "severity": "low",
+   "scenario": "Configure the endpoint drag binding to use a 45° step through the typed action-parameter API. The endpoint action reads angleStep, and measureEditing.test.ts supplies it through an untyped params thunk, but the schema declares angleStep only for the creation action. The endpoint action should expose the option it consumes.",
+   "size": "line",
+   "cause": "missing measure.drag schema entry",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Finishing a measurement on a locked annotation layer attempts a forbidden insert",
+   "where": "packages/measure/src/measureActions.ts:69 (measureCreateAction)",
+   "severity": "medium",
+   "scenario": "Lock the notes layer using the scene API, then draw a nonzero measurement on the canvas. The gesture still opens and on release sends an insert to the locked layer, which the scene's lock guard rejects. The action should decline the gesture or discard it if locking occurred during the drag.",
+   "size": "function",
+   "cause": "missing destination lock check",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
   }
  ],
  "lines": 1250,
@@ -309,5 +689,23 @@
    "to": "1ca251a38ce5ea842bc70e466f4e7580f0f52ac6"
   }
  ],
- "reviewAt": "1ca251a38ce5ea842bc70e466f4e7580f0f52ac6"
+ "reviewAt": "1b14e5ae3114d7246abf1b8b631d4c12f1cbe036",
+ "fixMoves": [
+  {
+   "run": 749,
+   "after": 7,
+   "from": "1ca251a38ce5ea842bc70e466f4e7580f0f52ac6",
+   "to": "d1bbedc0d2d0f816b60a97aa5f2ada332bd12581",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 7,
+   "from": "d1bbedc0d2d0f816b60a97aa5f2ada332bd12581",
+   "to": "1b14e5ae3114d7246abf1b8b631d4c12f1cbe036",
+   "kept": 0.983,
+   "gained": 1
+  }
+ ]
 }
