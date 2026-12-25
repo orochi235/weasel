@@ -50,20 +50,28 @@ function scaledHeads(stroke: StrokeMetrics, scale: number): Pick<StrokeMetrics, 
   return out;
 }
 
-export function scaleStroke<T extends StrokeMetrics>(stroke: T, scale: number): T {
+/** `T` with every length {@link scaleStroke} scales widened to its type in a stroke, since a scale leaves no literal value
+ *  standing. Each stays optional, or takes `undefined`, only where `T` let it. */
+type ScaledStroke<T> = {
+  [K in keyof T]: K extends keyof StrokeMetrics ? NonNullable<StrokeMetrics[K]> | Extract<T[K], undefined> : T[K];
+};
+
+export function scaleStroke<T extends StrokeMetrics>(stroke: T, scale: number): ScaledStroke<T> {
   // A screen-pinned width takes its dashes with it.
   const { width, vertexWidths, trim } = stroke;
-  if (scale === 1) return stroke;
+  // Unscaled, every length holds the value `T` gave it.
+  if (scale === 1) return stroke as ScaledStroke<T>;
   // Per-vertex widths, sized heads, and trim lengths are world units on any stroke, a `{ px }` one included.
   const scaledVertices = {
     ...(vertexWidths ? { vertexWidths: vertexWidths.map((n) => scaleVertexWidth(n, scale)) } : {}),
     ...(trim ? { trim: scaledTrim(trim, scale) } : {}),
     ...scaledHeads(stroke, scale),
   };
-  if (typeof width === 'object') return carryUserScale(stroke, { ...stroke, ...scaledVertices }, scale);
+  // A spread of a generic `T` is not something the compiler maps; each replaces only fields `ScaledStroke` widens.
+  if (typeof width === 'object') return carryUserScale(stroke, { ...stroke, ...scaledVertices } as ScaledStroke<T>, scale);
   // An absent width is 1, which the scale moves like any other.
   const out = { ...stroke, ...scaledVertices, width: (width ?? 1) * scale };
-  return carryUserScale(stroke, scaledDash(out, scale), scale);
+  return carryUserScale(stroke, scaledDash(out, scale) as ScaledStroke<T>, scale);
 }
 
 export function scaleRuns(runs: readonly StyledRun[], scale: number): StyledRun[] {

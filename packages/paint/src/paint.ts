@@ -338,14 +338,23 @@ export function dashPhase(pattern: readonly number[], phase: number): number {
   return up < cycle ? up : 0;
 }
 
+/** `T` as {@link scaledDash} returns it: every field kept, and `dash` and `dashOffset` widened to `number[]` and
+ *  `number`, since scaling them leaves no literal value standing. Each stays optional, or takes `undefined`, only
+ *  where `T` let it. */
+export type ScaledDash<T> = {
+  [K in keyof T]: K extends 'dash' ? number[] | Extract<T[K], undefined> : K extends 'dashOffset' ? number | Extract<T[K], undefined> : T[K];
+};
+
 /** `stroke`'s dash and dash offset, each length multiplied by `k`: the two move together. */
-export function scaledDash<T extends Pick<Stroke, 'dash' | 'dashOffset'>>(stroke: T, k: number): T {
-  if (stroke.dash === undefined && stroke.dashOffset === undefined) return stroke;
+export function scaledDash<T extends Pick<Stroke, 'dash' | 'dashOffset'>>(stroke: T, k: number): ScaledDash<T> {
+  // Nothing to scale: `T`'s own `dash` and `dashOffset` are both absent, so the widened type holds it as it is.
+  if (stroke.dash === undefined && stroke.dashOffset === undefined) return stroke as ScaledDash<T>;
+  // A spread of a generic `T` is not something the compiler maps; this one replaces exactly the two widened fields.
   return {
     ...stroke,
     ...(stroke.dash ? { dash: stroke.dash.map((d) => d * k) } : {}),
     ...(stroke.dashOffset !== undefined ? { dashOffset: stroke.dashOffset * k } : {}),
-  };
+  } as ScaledDash<T>;
 }
 
 /**

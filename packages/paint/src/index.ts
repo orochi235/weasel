@@ -65,6 +65,7 @@ export {
   dashPattern,
   dashPhase,
   scaledDash,
+  type ScaledDash,
   MAX_DASH_RUNS,
   strokeDashStyleOf,
 } from './paint';
